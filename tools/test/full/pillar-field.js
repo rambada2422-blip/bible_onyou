@@ -53,6 +53,16 @@ async function walk(browser,url,output,fromRoom) {
     await tap('밤 · 불 기둥 사진 다시 보기');await hear(19.46);
     await read('두 사진의 말씀 인장 · 출 13:22','13:22');await hear(19.46);
     if (output) await page.screenshot({path:path.join(output,'night.png')});
+    await page.setViewportSize({width:360,height:640});
+    const large = await page.addStyleTag({content:'html { font-size:150% !important; }'});
+    const shutter = btn('사진 찍기');
+    await shutter.scrollIntoViewIfNeeded();
+    assert(await shutter.evaluate(b => {
+      const r=b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }), '글자를 키워도 관찰경 그림이 셔터를 덮지 않는다');
+    await large.evaluate(n=>n.remove());
+    await page.setViewportSize({width:360,height:740});
     await tap('광야로 돌아가기');await tap('음악 끄기');await quiet();
     await page.reload();await tap('낮 풍경 보기');
     assert(await btn('음악 켜기').isVisible());assert.deepEqual(await page.evaluate(()=>readScore()),[]);
