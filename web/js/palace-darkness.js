@@ -15,12 +15,12 @@
   };
   const darkClues=BO.palaceWatchScenes[8].clues;
   const places={
-    room:{title:'애굽의 어두운 방',image:'darkroom',alt:'어두운 방 안에 두 사람이 떨어져 앉아 있다',spots:darkClues},
+    room:{title:'애굽의 어두운 방',image:'darkroom',alt:'어두운 방 안에 사람들이 떨어져 앉아 있다',spots:darkClues},
     light:{title:'이스라엘 자손의 거처',image:'darkness-light',alt:'빛이 드는 거처에서 여인과 아이가 서로 바라본다',
       spots:[{name:'아이를 바라보는 여인',x:40,y:32},{name:'고개를 든 아이',x:66,y:45}]}
   };
   const court={
-    condition:{image:'flock',name:'바로가 남기라고 한 것',alt:'왕궁에서 바로와 모세가 마주 서 있다',ref:'10:24'},
+    condition:{image:'flock',name:'바로가 남기라고 한 것',alt:'왕좌에 앉은 바로와 그 앞에 선 모세와 아론',ref:'10:24'},
     reply:{image:'audience',name:'가축에 대한 모세의 대답',alt:'왕 앞에서 모세와 아론이 대답한다',ref:'10:26'},
     decision:{image:'refusal',name:'백성을 보내지 않은 바로',alt:'왕궁에 있는 바로',ref:'10:27'}
   };
