@@ -62,7 +62,8 @@ if (full) {
       ['광야·시내산 본편', ['tools/test/wilderness.js', path.join(out, 'wilderness')]],
       ['출애굽기 수첩', ['tools/test/exodus-trail.js', path.join(out, 'exodus-trail')]],
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
-      ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')]],
+      // 호렙은 같은 프로세스에서 세 연령 모드를 연속으로 끝낸다.
+      ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')], 30],
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]],
       ['첫 왕궁과 나일 강가', ['tools/test/full/palace-first.js', path.join(out, 'palace-first')]],
       ['개구리 재앙의 집과 약속', ['tools/test/full/palace-frogs.js', path.join(out, 'palace-frogs')]],
@@ -75,9 +76,9 @@ if (full) {
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];
-    for (const [name, args] of walks) {
+    for (const [name, args, timeoutMinutes = 20] of walks) {
       const t0 = Date.now();
-      const r = run(args, 20 * 60 * 1000);
+      const r = run(args, timeoutMinutes * 60 * 1000);
       const text = (r.stdout || '') + (r.stderr || '');
       const ok = r.status === 0 && /no errors/.test(text) && !/\nERR |FAIL/.test(text);
       add('자동 조작 ' + name, ok ? '✅' : '❌', Math.round((Date.now() - t0) / 1000) + '초' + (ok ? '' : ' · ' + (r.error ? String(r.error.message) : last(text))));
