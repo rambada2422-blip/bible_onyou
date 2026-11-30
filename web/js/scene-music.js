@@ -11,6 +11,7 @@
     const buffers=new Map(),voices=new Set();
     let ctx,bus,current,pending=null,cue=null,active=false,held=false,blurred=false,closed=false,failed=false,version=0,attack=.42;
     function label(){
+      button.dataset.muted=String(!enabled);
       button.textContent=!enabled?'음악 켜기':failed?'음악 다시 듣기':current||pending?'음악 끄기':'음악 듣기';
     }
     function stop(voice,fade){

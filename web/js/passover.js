@@ -1,7 +1,7 @@
 /* EX-06~08 감수용 탐험. 본문 사실과 장절은 docs/01_출애굽기_장면목록.md에서 가져온다. */
 (function () {
   'use strict';
-  var app = BO.app2d, el = app.el;
+  var app = BO.app2d, el = app.el, field = app.passoverField;
   var plagues = [
     ['물이 피가 됨', '출 7:19-21, 7:25', '여호와께서 명령하신 대로 모세와 아론이 지팡이를 들어 나일 강을 치자, 물이 다 피로 변했어요. 물고기가 죽고 애굽 사람들은 강물을 마시지 못했어요.'],
     ['개구리', '출 8:2, 8:5-6', '여호와께서 명령하신 대로 아론이 애굽의 물 위에 손을 내밀자, 개구리가 올라와 애굽 땅을 덮었어요.'],
@@ -84,7 +84,7 @@
     if (row === night) entry.append(app.refChip('출 12:31-32'), el('p', {}, summons));
     return entry;
   }
-  function showPlagueNotes(trigger, count) {
+  function showPlagueNotes(trigger, count, onClose) {
     var dialog = el('dialog', {class:'po-notes', 'aria-labelledby':'po-notes-title'});
     var close = button('탐험으로 돌아가기', function () { dialog.close(); });
     var list = el('div', {class:'po-note-list'});
@@ -111,18 +111,20 @@
     trigger.closest('.po-screen').append(dialog);
     dialog.addEventListener('close', function () {
       dialog.remove();
+      onClose();
       trigger.focus({preventScroll:true});
     }, {once:true});
     dialog.showModal();
     title.focus({preventScroll:true});
   }
-  function exploreRoom(s, land, body, advance) {
+  function exploreRoom(s, land, body, advance, setCue, openBook, gesture, shutter) {
     var positions = ['왼쪽', '가운데', '오른쪽'];
     var pins = el('div', {class:'po-pins', role:'group', 'aria-label':'그림 속 세 단서'});
     var chips = el('ul', {class:'po-chips', 'aria-label':'발견한 단서'});
     var detail = el('div', {class:'po-detail po-clue', role:'status'});
     var next = button('그 밤의 기록으로', advance);
     function reveal(i) {
+      setCue(i < 0 ? field.clues[0].cue : field.clues[i].cue);
       var found = 0;
       preparation.forEach(function (row, j) {
         var known = Boolean(s.seen & (1 << j)), pin = pins.children[j];
@@ -142,10 +144,18 @@
       next.disabled = found !== 3;
       next.textContent = found === 3 ? '그 밤의 기록으로' : '단서 ' + (3-found) + '개 더 찾아보세요 · ' + found + '/3';
     }
+    function observe(i, manual) {
+      if (manual) shutter();
+      s.seen |= 1 << i; s.mealLook = i; app.save(); reveal(i);
+    }
+    function openLens() {
+      s.roomLens = true; app.save();
+      field.lens(Number.isInteger(s.mealLook) && field.clues[s.mealLook] ? s.mealLook : 0, observe, openBook, function () {
+        delete s.roomLens; app.save();
+      }, gesture);
+    }
     preparation.forEach(function (_, i) {
-      var pin = button('✦', function () {
-        s.seen |= 1 << i; s.mealLook = i; app.save(); reveal(i);
-      }, 'po-pin');
+      var pin = button('✦', function () { observe(i, true); }, 'po-pin');
       pins.append(pin);
       chips.append(el('li'));
     });
@@ -166,7 +176,10 @@
       if (hit) pins.children[hit.clue].click();
     });
     land.append(pins);
-    body.append(chips, detail, next);
+    body.append(chips, detail, next, el('div', {class:'po-field-bar'},
+      field.control('휴의 관찰경', openLens),
+      field.control('온우의 말씀 두루마리', function () { openBook((field.clues[s.mealLook] || field.clues[0]).ref); })));
+    if (s.roomLens) requestAnimationFrame(function () { if (land.isConnected) openLens(); });
     var last = s.mealLook;
     if (!Number.isInteger(last) || last < 0 || last > 2 || !(s.seen & (1 << last))) {
       last = preparation.findIndex(function (_, i) { return s.seen & (1 << i); });
@@ -175,29 +188,56 @@
   }
   function open(back, returnTo, readOnly, fromPalace) {
     returnTo = returnTo || '시간표';
-    var s = app.state.passover;
-    if (!valid(s)) s = app.state.passover = {step:0, seen:0};
-    if (fromPalace && s.step < plagues.length) {
-      s = app.state.passover = {step:plagues.length, seen:0, recorded:s.recorded === true};
+    var primary = app.state.passover;
+    if (!valid(primary)) primary = app.state.passover = {step:fromPalace ? 9 : 0, seen:0};
+    var side = fromPalace && (primary.step < 9 || primary.step === end);
+    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook};
+    var s = side ? primary.roomVisit : primary;
+    var score, currentCue, sound;
+    function shutter() {
+      if (document.hidden || score.button.dataset.muted === 'true') return;
+      if (!sound) sound = BO.wildFeel.audio();
+      sound.play('shutter');
     }
+    function setCue(key) {
+      currentCue = key;
+      if (score) {
+        score.setCue(key, .16); score.setPaused(!key);
+        score.button.disabled = !key;
+      }
+    }
+    function gesture(event) { if (score) score.gesture(event); }
+    function rest() { if (score) score.setPaused(true); }
+    function resumeScore() { if (score) score.setPaused(!currentCue); }
+    function closeScore() { if (score) score.close(); if (sound) sound.stop(); score = sound = null; }
+    function openBook(ref) { rest(); field.scroll(ref, resumeScore); }
     if (!readOnly) { s.active = true; app.save(); }
     function leave() {
+      closeScore();
       if (!readOnly) { s.active = false; app.save(); }
       back();
     }
     function departTo(destination) {
-      s.step = end; s.recorded = true; s.active = false; app.save(); destination();
+      closeScore(); s.step = end; primary.recorded = s.recorded = true; s.active = false; app.save(); destination();
     }
     function onward() { departTo(app.openExodusTrail); }
     function coast() { departTo(app.openRedSea); }
     function wilderness() { departTo(app.openPillars); }
     function replay() {
-      s = app.state.passover = {step:0, seen:0, recorded:true, active:true};
+      if (side) { s.step = 9; delete s.summons; }
+      else primary = s = app.state.passover = {step:0, seen:0, recorded:true, active:true};
       app.save(); render(true);
     }
-    function advance() { s.step++; delete s.matched; delete s.observed; delete s.lookingAt; delete s.summons; app.save(); render(true); }
+    function advance() {
+      s.step++;
+      if (s.step === end) primary.recorded = s.recorded = true;
+      delete s.matched; delete s.observed; delete s.lookingAt; delete s.summons;
+      app.save(); render(true);
+    }
     function render(focus) {
       var step = readOnly ? end : s.step, river = step < 9, meal = step === 9;
+      if (step >= 9 && step < end) score = score || BO.sceneMusic.create();
+      else closeScore();
       var spots = lookouts[step];
       var art = meal ? 'ex07-room' : step === 10 ? 'plague-midnight' : 'ex08-door';
       if (river) art = spots ? spots[0].art : shortViews[step];
@@ -210,7 +250,7 @@
       land.dataset.view = art;
       var availableNotes = meal ? plagues.length : 0;
       var notesButton = button('본 재앙 보기', function (event) {
-        showPlagueNotes(event.currentTarget, availableNotes);
+        rest(); showPlagueNotes(event.currentTarget, availableNotes, resumeScore);
       }, 'pillbtn po-notes-toggle');
       notesButton.hidden = !availableNotes;
       if (river) {
@@ -274,13 +314,18 @@
         }
         if (app.state.tier !== 't1' || ![0, 2, 3, 5].includes(step)) body.append(finding);
       } else if (meal) {
-        exploreRoom(s, land, body, advance);
+        exploreRoom(s, land, body, advance, setCue, openBook, gesture, shutter);
       } else if (step === 10) {
         body.append(el('h3', {}, night[0]), app.refChip(nightRef), el('p', {}, nightfall));
         if (s.summons === true) {
+          land.dataset.view = 'release';
+          picture.replaceChildren(field.photo('release','밤중에 모세와 아론을 부른 바로의 궁정'));
+          setCue(null);
           body.append(el('h3', {class:'po-summons', tabindex:'-1'}, '바로의 부름'), app.refChip('출 12:31-32'), el('p', {}, summons));
+          body.append(field.control('바로의 명령 원문 · 출 12:31–32', function () { openBook('12:31'); }));
           foot.push(button('떠나는 길 살펴보기', advance));
         } else {
+          field.compare(s, step, picture, body, setCue, openBook);
           foot.push(button('바로의 소식 읽기', function () {
             s.summons = true; app.save(); render(false);
             document.querySelector('.po-summons').focus();
@@ -288,18 +333,24 @@
         }
       } else if (step === 11) {
         body.append(el('h3', {}, departure[0]), el('p', {}, departure[2]), app.refChip(departure[1]));
+        field.compare(s, step, picture, body, setCue, openBook);
         body.append(button('구름 기둥과 불 기둥 따라가기', wilderness), button('길 잇기 수첩 바로 열기', onward));
         foot.push(button('홍해 본편으로', coast), button('탐험 기록 다시 읽기', advance));
       } else {
         body.append(el('h3', {}, '열 가지 재앙과 유월절'), el('p', {}, '이름을 눌러 그때의 기록과 장절을 다시 읽어 보세요.'));
         plagues.concat(preparation, [night, departure]).forEach(function (row) { body.append(record(row)); });
-        if (!readOnly) body.append(button('홍해 본편으로', coast), button('구름 기둥과 불 기둥 따라가기', wilderness), button('길 잇기 수첩 바로 열기', onward), button('처음부터 다시 둘러보기', replay));
+        body.append(field.control('말씀 인장 · 출 12:7–11', function () { openBook('12:7'); }));
+        if (!readOnly) body.append(button('홍해 본편으로', coast), button('구름 기둥과 불 기둥 따라가기', wilderness), button('길 잇기 수첩 바로 열기', onward), button(side ? '준비한 집 다시 둘러보기' : '처음부터 다시 둘러보기', replay));
+        if (side && primary.step < 9) body.append(button('하던 재앙 기록으로', function () {
+          history.replaceState(null, '', '#passover'); open(back, returnTo);
+        }));
         foot.push(button(returnTo + '로 돌아가기', leave));
       }
       if (!readOnly && (step === 0 || step === end)) {
         body.append(button('모세와 바로의 대화 · 열 재앙 영상', function () { app.openPalace('passover'); }));
       }
-      app.show(el('div', {class:'screen po-screen' + (meal ? ' po-meal' : river ? ' po-river' : '')},
+      if (score) body.append(score.button);
+      app.show(el('div', {class:'screen po-screen' + (meal ? ' po-meal' : river ? ' po-river' : step < end ? ' po-journey' : ''), on:{pointerdown:gesture, keydown:gesture, click:gesture}},
         el('div', {class:'page-head pad'}, button('← ' + returnTo, leave, 'pillbtn'), notesButton, el('span', {}, '감수용 미리보기')),
         el('main', {class:'po-scroll'}, land, body),
         foot.length ? el('div', {class:'sheet-foot pad'}, foot) : null));

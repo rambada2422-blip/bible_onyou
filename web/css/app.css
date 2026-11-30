@@ -636,3 +636,29 @@ button.openbible { font:inherit; }
     .horeb-near .horeb-print img { position:absolute; left:0; top:-35.125%; width:145.6615%; height:auto; max-width:none; }
   }
 }
+
+/* 유월절 관찰경은 세로 화면에서도 원본의 선택한 부분을 전부 담는다. */
+.po-field-bar, .po-lens-choices { display:flex; flex-wrap:wrap; gap:.45rem; }
+.po-field-bar .pf-action, .po-body > .pf-action, .po-lens .pf-action, .po-body .rs-music { min-height:44px; }
+.po-field-bar [aria-pressed="true"], .po-lens-choices [aria-pressed="true"] { background:#234b42; color:#fff; }
+.po-lens { box-sizing:border-box; max-width:calc(100vw - 1rem); width:36rem; max-height:92dvh; overflow:auto; margin:auto; border:1px solid #92744b; border-radius:1rem; background:#faf2e1; color:#342b20; padding:.85rem; }
+.po-lens[open] { display:grid; gap:.55rem; }
+.po-lens::backdrop { background:#111b1ad9; }
+.po-lens header { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.po-lens h2 { margin:0; font-size:1.2rem; }
+.po-lens-mat { display:grid; place-items:center; background:#27231f; border-radius:.55rem; overflow:hidden; }
+.po-lens-frame { position:relative; width:min(100%,calc(39dvh * var(--ratio))); aspect-ratio:var(--ratio); overflow:hidden; touch-action:pan-y; }
+.po-lens-frame img { position:absolute; max-width:none; display:block; pointer-events:none; }
+.po-lens-name { text-align:center; }
+.po-journey .po-land { height:auto; background:var(--ink); }
+.po-journey .po-picture { position:relative; height:min(36dvh,66.667vw); }
+.po-journey .po-land img { object-fit:contain; }
+.po-journey .po-title { position:static; padding:5px 12px; background:var(--ink); }
+.po-lens button { min-width:44px; touch-action:manipulation; }
+@media (orientation:landscape) and (max-height:500px) {
+  .po-lens[open] { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.35rem .65rem; }
+  .po-lens header { grid-column:1/-1; }
+  .po-lens-mat { grid-column:1; grid-row:2/5; }
+  .po-lens-frame { width:min(100%,calc(55dvh * var(--ratio))); }
+  .po-lens-choices { gap:.25rem; }
+}

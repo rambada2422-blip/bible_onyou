@@ -75,6 +75,7 @@ if (full) {
       ['여덟째 재앙의 두 바람과 들판', ['tools/test/full/palace-locust.js', path.join(out, 'palace-locust')]],
       ['아홉째 재앙 두 거처의 사진과 왕궁', ['tools/test/full/palace-darkness.js', path.join(out, 'palace-darkness')]],
       ['열째 재앙의 마지막 밤과 출발 행렬', ['tools/test/full/palace-midnight.js', path.join(out, 'palace-midnight')]],
+      ['유월절 방과 떠나는 행렬', ['tools/test/full/passover-room.js', path.join(out, 'passover-room')]],
       ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
