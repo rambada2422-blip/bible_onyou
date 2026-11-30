@@ -126,3 +126,12 @@
 .palace-picture[data-kiln-view=king] img {transform:scale(2.05);transform-origin:2% 2%;}
 .palace-screen:has([data-kiln-view=reel]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-kiln-view=reel]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
+.palace-picture[data-hail-view] {position:relative;}
+.hail-loupe {position:absolute;inset:0;container-type:size;touch-action:none;user-select:none;cursor:crosshair;}
+.hail-loupe:focus-visible {outline:3px solid #f5d683;outline-offset:-3px;}
+.hail-glass {pointer-events:none;position:absolute;width:clamp(62px,23%,126px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #f4e6c3;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #483623,0 2px 9px #19161299;}
+.hail-glass.found {border-color:#ffd063;}
+.palace-picture .hail-glass img {position:absolute;left:50%;top:50%;width:220cqw;height:220cqh;max-width:none;transform:translate(var(--sample-x),var(--sample-y));}
+.hail-glass::after {content:'+';position:absolute;inset:0;display:grid;place-content:center;color:white;text-shadow:0 0 3px #000;}
+.palace-screen:has(.hail-loupe) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
+.palace-screen:has(.hail-loupe) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
