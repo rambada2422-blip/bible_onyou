@@ -10,7 +10,8 @@
     4:{theme:'cattle',field:app.palaceCattle.field,before:'preview',after:'pen',place:'우리와 들',next:'왕궁으로 가기'},
     5:{theme:'kiln',field:app.palaceKiln.field,before:'ash',after:'reel',place:'작업장',next:'왕궁 기록 열기'},
     6:{theme:'hail',field:app.palaceHail.field,before:'storm',after:'field',place:'들판과 고센',next:'바로의 부탁 듣기'},
-    7:{theme:'locust',field:app.palaceLocust.field,before:'arrival',after:'field',place:'메뚜기 들판',next:'왕궁 기록 열기'}
+    7:{theme:'locust',field:app.palaceLocust.field,before:'arrival',after:'field',place:'메뚜기 들판',next:'왕궁 기록 열기'},
+    8:{theme:'darkness',field:app.palaceDarkness.field,before:'sky',after:'room',place:'두 거처',next:'왕궁에서 조건 듣기'}
   };
   function valid(s) {
     return s && Number.isInteger(s.chapter) && chapters[s.chapter] &&
@@ -22,7 +23,7 @@
     const main = s;
     const revisit = entryChapter!==undefined && main.chapter!==entryChapter;
     if (revisit) {
-      const key=['firstVisit','frogVisit','dustVisit','fliesVisit','cattleVisit','kilnVisit','hailVisit','locustVisit'][entryChapter];
+      const key=['firstVisit','frogVisit','dustVisit','fliesVisit','cattleVisit','kilnVisit','hailVisit','locustVisit','darknessVisit'][entryChapter];
       if (!valid(main[key]) || main[key].chapter!==entryChapter) main[key] = {chapter:entryChapter,beat:0};
       s=main[key];
     }
@@ -39,7 +40,7 @@
     }
     function openBook(ref) {
       bookOpen=true; syncScore(); pauseMedia();
-      const source=[app.palaceLocust,app.palaceHail,app.palaceKiln,app.palaceCattle,app.palaceFlies,app.palaceDust].find(book=>Object.hasOwn(book.verses,ref))
+      const source=[app.palaceDarkness,app.palaceLocust,app.palaceHail,app.palaceKiln,app.palaceCattle,app.palaceFlies,app.palaceDust].find(book=>Object.hasOwn(book.verses,ref))
         || (Object.hasOwn(BO.palaceFrogVerses,ref) ? app.palaceFrogs : app.palaceFirst);
       source.page(ref,()=>{bookOpen=false;syncScore();});
     }
@@ -102,7 +103,7 @@
     function go(chapter, beat, startFilm=false) {
       stop();
       if (!revisit && entryChapter!==undefined && chapter!==entryChapter &&
-          ['#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust'].includes(location.hash)) history.replaceState(null,'','#palace');
+          ['#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness'].includes(location.hash)) history.replaceState(null,'','#palace');
       s.chapter = chapter;
       s.beat = beat;
       delete s.choice;
@@ -171,6 +172,7 @@
           if (!narration && !bookOpen && !watchDialog.open) camera.play('shutter');
         },music=>{cue=music;reelAction();syncScore();});
         reelAction();
+        if(theme==='darkness' && ['room','light'].includes(view))next.textContent=view==='room'?'빛이 있는 거처로':photoChapter.next;
         if(theme==='locust' && hero.dataset.locustSurvey)next.textContent=view==='west'?photoChapter.next:'서풍 기록으로';
         if(theme==='hail' && (view==='field'||view==='goshen'))next.textContent=view==='field'?'고센 밭으로':photoChapter.next;
         if(cattle && (view==='pen'||view==='herd'))next.textContent=view==='pen'?'이스라엘 들로 가기':photoChapter.next;
@@ -195,6 +197,7 @@
         const views=['question','company','limit',null,s.locustEnding==='king'?'king':'shore'];
         showPhoto(views[s.beat]);
       }
+      if(theme==='darkness' && !beat.film)showPhoto([null,'condition','reply','decision'][s.beat]);
       if(first && !beat.film) {
         const view=['yard','audience','throne','clay','audience',null,'throne'][s.beat];
         showField(view,s.beat===6);
@@ -235,7 +238,9 @@
         upcoming.who ? upcoming.who + '의 말 읽기' : '그 뒤의 기록 읽기';
       const next = el('button', {class:'btn onpaper', on:{click:() => {
         const wind=hero.dataset.kilnView==='reel' && fieldSlot.querySelector('[data-wind-forward]:enabled');
-        if(['field','east'].includes(hero.dataset.locustView)){
+        if(hero.dataset.darknessView==='room'){
+          fieldSlot.querySelector('[data-darkness-place=light]').click();
+        }else if(['field','east'].includes(hero.dataset.locustView)){
           fieldSlot.querySelector('[data-locust-tab=west]').click();
         }else if(hero.dataset.hailView==='field'){
           fieldSlot.querySelector('[data-hail-place=goshen]').click();
@@ -277,6 +282,7 @@
           s[theme+'AfterFilm']=true;
           app.save();
           let place=photoChapter.after;
+          if(theme==='darkness' && s.darknessPlace==='light')place='light';
           if(theme==='hail' && s.hailPlace==='goshen')place='goshen';
           if(theme==='locust' && ['east','west'].includes(s.locustPlace))place=s.locustPlace;
           showPhoto(cattle && s.cattlePlace==='herd' ? 'herd' : place);
@@ -288,7 +294,7 @@
           playButton.textContent=predicted ? (s[theme+'FilmSeen']?'영상 다시 보기':watchLabel) : '어떻게 될지 예상하기';
           playButton.hidden=false;
           if(!frogs && s[theme+'FilmSeen'])playButton.textContent='다시 보기';
-          if(!cattle && theme!=='kiln' && theme!=='hail' && theme!=='locust')next.textContent=photoChapter.next;
+          if(!cattle && theme!=='kiln' && theme!=='hail' && theme!=='locust' && theme!=='darkness')next.textContent=photoChapter.next;
         }
         function shore(view) {
           if(video){const old=video;video=null;old.pause();old.removeAttribute('src');old.load();}
