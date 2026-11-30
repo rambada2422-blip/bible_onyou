@@ -41,11 +41,11 @@
     if (!location.hash) { app.passover.open(renderHub); return; }
     markScene('#passover'); app.passover.open(entrance, '탐험 입구');
   }
-  app.openPassoverRoom = function () {
+  app.openPassoverRoom = function (independent) {
     const saved=app.state.passover;
-    const revisit=saved && (saved.step<9 || saved.step===12);
+    const revisit=saved && ((independent === true && saved.step<9) || saved.step===12);
     markScene(revisit?'#passover-room':'#passover');
-    app.passover.open(entrance, '탐험 입구', false, true);
+    app.passover.open(entrance, '탐험 입구', false, true, revisit);
   };
   app.openPillars = function () {
     markScene('#pillar');
@@ -57,7 +57,7 @@
     else if (entryChapter===undefined && ['#home','#pillar','#horeb','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) markScene('#palace');
     app.palace.open(from, function () {
       if (from === 'room') { markScene('#passover'); app.passover.open(entrance, '탐험 입구'); }
-      else if (from === 'roomVisit') app.openPassoverRoom();
+      else if (from === 'roomVisit') app.openPassoverRoom(true);
       else if (from === 'passover') openPassoverFromHub();
       else if (['#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) entrance();
       else if (app.state.char && app.state.tier) renderHub();
@@ -355,7 +355,7 @@
   else if (location.hash === '#redsea-coast') app.openRedSea(true);
   else if (location.hash === '#redsea') app.openRedSea();
   else if (location.hash === '#exodus') app.openExodusTrail();
-  else if (location.hash === '#passover-room') app.openPassoverRoom();
+  else if (location.hash === '#passover-room') app.openPassoverRoom(true);
   else if (location.hash === '#passover') app.passover.open(entrance, '탐험 입구');
   else if (location.hash === '#home') entrance();
   else if (location.hash === '#palace-first') openPalace('hub',0);

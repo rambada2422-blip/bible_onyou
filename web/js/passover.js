@@ -186,11 +186,12 @@
     }
     reveal(last);
   }
-  function open(back, returnTo, readOnly, fromPalace) {
+  function open(back, returnTo, readOnly, fromPalace, revisit) {
     returnTo = returnTo || '시간표';
     var primary = app.state.passover;
     if (!valid(primary)) primary = app.state.passover = {step:fromPalace ? 9 : 0, seen:0};
-    var side = fromPalace && (primary.step < 9 || primary.step === end);
+    var side = revisit && (primary.step < 9 || primary.step === end);
+    if (fromPalace && !side && primary.step < 9) primary.step = 9;
     if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook};
     var s = side ? primary.roomVisit : primary;
     var score, currentCue, sound;

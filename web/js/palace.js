@@ -441,7 +441,7 @@
       if(filmFooter)footer.classList.add('palace-cinema-foot');
       if (final) {
         panel.append(el('button', {class:'btn onpaper', on:{click:function () {
-          detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom();
+          detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom(revisit);
         }}}, '유월절을 준비한 집 살펴보기'));
         if(!revisit)panel.append(el('button', {class:'palace-restart', on:{click:() => go(0, 0)}}, '첫 대화 다시 읽기'));
       }
