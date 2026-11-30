@@ -11,7 +11,8 @@
     5:{theme:'kiln',field:app.palaceKiln.field,before:'ash',after:'reel',place:'작업장',next:'왕궁 기록 열기'},
     6:{theme:'hail',field:app.palaceHail.field,before:'storm',after:'field',place:'들판과 고센',next:'바로의 부탁 듣기'},
     7:{theme:'locust',field:app.palaceLocust.field,before:'arrival',after:'field',place:'메뚜기 들판',next:'왕궁 기록 열기'},
-    8:{theme:'darkness',field:app.palaceDarkness.field,before:'sky',after:'room',place:'두 거처',next:'왕궁에서 조건 듣기'}
+    8:{theme:'darkness',field:app.palaceDarkness.field,before:'sky',after:'room',place:'두 거처',next:'왕궁에서 조건 듣기'},
+    9:{theme:'midnight',field:app.palaceMidnight.field,before:'waiting',after:'mourn',place:'마지막 밤',next:'바로의 명령 듣기'}
   };
   function valid(s) {
     return s && Number.isInteger(s.chapter) && chapters[s.chapter] &&
@@ -23,7 +24,7 @@
     const main = s;
     const revisit = entryChapter!==undefined && main.chapter!==entryChapter;
     if (revisit) {
-      const key=['firstVisit','frogVisit','dustVisit','fliesVisit','cattleVisit','kilnVisit','hailVisit','locustVisit','darknessVisit'][entryChapter];
+      const key=['firstVisit','frogVisit','dustVisit','fliesVisit','cattleVisit','kilnVisit','hailVisit','locustVisit','darknessVisit','midnightVisit'][entryChapter];
       if (!valid(main[key]) || main[key].chapter!==entryChapter) main[key] = {chapter:entryChapter,beat:0};
       s=main[key];
     }
@@ -40,7 +41,7 @@
     }
     function openBook(ref) {
       bookOpen=true; syncScore(); pauseMedia();
-      const source=[app.palaceDarkness,app.palaceLocust,app.palaceHail,app.palaceKiln,app.palaceCattle,app.palaceFlies,app.palaceDust].find(book=>Object.hasOwn(book.verses,ref))
+      const source=[app.palaceDarkness,app.palaceLocust,app.palaceHail,app.palaceKiln,app.palaceCattle,app.palaceFlies,app.palaceDust,app.palaceMidnight].find(book=>Object.hasOwn(book.verses,ref))
         || (Object.hasOwn(BO.palaceFrogVerses,ref) ? app.palaceFrogs : app.palaceFirst);
       source.page(ref,()=>{bookOpen=false;syncScore();});
     }
@@ -103,7 +104,7 @@
     function go(chapter, beat, startFilm=false) {
       stop();
       if (!revisit && entryChapter!==undefined && chapter!==entryChapter &&
-          ['#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness'].includes(location.hash)) history.replaceState(null,'','#palace');
+          ['#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) history.replaceState(null,'','#palace');
       s.chapter = chapter;
       s.beat = beat;
       delete s.choice;
@@ -172,6 +173,7 @@
           if (!narration && !bookOpen && !watchDialog.open) camera.play('shutter');
         },music=>{cue=music;reelAction();syncScore();});
         reelAction();
+        if(theme==='midnight' && ['mourn','sheltered'].includes(view))next.textContent=view==='mourn'?'이스라엘 집으로':photoChapter.next;
         if(theme==='darkness' && ['room','light'].includes(view))next.textContent=view==='room'?'빛이 있는 거처로':photoChapter.next;
         if(theme==='locust' && hero.dataset.locustSurvey)next.textContent=view==='west'?photoChapter.next:'서풍 기록으로';
         if(theme==='hail' && (view==='field'||view==='goshen'))next.textContent=view==='field'?'고센 밭으로':photoChapter.next;
@@ -198,6 +200,10 @@
         showPhoto(views[s.beat]);
       }
       if(theme==='darkness' && !beat.film)showPhoto([null,'condition','reply','decision'][s.beat]);
+      if(theme==='midnight' && !beat.film){
+        const views=['door',null,'command',s.choice===beat.answer && beat.options?'family':'compare','road'];
+        showPhoto(views[s.beat]);
+      }
       if(first && !beat.film) {
         const view=['yard','audience','throne','clay','audience',null,'throne'][s.beat];
         showField(view,s.beat===6);
@@ -220,7 +226,8 @@
       panel.append(sources, readStatus);
 
       function advance() {
-        if (final) { s.finished = true; exit(); }
+        if (final && revisit) { detach(); app.openPalace(main.from || 'hub'); }
+        else if (final) { s.finished = true; exit(); }
         else if (s.beat + 1 < chapter.beats.length) go(s.chapter, s.beat + 1);
         else if (revisit) { detach(); app.openPalace(main.from || 'hub'); }
         else {
@@ -233,12 +240,15 @@
       const filmIndex = chapter.beats.findIndex(b => b.film);
       const quizBeforeFilm = beat.options && upcoming?.film;
       const watchLabel = '영상 보기 · ' + chapter.seconds + '초';
-      const nextLabel = final ? '이야기 마치기' : nextChapter ? (revisit ? '하던 재앙으로 돌아가기' : '다음 재앙으로') :
-        upcoming.film ? '현장으로 · ' + scene.place : upcoming.options ? '단서 맞추기' :
+      const nextLabel = final ? (revisit ? '하던 재앙으로 돌아가기' : '이야기 마치기') : nextChapter ? (revisit ? '하던 재앙으로 돌아가기' : '다음 재앙으로') :
+        upcoming.film ? (theme==='midnight'?'그날 밤 현장으로':'현장으로 · ' + scene.place) : upcoming.options ? '단서 맞추기' :
+        theme==='midnight' && beat.options ? '출발 행렬 살펴보기' :
         upcoming.who ? upcoming.who + '의 말 읽기' : '그 뒤의 기록 읽기';
       const next = el('button', {class:'btn onpaper', on:{click:() => {
         const wind=hero.dataset.kilnView==='reel' && fieldSlot.querySelector('[data-wind-forward]:enabled');
-        if(hero.dataset.darknessView==='room'){
+        if(hero.dataset.midnightView==='mourn'){
+          fieldSlot.querySelector('[data-midnight-place=sheltered]').click();
+        }else if(hero.dataset.darknessView==='room'){
           fieldSlot.querySelector('[data-darkness-place=light]').click();
         }else if(['field','east'].includes(hero.dataset.locustView)){
           fieldSlot.querySelector('[data-locust-tab=west]').click();
@@ -268,6 +278,7 @@
         }
         beat.options.forEach((label, i) => options.append(el('button', {class:'palace-option', on:{click:function () {
           stopNarration(); s.choice = i; app.save(); showChoice();
+          if(theme==='midnight'){ stop(); showPhoto(i===beat.answer?'family':'compare'); }
           answer.scrollIntoView({block:'nearest'});
         }}}, label)));
         panel.append(options, answer, listenToAnswer);
@@ -282,6 +293,7 @@
           s[theme+'AfterFilm']=true;
           app.save();
           let place=photoChapter.after;
+          if(theme==='midnight' && s.midnightPlace==='sheltered')place='sheltered';
           if(theme==='darkness' && s.darknessPlace==='light')place='light';
           if(theme==='hail' && s.hailPlace==='goshen')place='goshen';
           if(theme==='locust' && ['east','west'].includes(s.locustPlace))place=s.locustPlace;
@@ -294,7 +306,7 @@
           playButton.textContent=predicted ? (s[theme+'FilmSeen']?'영상 다시 보기':watchLabel) : '어떻게 될지 예상하기';
           playButton.hidden=false;
           if(!frogs && s[theme+'FilmSeen'])playButton.textContent='다시 보기';
-          if(!cattle && theme!=='kiln' && theme!=='hail' && theme!=='locust' && theme!=='darkness')next.textContent=photoChapter.next;
+          if(!cattle && theme!=='kiln' && theme!=='hail' && theme!=='locust' && theme!=='darkness' && theme!=='midnight')next.textContent=photoChapter.next;
         }
         function shore(view) {
           if(video){const old=video;video=null;old.pause();old.removeAttribute('src');old.load();}
@@ -359,6 +371,7 @@
               if(!frogs)hero.querySelector('.hail-loupe, .kiln-reel input, .cattle-finder, .pf-pin:not([hidden])')?.focus({preventScroll:true});
               hero.scrollIntoView({block:'nearest'});return;
             }
+            if(theme==='midnight' && beat.options){stop();showPhoto('family');}
             if(frogs) {stop();showPhoto(s.frogCompare || 'turned');}
             const outcome=chapter.beats[scene.after.beat];
             notice.replaceChildren(el('strong', {}, '영상 뒤의 기록'),el('p', {}, outcome.words),app.refChip(outcome.ref),
@@ -429,8 +442,8 @@
       if (final) {
         panel.append(el('button', {class:'btn onpaper', on:{click:function () {
           detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom();
-        }}}, '유월절을 준비한 집 살펴보기'),
-          el('button', {class:'palace-restart', on:{click:() => go(0, 0)}}, '첫 대화 다시 읽기'));
+        }}}, '유월절을 준비한 집 살펴보기'));
+        if(!revisit)panel.append(el('button', {class:'palace-restart', on:{click:() => go(0, 0)}}, '첫 대화 다시 읽기'));
       }
       const when = beat.film ? '재앙 장면' : s.beat < filmIndex ? '재앙이 일어나기 전' : '재앙이 일어난 뒤';
       const section = el('main', {class:'palace-scroll'}, el('div', {class:'palace-headline'},
@@ -456,7 +469,7 @@
     if (s.finished && s.chapter === chapters.length - 1 && s.beat === chapters[s.chapter].beats.length - 1) {
       // 끝에서 나간 다음에는 아이가 다시 처음부터 읽을 수 있다.
       s.finished = false;
-      go(0, 0);
+      if(entryChapter!==undefined)go(entryChapter,0);else go(0,0);
     } else draw(true);
   }
   app.palace = {open, resuming:() => valid(app.state.palace) && app.state.palace.active === true};

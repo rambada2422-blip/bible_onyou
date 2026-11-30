@@ -163,3 +163,14 @@
 .darkness-negative img {position:absolute;display:block;width:250%;height:250%;max-width:none;object-fit:fill;}
 .palace-screen:has([data-darkness-view=room],[data-darkness-view=light]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-darkness-view=room],[data-darkness-view=light]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
+.palace-picture[data-midnight-view] {position:relative;}
+.palace-picture:is([data-midnight-view=door],[data-midnight-view=waiting],[data-midnight-view=sheltered]) img {object-position:center top;}
+.midnight-places,.midnight-panning {display:flex;gap:.4rem;flex-wrap:wrap;}
+.midnight-places [aria-pressed=true] {background:#34594c;color:white;}
+.midnight-pan {position:absolute;inset:0;overflow:clip;touch-action:pan-y;user-select:none;cursor:grab;}
+.midnight-pan:active {cursor:grabbing;}
+.midnight-pan:focus-visible {outline:3px solid #ffd67a;outline-offset:-4px;}
+.midnight-road-strip {position:absolute;top:0;bottom:0;width:170%;}
+.palace-picture .midnight-road-strip img {pointer-events:none;object-position:center 65%;}
+.palace-screen:has([data-midnight-view=mourn],[data-midnight-view=sheltered]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
+.palace-screen:has([data-midnight-view=mourn],[data-midnight-view=sheltered]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
