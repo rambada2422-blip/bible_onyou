@@ -247,7 +247,8 @@
         else if (picked.length) partialWords[i] = picked;
       }
     });
-    var field = null, horeb = null;
+    var field = null, witness = null, pillar = null;
+    var lensPosition = Number.isInteger(journey?.pillarLens) && journey.pillarLens >= 0 && journey.pillarLens <= 100 ? journey.pillarLens : null;
     var marks = journey && Number.isInteger(journey.brickMarks) ? journey.brickMarks & 3 : 0;
     var yardReview = !!(journey && journey.step === 'beat-3' && journey.yardReview);
     function remember(st) {
@@ -257,6 +258,7 @@
       if (wordMarks.length) progress.marks = wordMarks.slice();
       if (Object.keys(partialWords).length) progress.partialWords = Object.assign({}, partialWords);
       if (found.length) progress.found = found.slice();
+      if (id === 'EX-09' && st.k === 'arrive' && lensPosition !== null) progress.pillarLens = lensPosition;
       if (st.k === 'arrive' && nightOnArrival) progress.nightOnArrival = true;
       rememberJourney(progress);
     }
@@ -273,13 +275,19 @@
     var hots = el('div', { class: 'hot-layer' });
     var stage = el('div', { class: 'stage' }, artBox,
       el('div', { class: 'hud pad' },
-        el('button', { class: 'iconbtn', 'aria-label': '시간표로 돌아가기', on: { click: function () { stopReading(); if (horeb) horeb.close(); renderHub(); } } }, icon('back')),
+        el('button', { class: 'iconbtn', 'aria-label': '시간표로 돌아가기', on: { click: function () { stopReading(); if (witness) witness.close(); renderHub(); } } }, icon('back')),
         el('div', { class: 'where' }, el('span', { class: 'place', text: sc.place }), refChip(sc.ref, true))),
       dots, hots);
     var body = el('div', { class: 'sheet-body pad' });
     var foot = el('div', { class: 'sheet-foot pad' });
     var normalScene = el('div', { class: 'screen scene' }, stage, el('div', { class: 'sheet' }, body, foot));
-    if (id === 'EX-01') horeb = BO.horebField.create(normalScene, stage);
+    if (id === 'EX-01') witness = BO.horebField.create(normalScene, stage);
+    if (id === 'EX-09') {
+      pillar = BO.pillarField.create(normalScene, stage, function (position) {
+        lensPosition = position; remember(steps[idx]);
+      });
+      witness = pillar;
+    }
     if (id !== 'EX-00') show(normalScene);
 
     function setState(name) {
@@ -376,7 +384,7 @@
       lookSpot = null;
       var st = steps[idx];
       remember(st);
-      if (horeb) horeb.render(st);
+      if (witness) witness.render(st, nightOnArrival);
       if (id === 'EX-00' && (st.k === 'arrive' || st.k === 'beat')) {
         if (!field) field = BO.bondageField.create(sc, {
           next: next, prev: prev, leave: function () { field.close(); renderHub(); },
@@ -402,6 +410,7 @@
       var button = el('button', { class: 'btn plain pillar-switch', on: { click: toggle } });
       function paint() {
         setState(nightOnArrival ? 'night' : 'day');
+        pillar.render(steps[idx], nightOnArrival);
         hint.textContent = nightOnArrival ? '불 기둥을 누르면 낮의 광야가 보여요.' : '구름 기둥을 누르면 밤의 광야가 보여요.';
         button.textContent = nightOnArrival ? '낮 풍경 보기' : '밤 풍경 보기';
       }
@@ -414,14 +423,16 @@
         if ((nightOnArrival ? fire : cloud).contains(event.target)) toggle();
       };
       paint();
-      return button;
+      return {button:button, openLens:function () {
+        pillar.openLens(lensPosition, function () { return nightOnArrival; }, toggle);
+      }};
     }
 
     function stepArrive() {
       compact(false); setDots(0, 0); setFocus(null);
       if (sc.beats[0].state) setState(sc.beats[0].state);
       var landmark = svg && arrivalPrompts[id] && region(sc.beats[0].focus);
-      var hint = null, controls = [], startLabel = '둘러보기';
+      var hint = null, lensButton = null, controls = [], startLabel = '둘러보기';
       if (landmark) {
         hint = el('p', { class: 'look-prompt', text: arrivalPrompts[id] });
         var drawing = svg.querySelector('#' + sc.art + '-' + landmark.id);
@@ -434,7 +445,12 @@
         var cloud = svg.querySelector('#ex09-cloud'), fire = svg.querySelector('#ex09-fire');
         if (cloud && fire) {
           hint = el('p', { class: 'look-prompt', 'aria-live': 'polite' });
-          controls.push(pillarSwitch(hint, cloud, fire));
+          var compare = pillarSwitch(hint, cloud, fire);
+          controls.push(compare.button);
+          lensButton = el('button', {type:'button', class:'pillar-action pillar-open', on:{click:compare.openLens}}, icon('lens'), '휴의 관찰경 열기');
+          if (lensPosition !== null) requestAnimationFrame(function () {
+            if (lensButton.isConnected) compare.openLens();
+          });
           startLabel = '광야 길 따라가기';
         }
       }
@@ -443,7 +459,7 @@
         el('div', { class: 'kicker', text: sc.alt ? '타임머신이 멈춘 곳' : '도착했어요' }),
         el('h2', { text: sc.place }),
         sc.alt && hint ? null : el('p', { text: sc.alt ? '어? 가려던 곳과 조금 달라 보여요. 먼저 둘러봐요.' : sc.title }),
-        hint,
+        hint, lensButton,
         refChip(sc.ref)
       ], controls);
       body.classList.add('arrive');
@@ -459,10 +475,10 @@
       var ahead = sc.beats[i + 1], spot = !finding && ahead && ahead.look && svg ? region(ahead.focus) : null, forward;
       var back = i > 0 ? el('button', { class: 'btn plain', on: { click: prev } }, '이전') : null;
       var verse = b.ref.slice(2).split('-')[0];
-      var book = horeb ? el('button', { type:'button', class:'ref horeb-verse',
-        on:{ click:function () { horeb.openBook(verse); } } }, icon('bookline'), '두루마리 · ' + b.ref) : refChip(b.ref);
+      var book = witness ? el('button', { type:'button', class:'ref horeb-verse',
+        on:{ click:function () { witness.openBook(verse); } } }, icon('bookline'), '두루마리 · ' + b.ref) : refChip(b.ref);
       var meta = el('div', { class: 'narr-meta' }, book,
-        status ? readButton(finding ? text + ' ' + fw.prompt : spot ? text + ' ' + tx(ahead.look) : text, status, horeb && horeb.setReading) : null);
+        status ? readButton(finding ? text + ' ' + fw.prompt : spot ? text + ' ' + tx(ahead.look) : text, status, witness && witness.setReading) : null);
       if (finding) {
         /* 아래 단추 자리에 찾을 말을 적는다. 누르면 글의 그 말이 반짝이고 초점이 그리로 간다. */
         var finder = findText(text, fw, partialWords[i] || [], function (k, complete) {
@@ -487,13 +503,13 @@
       } else forward = nextBtn(i === sc.beats.length - 1 ? (sc.alt ? '단서를 찾아보자' : '다음으로 가는 관문') : '다음');
       var sayBox = b.say ? el('div', { class: 'say' + (justFound ? ' fadein' : '') }, pic(b.say.who + '-avatar', 'avatar', ''),
         el('div', { class: 'bubble' }, el('b', { text: who.name, style: 'color:' + who.color }), b.say.text)) : null;
-      if (horeb && sayBox) {
+      if (witness && sayBox) {
         var portrait = el('div', {class:'horeb-companion'}, sayBox.firstElementChild, el('small', {text:'탐험대 이야기'}));
         sayBox.prepend(portrait);
       }
-      var openBox = b.open ? el(horeb ? 'button' : 'div', { class: 'openbible' + (justFound ? ' fadein' : ''),
-        on: horeb ? { click: function () { horeb.openBook(b.open.slice(2)); } } : {} }, icon('book'),
-        el('span', {}, horeb ? '말씀 두루마리 열기 · ' : '하나님이 하신 말씀은 성경책에서 직접 읽어요. ', el('b', { text: bookName(b.open) }))) : null;
+      var openBox = b.open ? el(witness ? 'button' : 'div', { class: 'openbible' + (justFound ? ' fadein' : ''),
+        on: witness ? { click: function () { witness.openBook(b.open.slice(2)); } } : {} }, icon('book'),
+        el('span', {}, witness ? '말씀 두루마리 열기 · ' : '하나님이 하신 말씀은 성경책에서 직접 읽어요. ', el('b', { text: bookName(b.open) }))) : null;
       fill([
         meta,
         status,
@@ -576,7 +592,7 @@
     }
     function finish(onward) {
       stopReading();
-      if (horeb) horeb.close();
+      if (witness) witness.close();
       delete app.state.journey;
       if (sc.alt) {
         app.state.routed = true;
@@ -602,6 +618,7 @@
       el('div', { class: 'm', text: (sc ? sc.title : c.scene) + ' · 성경책에서 직접 읽어 보세요' }),
       c.bonus ? el('span', { class: 'tag', text: '돌아가는 길에 찾은 말씀' }) : null);
     if (c.ref === '출 2:24') card.append(el('button', {type:'button',class:'by-verse',on:{click:function () { BO.bondageField.scroll('2:24'); }}}, '말씀 인장 열기 · 출 2:24'));
+    if (c.ref === '출 13:21-22') card.append(el('button', {type:'button', class:'by-verse',on:{click:function () { BO.pillarField.scroll('13:21'); }}}, '말씀 인장 열기 · '+c.ref));
     if (['출 3:5','출 3:12'].includes(c.ref)) card.append(el('button', {type:'button',class:'by-verse',on:{click:function () { BO.horebField.scroll(c.ref.slice(2)); }}}, '말씀 인장 열기 · '+c.ref));
     return card;
   }
