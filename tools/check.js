@@ -72,6 +72,7 @@ if (full) {
       ['다섯째 재앙의 빈 우리와 가축', ['tools/test/full/palace-cattle.js', path.join(out, 'palace-cattle')]],
       ['여섯째 재앙의 기록 필름과 왕궁', ['tools/test/full/palace-kiln.js', path.join(out, 'palace-kiln')]],
       ['일곱째 재앙의 확대경과 두 밭', ['tools/test/full/palace-hail.js', path.join(out, 'palace-hail')]],
+      ['여덟째 재앙의 두 바람과 들판', ['tools/test/full/palace-locust.js', path.join(out, 'palace-locust')]],
       ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
