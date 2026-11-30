@@ -44,7 +44,15 @@ async function play(browser, url, output, sideVisit) {
     await page.reload(); await lens.waitFor();
     assert.equal(await button('식탁').getAttribute('aria-pressed'),'true');
     assert.deepEqual(await page.evaluate(() => readScore()),[]);
-    await page.keyboard.press('ArrowRight'); await hear(16.08);
+    if (sideVisit) {
+      await page.keyboard.press('ArrowRight');
+    } else {
+      await page.setViewportSize({width:740,height:360});
+      await tap('떠날 차림');
+      assert.equal(await button('떠날 차림').getAttribute('aria-pressed'),'true');
+      await page.setViewportSize({width:360,height:740});
+    }
+    await hear(16.08);
     await verse('이 단서의 말씀 · 출 12:11','12:11');
     await tap('방 전체 보기');
     assert.equal(await page.locator('.po-chips .found').count(),3);

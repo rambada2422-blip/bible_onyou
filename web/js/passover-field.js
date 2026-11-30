@@ -43,7 +43,15 @@
       subject.textContent=clue.alt;book.textContent='이 단서의 말씀 · 출 '+clue.ref;
       observe(i, manual);
     }
-    clues.forEach((c,i)=>choices.append(control(c.label,()=>aim(i,true))));
+    clues.forEach((clue,i)=>{
+      const select=()=>{if(index!==i)aim(i,true);};
+      const button=control(clue.label,select);
+      // 회전 직후 Chromium이 첫 탭의 click을 생략해도 손을 뗀 단서를 선택한다.
+      button.addEventListener('pointerup',event=>{
+        if(event.pointerType==='touch' && document.elementFromPoint(event.clientX,event.clientY)===button)select();
+      });
+      choices.append(button);
+    });
     let touch;
     frame.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
