@@ -57,6 +57,32 @@ async function walk(page, origin, output) {
       }
     }
   }
+  // 같은 인장을 놀이판, 완성 일지, 순서 복원에서 열어도 제자리로 돌아온다.
+  async function readCovenant(source, initial, mark) {
+    const seal = button('출 24:3–8 두루마리 열기');
+    const detail = page.locator(source + ' details').filter({has:page.locator('.xt-covenant-seal')});
+    if (!(await detail.evaluate(node=>node.open))) await detail.locator('summary').click();
+    const old = (await save()).exodusTrail;
+    await seal.click();
+    const scroll = page.getByRole('dialog',{name:'말씀 두루마리'});
+    assert.equal(await scroll.locator('.wf-verse').count(),6);
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'24:'+initial);
+    await button(mark+'절에 책갈피 꽂기').click();
+    assert.equal(await button(mark+'절에 책갈피 꽂기').getAttribute('aria-pressed'),'true');
+    await page.reload();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'24:'+mark);
+    assert.equal(await scroll.locator('[aria-pressed=true]').count(),1);
+    await page.keyboard.press('Escape');
+    await scroll.waitFor({state:'detached'});
+    assert(await seal.evaluate(node=>node===document.activeElement && node.closest('details').open));
+    const saved = (await save()).exodusTrail;
+    assert.equal(saved.covenantVerse,'24:'+mark);
+    assert.equal(saved.covenantReading,undefined);
+    assert.deepEqual(saved.pages,old.pages);
+    assert.deepEqual(saved.best,old.best);
+    assert.equal(saved.review,old.review);
+    assert.equal(saved.index,old.index);
+  }
   for (const [i, route] of routes.entries()) {
     assert.equal(await page.locator('.xt-head h1').innerText(), titles[i]);
     const cells = await page.locator('.xt-cell').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
@@ -66,6 +92,7 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
+    if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     const best = (await save()).exodusTrail.best;
     await tap('성막의 두 기록 보기');
@@ -91,6 +118,7 @@ async function walk(page, origin, output) {
     await tap('완성한 수첩 열기');
   }
   assert.equal(await page.locator('.xt-entry details').count(), 12);
+  await readCovenant('.xt-entry',7,4);
   await tap('성막의 두 기록 다시 보기'); await tap('완성한 수첩 열기');
   await page.getByText('장막 위에 머문 구름', {exact:true}).click();
   assert(await page.getByText('출 40:34–38',{exact:true}).isVisible());
@@ -115,6 +143,7 @@ async function walk(page, origin, output) {
   ];
   for (const i of entries.keys()) {
     for (const [j, label] of entries[i].entries()) {
+      if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       await tap(label);
       if (i === 1 && j === 0) {
         await page.reload();

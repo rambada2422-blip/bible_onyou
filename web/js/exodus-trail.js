@@ -30,6 +30,16 @@
         ['장막 위에 머문 구름', '출 40:34–38', '성막 위에 구름이 머물고 주위에 이스라엘 진영이 보인다.']
       ]}
   ];
+  // 출 24:3–8 · BO.wildScripture에 명시한 고정 KorRV 원문.
+  const covenantVerses = {
+    "24:3": "모세가 와서 여호와의 모든 말씀과 그 모든 율례를 백성에게 고하매 그들이 한 소리로 응답하여 가로되 여호와의 명하신 모든 말씀을 우리가 준행하리이다",
+    "24:4": "모세가 여호와의 모든 말씀을 기록하고 이른 아침에 일어나 산 아래 단을 쌓고 이스라엘 십이 지파대로 열두 기둥을 세우고",
+    "24:5": "이스라엘 자손의 청년들을 보내어 번제와 소로 화목제를 여호와께 드리게 하고",
+    "24:6": "모세가 피를 취하여 반은 양푼에 담고 반은 단에 뿌리고",
+    "24:7": "언약서를 가져 백성에게 낭독하여 들리매 그들이 가로되 여호와의 모든 말씀을 우리가 준행하리이다",
+    "24:8": "모세가 그 피를 취하여 백성에게 뿌려 가로되 이는 여호와께서 이 모든 말씀에 대하여 너희와 세우신 언약의 피니라"
+  };
+  const covenant = spreads[2].entries[1];
   const sides = ['위', '오른쪽', '아래', '왼쪽'];
   const opposite = side => (side + 2) % 4;
   function direction(a, b) { return [-4, 1, 4, -1].indexOf(b - a); }
@@ -64,9 +74,59 @@
     return s;
   }
   function btn(text, action, cls) { return el('button', {type:'button', class:cls, on:{click:action}}, text); }
+  function recordReference(entry, s, source) {
+    if (entry !== covenant) return app.refChip(entry[1]);
+    const seal = btn('', read, 'xt-covenant-seal');
+    seal.append(app.icon('bookline'), el('span', {}, '출 24:3–8 두루마리 열기'));
+    seal.setAttribute('aria-haspopup','dialog');
+    function read() {
+      seal.focus({preventScroll:true});
+      s.covenantReading = source;
+      app.save();
+      const ref = Object.hasOwn(covenantVerses, s.covenantVerse) ? s.covenantVerse : '24:3';
+      app.openFieldScroll('24:3–8', covenantVerses, ref, () => {
+        delete s.covenantReading;
+        app.save();
+      }, {
+        title:covenant[0],
+        bookmark(verse) { s.covenantVerse = verse; app.save(); }
+      });
+    }
+    return seal;
+  }
+
+  function resumeReading(s, source) {
+    if (s.covenantReading !== source) return;
+    const seal = document.querySelector('.xt-screen .xt-covenant-seal');
+    if (!seal) { delete s.covenantReading; app.save(); return; }
+    const detail = seal.closest('details');
+    if (detail) detail.open = true;
+    seal.scrollIntoView({block:'nearest'});
+    seal.click();
+  }
+
+  function previewCovenant(leave) {
+    const s = state();
+    function back() {
+      delete s.covenantReading;
+      app.save();
+      app.openExodusTrail();
+    }
+    app.show(el('main',{class:'screen xt-screen xt-mount xt-covenant-preview'},
+      el('nav',{class:'xt-nav'},btn('탐험 입구',leave,'xt-link'),btn('길 잇기 수첩',back,'xt-link')),
+      el('div',{class:'xt-scroll'},el('article',{class:'xt-reading-card'},
+        el('p',{},'시내산의 기록 · 말씀 미리보기'),el('h1',{},covenant[0]),
+        el('p',{},'원문을 펼쳐 읽고, 다시 찾고 싶은 절에 책갈피를 꽂아요.'),
+        recordReference(covenant,s,'preview')))));
+    resumeReading(s,'preview');
+  }
+
   function open(leave, fromSea, fromWilderness, showMountainNotes, directEnding) {
     const s = state();
-    if (fromSea || fromWilderness || showMountainNotes) delete s.endingOpen;
+    if (fromSea || fromWilderness || showMountainNotes) {
+      delete s.endingOpen;
+      delete s.covenantReading;
+    }
     if (fromWilderness && !showMountainNotes && s.index < 2 && s.review === undefined) { s.index = 2; s.book = false; }
     if (fromSea && s.index === 0 && !s.book && s.review === undefined) s.index = 1;
     function ending() {
@@ -103,7 +163,7 @@
         const group = el('section', {class:'xt-entry'}, el('h2', {}, spread.title), el('small', {}, spread.range));
         if(i===2) { mountainHeading=group.querySelector('h2'); mountainHeading.tabIndex=-1; }
         for (const entry of recordedEntries(i)) {
-          group.append(el('details', {}, el('summary', {}, entry[0]), app.refChip(entry[1]), entry[2] ? el('p', {}, entry[2]) : null));
+          group.append(el('details', {}, el('summary', {}, entry[0]), recordReference(entry,s,'book'), entry[2] ? el('p', {}, entry[2]) : null));
         }
         if (i === 3 && (cleared(i) || s.tentRecord)) group.append(btn('성막의 두 기록 다시 보기', ending, 'xt-action'));
         if (i === 2) group.append(btn('시내산 본편 답사', app.openSinai, 'xt-action'));
@@ -143,7 +203,7 @@
             delete s.review; s.restored = true; notebook(true);
           } else restore(true);
         }, 'xt-action');
-        remaining.append(el('div', {}, choice, el('details', {}, el('summary', {}, '장절 보기'), app.refChip(entry[1]))));
+        remaining.append(el('div', {}, choice, el('details', {}, el('summary', {}, '장절 보기'), recordReference(entry,s,'review'))));
       });
       app.show(el('main', {class:'screen xt-screen xt-' + spread.theme},
         el('nav', {class:'xt-nav'}, btn('탐험 입구', leave, 'xt-link'), btn('홍해 본편', app.openRedSea, 'xt-link'), btn('내 수첩', () => { delete s.review; notebook(true); }, 'xt-link')),
@@ -205,7 +265,7 @@
         if (turned === undefined || previous !== page.found || finished) {
           stamps.replaceChildren();
           spread.entries.slice(0, page.found).forEach((entry, i) => {
-            const detail = el('details', {}, el('summary', {}, String(i + 1) + ' · ' + entry[0]), app.refChip(entry[1]), entry[2] ? el('p', {}, entry[2]) : null);
+            const detail = el('details', {}, el('summary', {}, String(i + 1) + ' · ' + entry[0]), recordReference(entry,s,'board'), entry[2] ? el('p', {}, entry[2]) : null);
             detail.open = i === page.found - 1;
             stamps.append(detail);
           });
@@ -237,7 +297,10 @@
       if (focus) heading.focus({preventScroll:true});
     }
     if (directEnding || (s.endingOpen && !showMountainNotes && !fromSea && !fromWilderness)) ending();
-    else if (showMountainNotes) notebook(false); else if (s.review !== undefined) restore(false); else if (s.book) notebook(false); else board(false);
+    else if (showMountainNotes) notebook(false);
+    else if (s.review !== undefined) { restore(false); resumeReading(s,'review'); }
+    else if (s.book) { notebook(false); resumeReading(s,'book'); }
+    else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open};
+  app.exodusTrail = {open, previewCovenant};
 })();

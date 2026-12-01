@@ -84,3 +84,20 @@
 .tent-pin[aria-pressed=true] {background:#74563a}
 .tent-stamps {margin:.45rem 0;color:#f6dfa7;font-size:.95rem}
 .tent-context {margin:.45rem 0 0;font-size:1rem}
+
+.xt-covenant-seal {display:inline-flex;align-items:center;gap:.5rem;margin:.4rem 0;padding:.55em .8em;min-height:44px;border:1px solid #6c6350;border-radius:.6rem;font:600 1rem/1.45 var(--f-body);text-align:start;background:#fff5d8;color:#31433b;cursor:pointer}
+.xt-covenant-seal svg {width:1.25em;height:1.25em;flex:none}
+.xt-reading-card {margin:clamp(1rem,10vh,6rem) auto;max-width:34rem;border-inline-start:6px solid #b57837;border-radius:.7rem;background:#fbf1d6;color:#2b3938;padding:clamp(1rem,5vw,2.2rem)}
+.xt-reading-card h1 {font:clamp(1.7rem,6vw,2.6rem)/1.3 var(--f-display);margin:.5rem 0}
+.xt-reading-card p {margin:.4rem 0;line-height:1.6}
+.xt-reading-card .xt-covenant-seal {margin-top:.8rem}
+.xt-bookmarked-scroll[open] {display:flex;flex-direction:column;overflow:hidden}
+.xt-bookmarked-scroll header {position:static;gap:.5rem;flex:none}
+.xt-bookmarked-scroll header small {display:block;font:normal .9rem/1.4 var(--f-body)}
+.xt-bookmarked-scroll .wf-dialog-body {overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.xt-ribbon-tip {margin:0 0 .5rem;font-size:.95rem}
+.xt-bookmarked-scroll .wf-verse {align-items:flex-start;scroll-margin:0;gap:.6rem;margin:.55rem 0;line-height:1.65}
+.xt-bookmarked-scroll .wf-verse:focus {background:transparent;outline:0}
+.xt-bookmarked-scroll .xt-verse-ribbon {flex:none;min-width:44px;min-height:44px;box-sizing:border-box;border:1px solid #9d937b;border-radius:3px 3px 12px 3px;color:#384b48;background:#f2e9d4;font:600 1rem/1 var(--f-body)}
+.xt-bookmarked-scroll .xt-verse-ribbon[aria-pressed=true] {color:#fff4d4;background:#33534e;box-shadow:inset 4px 0 #dfb669}
+.xt-bookmarked-scroll button:focus-visible,.xt-covenant-seal:focus-visible {outline:3px solid #b35914;outline-offset:2px}
