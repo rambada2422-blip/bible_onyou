@@ -2,11 +2,12 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '../../..');
-const shotDir = path.join(root, 'docs/인계/사진/다윗');
+const shotDir = process.argv[2] || path.join(root, 'docs/인계/사진/다윗');
 const bundleFile = path.join(root, 'dist/david.html');
 
 const mime = {
@@ -254,7 +255,7 @@ async function run() {
 
     // 5) 오프라인 단일 HTML(dist/david.html) 브라우저 종료·재시작 시 여정 위치 및 그림 놀이 조작 상태 복원
     assert(fs.existsSync(bundleFile), 'dist/david.html must exist');
-    const fileUrl = 'file:///' + bundleFile.replace(/\\/g, '/');
+    const fileUrl = pathToFileURL(bundleFile).href;
     const ctxOff1 = await browser.newContext({ viewport: { width: 360, height: 640 }, offline: true });
     const pOff1 = await ctxOff1.newPage();
     pOff1.on('pageerror', e => errs.push('offline1 pageerror: ' + e.message));

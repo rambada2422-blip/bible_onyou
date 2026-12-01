@@ -32,7 +32,10 @@ class QueueTest(unittest.TestCase):
     def test_external_genesis_claim_leaves_subscription_free(self):
         import followup
         notice='**▶ 담당 중 (클라우드)** `genesis-rehearsal-59-60`~`65-66`을 순서대로 담당한다.'
-        self.assertTrue(all(followup.claimed(job,notice) for job in followup.EPISODES))
+        self.assertEqual({pair for job,pair in followup.EPISODES.items() if followup.claimed(job,notice)},
+                         {(59,60),(61,62),(63,64),(65,66)})
+        self.assertTrue(followup.claimed('genesis-rehearsal-01-02','▶ 담당 중 · E01_E02.md'))
+        self.assertFalse(followup.claimed('genesis-rehearsal-05-06','▶ 담당 중 · E01_E02.md'))
         self.assertFalse(followup.claimed('david-observe-pasture',notice))
         self.assertFalse(followup.claimed('genesis-rehearsal-61-62','완료\n'+notice))
         self.assertFalse(followup.claimed('genesis-rehearsal-61-62','▶ 담당 중 · genesis-rehearsal-59-60'))
@@ -44,6 +47,32 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(states[card['id']]['phase'],'todo')
         self.assertGreater(states[card['id']]['due'],time.time())
         self.assertEqual(services['claude']['due'],0)
+
+    def test_continuations_follow_their_own_team_and_verify_early_episode_numbers(self):
+        import followup
+        cards = {card['id']: card for card in runner.catalogue()}
+        for service, ids in (
+                ('claude', ['genesis-rehearsal-65-66', 'genesis-rehearsal-01-02',
+                            'genesis-rehearsal-05-06', 'genesis-rehearsal-16-17']),
+                ('antigravity', ['david-observe-table', 'david-observe-robe',
+                                 'david-observe-hebron', 'david-observe-well'])):
+            for parent, ident in zip(ids, ids[1:]):
+                self.assertEqual(cards[ident]['after'], [parent])
+                self.assertEqual(cards[ident]['services'], [service])
+        job = 'genesis-rehearsal-01-02'
+        path, = followup.files(job)
+        sheet = self.work/path
+        sheet.parent.mkdir(parents=True)
+        source = self.work/'docs/창세기/본편'
+        source.mkdir()
+        for episode in ('01','02'):
+            (source/f'E{episode}.md').write_text('# 원고 (창세기 1:1)', encoding='utf-8')
+        text = '별도 검증 · 목회자\n## E01\n직행 우회 칸 일지 창 1:1\n## E02\n직행 우회 칸 일지 창 1:14'
+        sheet.write_text(text, encoding='utf-8')
+        self.assertIn('기재 확인', followup.verify(job, self.work, None, None))
+        sheet.write_text(text.replace('우회',''), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            followup.verify(job, self.work, None, None)
 
     def test_partial_work_handoff_and_restart(self):
         partial = self.work/'first.txt'

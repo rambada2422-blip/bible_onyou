@@ -2,7 +2,8 @@
 
 - **마친 카드**: `david-observe-pasture`([D01 인계](다윗_D01_다시탐사.md)), `david-observe-rubbing`([D04 인계](다윗_D04_다시탐사.md)), `david-observe-table`([D07 인계](다윗_D07_다시탐사.md)) — 세 카드 모두 구현·오프라인 검증 완료.
 - **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).
-- **다음에 할 행동 한 가지**: 대표가 휴대폰에서 오프라인 `dist/david.html`을 열어 D01 방울 소리·D04 탁본 겹쳐 보기·D07 두 사진 돌아가기를 확인한 뒤 `antigravity/david-week`의 main 병합 여부와 D02·D04·D06·D08 목회자 감수 일정을 정한다.
+- **다음 제작**은 [추가 배정](../일감/antigravity-david.md)의 D03 → D05 → D08이다. 첫 작업은 겉옷 조각 돌리기를 양방향으로 시험하는 것이다.
+- **대표 확인**. 대표가 휴대폰에서 오프라인 `dist/david.html`을 열어 D01 방울 소리·D04 탁본 겹쳐 보기·D07 두 사진 돌아가기를 확인한 뒤 `antigravity/david-week`의 main 병합 여부와 D02·D04·D06·D08 목회자 감수 일정을 정한다.
 - **직접 확인한 동작과 점검 결과**:
   - `node tools/build-david.js` → `dist/david.html` 빌드 후 세 카드 공식 검증(`tools/onyou_queue/followup.py`: `observe-pasture.js`, `observe-rubbing.js`, `observe-table.js`, `journey.cjs`) 모두 통과.
   - 기존 회귀(`verify_pasture.py`, `verify_rubbing.py`, `verify_table_search.py --bundle dist/david.html`)와 아홉 장면 연속 플레이(`verify_nine_journey.js`) 모두 통과.

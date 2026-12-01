@@ -1,10 +1,14 @@
-"""Checks for the Genesis rehearsal sheets and three David observation games."""
+"""Checks for the Genesis rehearsal sheets and David observation games."""
 import re
+import tempfile
 
-EPISODES = {f'genesis-rehearsal-{a}-{a+1}': (a, a+1) for a in (59, 61, 63, 65)}
+EPISODES = {f'genesis-rehearsal-{a:02}-{a+1:02}': (a, a+1) for a in (59, 61, 63, 65, 1, 5, 16)}
 DAVID = {'david-observe-pasture': ('D01', 'pasture', 'pasture'),
          'david-observe-rubbing': ('D04', 'rubbing', 'rubbing'),
-         'david-observe-table': ('D07', 'table', 'table-search')}
+         'david-observe-table': ('D07', 'table', 'table-search'),
+         'david-observe-robe': ('D03', 'robe', 'robe'),
+         'david-observe-hebron': ('D05', 'hebron', 'hebron-cards'),
+         'david-observe-well': ('D08', 'well', 'well-trail')}
 JOBS = set(EPISODES) | set(DAVID)
 
 
@@ -20,6 +24,9 @@ def claimed(job, handoff):
     if job in first:
         return True
     if job in EPISODES:
+        a, b = EPISODES[job]
+        if f'E{a:02}_E{b:02}' in first:
+            return True
         span = re.search(r'genesis-rehearsal-(\d+)-\d+`?\s*[~–]\s*`?(?:genesis-rehearsal-)?(\d+)-\d+', first)
         return bool(span and int(span[1]) <= EPISODES[job][0] <= int(span[2]))
     return False
@@ -28,7 +35,7 @@ def claimed(job, handoff):
 def files(job):
     if job in EPISODES:
         a, b = EPISODES[job]
-        return {f'docs/창세기/진행연습/E{a}_E{b}.md'}
+        return {f'docs/창세기/진행연습/E{a:02}_E{b:02}.md'}
     scene, key, stem = DAVID[job]
     return {f'web/david/js/{stem}.js', 'web/david/css/david.css',
             f'web/david/tests/observe-{key}.js', f'docs/인계/다윗_{scene}_다시탐사.md'}
@@ -39,7 +46,7 @@ def verify(job, cwd, run, tools):
         path, = files(job)
         sheet = (cwd/path).read_text(encoding='utf-8')
         parts = re.split(r'^## (?:\d+[.)]\s+)?E(\d{2})\b[^\n]*$', sheet, flags=re.M)
-        if parts[1::2] != [str(e) for e in EPISODES[job]]:
+        if parts[1::2] != [f'{e:02}' for e in EPISODES[job]]:
             raise ValueError('두 회차의 진행 경로가 필요합니다')
         for episode, section in zip(parts[1::2], parts[2::2]):
             original = (cwd/f'docs/창세기/본편/E{episode}.md').read_text(encoding='utf-8')
@@ -57,4 +64,7 @@ def verify(job, cwd, run, tools):
     html = str(cwd/'dist/david.html')
     run(['node', f'web/david/tests/observe-{key}.js', html], cwd)
     run(['node', str(tools/'journey.cjs'), html], cwd)
+    if scene in ('D03', 'D05', 'D08'):
+        with tempfile.TemporaryDirectory() as screenshots:
+            run(['node', 'web/david/tests/verify_nine_journey.js', screenshots], cwd)
     return f'{scene} 전용 조작과 아홉 장면 이어하기 검사 통과'
