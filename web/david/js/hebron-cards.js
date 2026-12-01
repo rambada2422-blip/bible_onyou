@@ -19,8 +19,11 @@
     const available = id => ids.includes(id) && !found.includes(id) ? id : null;
     const picture = available(raw.picture);
     const clue = raw.clue === picture ? null : available(raw.clue);
+    const kept = raw.kept === 'picture' && picture && !clue ? 'picture'
+      : raw.kept === 'clue' && clue && !picture ? 'clue'
+      : null;
     const phase = found.length === ids.length && ['later', 'done'].includes(raw.phase) ? raw.phase : 'pairs';
-    return { layout, found, picture, clue, phase };
+    return { layout, found, picture, clue, kept, phase };
   }
   function next(run) { return restore({ layout: (run.layout + 1) % layouts.length }); }
 
@@ -48,12 +51,26 @@
 
   function render(ctx, sc, choices) {
     const el = ctx.el, run = ctx.state.hebronCards, items = entries(sc);
+    if (run.kept !== 'picture' && run.kept !== 'clue') run.kept = null;
     const counter = el('span', { class: 'hm-count' });
     const header = el('header', { class: 'hm-head' }, el('div', {},
       el('small', { text: '탐험대 이야기' }), el('h2', { text: '헤브론 기억 카드' })), counter);
     header.style.backgroundImage = 'linear-gradient(90deg,#223d3ded,#23392c6e),url("' + images.town + '")';
     const status = el('p', { class: 'field-feedback', role: 'status', 'aria-atomic': 'true' });
+    const keepPic = el('button', {
+      type: 'button',
+      class: 'hm-keep-btn',
+      'data-action': 'keep-picture',
+      on: { click: () => keep('picture') }
+    }, '그림 남기기');
+    const keepClue = el('button', {
+      type: 'button',
+      class: 'hm-keep-btn',
+      'data-action': 'keep-clue',
+      on: { click: () => keep('clue') }
+    }, '단서 남기기');
     const retry = el('button', { type: 'button', class: 'hm-retry', 'data-action': 'cover-cards', on: { click: cover } }, '두 장 다시 덮기');
+    const mismatchActions = el('div', { class: 'hm-mismatch-actions', 'data-hm-mismatch': '' }, keepPic, keepClue, retry);
     const title = el('h3', { tabindex: '-1', text: sc.question });
     const question = el('section', { class: 'robe-question hm-question' },
       el('span', { class: 'ref', text: sc.step1Ref }), title, el('div', { class: 'choices' }, choices));
@@ -65,9 +82,10 @@
         const front = el('span', { class: 'hm-front' }, kind === 'picture'
           ? [el('img', { src: images[id], alt: '' }), el('strong', { text: item.title })]
           : [el('strong', { text: item.clue }), el('small', { text: item.ref })]);
+        const badge = el('span', { class: 'hm-kept-badge', 'aria-hidden': 'true', hidden: true, text: '고정' });
         const button = el('button', { type: 'button', class: 'hm-card', 'data-kind': kind, 'data-slot': index,
-          on: { click: () => flip(kind, id) } }, back, front);
-        cards.push({ button, kind, id, index, back, front });
+          on: { click: () => flip(kind, id) } }, back, front, badge);
+        cards.push({ button, kind, id, index, back, front, badge });
         return button;
       });
       return el('section', { class: 'hm-row', 'aria-label': names[kind] + ' 카드' },
@@ -78,22 +96,37 @@
     function paint(lastMatch) {
       const solved = run.found.length === ids.length;
       const mismatch = !!(run.picture && run.clue);
-      for (const { button, kind, id, index, back, front } of cards) {
+      if (mismatch || !run[run.kept]) run.kept = null;
+      deck.setAttribute('data-kept-kind', run.kept || '');
+      for (const { button, kind, id, index, back, front, badge } of cards) {
         const matched = run.found.includes(id);
         const open = matched || run[kind] === id;
+        const isKept = !matched && !mismatch && run.kept === kind && run[kind] === id;
         const description = kind === 'picture' ? items[id].title : items[id].clue + ' · ' + items[id].ref;
         front.hidden = !open; back.hidden = open;
-        button.setAttribute('aria-label', names[kind] + ' ' + (index + 1) + '번 · ' + (open ? description : '뒤집기') + (matched ? ' · 맞춘 짝' : ''));
+        badge.hidden = !isKept;
+        button.setAttribute('aria-label', names[kind] + ' ' + (index + 1) + '번 · ' + (open ? description : '뒤집기') + (matched ? ' · 맞춘 짝' : isKept ? ' · 남긴 카드' : ''));
         button.setAttribute('aria-pressed', String(open));
+        button.setAttribute('data-kept', String(isKept));
         button.classList.toggle('matched', matched);
+        button.classList.toggle('kept', isKept);
         button.disabled = matched || mismatch;
       }
       counter.textContent = run.found.length + ' / 3짝';
       deck.hidden = solved; collection.hidden = !solved; question.hidden = !solved;
+      mismatchActions.hidden = !mismatch;
       retry.hidden = !mismatch;
+      keepPic.hidden = !mismatch;
+      keepClue.hidden = !mismatch;
+      if (mismatch) {
+        keepPic.textContent = '그림 남기기 · ' + items[run.picture].title;
+        keepClue.textContent = '단서 남기기 · ' + items[run.clue].clue;
+      }
       if (solved) status.textContent = '세 짝을 모두 찾았어요.';
-      else if (mismatch) status.textContent = items[run.picture].title + ' 그림의 단서는 ‘' + items[run.picture].clue + '’예요. 다시 덮고 찾아봐요.';
+      else if (mismatch) status.textContent = items[run.picture].title + ' 그림의 단서는 ‘' + items[run.picture].clue + '’예요. 한 장을 남기거나 다시 덮고 찾아봐요.';
       else if (lastMatch) status.textContent = items[lastMatch].title + ' 짝을 찾았어요!';
+      else if (run.kept === 'picture' && run.picture) status.textContent = '남긴 그림(' + items[run.picture].title + ')을 고정했어요. 단서 카드에서 ' + items[run.picture].ref + ' 표시를 찾아요.';
+      else if (run.kept === 'clue' && run.clue) status.textContent = '남긴 단서(' + items[run.clue].clue + ')를 고정했어요. ' + items[run.clue].title + ' 그림을 찾아요.';
       else if (run.picture) status.textContent = '단서 카드에서 ' + items[run.picture].ref + ' 표시를 찾아요.';
       else if (run.clue) status.textContent = items[run.clue].title + ' 그림을 찾아요.';
       else status.textContent = '그림 한 장과 단서 한 장을 뒤집어 짝을 찾아요.';
@@ -101,22 +134,45 @@
 
     function flip(kind, id) {
       if ((run.picture && run.clue) || run.found.includes(id)) return;
+      if (run.kept === kind) run.kept = null;
       run[kind] = run[kind] === id ? null : id;
       const matched = run.picture && run.picture === run.clue;
       if (matched) {
         run.found.push(id);
-        run.picture = null; run.clue = null;
+        run.picture = null; run.clue = null; run.kept = null;
+      } else if (run.picture && run.clue) {
+        run.kept = null;
       }
       ctx.saveState(); paint(matched ? id : null);
       if (!question.hidden) title.focus({ preventScroll: true });
       else if (!retry.hidden) retry.focus({ preventScroll: true });
-      else if (matched) deck.querySelector('button:not(:disabled)').focus({ preventScroll: true });
+      else if (matched) {
+        const nextBtn = deck.querySelector('button:not(:disabled)');
+        if (nextBtn) nextBtn.focus({ preventScroll: true });
+      }
     }
+
+    function keep(kind) {
+      if (!(run.picture && run.clue)) return;
+      if (kind === 'picture') {
+        run.clue = null;
+        run.kept = 'picture';
+      } else {
+        run.picture = null;
+        run.kept = 'clue';
+      }
+      ctx.saveState();
+      paint();
+      const oppKind = kind === 'picture' ? 'clue' : 'picture';
+      const target = deck.querySelector('.hm-card[data-kind="' + oppKind + '"]:not(:disabled)');
+      if (target) target.focus({ preventScroll: true });
+    }
+
     function cover() {
       const first = cards.find(card => card.kind === 'picture' && card.id === run.picture);
-      run.picture = null; run.clue = null;
+      run.picture = null; run.clue = null; run.kept = null;
       ctx.saveState(); paint();
-      first.button.focus({ preventScroll: true });
+      if (first) first.button.focus({ preventScroll: true });
     }
 
     const video = el('video', { controls: true, muted: true, playsinline: true, preload: 'none',
@@ -125,7 +181,7 @@
     film.addEventListener('toggle', () => { if (!film.open) video.pause(); });
     paint();
     return el('section', { class: 'hm-panel', 'data-field': 'D05' }, header, deck, collection,
-      el('div', { class: 'hm-tools' }, status, retry, question), film);
+      el('div', { class: 'hm-tools' }, status, mismatchActions, question), film);
   }
 
   window.BO_DAVID.hebronCards = { restore, next, render, journal, album };

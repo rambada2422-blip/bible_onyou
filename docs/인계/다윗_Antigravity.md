@@ -1,4 +1,4 @@
-**▶ 담당 중 (2026-12-01 11:31 KST, Antigravity 세션 · 대표 지시 "계속해")** [다음 세 장면 배정](../일감/antigravity-david.md)의 1번 `david-observe-robe`(D03, [인계](다윗_D03_다시탐사.md))를 마치고, 2번 `david-observe-hebron`(D05 · 기억 카드 한 장을 남겨 다시 짝짓기)을 구현 중이다. 이어서 `david-observe-well`(D08)을 진행한다. 사무실 대기열 카드 `david-observe-hebron`, `david-observe-well`과 같은 파일이므로, 이 줄이 남아 있는 동안 대기열에서 같은 카드를 시작하지 않는다.
+**▶ 담당 중 (2026-12-01 11:35 KST, Antigravity 세션 · 대표 지시 "계속해")** [다음 세 장면 배정](../일감/antigravity-david.md)의 1번 `david-observe-robe`(D03, [인계](다윗_D03_다시탐사.md))와 2번 `david-observe-hebron`(D05, [인계](다윗_D05_다시탐사.md))을 마치고, 3번 `david-observe-well`(D08 · 내 우물 길을 되짚어 보기)을 구현 중이다. 사무실 대기열 카드 `david-observe-well`과 같은 파일이므로, 이 줄이 남아 있는 동안 대기열에서 같은 카드를 시작하지 않는다.
 
 # 다윗 게임 · 12월 1일 세 가지 장비 놀이 완료 (D01·D04·D07)
 
