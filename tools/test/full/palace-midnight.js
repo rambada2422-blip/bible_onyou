@@ -81,7 +81,10 @@ async function explore(browser,url,out,continuous){
     await btn('유월절을 준비한 집 살펴보기').tap();assert.equal(new URL(p.url()).hash,'#passover');assert(await p.locator('.po-picture').isVisible());await quiet();
     // 종전 저장의 왕궁 도중에 열째 편을 둘러본 뒤 원래 대목으로 돌아온다.
     await p.goto(url+'#palace');await next.tap();await next.tap();assert.equal(await p.locator('h1').innerText(),'바로의 첫 대답');
-    await p.goto(url+'#palace-midnight');assert(await btn('이전').isDisabled());await next.tap();
+    await p.goto(url+'#palace-midnight');
+    // 해시 이동 직후에는 직전 왕궁의 ‘이전’ 단추가 아직 화면에 있다.
+    await btn('왼쪽 문설주의 표식').waitFor();
+    assert(await btn('이전').isDisabled());await next.tap();
     await p.route('**/10.mp4',r=>r.abort());await p.locator('.palace-option').first().tap();await p.locator('.palace-film-play').tap();
     await btn('마지막 밤 사진으로 확인하기').tap();await btn('이스라엘 집으로').tap();await next.tap();await next.tap();
     await options.first().tap();await next.tap();await btn('하던 재앙으로 돌아가기').tap();
