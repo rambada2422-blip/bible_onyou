@@ -78,6 +78,12 @@
       marks.add(active.id);saved.marks=Array.from(marks);savePosition();
       sound.play('shutter');aim(x,y);seal.focus({preventScroll:true});
     }
+    // 관찰경을 민 직후 일부 터치 브라우저가 다음 탭의 click을 생략한다.
+    // 스크롤로 취소된 탭이나 단추 밖에서 손을 뗀 경우는 기록하지 않는다.
+    capture.addEventListener('pointerup',e=>{
+      if(e.isPrimary && e.pointerType==='touch' && !capture.disabled &&
+         capture.contains(document.elementFromPoint(e.clientX,e.clientY)))stamp();
+    });
     function scroll(ref) {
       saved.reading=ref;app.save();
       score.setPaused(true);sound.stop();

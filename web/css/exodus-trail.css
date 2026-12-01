@@ -106,7 +106,7 @@
 .ts-dialog::backdrop {background:#13292ee0}
 .ts-page {padding:clamp(12px,3vw,28px)}
 .ts-nav,.ts-frame figcaption,.ts-actions,.ts-locations {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.ts-dialog button,.ts-entry {min-height:44px;font:inherit;cursor:pointer}
+.ts-dialog button,.ts-entry {touch-action:manipulation;min-height:44px;font:inherit;cursor:pointer}
 .ts-nav button,.ts-back,.ts-location,.ts-seal,.ts-entry {border:1px solid #879896;background:#fffcf5;color:#203e40;border-radius:8px;padding:.45rem .75rem}
 .ts-heading {margin:.9rem 0 .25rem}
 .ts-heading small {color:#5d6155}

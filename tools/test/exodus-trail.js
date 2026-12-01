@@ -88,7 +88,20 @@ async function walk(page, origin, output) {
     const detail=page.locator(section+' details').filter({has:page.locator('.ts-entry')});
     if(!await detail.evaluate(n=>n.open))await detail.locator('summary').click();
     const before=(await save()).exodusTrail;
-    await link.click();await tap(name);await tap(name+' 수첩에 찍기');
+    await link.click();
+    if(expected===1) {
+      const picture=page.locator('.ts-picture');
+      await picture.scrollIntoViewIfNeeded();
+      const box=await picture.boundingBox();
+      const touch=await page.context().newCDPSession(page);
+      for(const [type,x,y] of [['touchStart',.51,.48],['touchMove',.43,.46],['touchMove',.346,.43],['touchEnd',0,0]]) {
+        await touch.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:box.x+box.width*x,y:box.y+box.height*y}]});
+      }
+      await touch.detach();
+      await button(name+' 수첩에 찍기').tap();
+    } else {
+      await tap(name);await tap(name+' 수첩에 찍기');
+    }
     assert.equal(await page.locator('.ts-count').innerText(),'내 관찰 '+expected+' / 3');
     await tap('말씀 펼치기 · 출 '+ref);
     await page.reload();
