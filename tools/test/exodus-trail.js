@@ -6,6 +6,8 @@ const { chromium } = require('playwright');
 const { gameOrigin } = require('./game-server');
 
 async function walk(page, origin, output) {
+  const { attachScoreMeter, waitForAudibleCue } = require('./scene-music');
+  await attachScoreMeter(page);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const button = name => page.getByRole('button', {name, exact:true});
@@ -64,9 +66,32 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
-    await tap(i === 3 ? '완성한 수첩 열기' : '다음 장 펼치기');
+    if (i < 3) { await tap('다음 장 펼치기'); continue; }
+    const best = (await save()).exodusTrail.best;
+    await tap('성막의 두 기록 보기');
+    await tap('머문 진영에 표식 찍기');
+    await waitForAudibleCue(page,22.86);
+    await page.screenshot({path:path.join(output,'성막_머문때.png')});
+    await tap('떠난 때'); await tap('길 위의 행렬에 표식 찍기');
+    await waitForAudibleCue(page,18.70);
+    await page.screenshot({path:path.join(output,'성막_떠난때.png')});
+    await tap('말씀 두루마리 열기');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'40:36');
+    assert.equal(await page.locator('.wf-verse').count(),5);
+    await page.waitForFunction(()=>readScore().every(t=>t.ended || t.state!=='running'));
+    await tap('닫기'); await tap('머문 때'); await waitForAudibleCue(page,22.86);
+    await tap('음악 끄기'); await page.reload();
+    assert(await button('음악 켜기').isVisible());
+    assert.equal(await button('머문 진영 표식 확인').getAttribute('aria-pressed'),'true');
+    const slider = page.getByRole('slider'); await slider.focus(); await page.keyboard.press('End');
+    assert.equal(await slider.inputValue(),'100');
+    assert.equal(await button('길 위의 행렬 표식 확인').getAttribute('aria-pressed'),'true');
+    await page.reload(); assert.equal(await slider.inputValue(),'100');
+    assert.deepEqual((await save()).exodusTrail.best,best);
+    await tap('완성한 수첩 열기');
   }
   assert.equal(await page.locator('.xt-entry details').count(), 12);
+  await tap('성막의 두 기록 다시 보기'); await tap('완성한 수첩 열기');
   await page.getByText('장막 위에 머문 구름', {exact:true}).click();
   assert(await page.getByText('출 40:34–38',{exact:true}).isVisible());
   await page.getByText('장막 위에 머문 구름', {exact:true}).scrollIntoViewIfNeeded();

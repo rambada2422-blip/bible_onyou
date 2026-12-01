@@ -1,0 +1,158 @@
+/* 탐험대 수첩의 두 기록을 같은 위치에 포개 보는 그림 지도. 거리는 실제 축척이 아니다. */
+(function () {
+  'use strict';
+  const app = BO.app2d, el = app.el;
+  // KorRV 개역성경 공개 영역 · scrollmapper/bible_databases 59b18c5
+  const verses = {
+    "40:34": "그 후에 구름이 회막에 덮이고 여호와의 영광이 성막에 충만하매",
+    "40:35": "모세가 회막에 들어갈 수 없었으니 이는 구름이 회막 위에 덮이고 여호와의 영광이 성막에 충만함이었으며",
+    "40:36": "구름이 성막 위에서 떠오를 때에는 이스라엘 자손이 그 모든 행하는 길에 앞으로 발행하였고",
+    "40:37": "구름이 떠오르지 않을 때에는 떠오르는 날까지 발행하지 아니하였으며",
+    "40:38": "낮에는 여호와의 구름이 성막 위에 있고 밤에는 불이 그 구름 가운데 있음을 이스라엘의 온 족속이 그 모든 행하는 길에서 친히 보았더라"
+};
+  const width = 820, height = 390;
+
+  function drawMap(canvas, lifted) {
+    canvas.width = width; canvas.height = height;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    function polygon(points, color) {
+      g.beginPath();
+      points.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
+      g.closePath(); g.fillStyle = color; g.fill();
+    }
+    const paper = g.createLinearGradient(0,0,width,height);
+    paper.addColorStop(0, lifted ? '#f8e0a6' : '#91aca8');
+    paper.addColorStop(.66, lifted ? '#e8c385' : '#dbc799');
+    paper.addColorStop(1,'#ad865d');
+    g.fillStyle = paper; g.fillRect(0,0,width,height);
+    g.save(); g.strokeStyle='#715343'; g.globalAlpha=.24; g.lineWidth=1.3;
+    for (let line=0; line<28; line++) {
+      g.beginPath();
+      for (let x=-10; x<width+10; x+=6) {
+        const y=39+line*12 + 19*Math.sin(x/85+line*.13)+42*Math.sin(x/215-line*.1)+ .00037*(x-420)*(x-420);
+        if (x===-10) g.moveTo(x,y); else g.lineTo(x,y);
+      }
+      g.stroke();
+    }
+    g.restore();
+    function trail(color, thickness, dash) {
+      g.save(); g.strokeStyle=color; g.lineWidth=thickness; g.setLineDash(dash); g.lineCap='round'; g.beginPath();
+      g.moveTo(204,395); g.bezierCurveTo(250,316,435,330,486,254);
+      g.bezierCurveTo(552,164,666,207,845,47); g.stroke(); g.restore();
+    }
+    trail('#dcb788',23,[]); trail('#866c51',2,[5,9]);
+    function tent(x,y,k,main) {
+      g.save(); g.translate(x,y); g.scale(k,k);
+      polygon([[-25,2],[6,-9],[36,1],[5,13]],'#8b735f');
+      polygon([[-22,0],[-8,-20],[13,-25],[0,-4]],main?'#f7e1a3':'#f3d092');
+      polygon([[0,-4],[13,-25],[27,-9],[24,2]],main?'#9e4942':'#986447');
+      polygon([[-22,0],[0,-4],[24,2],[-2,7]],main?'#733e44':'#755646');
+      g.restore();
+    }
+    for (let row=0;row<4;row++) for (let col=0;col<5;col++) {
+      const x=116+56*col+row*29, y=193+26*row-col*9;
+      if (row===1 && col>=2 || lifted && (col+row)%3===0) continue;
+      tent(x,y,.57,false);
+    }
+    tent(326,197,2.1,true);
+    function people(x,y,n) {
+      for(let j=0;j<n;j++) {
+        const dx=x+j%3*7, dy=y+Math.floor(j/3)*7-j%3*2;
+        g.fillStyle='#544337'; g.fillRect(dx,dy,3,6);
+        g.fillStyle=j%2?'#833f3e':'#386369';g.fillRect(dx-1,dy+2,5,4);
+      }
+    }
+    if (lifted) {
+      for(const [x,y] of [[443,287],[470,266],[496,234],[522,215],[553,198],[592,187],[625,171],[668,150]]) people(x,y,6);
+    } else { people(257,222,7); people(340,235,6); people(391,206,5); }
+    g.save();
+    const cx=lifted?386:318, cy=lifted?84:144;
+    const shadow=g.createRadialGradient(330,181,2,330,181,lifted?44:90);
+    shadow.addColorStop(0,'rgba(53,71,74,.27)');shadow.addColorStop(1,'rgba(53,71,74,0)');
+    g.fillStyle=shadow;g.fillRect(234,92,194,188);
+    for (const [dx,dy,rx,ry] of [[-51,4,43,14],[-23,-7,46,21],[8,-14,39,25],[40,-6,44,20],[65,5,34,13],[0,8,73,15]]) {
+      const mist=g.createLinearGradient(0,cy+dy-ry,0,cy+dy+ry);
+      mist.addColorStop(0,'#fff9de');mist.addColorStop(1,'#bac2b8');
+      g.fillStyle=mist; g.beginPath(); g.ellipse(cx+dx,cy+dy,rx,ry,-.06,0,Math.PI*2); g.fill();
+    }
+    g.restore();
+  }
+
+  function open(saved, finish, home, bookLabel) {
+    const score=BO.sceneMusic.create();
+    let split = Number.isInteger(saved.split) ? Math.max(0,Math.min(100,saved.split)) : 0;
+    const select = (label,handler,cls) => el('button',{type:'button',class:cls,on:{click:handler}},label);
+    const heading=el('h1',{tabindex:'-1'},'구름이 떠오르면');
+    const left=el('canvas',{'aria-hidden':'true'}), right=el('canvas',{'aria-hidden':'true'});
+    drawMap(left,false); drawMap(right,true);
+    const seam=el('i',{class:'tent-seam','aria-hidden':'true'},el('span',{},'‹ ›'));
+    const mapPin=select('',stamp,'tent-pin');
+    const picture=el('div',{class:'tent-map'},left,right,seam,mapPin);
+    const slider=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'두 기록을 겹쳐 보기'});
+    const caption=el('p',{class:'tent-caption',role:'status'});
+    const still=select('머문 때',()=>set(0),'xt-action'), move=select('떠난 때',()=>set(100),'xt-action');
+    const seal=select('말씀 두루마리 열기',()=>{
+      score.setPaused(true);
+      app.openFieldScroll('40:34–38',verses,split>=50?'40:36':'40:37',()=>score.setPaused(false));
+    },'xt-action');
+    const stamps=el('p',{class:'tent-stamps','aria-live':'polite'});
+    function showStamps() {
+      const names=[saved.campMark && '진영', saved.roadMark && '행렬'].filter(Boolean);
+      stamps.textContent=names.length ? '내 수첩에 찍은 표식 · '+names.join(' · ') : '';
+    }
+    function stamp() {
+      if (split<=20) saved.campMark=true;
+      else if (split>=80) saved.roadMark=true;
+      else return;
+      set(split);showStamps();app.save();
+    }
+    const keys=['갈 길을 기다리는 진영','두 기록 비교','구름이 떠오른 뒤의 행렬'];
+    let previous=-1;
+    function set(value) {
+      split=value; slider.value=String(value);
+      if (saved.split!==value) { saved.split=value; app.save(); }
+      picture.style.setProperty('--reveal',value+'%');
+      const camp=value<=20;
+      mapPin.hidden=!camp && value<80;
+      mapPin.classList.toggle('road',!camp);
+      const marked=camp ? saved.campMark : saved.roadMark;
+      mapPin.textContent=marked ? '✓' : '＋';
+      mapPin.setAttribute('aria-label',(camp ? '머문 진영' : '길 위의 행렬')+(marked ? ' 표식 확인' : '에 표식 찍기'));
+      mapPin.setAttribute('aria-pressed',String(Boolean(marked)));
+      const index=value===0?0:value===100?2:1;
+      slider.setAttribute('aria-valuetext',keys[index]+' · '+value+'%');
+      still.setAttribute('aria-pressed',String(value===0));move.setAttribute('aria-pressed',String(value===100));
+      if(index!==previous) {
+        caption.textContent=['구름이 성막에 머물 때 · 백성은 길을 떠나지 않았어요.','같은 자리의 두 기록 · 구름 아래의 성막과 길 위의 백성을 찾아보세요.','구름이 떠오른 때 · 백성이 길을 떠났어요.'][index];
+        previous=index;
+      }
+      score.setCue(value<50?'wild-tents':'wild-road',.16);
+    }
+    slider.addEventListener('input',()=>set(Number(slider.value)));
+    let pointer=null;
+    function drag(e) {
+      const box=picture.getBoundingClientRect();
+      set(Math.round(Math.max(0,Math.min(1,(e.clientX-box.left)/box.width))*100));
+    }
+    picture.addEventListener('pointerdown',e=>{
+      if (!e.isPrimary || e.button!==0 || mapPin.contains(e.target)) return;
+      pointer=e.pointerId;picture.setPointerCapture(pointer);drag(e);
+    });
+    picture.addEventListener('pointermove',e=>{if(e.pointerId===pointer)drag(e);});
+    picture.addEventListener('lostpointercapture',()=>{pointer=null;});
+    const leave=callback=>()=>{score.close();callback();};
+    const screen=el('main',{class:'screen xt-screen xt-weave tent-ending'},
+      el('nav',{class:'xt-nav'},select('탐험 입구',leave(home),'xt-link'),score.button),
+      el('div',{class:'xt-scroll'},el('article',{class:'tent-page'},
+        el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
+        el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
+        el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
+        el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
+        slider,el('div',{class:'tent-stops'},still,move),caption,stamps,
+        el('div',{class:'tent-links'},seal,select(bookLabel,leave(finish),'xt-primary')))));
+    for (const type of ['pointerdown','keydown','click']) screen.addEventListener(type,score.gesture,true);
+    app.show(screen);showStamps();set(split);heading.focus({preventScroll:true});
+  }
+  BO.tabernacleRecord = {open};
+})();

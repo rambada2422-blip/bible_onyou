@@ -64,10 +64,20 @@
     return s;
   }
   function btn(text, action, cls) { return el('button', {type:'button', class:cls, on:{click:action}}, text); }
-  function open(leave, fromSea, fromWilderness, showMountainNotes) {
+  function open(leave, fromSea, fromWilderness, showMountainNotes, directEnding) {
     const s = state();
+    if (fromSea || fromWilderness || showMountainNotes) delete s.endingOpen;
     if (fromWilderness && !showMountainNotes && s.index < 2 && s.review === undefined) { s.index = 2; s.book = false; }
     if (fromSea && s.index === 0 && !s.book && s.review === undefined) s.index = 1;
+    function ending() {
+      s.endingOpen = true;
+      if (!s.tentRecord || typeof s.tentRecord !== 'object') s.tentRecord = {};
+      BO.tabernacleRecord.open(s.tentRecord, () => {
+        delete s.endingOpen;
+        if (location.hash === '#tabernacle') history.replaceState(null, '', '#exodus');
+        notebook(true);
+      }, () => { delete s.endingOpen; app.save(); leave(); }, count() === 12 ? '완성한 수첩 열기' : '수첩 열기');
+    }
     function recordedEntries(i) {
       const complete=cleared(i) || (i===0 && app.state.redSea?.finished===true);
       const fields=i===1?['elim','manna','rock']:i===2?['sinai',null,'calf']:[];
@@ -95,6 +105,7 @@
         for (const entry of recordedEntries(i)) {
           group.append(el('details', {}, el('summary', {}, entry[0]), app.refChip(entry[1]), entry[2] ? el('p', {}, entry[2]) : null));
         }
+        if (i === 3 && (cleared(i) || s.tentRecord)) group.append(btn('성막의 두 기록 다시 보기', ending, 'xt-action'));
         if (i === 2) group.append(btn('시내산 본편 답사', app.openSinai, 'xt-action'));
         if (i === 1) group.append(btn('광야 본편 답사', app.openWilderness, 'xt-action'));
         if (available < 3) group.append(el('p', {}, '남은 기록 ' + (3 - available) + '장'));
@@ -205,8 +216,8 @@
           '시작에서 ' + joined + '칸 이어졌어요. 이어진 선은 금빛이에요.';
         actions.replaceChildren();
         if (finished) {
-          const next = btn(index < spreads.length - 1 ? '다음 장 펼치기' : count() === 12 ? '완성한 수첩 열기' : '수첩 열기', () => {
-            if (index === spreads.length - 1) notebook(true);
+          const next = btn(index < spreads.length - 1 ? '다음 장 펼치기' : '성막의 두 기록 보기', () => {
+            if (index === spreads.length - 1) ending();
             else { s.index++; board(true); }
           }, 'xt-primary');
           actions.append(next);
@@ -225,7 +236,8 @@
       if(index===2)actions.parentElement.append(btn('시내산 본편 답사',app.openSinai,'xt-action'));
       if (focus) heading.focus({preventScroll:true});
     }
-    if (showMountainNotes) notebook(false); else if (s.review !== undefined) restore(false); else if (s.book) notebook(false); else board(false);
+    if (directEnding || (s.endingOpen && !showMountainNotes && !fromSea && !fromWilderness)) ending();
+    else if (showMountainNotes) notebook(false); else if (s.review !== undefined) restore(false); else if (s.book) notebook(false); else board(false);
   }
   app.exodusTrail = {open};
 })();

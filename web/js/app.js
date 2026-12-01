@@ -336,7 +336,7 @@
 
   // 외부의 같은 페이지 링크도 새 입구로 진입한다. 내부 이동은 replaceState라 이 이벤트를 보내지 않는다.
   window.addEventListener('hashchange', function () {
-    if (['#home','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#nile',''].includes(location.hash)) location.reload();
+    if (['#home','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#tabernacle','#nile',''].includes(location.hash)) location.reload();
   });
   if (location.hash === '#nile' || (!location.hash && document.body.dataset.start === 'nile')) app.openNile();
   else if (location.hash === '#brickfield') {
@@ -354,6 +354,7 @@
   else if (location.hash === '#redsea-drum') app.openRedSea('drum');
   else if (location.hash === '#redsea-coast') app.openRedSea(true);
   else if (location.hash === '#redsea') app.openRedSea();
+  else if (location.hash === '#tabernacle') app.exodusTrail.open(entrance,false,false,false,true);
   else if (location.hash === '#exodus') app.openExodusTrail();
   else if (location.hash === '#passover-room') app.openPassoverRoom(true);
   else if (location.hash === '#passover') app.passover.open(entrance, '탐험 입구');
