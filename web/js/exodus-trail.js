@@ -40,6 +40,10 @@
     "24:8": "모세가 그 피를 취하여 백성에게 뿌려 가로되 이는 여호와께서 이 모든 말씀에 대하여 너희와 세우신 언약의 피니라"
   };
   const covenant = spreads[2].entries[1];
+  const studies = [
+    {entry:spreads[3].entries[0], label:'두 돌판 그림 살펴보기', css:'ts-entry', notes:'tabletNotes', origin:'tabletOrigin', open:BO.tabletStudy.open},
+    {entry:spreads[3].entries[1], label:'천 가장자리 살펴보기', css:'cs-entry', notes:'curtainNotes', origin:'curtainOrigin', open:BO.curtainStudy.open}
+  ];
   const sides = ['위', '오른쪽', '아래', '왼쪽'];
   const opposite = side => (side + 2) % 4;
   function direction(a, b) { return [-4, 1, 4, -1].indexOf(b - a); }
@@ -75,8 +79,9 @@
   }
   function btn(text, action, cls) { return el('button', {type:'button', class:cls, on:{click:action}}, text); }
   function recordReference(entry, s, source) {
-    if (entry === spreads[3].entries[0]) {
-      const link=btn('두 돌판 그림 살펴보기',()=>openTablets(s,source,link),'ts-entry');
+    const study = studies.find(item => item.entry === entry);
+    if (study) {
+      const link=btn(study.label,()=>openStudy(study,s,source,link),study.css);
       link.setAttribute('aria-haspopup','dialog');
       return el('div',{class:'ts-record-entry'},app.refChip(entry[1]),link);
     }
@@ -100,23 +105,35 @@
     return seal;
   }
 
-  function openTablets(s,source,link) {
-    if(!s.tabletNotes || typeof s.tabletNotes!=='object')s.tabletNotes={};
-    if(s.tabletOrigin!==source)delete s.tabletNotes.reading;
-    s.tabletOrigin=source;app.save();
-    BO.tabletStudy.open(s.tabletNotes,()=>{
-      delete s.tabletOrigin;
-      if(link){app.save();link.focus({preventScroll:true});return;}
-      if(s.book===undefined)s.book=true;
-      app.save();app.openExodusTrail();
-    },link?'기록으로 돌아가기':'길 잇기 수첩');
+  function openStudy(study, s, source, link) {
+    if (!s[study.notes] || typeof s[study.notes] !== 'object') s[study.notes] = {};
+    if (s[study.origin] !== source) delete s[study.notes].reading;
+    for (const other of studies) delete s[other.origin];
+    delete s.covenantReading;
+    s[study.origin] = source;
+    app.save();
+    study.open(s[study.notes], () => {
+      delete s[study.origin];
+      if (link) { app.save(); link.focus({preventScroll:true}); return; }
+      if (s.book === undefined) s.book = true;
+      app.save();
+      app.openExodusTrail();
+    }, link ? '기록으로 돌아가기' : '길 잇기 수첩');
   }
-  function previewTablets() {openTablets(state(),'direct');}
+  function previewTablets() { openStudy(studies[0], state(), 'direct'); }
+  function previewCurtains() { openStudy(studies[1], state(), 'direct'); }
   function resumeReading(s, source) {
-    if(s.tabletOrigin===source) {
-      const link=document.querySelector('.xt-screen .ts-entry');
-      if(link){link.closest('details').open=true;link.scrollIntoView({block:'nearest'});link.click();return;}
-      delete s.tabletOrigin;app.save();
+    for (const study of studies) {
+      if (s[study.origin] !== source) continue;
+      const link = document.querySelector('.xt-screen .' + study.css);
+      if (link) {
+        link.closest('details').open = true;
+        link.scrollIntoView({block:'nearest'});
+        link.click();
+        return;
+      }
+      delete s[study.origin];
+      app.save();
     }
     if (s.covenantReading !== source) return;
     const seal = document.querySelector('.xt-screen .xt-covenant-seal');
@@ -149,7 +166,7 @@
     const s = state();
     if (fromSea || fromWilderness || showMountainNotes) {
       delete s.endingOpen;
-      delete s.tabletOrigin;
+      for (const study of studies) delete s[study.origin];
       delete s.covenantReading;
     }
     if (fromWilderness && !showMountainNotes && s.index < 2 && s.review === undefined) { s.index = 2; s.book = false; }
@@ -327,5 +344,5 @@
     else if (s.book) { notebook(false); resumeReading(s,'book'); }
     else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open, previewCovenant, previewTablets};
+  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains};
 })();
