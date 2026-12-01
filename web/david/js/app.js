@@ -1337,20 +1337,22 @@
     var folds = [
       {
         id: 'son',
-        dir: (seed % 2 === 0) ? '서쪽 날개' : '북쪽 날개',
+        dir: '왼쪽 날개',
         title: '요나단의 아들',
         sub: '삼하 9:1, 6–7 · 므비보셋',
         icon: 'person'
       },
       {
         id: 'table',
-        dir: (seed % 2 === 0) ? '동쪽 날개' : '남쪽 날개',
+        dir: '오른쪽 날개',
         title: '왕의 식탁',
         sub: '삼하 9:10–13 · 늘 함께 먹음',
         icon: 'table'
       }
     ];
     if (curEntry === 'table' || (!curEntry && seed % 2 === 1)) folds.reverse();
+    folds[0].dir = '왼쪽 날개';
+    folds[1].dir = '오른쪽 날개';
 
     var entryBar = el('div', { class: 'd05-wing-place-btns', 'data-d07-entry-bar': curEntry || 'none' },
       el('button', {
@@ -2734,26 +2736,24 @@
 
   function renderGuardian() {
     var doneScenes = DATA.scenes.filter(function (sc) { return !!state.journal[sc.id]; });
-    var foundRefs = doneScenes.map(function (sc) { return sc.id + ' ' + (sc.journalRef || sc.ref); });
+    var foundRefs = doneScenes.map(function (sc) { return sc.title + ' (' + (sc.journalRef || sc.ref) + ')'; });
     var detourLabels = (state.detoursVisited || []).map(function (pair) {
       var parts = pair.split(':');
       var sc = getScene(parts[0]);
       var sup = DATA.supplements[parts[1]];
-      if (!sc || !sup) return pair;
-      return sc.id + '(' + sc.title + ') → ' + sup.title + '(' + sup.ref + ') 확인 후 복귀';
-    });
+      if (!sc || !sup) return '';
+      return sc.title + ' → ' + sup.title + ' (' + sup.ref + ') 확인 후 복귀';
+    }).filter(Boolean);
 
     var noteItems = DATA.scenes.map(function (sc) {
       var done = !!state.journal[sc.id];
       return el('article', { class: 'journal-item', 'data-guardian-scene': sc.id },
         el('div', { class: 'journal-head' },
-          el('h3', { class: 'journal-title', text: sc.id + ' · ' + sc.title + (done ? ' (완료)' : ' (미완료)') }),
+          el('h3', { class: 'journal-title', text: sc.title + (done ? ' (완료)' : ' (진행 전)') }),
           el('span', { class: 'ref', text: sc.ref })
         ),
-        el('div', { class: 'journal-sub', text: '나이 단계: ' + sc.tier + ' · 장소: ' + sc.place + ' · 감수: ' + sc.reviewState + (sc.reviewRequired ? ' (감수 필수)' : '') }),
-        sc.id === 'D02'
-          ? el('p', { class: 'journal-fact', text: '부모·교사 동반 읽기 안내: 게임은 시냇가에서 돌 다섯을 고르고 45절을 확인하는 데까지만 다룹니다. 아이가 성경책을 펼 때 이어지는 삼상 17:46–51은 부모·교사가 옆에서 함께 읽으며 설명해 주세요.' })
-          : (sc.pastorNote ? el('p', { class: 'journal-fact', text: '부모·교사 참고: ' + sc.pastorNote }) : null)
+        el('div', { class: 'journal-sub', text: '장소: ' + sc.place }),
+        sc.guardianNote ? el('p', { class: 'journal-fact', text: '함께 읽기 안내: ' + sc.guardianNote }) : null
       );
     });
 
@@ -2764,11 +2764,11 @@
       ),
       el('main', { class: 'journal-body' },
         el('section', { class: 'discovery-box', 'data-guardian-summary': 'true' },
-          el('div', { class: 'discovery-kicker', text: '8~10세 성경 찾기 · 부모·교사 동반 안내 (공통 규칙서 2·5절)' }),
+          el('div', { class: 'discovery-kicker', text: '부모·교사 동반 읽기 안내' }),
           el('p', { class: 'discovery-text', text: '진도: ' + doneScenes.length + ' / ' + DATA.scenes.length + ' 장면 완료' }),
           el('p', { class: 'discovery-note', text: '찾은 구절: ' + (foundRefs.length ? foundRefs.join(', ') : '아직 없음') }),
-          el('p', { class: 'discovery-note', text: '거쳐 온 다른 단서(어긋남 대조): ' + (detourLabels.length ? detourLabels.join(' / ') : '아직 없음') }),
-          el('p', { class: 'discovery-note', text: '놀이 5 관찰 기록(기기 내 저장): 첫 선택 = ' + (state.telemetry.firstAction || '없음') + ' · 다시 놀기 횟수 = ' + (state.telemetry.replayCount || 0) + '회' })
+          el('p', { class: 'discovery-note', text: '거쳐 온 다른 단서: ' + (detourLabels.length ? detourLabels.join(' / ') : '아직 없음') }),
+          el('p', { class: 'discovery-note', text: '다시 놀기 횟수: ' + (state.telemetry.replayCount || 0) + '회' })
         ),
         noteItems
       )

@@ -883,7 +883,7 @@ window.BO_DAVID = window.BO_DAVID || {};
       nameTag: '이름표: 하나님의 궤 (청색 천으로 덮임 · 민 4:5–6)',
       title: '궤가 들어옴',
       ref: '삼하 6:12–13',
-      fact: '행렬이 청색 천으로 덮인 하나님의 궤를 다윗 성으로 메고 들어왔어.',
+      fact: '행렬이 하나님의 궤를 다윗 성으로 메고 들어왔어.',
       icon: 'ark'
     },
     {
@@ -1218,7 +1218,7 @@ window.BO_DAVID = window.BO_DAVID || {};
           class: 'd04-undo-btn',
           'data-action': 'd08-open-guardian',
           on: { click: function () { ctx.openGuardian(); } }
-        }, '목회자 감수 대기 해석 · 부모·교사 안내에서 함께 읽기')
+        }, '부모·교사 안내에서 함께 읽기')
       );
     }
 

@@ -1,4 +1,33 @@
-# 다윗 게임 · 12월 1일 수첩 손 조작 세 장면 완료 (D03·D05·D08)
+# 다윗 게임 · 총괄 새 글 확인 수정 반영 완료 (`다윗_새글확인_Claude.md`)
+
+- **마친 카드**: `main`의 [다윗 새 글 확인](다윗_새글확인_Claude.md) 꼭 고칠 것 2건 + 고치면 좋은 것 4건 반영 및 오프라인 자동 검증 완료(앞선 D01·D04·D07 장비 놀이, D03·D05·D08 수첩 손 조작 6카드와 함께 완료).
+- **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 유지).
+- **다음에 할 행동 한 가지**: 대표가 총괄에게 `antigravity/david-week` 브랜치의 수정 반영 결과를 전달해 `main` 병합 여부를 확인받고, 휴대폰에서 오프라인 `dist/david.html`을 열어 확인한 뒤 목회자 감수 일정을 정한다.
+- **반영한 내용**:
+  1. **꼭 고칠 것 1 · D06 청색 덮개 언급 제거**: `web/david/js/data.js` D06 `teamNote`를 총괄 예시 그대로 `『탐험대 이야기』 최온: "궤가 다윗 성으로 올라오고 있어!"`로 수정(그림 아래 `artNote`의 민수기 4:5–6 안내는 유지). `web/david/js/boards.js` D06 수첩 1면 `fact`에서도 삼하 6:12–13에 없는 `청색 천으로 덮인` 표현을 제거.
+  2. **꼭 고칠 것 2 · 부모·교사 화면의 작업 메모 및 내부 표시 제거**: `web/david/js/data.js`의 `pastorNote`는 자료에만 남기고 화면에 띄우지 않도록 `web/david/js/app.js`의 `renderGuardian()`을 수정. 총괄이 작성한 짧은 안내(`guardianNote`)를 D02·D04·D06·D08에만 표시하고 D03에는 두지 않음. 화면에 노출되던 `공통 규칙서 2·5절`, `t1`, `목회자 감수 전 (감수 필수)`, `놀이 5 관찰 기록`, `D01`·`D02:stone:1` 같은 내부 표시와 `web/david/js/boards.js` D08 버튼의 `목회자 감수 대기 해석` 표기를 제거.
+  3. **고치면 좋은 것 4건 반영**: D04 `teamNote`를 총괄 제안 문구(`다윗이 손에 든 옷자락을 보여 주고 있어.`)로 수정, D02·D08 `teamNote`에서 물음보다 먼저 답을 말하던 표현 제거(D08 총괄 제안: `세 사람이 무언가를 들고 왔어!`), 전 장면 `teamNote`를 한 사람 한 문장으로 줄이고 `web/david/css/david.css` `.team-note` 글씨를 `13px → 15px`로 확대, `web/david/js/app.js` D07 수첩 날개를 `서쪽/동쪽/북쪽/남쪽 날개`에서 `왼쪽/오른쪽 날개`로 변경.
+- **바뀐 파일**: `web/david/js/data.js`, `web/david/js/app.js`, `web/david/js/boards.js`, `web/david/css/david.css`, `web/david/tests/verify_review_fixes.js`(새 회귀 검사), `docs/인계/사진/다윗/새글수정_부모교사.png`, `docs/인계/사진/다윗/새글수정_D06.png`, `docs/인계/다윗_Antigravity.md`.
+- **직접 확인한 동작과 점검 결과**:
+  - `node tools/build-david.js` → `dist/david.html` 빌드 후 신규 회귀 검사(`verify_review_fixes.js`)와 화면 사진 2장([부모·교사 화면](사진/다윗/새글수정_부모교사.png), [D06 화면](사진/다윗/새글수정_D06.png))을 직접 열어 확인.
+  - 기존 전체 오프라인 자동 조작(`verify_nine_journey.js`, `tools/onyou_queue/journey.cjs`, `observe-pasture.js`, `observe-rubbing.js`, `observe-table.js`, `observe-robe.js`, `observe-hebron.js`, `observe-well.js`) 전부 통과.
+  - 저장소 점검 `node tools/check.js`(빠른 점검; 출애굽기·3D 코드는 미변경으로 `--full` 자동 조작 미실행, 다윗 오프라인 자동 조작 9종은 모두 실행 통과).
+  - ⚠️ 미확인: 실제 휴대폰 실기기 확인·어린이 관찰·목회자 감수.
+
+```text
+VERIFY_REVIEW_FIXES_ALL_PASSED
+NINE_SCENES_JOURNEY_ALL_PASSED
+OBSERVE_PASTURE_ALL_PASSED
+OBSERVE_RUBBING_ALL_PASSED
+OBSERVE_TABLE_ALL_PASSED
+OBSERVE_ROBE_ALL_PASSED
+OBSERVE_HEBRON_ALL_PASSED
+OBSERVE_WELL_ALL_PASSED
+점검 종류: 빠른 · 통과 4/4
+점검 결과: 합격
+```
+
+## 2026-12-01 · 다윗 게임 · 수첩 손 조작 세 장면 완료 (D03·D05·D08)
 
 - **마친 카드**: `david-observe-robe`([D03 인계](다윗_D03_다시탐사.md)), `david-observe-hebron`([D05 인계](다윗_D05_다시탐사.md)), `david-observe-well`([D08 인계](다윗_D08_다시탐사.md)) — 세 카드 모두 구현·오프라인 검증 완료(앞선 D01·D04·D07 포함 총 여섯 카드 완료).
 - **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).
