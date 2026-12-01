@@ -38,7 +38,7 @@ def verify(job, cwd, run, tools):
     if job in EPISODES:
         path, = files(job)
         sheet = (cwd/path).read_text(encoding='utf-8')
-        parts = re.split(r'^## E(\d{2})\b[^\n]*$', sheet, flags=re.M)
+        parts = re.split(r'^## (?:\d+[.)]\s+)?E(\d{2})\b[^\n]*$', sheet, flags=re.M)
         if parts[1::2] != [str(e) for e in EPISODES[job]]:
             raise ValueError('두 회차의 진행 경로가 필요합니다')
         for episode, section in zip(parts[1::2], parts[2::2]):
