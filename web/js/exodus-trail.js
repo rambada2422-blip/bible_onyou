@@ -108,6 +108,8 @@
   function previewCovenant(leave) {
     const s = state();
     function back() {
+      // 처음 읽은 아이에게는 빈 일지를 열고, 놀이하던 아이는 저장된 화면으로 보낸다.
+      if (s.book === undefined) s.book = true;
       delete s.covenantReading;
       app.save();
       app.openExodusTrail();

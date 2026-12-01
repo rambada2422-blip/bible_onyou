@@ -185,8 +185,12 @@ async function walk(page, origin, output) {
     const page = await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce'});
     await walk(page, await gameOrigin(browser), output);
     const freshPage = await browser.newPage();
-    await freshPage.goto(new URL('/index.html#home', page.url()).href);
+    await freshPage.goto(new URL('/index.html#covenant', page.url()).href);
     const tap = name => freshPage.getByRole('button',{name,exact:true}).click();
+    await tap('출 24:3–8 두루마리 열기'); await tap('6절에 책갈피 꽂기'); await tap('닫기');
+    await tap('길 잇기 수첩');
+    assert(await freshPage.getByText('모은 기록 0 / 12',{exact:true}).isVisible());
+    await tap('탐험 입구');
     await tap('탐험 시작'); await freshPage.locator('.tier').first().click(); await tap('출발 준비 완료');
     await tap('모세와 바로의 대화 · 열 재앙 영상'); await tap('모세와 아론의 말 읽기');
     const words = await freshPage.locator('.palace-words').innerText();
