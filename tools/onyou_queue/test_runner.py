@@ -29,6 +29,22 @@ class QueueTest(unittest.TestCase):
         save_result.start()
         self.addCleanup(save_result.stop)
 
+    def test_external_genesis_claim_leaves_subscription_free(self):
+        import followup
+        notice='**▶ 담당 중 (클라우드)** `genesis-rehearsal-59-60`~`65-66`을 순서대로 담당한다.'
+        self.assertTrue(all(followup.claimed(job,notice) for job in followup.EPISODES))
+        self.assertFalse(followup.claimed('david-observe-pasture',notice))
+        self.assertFalse(followup.claimed('genesis-rehearsal-61-62','완료\n'+notice))
+        self.assertFalse(followup.claimed('genesis-rehearsal-61-62','▶ 담당 중 · genesis-rehearsal-59-60'))
+        card=next(c for c in runner.catalogue() if c['id']=='genesis-rehearsal-59-60')
+        self.store.register([card])
+        with patch.object(runner,'git',side_effect=['',notice]), patch.object(runner,'checkout',side_effect=AssertionError('duplicate')):
+            runner.guarded(self.store,card,'claude')
+        states,services=self.store.snapshot()
+        self.assertEqual(states[card['id']]['phase'],'todo')
+        self.assertGreater(states[card['id']]['due'],time.time())
+        self.assertEqual(services['claude']['due'],0)
+
     def test_partial_work_handoff_and_restart(self):
         partial = self.work/'first.txt'
         final = self.work/'second.txt'

@@ -8,6 +8,23 @@ DAVID = {'david-observe-pasture': ('D01', 'pasture', 'pasture'),
 JOBS = set(EPISODES) | set(DAVID)
 
 
+def handoff_path(job):
+    return 'docs/인계/창세기_Claude.md' if job in EPISODES else 'docs/인계/다윗_Antigravity.md'
+
+
+def claimed(job, handoff):
+    # Only the leading ownership notice is live. Historical handoffs further down are retained.
+    first = next((s.strip() for s in handoff.splitlines() if s.strip()), '')
+    if not re.match(r'^[#*▶\s]*담당 중', first):
+        return False
+    if job in first:
+        return True
+    if job in EPISODES:
+        span = re.search(r'genesis-rehearsal-(\d+)-\d+`?\s*[~–]\s*`?(?:genesis-rehearsal-)?(\d+)-\d+', first)
+        return bool(span and int(span[1]) <= EPISODES[job][0] <= int(span[2]))
+    return False
+
+
 def files(job):
     if job in EPISODES:
         a, b = EPISODES[job]

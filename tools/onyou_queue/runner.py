@@ -237,6 +237,21 @@ def apply(store, card, service):
     cards,services = store.snapshot()
     prev = cards[ident]
     try:
+        if job in followup.JOBS:
+            # A partial local checkout can predate an office/home handoff. Read the remote
+            # notice before invoking a subscription or accepting an unfinished sheet.
+            ref = 'refs/remotes/origin/'+card['branch']
+            try:
+                git(ROOT,'fetch','--no-write-fetch-head','origin','refs/heads/'+card['branch']+':'+ref)
+                notice = git(ROOT,'show',ref+':'+followup.handoff_path(job))
+            except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+                raise providers.Waiting('원격 담당 확인을 다시 시도합니다',120,'transient') from exc
+            if followup.claimed(job, notice):
+                with store.db() as db:
+                    db.execute('UPDATE cards SET due=?,note=? WHERE id=?',
+                               (time.time()+120,'다른 세션 담당 중',ident))
+                    store.event(db,ident,service,'await-owner','원격 인계의 담당 해제 대기')
+                return
         work = checkout(card,out,update=prev['phase'] not in ('run','verify'))
         if prev['phase'] == 'verify':
             jobs.finish_layout(job,work)
