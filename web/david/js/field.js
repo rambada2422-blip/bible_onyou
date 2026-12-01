@@ -11,8 +11,40 @@
     return Array.isArray(values) ? [...new Set(values.filter(v => v === 0 || v === 1))] : [];
   }
 
+  function roundTenth(value) {
+    return typeof value === 'number' && isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : 0;
+  }
+
+  function normalizeBookmarks(values) {
+    if (!Array.isArray(values)) return [];
+    const out = [];
+    for (const item of values) {
+      const t = item && typeof item === 'object' ? item.time : item;
+      if (typeof t === 'number' && isFinite(t) && t >= 0) {
+        const rounded = roundTenth(t);
+        if (!out.some(b => Math.abs(b.time - rounded) < 0.35)) {
+          out.push({ time: rounded });
+        }
+      }
+      if (out.length >= 2) break;
+    }
+    return out;
+  }
+
   function lookoutState(raw = {}) {
-    return { side: bounded(raw.side, 1, 0), notes: positions(raw.notes), slide: bounded(raw.slide, 100, 10), finished: raw.finished === true };
+    const bookmarks = normalizeBookmarks(raw.bookmarks);
+    const activeMark = Number.isInteger(raw.activeMark) && raw.activeMark >= 0 && raw.activeMark < bookmarks.length
+      ? raw.activeMark : null;
+    return {
+      side: bounded(raw.side, 1, 0),
+      notes: positions(raw.notes),
+      slide: bounded(raw.slide, 100, 10),
+      finished: raw.finished === true,
+      filmOpen: raw.filmOpen === true,
+      filmTime: roundTenth(raw.filmTime),
+      bookmarks,
+      activeMark
+    };
   }
 
   function lampState(raw = {}) {
@@ -44,13 +76,27 @@
     round.finished = true;
     ctx.recordDiscovery(sc, '『탐험대 이야기』 ' + note);
     ctx.state.journal[sc.id].fieldNote = note;
+    if (Array.isArray(round.bookmarks) && round.bookmarks.length) {
+      ctx.state.journal[sc.id].filmBookmarks = round.bookmarks.map(b => ({ time: roundTenth(b.time) }));
+    }
     ctx.state.step = 'done';
     ctx.saveState();
     ctx.render();
   }
 
+  function formatFilmTime(sec) {
+    const t = roundTenth(sec);
+    const mins = Math.floor(t / 60);
+    const rem = (t - mins * 60).toFixed(1).padStart(4, '0');
+    return mins + ':' + rem;
+  }
+
   function procession(ctx, sc, pages) {
     const el = ctx.el, data = ctx.state.lookout;
+    if (!Array.isArray(data.bookmarks)) data.bookmarks = [];
+    if (!data.bookmarks.length && ctx.state.journal[sc.id] && Array.isArray(ctx.state.journal[sc.id].filmBookmarks)) {
+      data.bookmarks = normalizeBookmarks(ctx.state.journal[sc.id].filmBookmarks);
+    }
     const scene = lookoutWindow(ctx, data.side);
     const feedback = el('p', { class: 'field-feedback', role: 'status' });
     const viewButtons = sides.map((side, index) => button(el, 'side-' + index, side + ' 자리', () => move(index)));
@@ -141,11 +187,268 @@
           : '두 자리의 기록을 모았어요.';
     }
     update();
-    const film = el('details', { class: 'lookout-film' },
-      el('summary', { text: '두 자리 관찰 영상 보기' }),
-      el('video', { controls: true, playsinline: true, muted: true, preload: 'none',
-        'aria-label': '왼쪽과 오른쪽에서 본 궤와 장막', poster: 'media/lookout-poster.webp', src: 'media/lookout.mp4' }));
-    film.addEventListener('toggle', () => { if (!film.open) film.querySelector('video').pause(); });
+
+    /* D06 · 온우의 행렬 영상 책갈피 (탐험대 필름 재생 위치 기록·복귀·교체·재생 불가 대체) */
+    const video = el('video', {
+      controls: true, playsinline: true, muted: true, preload: 'metadata',
+      'aria-label': '왼쪽과 오른쪽에서 본 궤와 장막',
+      poster: 'media/lookout-poster.webp', src: 'media/lookout.mp4'
+    });
+    let filmDuration = 8.0;
+    let filmUnavailable = false;
+    let pendingSeek = data.filmTime > 0 ? data.filmTime : null;
+
+    const filmTimeLabel = el('span', { class: 'film-time-readout', 'data-film-time': 'true' });
+    const filmStatus = el('p', { class: 'film-status', 'data-film-status': 'true', role: 'status', 'aria-atomic': 'true' });
+    const filmFallback = el('p', { class: 'film-fallback', 'data-film-fallback': 'true', hidden: true,
+      text: '이 기기에서는 영상을 열 수 없어요. 위의 두 자리 그림 놀이와 장절 기록으로 끝까지 탐험할 수 있어요.' });
+    const pinBar = el('div', { class: 'film-track-pins', 'aria-hidden': 'true' });
+    const scrubber = el('input', {
+      type: 'range', class: 'film-scrubber', 'data-film-scrubber': 'true',
+      min: '0', max: String(filmDuration), step: '0.1', value: String(data.filmTime || 0),
+      'aria-label': '탐험대 필름 재생 위치 이동'
+    });
+    const togglePlayBtn = el('button', {
+      type: 'button', class: 'film-btn', 'data-film-action': 'toggle-play',
+      on: { click: () => {
+        if (filmUnavailable) return;
+        if (video.paused) {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else {
+          video.pause();
+          data.filmTime = roundTenth(video.currentTime);
+          ctx.saveState();
+          updateFilmUI('탐험대 필름 ' + formatFilmTime(data.filmTime) + '에서 멈추었어요.');
+        }
+      } }
+    }, '재생');
+    const stepBackBtn = el('button', {
+      type: 'button', class: 'film-btn', 'data-film-step': '-1', 'aria-label': '필름 1초 뒤로',
+      on: { click: () => stepFilm(-1) }
+    }, '−1초');
+    const stepFwdBtn = el('button', {
+      type: 'button', class: 'film-btn', 'data-film-step': '1', 'aria-label': '필름 1초 앞으로',
+      on: { click: () => stepFilm(1) }
+    }, '+1초');
+    const addMarkBtn = el('button', {
+      type: 'button', class: 'film-btn film-btn-pin', 'data-film-action': 'add-mark',
+      on: { click: () => addBookmark() }
+    }, '책갈피 꽂기');
+    const markList = el('div', { class: 'film-mark-list', role: 'group', 'aria-label': '탐험대 필름 책갈피 두 개' });
+
+    function currentFilmTime() {
+      if (!filmUnavailable && video.readyState >= 1 && isFinite(video.currentTime)) {
+        return roundTenth(video.currentTime);
+      }
+      return roundTenth(data.filmTime);
+    }
+
+    function seekFilm(targetSec, message) {
+      if (filmUnavailable) return;
+      const clamped = roundTenth(Math.max(0, Math.min(filmDuration, targetSec)));
+      video.pause();
+      data.filmTime = clamped;
+      if (video.readyState >= 1) {
+        try { video.currentTime = clamped; } catch (e) {}
+        pendingSeek = null;
+      } else {
+        pendingSeek = clamped;
+      }
+      ctx.saveState();
+      updateFilmUI(message);
+    }
+
+    function stepFilm(deltaSec) {
+      if (filmUnavailable) return;
+      const next = roundTenth(Math.max(0, Math.min(filmDuration, currentFilmTime() + deltaSec)));
+      seekFilm(next, '탐험대 필름 ' + formatFilmTime(next) + ' 위치로 옮겼어요.');
+    }
+
+    function addBookmark() {
+      if (filmUnavailable) return;
+      video.pause();
+      const t = currentFilmTime();
+      data.filmTime = t;
+      const dupIdx = data.bookmarks.findIndex(b => Math.abs(b.time - t) < 0.35);
+      if (dupIdx !== -1) {
+        data.activeMark = dupIdx;
+        ctx.saveState();
+        updateFilmUI('이미 ' + (dupIdx + 1) + '번 책갈피(' + formatFilmTime(data.bookmarks[dupIdx].time) + ')가 같은 순간에 꽂혀 있어요. 다른 순간으로 옮겨 봐요.');
+        return;
+      }
+      if (data.bookmarks.length >= 2) {
+        ctx.saveState();
+        updateFilmUI('책갈피 두 개가 모두 꽂혀 있어요. 아래 1번·2번 옆의 바꾸기 단추로 하나만 바꿀 수 있어요.');
+        return;
+      }
+      data.bookmarks.push({ time: t });
+      data.activeMark = data.bookmarks.length - 1;
+      if (ctx.state.journal[sc.id]) {
+        ctx.state.journal[sc.id].filmBookmarks = data.bookmarks.map(b => ({ time: b.time }));
+      }
+      ctx.saveState();
+      updateFilmUI('탐험대 필름 ' + formatFilmTime(t) + '에 ' + data.bookmarks.length + '번 책갈피를 꽂았어요.');
+    }
+
+    function replaceBookmark(slotIdx) {
+      if (filmUnavailable || slotIdx < 0 || slotIdx >= data.bookmarks.length) return;
+      video.pause();
+      const t = currentFilmTime();
+      data.filmTime = t;
+      const otherIdx = data.bookmarks.findIndex((b, idx) => idx !== slotIdx && Math.abs(b.time - t) < 0.35);
+      if (otherIdx !== -1) {
+        updateFilmUI((otherIdx + 1) + '번 책갈피와 같은 순간이에요. 다른 순간으로 옮긴 뒤 바꿔 봐요.');
+        return;
+      }
+      if (Math.abs(data.bookmarks[slotIdx].time - t) < 0.35) {
+        updateFilmUI((slotIdx + 1) + '번 책갈피와 같은 순간이에요. 다른 순간으로 옮긴 뒤 바꿔 봐요.');
+        return;
+      }
+      data.bookmarks[slotIdx] = { time: t };
+      data.activeMark = slotIdx;
+      if (ctx.state.journal[sc.id]) {
+        ctx.state.journal[sc.id].filmBookmarks = data.bookmarks.map(b => ({ time: b.time }));
+      }
+      ctx.saveState();
+      updateFilmUI((slotIdx + 1) + '번 책갈피를 탐험대 필름 ' + formatFilmTime(t) + '로 바꿨어요.');
+    }
+
+    function jumpToBookmark(slotIdx) {
+      if (filmUnavailable || slotIdx < 0 || slotIdx >= data.bookmarks.length) return;
+      const mark = data.bookmarks[slotIdx];
+      data.activeMark = slotIdx;
+      seekFilm(mark.time, (slotIdx + 1) + '번 책갈피(탐험대 필름 ' + formatFilmTime(mark.time) + ') 장면으로 되돌아왔어요.');
+    }
+
+    scrubber.addEventListener('input', ev => {
+      seekFilm(Number(ev.currentTarget.value));
+    });
+    scrubber.addEventListener('change', ev => {
+      const t = roundTenth(Number(ev.currentTarget.value));
+      seekFilm(t, '탐험대 필름 ' + formatFilmTime(t) + '에서 멈추었어요.');
+    });
+
+    video.addEventListener('loadedmetadata', () => {
+      if (isFinite(video.duration) && video.duration > 0) {
+        filmDuration = roundTenth(video.duration);
+        scrubber.max = String(filmDuration);
+      }
+      if (pendingSeek !== null) {
+        const target = Math.min(filmDuration, pendingSeek);
+        try { video.currentTime = target; } catch (e) {}
+        pendingSeek = null;
+      }
+      updateFilmUI();
+    });
+    video.addEventListener('timeupdate', () => {
+      if (filmUnavailable) return;
+      data.filmTime = roundTenth(video.currentTime);
+      updateFilmUI();
+    });
+    video.addEventListener('play', () => updateFilmUI());
+    video.addEventListener('pause', () => {
+      if (!filmUnavailable) {
+        data.filmTime = roundTenth(video.currentTime);
+        ctx.saveState();
+      }
+      updateFilmUI();
+    });
+    video.addEventListener('error', () => {
+      filmUnavailable = true;
+      updateFilmUI('영상을 재생할 수 없어 두 자리 그림 놀이로 이어가요.');
+    });
+
+    function updateFilmUI(message) {
+      const cur = currentFilmTime();
+      filmTimeLabel.textContent = '탐험대 필름 ' + formatFilmTime(cur) + ' / ' + formatFilmTime(filmDuration);
+      scrubber.value = String(Math.min(filmDuration, cur));
+      scrubber.setAttribute('aria-valuetext', '탐험대 필름 재생 위치 ' + formatFilmTime(cur));
+      scrubber.disabled = filmUnavailable;
+      togglePlayBtn.disabled = filmUnavailable;
+      togglePlayBtn.textContent = (!filmUnavailable && !video.paused) ? '멈춤' : '재생';
+      stepBackBtn.disabled = filmUnavailable;
+      stepFwdBtn.disabled = filmUnavailable;
+      addMarkBtn.disabled = filmUnavailable;
+      addMarkBtn.textContent = data.bookmarks.length >= 2
+        ? '책갈피 2 / 2 꽂힘'
+        : '책갈피 꽂기 (' + data.bookmarks.length + '/2)';
+      filmFallback.hidden = !filmUnavailable;
+      video.hidden = filmUnavailable;
+
+      pinBar.replaceChildren(...data.bookmarks.map((b, idx) => {
+        const pct = filmDuration > 0 ? Math.max(0, Math.min(100, (b.time / filmDuration) * 100)) : 0;
+        const pin = el('span', {
+          class: 'film-track-pin' + (data.activeMark === idx ? ' active' : ''),
+          'data-film-pin': String(idx),
+          text: String(idx + 1)
+        });
+        pin.style.left = pct.toFixed(1) + '%';
+        return pin;
+      }));
+
+      const slots = [0, 1].map(idx => {
+        const mark = data.bookmarks[idx];
+        if (!mark) {
+          return el('div', { class: 'film-mark-slot empty', 'data-film-slot': String(idx) },
+            el('span', { class: 'film-mark-empty', text: (idx + 1) + '번 책갈피 · 비어 있음' })
+          );
+        }
+        return el('div', { class: 'film-mark-slot filled', 'data-film-slot': String(idx) },
+          el('button', {
+            type: 'button',
+            class: 'film-mark-jump',
+            'data-film-mark': String(idx),
+            'data-film-mark-time': String(mark.time),
+            'aria-pressed': String(data.activeMark === idx),
+            disabled: filmUnavailable,
+            on: { click: () => jumpToBookmark(idx) }
+          }, (idx + 1) + '번 · 필름 ' + formatFilmTime(mark.time) + ' 보기'),
+          el('button', {
+            type: 'button',
+            class: 'film-mark-replace',
+            'data-film-replace': String(idx),
+            'aria-label': (idx + 1) + '번 책갈피를 지금 재생 위치로 바꾸기',
+            disabled: filmUnavailable,
+            on: { click: () => replaceBookmark(idx) }
+          }, '바꾸기')
+        );
+      });
+      markList.replaceChildren(...slots);
+      if (message) filmStatus.textContent = message;
+      else if (!filmStatus.textContent) {
+        filmStatus.textContent = data.bookmarks.length
+          ? '책갈피를 누르면 그 재생 위치로 되돌아가요.'
+          : '영상을 멈추고 탐험대 필름에 책갈피 두 개를 꽂아 봐요.';
+      }
+    }
+
+    const filmDeck = el('div', { class: 'film-bookmark-deck', 'data-film-deck': 'true' },
+      el('div', { class: 'film-deck-head' },
+        el('span', { class: 'film-deck-title', text: '온우의 필름 책갈피 · 재생 위치 표식' }),
+        filmTimeLabel
+      ),
+      filmFallback,
+      el('div', { class: 'film-scrubber-wrap' }, pinBar, scrubber),
+      el('div', { class: 'film-controls' }, togglePlayBtn, stepBackBtn, stepFwdBtn, addMarkBtn),
+      markList,
+      filmStatus
+    );
+
+    const film = el('details', { class: 'lookout-film', 'data-film-bookmarks-panel': 'true' },
+      el('summary', { text: '두 자리 관찰 영상 · 필름 책갈피' }),
+      video,
+      filmDeck
+    );
+    film.open = data.filmOpen === true;
+    film.addEventListener('toggle', () => {
+      data.filmOpen = film.open;
+      if (!film.open) video.pause();
+      ctx.saveState();
+      updateFilmUI();
+    });
+    updateFilmUI();
+
     return el('section', { class: 'field-panel', 'data-field': sc.id },
       el('div', { class: 'field-heading' }, el('h2', { text: '행렬을 보는 두 자리' }), el('small', { text: '탐험대 이야기' })),
       scene, views, capture, feedback, overlay, evidence, lastRecord(ctx, sc), film);
