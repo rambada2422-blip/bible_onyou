@@ -1,6 +1,25 @@
-▶ 담당 중: `david-observe-brook` · `david-observe-film` · `david-observe-light` (D02부터 순차 구현 · 2026-12-01 Antigravity)
+# 다윗 게임 · 12월 1일 현장 장비 놀이 세 장면 완료 (D02·D06·D09)
 
-# 다윗 게임 · 총괄 새 글 확인 수정 반영 완료 (`다윗_새글확인_Claude.md`)
+- **마친 카드**: `david-observe-brook`([D02 인계](다윗_D02_다시탐사.md)), `david-observe-film`([D06 인계](다윗_D06_다시탐사.md)), `david-observe-light`([D09 인계](다윗_D09_다시탐사.md)) — 세 카드 모두 구현·오프라인 검증 완료(앞선 D01·D04·D07 장비 놀이, D03·D05·D08 수첩 손 조작, 총괄 새 글 확인 수정 포함 아홉 장면 전체 장비 놀이 완료).
+- **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).
+- **다음에 할 행동 한 가지**: 대표가 총괄에게 `antigravity/david-week` 브랜치를 전달해 `main` 병합 여부를 확인받고, 휴대폰에서 오프라인 `dist/david.html`을 열어 D02 물빛 가리개·D06 행렬 영상 책갈피·D09 휴의 불빛(및 앞선 6장면과 D06·보호자 화면 수정)을 확인한 뒤 목회자 감수 일정을 정한다.
+- **직접 확인한 동작과 점검 결과**:
+  - `node tools/build-david.js` → `dist/david.html` 빌드 후 세 카드 공식 검증(`observe-brook.js`, `observe-film.js`, `observe-light.js`, `journey.cjs`, `verify_nine_journey.js`)과 `verify_review_fixes.js` 모두 통과.
+  - 화면 사진 3장([D02 물빛 가리개](사진/다윗/D02_물빛가리개_비교.png), [D06 영상 책갈피](사진/다윗/D06_영상책갈피.png), [D09 휴의 불빛](사진/다윗/D09_휴의불빛_관찰.png))을 직접 열어 확인.
+  - 저장소 점검 `node tools/check.js`(빠른 점검; 출애굽기·3D 코드는 미변경으로 `--full` 자동 조작 미실행, 다윗 오프라인 자동 조작은 모두 실행 통과).
+  - ⚠️ 미확인: 실제 휴대폰 실기기 손짓 체감·어린이 관찰·목회자 감수.
+
+```text
+VERIFY_REVIEW_FIXES_ALL_PASSED
+OBSERVE_BROOK_ALL_PASSED
+OBSERVE_FILM_ALL_PASSED
+OBSERVE_LIGHT_ALL_PASSED
+NINE_SCENES_JOURNEY_ALL_PASSED
+점검 종류: 빠른 · 통과 4/4
+점검 결과: 합격
+```
+
+## 2026-12-01 · 다윗 게임 · 총괄 새 글 확인 수정 반영 완료 (`다윗_새글확인_Claude.md`)
 
 - **마친 카드**: `main`의 [다윗 새 글 확인](다윗_새글확인_Claude.md) 꼭 고칠 것 2건 + 고치면 좋은 것 4건 반영 및 오프라인 자동 검증 완료(앞선 D01·D04·D07 장비 놀이, D03·D05·D08 수첩 손 조작 6카드와 함께 완료).
 - **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 유지).
