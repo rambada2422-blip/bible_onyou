@@ -1,4 +1,4 @@
-**▶ 담당 중 (2026-12-01 10:33 KST, Antigravity 세션 · 대표 지시 "바이블온유 작업 계속해")** [12월 1일 배정](../일감/antigravity-david.md)의 1번 `david-observe-pasture` (D01 · 들판에서 소리로 찾기)를 구현 중이다. 이어서 `david-observe-rubbing`(D04), `david-observe-table`(D07) 순서로 진행한다. 사무실 대기열 카드 `david-observe-pasture`, `david-observe-rubbing`, `david-observe-table`과 같은 파일이므로, 이 줄이 남아 있는 동안 대기열에서 같은 카드를 시작하지 않는다.
+**▶ 담당 중 (2026-12-01 10:43 KST, Antigravity 세션 · 대표 지시 "바이블온유 작업 계속해")** [12월 1일 배정](../일감/antigravity-david.md)의 1번 `david-observe-pasture`(D01 · 들판에서 소리로 찾기) 구현·검증을 마치고([D01 인계](다윗_D01_다시탐사.md)), 2번 `david-observe-rubbing`(D04 · 탁본 두 장의 겹쳐 보기)을 구현 중이다. 이어서 `david-observe-table`(D07)을 진행한다. 사무실 대기열 카드 `david-observe-rubbing`, `david-observe-table`과 같은 파일이므로, 이 줄이 남아 있는 동안 대기열에서 같은 카드를 시작하지 않는다.
 
 # 다윗 게임 · 아홉 장면 마무리
 

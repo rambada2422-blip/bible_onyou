@@ -1337,7 +1337,7 @@ h1, h2, h3, p { margin: 0; }
 @keyframes meadow-breathe {
   50% { transform: translateX(-50%) scaleY(1.018); }
 }
-.meadow-glass, .meadow-frame, .meadow-count { position: absolute; pointer-events: none; }
+.meadow-glass, .meadow-frame, .meadow-count, .meadow-bell-pill { position: absolute; pointer-events: none; }
 .meadow-glass { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, #1e301e45 100%); }
 .meadow-frame {
   left: 32%; right: 32%; top: 30%; bottom: 9%; border: 2px solid #ffffffa6; border-radius: 18%;
@@ -1348,6 +1348,14 @@ h1, h2, h3, p { margin: 0; }
   top: 8px; right: 8px; padding: 3px 10px; border-radius: 12px;
   font: 14px var(--f-display); color: #fff9e7; background: #203b32eb;
 }
+.meadow-bell-pill {
+  top: 8px; left: 8px; padding: 3px 10px; border-radius: 12px;
+  font: 13px var(--f-display); color: #fff9e7; background: #203b32eb;
+  border: 1px solid #decc9180; transition: transform .14s ease, background-color .14s ease;
+}
+.meadow-bell-pill[data-bell-dir="center"] { background: #1f5c49f2; border-color: #f4df9d; }
+.meadow-bell-pill[data-bell-dir="done"] { background: #3b5a44e6; }
+.meadow-bell-pill.bell-ringing { transform: scale(1.06); background: #2d6f56f5; }
 .meadow-controls { display: grid; grid-template-columns: 48px 1fr 48px; gap: 6px; }
 .meadow-button {
   min-height: 44px; padding: 4px 8px; border-radius: 10px; background: #e6e3ce;
@@ -1355,6 +1363,38 @@ h1, h2, h3, p { margin: 0; }
 }
 .meadow-button[data-pasture-action="observe"] { color: white; background: #24594b; font-size: 16px; }
 .meadow-button:disabled, .meadow-button[aria-disabled="true"] { background: #e8e3d6; color: #675f4e; }
+.meadow-sound-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border-radius: 11px; background: #f2ecd9; border: 1px solid #d4c69c;
+}
+.meadow-sound-bar[data-bell-dir="center"] { background: #e7f0e4; border-color: #82a386; }
+.meadow-bell-cue { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.meadow-bell-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 22px; flex: none; }
+.meadow-bell-bar {
+  display: block; width: 5px; border-radius: 3px; background: #c9bf9f;
+  transition: background-color .14s ease, transform .14s ease;
+}
+.meadow-bell-bar:nth-child(1) { height: 9px; }
+.meadow-bell-bar:nth-child(2) { height: 15px; }
+.meadow-bell-bar:nth-child(3) { height: 21px; }
+.meadow-bell-bar.on { background: #24594b; }
+.meadow-sound-bar.bell-ringing .meadow-bell-bar.on { background: #1a7c5c; transform: scaleY(1.12); }
+.meadow-bell-copy { display: flex; flex-direction: column; min-width: 0; }
+.meadow-bell-text { font-size: 13px; font-weight: 700; color: #203b32; line-height: 1.25; }
+.meadow-bell-sub { font-size: 12px; color: #564b35; line-height: 1.25; }
+.meadow-sound-btn {
+  flex: none; min-height: 44px; min-width: 78px; padding: 6px 10px;
+  border-radius: 10px; border: 1px solid #24594b; background: #24594b; color: #fffdf5;
+  font: 14px/1.1 var(--f-display); touch-action: manipulation;
+}
+.meadow-sound-btn[aria-pressed="false"] {
+  background: #fbf7ec; color: #3d3627; border-color: #a49878;
+}
+.meadow-sound-btn:focus-visible { outline: 3px solid #d9822b; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .meadow-bell-pill, .meadow-bell-bar { transition: none; }
+  .meadow-bell-pill.bell-ringing, .meadow-sound-bar.bell-ringing .meadow-bell-bar.on { transform: none; }
+}
 .meadow-guide, .meadow-panel > .field-feedback { font-size: 14px; line-height: 1.4; }
 .meadow-panel > .field-feedback { color: #365643; font-weight: 700; }
 .meadow-stamps {
@@ -1377,8 +1417,8 @@ h1, h2, h3, p { margin: 0; }
 @media (orientation: landscape) and (max-height: 460px) {
   .meadow-panel { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: start; gap: 5px 12px; }
   .meadow-heading, .meadow-question, .meadow-panel .lookout-film { grid-column: 1 / -1; }
-  .meadow-lens { grid-column: 1; grid-row: 2 / span 5; }
-  .meadow-controls, .meadow-guide, .meadow-panel > .field-feedback, .meadow-panel .field-hint, .meadow-stamps { grid-column: 2; }
+  .meadow-lens { grid-column: 1; grid-row: 2 / span 6; }
+  .meadow-controls, .meadow-sound-bar, .meadow-guide, .meadow-panel > .field-feedback, .meadow-panel .field-hint, .meadow-stamps { grid-column: 2; }
 }
 
 /* D03 · 두 친구의 그림 퍼즐 */
