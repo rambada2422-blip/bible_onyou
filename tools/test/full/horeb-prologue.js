@@ -65,7 +65,7 @@ async function play(browser,origin) {
     await question.waitFor();
     await p.locator('.prologue-sheet .sheet').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
     const questionBox = await question.boundingBox();
-    const controls = await p.locator('.sheet-foot').boundingBox();
+    const controls = await p.locator('.prologue-sheet .sheet-foot').boundingBox();
     assert(questionBox.y >= 0 && questionBox.y + questionBox.height <= controls.y);
     await p.screenshot({path:path.join(out,'휴의_가족카드.png')});
     assert.equal(await p.evaluate(()=>localStorage.getItem('bo3d.save.v1')),'{"existing":"이전 호렙 여행"}');
