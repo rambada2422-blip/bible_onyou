@@ -10,6 +10,9 @@
   const images = { robe: 'media/rubbing-robe.webp', hem: 'media/rubbing-hem.webp' };
   const choices = { robe: 'jonathan-robe', hem: 'saul-hem' };
   function other(id) { return id === 'robe' ? 'hem' : 'robe'; }
+  function clampSplit(value) {
+    return Math.max(0, Math.min(100, Math.round(value)));
+  }
   function restore(raw = {}) {
     raw = raw || {};
     const first = raw.first === 'hem' ? 'hem' : 'robe';
@@ -19,7 +22,16 @@
       marks[id] = Array.isArray(list) ? [...new Set(list.filter(n => Number.isInteger(n) && n >= 0 && n < grid * grid))] : [];
     }
     const page = raw.page === 1 && marks[first].length >= target ? 1 : 0;
-    return { first, marks, page, finished: page === 1 && marks[other(first)].length >= target && raw.finished === true };
+    const split = Number.isFinite(raw.split) ? clampSplit(raw.split) : 50;
+    const inspected = ['robe', 'hem'].includes(raw.inspected) ? raw.inspected : null;
+    return {
+      first,
+      marks,
+      page,
+      split,
+      inspected,
+      finished: page === 1 && marks[other(first)].length >= target && raw.finished === true
+    };
   }
 
   function specimen(sc, id) { return sc.choices.find(c => c.id === choices[id]); }
@@ -74,8 +86,16 @@
 
   function render(ctx, sc, buttons) {
     const el = ctx.el, run = ctx.state.rubbing;
+    if (!Number.isFinite(run.split)) run.split = 50;
+    if (!['robe', 'hem'].includes(run.inspected)) run.inspected = null;
+
     const id = run.page ? other(run.first) : run.first;
     const item = specimen(sc, id);
+    const leftId = run.first;
+    const rightId = other(run.first);
+    const leftSpec = specimen(sc, leftId);
+    const rightSpec = specimen(sc, rightId);
+
     const marks = run.marks[id], seen = new Set(marks);
     const { sheet, picture, canvas, reveal } = paper(el, id, marks);
     const meter = el('progress', { max: 100, 'aria-label': '이 탁본의 진행률' });
@@ -94,9 +114,154 @@
     const question = el('section', { class: 'robe-question' }, el('span', { class: 'ref', text: sc.ref }),
       questionTitle, el('div', { class: 'choices' }, buttons));
     const pair = prints(el, sc, run.first);
+
+    // Transparent tracing-paper comparison for both completed rubbings.
+    const baseLayer = el('div', { class: 'rub-overlay-layer base', 'data-rub-layer': rightId });
+    const topLayer = el('div', { class: 'rub-overlay-layer top', 'data-rub-layer': leftId });
+    const divider = el('span', { class: 'rub-divider', 'aria-hidden': 'true' },
+      el('span', { class: 'rub-divider-knob', text: '‹ ›' }));
+    const overlayStage = el('div', {
+      class: 'rub-overlay-stage',
+      role: 'slider',
+      tabindex: '0',
+      'data-rub-overlay': '',
+      'aria-label': '두 탁본 겹쳐 보기 경계',
+      'aria-valuemin': '0',
+      'aria-valuemax': '100'
+    },
+      baseLayer,
+      topLayer,
+      el('span', { class: 'rub-overlay-tag left', 'aria-hidden': 'true', text: leftSpec.label }),
+      el('span', { class: 'rub-overlay-tag right', 'aria-hidden': 'true', text: rightSpec.label }),
+      divider
+    );
+    const splitLabel = el('span', { class: 'rub-split-value' });
+    const inspectCard = el('div', { class: 'rub-inspect-card', role: 'status', 'data-rub-inspected-card': '', hidden: true });
+    const inspectBtns = [leftId, rightId].map(specId => {
+      const spec = specimen(sc, specId);
+      return el('button', {
+        type: 'button',
+        class: 'rub-inspect-btn',
+        'data-rub-inspect': specId,
+        'aria-pressed': 'false',
+        on: {
+          click: () => {
+            run.inspected = run.inspected === specId ? null : specId;
+            ctx.saveState();
+            paintOverlay();
+          }
+        }
+      }, spec.label);
+    });
+    const compare = el('section', { class: 'rub-compare', 'data-rub-compare': '', hidden: true },
+      el('div', { class: 'rub-compare-head' },
+        el('span', { class: 'rub-compare-title', text: '투명지 겹쳐 보기' }),
+        splitLabel
+      ),
+      overlayStage,
+      el('p', { class: 'rub-compare-guide', text: '경계를 좌우로 밀거나 방향키로 움직여 두 탁본을 비교해요.' }),
+      el('div', { class: 'rub-inspect-row' }, inspectBtns),
+      inspectCard
+    );
+
     const title = el('h2', { class: 'rub-title', tabindex: '-1', text: '엔게디 탁본 수첩' });
     const counter = el('span', { class: 'rub-counter', text: run.page ? '둘째 장' : '첫째 장' });
     const tools = el('div', { class: 'rub-tools' }, progress, status, controls, next, question);
+
+    let overlayBuilt = false;
+    function ensureOverlaySheets() {
+      if (overlayBuilt) return;
+      overlayBuilt = true;
+      const rightPaper = paper(el, rightId, run.marks[rightId]);
+      const leftPaper = paper(el, leftId, run.marks[leftId]);
+      rightPaper.sheet.classList.add('developed');
+      leftPaper.sheet.classList.add('developed');
+      baseLayer.replaceChildren(rightPaper.sheet);
+      topLayer.replaceChildren(leftPaper.sheet);
+    }
+
+    function paintOverlay() {
+      const pos = clampSplit(run.split);
+      run.split = pos;
+      overlayStage.style.setProperty('--rub-split', pos + '%');
+      overlayStage.setAttribute('data-rub-split', String(pos));
+      overlayStage.setAttribute('aria-valuenow', String(pos));
+      overlayStage.setAttribute('aria-valuetext', leftSpec.label + ' ' + pos + '% · ' + rightSpec.label + ' ' + (100 - pos) + '%');
+      splitLabel.textContent = pos + '%';
+      inspectBtns.forEach(btn => {
+        const sid = btn.getAttribute('data-rub-inspect');
+        btn.setAttribute('aria-pressed', String(run.inspected === sid));
+      });
+      if (run.inspected) {
+        const spec = specimen(sc, run.inspected);
+        const count = run.marks[run.inspected] ? run.marks[run.inspected].length : 0;
+        inspectCard.hidden = false;
+        inspectCard.setAttribute('data-rub-inspected', run.inspected);
+        inspectCard.replaceChildren(
+          el('strong', { text: spec.label }),
+          el('span', { class: 'ref', text: spec.ref }),
+          el('small', { text: '탁본 자국 ' + count + '칸' })
+        );
+      } else {
+        inspectCard.hidden = true;
+        inspectCard.removeAttribute('data-rub-inspected');
+        inspectCard.replaceChildren();
+      }
+    }
+
+    let splitPointer = null;
+    function moveSplitFromEvent(ev) {
+      const rect = overlayStage.getBoundingClientRect();
+      if (!rect.width) return;
+      const pct = clampSplit(((ev.clientX - rect.left) / rect.width) * 100);
+      if (pct !== run.split) {
+        run.split = pct;
+        paintOverlay();
+      }
+    }
+    overlayStage.addEventListener('touchstart', ev => {
+      if (ev.cancelable) ev.preventDefault();
+    }, { passive: false });
+    overlayStage.addEventListener('touchmove', ev => {
+      if (splitPointer !== null && ev.cancelable) ev.preventDefault();
+    }, { passive: false });
+    overlayStage.addEventListener('pointerdown', ev => {
+      if (!ev.isPrimary || ev.button !== 0) return;
+      splitPointer = ev.pointerId;
+      overlayStage.setPointerCapture(splitPointer);
+      moveSplitFromEvent(ev);
+    });
+    overlayStage.addEventListener('pointermove', ev => {
+      if (ev.pointerId === splitPointer) moveSplitFromEvent(ev);
+    });
+    function finishSplitDrag() {
+      if (splitPointer !== null) {
+        splitPointer = null;
+        ctx.saveState();
+      }
+    }
+    overlayStage.addEventListener('pointerup', ev => {
+      if (ev.pointerId !== splitPointer) return;
+      moveSplitFromEvent(ev);
+      finishSplitDrag();
+    });
+    overlayStage.addEventListener('lostpointercapture', finishSplitDrag);
+    overlayStage.addEventListener('keydown', ev => {
+      let nextPos = null;
+      switch (ev.key) {
+        case 'ArrowLeft': nextPos = run.split - 10; break;
+        case 'ArrowRight': nextPos = run.split + 10; break;
+        case 'PageDown': nextPos = run.split - 20; break;
+        case 'PageUp': nextPos = run.split + 20; break;
+        case 'Home': nextPos = 0; break;
+        case 'End': nextPos = 100; break;
+        default: return;
+      }
+      ev.preventDefault();
+      run.split = clampSplit(nextPos);
+      paintOverlay();
+      ctx.saveState();
+    });
 
     function update() {
       const done = seen.size >= target;
@@ -104,7 +269,7 @@
       const value = Math.min(100, Math.floor(seen.size * 100 / target));
       meter.value = value; percent.textContent = value + '%';
       sheet.classList.toggle('developed', done);
-      sheet.hidden = both; pair.hidden = !both;
+      sheet.hidden = both; compare.hidden = !both; pair.hidden = !both;
       canvas.hidden = done; progress.hidden = done; controls.hidden = done;
       bands.forEach((button, i) => {
         const start = i * grid * bandRows;
@@ -112,6 +277,10 @@
       });
       next.hidden = !done || both; question.hidden = !both;
       tools.classList.toggle('developed', done);
+      if (both) {
+        ensureOverlaySheets();
+        paintOverlay();
+      }
       if (done) {
         picture.alt = item.label;
         status.textContent = both ? '두 천의 원그림과 장절을 비교해요.' : item.label + ' · ' + item.ref;
@@ -157,6 +326,9 @@
       for (let n = 1; n <= steps; n++) stamp(from.x + (x - from.x) * n / steps, from.y + (y - from.y) * n / steps);
       last = { x, y }; finishStroke(before);
     }
+    canvas.addEventListener('touchstart', ev => {
+      if (seen.size < target && ev.cancelable) ev.preventDefault();
+    }, { passive: false });
     canvas.addEventListener('pointerdown', ev => {
       if (!ev.isPrimary || ev.button !== 0) return;
       pointer = ev.pointerId; last = null; canvas.setPointerCapture(pointer); stroke(ev);
@@ -172,7 +344,7 @@
     update();
     return el('section', { class: 'rub-panel', 'data-field': 'D04' },
       el('header', { class: 'rub-heading' }, title, el('small', { text: '탐험대 이야기' }), counter),
-      el('div', { class: 'rub-work' }, sheet, pair), tools, movie);
+      el('div', { class: 'rub-work' }, sheet, compare, pair), tools, movie);
   }
 
   window.BO_DAVID.rubbing = { restore, other, render, journal };

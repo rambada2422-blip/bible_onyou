@@ -1498,7 +1498,7 @@ h1, h2, h3, p { margin: 0; }
 .rub-heading h2 { font: clamp(18px,4vw,24px) var(--f-display); }
 .rub-heading small { margin-left: auto; color: #655244; font-size: 12px; }
 .rub-counter { border-radius: 12px; padding: 3px 10px; color: #fff7e4; background: #754931; font: 14px var(--f-display); }
-.rub-work { display: grid; align-items: center; min-width: 0; }
+.rub-work { display: grid; align-items: center; gap: 8px; min-width: 0; }
 .rub-paper {
   position: relative; width: min(100%, 320px); margin: 0 auto; aspect-ratio: 1;
   background: #e5d6b7; border: 5px solid #6d503a; border-radius: 7px;
@@ -1510,6 +1510,66 @@ h1, h2, h3, p { margin: 0; }
 .rub-paper canvas { cursor: grab; touch-action: none; user-select: none; }
 .rub-paper canvas:active { cursor: grabbing; }
 .rub-panel [hidden] { display: none; }
+.rub-compare {
+  display: grid; gap: 6px; padding: 8px; border: 1px solid #cbb68f;
+  border-radius: 12px; background: #f6edd9;
+}
+.rub-compare-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rub-compare-title { font: 15px var(--f-display); color: #4d3524; }
+.rub-split-value {
+  padding: 2px 9px; border-radius: 99px; background: #754931; color: #fff7e4;
+  font: 13px var(--f-display);
+}
+.rub-overlay-stage {
+  position: relative; isolation: isolate; width: min(100%, 320px); margin: 0 auto; aspect-ratio: 1;
+  overflow: hidden; border: 4px solid #6d503a; border-radius: 9px; background: #e5d6b7;
+  box-shadow: 0 2px 6px #68462840; touch-action: none; user-select: none; -webkit-user-select: none;
+  cursor: ew-resize;
+}
+.rub-overlay-stage:focus-visible { outline: 3px solid #d9822b; outline-offset: 2px; }
+.rub-overlay-layer { position: absolute; inset: 0; pointer-events: none; }
+.rub-overlay-layer.top {
+  clip-path: inset(0 calc(100% - var(--rub-split, 50%)) 0 0);
+  opacity: .94;
+}
+.rub-overlay-layer .rub-paper {
+  width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; pointer-events: none;
+}
+.rub-overlay-tag {
+  position: absolute; top: 6px; z-index: 2; padding: 2px 7px; border-radius: 8px;
+  font: 12px var(--f-display); color: #fffaf0; background: #3e2b1fd9; pointer-events: none;
+}
+.rub-overlay-tag.left { left: 6px; }
+.rub-overlay-tag.right { right: 6px; }
+.rub-divider {
+  position: absolute; top: 0; bottom: 0; left: var(--rub-split, 50%); z-index: 3;
+  width: 3px; transform: translateX(-50%); background: #fffdf5;
+  box-shadow: 0 0 0 1px #5e412c, 0 0 8px #39281b66; pointer-events: none;
+}
+.rub-divider-knob {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: #754931; color: #fff8e8; border: 2px solid #fffdf5;
+  box-shadow: 0 2px 5px #39281b66; font: 14px/1 var(--f-display);
+}
+.rub-compare-guide { margin: 0; font-size: 13px; line-height: 1.35; color: #5b4837; }
+.rub-inspect-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.rub-inspect-btn {
+  min-height: 44px; padding: 6px 8px; border-radius: 9px;
+  border: 1px solid #bca37b; background: #fffdf6; color: #4a3525;
+  font: 14px/1.2 var(--f-display); touch-action: manipulation;
+}
+.rub-inspect-btn[aria-pressed="true"] {
+  background: #754931; color: #fff9ec; border-color: #5c3723;
+}
+.rub-inspect-btn:focus-visible { outline: 3px solid #d9822b; outline-offset: 2px; }
+.rub-inspect-card {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  padding: 7px 10px; border-radius: 8px; background: #fffdf6; border: 1px solid #b59a70;
+}
+.rub-inspect-card strong { font: 15px var(--f-display); color: #39291e; }
+.rub-inspect-card .ref { font-size: 13px; }
+.rub-inspect-card small { margin-left: auto; font-size: 12px; color: #675442; }
 .rub-tools { display: grid; gap: 6px; align-content: start; }
 .rub-tools .field-hint { order: 1; }
 .rub-tools.developed .field-hint { display: none; }
@@ -1537,7 +1597,7 @@ h1, h2, h3, p { margin: 0; }
 @media (orientation: landscape) and (max-height: 460px) {
   .rub-panel { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); align-items: start; padding: 8px; gap: 5px 10px; }
   .rub-heading, .rub-panel .lookout-film { grid-column: 1 / -1; }
-  .rub-paper { width: min(100%,62vh); }
+  .rub-paper, .rub-overlay-stage { width: min(100%,62vh); }
 }
 
 /* D05 · 헤브론의 두 만남을 기억하는 카드 */
