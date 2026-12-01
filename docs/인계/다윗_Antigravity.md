@@ -1,3 +1,5 @@
+▶ 담당 중: `david-observe-brook` · `david-observe-film` · `david-observe-light` (D02부터 순차 구현 · 2026-12-01 Antigravity)
+
 # 다윗 게임 · 총괄 새 글 확인 수정 반영 완료 (`다윗_새글확인_Claude.md`)
 
 - **마친 카드**: `main`의 [다윗 새 글 확인](다윗_새글확인_Claude.md) 꼭 고칠 것 2건 + 고치면 좋은 것 4건 반영 및 오프라인 자동 검증 완료(앞선 D01·D04·D07 장비 놀이, D03·D05·D08 수첩 손 조작 6카드와 함께 완료).
