@@ -547,12 +547,101 @@ h1, h2, h3, p { margin: 0; }
   background: var(--ink);
 }
 .brook-photo {
+  position: relative;
   aspect-ratio: 108 / 44;
   overflow: hidden;
   border-radius: 6px;
   background: #5ca8ba;
 }
-.brook-photo svg { display: block; width: 100%; height: 100%; }
+.brook-photo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: contrast(calc(0.9 + var(--brook-clarity, 0) * 0.3)) saturate(calc(0.84 + var(--brook-clarity, 0) * 0.28)) brightness(calc(1.13 - var(--brook-clarity, 0) * 0.15));
+  transition: filter 120ms ease-out;
+}
+.brook-glare-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(var(--brook-glare, 1) * 0.72);
+  background:
+    linear-gradient(122deg,
+      rgba(255, 253, 236, 0.85) 8%,
+      rgba(255, 252, 230, 0.25) 26%,
+      rgba(255, 255, 245, 0.92) 44%,
+      rgba(255, 252, 230, 0.18) 62%,
+      rgba(255, 253, 238, 0.78) 80%,
+      rgba(255, 255, 255, 0.25) 100%),
+    radial-gradient(ellipse at 52% 48%, rgba(255, 254, 240, 0.72), rgba(255, 254, 240, 0) 70%);
+  transition: opacity 120ms ease-out;
+}
+.brook-shade-bar {
+  display: grid;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--paper-line);
+  border-radius: 10px;
+  background: var(--paper-2);
+  min-width: 0;
+}
+.brook-shade-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.brook-shade-title {
+  font-weight: 700;
+}
+.brook-shade-readout {
+  color: var(--teal);
+  font-weight: 700;
+}
+.brook-shade-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.brook-shade-step {
+  flex: none;
+  min-height: 44px;
+  min-width: 52px;
+  padding: 4px 8px;
+  border: 1px solid var(--paper-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.brook-shade-step[aria-disabled="true"] {
+  opacity: .45;
+}
+.brook-shade-slider-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.brook-shade-range {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  accent-color: var(--teal);
+  cursor: ew-resize;
+}
 .brook-first-glint::after {
   content: '';
   position: absolute;

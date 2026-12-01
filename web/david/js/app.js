@@ -158,7 +158,7 @@
       pasture: pasture.restore(),
       lookout: field.lookoutState(),
       lamp: field.lampState(),
-      d02Camera: { position: 1, photos: [], kept: null },
+      d02Camera: { position: 1, photos: [], kept: null, shade: 0, photoShades: {}, keptShade: null },
       d04Entry: 'tray',   /* A33: D04 접근 경로 ('tray' | 'trace') */
       d04TraceSeen: ['edge'], /* A34: D04 관찰한 천 조각 부위 */
       d08Entry: 'well',   /* A31: D08 접근 경로 ('well' | 'action') */
@@ -189,6 +189,18 @@
 
   function isBrookCameraPosition(value) {
     return Number.isInteger(value) && value >= 0 && value < BROOK_CAMERA_VIEWS.length;
+  }
+
+  function clampBrookShade(value) {
+    if (typeof value !== 'number' || !isFinite(value)) return 0;
+    return Math.max(0, Math.min(100, Math.round(value / 5) * 5));
+  }
+
+  function brookShadeLabel(shade) {
+    var s = clampBrookShade(shade);
+    if (s >= 70) return '약한 반사 · 돌 윤곽 또렷';
+    if (s >= 35) return '중간 반사 · 윤곽 보임';
+    return '강한 반사 · 물빛 밝음';
   }
 
   function makeInitialOrderList(sc, seed) {
@@ -308,6 +320,20 @@
         if (isBrookCameraPosition(camera.kept)) base.d02Camera.kept = camera.kept;
         if (Array.isArray(camera.photos)) {
           base.d02Camera.photos = Array.from(new Set(camera.photos.filter(isBrookCameraPosition))).slice(-2);
+        }
+        if (typeof camera.shade === 'number' && isFinite(camera.shade)) {
+          base.d02Camera.shade = clampBrookShade(camera.shade);
+        }
+        if (camera.photoShades && typeof camera.photoShades === 'object') {
+          Object.keys(camera.photoShades).forEach(function (k) {
+            var pos = Number(k);
+            if (isBrookCameraPosition(pos) && typeof camera.photoShades[k] === 'number' && isFinite(camera.photoShades[k])) {
+              base.d02Camera.photoShades[pos] = clampBrookShade(camera.photoShades[k]);
+            }
+          });
+        }
+        if (typeof camera.keptShade === 'number' && isFinite(camera.keptShade)) {
+          base.d02Camera.keptShade = clampBrookShade(camera.keptShade);
         }
       }
       if (parsed.d04Entry === 'tray' || parsed.d04Entry === 'trace') base.d04Entry = parsed.d04Entry;
@@ -542,7 +568,14 @@
     state.lastSpotIdx = null;
     state.d02Marks = [];
     state.d02MarkMode = false;
-    state.d02Camera = { position: 1, photos: [], kept: state.d02Camera ? state.d02Camera.kept : null };
+    state.d02Camera = {
+      position: 1,
+      photos: [],
+      kept: state.d02Camera ? state.d02Camera.kept : null,
+      shade: 0,
+      photoShades: {},
+      keptShade: state.d02Camera && typeof state.d02Camera.keptShade === 'number' ? state.d02Camera.keptShade : null
+    };
     state.robe = state.robe.finished ? robe.next(state.robe) : robe.restore();
     state.orderList = makeInitialOrderList(getScene('D03'), getSeed(state, 'D03'));
     state.orderPick = null;
@@ -579,6 +612,8 @@
       state.d02MarkMode = false;
       state.d02Camera.position = 1;
       state.d02Camera.photos = [];
+      state.d02Camera.shade = 0;
+      state.d02Camera.photoShades = {};
     }
     openScene('D02', false, 'stones');
   }
@@ -837,6 +872,8 @@
     if (sc.mode === 'stones') {
       state.d02Camera.position = 1;
       state.d02Camera.photos = [];
+      state.d02Camera.shade = 0;
+      state.d02Camera.photoShades = {};
       state.step = 'stones';
     }
     else if (sc.mode === 'order') state.step = 'order';
@@ -1865,38 +1902,88 @@
     render();
   }
 
-  function renderBrookPhoto(position) {
-    var frame = el('div', { class: 'brook-photo', 'aria-hidden': 'true', html: ART.scene('D02') });
-    frame.firstElementChild.setAttribute('viewBox', (BROOK_CAMERA_VIEWS[position].x - 54) + ' 123 108 44');
+  function renderBrookPhoto(position, shade) {
+    var s = (typeof shade === 'number' && isFinite(shade)) ? clampBrookShade(shade) : 0;
+    var glare = Number(((100 - s) / 100).toFixed(2));
+    var clarity = Number((s / 100).toFixed(2));
+    var glareLevel = s >= 70 ? 'low' : (s >= 35 ? 'mid' : 'high');
+    var outlineWidth = (1.2 + clarity * 2.0).toFixed(2);
+    var outlineOpacity = (0.22 + clarity * 0.78).toFixed(2);
+    var outlineColor = s >= 65 ? '#233042' : (s >= 35 ? '#3b4759' : '#657282');
+
+    var frame = el('div', {
+      class: 'brook-photo',
+      'aria-hidden': 'true',
+      'data-brook-shade': String(s),
+      'data-brook-glare-level': glareLevel,
+      'data-brook-outline': outlineWidth,
+      html: ART.scene('D02')
+    });
+    frame.style.setProperty('--brook-glare', String(glare));
+    frame.style.setProperty('--brook-clarity', String(clarity));
+    var svg = frame.firstElementChild;
+    if (svg) {
+      svg.setAttribute('viewBox', (BROOK_CAMERA_VIEWS[position].x - 54) + ' 123 108 44');
+      var stonesGroup = svg.querySelector('g');
+      if (stonesGroup) {
+        stonesGroup.setAttribute('stroke', outlineColor);
+        stonesGroup.setAttribute('stroke-width', outlineWidth);
+        stonesGroup.setAttribute('stroke-opacity', outlineOpacity);
+      }
+    }
+    frame.appendChild(el('div', { class: 'brook-glare-layer', 'aria-hidden': 'true' }));
     return frame;
   }
 
-  function renderKeptBrookPhoto(position) {
+  function renderKeptBrookPhoto(position, shade) {
     if (position === null) return null;
-    return el('figure', { class: 'brook-kept-photo', 'data-brook-kept': position },
-      renderBrookPhoto(position),
-      el('figcaption', { text: '수첩 사진 · ' + BROOK_CAMERA_VIEWS[position].label + ' 자리' })
+    var hasShade = typeof shade === 'number' && isFinite(shade);
+    var s = hasShade ? clampBrookShade(shade) : 0;
+    return el('figure', {
+      class: 'brook-kept-photo',
+      'data-brook-kept': position,
+      'data-brook-kept-shade': hasShade ? String(s) : ''
+    },
+      renderBrookPhoto(position, s),
+      el('figcaption', {
+        text: '수첩 사진 · ' + BROOK_CAMERA_VIEWS[position].label + ' 자리' + (hasShade ? ' · 가리개 ' + s + '%' : '')
+      })
     );
   }
 
   function renderBrookCamera() {
     var camera = state.d02Camera;
+    if (typeof camera.shade !== 'number' || !isFinite(camera.shade)) camera.shade = 0;
+    camera.shade = clampBrookShade(camera.shade);
+    if (!camera.photoShades || typeof camera.photoShades !== 'object') camera.photoShades = {};
+
     var view = el('div', { class: 'brook-viewfinder' });
+    var shadeReadout = el('span', { class: 'brook-shade-readout', 'data-brook-shade-readout': 'true' });
     var status = el('p', { class: 'brook-camera-status', role: 'status', 'aria-atomic': 'true' });
     var album = el('div', { class: 'brook-album' });
+
+    function photoShadeFor(position) {
+      return (camera.photoShades && typeof camera.photoShades[position] === 'number' && isFinite(camera.photoShades[position]))
+        ? clampBrookShade(camera.photoShades[position])
+        : null;
+    }
 
     function renderAlbum() {
       album.replaceChildren();
       if (camera.photos.length) {
         album.appendChild(el('div', { class: 'brook-photo-picks', role: 'group', 'aria-label': '수첩에 넣을 사진 고르기' },
           camera.photos.map(function (position, index) {
+            var pShade = photoShadeFor(position);
+            var hasShade = pShade !== null;
             return el('button', {
               type: 'button',
               class: 'brook-photo-pick',
               'data-brook-pick': position,
+              'data-brook-pick-shade': hasShade ? String(pShade) : '',
               'aria-pressed': String(camera.kept === position),
               on: { click: function (ev) {
                 camera.kept = position;
+                camera.keptShade = pShade;
                 saveState();
                 Array.from(album.querySelectorAll('[data-brook-pick]')).forEach(function (button) {
                   button.setAttribute('aria-pressed', String(button === ev.currentTarget));
@@ -1904,7 +1991,12 @@
                 showKeptPhoto();
                 status.textContent = (index + 1) + '번 사진을 수첩에 넣었어요.';
               } }
-            }, renderBrookPhoto(position), el('span', { text: (index + 1) + '번 · ' + BROOK_CAMERA_VIEWS[position].label }));
+            },
+              renderBrookPhoto(position, hasShade ? pShade : 0),
+              el('span', {
+                text: (index + 1) + '번 · ' + BROOK_CAMERA_VIEWS[position].label + (hasShade ? ' · 가리개 ' + pShade + '%' : '')
+              })
+            );
           })
         ));
       }
@@ -1915,7 +2007,7 @@
       var previous = album.querySelector('[data-brook-kept]');
       if (previous) previous.remove();
       if (camera.photos.indexOf(camera.kept) !== -1) return;
-      var keptPhoto = renderKeptBrookPhoto(camera.kept);
+      var keptPhoto = renderKeptBrookPhoto(camera.kept, camera.keptShade);
       if (keptPhoto) album.appendChild(keptPhoto);
     }
 
@@ -1930,16 +2022,102 @@
 
     function takePhoto() {
       if (camera.photos.indexOf(camera.position) !== -1) {
-        status.textContent = '이 자리 사진은 이미 있어요. 옆 자리에서 한 장 더 찍어 봐요.';
+        var prevShade = photoShadeFor(camera.position);
+        if (prevShade === camera.shade) {
+          status.textContent = '이 자리 사진은 이미 있어요. 옆 자리에서 한 장 더 찍어 봐요.';
+          return;
+        }
+        camera.photoShades[camera.position] = camera.shade;
+        if (camera.kept === camera.position) camera.keptShade = camera.shade;
+        saveState();
+        renderAlbum();
+        updateView();
+        status.textContent = '물빛 가리개 ' + camera.shade + '%로 이 자리 사진을 다시 찍었어요.';
         return;
       }
       camera.photos = camera.photos.concat(camera.position).slice(-2);
+      camera.photoShades[camera.position] = camera.shade;
       saveState();
       renderAlbum();
       updateView();
       status.textContent = camera.photos.length === 1
         ? '한 장 찍었어요. 옆 자리에서 한 장 더 찍어 봐요.'
         : '두 사진 중 한 장을 골라 수첩에 넣어요.';
+    }
+
+    var shadeDownBtn = el('button', {
+      type: 'button',
+      class: 'brook-shade-step',
+      'data-brook-shade-step': '-20',
+      'aria-label': '물빛 가리개 열기 (반사 높이기)',
+      on: { click: function () { setShade(camera.shade - 20, true); } }
+    }, '반사+');
+    var shadeUpBtn = el('button', {
+      type: 'button',
+      class: 'brook-shade-step',
+      'data-brook-shade-step': '20',
+      'aria-label': '물빛 가리개 내리기 (윤곽 또렷하게)',
+      on: { click: function () { setShade(camera.shade + 20, true); } }
+    }, '윤곽+');
+    var shadeSlider = el('input', {
+      type: 'range',
+      class: 'brook-shade-range',
+      'data-brook-shade-slider': 'true',
+      min: '0',
+      max: '100',
+      step: '5',
+      value: String(camera.shade),
+      'aria-label': '최온의 물빛 가리개 조절 (물 반사 줄이기)',
+      on: {
+        input: function (ev) { setShade(Number(ev.currentTarget.value), false); },
+        change: function (ev) { setShade(Number(ev.currentTarget.value), true); }
+      }
+    });
+
+    var draggingShade = false;
+    function shadeFromPointer(ev, wrapEl) {
+      var rect = wrapEl.getBoundingClientRect();
+      if (!rect.width) return camera.shade;
+      var ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      return clampBrookShade(ratio * 100);
+    }
+
+    var shadeSliderWrap = el('div', {
+      class: 'brook-shade-slider-wrap',
+      'data-brook-shade-track': 'true',
+      on: {
+        pointerdown: function (ev) {
+          draggingShade = true;
+          if (ev.currentTarget.setPointerCapture && ev.pointerId !== undefined) {
+            try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {}
+          }
+          setShade(shadeFromPointer(ev, ev.currentTarget), false);
+        },
+        pointermove: function (ev) {
+          if (!draggingShade) return;
+          setShade(shadeFromPointer(ev, ev.currentTarget), false);
+        },
+        pointerup: function (ev) {
+          if (!draggingShade) return;
+          draggingShade = false;
+          setShade(shadeFromPointer(ev, ev.currentTarget), true);
+        },
+        pointercancel: function () {
+          if (!draggingShade) return;
+          draggingShade = false;
+          setShade(camera.shade, true);
+        }
+      }
+    }, shadeSlider);
+
+    function setShade(nextVal, announce) {
+      var s = clampBrookShade(nextVal);
+      camera.shade = s;
+      saveState();
+      updateView();
+      if (announce) {
+        status.textContent = '물빛 가리개 ' + s + '% · ' + brookShadeLabel(s) + '.';
+      }
     }
 
     var left = el('button', {
@@ -1952,12 +2130,34 @@
     }, '›');
 
     function updateView() {
-      view.replaceChildren(renderBrookPhoto(camera.position));
-      view.classList.toggle('brook-first-glint', camera.photos.length === 0);
+      var s = clampBrookShade(camera.shade);
+      var glareLevel = s >= 70 ? 'low' : (s >= 35 ? 'mid' : 'high');
+      view.replaceChildren(renderBrookPhoto(camera.position, s));
+      view.classList.toggle('brook-first-glint', camera.photos.length === 0 && s < 35);
       view.setAttribute('data-brook-position', camera.position);
+      view.setAttribute('data-brook-shade', String(s));
+      view.setAttribute('data-brook-glare-level', glareLevel);
+      shadeSlider.value = String(s);
+      shadeSlider.setAttribute('aria-valuetext', '물빛 가리개 ' + s + '%, ' + brookShadeLabel(s));
+      shadeReadout.textContent = '가리개 ' + s + '% · ' + brookShadeLabel(s);
+      shadeDownBtn.setAttribute('aria-disabled', String(s <= 0));
+      shadeUpBtn.setAttribute('aria-disabled', String(s >= 100));
       left.setAttribute('aria-disabled', String(!isBrookCameraPosition(camera.position - 1)));
       right.setAttribute('aria-disabled', String(!isBrookCameraPosition(camera.position + 1)));
     }
+
+    var shadeBar = el('div', {
+      class: 'brook-shade-bar',
+      'data-brook-shade-bar': 'true',
+      role: 'group',
+      'aria-label': '최온의 물빛 가리개 (탐험대 장비)'
+    },
+      el('div', { class: 'brook-shade-head' },
+        el('span', { class: 'brook-shade-title', text: '최온의 물빛 가리개 · 탐험대 장비' }),
+        shadeReadout
+      ),
+      el('div', { class: 'brook-shade-controls' }, shadeDownBtn, shadeSliderWrap, shadeUpBtn)
+    );
 
     var controls = el('div', {
       class: 'brook-camera-controls',
@@ -1978,12 +2178,12 @@
     var keptIndex = camera.photos.indexOf(camera.kept);
     if (keptIndex !== -1) status.textContent = (keptIndex + 1) + '번 사진을 수첩에 넣었어요.';
     else if (camera.photos.length === 2) status.textContent = '수첩에 넣을 사진을 골라요.';
-    else status.textContent = BROOK_CAMERA_VIEWS[camera.position].label + ' 자리에서 최온과 돌을 찍어 봐요.';
+    else status.textContent = BROOK_CAMERA_VIEWS[camera.position].label + ' 자리에서 가리개를 쓸어 돌 윤곽을 보고 찍어 봐요.';
     return el('section', { class: 'brook-camera', 'aria-label': '최온의 시냇가 사진기' },
       el('div', { class: 'brook-camera-heading' },
         el('h2', { class: 'question', text: '시냇가 사진기' }),
         el('span', { class: 'tag', text: '『탐험대 이야기』' })
-      ), view, controls, status, album
+      ), view, shadeBar, controls, status, album
     );
   }
 
@@ -2512,7 +2712,7 @@
         ? el('button', { class: 'journal-open', 'data-action': 'replay-robe', on: { click: startRobe } }, state.robe.finished ? '새 배치로 그림 맞추기' : '그림 이어 맞추기') : null,
       sc.id === 'D01' && state.pasture.finished
         ? el('button', { class: 'journal-open', 'data-action': 'replay-pasture', on: { click: startPasture } }, '새 자리에서 양 찾기') : null,
-      sc.id === 'D02' ? renderKeptBrookPhoto(state.d02Camera.kept) : null,
+      sc.id === 'D02' ? renderKeptBrookPhoto(state.d02Camera.kept, state.d02Camera.keptShade) : null,
       courseDone ? (function () {
         var traceIds = c.completed.slice(-2);
         var nextUnopened = null;
@@ -2714,7 +2914,7 @@
         sc.id === 'D07' && rec.tablePictures ? tableSearch.journal(el, rec.tablePictures) : null,
         sc.id === 'D05' && rec.hebronMatches ? hebronCards.journal(el, sc, rec.hebronMatches) : null,
         sc.id === 'D04' && rec.rubbings ? rubbing.journal(el, sc, rec.rubbings) : null,
-        sc.id === 'D02' ? renderKeptBrookPhoto(state.d02Camera.kept) : null,
+        sc.id === 'D02' ? renderKeptBrookPhoto(state.d02Camera.kept, state.d02Camera.keptShade) : null,
         el('button', {
           class: 'journal-open',
           'data-reopen': sc.id,
