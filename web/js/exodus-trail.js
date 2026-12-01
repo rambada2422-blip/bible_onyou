@@ -75,6 +75,11 @@
   }
   function btn(text, action, cls) { return el('button', {type:'button', class:cls, on:{click:action}}, text); }
   function recordReference(entry, s, source) {
+    if (entry === spreads[3].entries[0]) {
+      const link=btn('두 돌판 그림 살펴보기',()=>openTablets(s,source,link),'ts-entry');
+      link.setAttribute('aria-haspopup','dialog');
+      return el('div',{class:'ts-record-entry'},app.refChip(entry[1]),link);
+    }
     if (entry !== covenant) return app.refChip(entry[1]);
     const seal = btn('', read, 'xt-covenant-seal');
     seal.append(app.icon('bookline'), el('span', {}, '출 24:3–8 두루마리 열기'));
@@ -95,7 +100,24 @@
     return seal;
   }
 
+  function openTablets(s,source,link) {
+    if(!s.tabletNotes || typeof s.tabletNotes!=='object')s.tabletNotes={};
+    if(s.tabletOrigin!==source)delete s.tabletNotes.reading;
+    s.tabletOrigin=source;app.save();
+    BO.tabletStudy.open(s.tabletNotes,()=>{
+      delete s.tabletOrigin;
+      if(link){app.save();link.focus({preventScroll:true});return;}
+      if(s.book===undefined)s.book=true;
+      app.save();app.openExodusTrail();
+    },link?'기록으로 돌아가기':'길 잇기 수첩');
+  }
+  function previewTablets() {openTablets(state(),'direct');}
   function resumeReading(s, source) {
+    if(s.tabletOrigin===source) {
+      const link=document.querySelector('.xt-screen .ts-entry');
+      if(link){link.closest('details').open=true;link.scrollIntoView({block:'nearest'});link.click();return;}
+      delete s.tabletOrigin;app.save();
+    }
     if (s.covenantReading !== source) return;
     const seal = document.querySelector('.xt-screen .xt-covenant-seal');
     if (!seal) { delete s.covenantReading; app.save(); return; }
@@ -127,6 +149,7 @@
     const s = state();
     if (fromSea || fromWilderness || showMountainNotes) {
       delete s.endingOpen;
+      delete s.tabletOrigin;
       delete s.covenantReading;
     }
     if (fromWilderness && !showMountainNotes && s.index < 2 && s.review === undefined) { s.index = 2; s.book = false; }
@@ -304,5 +327,5 @@
     else if (s.book) { notebook(false); resumeReading(s,'book'); }
     else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open, previewCovenant};
+  app.exodusTrail = {open, previewCovenant, previewTablets};
 })();

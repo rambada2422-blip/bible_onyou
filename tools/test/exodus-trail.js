@@ -83,6 +83,24 @@ async function walk(page, origin, output) {
     assert.equal(saved.review,old.review);
     assert.equal(saved.index,old.index);
   }
+  async function inspectTablets(section, name, ref, expected) {
+    const link=button('두 돌판 그림 살펴보기');
+    const detail=page.locator(section+' details').filter({has:page.locator('.ts-entry')});
+    if(!await detail.evaluate(n=>n.open))await detail.locator('summary').click();
+    const before=(await save()).exodusTrail;
+    await link.click();await tap(name);await tap(name+' 수첩에 찍기');
+    assert.equal(await page.locator('.ts-count').innerText(),'내 관찰 '+expected+' / 3');
+    await tap('말씀 펼치기 · 출 '+ref);
+    await page.reload();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),ref);
+    assert.equal(await page.locator('.wf-verse').count(),3);
+    await tap('닫기');await tap('기록으로 돌아가기');
+    await page.locator('.ts-dialog').waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after=(await save()).exodusTrail;
+    assert.deepEqual(after.pages,before.pages);assert.deepEqual(after.best,before.best);
+    assert.equal(after.review,before.review);assert.equal(after.tabletOrigin,undefined);
+  }
   for (const [i, route] of routes.entries()) {
     assert.equal(await page.locator('.xt-head h1').innerText(), titles[i]);
     const cells = await page.locator('.xt-cell').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
@@ -94,6 +112,7 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
     if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
+    await inspectTablets('.xt-stamps','두 돌판','34:29',1);
     const best = (await save()).exodusTrail.best;
     await tap('성막의 두 기록 보기');
     await tap('머문 진영에 표식 찍기');
@@ -119,6 +138,7 @@ async function walk(page, origin, output) {
   }
   assert.equal(await page.locator('.xt-entry details').count(), 12);
   await readCovenant('.xt-entry',7,4);
+  await inspectTablets('.xt-entry','모세의 얼굴','34:29',2);
   await tap('성막의 두 기록 다시 보기'); await tap('완성한 수첩 열기');
   await page.getByText('장막 위에 머문 구름', {exact:true}).click();
   assert(await page.getByText('출 40:34–38',{exact:true}).isVisible());
@@ -144,6 +164,7 @@ async function walk(page, origin, output) {
   for (const i of entries.keys()) {
     for (const [j, label] of entries[i].entries()) {
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
+      if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
       await tap(label);
       if (i === 1 && j === 0) {
         await page.reload();
@@ -190,6 +211,9 @@ async function walk(page, origin, output) {
     await tap('출 24:3–8 두루마리 열기'); await tap('6절에 책갈피 꽂기'); await tap('닫기');
     await tap('길 잇기 수첩');
     assert(await freshPage.getByText('모은 기록 0 / 12',{exact:true}).isVisible());
+    await freshPage.goto(new URL('/index.html#tablets',page.url()).href);
+    await tap('두 돌판');await tap('두 돌판 수첩에 찍기');await tap('길 잇기 수첩');
+    await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
     await tap('탐험 입구');
     await tap('탐험 시작'); await freshPage.locator('.tier').first().click(); await tap('출발 준비 완료');
     await tap('모세와 바로의 대화 · 열 재앙 영상'); await tap('모세와 아론의 말 읽기');
