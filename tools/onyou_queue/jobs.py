@@ -1,4 +1,5 @@
 """Local work and independent acceptance checks for the assigned cards."""
+import followup
 import hashlib
 import json
 import re
@@ -86,6 +87,8 @@ def pdf_files(cwd):
 
 
 def verify(job, cwd, out):
+    if job in followup.JOBS:
+        return followup.verify(job, cwd, run, TOOLS)
     if job in EXODUS_FILES:
         for name in EXODUS_FILES[job]:
             if name.startswith(('docs/', 'tools/')) and not (cwd/name).is_file():

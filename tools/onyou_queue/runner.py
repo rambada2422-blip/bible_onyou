@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from pathlib import Path
 
 import jobs
+import followup
 import providers
 
 HERE = Path(__file__).resolve().parent
@@ -114,12 +115,13 @@ class Store:
         self.last_export=last
 
 
-def catalogue(source=None, extension=None, exodus=None):
+def catalogue(source=None, extension=None, exodus=None, next_cards=None):
     cards = json.loads(source if source is not None else (HERE/'cards.json').read_text(encoding='utf-8'))
     if source is None:
         extension = (HERE/'cards-dot.json').read_text(encoding='utf-8')
         exodus = (HERE/'cards-exodus.json').read_text(encoding='utf-8')
-    for extra in (extension, exodus):
+        next_cards = (HERE/'cards-followup.json').read_text(encoding='utf-8')
+    for extra in (extension, exodus, next_cards):
         if extra is not None:
             cards.extend(json.loads(extra))
     ids = set()
@@ -128,7 +130,7 @@ def catalogue(source=None, extension=None, exodus=None):
             raise ValueError('중복되거나 유효하지 않은 작업 ID')
         if not set(c.get('after',[])) <= ids or not c['services'] or not set(c['services']) <= set(SERVICES):
             raise ValueError('카드 순서 또는 담당 확인 필요')
-        if c['job'] not in ('index','bundle','pdf','journey','proof','content','masks','routes','entry','pacing',*jobs.EXODUS_FILES) or not re.fullmatch(r'[\w/-]+',c['branch']):
+        if c['job'] not in ('index','bundle','pdf','journey','proof','content','masks','routes','entry','pacing',*jobs.EXODUS_FILES,*followup.JOBS) or not re.fullmatch(r'[\w/-]+',c['branch']):
             raise ValueError('지원하지 않는 카드')
         ids.add(c['id'])
     return cards
@@ -145,6 +147,8 @@ def refresh_backlog(store):
         store.register(catalogue(registry,extension))
         exodus = git(ROOT,'show',ref+':tools/onyou_queue/cards-exodus.json')
         store.register(catalogue(registry,extension,exodus))
+        next_cards = git(ROOT,'show',ref+':tools/onyou_queue/cards-followup.json')
+        store.register(catalogue(registry,extension,exodus,next_cards))
     except (OSError,ValueError,TypeError, KeyError, subprocess.TimeoutExpired) as exc:
         store.log('catalogue-wait','저장된 목록으로 진행 · '+str(exc)[-240:],'','local')
 
@@ -186,13 +190,15 @@ def checkout(card, out, update=True):
 
 
 def preserve_result(card, out, work):
-    if card['job'] not in ('pdf','journey','content','routes',*jobs.EXODUS_FILES):
+    if card['job'] not in ('pdf','journey','content','routes',*jobs.EXODUS_FILES,*followup.JOBS):
         return
     base=(out/'base.txt').read_text().strip()
     changed=git(work,'-c','core.quotepath=false','diff','--name-only',base).splitlines()
     changed+=git(work,'-c','core.quotepath=false','ls-files','--others','--exclude-standard').splitlines()
     if card['job'] in jobs.EXODUS_FILES:
         ok=jobs.EXODUS_FILES[card['job']].__contains__
+    elif card['job'] in followup.JOBS:
+        ok=followup.files(card['job']).__contains__
     elif card['job']=='routes':
         ok=lambda name: name=='docs/창세기/연속/C29_재검증.md'
     elif card['job'] in ('pdf','content'):

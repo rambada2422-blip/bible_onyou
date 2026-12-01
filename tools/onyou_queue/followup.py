@@ -1,0 +1,43 @@
+"""Checks for the Genesis rehearsal sheets and three David observation games."""
+import re
+
+EPISODES = {f'genesis-rehearsal-{a}-{a+1}': (a, a+1) for a in (59, 61, 63, 65)}
+DAVID = {'david-observe-pasture': ('D01', 'pasture', 'pasture'),
+         'david-observe-rubbing': ('D04', 'rubbing', 'rubbing'),
+         'david-observe-table': ('D07', 'table', 'table-search')}
+JOBS = set(EPISODES) | set(DAVID)
+
+
+def files(job):
+    if job in EPISODES:
+        a, b = EPISODES[job]
+        return {f'docs/창세기/진행연습/E{a}_E{b}.md'}
+    scene, key, stem = DAVID[job]
+    return {f'web/david/js/{stem}.js', 'web/david/css/david.css',
+            f'web/david/tests/observe-{key}.js', f'docs/인계/다윗_{scene}_다시탐사.md'}
+
+
+def verify(job, cwd, run, tools):
+    if job in EPISODES:
+        path, = files(job)
+        sheet = (cwd/path).read_text(encoding='utf-8')
+        parts = re.split(r'^## E(\d{2})\b[^\n]*$', sheet, flags=re.M)
+        if parts[1::2] != [str(e) for e in EPISODES[job]]:
+            raise ValueError('두 회차의 진행 경로가 필요합니다')
+        for episode, section in zip(parts[1::2], parts[2::2]):
+            original = (cwd/f'docs/창세기/본편/E{episode}.md').read_text(encoding='utf-8')
+            chapter = re.search(r'창세기 (\d+):', original.splitlines()[0]).group(1)
+            if not all(word in section for word in ('직행','우회','칸','일지')) or not re.search(rf'(?:창(?:세기)?\s*)?{chapter}:\d+', section):
+                raise ValueError(f'E{episode}의 두 경로와 해당 장절을 확인하세요')
+        if not all(word in sheet for word in ('별도 검증','목회자')):
+            raise ValueError('검증과 감수 상태가 필요합니다')
+        return '두 회차의 경로·장절·검증 상태 기재 확인. 내용 판정은 별도 검증 기록 참조'
+    scene, key, _ = DAVID[job]
+    report = cwd/f'docs/인계/다윗_{scene}_다시탐사.md'
+    if not report.is_file() or scene not in report.read_text(encoding='utf-8'):
+        raise ValueError(f'{scene} 조작 인계 대기')
+    run(['node','tools/build-david.js'], cwd)
+    html = str(cwd/'dist/david.html')
+    run(['node', f'web/david/tests/observe-{key}.js', html], cwd)
+    run(['node', str(tools/'journey.cjs'), html], cwd)
+    return f'{scene} 전용 조작과 아홉 장면 이어하기 검사 통과'
