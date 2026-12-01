@@ -1,6 +1,24 @@
-**▶ 담당 중 (2026-12-01 10:49 KST, Antigravity 세션 · 대표 지시 "바이블온유 작업 계속해")** [12월 1일 배정](../일감/antigravity-david.md)의 1번 `david-observe-pasture`(D01, [인계](다윗_D01_다시탐사.md))와 2번 `david-observe-rubbing`(D04, [인계](다윗_D04_다시탐사.md))을 마치고, 3번 `david-observe-table`(D07 · 내가 찍은 두 곳으로 돌아가기)을 구현 중이다. 사무실 대기열 카드 `david-observe-table`과 같은 파일이므로, 이 줄이 남아 있는 동안 대기열에서 같은 카드를 시작하지 않는다.
+# 다윗 게임 · 12월 1일 세 가지 장비 놀이 완료 (D01·D04·D07)
 
-# 다윗 게임 · 아홉 장면 마무리
+- **마친 카드**: `david-observe-pasture`([D01 인계](다윗_D01_다시탐사.md)), `david-observe-rubbing`([D04 인계](다윗_D04_다시탐사.md)), `david-observe-table`([D07 인계](다윗_D07_다시탐사.md)) — 세 카드 모두 구현·오프라인 검증 완료.
+- **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).
+- **다음에 할 행동 한 가지**: 대표가 휴대폰에서 오프라인 `dist/david.html`을 열어 D01 방울 소리·D04 탁본 겹쳐 보기·D07 두 사진 돌아가기를 확인한 뒤 `antigravity/david-week`의 main 병합 여부와 D02·D04·D06·D08 목회자 감수 일정을 정한다.
+- **직접 확인한 동작과 점검 결과**:
+  - `node tools/build-david.js` → `dist/david.html` 빌드 후 세 카드 공식 검증(`tools/onyou_queue/followup.py`: `observe-pasture.js`, `observe-rubbing.js`, `observe-table.js`, `journey.cjs`) 모두 통과.
+  - 기존 회귀(`verify_pasture.py`, `verify_rubbing.py`, `verify_table_search.py --bundle dist/david.html`)와 아홉 장면 연속 플레이(`verify_nine_journey.js`) 모두 통과.
+  - 저장소 점검 `node tools/check.js`(빠른 점검; 출애굽기·3D 코드는 미변경으로 `--full` 자동 조작 미실행, 다윗 오프라인 자동 조작은 모두 실행 통과):
+  - ⚠️ 미확인: 실제 휴대폰 스피커 청취·어린이 관찰·목회자 감수.
+
+```text
+OBSERVE_PASTURE_ALL_PASSED
+OBSERVE_RUBBING_ALL_PASSED
+OBSERVE_TABLE_ALL_PASSED
+NINE_SCENES_JOURNEY_ALL_PASSED
+점검 종류: 빠른 · 통과 4/4
+점검 결과: 합격
+```
+
+## 2026-11-27 · 다윗 게임 · 아홉 장면 마무리
 
 [게임 ZIP 내려받기](다윗_아홉장면_게임.zip) · [휴대폰 첫 화면](사진/다윗/마무리_첫화면.jpg) · [플레이어가 남긴 우물 길 지도](사진/다윗/마무리_우물길.png)
 

@@ -23,13 +23,28 @@
       const x = coordinate(shot.x), y = coordinate(shot.y), detail = underLens(x, y);
       if (detail && detail.id === shot.id && !shots.some(s => s.id === shot.id)) shots.push({ id: shot.id, x, y });
     }
-    return { x: coordinate(raw.x, 50), y: coordinate(raw.y, 47), shots,
-      finished: raw.finished === true && shots.length === details.length };
+    const rawRevisit = raw.revisit && typeof raw.revisit === 'object' ? raw.revisit : {};
+    const pair = [];
+    for (const id of Array.isArray(rawRevisit.pair) ? rawRevisit.pair : []) {
+      if (details.some(d => d.id === id) && !pair.includes(id) && pair.length < 2) pair.push(id);
+    }
+    const active = pair.length === 2 && rawRevisit.active === 1 ? 1 : 0;
+    return {
+      x: coordinate(raw.x, 50),
+      y: coordinate(raw.y, 47),
+      shots,
+      revisit: { pair, active },
+      finished: raw.finished === true && shots.length === details.length
+    };
   }
 
   function position(node, x, y) {
     node.style.setProperty('--table-x', x + '%');
     node.style.setProperty('--table-y', y + '%');
+  }
+  function detailName(id) {
+    const found = details.find(d => d.id === id);
+    return found ? found.name : id;
   }
   function collection(el, shots) {
     const order = shots.map(shot => details.find(d => d.id === shot.id))
@@ -45,12 +60,22 @@
   }
   function journal(el, rawShots) {
     const { shots } = restore({ shots: rawShots });
-    if (shots.length !== details.length) return null;
-    return el('details', { class: 'table-keepsake' }, el('summary', { text: '내가 담은 식탁 그림 세 장' }), collection(el, shots));
+    if (!shots.length) return null;
+    if (shots.length === details.length) {
+      return el('details', { class: 'table-keepsake' },
+        el('summary', { text: '내가 담은 식탁 그림 세 장' }),
+        collection(el, shots));
+    }
+    return el('details', { class: 'table-keepsake', 'data-table-partial': 'true' },
+      el('summary', { text: '내가 담은 식탁 그림 ' + shots.length + '장' }),
+      collection(el, shots),
+      el('p', { class: 'table-partial-note', text: '사진이 ' + shots.length + '장뿐이라 한 장 더 담으면 두 곳을 번갈아 볼 수 있어요.' }));
   }
 
   function render(ctx, sc, choices) {
     const el = ctx.el, run = ctx.state.tableSearch;
+    if (!run.revisit || !Array.isArray(run.revisit.pair)) run.revisit = { pair: [], active: 0 };
+
     const count = el('span', { class: 'table-count' });
     const feedback = el('p', { class: 'field-feedback', role: 'status', 'aria-atomic': 'true' });
     const board = el('button', { type: 'button', class: 'table-board',
@@ -67,9 +92,44 @@
     } } }, '자리 바꾸기');
     const controls = el('div', { class: 'table-controls' }, move, take);
     const notebook = el('div', { class: 'table-notebook' });
+
+    // Two-photo revisit bar: lets player pick two captured photos and hop the magnifier between them.
+    const revisitPicks = el('div', { class: 'table-revisit-picks', role: 'group', 'aria-label': '다시 볼 사진 고르기' });
+    const revisitStatus = el('p', { class: 'table-revisit-status', role: 'status', 'aria-atomic': 'true' });
+    const swapBtn = el('button', {
+      type: 'button',
+      class: 'btn brass table-revisit-btn',
+      'data-table-action': 'swap',
+      on: { click: swapRevisit }
+    }, '두 자리 번갈아 보기');
+    const clearPairBtn = el('button', {
+      type: 'button',
+      class: 'btn plain table-revisit-btn',
+      'data-table-action': 'clear-pair',
+      on: { click: clearRevisit }
+    }, '선택 비우기');
+    const revisitActions = el('div', { class: 'table-revisit-actions' }, swapBtn, clearPairBtn);
+    const revisitHeading = el('strong', { class: 'table-revisit-title', text: '내가 찍은 두 곳으로 돌아가기' });
+    const revisitPanel = el('section', { class: 'table-revisit', 'data-table-revisit': '', hidden: true },
+      revisitHeading, revisitPicks, revisitStatus, revisitActions);
+
     const title = el('h3', { tabindex: '-1', text: sc.question });
     const question = el('section', { class: 'robe-question table-question' },
       el('span', { class: 'ref', text: sc.ref }), title, el('div', { class: 'choices' }, choices));
+
+    let revisitWarning = '';
+
+    function legacyShots() {
+      const saved = ctx.state.journal && ctx.state.journal.D07 && ctx.state.journal.D07.tablePictures;
+      return restore({ shots: saved }).shots;
+    }
+
+    function revisitSource() {
+      if (run.shots.length > 0) return { shots: run.shots, fromJournal: false };
+      const old = legacyShots();
+      if (old.length > 0) return { shots: old, fromJournal: true };
+      return { shots: [], fromJournal: false };
+    }
 
     function locate(x, y) {
       run.x = coordinate(x, run.x); run.y = coordinate(y, run.y);
@@ -84,6 +144,144 @@
       ctx.saveState();
       feedback.textContent = describeSpot();
     }
+
+    function paintRevisit() {
+      const { shots: pool, fromJournal } = revisitSource();
+      if (!pool.length) {
+        revisitPanel.hidden = true;
+        board.classList.remove('revisiting');
+        return;
+      }
+      revisitPanel.hidden = false;
+      revisitPanel.setAttribute('data-revisit-source', fromJournal ? 'journal' : 'current');
+      revisitHeading.textContent = fromJournal ? '예전 일지 사진으로 돌아가기' : '내가 찍은 두 곳으로 돌아가기';
+
+      // Keep only IDs that still exist in the available pool.
+      run.revisit.pair = run.revisit.pair.filter(id => pool.some(s => s.id === id)).slice(0, 2);
+      if (run.revisit.pair.length < 2) run.revisit.active = 0;
+
+      const pair = run.revisit.pair;
+      const activeId = pair.length ? pair[run.revisit.active] : null;
+      board.classList.toggle('revisiting', pair.length > 0);
+
+      revisitPicks.replaceChildren(...pool.map((shot, idx) => {
+        const orderIndex = pair.indexOf(shot.id);
+        const picked = orderIndex >= 0;
+        const isCurrent = shot.id === activeId;
+        const badge = picked ? (orderIndex === 0 ? '① ' : '② ') : '';
+        const btn = el('button', {
+          type: 'button',
+          class: 'table-pick-btn' + (picked ? ' picked' : '') + (isCurrent ? ' current' : ''),
+          'data-table-pick': shot.id,
+          'aria-pressed': String(picked),
+          on: { click: () => pickRevisit(shot.id) }
+        },
+          el('span', { class: 'table-pick-crop' }, el('img', { src: art, alt: '' })),
+          el('span', { class: 'table-pick-label', text: badge + detailName(shot.id) })
+        );
+        position(btn, shot.x, shot.y);
+        btn.setAttribute('aria-label', (idx + 1) + '번 사진 ' + detailName(shot.id) + (picked ? ' 선택됨' : ' 고르기'));
+        return btn;
+      }));
+
+      let stateName = 'pick';
+      let msg = '';
+      if (pool.length < 2) {
+        stateName = 'need-more';
+        msg = fromJournal
+          ? '예전 일지에 사진이 한 장뿐이에요. 식탁에서 한 장 더 담으면 두 곳을 번갈아 볼 수 있어요.'
+          : '사진이 한 장뿐이에요. 다른 곳을 한 장 더 담으면 두 자리를 번갈아 볼 수 있어요.';
+      } else if (revisitWarning === 'same') {
+        stateName = 'same';
+        msg = '같은 자리(' + detailName(pair[0]) + ')를 두 번 골랐어요. 다른 사진 한 장을 더 골라 주세요.';
+      } else if (pair.length === 0) {
+        stateName = 'pick';
+        msg = '찍어 둔 사진 두 장을 고르면 실제 식탁의 두 자리에 돋보기가 번갈아 돌아가요.';
+      } else if (pair.length === 1) {
+        stateName = 'pick-second';
+        msg = '첫 번째 자리: ' + detailName(pair[0]) + ' · 다른 사진 한 장을 더 골라요.';
+      } else {
+        stateName = 'ready';
+        msg = detailName(pair[0]) + ' ↔ ' + detailName(pair[1]) + ' · 지금 돋보기: ' + detailName(activeId);
+      }
+
+      revisitPanel.setAttribute('data-revisit-state', stateName);
+      revisitPanel.setAttribute('data-revisit-pair', pair.join(','));
+      revisitPanel.setAttribute('data-revisit-active', activeId || '');
+      revisitStatus.textContent = msg;
+      swapBtn.disabled = pool.length < 2 || pair.length < 2;
+      clearPairBtn.disabled = pair.length === 0;
+    }
+
+    function jumpToShot(shot) {
+      if (!shot) return;
+      locate(shot.x, shot.y);
+    }
+
+    function pickRevisit(id) {
+      const { shots: pool } = revisitSource();
+      const targetShot = pool.find(s => s.id === id);
+      if (!targetShot) return;
+
+      revisitWarning = '';
+      if (pool.length < 2) {
+        run.revisit.pair = [];
+        run.revisit.active = 0;
+        jumpToShot(targetShot);
+        board.classList.add('revisiting');
+        ctx.saveState();
+        paintRevisit();
+        return;
+      }
+
+      const pair = run.revisit.pair;
+      if (pair.length === 0) {
+        run.revisit.pair = [id];
+        run.revisit.active = 0;
+        jumpToShot(targetShot);
+      } else if (pair.length === 1) {
+        if (pair[0] === id) {
+          revisitWarning = 'same';
+          jumpToShot(targetShot);
+        } else {
+          run.revisit.pair = [pair[0], id];
+          run.revisit.active = 1;
+          jumpToShot(targetShot);
+        }
+      } else {
+        const idx = pair.indexOf(id);
+        if (idx >= 0) {
+          run.revisit.active = idx;
+          jumpToShot(targetShot);
+        } else {
+          run.revisit.pair = [pair[1], id];
+          run.revisit.active = 1;
+          jumpToShot(targetShot);
+        }
+      }
+      ctx.saveState();
+      paintRevisit();
+    }
+
+    function swapRevisit() {
+      const { shots: pool } = revisitSource();
+      if (pool.length < 2 || run.revisit.pair.length < 2) return;
+      revisitWarning = '';
+      run.revisit.active = run.revisit.active === 0 ? 1 : 0;
+      const targetId = run.revisit.pair[run.revisit.active];
+      jumpToShot(pool.find(s => s.id === targetId));
+      ctx.saveState();
+      paintRevisit();
+    }
+
+    function clearRevisit() {
+      revisitWarning = '';
+      run.revisit.pair = [];
+      run.revisit.active = 0;
+      ctx.saveState();
+      paintRevisit();
+    }
+
     function paintBook() {
       const solved = run.shots.length === details.length;
       count.textContent = run.shots.length + ' / ' + details.length + '장';
@@ -93,6 +291,7 @@
       notebook.replaceChildren(collection(el, run.shots));
       position(board, run.x, run.y);
       if (solved) feedback.textContent = '세 장을 담았어요. 이제 식탁에 함께한 사람을 찾아요.';
+      paintRevisit();
     }
     function capture() {
       if (board.disabled) return;
@@ -102,6 +301,7 @@
         return;
       }
       run.shots.push({ id: detail.id, x: run.x, y: run.y });
+      revisitWarning = '';
       ctx.saveState();
       feedback.textContent = detail.name + ' 그림을 담았어요.';
       paintBook();
@@ -152,7 +352,7 @@
     return el('section', { class: 'table-panel', 'data-field': 'D07' },
       el('header', { class: 'table-heading' }, el('div', {}, el('small', { text: '탐험대 그림 놀이' }),
         el('h2', { text: '왕의 식탁 돋보기' })), count),
-      board, el('div', { class: 'table-side' }, notebook, feedback, controls, question), film);
+      board, el('div', { class: 'table-side' }, notebook, feedback, controls, revisitPanel, question), film);
   }
   window.BO_DAVID.tableSearch = { restore, render, journal };
 })();
