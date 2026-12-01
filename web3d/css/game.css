@@ -201,3 +201,28 @@
 .loading3-dot { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(251, 247, 238, .25); border-top-color: var(--brass, #E6B84C); animation: loading3-spin 1s linear infinite; }
 @keyframes loading3-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading3-dot { animation: none; } }
+
+/* 호렙의 짧은 탐사에서 실제 현장 사진과 약속을 한 카드로 읽는다. */
+.prologue-sheet .prologue-title {font-size:clamp(1.25rem,5vw,1.85rem);line-height:1.25;margin:.35rem 0}
+.prologue-sheet .sheet-body {overflow-y:auto;min-height:0}
+.prologue-sheet .sheet-foot {display:flex;flex-wrap:wrap;gap:.4rem}
+.prologue-sheet .sheet-foot .btn {min-height:44px;min-width:44px;flex:1 1 auto}
+.prologue-photo {width:min(100%,220px);height:auto;display:block;border-radius:.8rem;margin:.5rem auto}
+.prologue-verse {margin:.75rem 0;padding:.8rem;border-inline-start:3px solid #a17338;background:#fbf1d9;color:#28342c}
+.hud3 .prologue-bag {pointer-events:auto;font-size:.9rem;min-height:44px;align-self:flex-start}
+.prologue-bag.waiting {outline:3px solid #ffce68}
+
+.prologue-move {position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:1.25rem;display:grid;align-content:center;text-align:center;width:84px;height:84px;border-radius:50%;border:2px solid #f6eccb;background:#283b36ab;color:white;font-size:.8rem;pointer-events:none!important}
+
+.prologue-sheet .sheet {color:var(--ink)}
+.prologue-sheet .sheet .fine {color:#48545f}
+.prologue-sheet .sheet .btn.quiet {color:var(--ink);box-shadow:inset 0 0 0 2px #8b826c}
+.overlay3.prologue-sheet:has(.prologue-memory) .sheet {max-height:100%}
+.prologue-sheet .sheet-body:has(.prologue-memory) {gap:.55rem;touch-action:pan-y}
+.prologue-memory {display:flex;align-items:center;gap:1rem;margin:0}
+.prologue-memory .prologue-photo {width:clamp(88px,25vw,146px);flex:none;margin:0}
+.prologue-memory figcaption {max-width:12em;font-size:.9rem;line-height:1.45;color:#48545f}
+.prologue-sheet .sheet-body > * {flex-shrink:0}
+#ui > .prologue-rift {position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 51% 39%,transparent 21%,#5367799c 41%,#332e4b99 60%,transparent 82%);animation:prologue-arrival 1.4s ease-out both}
+@keyframes prologue-arrival {from {transform:scale(.55);opacity:.85} to {transform:scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce) {#ui > .prologue-rift {display:none}}

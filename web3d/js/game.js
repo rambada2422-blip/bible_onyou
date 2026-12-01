@@ -25,5 +25,8 @@
     if (initialize[i]() === false) return;
   }
 
-  G.resize(); G.menu(); requestAnimationFrame(G.frame);
+  G.resize();
+  if (new URLSearchParams(location.search).get('mission') === 'prologue') modules.prologue(G);
+  else G.menu();
+  requestAnimationFrame(G.frame);
 })();

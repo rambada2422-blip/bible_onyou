@@ -37,7 +37,7 @@ fs.writeFileSync(path.join(root, 'web3d/js/sharondata.js'),
 
 const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
 const fontCss = require('./font-css');
-const scripts = ['web/js/content.js', 'web3d/js/content3d.js', 'web/js/icons.js', 'web/js/order-question.js', 'web/js/reference-input.js', 'web3d/js/avatars.js', 'web3d/js/sharondata.js', 'web3d/js/models.js', 'web3d/js/models-kids.js', 'web3d/js/models-horeb-cast.js', 'web3d/js/models-bush-props.js', 'web3d/js/models-machine.js', 'web3d/js/models_jordan.js', 'web3d/js/models_jordan-people.js', 'web3d/js/models_jordan-ark-water.js', 'web3d/js/models_jordan-world.js', 'web3d/js/glbdata.js', 'web3d/js/world.js', 'web3d/js/jordan.js', 'web3d/js/fx.js', 'web3d/js/fx-audio.js', 'web3d/js/game-scene.js', 'web3d/js/game-ui.js', 'web3d/js/game-awe.js', 'web3d/js/game-exploration.js', 'web3d/js/game-travel.js', 'web3d/js/game-jordan.js', 'web3d/js/game-story.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js', 'web3d/js/game-debug.js', 'web3d/js/game-save.js', 'web3d/js/game.js'];
+const scripts = ['web/js/content.js', 'web/js/horeb-scripture.js', 'web3d/js/content3d.js', 'web/js/icons.js', 'web/js/order-question.js', 'web/js/reference-input.js', 'web3d/js/avatars.js', 'web3d/js/sharondata.js', 'web3d/js/models.js', 'web3d/js/models-kids.js', 'web3d/js/models-horeb-cast.js', 'web3d/js/models-bush-props.js', 'web3d/js/models-machine.js', 'web3d/js/models_jordan.js', 'web3d/js/models_jordan-people.js', 'web3d/js/models_jordan-ark-water.js', 'web3d/js/models_jordan-world.js', 'web3d/js/glbdata.js', 'web3d/js/world.js', 'web3d/js/jordan.js', 'web3d/js/fx.js', 'web3d/js/fx-audio.js', 'web3d/js/game-scene.js', 'web3d/js/game-ui.js', 'web3d/js/game-awe.js', 'web3d/js/game-exploration.js', 'web3d/js/game-travel.js', 'web3d/js/game-jordan.js', 'web3d/js/game-story.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js', 'web3d/js/game-debug.js', 'web3d/js/game-save.js', 'web3d/js/game-prologue.js', 'web3d/js/game.js'];
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
@@ -49,6 +49,8 @@ const page = [
   '<div id="game" class="g3 app"><div id="loading3" class="loading3" role="status" aria-live="polite"><span class="loading3-dot" aria-hidden="true"></span><span>불러오는 중이에요</span></div><canvas id="c"></canvas><div id="ui"></div></div>',
   '<script>\n' + esc(read('web3d/vendor/three.min.js')) + '\n</script>',
   '<script>\n' + esc(read('web3d/vendor/GLTFLoader.js')) + '\n</script>',
+  '<script>window.BO3D = window.BO3D || {}; BO3D.prologueScore = "data:audio/mpeg;base64,' +
+    fs.readFileSync(path.join(root, 'web/assets/audio/score/horeb-flock.mp3')).toString('base64') + '";</script>',
   ...scripts.filter((p) => fs.existsSync(path.join(root, p))).map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',
   '</body></html>'

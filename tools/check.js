@@ -66,6 +66,7 @@ if (full) {
       // 호렙은 같은 프로세스에서 세 연령 모드를 연속으로 끝낸다.
       ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')], 30],
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]],
+      ['호렙 첫 탐사·양 떼 사진과 가족 카드', ['tools/test/full/horeb-prologue.js', path.join(out, 'horeb-prologue')]],
       ['넷째 재앙 모바일 담길·실촬영·가족 카드', ['tools/test/full/goshen-border.js', path.join(out, 'goshen-border')]],
       ['첫 왕궁과 나일 강가', ['tools/test/full/palace-first.js', path.join(out, 'palace-first')]],
       ['개구리 재앙의 집과 약속', ['tools/test/full/palace-frogs.js', path.join(out, 'palace-frogs')]],

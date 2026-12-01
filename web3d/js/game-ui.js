@@ -15,7 +15,9 @@ BO3D.gameModules.ui = function (G) {
     G.ui.replaceChildren(G.el('main', { class: 'webgl-notice', 'aria-labelledby': 'webgl-title' },
       G.el('div', {},
         G.el('h1', { id: 'webgl-title', text: '이 기기에서는 3D 탐험을 열 수 없어요' }),
-        G.el('p', { text: '다른 휴대폰이나 컴퓨터에서 다시 열어 주세요.' }))));
+        G.el('p', { text: '다른 휴대폰이나 컴퓨터에서 다시 열어 주세요.' }),
+        new URLSearchParams(location.search).get('mission') === 'prologue' ?
+          G.el('a',{class:'btn onpaper',href:(location.pathname.includes('/web3d/')?'../web/index.html':'./index.html')+'#horeb',text:'2D 호렙 탐사 열기'}) : null)));
   };
 
   G.setMuted = function (muted) {
@@ -59,7 +61,7 @@ BO3D.gameModules.ui = function (G) {
       G.el('div', { class: 'narr-meta' }, gloss.refs[tier].map(function (ref) { return G.refChip(ref); })));
   }
 
-  function fieldPhoto(onIdentify) {
+  function fieldPhoto(onIdentify, identifyOnly) {
     if (!G.dex.sheep) return null;
     var photo = G.el('img', { alt: '', src: G.dex.sheep });
     if (!G.flockMarks.length) {
@@ -69,7 +71,7 @@ BO3D.gameModules.ui = function (G) {
     }
     var young = G.S.tier === 't1', x = 0.5, y = 0.5;
     var marker = G.el('i', { class: 'field-sight', hidden: true, 'aria-hidden': 'true' });
-    var message = G.el('span', { role: 'status', text: young ? '돌보던 동물을 사진에서 짚거나 보기에서 골라요.' : '사진 속 동물을 찾아보고, 성경에서 주인을 확인해요.' });
+    var message = G.el('span', { role: 'status', text: identifyOnly ? '사진에서 움직이던 동물 한 마리를 짚어 보세요.' : young ? '돌보던 동물을 사진에서 짚거나 보기에서 골라요.' : '사진 속 동물을 찾아보고, 성경에서 주인을 확인해요.' });
     function aim(left, top) {
       x = Math.max(0, Math.min(1, left)); y = Math.max(0, Math.min(1, top));
       marker.style.left = (x * 100) + '%'; marker.style.top = (y * 100) + '%'; marker.hidden = false;
@@ -90,7 +92,7 @@ BO3D.gameModules.ui = function (G) {
           });
           marker.classList.toggle('found', hit);
           if (!hit) { message.textContent = '그곳에는 동물이 보이지 않아요. 다른 곳을 짚어 보세요.'; return; }
-          if (young) onIdentify();
+          if (young || identifyOnly) onIdentify();
           else message.textContent = '양 떼를 찾았어요. 누구의 양 떼였는지 보기에서 골라요.';
         }
       } }, photo, marker);
@@ -178,6 +180,7 @@ BO3D.gameModules.ui = function (G) {
   G.btn = btn;
   G.sharonSay = sharonSay;
   G.sharonGloss = sharonGloss;
+  G.fieldPhoto = fieldPhoto;
   G.detectorQuestion = detectorQuestion;
   G.beatNodes = beatNodes;
   return function initUi() {
