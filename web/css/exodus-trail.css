@@ -78,8 +78,8 @@
 .tent-links {margin-top:.8rem;justify-content:flex-start}
 .tent-caption {border-left:3px solid #eec481;padding-left:.7rem}
 
-.tent-pin {position:absolute;left:37%;top:61%;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:0;border:2px solid #faf1cd;border-radius:50%;background:#294b4c;color:#fff8dd;box-shadow:0 0 0 3px #45645c,0 2px 6px #534838;font:700 1.4rem/1 sans-serif;cursor:pointer}
-.tent-pin.road {left:72%;top:49%}
+.tent-pin {position:absolute;left:29%;top:78%;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:0;border:2px solid #faf1cd;border-radius:50%;background:#294b4c;color:#fff8dd;box-shadow:0 0 0 3px #45645c,0 2px 6px #534838;font:700 1.4rem/1 sans-serif;cursor:pointer}
+.tent-pin.road {left:77%;top:70%}
 .tent-pin[hidden],.tent-stamps:empty {display:none}
 .tent-pin[aria-pressed=true] {background:#74563a}
 .tent-stamps {margin:.45rem 0;color:#f6dfa7;font-size:.95rem}
