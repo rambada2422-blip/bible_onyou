@@ -22,6 +22,12 @@ async function walk(browser,url,out,continuous) {
   async function verse(label,ref) {
     await btn(label).tap();await quiet();
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),ref);
+    const scroll=page.getByRole('dialog',{name:'말씀 두루마리'});
+    assert.match(await scroll.locator('.wf-edition').innerText(),/성경전서 개역한글판 © 대한성서공회 1961/);
+    const words=await scroll.locator('.wf-verse span').allTextContents();
+    // 대한성서공회 개역한글 출 8:20–32에서 절 본문만 원래 순서로 연결했다.
+    assert.equal(require('node:crypto').createHash('sha256').update(words.join('\n')).digest('hex'),
+      'e2c16e9135f1a8772a95c9f3f82b98a0afca64f6a0847a14194ed4dc0667aa3a');
     await btn('닫기').tap();
   }
   async function shot(name) {

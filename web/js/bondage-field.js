@@ -24,16 +24,18 @@
     const close=button('닫기',()=>dialog.close());
     const dialog=el('dialog',{class:'wf-dialog by-scroll','aria-label':'말씀 두루마리'},
       el('header',{},el('h2',{},'말씀 두루마리'),close));
-    const content=el('div',{class:'wf-dialog-body'},el('p',{class:'wf-edition'},BO.wildScripture.edition+' · 출애굽기 '+range));
+    const edition=reading?.edition || BO.wildScripture.edition;
+    const bookmarks=typeof reading?.bookmark==='function';
+    const content=el('div',{class:'wf-dialog-body'},el('p',{class:'wf-edition'},edition+' · 출애굽기 '+range));
     const markers = new Map();
-    if (reading) {
+    if (bookmarks) {
       dialog.classList.add('xt-bookmarked-scroll');
       dialog.querySelector('header h2').append(el('small',{},reading.title));
       content.prepend(el('p',{class:'xt-ribbon-tip'},'다시 읽고 싶은 절 번호를 눌러 책갈피를 꽂아요.'));
     }
     for(const [verse,text] of Object.entries(verses)){
       let label = el('b',{},verse);
-      if (reading) {
+      if (bookmarks) {
         const number = verse.split(':')[1];
         label = button(number, () => {
           for (const [key, marker] of markers) marker.setAttribute('aria-pressed', String(key === verse));
@@ -47,7 +49,7 @@
     }
     dialog.append(content);document.body.append(dialog);dialog.showModal();
     const selected=content.querySelector('[data-verse="'+ref+'"]');
-    if (reading) {
+    if (bookmarks) {
       // 첫 절은 위의 판본 안내와 함께, 이후 책갈피는 해당 절의 첫 줄부터 읽는다.
       selected.focus({preventScroll:true});
       if (selected!==content.querySelector('.wf-verse')) selected.scrollIntoView({block:'start'});

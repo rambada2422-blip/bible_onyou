@@ -17,7 +17,7 @@ const last = (s) => (s || '').trim().split('\n').filter(Boolean).slice(-3).join(
 /* 1. 문법 */
 const skip = (f) => /vendor|art\.js$|avatars\.js$|glbdata\.js$/.test(f);
 const jsFiles = [];
-for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test']) {
+for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen']) {
   const d = path.join(root, dir);
   if (!fs.existsSync(d)) continue;
   for (const f of fs.readdirSync(d)) if (f.endsWith('.js') && !skip(f)) jsFiles.push(path.join(dir, f));
@@ -66,6 +66,7 @@ if (full) {
       // 호렙은 같은 프로세스에서 세 연령 모드를 연속으로 끝낸다.
       ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')], 30],
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]],
+      ['넷째 재앙 모바일 담길·실촬영·가족 카드', ['tools/test/full/goshen-border.js', path.join(out, 'goshen-border')]],
       ['첫 왕궁과 나일 강가', ['tools/test/full/palace-first.js', path.join(out, 'palace-first')]],
       ['개구리 재앙의 집과 약속', ['tools/test/full/palace-frogs.js', path.join(out, 'palace-frogs')]],
       ['셋째 재앙의 우리와 왕궁', ['tools/test/full/palace-dust.js', path.join(out, 'palace-dust')]],

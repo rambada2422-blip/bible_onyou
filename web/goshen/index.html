@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#243d33">
+<title>휴의 현장 수첩 · 바이블 온유</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="gs-game">
+  <canvas id="goshen-world" aria-label="휴와 두 친구가 탐사하는 애굽 담길과 밭"></canvas>
+  <svg class="gs-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="gs-i-back" viewBox="0 0 24 24"><path d="m13 5-7 7 7 7M7 12h13"/></symbol>
+      <symbol id="gs-i-notes" viewBox="0 0 24 24"><path d="M5 4h13a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 0v17M11 8h6m-6 4h4"/></symbol>
+      <symbol id="gs-i-bag" viewBox="0 0 24 24"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M8 7h8a4 4 0 0 1 4 4l1 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2l1-8a4 4 0 0 1 4-4ZM4 11l5 3h6l5-3m-10 1h4v4h-4z"/></symbol>
+      <symbol id="gs-i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="gs-i-muted" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12 1 5 5m0-5-5 5"/></symbol>
+      <symbol id="gs-i-eye" viewBox="0 0 24 24"><path d="M2 12s3.4-6.5 10-6.5S22 12 22 12s-3.4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 20 16-16"/></symbol>
+      <symbol id="gs-i-aim" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2"/></symbol>
+    </defs>
+  </svg>
+  <div id="gs-field" hidden>
+    <div class="gs-hud-top">
+    <header class="gs-topbar">
+      <a class="gs-nav gs-back" data-return href="../index.html#palace-flies" aria-label="왕궁으로 돌아가기" title="왕궁으로 돌아가기"><svg aria-hidden="true"><use href="#gs-i-back"/></svg></a>
+      <div class="gs-nav-tools">
+        <button class="gs-nav" id="gs-notes" type="button" aria-label="탐험 수첩"><svg aria-hidden="true"><use href="#gs-i-notes"/></svg><span>수첩</span></button>
+        <button class="gs-nav" id="gs-help" type="button" aria-label="샤론에게 묻기"><svg aria-hidden="true"><use href="#gs-i-bag"/></svg><span>가방</span></button>
+        <button class="gs-nav" id="gs-sound" type="button" aria-label="소리 끄기"><svg aria-hidden="true"><use href="#gs-i-sound"/></svg><span>소리</span></button>
+      </div>
+    </header>
+    <div class="gs-guidance">
+      <div id="gs-task-box" hidden><span id="gs-actor" hidden></span><strong id="gs-task" aria-live="polite"></strong></div>
+      <p id="gs-feedback" role="status" hidden></p>
+    </div>
+    </div>
+    <div class="gs-controls">
+      <div id="gs-stick" role="group" tabindex="0" aria-label="이동 조이스틱" aria-description="눌러 민 채로 걷고 손을 떼면 멈춥니다. 키보드 방향키로도 걸을 수 있습니다.">
+        <i class="gs-dir up" aria-hidden="true"></i><i class="gs-dir right" aria-hidden="true"></i><i class="gs-dir down" aria-hidden="true"></i><i class="gs-dir left" aria-hidden="true"></i>
+        <span class="gs-knob" aria-hidden="true"></span>
+      </div>
+      <div class="gs-actions">
+        <div id="gs-timing" hidden><span class="gs-target"></span><span class="gs-needle"></span></div>
+        <div class="gs-action-row">
+          <button id="gs-hide" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#gs-i-eye"/></svg><span>숨기</span></button>
+          <button id="gs-action" type="button"><svg aria-hidden="true"><use href="#gs-i-aim"/></svg><span>살펴보기</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <dialog id="gs-panel" aria-labelledby="gs-title">
+    <div class="gs-sheet">
+      <header class="gs-sheet-header"><p id="gs-eyebrow" hidden></p><h1 id="gs-title" tabindex="-1"></h1></header>
+      <div class="gs-sheet-content"></div>
+      <div class="gs-choices"></div>
+      <a class="gs-exit" data-return href="../index.html#palace-flies">왕궁으로 돌아가기</a>
+    </div>
+  </dialog>
+  <noscript>탐험을 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+</main>
+<script src="../../web3d/vendor/three.min.js"></script>
+<script src="../../web3d/js/models.js"></script>
+<script src="../../web3d/js/models-kids.js"></script>
+<script src="./content.js"></script>
+<script src="./sound.js"></script>
+<script src="./world.js"></script>
+<script src="./ui.js"></script>
+<script src="./mission.js"></script>
+<script src="./start.js"></script>
+</body>
+</html>

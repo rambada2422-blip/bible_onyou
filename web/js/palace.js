@@ -235,6 +235,11 @@
         }
       }
       const nextChapter = s.beat === chapter.beats.length - 1;
+      if ((s.chapter === 2 && nextChapter) || (s.chapter === 3 && s.beat === 0) || (s.chapter === 0 && s.beat === 0)) {
+        panel.append(el('button',{type:'button',class:'pf-action',on:{click:() => {
+          detach(); app.openGoshen();
+        }}},'휴와 담길 탐사 · 넷째 재앙'));
+      }
       const scene = BO.palaceWatchScenes[s.chapter];
       const upcoming = chapter.beats[s.beat+1];
       const filmIndex = chapter.beats.findIndex(b => b.film);
