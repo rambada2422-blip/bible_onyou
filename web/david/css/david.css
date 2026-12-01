@@ -1831,6 +1831,70 @@ h1, h2, h3, p { margin: 0; }
   transform: translate(calc(0% - var(--well-x)), calc(0% - var(--well-y)));
 }
 .well-keepsake .well-crop { aspect-ratio: 1.65; }
+.well-keepsake[open] { display: grid; gap: 8px; }
+.well-rewalk-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.well-start-btn {
+  min-height: 44px; min-width: 0; padding: 6px 8px; border-radius: 9px;
+  border: 1px solid #9d9170; background: #fffaf0; color: #29453e;
+  font: 13px/1.2 var(--f-display); cursor: pointer; touch-action: manipulation;
+}
+.well-start-btn[aria-pressed="true"] { background: #29524d; color: #fff8e4; border-color: #1e3e3a; }
+.well-start-btn:focus-visible, .well-walk-board:focus-visible, .well-route-btn:focus-visible,
+.well-step-btn:focus-visible, .well-legacy-dot:focus-visible {
+  outline: 3px solid #d9822b; outline-offset: 2px;
+}
+.well-walk-board { touch-action: none; cursor: grab; }
+.well-walk-board:active { cursor: grabbing; }
+.well-walk-progress .trail-walked { stroke: #d9822b; stroke-width: 5; }
+.well-route-btn {
+  width: 34px; height: 34px; padding: 0; cursor: pointer; z-index: 2;
+  transition: transform .15s ease, background-color .15s ease;
+}
+.well-route-btn.passed { background: #29524d; }
+.well-route-btn.active {
+  background: #d9822b; color: #fffaf0; border-color: #fffdf5;
+  transform: translate(-50%, -50%) scale(1.18); z-index: 3;
+  box-shadow: 0 0 0 3px rgba(217, 130, 43, .45);
+}
+.well-walk-card {
+  display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; align-items: center;
+  padding: 8px; border-radius: 10px; border: 1px solid #bca97e; background: #fffdf6;
+}
+.well-walk-crop {
+  display: block; position: relative; width: 100%; aspect-ratio: 4/3;
+  overflow: hidden; border-radius: 6px; border: 1px solid #c5b48b;
+}
+.well-walk-crop img {
+  position: absolute; left: 50%; top: 50%; width: 320%; height: auto; max-width: none;
+  transform: translate(calc(0% - var(--well-x)), calc(0% - var(--well-y)));
+}
+.well-walk-meta { display: grid; gap: 2px; min-width: 0; }
+.well-walk-badge { font: 12px var(--f-display); color: #7a4c16; }
+.well-walk-meta strong { font: 15px var(--f-display); color: #243e38; }
+.well-walk-meta .ref { justify-self: start; font-size: 12px; }
+.well-walk-meta p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: #433a2d; }
+.well-step-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.well-step-btn { min-height: 44px; padding: 6px 8px; font-size: 14px; touch-action: manipulation; }
+.well-collection li.walking { border: 2px solid #d9822b; box-shadow: 0 0 0 2px rgba(217, 130, 43, .28); }
+.well-legacy-note { margin: 0; padding: 7px 9px; border-radius: 8px; background: #f6ebd1; color: #674719; font-size: 13px; line-height: 1.35; }
+.well-legacy-dot {
+  position: absolute; transform: translate(-50%, -50%);
+  display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 44px; min-height: 44px; padding: 4px 6px; border-radius: 10px;
+  background: rgba(251, 247, 238, .94); color: #16233F; border: 2px solid #7d5a36;
+  cursor: pointer; touch-action: manipulation;
+}
+.well-legacy-dot.active { background: #E9B44C; color: #0E1730; border-color: #16233F; z-index: 2; }
+.well-legacy-list {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px;
+  list-style: none; padding: 0; margin: 0;
+}
+.well-legacy-list li {
+  display: grid; gap: 2px; padding: 4px; border: 1px solid #b5a47d; border-radius: 6px;
+  background: #fffaf0; text-align: center; font-size: 12px;
+}
+.well-legacy-list strong { font: 13px var(--f-display); color: #243e38; }
+.well-legacy-list small { color: #67543c; }
 
 /* D09 · 성전 예물 빛수첩 */
 .gifts-panel { background: #fff9eb; border-color: #c7b17e; }
