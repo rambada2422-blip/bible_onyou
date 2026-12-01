@@ -2,13 +2,16 @@
 import re
 import tempfile
 
-EPISODES = {f'genesis-rehearsal-{a:02}-{a+1:02}': (a, a+1) for a in (59, 61, 63, 65, 1, 5, 16)}
+EPISODES = {f'genesis-rehearsal-{a:02}-{a+1:02}': (a, a+1) for a in (59, 61, 63, 65, 1, 5, 16, 11, 18, 49)}
 DAVID = {'david-observe-pasture': ('D01', 'pasture', 'pasture'),
          'david-observe-rubbing': ('D04', 'rubbing', 'rubbing'),
          'david-observe-table': ('D07', 'table', 'table-search'),
          'david-observe-robe': ('D03', 'robe', 'robe'),
          'david-observe-hebron': ('D05', 'hebron', 'hebron-cards'),
-         'david-observe-well': ('D08', 'well', 'well-trail')}
+         'david-observe-well': ('D08', 'well', 'well-trail'),
+         'david-observe-brook': ('D02', 'brook', 'app'),
+         'david-observe-film': ('D06', 'film', 'field'),
+         'david-observe-light': ('D09', 'light', 'temple-gifts')}
 JOBS = set(EPISODES) | set(DAVID)
 
 
@@ -53,6 +56,8 @@ def verify(job, cwd, run, tools):
             chapter = re.search(r'창세기 (\d+):', original.splitlines()[0]).group(1)
             if not all(word in section for word in ('직행','우회','칸','일지')) or not re.search(rf'(?:창(?:세기)?\s*)?{chapter}:\d+', section):
                 raise ValueError(f'E{episode}의 두 경로와 해당 장절을 확인하세요')
+        if EPISODES[job][0] in (11, 18, 49) and not all(word in sheet for word in ('아이 판','진행자 판')):
+            raise ValueError('아이 판과 진행자 판이 필요합니다')
         if not all(word in sheet for word in ('별도 검증','목회자')):
             raise ValueError('검증과 감수 상태가 필요합니다')
         return '두 회차의 경로·장절·검증 상태 기재 확인. 내용 판정은 별도 검증 기록 참조'
@@ -64,7 +69,7 @@ def verify(job, cwd, run, tools):
     html = str(cwd/'dist/david.html')
     run(['node', f'web/david/tests/observe-{key}.js', html], cwd)
     run(['node', str(tools/'journey.cjs'), html], cwd)
-    if scene in ('D03', 'D05', 'D08'):
+    if scene in ('D02', 'D03', 'D05', 'D06', 'D08', 'D09'):
         with tempfile.TemporaryDirectory() as screenshots:
             run(['node', 'web/david/tests/verify_nine_journey.js', screenshots], cwd)
     return f'{scene} 전용 조작과 아홉 장면 이어하기 검사 통과'

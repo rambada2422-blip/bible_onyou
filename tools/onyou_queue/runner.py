@@ -115,16 +115,19 @@ class Store:
         self.last_export=last
 
 
-def catalogue(source=None, extension=None, exodus=None, next_cards=None, continuation=None):
-    cards = json.loads(source if source is not None else (HERE/'cards.json').read_text(encoding='utf-8'))
+CARD_FILES = ('cards.json', 'cards-dot.json', 'cards-exodus.json', 'cards-followup.json',
+              'cards-continuation.json', 'cards-fieldwork.json')
+
+
+def catalogue(source=None, extension=None, exodus=None, next_cards=None, continuation=None, *later):
     if source is None:
-        extension = (HERE/'cards-dot.json').read_text(encoding='utf-8')
-        exodus = (HERE/'cards-exodus.json').read_text(encoding='utf-8')
-        next_cards = (HERE/'cards-followup.json').read_text(encoding='utf-8')
-        continuation = (HERE/'cards-continuation.json').read_text(encoding='utf-8')
-    for extra in (extension, exodus, next_cards, continuation):
-        if extra is not None:
-            cards.extend(json.loads(extra))
+        documents = [(HERE/name).read_text(encoding='utf-8') for name in CARD_FILES]
+    else:
+        documents = (source, extension, exodus, next_cards, continuation, *later)
+    cards = []
+    for document in documents:
+        if document is not None:
+            cards.extend(json.loads(document))
     ids = set()
     for c in cards:
         if not re.fullmatch(r'[a-z0-9-]+',c['id']) or c['id'] in ids:
@@ -142,16 +145,10 @@ def refresh_backlog(store):
     ref = 'refs/remotes/origin/antigravity/david-week'
     try:
         git(ROOT,'fetch','--no-write-fetch-head','origin','refs/heads/antigravity/david-week:'+ref)
-        registry = git(ROOT,'show',ref+':tools/onyou_queue/cards.json')
-        store.register(catalogue(registry))
-        extension = git(ROOT,'show',ref+':tools/onyou_queue/cards-dot.json')
-        store.register(catalogue(registry,extension))
-        exodus = git(ROOT,'show',ref+':tools/onyou_queue/cards-exodus.json')
-        store.register(catalogue(registry,extension,exodus))
-        next_cards = git(ROOT,'show',ref+':tools/onyou_queue/cards-followup.json')
-        store.register(catalogue(registry,extension,exodus,next_cards))
-        continuation = git(ROOT,'show',ref+':tools/onyou_queue/cards-continuation.json')
-        store.register(catalogue(registry,extension,exodus,next_cards,continuation))
+        documents = []
+        for name in CARD_FILES:
+            documents.append(git(ROOT, 'show', ref+':tools/onyou_queue/'+name))
+            store.register(catalogue(*documents))
     except (OSError,ValueError,TypeError, KeyError, subprocess.TimeoutExpired) as exc:
         store.log('catalogue-wait','저장된 목록으로 진행 · '+str(exc)[-240:],'','local')
 

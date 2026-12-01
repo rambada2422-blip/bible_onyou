@@ -53,9 +53,11 @@ class QueueTest(unittest.TestCase):
         cards = {card['id']: card for card in runner.catalogue()}
         for service, ids in (
                 ('claude', ['genesis-rehearsal-65-66', 'genesis-rehearsal-01-02',
-                            'genesis-rehearsal-05-06', 'genesis-rehearsal-16-17']),
+                            'genesis-rehearsal-05-06', 'genesis-rehearsal-16-17',
+                            'genesis-rehearsal-11-12', 'genesis-rehearsal-18-19', 'genesis-rehearsal-49-50']),
                 ('antigravity', ['david-observe-table', 'david-observe-robe',
-                                 'david-observe-hebron', 'david-observe-well'])):
+                                 'david-observe-hebron', 'david-observe-well', 'david-observe-brook',
+                                 'david-observe-film', 'david-observe-light'])):
             for parent, ident in zip(ids, ids[1:]):
                 self.assertEqual(cards[ident]['after'], [parent])
                 self.assertEqual(cards[ident]['services'], [service])
@@ -73,6 +75,42 @@ class QueueTest(unittest.TestCase):
         sheet.write_text(text.replace('우회',''), encoding='utf-8')
         with self.assertRaises(ValueError):
             followup.verify(job, self.work, None, None)
+
+    def test_fieldwork_requires_a_child_board_and_a_facilitator_board(self):
+        import followup
+        job = 'genesis-rehearsal-11-12'
+        path, = followup.files(job)
+        sheet = self.work/path
+        sheet.parent.mkdir(parents=True)
+        sources = self.work/'docs/창세기/본편'
+        sources.mkdir()
+        sections = []
+        for episode, chapter in [('11', 6), ('12', 7)]:
+            (sources/f'E{episode}.md').write_text(f'# 원고 (창세기 {chapter}:1)', encoding='utf-8')
+            sections.append(f'## E{episode}\n직행 우회 칸 일지 창 {chapter}:1')
+        base = '별도 검증 · 목회자\n'+'\n'.join(sections)
+        for one in ('아이 판','진행자 판'):
+            sheet.write_text(base+'\n'+one, encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, '아이 판과 진행자 판'):
+                followup.verify(job, self.work, None, None)
+        sheet.write_text(base+'\n아이 판\n진행자 판', encoding='utf-8')
+        self.assertIn('기재 확인', followup.verify(job, self.work, None, None))
+
+    def test_remote_catalogue_keeps_prior_cards_when_last_collection_is_unavailable(self):
+        cards = runner.catalogue()
+        previous = {card['id'] for card in cards if card['id'] != 'sample'}
+        newest = json.loads((runner.HERE/runner.CARD_FILES[-1]).read_text(encoding='utf-8'))
+        def remote(_cwd, action, *args):
+            if action == 'fetch':
+                return ''
+            name = args[-1].split('/')[-1]
+            if name == runner.CARD_FILES[-1]:
+                raise ValueError('unavailable')
+            return (runner.HERE/name).read_text(encoding='utf-8')
+        with patch.object(runner,'git',side_effect=remote):
+            runner.refresh_backlog(self.store)
+        registered = {card['id'] for card in self.store.backlog()} - {'sample'}
+        self.assertEqual(registered, previous - {card['id'] for card in newest})
 
     def test_partial_work_handoff_and_restart(self):
         partial = self.work/'first.txt'
