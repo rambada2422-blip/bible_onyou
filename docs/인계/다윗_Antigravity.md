@@ -1,3 +1,5 @@
+**▶ 담당 중 (2026-12-01 10:33 KST, Antigravity 세션 · 대표 지시 "바이블온유 작업 계속해")** [12월 1일 배정](../일감/antigravity-david.md)의 1번 `david-observe-pasture` (D01 · 들판에서 소리로 찾기)를 구현 중이다. 이어서 `david-observe-rubbing`(D04), `david-observe-table`(D07) 순서로 진행한다. 사무실 대기열 카드 `david-observe-pasture`, `david-observe-rubbing`, `david-observe-table`과 같은 파일이므로, 이 줄이 남아 있는 동안 대기열에서 같은 카드를 시작하지 않는다.
+
 # 다윗 게임 · 아홉 장면 마무리
 
 [게임 ZIP 내려받기](다윗_아홉장면_게임.zip) · [휴대폰 첫 화면](사진/다윗/마무리_첫화면.jpg) · [플레이어가 남긴 우물 길 지도](사진/다윗/마무리_우물길.png)
