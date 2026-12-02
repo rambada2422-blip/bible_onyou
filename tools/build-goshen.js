@@ -11,7 +11,13 @@ function buildGoshen() {
   const frogReading = fs.readFileSync(path.join(root, 'web/assets/audio/palace/02-02.mp3')).toString('base64');
   const frogYard = fs.readFileSync(path.join(root,'web/assets/palace-watch/frog-yard.jpg')).toString('base64');
   const photo = fs.readFileSync(path.join(root, 'web/assets/bg/plague-goshen.jpg')).toString('base64');
+  const dustClips={};
+  for(const name of ['shepherd','magicians','dust-king']){
+    dustClips[name]='data:image/jpeg;base64,'+fs.readFileSync(path.join(root,'web/assets/palace-watch',name+'.jpg')).toString('base64');
+  }
+  dustClips.reading='data:audio/mpeg;base64,'+fs.readFileSync(path.join(root,'web/assets/audio/palace/03-01.mp3')).toString('base64');
   const environment = script([
+    'window.DustClips = '+JSON.stringify(dustClips)+';',
     `window.FrogClips = {yard:'data:image/jpeg;base64,${frogYard}',reading:'data:audio/mpeg;base64,${frogReading}'};`,
     `window.RiverClips = {reading:'data:audio/mpeg;base64,${riverReading}'};`,
     `window.GoshenLegacyImage = 'data:image/jpeg;base64,${photo}';`,

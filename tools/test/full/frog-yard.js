@@ -98,7 +98,7 @@ async function play(browser,origin,tier,index){
     await p.addStyleTag({content:'html{font-size:150%!important}'});
     assert(await p.locator('.gs-sheet').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
     assert.deepEqual((await state(p)).reward,{part:'frog-yard',entry:'kneading-bowl'});
-    await button(p,'셋째 재앙으로').tap();await p.waitForURL('**/index.html#palace-dust');
+    await button(p,'셋째 재앙으로').tap();await p.waitForURL('**/goshen.html?mission=dust');
     assert.deepEqual(errors,[]);console.log(tier,'첫 관찰',Math.round(first/1000),'초, 가족 카드',Math.round(elapsed/1000),'초');
   }catch(error){console.error(await p.locator('body').innerText(),errors);throw error;}
   finally{if(stick)await stick.dispose();await p.close();}

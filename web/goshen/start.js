@@ -2,20 +2,24 @@
 (function () {
   'use strict';
   const missionId=new URLSearchParams(location.search).get('mission');
-  const river=missionId==='riverbank', frogs=missionId==='frogs';
-  const returnScene = frogs?'#palace-frogs':river?'#palace-first':'#palace-flies';
-  const ui = GoshenUI.create({returnScene});
-  const sound = frogs ? FrogSound.create() : river ? RiverSound.create() : GoshenAudio.create();
-  let mission, world;
-  const canvas = document.getElementById('goshen-world');
-  if (river || frogs) {
+  const fields={
+    riverbank:{scene:'#palace-first',title:'휴의 나일 강기슭 탐사',label:'붉어진 나일강과 백성이 땅을 파는 강기슭',scenery:RiverScenery,audio:RiverSound,mission:RiverMission},
+    frogs:{scene:'#palace-frogs',title:'반죽 그릇 속 개구리',label:'개구리가 있는 운하와 빵 굽는 마당',scenery:FrogScenery,audio:FrogSound,mission:FrogMission},
+    dust:{scene:'#palace-dust',title:'티끌과 술객의 증언',label:'목자의 우리에서 등잔 작업대를 지나 왕궁으로 이어지는 골목',scenery:DustScenery,audio:DustSound,mission:DustMission}
+  };
+  const field=Object.hasOwn(fields,missionId)?fields[missionId]:null;
+  const returnScene=field?.scene||'#palace-flies';
+  const ui=GoshenUI.create({returnScene});
+  const sound=(field?.audio||GoshenAudio).create();
+  let mission,world;
+  const canvas=document.getElementById('goshen-world');
+  if(field){
     document.getElementById('gs-panel').classList.add('gs-river-panel');
-    document.title=(frogs?'반죽 그릇 속 개구리':'휴의 나일 강기슭 탐사')+' · 바이블 온유';
-    canvas.setAttribute('aria-label',frogs?'개구리가 있는 운하와 빵 굽는 마당':'붉어진 나일강과 백성이 땅을 파는 강기슭');
+    document.title=field.title+' · 바이블 온유';canvas.setAttribute('aria-label',field.label);
   }
-  try {
-    world = GoshenWorld.create(canvas, {field:frogs ? FrogScenery : river ? RiverScenery : null, onFrame(info) { mission?.frame(info); }});
-    mission = frogs ? FrogMission.start({world,ui,sound}) : river ? RiverMission.start({world,ui,sound}) : GoshenMission.start({world, ui, sound, content:GoshenContent, voice:sound.voice});
+  try{
+    world=GoshenWorld.create(canvas,{field:field?.scenery,onFrame(info){mission?.frame(info);}});
+    mission=(field?.mission||GoshenMission).start({world,ui,sound,content:GoshenContent,voice:sound.voice});
   } catch (error) {
     console.error(error);
     ui.panel({title:'현장을 열 수 없어요', body:'다시 열거나 두 장소의 사진 기록으로 갈 수 있어요.', choices:[

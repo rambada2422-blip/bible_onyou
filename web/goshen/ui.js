@@ -187,14 +187,15 @@
       if(bowl==='bowl')figure.querySelector('figcaption').textContent='휴의 그림 단서 · 반죽 그릇';
       content.append(figure);
     }
-    let stopFilm=null;
+    let stopFilm=null, stopTool=null;
     function removeFilm(){
       if(stopFilm){stopFilm();stopFilm=null;}
+      if(stopTool){stopTool();stopTool=null;}
     }
     function addFilm(options){
       const video=document.createElement('video');
       video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=options.muted;
-      video.className='gs-film';video.setAttribute('aria-label','둘째 재앙 · 개구리가 뒤덮은 집');
+      video.className='gs-film';video.setAttribute('aria-label',options.label||'둘째 재앙 · 개구리가 뒤덮은 집');
       const status=document.createElement('p');status.setAttribute('role','status');
       const hidden=()=>{if(document.hidden)video.pause();};
       video.onloadedmetadata=()=>{
@@ -202,7 +203,7 @@
       };
       video.ontimeupdate=()=>options.progress(video.currentTime);
       video.onended=options.ended;
-      video.onerror=()=>{status.textContent='영상을 불러오지 못했어요. 다시 열거나 마당의 기록을 볼 수 있어요.';};
+      video.onerror=()=>{status.textContent=options.errorText||'영상을 불러오지 못했어요. 다시 열거나 마당의 기록을 볼 수 있어요.';};
       video.src=options.src;content.append(video,status);
       document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',hiddenPage);
       function hiddenPage(){video.pause();}
@@ -238,6 +239,7 @@
       content.replaceChildren();
       choices.replaceChildren();
       if (data.film) addFilm(data.film);
+      if (data.tool) stopTool=data.tool(content)||null;
       if (data.pickPhoto) {
         const pick=data.pickPhoto;
         const aim=document.createElement('button');

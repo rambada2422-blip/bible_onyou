@@ -149,7 +149,7 @@
     }
     function family(){
       const choices=[item('말씀 인장 · 출 8:12',()=>scroll('8:12',family)),item('말씀 인장 · 출 8:13',()=>scroll('8:13',family)),
-        item('셋째 재앙으로',()=>main('#palace-dust')),item('운하로 다시 걷기',()=>{run.phase='revisit';if(save())field();})];
+        item('셋째 재앙으로',()=>location.assign('?mission=dust')),item('운하로 다시 걷기',()=>{run.phase='revisit';if(save())field();})];
       show('family',{eyebrow:'1분 가족 카드 · 타임머신 부속 1개 · 도감 기록 1개',title:'반죽 그릇에서 찍은 한 장',photo:run.photo,
         photoAlt:'휴가 직접 들여다보고 찍은 반죽 그릇',verse:run.tier==='young'?undefined:verses['8:13'],
         source:run.tier==='young'?'출 8:12–13 · 모세가 간구한 뒤의 마당':'출애굽기 8:13 · '+credit,

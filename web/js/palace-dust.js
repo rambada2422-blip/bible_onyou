@@ -18,9 +18,18 @@
   const image = key => BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg';
   const button = (label,action) => el('button',{type:'button',class:'pf-action',on:{click:action}},label);
   function page(ref,close) { app.openFieldScroll('8:16–19',verses,ref,close); }
+  function linkedMarks(){
+    const marks=app.state.palace.dustMarks ||= {};
+    try{
+      const tour=JSON.parse(localStorage.getItem('bo_dust_field_v1'));
+      const missing=['ground','court','king'].filter(k=>tour?.marks?.[k]===true&&!marks[k]);
+      if(missing.length){for(const k of missing)marks[k]=true;app.save();}
+    }catch(_){}
+    return marks;
+  }
   function field(hero,slot,view,s,openBook,switchView,shutter) {
     const [key,title,alt,music] = views[view];
-    const marks = app.state.palace.dustMarks ||= {};
+    const marks = linkedMarks();
     const feedback = el('p',{class:'pf-feedback',role:'status'});
     const tools = el('div',{class:'pf-tools'},el('b',{class:'pf-place'},title));
     hero.dataset.dustView = view;
@@ -76,7 +85,7 @@
     return music;
   }
   function journal(openBook) {
-    const marks=app.state.palace.dustMarks;
+    const marks=linkedMarks();
     if(!marks || !Object.keys(marks).length)return null;
     const labels={ground:'지팡이 끝의 티끌',shepherd:clues[0].name,goat:clues[1].name,court:'요술사들이 한 일',king:'바로의 반응'};
     const entry=el('section',{class:'pf-entry'},el('h3',{},'목자의 우리에서 왕궁까지'),
