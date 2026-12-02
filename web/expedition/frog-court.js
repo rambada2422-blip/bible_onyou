@@ -1,4 +1,4 @@
-/* 둘째 재앙 · 가족 카드 뒤에 여는 궁정 기록 수첩 (카드 frog-court-witness).
+/* 둘째 재앙 · 가족 카드 뒤에 여는 기록 수첩 (카드 frog-court-witness. 화면 제목은 "둘째 재앙 기록 수첩").
  * 본문과 차례의 기준: docs/출애굽기/원고/07_개구리가_들어온_집.md (3판, 목회자 미감수).
  * 수첩 전체가 『탐험대 이야기』이므로 머리말(eyebrow)에 한 번 표시한다. 성경에서 온 글에는 장절을 붙인다.
  * 이 모듈은 수첩 안의 진척만 다룬다. 본편 정답·보상·가족 카드·도감·다음 미션 해금은 바꾸지 않는다.
@@ -6,7 +6,8 @@
  * window.FrogCourt.open(root, {tier, verses, saved, endingSeen, familySeen, userOptIn, onChange, onComplete, onClose})
  *   - endingSeen·familySeen·userOptIn이 모두 정확히 true일 때만 그린다. 아니면 아무것도 그리지 않고 콜백도 부르지 않는다.
  *   - tier: 0(8~10세) · 1(11~14세) · 2(15~17세). 그 밖의 값이면 열지 않는다.
- *   - verses: {'8:7': '…', '8:8': '…', '8:12': '…', '8:15': '…'} 개역한글(1961) 원문. 빠진 절은 아래 FALLBACK을 쓴다.
+ *   - verses: {'8:7': '…', '8:8': '…', '8:12': '…', '8:15': '…'} 본편이 가진 원문. 화면에는 언제나 아래 FALLBACK(07 원고 2절의
+ *     확정 원문)만 쓴다. 넘겨받은 글이 이와 다르면 화면에 쓰지 않고 console.warn만 남긴다 (본편 원문 파일이 아직 틀릴 수 있다).
  *   - saved: 앞서 onChange로 받은 값. 같은 tier의 맞는 연결만 되살린다.
  *   - onChange(state): 수첩 안의 진척이 바뀔 때. onComplete(state): 마지막 칸을 처음 이었을 때 한 번만.
  */
@@ -55,16 +56,14 @@
     again: '다시 이어 보기',
     close: '수첩 닫기'
   });
-  // 그림 한 장 (8~10세). 하나님은 그리지 않는다. 장소나 기도한 지점도 그리지 않는다.
+  // 그림 한 장 (8~10세, 바로의 부탁 8:8만). 하나님은 그리지 않는다. 장소나 기도한 지점, 본문에 없는 몸짓도 그리지 않는다.
   const PICTURE = Object.freeze({
-    '8:8': '<svg viewBox="0 0 96 72" aria-hidden="true"><rect x="2" y="2" width="92" height="68" rx="9" fill="#efe3c5"/><path d="M22 58v-20q0-11 11-11h4q11 0 11 11v20z" fill="#3d6f8a"/><circle cx="35" cy="20" r="8" fill="#c98f5f"/><path d="M27 14l3-7 5 5 5-5 3 7z" fill="#d9a53a"/><path d="M56 14h30a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H66l-8 7 1-7h-3a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z" fill="#fff9ea" stroke="#8a6a3a"/><circle cx="63" cy="26" r="3" fill="#5f8a3a"/><circle cx="72" cy="26" r="3" fill="#5f8a3a"/><circle cx="81" cy="26" r="3" fill="#5f8a3a"/></svg>',
-    '8:12': '<svg viewBox="0 0 96 72" aria-hidden="true"><rect x="2" y="2" width="92" height="68" rx="9" fill="#e6ecdf"/><path d="M36 62v-22q0-10 12-10t12 10v22z" fill="#8a5a3a"/><circle cx="48" cy="22" r="8" fill="#c98f5f"/><path d="M38 34l-12-16M58 34l12-16" stroke="#8a5a3a" stroke-width="6" stroke-linecap="round"/></svg>'
+    '8:8': '<svg viewBox="0 0 96 72" aria-hidden="true"><rect x="2" y="2" width="92" height="68" rx="9" fill="#efe3c5"/><path d="M22 58v-20q0-11 11-11h4q11 0 11 11v20z" fill="#3d6f8a"/><circle cx="35" cy="20" r="8" fill="#c98f5f"/><path d="M27 14l3-7 5 5 5-5 3 7z" fill="#d9a53a"/><path d="M56 14h30a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H66l-8 7 1-7h-3a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z" fill="#fff9ea" stroke="#8a6a3a"/><circle cx="63" cy="26" r="3" fill="#5f8a3a"/><circle cx="72" cy="26" r="3" fill="#5f8a3a"/><circle cx="81" cy="26" r="3" fill="#5f8a3a"/></svg>'
   });
-  const ALT = Object.freeze({ '8:8': '부탁하는 바로의 그림', '8:12': '두 손을 들고 기도하는 모세의 그림' });
+  const ALT = Object.freeze({ '8:8': '부탁하는 바로의 그림' });
 
-  let styled = false;
   function injectStyle(doc) {
-    if (styled || doc.getElementById('frog-court-style')) { styled = true; return; }
+    if (doc.getElementById('frog-court-style')) return;
     const css = `
 .fc{font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#22332f;background:#fff9eb;border:1px solid #bbad8b;border-radius:16px;padding:clamp(14px,3.5vw,24px);max-width:560px;margin:0 auto;box-sizing:border-box}
 .fc *{box-sizing:border-box}
@@ -89,6 +88,7 @@
 .fc-slot{border:1px solid #6f8a7a;background:#284742;color:#fff5de;padding:10px 12px;text-align:left;display:grid;gap:4px}
 .fc-slot[data-filled="true"]{background:#e9f1e2;color:#22332f;border-color:#7e9b6f;cursor:default}
 .fc-slot small{font-size:.86rem;line-height:1.4}
+.fc-credit-line{font-size:.75rem;color:#55665c;margin:6px 0 0}
 .fc-status{min-height:1.5em;margin-top:10px;color:#6a4a1d;font-weight:650}
 .fc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fc-actions button{border:1px solid #8a7a55;background:#173237;color:#fff5de;padding:8px 16px}
@@ -98,7 +98,6 @@
     style.id = 'frog-court-style';
     style.textContent = css;
     (doc.head || doc.documentElement).appendChild(style);
-    styled = true;
   }
 
   function el(doc, tag, attrs, text) {
@@ -144,10 +143,14 @@
     const doc = root.ownerDocument;
     injectStyle(doc);
     const plan = TIERS[tier];
-    const verses = {};
-    for (const ref of Object.keys(FALLBACK)) {
-      const given = opts.verses && opts.verses[ref];
-      verses[ref] = typeof given === 'string' && given.trim() ? given : FALLBACK[ref];
+    const verses = FALLBACK;
+    if (opts.verses && typeof opts.verses === 'object') {
+      for (const ref of Object.keys(FALLBACK)) {
+        const given = opts.verses[ref];
+        if (typeof given === 'string' && given !== FALLBACK[ref] && window.console) {
+          console.warn('FrogCourt: 넘겨받은 ' + ref + ' 원문이 1961판 확정 표기와 달라 화면에 쓰지 않는다.');
+        }
+      }
     }
     const state = restore(opts.saved, tier);
     let selected = null;
@@ -157,7 +160,7 @@
     const box = el(doc, 'section', { class: 'fc', role: 'region', 'aria-labelledby': titleId, 'data-tier': tier });
     box.append(
       el(doc, 'p', { class: 'fc-eyebrow' }, TAG + ' · 선택 활동 · 출애굽기 8장'),
-      el(doc, 'h2', { id: titleId }, '궁정 기록 수첩'),
+      el(doc, 'h2', { id: titleId }, '둘째 재앙 기록 수첩'),
       el(doc, 'p', null, plan.intro),
       el(doc, 'p', { class: 'fc-how' }, MSG.how)
     );
@@ -166,7 +169,7 @@
     const noteButtons = {};
     for (const ref of plan.notes) {
       const b = el(doc, 'button', { type: 'button', class: 'fc-note', 'data-verse': ref, 'aria-pressed': 'false' });
-      if (tier === 0) {
+      if (tier === 0 && PICTURE[ref]) {
         const pic = el(doc, 'span', { role: 'img', 'aria-label': ALT[ref] });
         pic.innerHTML = PICTURE[ref];
         b.append(pic);
@@ -189,6 +192,7 @@
       slotWrap.append(b);
     }
     box.append(slotWrap);
+    if (tier > 0) box.append(el(doc, 'p', { class: 'fc-credit-line' }, '칸에 붙인 말씀: ' + CREDIT));
     const status = el(doc, 'p', { class: 'fc-status', role: 'status', 'aria-live': 'polite' });
     box.append(status);
     const actions = el(doc, 'div', { class: 'fc-actions' });

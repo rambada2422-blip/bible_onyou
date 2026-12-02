@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>궁정 기록 수첩 · 터치 미리보기 (검수용) · 바이블 온유</title>
+<title>둘째 재앙 기록 수첩 · 터치 미리보기 (검수용) · 바이블 온유</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#183234;color:#fff8e8;padding:max(12px,env(safe-area-inset-top)) 12px 24px}
 main{max-width:600px;margin:0 auto;display:grid;gap:12px}
@@ -18,7 +18,7 @@ button[disabled]{opacity:.4;cursor:default}button[aria-pressed=true]{background:
 </head>
 <body>
 <main>
-  <div><p class="note">검수용 미리보기 · 아이 화면이 아니다</p><h1>둘째 재앙 · 궁정 기록 수첩</h1>
+  <div><p class="note">검수용 미리보기 · 아이 화면이 아니다</p><h1>둘째 재앙 기록 수첩 (카드 frog-court-witness)</h1>
   <p class="note">결말 글 → 가족 카드 → '수첩 열기'를 직접 눌러야 열린다. 저장은 이 기기의 브라우저에만 남는다.</p></div>
   <div class="row" role="group" aria-label="연령"><button id="t0" data-tier="0">8~10세</button><button id="t1" data-tier="1">11~14세</button><button id="t2" data-tier="2">15~17세</button></div>
   <div class="row"><button id="ending">1. 결말 글 보기</button><button id="family" disabled>2. 가족 카드 보기</button><button id="openBook" disabled>3. 수첩 열기</button></div>
@@ -64,7 +64,7 @@ button[disabled]{opacity:.4;cursor:default}button[aria-pressed=true]{background:
     $('family').disabled = !f.endingSeen;
     $('openBook').disabled = !(f.endingSeen && f.familySeen);
     const c = counts();
-    document.title = '궁정 기록 수첩 · 미리보기 · onChange ' + c.change + ' · onComplete ' + c.complete;
+    document.title = '둘째 재앙 기록 수첩 · 미리보기 · onChange ' + c.change + ' · onComplete ' + c.complete;
   }
   function closeBook() { $('court').textContent = ''; }
   function tryOpen(userOptIn) {
