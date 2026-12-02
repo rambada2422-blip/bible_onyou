@@ -13,6 +13,27 @@
   function clampSplit(value) {
     return Math.max(0, Math.min(100, Math.round(value)));
   }
+  function clampAngle(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+    return Math.max(-60, Math.min(60, Math.round(value / 10) * 10));
+  }
+  function clampPinCoord(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+    return Math.max(10, Math.min(90, Math.round(value)));
+  }
+  function normalizeLightPins(raw) {
+    const out = { robe: null, hem: null };
+    if (!raw || typeof raw !== 'object') return out;
+    for (const id of ['robe', 'hem']) {
+      const p = raw[id];
+      if (p && typeof p === 'object') {
+        const x = clampPinCoord(p.x);
+        const y = clampPinCoord(p.y);
+        if (x !== null && y !== null) out[id] = { x, y };
+      }
+    }
+    return out;
+  }
   function restore(raw = {}) {
     raw = raw || {};
     const first = raw.first === 'hem' ? 'hem' : 'robe';
@@ -24,12 +45,18 @@
     const page = raw.page === 1 && marks[first].length >= target ? 1 : 0;
     const split = Number.isFinite(raw.split) ? clampSplit(raw.split) : 50;
     const inspected = ['robe', 'hem'].includes(raw.inspected) ? raw.inspected : null;
+    const lightTarget = ['robe', 'hem'].includes(raw.lightTarget) ? raw.lightTarget : first;
+    const lightAngle = Number.isFinite(raw.lightAngle) ? clampAngle(raw.lightAngle) : 0;
+    const lightPins = normalizeLightPins(raw.lightPins);
     return {
       first,
       marks,
       page,
       split,
       inspected,
+      lightTarget,
+      lightAngle,
+      lightPins,
       finished: page === 1 && marks[other(first)].length >= target && raw.finished === true
     };
   }
@@ -263,6 +290,174 @@
       ctx.saveState();
     });
 
+    /* D04 · 두 탁본에 옆빛 대기 (탐험등 각도 · 반대쪽 명암 · 비교 자리 짚기) */
+    if (!['robe', 'hem'].includes(run.lightTarget)) run.lightTarget = id;
+    if (!Number.isFinite(run.lightAngle)) run.lightAngle = 0;
+    run.lightAngle = clampAngle(run.lightAngle);
+    if (!run.lightPins || typeof run.lightPins !== 'object') run.lightPins = { robe: null, hem: null };
+
+    const rakingReadout = el('span', { class: 'rub-raking-readout', 'data-raking-readout': 'true' });
+    const rakingTargetBtns = [leftId, rightId].map(specId => {
+      const spec = specimen(sc, specId);
+      return el('button', {
+        type: 'button',
+        class: 'rub-raking-target',
+        'data-raking-target': specId,
+        'aria-pressed': String(run.lightTarget === specId),
+        on: { click: () => {
+          run.lightTarget = specId;
+          ctx.saveState();
+          paintRaking(true);
+        } }
+      }, spec.label);
+    });
+    const rakingArtHolder = el('div', { class: 'rub-raking-art' });
+    const rakingHighlight = el('div', { class: 'rub-raking-highlight', 'aria-hidden': 'true' });
+    const rakingShadow = el('div', { class: 'rub-raking-shadow', 'aria-hidden': 'true' });
+    const rakingPinEl = el('span', { class: 'rub-raking-pin', 'data-raking-pin': 'true', hidden: true },
+      el('span', { class: 'rub-raking-pin-dot', 'aria-hidden': 'true' }));
+    const rakingStage = el('div', {
+      class: 'rub-raking-stage',
+      tabindex: '0',
+      role: 'group',
+      'data-raking-stage': 'true',
+      'aria-label': '옆빛 탁본 관찰판. 눌러서 비교할 자리를 짚거나 좌우 방향키로 옆빛 각도를 옮겨요.'
+    }, rakingArtHolder, rakingHighlight, rakingShadow, rakingPinEl);
+
+    const rakingLeftBtn = el('button', {
+      type: 'button', class: 'rub-raking-step', 'data-raking-preset': '-50',
+      'aria-label': '왼쪽에서 옆빛 비추기',
+      on: { click: () => setRakingAngle(-50) }
+    }, '왼쪽 옆빛');
+    const rakingRightBtn = el('button', {
+      type: 'button', class: 'rub-raking-step', 'data-raking-preset': '50',
+      'aria-label': '오른쪽에서 옆빛 비추기',
+      on: { click: () => setRakingAngle(50) }
+    }, '오른쪽 옆빛');
+    const rakingSlider = el('input', {
+      type: 'range', class: 'rub-raking-range', 'data-raking-slider': 'true',
+      min: '-60', max: '60', step: '10', value: String(run.lightAngle),
+      'aria-label': '탐험등 옆빛 각도 조절 (왼쪽에서 오른쪽으로)',
+      on: {
+        input: ev => setRakingAngle(Number(ev.currentTarget.value), false),
+        change: ev => setRakingAngle(Number(ev.currentTarget.value), true)
+      }
+    });
+    const rakingPinBtn = el('button', {
+      type: 'button', class: 'rub-raking-pin-btn', 'data-raking-action': 'pin-spot',
+      on: { click: () => placeRakingPin(run.lightAngle < 0 ? 38 : (run.lightAngle > 0 ? 62 : 50), 52) }
+    }, '비교할 자리 짚기');
+    const rakingNote = el('p', { class: 'rub-raking-note', 'data-raking-status': 'true', role: 'status', 'aria-atomic': 'true' });
+
+    const rakingPanel = el('section', {
+      class: 'rub-raking-panel', 'data-raking-panel': 'true', 'aria-label': '탐험등 옆빛으로 탁본 살펴보기'
+    },
+      el('div', { class: 'rub-raking-head' },
+        el('span', { class: 'rub-raking-title', text: '옆빛 탐험등 · 윤곽 명암 비교' }),
+        rakingReadout
+      ),
+      el('div', { class: 'rub-raking-targets', role: 'group', 'aria-label': '옆빛을 비출 탁본 고르기' }, rakingTargetBtns),
+      rakingStage,
+      el('div', { class: 'rub-raking-controls' }, rakingLeftBtn, rakingSlider, rakingRightBtn),
+      rakingPinBtn,
+      rakingNote
+    );
+
+    let lastRakingKey = '';
+    function setRakingAngle(val, saveNow = true) {
+      run.lightAngle = clampAngle(val);
+      if (saveNow) ctx.saveState();
+      paintRaking(false);
+    }
+    function placeRakingPin(xPct, yPct) {
+      const cx = clampPinCoord(xPct);
+      const cy = clampPinCoord(yPct);
+      if (cx === null || cy === null) return;
+      run.lightPins[run.lightTarget] = { x: cx, y: cy };
+      ctx.saveState();
+      paintRaking(false);
+    }
+
+    rakingStage.addEventListener('pointerdown', ev => {
+      if (!ev.isPrimary || ev.button !== 0) return;
+      const rect = rakingStage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const xPct = ((ev.clientX - rect.left) / rect.width) * 100;
+      const yPct = ((ev.clientY - rect.top) / rect.height) * 100;
+      placeRakingPin(xPct, yPct);
+    });
+    rakingStage.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); setRakingAngle(run.lightAngle - 20); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); setRakingAngle(run.lightAngle + 20); }
+      else if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        placeRakingPin(run.lightAngle < 0 ? 38 : (run.lightAngle > 0 ? 62 : 50), 52);
+      }
+    });
+
+    function paintRaking(forceSheet) {
+      const targetId = ['robe', 'hem'].includes(run.lightTarget) ? run.lightTarget : id;
+      run.lightTarget = targetId;
+      const angle = clampAngle(run.lightAngle);
+      const side = angle < -10 ? 'left' : (angle > 10 ? 'right' : 'center');
+      const litEdge = side === 'left' ? 'left' : (side === 'right' ? 'right' : 'none');
+      const shadowEdge = side === 'left' ? 'right' : (side === 'right' ? 'left' : 'none');
+      const strength = Math.abs(angle) / 60;
+      const dx = Math.round((-angle / 60) * 6);
+      const targetMarks = run.marks[targetId] || [];
+      const targetDone = targetMarks.length >= target;
+      const sheetKey = targetId + ':' + targetMarks.length + ':' + (targetDone ? 1 : 0);
+
+      if (forceSheet || sheetKey !== lastRakingKey) {
+        lastRakingKey = sheetKey;
+        const pObj = paper(el, targetId, targetMarks);
+        if (targetDone) pObj.sheet.classList.add('developed');
+        rakingArtHolder.replaceChildren(pObj.sheet);
+      }
+
+      rakingStage.setAttribute('data-raking-target', targetId);
+      rakingStage.setAttribute('data-raking-angle', String(angle));
+      rakingStage.setAttribute('data-raking-side', side);
+      rakingStage.setAttribute('data-lit-edge', litEdge);
+      rakingStage.setAttribute('data-shadow-edge', shadowEdge);
+      rakingStage.style.setProperty('--rake-dx', dx + 'px');
+      rakingStage.style.setProperty('--rake-strength', strength.toFixed(2));
+      rakingStage.style.setProperty('--rake-angle', (90 + angle * 0.65).toFixed(1) + 'deg');
+
+      rakingSlider.value = String(angle);
+      const sideText = side === 'left'
+        ? '왼쪽 옆빛(' + angle + '°) · 왼쪽 밝음 · 오른쪽 그림자'
+        : (side === 'right' ? '오른쪽 옆빛(+' + angle + '°) · 오른쪽 밝음 · 왼쪽 그림자' : '위쪽 빛(0°) · 양쪽 고름');
+      rakingSlider.setAttribute('aria-valuetext', sideText);
+      rakingReadout.textContent = sideText;
+      rakingLeftBtn.setAttribute('aria-pressed', String(side === 'left'));
+      rakingRightBtn.setAttribute('aria-pressed', String(side === 'right'));
+
+      rakingTargetBtns.forEach(btn => {
+        const sid = btn.getAttribute('data-raking-target');
+        btn.setAttribute('aria-pressed', String(sid === targetId));
+      });
+
+      const pin = run.lightPins[targetId];
+      if (pin) {
+        rakingPinEl.hidden = false;
+        rakingPinEl.style.left = pin.x + '%';
+        rakingPinEl.style.top = pin.y + '%';
+        rakingPinEl.setAttribute('data-pin-x', String(pin.x));
+        rakingPinEl.setAttribute('data-pin-y', String(pin.y));
+      } else {
+        rakingPinEl.hidden = true;
+        rakingPinEl.removeAttribute('data-pin-x');
+        rakingPinEl.removeAttribute('data-pin-y');
+      }
+
+      const spec = specimen(sc, targetId);
+      const pct = Math.min(100, Math.floor(targetMarks.length * 100 / target));
+      rakingNote.textContent = spec.label + ' (' + pct + '% 뜸) · '
+        + (pin ? '비교 자리(' + pin.x + '%, ' + pin.y + '%) 짚음 · ' : '윤곽을 눌러 비교할 자리를 짚어 봐요 · ')
+        + sideText;
+    }
+
     function update() {
       const done = seen.size >= target;
       const both = done && run.page === 1;
@@ -281,6 +476,7 @@
         ensureOverlaySheets();
         paintOverlay();
       }
+      paintRaking(false);
       if (done) {
         picture.alt = item.label;
         status.textContent = both ? '두 천의 원그림과 장절을 비교해요.' : item.label + ' · ' + item.ref;
@@ -344,7 +540,7 @@
     update();
     return el('section', { class: 'rub-panel', 'data-field': 'D04' },
       el('header', { class: 'rub-heading' }, title, el('small', { text: '탐험대 이야기' }), counter),
-      el('div', { class: 'rub-work' }, sheet, compare, pair), tools, movie);
+      el('div', { class: 'rub-work' }, sheet, compare, pair), tools, rakingPanel, movie);
   }
 
   window.BO_DAVID.rubbing = { restore, other, render, journal };
