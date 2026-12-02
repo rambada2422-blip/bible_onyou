@@ -169,7 +169,7 @@
     }
     function ending() {
       show('end',{eyebrow:'백성이 물을 구한 뒤 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
-        choices:[choose('둘째 재앙으로',()=>location.assign(page('#palace-frogs'))),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
+        choices:[choose('둘째 재앙으로',()=>location.assign(page('#palace-frogs'))),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('나일강 부두 잠입 탐험',()=>location.assign((window.GoshenPacked?'./':'../')+'river-quay.html')),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
     }
     function act() {
       if(!saved || !info || panel)return;

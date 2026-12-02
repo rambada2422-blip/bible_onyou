@@ -31,10 +31,10 @@ async function walk(page, touch, landmark) {
     let position;
     while (Date.now() < deadline) {
       position = await page.locator('#world').evaluate(el => ({ ...el.dataset }));
-      if (position.near === landmark) return;
       const dx = x - Number(position.x), dz = z - Number(position.z);
       const distance = Math.hypot(dx, dz);
       if (waypoint && distance < 0.4) return;
+      if (position.near === landmark && (landmark !== 'palace' || distance < 0.12)) return;
       assert(distance > 0.05, landmark + ' 앞에서 행동할 수 없음 · ' + JSON.stringify(position));
       const travel = reach * Math.min(1, distance / 2.5);
       const point = { x: center.x + travel * dx / distance, y: center.y + travel * dz / distance };
