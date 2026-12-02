@@ -235,6 +235,11 @@
         }
       }
       const nextChapter = s.beat === chapter.beats.length - 1;
+      if (s.chapter === 0 && (s.beat === 0 || beat.film || nextChapter)) {
+        panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{
+          detach();app.openRiverbank();
+        }}},'첫째 재앙 · 강물과 강기슭 탐사'));
+      }
       if ((s.chapter === 2 && nextChapter) || (s.chapter === 3 && s.beat === 0) || (s.chapter === 0 && s.beat === 0)) {
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:() => {
           detach(); app.openGoshen();

@@ -284,7 +284,11 @@
     }};
   }
 
-  function create(canvas,{onFrame=()=>{}}={}) {
+  function create(canvas,{onFrame=()=>{}, field=null}={}) {
+    const helpers={T,kit,point,add,box,orb,tri,rod,pot,adobe,canopy,palm,person,unitRod};
+    const origin=field?.start || start;
+    const patrolOrigin=field?.patrolOrigin || {x:-2.5,z:-1.7};
+    const stops=field?.places || places;
     const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputEncoding=T.sRGBEncoding;
     kit.config.srgbOutput=true;
@@ -298,8 +302,8 @@
     sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-11,top:11,near:.5,far:47});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.0005;
-    const landscape=scenery();landscape.receiveShadow=true;scene.add(landscape);
-    const ground=new T.Mesh(new T.PlaneGeometry(40,30),new T.MeshLambertMaterial({map:terrainTexture()}));
+    const landscape=field ? field.build(helpers) : scenery();landscape.receiveShadow=true;scene.add(landscape);
+    const ground=new T.Mesh(new T.PlaneGeometry(40,30),new T.MeshLambertMaterial({map:field ? field.terrain() : terrainTexture()}));
     ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
     // Soft shadows are small decals; no depth-map pass on a mobile GPU.
     const stamp=document.createElement('canvas');stamp.width=stamp.height=64;
@@ -311,7 +315,7 @@
     function shadow(x,z,w,d) {
       const m=new T.Mesh(tile,shadowMaterial);m.rotation.x=-Math.PI/2;m.scale.set(w,d,1);m.position.set(x,.016,z);scene.add(m);return m;
     }
-    for(const [x,z,w,d] of [[-4.8,-2.5,5,3],[-6.8,-2.4,3,2],[-2,-4.1,3,2],[1.1,-3.6,2,1.7],[7.4,-2.9,2.2,1.9],[2.3,-2.1,.9,.6],[0,1.6,1.35,.69],[-6.1,2.55,1.5,.8]])shadow(x,z,w,d);
+    for(const [x,z,w,d] of field?.shadows || [[-4.8,-2.5,5,3],[-6.8,-2.4,3,2],[-2,-4.1,3,2],[1.1,-3.6,2,1.7],[7.4,-2.9,2.2,1.9],[2.3,-2.1,.9,.6],[0,1.6,1.35,.69],[-6.1,2.55,1.5,.8]])shadow(x,z,w,d);
     const party=['hyu','choeon','onwoo'].map(name=>{
       const kid=window.BO3D.models.kid(name);
       kid.group.traverse(part=>{if(part.isMesh){part.castShadow=false;part.receiveShadow=true;}});
@@ -329,13 +333,13 @@
     for(const p of arc.getPoints(14))edgePoints.push(point(p.x,.01,-p.y));
     const outline=new T.Line(new T.BufferGeometry().setFromPoints(edgePoints),new T.LineBasicMaterial({color:'#764322'}));
     const vision=new T.Group();cone.rotation.x=-Math.PI/2;vision.add(cone,outline);scene.add(vision);
-    const swarm=flies(scene);
+    const atmosphere=field ? field.animate(scene,helpers) : flies(scene);
     const tracks=Array.from({length:10},()=>{
       const m=new T.Mesh(new T.CircleGeometry(.080,8),new T.MeshBasicMaterial({color:'#926f4b',transparent:true,depthWrite:false}));
       m.rotation.x=-Math.PI/2;m.scale.set(.67,1.4,1);m.visible=false;scene.add(m);
       return {m,born:-10};
     });
-    const p={...start},input={x:0,y:0},look=point(start.x+1.6,.73,.15);
+    const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
     let canvasWidth=0,canvasHeight=0;
@@ -344,9 +348,9 @@
       const w=Math.max(2,Math.round(canvas.clientWidth)),h=Math.max(2,Math.round(canvas.clientHeight));
       if(w===canvasWidth && h===canvasHeight)return false;
       canvasWidth=w;canvasHeight=h;
-      const aspect=w/h, span=Math.max(11.6,8.0*aspect);
+      const aspect=w/h, span=Math.max(field ? 8.7 : 11.6,(field ? 7.1 : 8.0)*aspect);
       camera.left=-span/2;camera.right=span/2;camera.top=span/aspect/2;camera.bottom=-camera.top;
-      camera.updateProjectionMatrix();renderer.setSize(w,h,false);swarm.setSize(w,span);
+      camera.updateProjectionMatrix();renderer.setSize(w,h,false);atmosphere.setSize(w,span);
       return true;
     }
     function placeParty(instant,dt,moving,dx,dz) {
@@ -370,6 +374,7 @@
       });
     }
     function terrainAllows(x,z) {
+      if(field) return field.allows(x,z);
       // The houses and palms stand outside the lane. Cross the channel on its dry road or short plank bridge.
       if(z < -1.36 && x < -3.53)return false;
       if(z < -2.46 && x < -1.20)return false;
@@ -378,7 +383,7 @@
     }
     function nearest() {
       let near=null,best=Infinity;
-      for(const place of places) {
+      for(const place of stops) {
         const d=Math.hypot(place.x-p.x,place.z-p.z);
         if(d<place.range && d<best){near=place.id;best=d;}
       }
@@ -408,7 +413,7 @@
       for(const t of tracks)if(t.m.visible){const age=time-t.born;t.m.material.opacity=.48*Math.max(0,1-age/2.4);if(age>=2.4)t.m.visible=false;}
       const patrol=tier==='young'?.54:tier==='middle'?.70:.84;
       const phase=time*patrol;
-      guard.position.set(-2.5+.82*Math.sin(phase),0,-1.70);
+      guard.position.set(patrolOrigin.x+.82*Math.sin(phase),0,patrolOrigin.z);
       const facing=Math.cos(phase)>=0?Math.PI*.5:-Math.PI*.5;
       guard.rotation.y=facing;guardShadow.position.set(guard.position.x,.016,guard.position.z);
       vision.position.set(guard.position.x,.032,guard.position.z);
@@ -419,25 +424,25 @@
       const inCone=dist<radius*reach && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle);
       const near=nearest();
       const concealed=hidden;
-      look.lerp(point(p.x+1.05+1.58*clamp(-p.x/4,0,1),.77,p.z-.55),1-Math.exp(-dt*4.5));
+      look.lerp(point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55),1-Math.exp(-dt*4.5));
       camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
-      swarm.update(time*(reduced?.6:1));
+      atmosphere.update(time*(reduced?.6:1));
       renderer.render(scene,camera);
-      onFrame({x:p.x,z:p.z,region:p.x<0?'egypt':'goshen',moving,near,seenByGuard:inCone&&!concealed,concealed});
+      onFrame({x:p.x,z:p.z,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
       p.x=clamp(pos.x,-7.55,7.85);p.z=clamp(pos.z,-3.7,3.35);
-      if(!terrainAllows(p.x,p.z)){p.x=start.x;p.z=start.z;}
+      if(!terrainAllows(p.x,p.z)){p.x=origin.x;p.z=origin.z;}
       input.x=0;input.y=0;step=0;
       for(const t of tracks)t.m.visible=false;
-      placeParty(true,0,false,0,0);look.set(p.x+1.05+1.58*clamp(-p.x/4,0,1),.77,p.z-.55);
+      placeParty(true,0,false,0,0);look.set(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55);
     }
-    restore(start);
-    guard.position.set(-2.5,0,-1.7);guard.rotation.y=Math.PI/2;
-    guardShadow.position.set(-2.5,.016,-1.7);vision.position.set(-2.5,.032,-1.7);vision.rotation.y=Math.PI/2;
+    restore(origin);
+    guard.position.set(patrolOrigin.x,0,patrolOrigin.z);guard.rotation.y=Math.PI/2;
+    guardShadow.position.set(patrolOrigin.x,.016,patrolOrigin.z);vision.position.set(patrolOrigin.x,.032,patrolOrigin.z);vision.rotation.y=Math.PI/2;
     camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
-    size();swarm.update(0);renderer.render(scene,camera);
+    size();atmosphere.update(0);renderer.render(scene,camera);
     frame=requestAnimationFrame(animate);
     return {
       move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
@@ -449,6 +454,33 @@
         shot.width=Math.max(1,Math.round(canvas.width*scale));shot.height=Math.max(1,Math.round(canvas.height*scale));
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
         return shot.toDataURL('image/jpeg',.83);
+      },
+      captureEvidence() {
+        // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.
+        size();renderer.render(scene,camera);
+        const polygon=this.photoTarget();
+        const w=canvas.width,h=canvas.height;
+        const cw=Math.min(w,h*1.55), ch=Math.min(h,cw*.74);
+        const center=polygon.reduce((s,p)=>[s[0]+p[0]/polygon.length,s[1]+p[1]/polygon.length],[0,0]);
+        const left=clamp(center[0]*w-cw*.5,0,w-cw),top=clamp(center[1]*h-ch*.55,0,h-ch);
+        const shot=document.createElement('canvas');
+        shot.width=Math.round(Math.min(cw,800));shot.height=Math.round(shot.width*ch/cw);
+        shot.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,shot.width,shot.height);
+        return {image:shot.toDataURL('image/jpeg',.85),outline:polygon.map(([x,y])=>[(x*w-left)/cw,(y*h-top)/ch])};
+      },
+      photoTarget() {
+        if (!field?.target) return null;
+        const {x,y,z,rx,rz}=field.target;
+        function project(px,pz) {
+          const v=point(px,y,pz).project(camera);
+          return [(v.x+1)/2,(1-v.y)/2];
+        }
+        const outline=[];
+        for(let i=0;i<24;i++){
+          const a=i*tau/24;
+          outline.push(project(x+rx*Math.cos(a),z+rz*Math.sin(a)));
+        }
+        return outline;
       },
       setPaused(value){paused=Boolean(value);input.x=0;input.y=0;last=0;},
       setTier(value){tier=['young','middle','older'].includes(value)?value:'young';},

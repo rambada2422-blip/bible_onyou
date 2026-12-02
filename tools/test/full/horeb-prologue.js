@@ -69,7 +69,7 @@ async function play(browser,origin) {
     assert(questionBox.y >= 0 && questionBox.y + questionBox.height <= controls.y);
     await p.screenshot({path:path.join(out,'휴의_가족카드.png')});
     assert.equal(await p.evaluate(()=>localStorage.getItem('bo3d.save.v1')),'{"existing":"이전 호렙 여행"}');
-    await button(p,'첫째 재앙으로').tap();await p.waitForURL('**/index.html#palace-first');
+    await button(p,'첫째 재앙으로').tap();await p.waitForURL('**/goshen.html?mission=riverbank');await button(p,'8~10세').waitFor();
     assert.deepEqual(errors,[]);
     console.log('첫 촬영까지',Math.round(firstPhotoTime/1000),'초 · 시작~가족 카드 확인',Math.round((Date.now()-start)/1000),'초');
   } finally {await p.close();}

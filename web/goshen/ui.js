@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  function create() {
+  function create({returnScene='#palace-flies'}={}) {
     const byId = id => document.getElementById(id);
     const field = byId('gs-field');
     const stick = byId('gs-stick');
@@ -190,6 +190,32 @@
       byId('gs-eyebrow').hidden=!text(byId('gs-eyebrow'),data.eyebrow);
       content.replaceChildren();
       choices.replaceChildren();
+      if (data.pickPhoto) {
+        const pick=data.pickPhoto;
+        const aim=document.createElement('button');
+        aim.type='button'; aim.className='gs-pick-photo';
+        aim.setAttribute('aria-label','내 사진에서 사람들이 판 땅 짚기');
+        const image=document.createElement('img'); image.src=pick.src; image.alt='휴가 강기슭에서 찍은 사진';
+        const marker=document.createElement('i'); marker.hidden=true; marker.setAttribute('aria-hidden','true');
+        const message=document.createElement('p'); message.setAttribute('role','status');
+        let x=.5,y=.5;
+        function mark(){
+          marker.hidden=false;marker.style.left=(100*x)+'%';marker.style.top=(100*y)+'%';
+        }
+        aim.addEventListener('keydown',event=>{
+          const delta={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[event.key];
+          if(!delta)return;
+          event.preventDefault();x=Math.max(0,Math.min(1,x+delta[0]));y=Math.max(0,Math.min(1,y+delta[1]));mark();
+        });
+        aim.addEventListener('click',event=>{
+          if(event.detail){
+            const r=image.getBoundingClientRect();
+            x=(event.clientX-r.left)/r.width;y=(event.clientY-r.top)/r.height;
+          }
+          mark();if(!pick.test(x,y))message.textContent='다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
+        });
+        aim.append(image,marker);content.append(aim,message);
+      }
       if (data.photo) {
         const photo=document.createElement('img');
         photo.className='gs-photo'; photo.src=data.photo; photo.alt=data.photoAlt||'탐험 수첩에 남은 현장 사진';
@@ -285,7 +311,7 @@
     listen(dialog,'cancel',e=>{e.preventDefault();pendingDismiss?.();});
     const nested=/\/goshen\/(?:index\.html)?$/.test(location.pathname);
     for (const link of document.querySelectorAll('[data-return]')) {
-      link.href=(nested?'../':'./')+'index.html#palace-flies';
+      link.href=(nested?'../':'./')+'index.html'+returnScene;
       listen(link,'click',e=>{
         if (handlers.home) {e.preventDefault();handlers.home();}
       });

@@ -173,7 +173,7 @@ BO3D.gameModules.prologue = function (G) {
       G.el('p',{class:'narr',text:run.tier==='t1'?G.tx(G.SC.beats.at(-1).text):verse}),
       G.el('p',{class:'fine',text:run.tier==='t1'?'출애굽기 3:10~12 · 쉬운 풀이':'출애굽기 3:12 · 성경전서 개역한글판 © 대한성서공회 1961'}),
       G.el('strong',{text:'하나님은 모세에게 어떤 약속을 주셨나요?'})
-    ],[G.btn('출 3:12 말씀 인장',()=>scripture(family),'quiet'),G.btn('첫째 재앙으로',()=>location.assign(main+'#palace-first'))]);
+    ],[G.btn('출 3:12 말씀 인장',()=>scripture(family),'quiet'),G.btn('첫째 재앙으로',()=>location.assign((location.pathname.includes('/web3d/')?'../web/goshen/index.html':'./goshen.html')+'?mission=riverbank'))]);
   }
   G.prologue = {
     captured() {

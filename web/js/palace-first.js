@@ -17,6 +17,13 @@
   function state() {
     const palace = app.state.palace;
     if (!Array.isArray(palace.firstMarks)) palace.firstMarks = [];
+    // 사진을 찾은 두 곳만 옛 왕궁 수첩과 연결한다. 다른 장면의 기록은 그대로 보존한다.
+    try {
+      const trip=JSON.parse(localStorage.getItem('bo_riverbank_v1'));
+      const discovered=Array.isArray(trip?.seen) ? trip.seen : [];
+      const missing=[['river','jar'],['bank','bank']].filter(([place,mark])=>discovered.includes(place) && !palace.firstMarks.includes(mark));
+      if(missing.length){palace.firstMarks.push(...missing.map(([,mark])=>mark));app.save();}
+    } catch (_) {}
     return palace.firstMarks;
   }
   function record(key) {
@@ -24,7 +31,7 @@
     if (!marks.includes(key)) { marks.push(key); app.save(); }
   }
   function page(ref, closed) {
-    app.openFieldScroll('2:23–25, 3:7–10, 5:1–9, 7:4–5, 7:19–24', BO.palaceFirstVerses, ref, closed);
+    app.openFieldScroll('2:23–25, 3:7–10, 5:1–9, 7:4–5, 7:17, 7:19–24', BO.palaceFirstVerses, ref, closed);
   }
   function picture(view) {
     const d = views[view];
@@ -98,7 +105,7 @@
     return info;
   }
   function journal(notes, openBook) {
-    const marks=Array.isArray(app.state.palace.firstMarks) ? app.state.palace.firstMarks : [];
+    const marks=state();
     if(!marks.length && !notes[0]?.done)return null;
     const item=el('section',{class:'pf-entry'},el('h3',{},'첫 왕궁 방문과 나일 강가'));
     if(marks.length)item.append(el('p',{},'『탐험대 이야기』 현장에서 찾은 흔적'),el('ul',{},Object.keys(labels).filter(k=>marks.includes(k)).map(k=>el('li',{},labels[k]))));
