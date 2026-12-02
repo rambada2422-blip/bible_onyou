@@ -8,7 +8,14 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 
+FROG_MODULES = {
+    'frog-court-witness': ('frog-court', '개구리_궁정_Claude'),
+    'frog-landing-effects': ('frog-landing', '개구리_착지_Antigravity'),
+}
+
 EXODUS_FILES = {
+    **{job: {f'web/expedition/{module}.js', f'web/expedition/{module}-preview.html',
+             f'docs/인계/{handoff}.md'} for job, (module, handoff) in FROG_MODULES.items()},
     'sinai-witness': {
         'web/expedition/play.js', 'web/expedition/chapters.js',
         'tools/test/full/exodus-sinai-witness.js', 'docs/인계/시내산_소리_Claude.md'
@@ -89,6 +96,12 @@ def pdf_files(cwd):
 def verify(job, cwd, out):
     if job in followup.JOBS:
         return followup.verify(job, cwd, run, TOOLS)
+    if job in FROG_MODULES:
+        for name in sorted(EXODUS_FILES[job]):
+            if not (cwd/name).is_file() or not (cwd/name).stat().st_size:
+                raise ValueError('제출 대기 · '+name)
+        module, _ = FROG_MODULES[job]
+        return run(['node', str(TOOLS/'frog-check.cjs'), module, str(cwd)], cwd).strip()
     if job in EXODUS_FILES:
         for name in EXODUS_FILES[job]:
             if name.startswith(('docs/', 'tools/')) and not (cwd/name).is_file():

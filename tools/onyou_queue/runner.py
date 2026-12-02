@@ -116,7 +116,7 @@ class Store:
 
 
 CARD_FILES = ('cards.json', 'cards-dot.json', 'cards-exodus.json', 'cards-followup.json',
-              'cards-continuation.json', 'cards-fieldwork.json')
+              'cards-continuation.json', 'cards-fieldwork.json', 'cards-frog.json')
 
 
 def catalogue(source=None, extension=None, exodus=None, next_cards=None, continuation=None, *later):

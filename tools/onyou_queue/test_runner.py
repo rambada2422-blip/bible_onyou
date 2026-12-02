@@ -76,6 +76,25 @@ class QueueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             followup.verify(job, self.work, None, None)
 
+    def test_frog_cards_are_independent_and_need_provider_deliverables(self):
+        cards = {card['id']: card for card in runner.catalogue()}
+        for job, owner in [('frog-court-witness','claude'), ('frog-landing-effects','antigravity')]:
+            self.assertEqual(cards[job]['services'], [owner])
+            self.assertTrue(cards[job]['branch'].startswith(owner+'/'))
+            self.assertFalse(cards[job].get('after'))
+            outputs = runner.jobs.EXODUS_FILES[job]
+            self.assertEqual(len(outputs), 3)
+            with self.assertRaisesRegex(ValueError, '제출 대기'):
+                runner.jobs.verify(job, self.work, self.folder)
+            for name in outputs:
+                dest=self.work/name
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                dest.write_text('fixture',encoding='utf-8')
+            with patch.object(runner.jobs,'run',side_effect=ValueError('독립 조작 실패')) as check:
+                with self.assertRaisesRegex(ValueError, '독립 조작 실패'):
+                    runner.jobs.verify(job, self.work, self.folder)
+                self.assertEqual(Path(check.call_args.args[0][1]).name, 'frog-check.cjs')
+
     def test_fieldwork_requires_a_child_board_and_a_facilitator_board(self):
         import followup
         job = 'genesis-rehearsal-11-12'
