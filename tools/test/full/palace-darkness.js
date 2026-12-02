@@ -72,7 +72,9 @@ async function explore(browser,url,out,continuous){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await btn('탐험 일지').tap();await verse('말씀 인장 · 출 10:23, 27','10:27');await btn('왕궁으로').tap();
     await btn('다음 재앙으로').tap();assert.equal(await p.locator('h1').innerText(),'떠나라고 한 밤');assert.equal(new URL(p.url()).hash,'#palace');
-    await p.goto(url+'#palace-darkness');assert(await btn('이전').isDisabled());
+    await p.goto(url+'#palace-darkness');
+    await p.locator('[data-darkness-view="sky"]').waitFor();
+    assert(await btn('이전').isDisabled());
     await p.route('**/09.mp4',r=>r.abort());await p.locator('.palace-option').first().tap();await p.locator('.palace-film-play').tap();
     await btn('두 거처 사진으로 확인하기').tap();await btn('빛이 있는 거처로').tap();
     await p.reload();assert(await p.locator('[data-darkness-view=light]').isVisible());
