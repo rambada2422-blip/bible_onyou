@@ -1,10 +1,25 @@
-▶ 담당 중: `david-observe-zoom` · `david-observe-raking-light` · `david-observe-deal` · `david-observe-film-pair` (D01부터 순차 구현 · 2026-12-03 Antigravity)
+# 12월 3일 다윗 탐사 네 건 완료 (D01·D04·D05·D06) · 다음 미완료 D08 우물길 걷기
 
-# 12월 3일 다음 담당 · 첫 미완료 D01 망원경 배율
+- **마친 카드**: `david-observe-zoom`([D01 인계](다윗_D01_다시탐사.md)), `david-observe-raking-light`([D04 인계](다윗_D04_다시탐사.md)), `david-observe-deal`([D05 인계](다윗_D05_다시탐사.md)), `david-observe-film-pair`([D06 인계](다윗_D06_다시탐사.md)) — 네 카드 모두 구현·오프라인 검증 완료.
+- **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).
+- **다음에 할 행동 한 가지**: [행렬의 두 순간 다음에 할 다윗 본편 작업](../일감/antigravity-david.md)의 첫 미완료 카드인 `david-observe-walk`(D08 베들레헴 우물길 직접 걷기)부터 `D07 → D03 → D02` 순으로 이어간다.
+- **직접 확인한 동작과 점검 결과**:
+  - `node tools/build-david.js` → `dist/david.html` 빌드 후 네 카드 전용 검사(`observe-zoom.js`, `observe-raking-light.js`, `observe-deal.js`, `observe-film-pair.js`) 및 기존 회귀(`observe-pasture.js`, `observe-rubbing.js`, `observe-hebron.js`, `observe-film.js`, `journey.cjs`, `verify_nine_journey.js`) 모두 통과.
+  - 화면 사진 4장([D01 망원경 배율](사진/다윗/D01_망원경배율_비교.png), [D04 탁본 옆빛](사진/다윗/D04_탁본옆빛.png), [D05 내가 꾸민 기억판](사진/다윗/D05_내가꾸민기억판.png), [D06 두 순간 비교](사진/다윗/D06_두순간비교.png))을 직접 열어 확인.
+  - 저장소 점검 `node tools/check.js`(빠른 점검; 출애굽기·3D 코드는 미변경으로 `--full` 자동 조작 미실행, 다윗 오프라인 자동 조작은 모두 실행 통과).
+  - ⚠️ 미확인: 실제 휴대폰 실기기 손짓 체감·어린이 관찰·목회자 감수.
 
-12월 1일의 아홉 장비 놀이 완료 뒤 새 카드 네 건이 열렸다. [첫 행동과 후속 순서](../일감/antigravity-david.md). 수동 착수한 담당은 이 문서 첫 줄에 `▶ 담당 중`과 자신의 카드 ID를 기록한다.
+```text
+OBSERVE_ZOOM_ALL_PASSED
+OBSERVE_RAKING_LIGHT_ALL_PASSED
+OBSERVE_DEAL_ALL_PASSED
+OBSERVE_FILM_PAIR_ALL_PASSED
+NINE_SCENES_JOURNEY_ALL_PASSED
+점검 종류: 빠른 · 통과 4/4
+점검 결과: 합격
+```
 
-# 다윗 게임 · 12월 1일 현장 장비 놀이 세 장면 완료 (D02·D06·D09)
+## 2026-12-01 · 다윗 게임 · 현장 장비 놀이 세 장면 완료 (D02·D06·D09)
 
 - **마친 카드**: `david-observe-brook`([D02 인계](다윗_D02_다시탐사.md)), `david-observe-film`([D06 인계](다윗_D06_다시탐사.md)), `david-observe-light`([D09 인계](다윗_D09_다시탐사.md)) — 세 카드 모두 구현·오프라인 검증 완료(앞선 D01·D04·D07 장비 놀이, D03·D05·D08 수첩 손 조작, 총괄 새 글 확인 수정 포함 아홉 장면 전체 장비 놀이 완료).
 - **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).

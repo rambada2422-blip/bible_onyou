@@ -35,6 +35,8 @@
     const bookmarks = normalizeBookmarks(raw.bookmarks);
     const activeMark = Number.isInteger(raw.activeMark) && raw.activeMark >= 0 && raw.activeMark < bookmarks.length
       ? raw.activeMark : null;
+    const pairMix = Number.isFinite(raw.pairMix) ? Math.max(0, Math.min(100, Math.round(raw.pairMix / 5) * 5)) : 50;
+    const filmMuted = typeof raw.filmMuted === 'boolean' ? raw.filmMuted : true;
     return {
       side: bounded(raw.side, 1, 0),
       notes: positions(raw.notes),
@@ -43,7 +45,9 @@
       filmOpen: raw.filmOpen === true,
       filmTime: roundTenth(raw.filmTime),
       bookmarks,
-      activeMark
+      activeMark,
+      pairMix,
+      filmMuted
     };
   }
 
@@ -188,12 +192,15 @@
     }
     update();
 
-    /* D06 · 온우의 행렬 영상 책갈피 (탐험대 필름 재생 위치 기록·복귀·교체·재생 불가 대체) */
+    /* D06 · 온우의 행렬 영상 책갈피 + 내가 고른 행렬의 두 순간 비교 */
+    if (typeof data.filmMuted !== 'boolean') data.filmMuted = true;
+    if (!Number.isFinite(data.pairMix)) data.pairMix = 50;
     const video = el('video', {
-      controls: true, playsinline: true, muted: true, preload: 'metadata',
+      controls: true, playsinline: true, muted: data.filmMuted, preload: 'metadata',
       'aria-label': '왼쪽과 오른쪽에서 본 궤와 장막',
       poster: 'media/lookout-poster.webp', src: 'media/lookout.mp4'
     });
+    video.muted = data.filmMuted;
     let filmDuration = 8.0;
     let filmUnavailable = false;
     let pendingSeek = data.filmTime > 0 ? data.filmTime : null;
@@ -223,6 +230,17 @@
         }
       } }
     }, '재생');
+    const toggleMuteBtn = el('button', {
+      type: 'button', class: 'film-btn', 'data-film-action': 'toggle-mute',
+      'aria-pressed': String(data.filmMuted),
+      on: { click: () => {
+        if (filmUnavailable) return;
+        data.filmMuted = !data.filmMuted;
+        video.muted = data.filmMuted;
+        ctx.saveState();
+        updateFilmUI(data.filmMuted ? '영상 소리를 껐어요.' : '영상 소리를 켰어요.');
+      } }
+    }, data.filmMuted ? '소리 끔' : '소리 켬');
     const stepBackBtn = el('button', {
       type: 'button', class: 'film-btn', 'data-film-step': '-1', 'aria-label': '필름 1초 뒤로',
       on: { click: () => stepFilm(-1) }
@@ -236,6 +254,203 @@
       on: { click: () => addBookmark() }
     }, '책갈피 꽂기');
     const markList = el('div', { class: 'film-mark-list', role: 'group', 'aria-label': '탐험대 필름 책갈피 두 개' });
+
+    /* 두 순간 실제 프레임 캡처 및 나란히·넘겨 보기 비교 */
+    const frameCanvases = [0, 1].map(idx => el('canvas', {
+      class: 'film-pair-canvas', width: '320', height: '180', 'data-pair-canvas': String(idx), 'aria-hidden': 'true'
+    }));
+    const wipeCanvases = [0, 1].map(idx => el('canvas', {
+      class: 'film-wipe-canvas', width: '320', height: '180', 'data-wipe-canvas': String(idx), 'aria-hidden': 'true'
+    }));
+    const frameTimes = [null, null];
+    const frameCaptured = [false, false];
+    let samplerVideo = null;
+    let captureQueue = [];
+    let capturing = false;
+
+    function paintCanvasFromVideo(slotIdx, sourceVideo, tSec) {
+      if (!sourceVideo || sourceVideo.videoWidth <= 0 || sourceVideo.videoHeight <= 0) return false;
+      const targets = [frameCanvases[slotIdx], wipeCanvases[slotIdx]];
+      for (const cvs of targets) {
+        const g = cvs.getContext('2d');
+        if (g) {
+          g.clearRect(0, 0, cvs.width, cvs.height);
+          g.drawImage(sourceVideo, 0, 0, cvs.width, cvs.height);
+        }
+        cvs.setAttribute('data-frame-captured', 'true');
+        cvs.setAttribute('data-frame-time', String(tSec));
+      }
+      frameTimes[slotIdx] = tSec;
+      frameCaptured[slotIdx] = true;
+      return true;
+    }
+
+    function ensureSampler() {
+      if (samplerVideo || filmUnavailable) return samplerVideo;
+      samplerVideo = document.createElement('video');
+      samplerVideo.muted = true;
+      samplerVideo.playsInline = true;
+      samplerVideo.preload = 'auto';
+      samplerVideo.src = video.currentSrc || video.getAttribute('src') || 'media/lookout.mp4';
+      return samplerVideo;
+    }
+
+    function drainCaptureQueue() {
+      if (capturing || !captureQueue.length || filmUnavailable) return;
+      const job = captureQueue.shift();
+      const mark = data.bookmarks[job.slotIdx];
+      if (!mark || Math.abs(mark.time - job.time) > 0.05) {
+        drainCaptureQueue();
+        return;
+      }
+      if (video.readyState >= 2 && video.videoWidth > 0 && Math.abs(video.currentTime - job.time) < 0.2) {
+        paintCanvasFromVideo(job.slotIdx, video, job.time);
+        updatePairUI();
+        drainCaptureQueue();
+        return;
+      }
+      const sv = ensureSampler();
+      if (!sv) return;
+      capturing = true;
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        sv.removeEventListener('seeked', onSeeked);
+        sv.removeEventListener('loadeddata', onLoaded);
+        sv.removeEventListener('error', onErr);
+        capturing = false;
+        updatePairUI();
+        drainCaptureQueue();
+      };
+      const onSeeked = () => {
+        paintCanvasFromVideo(job.slotIdx, sv, job.time);
+        finish();
+      };
+      const onLoaded = () => {
+        const clamped = Math.max(0, Math.min(isFinite(sv.duration) && sv.duration > 0 ? sv.duration - 0.05 : filmDuration, job.time));
+        if (Math.abs(sv.currentTime - clamped) < 0.08 && sv.videoWidth > 0) {
+          paintCanvasFromVideo(job.slotIdx, sv, job.time);
+          finish();
+        } else {
+          try { sv.currentTime = clamped; } catch (e) { finish(); }
+        }
+      };
+      const onErr = () => finish();
+      sv.addEventListener('seeked', onSeeked);
+      sv.addEventListener('loadeddata', onLoaded);
+      sv.addEventListener('error', onErr);
+      setTimeout(finish, 1800);
+      if (sv.readyState >= 2) {
+        onLoaded();
+      } else {
+        try { sv.load(); } catch (e) { finish(); }
+      }
+    }
+
+    function requestFrameCapture(slotIdx, timeSec) {
+      if (filmUnavailable) return;
+      captureQueue = captureQueue.filter(j => j.slotIdx !== slotIdx);
+      captureQueue.push({ slotIdx, time: roundTenth(timeSec) });
+      drainCaptureQueue();
+    }
+
+    const pairReadout = el('span', { class: 'film-pair-readout', 'data-film-pair-readout': 'true' });
+    const pairCardsRow = el('div', { class: 'film-pair-cards', role: 'group', 'aria-label': '내가 고른 두 순간 프레임' });
+    const pairBaseLayer = el('div', { class: 'film-wipe-layer base' }, wipeCanvases[1]);
+    const pairTopLayer = el('div', { class: 'film-wipe-layer top' }, wipeCanvases[0]);
+    const pairDivider = el('span', { class: 'film-wipe-divider', 'aria-hidden': 'true' },
+      el('span', { class: 'film-wipe-knob', text: '‹ ›' }));
+    const pairStage = el('div', {
+      class: 'film-pair-stage',
+      'data-film-pair-stage': 'true',
+      'aria-label': '두 순간 겹쳐 넘겨 보기'
+    }, pairBaseLayer, pairTopLayer, pairDivider);
+    const pairLeftBtn = el('button', {
+      type: 'button', class: 'film-pair-step', 'data-film-pair-jump': '100',
+      on: { click: () => setPairMix(100) }
+    }, '1번 쪽');
+    const pairRightBtn = el('button', {
+      type: 'button', class: 'film-pair-step', 'data-film-pair-jump': '0',
+      on: { click: () => setPairMix(0) }
+    }, '2번 쪽');
+    const pairSlider = el('input', {
+      type: 'range', class: 'film-pair-slider', 'data-film-pair-slider': 'true',
+      min: '0', max: '100', step: '5', value: String(data.pairMix),
+      'aria-label': '1번 순간과 2번 순간 넘겨 보기 손잡이',
+      on: {
+        input: ev => setPairMix(Number(ev.currentTarget.value), false),
+        change: ev => setPairMix(Number(ev.currentTarget.value), true)
+      }
+    });
+    const pairWipeWrap = el('div', { class: 'film-pair-wipe', 'data-film-pair-wipe': 'true' },
+      pairStage,
+      el('div', { class: 'film-pair-controls' }, pairLeftBtn, pairSlider, pairRightBtn)
+    );
+    const pairHint = el('p', { class: 'film-pair-hint', 'data-film-pair-hint': 'true' });
+    const filmPairBox = el('section', {
+      class: 'film-pair-box', 'data-film-pair-box': 'true', hidden: true, 'aria-label': '내가 고른 행렬의 두 순간 비교'
+    },
+      el('div', { class: 'film-pair-head' },
+        el('strong', { text: '내가 고른 행렬의 두 순간' }),
+        pairReadout
+      ),
+      pairCardsRow,
+      pairWipeWrap,
+      pairHint
+    );
+
+    function setPairMix(val, saveNow = true) {
+      data.pairMix = Math.max(0, Math.min(100, Math.round(val / 5) * 5));
+      if (saveNow) ctx.saveState();
+      updatePairUI();
+    }
+
+    function updatePairUI() {
+      const hasAny = !filmUnavailable && data.bookmarks.length > 0;
+      const hasTwo = !filmUnavailable && data.bookmarks.length >= 2;
+      filmPairBox.hidden = !hasAny;
+      filmPairBox.setAttribute('data-film-pair-ready', String(hasTwo));
+      filmPairBox.setAttribute('data-film-pair-count', String(data.bookmarks.length));
+      if (!hasAny) return;
+
+      const cards = [0, 1].map(idx => {
+        const mark = data.bookmarks[idx];
+        if (!mark) {
+          return el('div', { class: 'film-pair-card empty', 'data-film-pair-empty': String(idx) },
+            el('span', { text: (idx + 1) + '번 순간 · 아직 비어 있음' })
+          );
+        }
+        return el('button', {
+          type: 'button',
+          class: 'film-pair-card filled' + (data.activeMark === idx ? ' active' : ''),
+          'data-film-pair-frame': String(idx),
+          'data-film-pair-time': String(mark.time),
+          'data-frame-ready': String(frameCaptured[idx] && frameTimes[idx] === mark.time),
+          'aria-pressed': String(data.activeMark === idx),
+          'aria-label': (idx + 1) + '번 순간 · 필름 ' + formatFilmTime(mark.time) + ' · 누르면 그 시점으로 이동',
+          on: { click: () => jumpToBookmark(idx) }
+        },
+          frameCanvases[idx],
+          el('span', { class: 'film-pair-caption', text: (idx + 1) + '번 순간 · ' + formatFilmTime(mark.time) })
+        );
+      });
+      pairCardsRow.replaceChildren(...cards);
+
+      pairStage.style.setProperty('--pair-mix', data.pairMix + '%');
+      pairStage.setAttribute('data-pair-mix', String(data.pairMix));
+      pairSlider.value = String(data.pairMix);
+      pairSlider.disabled = !hasTwo;
+      pairLeftBtn.disabled = !hasTwo;
+      pairRightBtn.disabled = !hasTwo;
+      pairWipeWrap.hidden = !hasTwo;
+      pairReadout.textContent = hasTwo
+        ? '1번 ' + data.pairMix + '% · 2번 ' + (100 - data.pairMix) + '%'
+        : '1개 선택됨 · 1개 더 꽂으면 넘겨 보기';
+      pairHint.textContent = hasTwo
+        ? '손잡이를 밀어 두 순간을 넘겨 보고, 각 프레임을 누르면 원래 재생 시점으로 돌아가요.'
+        : '2번 책갈피를 하나 더 꽂으면 두 순간을 나란히 넘겨 볼 수 있어요.';
+    }
 
     function currentFilmTime() {
       if (!filmUnavailable && video.readyState >= 1 && isFinite(video.currentTime)) {
@@ -282,13 +497,15 @@
         updateFilmUI('책갈피 두 개가 모두 꽂혀 있어요. 아래 1번·2번 옆의 바꾸기 단추로 하나만 바꿀 수 있어요.');
         return;
       }
+      const slotIdx = data.bookmarks.length;
       data.bookmarks.push({ time: t });
-      data.activeMark = data.bookmarks.length - 1;
+      data.activeMark = slotIdx;
       if (ctx.state.journal[sc.id]) {
         ctx.state.journal[sc.id].filmBookmarks = data.bookmarks.map(b => ({ time: b.time }));
       }
       ctx.saveState();
-      updateFilmUI('탐험대 필름 ' + formatFilmTime(t) + '에 ' + data.bookmarks.length + '번 책갈피를 꽂았어요.');
+      requestFrameCapture(slotIdx, t);
+      updateFilmUI('탐험대 필름 ' + formatFilmTime(t) + '에 ' + (slotIdx + 1) + '번 책갈피를 꽂았어요.');
     }
 
     function replaceBookmark(slotIdx) {
@@ -307,10 +524,13 @@
       }
       data.bookmarks[slotIdx] = { time: t };
       data.activeMark = slotIdx;
+      frameCaptured[slotIdx] = false;
+      frameTimes[slotIdx] = null;
       if (ctx.state.journal[sc.id]) {
         ctx.state.journal[sc.id].filmBookmarks = data.bookmarks.map(b => ({ time: b.time }));
       }
       ctx.saveState();
+      requestFrameCapture(slotIdx, t);
       updateFilmUI((slotIdx + 1) + '번 책갈피를 탐험대 필름 ' + formatFilmTime(t) + '로 바꿨어요.');
     }
 
@@ -339,7 +559,20 @@
         try { video.currentTime = target; } catch (e) {}
         pendingSeek = null;
       }
+      data.bookmarks.forEach((b, idx) => {
+        if (!frameCaptured[idx] || frameTimes[idx] !== b.time) requestFrameCapture(idx, b.time);
+      });
       updateFilmUI();
+    });
+    video.addEventListener('seeked', () => {
+      if (filmUnavailable) return;
+      const cur = roundTenth(video.currentTime);
+      data.bookmarks.forEach((b, idx) => {
+        if ((!frameCaptured[idx] || frameTimes[idx] !== b.time) && Math.abs(b.time - cur) < 0.2) {
+          paintCanvasFromVideo(idx, video, b.time);
+          updatePairUI();
+        }
+      });
     });
     video.addEventListener('timeupdate', () => {
       if (filmUnavailable) return;
@@ -367,6 +600,9 @@
       scrubber.disabled = filmUnavailable;
       togglePlayBtn.disabled = filmUnavailable;
       togglePlayBtn.textContent = (!filmUnavailable && !video.paused) ? '멈춤' : '재생';
+      toggleMuteBtn.disabled = filmUnavailable;
+      toggleMuteBtn.textContent = data.filmMuted ? '소리 끔' : '소리 켬';
+      toggleMuteBtn.setAttribute('aria-pressed', String(data.filmMuted));
       stepBackBtn.disabled = filmUnavailable;
       stepFwdBtn.disabled = filmUnavailable;
       addMarkBtn.disabled = filmUnavailable;
@@ -415,6 +651,7 @@
         );
       });
       markList.replaceChildren(...slots);
+      updatePairUI();
       if (message) filmStatus.textContent = message;
       else if (!filmStatus.textContent) {
         filmStatus.textContent = data.bookmarks.length
@@ -430,8 +667,9 @@
       ),
       filmFallback,
       el('div', { class: 'film-scrubber-wrap' }, pinBar, scrubber),
-      el('div', { class: 'film-controls' }, togglePlayBtn, stepBackBtn, stepFwdBtn, addMarkBtn),
+      el('div', { class: 'film-controls' }, togglePlayBtn, toggleMuteBtn, stepBackBtn, stepFwdBtn, addMarkBtn),
       markList,
+      filmPairBox,
       filmStatus
     );
 
@@ -444,6 +682,11 @@
     film.addEventListener('toggle', () => {
       data.filmOpen = film.open;
       if (!film.open) video.pause();
+      else {
+        data.bookmarks.forEach((b, idx) => {
+          if (!frameCaptured[idx] || frameTimes[idx] !== b.time) requestFrameCapture(idx, b.time);
+        });
+      }
       ctx.saveState();
       updateFilmUI();
     });
