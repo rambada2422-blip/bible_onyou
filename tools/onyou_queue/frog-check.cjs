@@ -8,6 +8,7 @@ async function court(page, root, script) {
   const verseFile = path.join(root, 'web/js/palace-frogs-scripture.js');
   const pairs = [['8:7', 'imitate'], ['8:8', 'plea'], ['8:12', 'prayer'], ['8:15', 'refusal']];
   async function mount(tier, saved = null) {
+    await page.goto('about:blank');
     await page.setContent('<html lang="ko"><meta name="viewport" content="width=device-width"><main id="court"></main></html>');
     await page.evaluate(() => { window.BO = {}; });
     await page.addScriptTag({path: verseFile});
