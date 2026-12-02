@@ -78,7 +78,15 @@ async function play(browser,origin,tier,index){
     assert.equal(await p.locator('blockquote').innerText(), '애굽 사람들은 하수 물을 마실 수 없으므로 하숫가를 두루 파서 마실 물을 구하였더라');
     await button(p,'두루마리 닫기').tap();await p.setViewportSize({width:320,height:568});
     await p.reload();assert.equal(await p.locator('.gs-photo').getAttribute('src'),shot.image);
-    if(index===0)await p.screenshot({path:path.join(out,'family.png')});
+    if(index===0){
+      await p.screenshot({path:path.join(out,'family.png')});
+      await p.addStyleTag({content:'html{font-size:150% !important}'});
+      const paper=p.locator('.gs-river-panel .gs-sheet');
+      await button(p,'출 7:24 말씀 인장').scrollIntoViewIfNeeded();
+      assert(await paper.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollTop>0));
+      await button(p,'출 7:24 말씀 인장').tap();await button(p,'두루마리 닫기').tap();
+      assert.equal(await paper.evaluate(n=>n.scrollTop),0);
+    }
     await button(p,'그 뒤 바로의 반응').tap();await button(p,'둘째 재앙으로').tap();
     await p.waitForURL('**/index.html#palace-frogs');
     assert.deepEqual(errors,[]);

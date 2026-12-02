@@ -252,6 +252,7 @@
       });
       if (opening) dialog.showModal();
       dialog.scrollTop=0;
+      content.parentElement.scrollTop=0;
       title.focus({preventScroll:true});
     }
     function closePanel() {

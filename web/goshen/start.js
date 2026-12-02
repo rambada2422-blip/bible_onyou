@@ -8,6 +8,7 @@
   let mission, world;
   const canvas = document.getElementById('goshen-world');
   if (river) {
+    document.getElementById('gs-panel').classList.add('gs-river-panel');
     document.title='휴의 나일 강기슭 탐사 · 바이블 온유';
     canvas.setAttribute('aria-label','붉어진 나일강과 백성이 땅을 파는 강기슭');
   }

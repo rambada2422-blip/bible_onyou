@@ -106,3 +106,7 @@ button:disabled {cursor:default}
 .gs-pick-photo {display:block;position:relative;width:fit-content;max-width:100%;margin:auto;padding:0;border:0;background:#31261d;line-height:0;cursor:crosshair;touch-action:manipulation}
 .gs-pick-photo img {display:block;width:auto;max-width:100%;height:auto;max-height:48dvh}
 .gs-pick-photo i {position:absolute;pointer-events:none;width:20px;height:20px;transform:translate(-50%,-50%);border:2px solid #fff;outline:2px solid #3b322d;border-radius:50%}
+
+/* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. */
+#gs-panel.gs-river-panel {overflow:visible}
+.gs-river-panel .gs-sheet {overflow:auto;max-height:inherit;border-radius:inherit;overscroll-behavior:contain}
