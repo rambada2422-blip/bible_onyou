@@ -76,6 +76,18 @@ class QueueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             followup.verify(job, self.work, None, None)
 
+    def test_brief_revision_keeps_progress_and_ignores_an_older_catalogue(self):
+        self.store.change(self.card['id'], 'claude', 'todo', '구독 대기')
+        before = self.store.snapshot()
+        updated = dict(self.card, revision=2, prompt='가족 카드 뒤 선택')
+        self.store.register([updated])
+        self.store.register([self.card])
+        self.assertEqual(self.store.backlog(), [updated])
+        self.assertEqual(self.store.snapshot(), before)
+        with self.assertRaisesRegex(ValueError, '새 ID'):
+            self.store.register([dict(updated, revision=3, services=['antigravity'])])
+        self.assertEqual(self.store.backlog(), [updated])
+
     def test_frog_cards_are_independent_and_need_provider_deliverables(self):
         cards = {card['id']: card for card in runner.catalogue()}
         for job, owner in [('frog-court-witness','claude'), ('frog-landing-effects','antigravity')]:

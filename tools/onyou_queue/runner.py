@@ -92,6 +92,17 @@ class Store:
             db.executemany('INSERT OR IGNORE INTO backlog(id,spec) VALUES (?,?)',
                            [(c['id'],json.dumps(c,ensure_ascii=False)) for c in cards])
 
+            for card in cards:
+                if card.get('revision', 1) <= 1:
+                    continue
+                previous = json.loads(db.execute('SELECT spec FROM backlog WHERE id=?', (card['id'],)).fetchone()[0])
+                if card['revision'] <= previous.get('revision', 1):
+                    continue
+                if any(card.get(key) != previous.get(key) for key in ('id', 'branch', 'services', 'job', 'after')):
+                    raise ValueError('기존 카드 담당·브랜치·의존성 변경에는 새 ID가 필요합니다')
+                db.execute('UPDATE backlog SET spec=? WHERE id=?',
+                           (json.dumps(card, ensure_ascii=False), card['id']))
+
     def backlog(self):
         with self.db() as db:
             return [json.loads(r['spec']) for r in db.execute('SELECT spec FROM backlog ORDER BY rowid')]
@@ -130,6 +141,9 @@ def catalogue(source=None, extension=None, exodus=None, next_cards=None, continu
             cards.extend(json.loads(document))
     ids = set()
     for c in cards:
+        revision = c.get('revision', 1)
+        if type(revision) is not int or revision < 1:
+            raise ValueError('작업 지시 판 번호 확인 필요')
         if not re.fullmatch(r'[a-z0-9-]+',c['id']) or c['id'] in ids:
             raise ValueError('중복되거나 유효하지 않은 작업 ID')
         if not set(c.get('after',[])) <= ids or not c['services'] or not set(c['services']) <= set(SERVICES):
