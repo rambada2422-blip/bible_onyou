@@ -1,4 +1,4 @@
-/* D05 · 헤브론 기억 카드 */
+/* D05 · 헤브론 기억 카드 (한 장 남기기 · 내가 꾸며 건네는 기억판) */
 (function () {
   'use strict';
 
@@ -12,6 +12,12 @@
   const names = { picture: '그림', clue: '단서' };
   const ids = layouts[0].picture;
 
+  function validPermutation(list) {
+    return Array.isArray(list) && list.length === ids.length && ids.every(id => list.includes(id))
+      ? list.slice()
+      : null;
+  }
+
   function restore(raw) {
     raw = raw || {};
     const layout = Number.isInteger(raw.layout) && layouts[raw.layout] ? raw.layout : 0;
@@ -23,7 +29,12 @@
       : raw.kept === 'clue' && clue && !picture ? 'clue'
       : null;
     const phase = found.length === ids.length && ['later', 'done'].includes(raw.phase) ? raw.phase : 'pairs';
-    return { layout, found, picture, clue, kept, phase };
+    const customPicture = validPermutation(raw.customPicture);
+    const dealDraft = validPermutation(raw.dealDraft);
+    const dealPrev = validPermutation(raw.dealPrev);
+    const dealMode = raw.dealMode === 'arrange' && found.length === ids.length ? 'arrange' : null;
+    const customDealt = raw.customDealt === true && !!customPicture;
+    return { layout, found, picture, clue, kept, phase, customPicture, dealMode, dealDraft, dealPrev, customDealt };
   }
   function next(run) { return restore({ layout: (run.layout + 1) % layouts.length }); }
 
@@ -52,6 +63,14 @@
   function render(ctx, sc, choices) {
     const el = ctx.el, run = ctx.state.hebronCards, items = entries(sc);
     if (run.kept !== 'picture' && run.kept !== 'clue') run.kept = null;
+    if (!validPermutation(run.customPicture)) run.customPicture = null;
+    if (!validPermutation(run.dealDraft)) run.dealDraft = null;
+    if (!validPermutation(run.dealPrev)) run.dealPrev = null;
+    if (run.dealMode !== 'arrange') run.dealMode = null;
+
+    const pictureOrder = run.customPicture || layouts[run.layout].picture;
+    const clueOrder = layouts[run.layout].clue;
+
     const counter = el('span', { class: 'hm-count' });
     const header = el('header', { class: 'hm-head' }, el('div', {},
       el('small', { text: '탐험대 이야기' }), el('h2', { text: '헤브론 기억 카드' })), counter);
@@ -74,9 +93,88 @@
     const title = el('h3', { tabindex: '-1', text: sc.question });
     const question = el('section', { class: 'robe-question hm-question' },
       el('span', { class: 'ref', text: sc.step1Ref }), title, el('div', { class: 'choices' }, choices));
+
+    /* D05 · 내가 꾸며 건네는 헤브론 기억판 (그림 세 장 맞바꾸기 → 뒷면으로 덮어 건네기) */
+    let dealPick = null;
+    const dealOpenBtn = el('button', {
+      type: 'button',
+      class: 'hm-deal-open',
+      'data-action': 'open-deal',
+      on: { click: () => {
+        run.dealMode = 'arrange';
+        run.dealDraft = (run.customPicture || layouts[run.layout].picture).slice();
+        run.dealPrev = null;
+        dealPick = null;
+        ctx.saveState();
+        paint();
+      } }
+    }, '내가 꾸며 건네기 (그림 자리 바꾸기)');
+    const dealStatus = el('p', { class: 'hm-deal-status', 'data-deal-status': 'true', role: 'status', 'aria-atomic': 'true' });
+    const dealGrid = el('div', { class: 'hm-trio hm-deal-grid', role: 'group', 'aria-label': '그림 세 장 자리 맞바꾸기' });
+    const dealUndoBtn = el('button', {
+      type: 'button',
+      class: 'hm-keep-btn',
+      'data-action': 'deal-undo',
+      on: { click: () => {
+        if (!run.dealPrev) return;
+        run.dealDraft = run.dealPrev.slice();
+        run.dealPrev = null;
+        dealPick = null;
+        ctx.saveState();
+        paint();
+        dealStatus.textContent = '방금 바꾼 자리를 원래대로 되돌렸어요.';
+      } }
+    }, '바꾼 자리 취소');
+    const dealCancelBtn = el('button', {
+      type: 'button',
+      class: 'hm-keep-btn',
+      'data-action': 'deal-cancel',
+      on: { click: () => {
+        run.dealMode = null;
+        run.dealDraft = null;
+        run.dealPrev = null;
+        dealPick = null;
+        ctx.saveState();
+        paint();
+      } }
+    }, '꾸미기 닫기');
+    const dealCoverBtn = el('button', {
+      type: 'button',
+      class: 'hm-retry hm-deal-cover',
+      'data-action': 'deal-cover',
+      on: { click: () => {
+        const nextOrder = validPermutation(run.dealDraft) || pictureOrder.slice();
+        run.customPicture = nextOrder;
+        run.customDealt = true;
+        run.dealMode = null;
+        run.dealDraft = null;
+        run.dealPrev = null;
+        run.found = [];
+        run.picture = null;
+        run.clue = null;
+        run.kept = null;
+        run.phase = 'pairs';
+        dealPick = null;
+        ctx.saveState();
+        ctx.render();
+      } }
+    }, '뒷면으로 덮어 건네기');
+    const dealBox = el('section', {
+      class: 'hm-deal-box', 'data-deal-box': 'true', hidden: true, 'aria-label': '내가 꾸며 건네는 헤브론 기억판'
+    },
+      el('div', { class: 'hm-deal-head' },
+        el('strong', { text: '내가 꾸며 건네는 기억판' }),
+        el('span', { text: '그림 두 자리를 차례로 눌러 맞바꿔요' })
+      ),
+      dealGrid,
+      dealStatus,
+      el('div', { class: 'hm-deal-actions' }, dealUndoBtn, dealCancelBtn, dealCoverBtn)
+    );
+
     const cards = [];
     function row(kind) {
-      const buttons = layouts[run.layout][kind].map((id, index) => {
+      const order = kind === 'picture' ? pictureOrder : clueOrder;
+      const buttons = order.map((id, index) => {
         const item = items[id];
         const back = el('span', { class: 'hm-back', 'aria-hidden': 'true' }, el('i', {}));
         const front = el('span', { class: 'hm-front' }, kind === 'picture'
@@ -91,13 +189,60 @@
       return el('section', { class: 'hm-row', 'aria-label': names[kind] + ' 카드' },
         el('h3', { text: names[kind] + ' 카드' }), el('div', { class: 'hm-trio' }, buttons));
     }
-    const deck = el('div', { class: 'hm-deck' }, row('picture'), row('clue'));
+    const deck = el('div', { class: 'hm-deck', 'data-custom-dealt': String(!!run.customDealt) }, row('picture'), row('clue'));
     const collection = album(el, sc, ids);
+
+    function renderDealGrid() {
+      const draft = validPermutation(run.dealDraft) || pictureOrder.slice();
+      run.dealDraft = draft;
+      dealGrid.replaceChildren(...draft.map((id, idx) => {
+        const selected = dealPick === idx;
+        return el('button', {
+          type: 'button',
+          class: 'hm-deal-card' + (selected ? ' selected' : ''),
+          'data-deal-slot': String(idx),
+          'data-deal-id': id,
+          'aria-pressed': String(selected),
+          'aria-label': (idx + 1) + '번 자리 · ' + items[id].title + (selected ? ' · 선택됨' : ''),
+          on: { click: () => {
+            if (dealPick === null) {
+              dealPick = idx;
+              renderDealGrid();
+              dealStatus.textContent = (idx + 1) + '번(' + items[id].title + ')을 골랐어요. 바꿀 다른 자리를 눌러요.';
+              return;
+            }
+            if (dealPick === idx) {
+              dealPick = null;
+              renderDealGrid();
+              dealStatus.textContent = '같은 자리를 다시 눌러 선택을 풀었어요.';
+              return;
+            }
+            run.dealPrev = draft.slice();
+            const firstIdx = dealPick;
+            const tmp = draft[firstIdx];
+            draft[firstIdx] = draft[idx];
+            draft[idx] = tmp;
+            dealPick = null;
+            ctx.saveState();
+            paint();
+            dealStatus.textContent = (firstIdx + 1) + '번과 ' + (idx + 1) + '번 그림 자리를 맞바꿨어요. 뒷면으로 덮어 건넬 수 있어요.';
+          } }
+        },
+          el('span', { class: 'hm-deal-num', text: (idx + 1) + '번' }),
+          el('img', { src: images[id], alt: '' }),
+          el('strong', { text: items[id].title })
+        );
+      }));
+      dealUndoBtn.disabled = !run.dealPrev;
+    }
+
     function paint(lastMatch) {
       const solved = run.found.length === ids.length;
+      const arranging = solved && run.dealMode === 'arrange';
       const mismatch = !!(run.picture && run.clue);
       if (mismatch || !run[run.kept]) run.kept = null;
       deck.setAttribute('data-kept-kind', run.kept || '');
+      deck.setAttribute('data-picture-order', pictureOrder.join(','));
       for (const { button, kind, id, index, back, front, badge } of cards) {
         const matched = run.found.includes(id);
         const open = matched || run[kind] === id;
@@ -113,7 +258,17 @@
         button.disabled = matched || mismatch;
       }
       counter.textContent = run.found.length + ' / 3짝';
-      deck.hidden = solved; collection.hidden = !solved; question.hidden = !solved;
+      deck.hidden = solved;
+      collection.hidden = !solved || arranging;
+      question.hidden = !solved || arranging;
+      dealOpenBtn.hidden = !solved || arranging;
+      dealBox.hidden = !arranging;
+      if (arranging) {
+        renderDealGrid();
+        if (!dealStatus.textContent) {
+          dealStatus.textContent = '그림 세 장 중 두 자리를 차례로 눌러 맞바꾸고, 뒷면으로 덮어 건네 봐요.';
+        }
+      }
       mismatchActions.hidden = !mismatch;
       retry.hidden = !mismatch;
       keepPic.hidden = !mismatch;
@@ -122,13 +277,15 @@
         keepPic.textContent = '그림 남기기 · ' + items[run.picture].title;
         keepClue.textContent = '단서 남기기 · ' + items[run.clue].clue;
       }
-      if (solved) status.textContent = '세 짝을 모두 찾았어요.';
+      if (arranging) status.textContent = '그림 세 장의 자리를 정한 뒤 뒷면으로 덮어 건네 보세요.';
+      else if (solved) status.textContent = '세 짝을 모두 찾았어요.';
       else if (mismatch) status.textContent = items[run.picture].title + ' 그림의 단서는 ‘' + items[run.picture].clue + '’예요. 한 장을 남기거나 다시 덮고 찾아봐요.';
       else if (lastMatch) status.textContent = items[lastMatch].title + ' 짝을 찾았어요!';
       else if (run.kept === 'picture' && run.picture) status.textContent = '남긴 그림(' + items[run.picture].title + ')을 고정했어요. 단서 카드에서 ' + items[run.picture].ref + ' 표시를 찾아요.';
       else if (run.kept === 'clue' && run.clue) status.textContent = '남긴 단서(' + items[run.clue].clue + ')를 고정했어요. ' + items[run.clue].title + ' 그림을 찾아요.';
       else if (run.picture) status.textContent = '단서 카드에서 ' + items[run.picture].ref + ' 표시를 찾아요.';
       else if (run.clue) status.textContent = items[run.clue].title + ' 그림을 찾아요.';
+      else if (run.customDealt) status.textContent = '새로 꾸민 기억판이 뒷면으로 덮였어요. 그림 한 장과 단서 한 장을 뒤집어 짝을 찾아요.';
       else status.textContent = '그림 한 장과 단서 한 장을 뒤집어 짝을 찾아요.';
     }
 
@@ -180,8 +337,8 @@
     const film = el('details', { class: 'lookout-film' }, el('summary', { text: '두 만남 영상 보기' }), video);
     film.addEventListener('toggle', () => { if (!film.open) video.pause(); });
     paint();
-    return el('section', { class: 'hm-panel', 'data-field': 'D05' }, header, deck, collection,
-      el('div', { class: 'hm-tools' }, status, mismatchActions, question), film);
+    return el('section', { class: 'hm-panel', 'data-field': 'D05' }, header, deck, collection, dealBox,
+      el('div', { class: 'hm-tools' }, status, mismatchActions, dealOpenBtn, question), film);
   }
 
   window.BO_DAVID.hebronCards = { restore, next, render, journal, album };
