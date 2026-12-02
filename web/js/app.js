@@ -79,15 +79,16 @@
     if (journey) runScene(journey.id, journey);
     else renderHub();
   }
-  app.openGoshen = function () {
-    // 웹 폴더를 그대로 서비스할 때는 소스 입구, 배포판에서는 오프라인 묶음을 연다.
-    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
-    location.assign(source ? 'goshen/index.html' : 'goshen.html');
-  };
-  app.openRiverbank = function () {
-    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
-    location.assign((source ? 'goshen/index.html' : 'goshen.html') + '?mission=riverbank');
-  };
+  function openFieldMission(query='') {
+    const source=Array.from(document.scripts).some(script=>script.src.endsWith('/js/app.js'));
+    location.assign((source?'goshen/index.html':'goshen.html')+query);
+  }
+  app.openGoshen=()=>openFieldMission();
+  app.openRiverbank=()=>openFieldMission('?mission=riverbank');
+  app.openFrogYard=()=>openFieldMission('?mission=frogs');
+  function frogYardLink() {
+    return el('button',{class:'btn wide',on:{click:app.openFrogYard}},'둘째 재앙 · 개구리가 들어온 집');
+  }
   function riverbankLink() {
     return el('button',{class:'btn wide',on:{click:app.openRiverbank}},'첫째 재앙 · 강물과 강기슭 탐사');
   }
@@ -111,7 +112,7 @@
         el('div', { class: 'trio' },
           pic('choeon-full', '', '최온'), pic('onwoo-full', '', '온우'), pic('hyu-full', '', '휴'))),
       el('div', { class: 'title-actions' },
-        prologueLink(), riverbankLink(), goshenLink(),
+        prologueLink(), riverbankLink(), frogYardLink(), goshenLink(),
         el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
         el('button', { class: 'btn wide', on: { click: function () { (app.state.tier && app.state.char) ? continueJourney() : renderSetup(); } } },
           (app.state.tier && app.state.char) ? '이어서 탐험하기' : '탐험 시작'),
@@ -209,7 +210,7 @@
         detours.map(function (option) {
           return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
         }),
-        prologueLink(), riverbankLink(), goshenLink(),
+        prologueLink(), riverbankLink(), frogYardLink(), goshenLink(),
         el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
         el('button', { class: 'btn wide', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
         el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),

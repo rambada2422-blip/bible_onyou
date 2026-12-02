@@ -8,8 +8,11 @@ const script = code => '<script>\n' + code.replace(/<\/script/gi, '<\\/script') 
 function buildGoshen() {
   const audio = fs.readFileSync(path.join(root, 'web/assets/audio/palace/04-02.mp3')).toString('base64');
   const riverReading = fs.readFileSync(path.join(root, 'web/assets/audio/palace/01-06.mp3')).toString('base64');
+  const frogReading = fs.readFileSync(path.join(root, 'web/assets/audio/palace/02-02.mp3')).toString('base64');
+  const frogYard = fs.readFileSync(path.join(root,'web/assets/palace-watch/frog-yard.jpg')).toString('base64');
   const photo = fs.readFileSync(path.join(root, 'web/assets/bg/plague-goshen.jpg')).toString('base64');
   const environment = script([
+    `window.FrogClips = {yard:'data:image/jpeg;base64,${frogYard}',reading:'data:audio/mpeg;base64,${frogReading}'};`,
     `window.RiverClips = {reading:'data:audio/mpeg;base64,${riverReading}'};`,
     `window.GoshenLegacyImage = 'data:image/jpeg;base64,${photo}';`,
     'window.GoshenPacked = true;',

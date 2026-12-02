@@ -342,6 +342,13 @@
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
+    let insideBowl=false, angleOffset=0;
+    function frameBowl() {
+      const target=field.target;
+      look.set(target.x,target.y,target.z);
+      camera.position.set(target.x+5*Math.sin(angleOffset),target.y+12,target.z+5*Math.cos(angleOffset));
+      camera.lookAt(look);
+    }
     let canvasWidth=0,canvasHeight=0;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function size() {
@@ -350,6 +357,7 @@
       canvasWidth=w;canvasHeight=h;
       const aspect=w/h, span=Math.max(field ? 8.7 : 11.6,(field ? 7.1 : 8.0)*aspect);
       camera.left=-span/2;camera.right=span/2;camera.top=span/aspect/2;camera.bottom=-camera.top;
+      if(insideBowl)camera.zoom=span/Math.max(3.65,3.2*aspect);
       camera.updateProjectionMatrix();renderer.setSize(w,h,false);atmosphere.setSize(w,span);
       return true;
     }
@@ -397,7 +405,7 @@
       if(paused){if(resized)renderer.render(scene,camera);return;}
       time+=dt;
       const mag=Math.min(1,Math.hypot(input.x,input.y));
-      const speed=hidden?1.22:2.7;
+      const speed=insideBowl?0:hidden?1.22:2.7;
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
       const oldX=p.x,oldZ=p.z,nx=clamp(p.x+dx*dt,-7.55,7.85),nz=clamp(p.z+dz*dt,-3.7,3.35);
       if(terrainAllows(nx,p.z))p.x=nx;if(terrainAllows(p.x,nz))p.z=nz;
@@ -424,11 +432,15 @@
       const inCone=dist<radius*reach && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle);
       const near=nearest();
       const concealed=hidden;
-      look.lerp(point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55),1-Math.exp(-dt*4.5));
-      camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
+      if(insideBowl){
+        angleOffset=clamp(angleOffset+input.x*dt*1.1,-1.05,1.05);frameBowl();
+      }else{
+        look.lerp(point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55),1-Math.exp(-dt*4.5));
+        camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
+      }
       atmosphere.update(time*(reduced?.6:1));
       renderer.render(scene,camera);
-      onFrame({x:p.x,z:p.z,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed});
+      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
@@ -448,6 +460,14 @@
       move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
       restore,
+      inspectBowl(value,angle=0){
+        insideBowl=Boolean(value);angleOffset=clamp(angle,-1.05,1.05);input.x=0;input.y=0;
+        camera.zoom=insideBowl?Math.max(1,(camera.right-camera.left)/Math.max(3.65,3.2*canvasWidth/canvasHeight)):1;
+        camera.updateProjectionMatrix();
+        if(insideBowl)frameBowl();
+        else {restore(p);camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);}
+        renderer.render(scene,camera);
+      },
       capture(){
         size();renderer.render(scene,camera);
         const shot=document.createElement('canvas'),scale=Math.min(1,800/Math.max(canvas.width,canvas.height));

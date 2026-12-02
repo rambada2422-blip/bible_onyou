@@ -144,6 +144,11 @@
         attribute(help,'data-glow',!!patch.bagGlow);
         text(help.querySelector('span'),patch.bagGlow?'가방 도움':'가방');
       }
+      if ('looking' in patch) {
+        hide.hidden=!!patch.looking;
+        byId('gs-leave-look').hidden=!patch.looking;
+        attribute(stick,'aria-label',patch.looking?'그릇 둘러보기':'이동 조이스틱');
+      }
       if ('timingMin' in patch && Number.isFinite(patch.timingMin)) minWindow=Math.max(0,Math.min(1,patch.timingMin));
       if ('timingMax' in patch && Number.isFinite(patch.timingMax)) maxWindow=Math.max(0,Math.min(1,patch.timingMax));
       if ('timing' in patch) {
@@ -174,14 +179,56 @@
         link.href=source.url; link.target='_blank'; link.rel='noopener noreferrer';
       } else add('small',label,'gs-source');
     }
-    function addClue() {
+    function addClue(bowl) {
       const figure=document.createElement('figure');
       figure.className='gs-clue';
       // 작은 화면에서 모양으로 읽는 단서. 바닥과 그릇 위에는 파리 무늬가 없다.
       figure.innerHTML='<svg viewBox="0 0 144 82" width="144" height="82" aria-hidden="true"><rect width="144" height="82" rx="12" fill="#e9e4c9"/><ellipse cx="72" cy="67" rx="47" ry="5" fill="#c6c39f"/><path d="M26 34q5 27 31 31h30q25-5 30-31" fill="#b56741" stroke="#624735" stroke-width="3"/><path d="M34 43q35 13 76 0M40 51q31 9 61 0" fill="none" stroke="#e4a968" stroke-width="3"/><ellipse cx="72" cy="33" rx="46" ry="13" fill="#ce8250" stroke="#624735" stroke-width="3"/><ellipse cx="72" cy="34" rx="38" ry="7" fill="#966046"/><path d="M39 33q31-9 66 0" fill="none" stroke="#714b38" stroke-width="2"/></svg><figcaption>그림 단서 · 그릇 가장자리</figcaption>';
+      if(bowl==='bowl')figure.querySelector('figcaption').textContent='휴의 그림 단서 · 반죽 그릇';
       content.append(figure);
     }
+    let stopFilm=null;
+    function removeFilm(){
+      if(stopFilm){stopFilm();stopFilm=null;}
+    }
+    function addFilm(options){
+      const video=document.createElement('video');
+      video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=options.muted;
+      video.className='gs-film';video.setAttribute('aria-label','둘째 재앙 · 개구리가 뒤덮은 집');
+      const status=document.createElement('p');status.setAttribute('role','status');
+      const hidden=()=>{if(document.hidden)video.pause();};
+      video.onloadedmetadata=()=>{
+        if(options.at>0 && Number.isFinite(video.duration))video.currentTime=Math.min(options.at,video.duration-.45);
+      };
+      video.ontimeupdate=()=>options.progress(video.currentTime);
+      video.onended=options.ended;
+      video.onerror=()=>{status.textContent='영상을 불러오지 못했어요. 다시 열거나 마당의 기록을 볼 수 있어요.';};
+      video.src=options.src;content.append(video,status);
+      document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',hiddenPage);
+      function hiddenPage(){video.pause();}
+      stopFilm=()=>{
+        video.ontimeupdate=video.onloadedmetadata=video.onended=video.onerror=null;
+        video.pause();video.removeAttribute('src');video.load();
+        document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',hiddenPage);
+      };
+      if(options.play)video.play().catch(()=>{if(video.isConnected&&!video.error)status.textContent='화면의 재생 버튼을 눌러요.';});
+    }
+    function addDateDial(dial){
+      const label=document.createElement('label');label.className='gs-date-board';
+      const name=document.createElement('strong');name.textContent='날짜 눈금';
+      const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=dial.days.length-1;slider.step=1;slider.value=dial.value;
+      slider.setAttribute('aria-label','날짜 눈금');
+      const marks=document.createElement('span');marks.className='gs-date-marks';marks.setAttribute('aria-hidden','true');
+      for(const day of dial.days){const mark=document.createElement('span');mark.textContent=day;marks.append(mark);}
+      const selected=document.createElement('output');
+      function paint(){
+        const value=Number(slider.value);slider.setAttribute('aria-valuetext',dial.days[value]);selected.textContent='선택한 날짜 · '+dial.days[value];
+      }
+      slider.addEventListener('input',()=>{paint();dial.change(Number(slider.value));});
+      paint();label.append(name,slider,marks,selected);content.append(label);
+    }
     function panel(data) {
+      removeFilm();
       stopInput();
       const opening=!dialog.open;
       if (opening && field.contains(document.activeElement)) lastFocus=document.activeElement;
@@ -190,6 +237,7 @@
       byId('gs-eyebrow').hidden=!text(byId('gs-eyebrow'),data.eyebrow);
       content.replaceChildren();
       choices.replaceChildren();
+      if (data.film) addFilm(data.film);
       if (data.pickPhoto) {
         const pick=data.pickPhoto;
         const aim=document.createElement('button');
@@ -235,7 +283,8 @@
       }
       if (Array.isArray(data.body)) data.body.forEach(line=>add('p',line));
       else if (data.body) add('p',data.body);
-      if (data.clue) addClue();
+      if (data.clue) addClue(data.clue);
+      if (data.dial) addDateDial(data.dial);
       if (data.verse) add('blockquote',data.verse);
       addSource(data.source);
       if (data.question) add('p',data.question,'gs-question');
@@ -256,6 +305,7 @@
       title.focus({preventScroll:true});
     }
     function closePanel() {
+      removeFilm();
       if (!dialog.open) return;
       dialog.close();
       pendingDismiss=null;
@@ -306,6 +356,7 @@
     }
     gameButton(action,()=>handlers.act?.());
     gameButton(hide,toggleHide);
+    gameButton(byId('gs-leave-look'),()=>handlers.leaveLook?.());
     listen(help,'click',()=>{if(canMove()) handlers.hint?.();});
     listen(byId('gs-notes'),'click',()=>{if(canMove()) handlers.notes?.();});
     listen(sound,'click',()=>{if(canMove()) handlers.mute?.();});
@@ -320,7 +371,7 @@
     return {
       bind(nextHandlers) {handlers=nextHandlers||{};},
       hud, panel, closePanel,
-      dispose() {stopInput();controller.abort();if(dialog.open) dialog.close();handlers={};}
+      dispose() {removeFilm();stopInput();controller.abort();if(dialog.open) dialog.close();handlers={};}
     };
   }
   window.GoshenUI={create};

@@ -20,9 +20,18 @@
   function choice(label,fn) {
     return el('button',{type:'button',class:'pf-action',on:{click:fn}},label);
   }
+  function linkedMarks(){
+    const marks=app.state.palace.frogMarks ||= {};
+    try{
+      const tour=JSON.parse(localStorage.getItem('bo_frog_yard_v1'));
+      const missing=[['canal','bank'],['bowl','dough']].filter(([place,mark])=>tour?.[place]===true && !marks[mark]);
+      if(missing.length){for(const [,mark] of missing)marks[mark]=true;app.save();}
+    }catch(_){}
+    return marks;
+  }
   function field(hero, slot, view, s, openBook, switchView, shutter) {
     const [key,place,alt] = views[view];
-    const notes = app.state.palace.frogMarks ||= {};
+    const notes = linkedMarks();
     const picture = el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});
     hero.dataset.frogView = view;
     hero.replaceChildren(picture);
@@ -84,7 +93,7 @@
     return views[view][3];
   }
   function journal(openBook) {
-    const m=app.state.palace.frogMarks;
+    const m=linkedMarks();
     if(!m || !Object.keys(m).length)return null;
     const labels={bank:'갈대 줄기',dough:'반죽판',oven:'화덕',yard:'재앙이 그친 마당',plea:'앞서 한 약속',turned:'그 뒤의 반응'};
     const entry=el('section',{class:'pf-entry'},el('h3',{},'개구리가 뒤덮은 집'),el('p',{},'『탐험대 이야기』 관찰 기록'),

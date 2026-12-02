@@ -235,6 +235,9 @@
         }
       }
       const nextChapter = s.beat === chapter.beats.length - 1;
+      if(s.chapter===1 && (s.beat===0 || beat.film || nextChapter)){
+        panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{detach();app.openFrogYard();}}},'둘째 재앙 · 개구리가 들어온 집'));
+      }
       if (s.chapter === 0 && (s.beat === 0 || beat.film || nextChapter)) {
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{
           detach();app.openRiverbank();

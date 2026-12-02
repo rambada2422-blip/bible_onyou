@@ -88,7 +88,7 @@ async function play(browser,origin,tier,index){
       assert.equal(await paper.evaluate(n=>n.scrollTop),0);
     }
     await button(p,'그 뒤 바로의 반응').tap();await button(p,'둘째 재앙으로').tap();
-    await p.waitForURL('**/index.html#palace-frogs');
+    await p.waitForURL('**/goshen.html?mission=frogs');await button(p,'8~10세').waitFor();
     assert.deepEqual(errors,[]);
     console.log(tier,first,'→',second,'첫 기록',Math.round(firstMs/1000),'초, 가족 카드',Math.round(elapsed/1000),'초');
   }catch(error){
