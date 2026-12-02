@@ -126,3 +126,5 @@ button:disabled {cursor:default}
 .dust-notch{position:relative;height:2.3rem;border-radius:.5rem;background:#314440;margin:.6rem .3rem;border:2px solid #877657}
 .dust-notch span{position:absolute;top:0;bottom:0;background:#c79b4a;border-inline:3px solid #ffe3a4}
 .dust-notch i{position:absolute;top:-3px;bottom:-3px;width:5px;background:#fff;box-shadow:0 0 0 2px #2b2824}
+.dust-focus{display:flex;align-items:center;gap:.7rem;min-height:44px;color:#27463e;font-weight:700}
+.dust-focus input{flex:1;min-width:0;min-height:44px;accent-color:#2d6554;cursor:ew-resize}

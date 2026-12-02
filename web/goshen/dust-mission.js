@@ -110,7 +110,8 @@
     function lens(){
       if(!stage('lens'))return;
       show('lens',{eyebrow:'휴의 확대경 · 출 8:17',title:'흙 위에서 움직이는 것은?',
-        tool:box=>DustTools.lens(box,{lamp:run.lamp,pos:run.lens,
+        tool:box=>DustTools.lens(box,{lamp:run.lamp,pos:run.lens,focus:run.focus??.22,tier:run.tier,
+          turn(value){run.focus=value;},
           move(pos){run.lens=pos;if(performance.now()-written>450)save();},
           shot(src){run.photo=src;run.marks.ground=true;sound.effect('shutter');observation();}}),
         choices:[action('우리로 돌아가기',field)],onClose:field});

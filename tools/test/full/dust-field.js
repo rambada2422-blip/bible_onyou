@@ -58,7 +58,12 @@ async function session(browser,origin,tier,index){
     await b(index===2?'담 틈에서 확대하기':'티끌 확대경 열기').tap();
     const first=Date.now()-start;assert(first<30000,'첫 현장 조작 30초');
     await b('확대경 사진 찍기').tap();await p.getByText('이 자리에는 흙 알갱이가 보여요.',{exact:false}).waitFor();
-    await atCanvas(.69,.38);await p.reload();await show('흙 위에서 움직이는 것은?');
+    await atCanvas(.69,.38);await b('확대경 사진 찍기').tap();await p.getByText(/윤곽이 겹쳐요/).waitFor();
+    const wheel=p.getByRole('slider',{name:'초점 바퀴'});await wheel.scrollIntoViewIfNeeded();
+    const rim=await wheel.boundingBox();await wheel.tap({position:{x:rim.width*.69,y:rim.height*.5}});
+    await p.getByText('작은 다리가 또렷하게 움직여요.').waitFor();
+    await p.reload();await show('흙 위에서 움직이는 것은?');
+    assert(Number(await wheel.inputValue())>60);
     const saved=await state(p);assert(Math.abs(saved.lens[0]-.69)<.03);
     if(index===0){
       await p.screenshot({path:path.join(out,'티끌확대.png')});

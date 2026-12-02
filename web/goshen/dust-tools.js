@@ -54,7 +54,9 @@
   function lens(box,options){
     const {canvas,g,status,point}=pad(box,'티끌 확대경 · 손으로 밀거나 방향키로 이동');
     const soil=soilPlate(),radius=options.lamp?92:70;
-    let [x,y]=options.pos,matched=false,raf=0,t=0;
+    let [x,y]=options.pos,matched=false,raf=0,t=0,focus=options.focus;
+    const tolerance=options.lamp?.21:{young:.17,middle:.14,older:.11}[options.tier];
+    function sharp(){return Math.abs(focus-.68)<=tolerance;}
     function insects(){
       [[0,0,.5],[-18,10,2.1],[15,-12,1.4],[8,9,-.5]].forEach(([dx,dy,a],i)=>insect(g,.69*W+dx+3*Math.sin(t*.8+i),.38*H+dy+2*Math.cos(t*.7+i),a,t+i));
     }
@@ -64,7 +66,12 @@
       g.fillStyle='#27221f46';g.fillRect(0,0,W,H);
       g.save();g.beginPath();g.arc(px,py,radius,0,2*Math.PI);g.clip();
       g.translate(px,py);g.scale(3.35,3.35);g.translate(-px,-py);
-      g.drawImage(soil,0,0);insects();g.restore();
+      g.drawImage(soil,0,0);
+      const blur=Math.max(0,Math.abs(focus-.68)-tolerance)*6;
+      if(blur>0){
+        g.save();g.globalAlpha=.22;g.translate(-blur,-blur*.5);insects();g.translate(2*blur,blur);insects();g.restore();
+      }
+      g.save();g.globalAlpha=Math.max(.37,1-blur*.38);insects();g.restore();g.restore();
       line(g,[[px+radius*.65,py+radius*.65],[px+radius+22,py+radius+24]],'#5c3f2b',12);
       g.beginPath();g.arc(px,py,radius,0,2*Math.PI);g.strokeStyle=options.lamp?'#f9d787':'#bc9b6c';g.lineWidth=7;g.stroke();
       g.strokeStyle='#4b4436';g.lineWidth=2;g.stroke();
@@ -72,7 +79,7 @@
     }
     function move(nx,ny){
       x=clamp(nx,.03,.97);y=clamp(ny,.05,.95);paint();options.move([x,y]);
-      const message=matched?'렌즈 안에서 작은 다리가 움직여요.':'짧은 지푸라기 곁의 움직임을 찾아보세요.';
+      const message=!matched?'짧은 지푸라기 곁의 움직임을 찾아보세요.':sharp()?'작은 다리가 또렷하게 움직여요.':'움직이는 윤곽이 보여요. 초점 바퀴를 돌려 보세요.';
       if(status.textContent!==message)status.textContent=message;
     }
     canvas.onpointerdown=e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);move(...point(e));};
@@ -81,9 +88,17 @@
       const step={ArrowLeft:[-.045,0],ArrowRight:[.045,0],ArrowUp:[0,-.06],ArrowDown:[0,.06]}[e.key];
       if(step){e.preventDefault();move(x+step[0],y+step[1]);}
     };
+    const focusLabel=document.createElement('label');focusLabel.className='dust-focus';
+    const name=document.createElement('span');name.textContent='초점 바퀴';
+    const wheel=document.createElement('input');wheel.type='range';wheel.min=0;wheel.max=100;wheel.value=Math.round(focus*100);
+    wheel.setAttribute('aria-label','초점 바퀴');
+    function turn(){focus=Number(wheel.value)/100;options.turn(focus);move(x,y);}
+    wheel.oninput=turn;
+    focusLabel.append(name,wheel);box.append(focusLabel);
     const shutter=document.createElement('button');shutter.type='button';shutter.className='dust-shutter';shutter.textContent='확대경 사진 찍기';
     shutter.onclick=()=>{
-      if(matched){paint();options.shot(canvas.toDataURL('image/jpeg',.84));}
+      if(matched&&sharp()){paint();options.shot(canvas.toDataURL('image/jpeg',.84));}
+      else if(matched){status.textContent='윤곽이 겹쳐요. 다리가 또렷해질 때까지 초점 바퀴를 돌려요.';wheel.focus({preventScroll:true});}
       else{status.textContent='이 자리에는 흙 알갱이가 보여요. 렌즈를 옆으로 옮겨 봐요.';canvas.focus({preventScroll:true});}
     };
     box.append(shutter);move(x,y);
