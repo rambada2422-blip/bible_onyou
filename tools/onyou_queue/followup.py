@@ -17,6 +17,10 @@ DAVID.update({
     'david-observe-raking-light': ('D04', 'raking-light', 'rubbing'),
     'david-observe-deal': ('D05', 'deal', 'hebron-cards'),
     'david-observe-film-pair': ('D06', 'film-pair', 'field'),
+    'david-observe-walk': ('D08', 'walk', 'well-trail'),
+    'david-observe-table-map': ('D07', 'table-map', 'table-search'),
+    'david-observe-robe-seam': ('D03', 'robe-seam', 'robe'),
+    'david-observe-brook-tray': ('D02', 'brook-tray', 'app'),
 })
 
 JOBS = set(EPISODES) | set(DAVID)
