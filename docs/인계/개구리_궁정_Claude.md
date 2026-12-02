@@ -234,7 +234,7 @@ const handle = window.FrogCourt.open(root, {
 ```
 
 - 확인 필요 1건은 이 카드와 상관없다. 같은 브랜치에서 대표 결정으로 규칙서 12절에 한 줄을 더해 생긴 '내용 파일이 바뀜' 알림이다.
-- 이 브랜치는 main 기준이라 `web/expedition/`의 원정 묶음과 그 시험(`exodus-expedition.js`)이 없다. 그래서 전체 점검은 새 모듈 파일의 문법과 기존 시험만 보았다.
+- 이 브랜치는 main 기준이라 `web/expedition/`의 원정 묶음과 그 시험(`exodus-expedition.js`)이 없다. main의 `check.js` 문법 검사(48개 파일)에도 `web/expedition/`이 들어 있지 않다. 그래서 새 모듈의 문법은 `node`로 따로 확인했다 (오류 없음).
 - 모듈 동작은 4절의 터치 검수로 확인했다.
 
 ## 9. 이 작업의 브랜치
