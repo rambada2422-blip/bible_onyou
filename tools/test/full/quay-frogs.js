@@ -2,11 +2,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { openOfflineBundle, proxy, watchOfflineRequests } = require('../game-server');
 const { chromium } = require('playwright');
 
 const out = path.resolve(process.argv[2] || 'dist/check/quay-frogs');
-const url = pathToFileURL(path.resolve(process.argv[3] || 'dist/river-quay.html')).href;
+const file = path.resolve(process.argv[3] || 'dist/river-quay.html');
 const first = { field: '#world', stick: '#stick' };
 const second = { field: '#frogField', stick: '#frogStick' };
 
@@ -141,11 +141,11 @@ async function checkFilm(page) {
 
 async function play(browser, age, viewport, preRead = false) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, offline: true });
-  const page = await context.newPage(), cdp = await context.newCDPSession(page);
+  const errors = [];
+  context.on('weberror', event => errors.push(event.error().message));
+  const remote = watchOfflineRequests(context);
+  const page = await openOfflineBundle(context, file), cdp = await context.newCDPSession(page);
   page.setDefaultTimeout(12000);
-  const errors = [], remote = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('request', req => { if (/^https?:/.test(req.url())) remote.push(req.url()); });
   const field = page.locator('#frogField'), panel = page.locator('#frogPanel');
   const tap = id => page.locator('#' + id).tap();
   const next = () => panel.locator('[data-frog-next]').tap();
@@ -159,7 +159,6 @@ async function play(browser, age, viewport, preRead = false) {
     assert.equal(await field.locator('video:visible').count(), 0);
   }
   try {
-    await page.goto(url);
     await tap('age' + age);
     if (age === 0) await firstFamily(page, cdp);
     else await tap('frogsOpen');
@@ -228,7 +227,7 @@ async function play(browser, age, viewport, preRead = false) {
     // Young explorers hear the reading after the silent film; older explorers can skip the clip.
     if (age === 0) {
       await panel.locator('video').waitFor({ state:'detached', timeout:20000 });
-      await panel.getByText(/여호와께서 명령하신 대로 아론이 물 위로 팔을 펴자/).waitFor();
+      await panel.getByText('여호와께서 명령하신 대로 아론이 물 위로 팔을 펴자, 개구리 떼가 올라와 애굽 땅을 뒤덮었어요.', { exact:true }).waitFor();
     }
     await next();
     await stage('court8');
@@ -329,6 +328,7 @@ async function play(browser, age, viewport, preRead = false) {
     await tap('adult');
     const dashboard = page.locator('#panel');
     assert.match(await dashboard.innerText(), /둘째 재앙 완료 · 부속 1\/1 · 도감 1\/1/);
+    assert.match(await dashboard.innerText(), /미리 경고하셨고, 개구리 떼가 올라와 애굽 땅을 덮었습니다/);
     const other = (age + 1) % 3;
     await dashboard.getByRole('button', { name: ['8~10세','11~14세','15~17세'][other], exact: true }).tap();
     assert.match(await dashboard.innerText(), /둘째 재앙 시작 전 · 부속 0\/1 · 도감 0\/1/);
@@ -345,8 +345,7 @@ async function play(browser, age, viewport, preRead = false) {
 async function legacyFamily(browser) {
   const context = await browser.newContext({ viewport:{width:360,height:640}, isMobile:true, hasTouch:true, offline:true });
   try {
-    const page = await context.newPage();
-    await page.goto(url);
+    const page = await openOfflineBundle(context, file);
     await page.evaluate(() => {
       localStorage.setItem('onyou.frog-court.v1.0', JSON.stringify({ started:true, completed:true, photos:{} }));
     });
@@ -369,7 +368,7 @@ async function legacyFamily(browser) {
 
 (async () => {
   await fs.mkdir(out, { recursive: true });
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });
   try {
     const sizes = [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }];
     for (const [i, size] of sizes.entries()) await play(browser, i, size);

@@ -2,11 +2,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { openOfflineBundle, proxy, watchOfflineRequests } = require('../game-server');
 const { chromium } = require('playwright');
 
 const output = path.resolve(process.argv[2] || 'dist/check/quay-dust');
-const file = pathToFileURL(path.resolve(process.argv[3] || 'dist/river-quay.html')).href;
+const file = path.resolve(process.argv[3] || 'dist/river-quay.html');
 const ending = '요술사들은 이번에는 이를 만들어 내지 못했어요. 그리고 바로에게 이 일은 하나님의 권능이라고 말했어요. 그래도 바로는 마음이 굳어진 채 그들의 말을 받아들이지 않았어요. 여호와께서 말씀하신 대로였어요.';
 const ages = ['8~10세', '11~14세', '15~17세'];
 
@@ -101,11 +101,13 @@ async function assertRealPhoto(panel, source) {
 
 async function play(browser, age, viewport) {
   const context = await browser.newContext({ viewport, isMobile:true, hasTouch:true, offline:true });
-  const p = await context.newPage(), cdp = await context.newCDPSession(p);
+  const hash = age === 0 ? '#frogs' : '#dust8';
+  const suffix = '?tier=' + ['young','middle','older'][age] + '&sound=off' + hash;
+  const errors = [];
+  context.on('weberror', event => errors.push(event.error().message));
+  const online = watchOfflineRequests(context);
+  const p = await openOfflineBundle(context, file, suffix), cdp = await context.newCDPSession(p);
   p.setDefaultTimeout(16000);
-  const errors = [], online = [];
-  p.on('pageerror', e => errors.push(e.message));
-  p.on('request', request => { if (/^https?:/.test(request.url())) online.push(request.url()); });
   const tap = id => p.locator('#'+id).tap(), field=p.locator('#dustField'), panel=p.locator('#dustPanel');
   const read = () => field.innerText();
   const stage = s => p.waitForFunction(v => document.querySelector('#dustField').dataset.stage === v, s);
@@ -117,8 +119,6 @@ async function play(browser, age, viewport) {
     assert.equal(await field.locator('video:visible').count(), 0);
   };
   try {
-    const hash=age === 0 ? '#frogs' : '#dust8';
-    await p.goto(file + '?tier='+['young','middle','older'][age]+'&sound=off'+hash);
     assert.equal(new URL(p.url()).hash, hash);
     assert.equal(await p.locator('#age'+age).getAttribute('aria-pressed'), 'true');
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('onyou.nile-quay.v1')).sound), false);
@@ -269,7 +269,7 @@ async function play(browser, age, viewport) {
 
 (async () => {
   await fs.mkdir(output,{recursive:true});
-  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+  const browser=await chromium.launch({proxy,args:['--enable-unsafe-swiftshader']});
   try {
     const sizes=[{width:360,height:640},{width:390,height:844},{width:844,height:390}];
     for (const [age,viewport] of sizes.entries()) await play(browser,age,viewport);

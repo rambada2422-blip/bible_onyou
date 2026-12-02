@@ -2,11 +2,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { openOfflineBundle, proxy } = require('../game-server');
 const { chromium } = require('playwright');
 
 const output = path.resolve(process.argv[2] || 'dist/check/nile-quay');
-const url = pathToFileURL(path.resolve(process.argv[3] || 'dist/river-quay.html')).href;
+const file = path.resolve(process.argv[3] || 'dist/river-quay.html');
 const landmarks = {
   dock: [-8, -2.6],
   boatman: [-4, 1.9],
@@ -86,9 +86,9 @@ async function checkDashboardContrast(panel) {
 
 async function play(browser, age, viewport) {
   const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, offline: true });
-  const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  context.on('weberror', event => errors.push(event.error().message));
+  const page = await openOfflineBundle(context, file);
   const touch = await context.newCDPSession(page);
   const tap = id => page.locator('#' + id).tap();
   const choose = name => page.locator('#panel').getByRole('button', { name, exact: true }).tap();
@@ -99,7 +99,6 @@ async function play(browser, age, viewport) {
   const logbook = page.locator('#content');
   const photo = name => page.screenshot({ path: path.join(output, name + '.jpg'), quality: 84 });
   try {
-    await page.goto(url);
     await tap('age' + age);
     assert.equal(await page.locator('#age' + age).getAttribute('aria-pressed'), 'true');
     await tap('enter');
@@ -219,7 +218,7 @@ async function play(browser, age, viewport) {
 
 (async () => {
   await fs.mkdir(output, { recursive: true });
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });
   try {
     const phones = [
       { width: 360, height: 640 },

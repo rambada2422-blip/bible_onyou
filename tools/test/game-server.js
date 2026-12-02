@@ -93,14 +93,17 @@ async function openOfflineBundle(context, file, fragment = '') {
   }
   const html = await fs.readFile(file);
   const origin = await gameOrigin(context.browser(), (req, res) => {
-    if (req.url !== '/expedition.html') return res.writeHead(404).end();
+    if (new URL(req.url, 'http://localhost').pathname !== '/expedition.html') return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': types['.html'] }).end(html);
   });
   const bundle = origin + '/expedition.html';
   const page = await context.newPage();
   await context.route(/^https?:/, route => {
     const request = route.request();
-    return request.url() === bundle && request.isNavigationRequest() && request.frame() === page.mainFrame()
+    const url = new URL(request.url());
+    // 입장 때 쓴 나이·소리 설정은 게임이 주소에서 지운다. 새로고침도 같은 문서다.
+    return url.origin === origin && url.pathname === '/expedition.html'
+        && request.isNavigationRequest() && request.frame() === page.mainFrame()
       ? route.continue() : route.abort();
   });
   await context.setOffline(false);
@@ -108,4 +111,17 @@ async function openOfflineBundle(context, file, fragment = '') {
   return page;
 }
 
-module.exports = { gameOrigin, openOfflineBundle, proxy };
+// 단일 HTML 탐색 외의 모든 HTTP 요청을 기록한다. 첫 프레임의 요청도 검사한다.
+function watchOfflineRequests(context) {
+  const remote = [];
+  context.on('request', request => {
+    const url = new URL(request.url());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+    if (url.hostname === '127.0.0.1' && url.pathname === '/expedition.html'
+        && request.isNavigationRequest() && !request.frame().parentFrame()) return;
+    remote.push(url.href);
+  });
+  return remote;
+}
+
+module.exports = { gameOrigin, openOfflineBundle, proxy, watchOfflineRequests };
