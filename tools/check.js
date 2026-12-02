@@ -84,6 +84,7 @@ if (full) {
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
       ['07–11 재앙 관찰 영상', ['tools/test/full/plague-evidence-film.js']],
       ['둘째 재앙 · 반죽 그릇 관찰과 나이별 기록', ['tools/test/full/quay-frogs.js', path.join(out, 'quay-frogs')]],
+      ['셋째 재앙 · 흙 확대경과 술객의 증언', ['tools/test/full/quay-dust.js', path.join(out, 'quay-dust')]],
       ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];

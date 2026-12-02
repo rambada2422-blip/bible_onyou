@@ -70,7 +70,7 @@
   ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});
   const entry = new URL(location.href);
   const riverTier = ['young','middle','older'].indexOf(entry.searchParams.get('tier'));
-  if(entry.hash==='#frogs' && riverTier>=0){
+  if(['#frogs','#dust8'].includes(entry.hash) && riverTier>=0){
     age=riverTier;
     if(entry.searchParams.has('sound'))game.sound=entry.searchParams.get('sound')!=='off';
     entry.searchParams.delete('tier');entry.searchParams.delete('sound');
@@ -95,11 +95,29 @@
     show('가방 속 통역기','샤론의 단서',[details],[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)]);
     speak(details,key);
   }
+  function keepSound(value){game.sound=value;store();}
+  function openDust(){
+    home();
+    world.hidden=true;
+    window.DustField.open(age,{sound:game.sound,soundChanged:keepSound,onExit:()=>{
+      world.hidden=false;home();el('dustOpen').focus();
+    }});
+  }
   function openFrogs(){
     home();
-    window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:value=>{game.sound=value;store();}});
+    window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:keepSound, nextMission:openDust});
   }
   el('frogsOpen').onclick=openFrogs;
+  el('dustOpen').onclick=openDust;
+  if(entry.hash==='#dust8'){
+    document.body.classList.add('dust-cover');
+    el('landing').querySelector('h1').textContent='티끌과 술객의 증언';
+    el('landing').querySelector('.eyebrow').textContent='출애굽기 8장　/　셋째 재앙';
+    el('landing').querySelector('.lead').textContent='땅의 티끌이 무엇이 되었을까요? 확대경으로 찾아봐요.';
+    el('dustOpen').textContent='흙마당으로';
+    el('enter').classList.remove('primary');
+    el('dustOpen').classList.add('primary');
+  }
   function family(){
     const next=button('둘째 재앙으로',openFrogs,true);next.id='frogContinue';
     const nodes=verseNodes([24],'강물을 마실 수 없게 되자 사람들은 강가를 파서 물을 찾았어요.');
@@ -116,7 +134,7 @@
       const r=game.slots[i],sel=document.createElement('div');
       ages.forEach((a,j)=>sel.append(button(a,()=>{i=j;draw();},j===i)));
       const question=['사람들이 물을 찾으러 간 곳은 어디였을까?','뱃사공의 빈 항아리와 24절은 어떤 장소를 함께 가리킬까?','술객들이 비슷하게 행했을 때 바로가 하나님의 말씀을 들었다는 증거가 있을까?'][i];
-      show('이 기기의 기록','부모·교사 수첩',[sel,ages[i]+' · '+(r.completed?'첫째 재앙 완료':r.started?'탐험 중':'시작 전')+' · 부속 '+Number(r.completed)+'/1 · 도감 '+Number(r.completed)+'/1',textNode('blockquote','출 7:24　'+verse(24)),textNode('p',attr,'credit'),question,i===2?'출 7:22–24에서 바로는 듣지 않고 궁으로 돌아갔다. 물을 구하려고 강가를 판 사람들과 행동이 다르다.':'출 7:24에서 애굽 사람들은 마실 물을 구하려고 강가를 팠다.',...window.FrogField.report(i)],[button('닫기',dismiss)]);
+      show('이 기기의 기록','부모·교사 수첩',[sel,ages[i]+' · '+(r.completed?'첫째 재앙 완료':r.started?'탐험 중':'시작 전')+' · 부속 '+Number(r.completed)+'/1 · 도감 '+Number(r.completed)+'/1',textNode('blockquote','출 7:24　'+verse(24)),textNode('p',attr,'credit'),question,i===2?'출 7:22–24에서 바로는 듣지 않고 궁으로 돌아갔다. 물을 구하려고 강가를 판 사람들과 행동이 다르다.':'출 7:24에서 애굽 사람들은 마실 물을 구하려고 강가를 팠다.',...window.FrogField.report(i),...window.DustField.report(i)],[button('닫기',dismiss)]);
     }draw();
   }
   el('adult').onclick=dashboard;

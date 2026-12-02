@@ -198,6 +198,10 @@
   function family(){
     const body=[photo(),...(age===0?[copy.youngFamily,copy.youngWord]:passage([12,13]))];
     const buttons=[next('첫 화면',()=>leave()),button('현장 다시 보기',()=>go('done')),button('결말 뒤 다시 보기',replay)];
+    if(options.nextMission){
+      const forward=button('셋째 재앙으로',()=>endVisit('흙마당으로',()=>{backHome();options.nextMission();}),true);
+      forward.id='dustContinue';buttons.unshift(forward);
+    }
     if(age===0)buttons.push(hear(readings.family));
     dialog('1분 가족 카드 · 출 8:12–13',copy.question,body,buttons,leave);
     if(age===0)listen(readings.family);
@@ -344,13 +348,14 @@
     write();dismiss();closeLens();active=false;cancelAnimationFrame(frameId);
     field.hidden=true;by('world').hidden=false;lastFrame=0;by('frogsOpen').focus();
   }
-  function leave(){
+  function endVisit(label,after){
     if(state.completed&&state.shoes){
       state.shoes=false;state.reedsReturned=true;state.x=places.wick.x;state.z=places.wick.z;
       stage.reset(state.x,state.z);render(0);write();
-      dialog('갈대 덧신',places.wick.label,[copy.returnReeds],[next('첫 화면',backHome)],backHome);
-    }else backHome();
+      dialog('갈대 덧신',places.wick.label,[copy.returnReeds],[next(label,after)],backHome);
+    }else after();
   }
+  function leave(){endVisit('첫 화면',backHome);}
   function pause(){
     dialog('개구리가 들어온 집','탐험 일시정지',[],[
       next('계속 탐험',showStep),button(options.sound?'소리 끄기':'소리 켜기',()=>{

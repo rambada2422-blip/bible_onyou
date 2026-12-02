@@ -240,6 +240,13 @@
           detach();app.openRiverbank();
         }}},'첫째 재앙 · 강물과 강기슭 탐사'));
       }
+      if (s.chapter === 2 && s.beat === 0) {
+        panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{
+          const tier = {t1:'young',t2:'middle',t3:'older'}[app.state.tier];
+          detach();
+          location.assign('river-quay.html'+(tier?'?tier='+tier:'')+'#dust8');
+        }}},'휴와 흙마당 확대경 탐사'));
+      }
       if ((s.chapter === 2 && nextChapter) || (s.chapter === 3 && s.beat === 0) || (s.chapter === 0 && s.beat === 0)) {
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:() => {
           detach(); app.openGoshen();

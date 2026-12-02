@@ -99,7 +99,7 @@ async function walk(browser,url,out,continuous){
     await btn('다음 재앙으로').tap();assert.equal((await state()).chapter,3);
     assert.equal(new URL(page.url()).hash,'#palace');
     // 기존 진행 중 사진으로 다시 보거나, 영상 파일이 없을 때도 정상 복귀한다.
-    await page.goto(url+'#palace-dust');assert(await btn('이전').isDisabled());
+    await page.goto(url+'#palace-dust');await field.waitFor();assert(await btn('이전').isDisabled());
     await page.route('**/03.mp4',r=>r.abort());
     await page.locator('.palace-option').first().tap();await play.tap();
     await btn('우리 사진으로 확인하기').tap();await btn('몸을 비비는 염소').tap();
@@ -109,6 +109,19 @@ async function walk(browser,url,out,continuous){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
+
+async function openExpedition(browser,url){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    await page.goto(url+'#palace-dust');
+    await page.locator('[data-dust-view="ground"]').waitFor();
+    await page.evaluate(()=>{BO.app2d.state.tier='t3';BO.app2d.save();});
+    await page.getByRole('button',{name:'휴와 흙마당 확대경 탐사'}).tap();
+    await page.getByRole('heading',{name:'티끌과 술객의 증언',exact:true}).waitFor();
+    assert.equal(new URL(page.url()).hash,'#dust8');
+    assert.equal(await page.locator('#age2').getAttribute('aria-pressed'),'true');
+  }finally{await page.close();}
+}
 (async()=>{
   const out=process.argv[2];if(out)await fs.mkdir(out,{recursive:true});
   const browser=await chromium.launch({proxy});
@@ -116,6 +129,8 @@ async function walk(browser,url,out,continuous){
     const origin=await gameOrigin(browser);
     await walk(browser,origin+'/index.html',out,process.argv.includes('--continuous'));
     await walk(browser,origin+'/preview.html',null,false);
+    await openExpedition(browser,origin+'/index.html');
+    await openExpedition(browser,origin+'/preview.html');
     console.log('셋째 재앙 영상·우리 사진·왕궁 원문·음악·복원 · no errors');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
