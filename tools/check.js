@@ -82,6 +82,7 @@ if (full) {
       ['유월절 방과 떠나는 행렬', ['tools/test/full/passover-room.js', path.join(out, 'passover-room')]],
       ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
+      ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];
     for (const [name, args, timeoutMinutes = 20] of walks) {
