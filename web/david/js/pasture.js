@@ -30,6 +30,31 @@
   function clampPan(value) {
     return Math.max(0, Math.min(100, Math.round(value)));
   }
+  function clampZoom(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 100;
+    return Math.max(100, Math.min(220, Math.round(value / 10) * 10));
+  }
+  function normalizeZoomShots(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const key of Object.keys(raw)) {
+      if (!sheep.some(s => s.id === key)) continue;
+      const entry = raw[key];
+      if (!entry || typeof entry !== 'object') continue;
+      const clean = { wide: null, close: null, picked: null };
+      if (entry.wide && typeof entry.wide === 'object' && Number.isFinite(entry.wide.zoom)) {
+        clean.wide = { pan: clampPan(entry.wide.pan ?? 50), zoom: clampZoom(entry.wide.zoom) };
+      }
+      if (entry.close && typeof entry.close === 'object' && Number.isFinite(entry.close.zoom)) {
+        clean.close = { pan: clampPan(entry.close.pan ?? 50), zoom: clampZoom(entry.close.zoom) };
+      }
+      if ((entry.picked === 'wide' && clean.wide) || (entry.picked === 'close' && clean.close)) {
+        clean.picked = entry.picked;
+      }
+      if (clean.wide || clean.close) out[key] = clean;
+    }
+    return out;
+  }
   function restore(raw) {
     const hasRaw = raw && typeof raw === 'object';
     raw = hasRaw ? raw : {};
@@ -45,6 +70,8 @@
     }
     return {
       pan: Number.isFinite(raw.pan) ? clampPan(raw.pan) : 50,
+      zoom: Number.isFinite(raw.zoom) ? clampZoom(raw.zoom) : 100,
+      zoomShots: normalizeZoomShots(raw.zoomShots),
       layout: [0, 1, 2].includes(raw.layout) ? raw.layout : 0,
       seen,
       finished: seen.length === sheep.length && raw.finished === true,
@@ -59,6 +86,9 @@
 
     const el = ctx.el, run = ctx.state.pasture;
     if (typeof run.soundMuted !== 'boolean') run.soundMuted = rememberedMuted;
+    if (!Number.isFinite(run.zoom)) run.zoom = 100;
+    run.zoom = clampZoom(run.zoom);
+    if (!run.zoomShots || typeof run.zoomShots !== 'object') run.zoomShots = {};
     rememberedMuted = run.soundMuted;
 
     const flock = places.map((place, index) => sheep[(index + run.layout) % sheep.length]);
@@ -84,6 +114,43 @@
     const left = control('left', '‹', () => { armListening(); panTo(run.pan - 10); }, '망원경을 왼쪽으로');
     const right = control('right', '›', () => { armListening(); panTo(run.pan + 10); }, '망원경을 오른쪽으로');
     const log = control('observe', '수첩에 담기', () => { armListening(); observe(); });
+
+    const zoomReadout = el('span', { class: 'meadow-zoom-readout', 'data-zoom-readout': 'true' });
+    const zoomOutBtn = el('button', {
+      type: 'button', class: 'meadow-zoom-step', 'data-pasture-zoom-step': '-30',
+      'aria-label': '망원경 넓게 보기 (배율 낮추기)',
+      on: { click: () => { armListening(); setZoom(run.zoom - 30); } }
+    }, '넓게');
+    const zoomInBtn = el('button', {
+      type: 'button', class: 'meadow-zoom-step', 'data-pasture-zoom-step': '30',
+      'aria-label': '망원경 크게 보기 (배율 높이기)',
+      on: { click: () => { armListening(); setZoom(run.zoom + 30); } }
+    }, '크게');
+    const zoomSlider = el('input', {
+      type: 'range', class: 'meadow-zoom-range', 'data-zoom-slider': 'true',
+      min: '100', max: '220', step: '10', value: String(run.zoom),
+      'aria-label': '망원경 배율 손잡이 (넓게 보기에서 가까이 보기)',
+      on: {
+        input: ev => { armListening(); setZoom(Number(ev.currentTarget.value), false); },
+        change: ev => { armListening(); setZoom(Number(ev.currentTarget.value), true); }
+      }
+    });
+    const zoomSnapBtn = el('button', {
+      type: 'button', class: 'meadow-zoom-snap', 'data-pasture-action': 'snap-zoom',
+      on: { click: () => { armListening(); snapZoomPhoto(); } }
+    }, '이 구도 찍기');
+    const zoomCompare = el('div', { class: 'meadow-zoom-compare', 'data-zoom-compare': 'true' });
+    const zoomBar = el('div', {
+      class: 'meadow-zoom-bar', 'data-zoom-bar': 'true', role: 'group', 'aria-label': '최온의 망원경 배율 손잡이'
+    },
+      el('div', { class: 'meadow-zoom-head' },
+        el('span', { class: 'meadow-zoom-title', text: '배율 손잡이 · 넓게 / 가까이' }),
+        zoomReadout
+      ),
+      el('div', { class: 'meadow-zoom-controls' }, zoomOutBtn, zoomSlider, zoomInBtn),
+      zoomSnapBtn,
+      zoomCompare
+    );
 
     const bellBars = [0, 1, 2].map(() => el('i', { class: 'meadow-bell-bar', 'aria-hidden': 'true' }));
     const bellText = el('span', { class: 'meadow-bell-text' });
@@ -118,8 +185,9 @@
       el('header', { class: 'meadow-heading' }, el('h2', { text: '베들레헴 들판 망원경' }), el('small', { text: '탐험대 이야기' })),
       lens,
       el('div', { class: 'meadow-controls' }, left, log, right),
+      zoomBar,
       soundBar,
-      el('p', { class: 'meadow-guide', text: '들판을 밀어 양을 가운데 맞추고 수첩에 담아요.' }),
+      el('p', { class: 'meadow-guide', text: '들판을 밀어 양을 가운데 맞추고 배율을 돌려 비교한 뒤 수첩에 담아요.' }),
       notice, el('ul', { class: 'meadow-stamps', 'aria-label': '양 관찰 수첩' }, stamps),
       question, film);
 
@@ -448,8 +516,134 @@
       syncAudioDiagnostic(bellTarget(), bellState(bellTarget()));
     });
 
+    function zoomKind(z) {
+      return clampZoom(z) >= 150 ? 'close' : 'wide';
+    }
+
+    function zoomMeta(z) {
+      const clamped = clampZoom(z);
+      const scale = clamped / 100;
+      const fov = Math.round(100 / scale);
+      const modeLabel = clamped >= 150 ? '가까이 보기' : (clamped >= 120 ? '조금 가까이' : '넓게 보기');
+      return { clamped, scale, fov, modeLabel, text: scale.toFixed(1) + '× ' + modeLabel + ' · 시야 ' + fov + '%' };
+    }
+
+    function buildZoomPreview(sheepId, shot) {
+      const placeIdx = flock.findIndex(s => s.id === sheepId);
+      const p = placeIdx >= 0 ? places[placeIdx] : places[1];
+      const sObj = sheep.find(s => s.id === sheepId) || flock[1];
+      const scale = clampZoom(shot.zoom) / 100;
+      const centre = 25 + clampPan(shot.pan) / 2;
+      const miniSheep = el('img', { class: 'meadow-sheep', src: sObj.image, alt: '', draggable: 'false', 'data-sheep': sObj.id });
+      miniSheep.style.left = p.x + '%';
+      miniSheep.style.bottom = p.bottom + '%';
+      const miniWorld = el('div', { class: 'meadow-world', 'aria-hidden': 'true' },
+        el('img', { class: 'meadow-land', src: 'media/pasture.webp', alt: '', draggable: 'false' }), miniSheep);
+      miniWorld.style.transformOrigin = centre + '% 68%';
+      miniWorld.style.transform = 'translateX(' + (-clampPan(shot.pan) / 2) + '%) scale(' + scale.toFixed(2) + ')';
+      return el('span', {
+        class: 'meadow-zoom-thumb',
+        'data-shot-zoom': String(clampZoom(shot.zoom)),
+        'data-shot-pan': String(clampPan(shot.pan))
+      }, miniWorld);
+    }
+
+    function renderZoomCompare(index) {
+      const activeId = index >= 0 ? flock[index].id : null;
+      const targetId = activeId || Object.keys(run.zoomShots)[0] || null;
+      if (!targetId || !run.zoomShots[targetId]) {
+        zoomCompare.replaceChildren();
+        zoomCompare.hidden = true;
+        return;
+      }
+      const entry = run.zoomShots[targetId];
+      const targetLabel = label(targetId);
+      const cards = ['wide', 'close'].map(kind => {
+        const shot = entry[kind];
+        const titleText = kind === 'wide' ? '넓게 찍은 사진' : '좁게 찍은 사진';
+        if (!shot) {
+          return el('div', { class: 'meadow-zoom-card empty', 'data-zoom-slot': kind },
+            el('span', { text: titleText + ' · 아직 없음' })
+          );
+        }
+        const picked = entry.picked === kind;
+        const meta = zoomMeta(shot.zoom);
+        return el('button', {
+          type: 'button',
+          class: 'meadow-zoom-card filled',
+          'data-zoom-pick': kind,
+          'data-zoom-target': targetId,
+          'data-zoom-value': String(shot.zoom),
+          'aria-pressed': String(picked),
+          on: { click: () => {
+            entry.picked = kind;
+            ctx.saveState();
+            paint();
+            notice.textContent = targetLabel + ' · ' + titleText + '(' + meta.scale.toFixed(1) + '×)을 골랐어요.';
+          } }
+        },
+          buildZoomPreview(targetId, shot),
+          el('span', { class: 'meadow-zoom-caption', text: titleText + ' · ' + meta.scale.toFixed(1) + '×' })
+        );
+      });
+      zoomCompare.hidden = false;
+      zoomCompare.replaceChildren(
+        el('div', { class: 'meadow-zoom-compare-head', text: targetLabel + ' 구도 비교 · 마음에 드는 한 장을 골라요' }),
+        el('div', { class: 'meadow-zoom-cards', role: 'group', 'aria-label': targetLabel + ' 넓게·좁게 사진 비교' }, cards)
+      );
+    }
+
+    function recordZoomFrame(sheepId) {
+      if (!run.zoomShots[sheepId]) {
+        run.zoomShots[sheepId] = { wide: null, close: null, picked: null };
+      }
+      const kind = zoomKind(run.zoom);
+      run.zoomShots[sheepId][kind] = { pan: clampPan(run.pan), zoom: clampZoom(run.zoom) };
+      if (!run.zoomShots[sheepId].picked) {
+        run.zoomShots[sheepId].picked = kind;
+      }
+      return kind;
+    }
+
+    function snapZoomPhoto() {
+      const i = currentPlace();
+      if (i < 0) {
+        notice.textContent = '먼저 양을 망원경 가운데에 맞춘 뒤 찍어 봐요.';
+        return;
+      }
+      const id = flock[i].id;
+      const kind = recordZoomFrame(id);
+      ctx.saveState();
+      paint();
+      const entry = run.zoomShots[id];
+      const meta = zoomMeta(run.zoom);
+      notice.textContent = (entry.wide && entry.close)
+        ? flock[i].label + '의 넓게·좁게 사진을 모두 찍었어요. 마음에 드는 한 장을 골라요.'
+        : flock[i].label + '을 ' + (kind === 'close' ? '가까이(' : '넓게(') + meta.scale.toFixed(1) + '×) 찍었어요. 배율을 바꿔 한 장 더 찍어 비교해 봐요.';
+    }
+
+    function setZoom(value, shouldSave = true) {
+      const next = clampZoom(value);
+      if (next === run.zoom && !shouldSave) return;
+      run.zoom = next;
+      if (shouldSave) ctx.saveState();
+      paint();
+    }
+
     function paint() {
-      world.style.transform = 'translateX(' + (-run.pan / 2) + '%)';
+      const meta = zoomMeta(run.zoom);
+      const centre = 25 + run.pan / 2;
+      world.style.transformOrigin = centre + '% 68%';
+      world.style.transform = 'translateX(' + (-run.pan / 2) + '%) scale(' + meta.scale.toFixed(2) + ')';
+      lens.style.setProperty('--zoom-vignette', String(Math.round((meta.scale - 1) * 18)));
+      lens.setAttribute('data-pasture-zoom', String(meta.clamped));
+      lens.setAttribute('data-pasture-fov', String(meta.fov));
+      zoomSlider.value = String(meta.clamped);
+      zoomSlider.setAttribute('aria-valuetext', meta.text);
+      zoomReadout.textContent = meta.text;
+      zoomOutBtn.setAttribute('aria-disabled', String(meta.clamped <= 100));
+      zoomInBtn.setAttribute('aria-disabled', String(meta.clamped >= 220));
+
       const index = currentPlace();
       const description = index < 0 ? '들판을 조금 더 살펴봐요.' : places[index].name + ' · ' + flock[index].label;
       lens.setAttribute('aria-valuenow', run.pan);
@@ -457,6 +651,10 @@
       lens.classList.toggle('in-focus', index >= 0);
       left.setAttribute('aria-disabled', String(run.pan === 0));
       right.setAttribute('aria-disabled', String(run.pan === 100));
+      zoomSnapBtn.disabled = index < 0;
+      zoomSnapBtn.textContent = index < 0
+        ? '양을 가운데 맞추면 찍을 수 있어요'
+        : (zoomKind(run.zoom) === 'close' ? '좁게(가까이) 사진 찍기' : '넓게 사진 찍기');
       const recorded = index >= 0 && run.seen.includes(flock[index].id);
       log.disabled = index < 0 || recorded;
       log.textContent = recorded ? '수첩에 담았어요 ✓' : '수첩에 담기';
@@ -468,6 +666,7 @@
         stamp.classList.toggle('recorded', found);
         stamp.setAttribute('aria-label', sheep[i].label + (found ? ' 기록함' : ' 찾는 중'));
       });
+      renderZoomCompare(index);
       question.hidden = run.seen.length !== sheep.length;
       const info = bellTarget();
       updateBellUi(info);
@@ -483,6 +682,7 @@
     function observe() {
       const i = currentPlace();
       if (i < 0 || run.seen.includes(flock[i].id)) return;
+      recordZoomFrame(flock[i].id);
       run.seen.push(flock[i].id);
       ctx.saveState();
       paint();
@@ -525,6 +725,8 @@
       switch (ev.key) {
         case 'ArrowLeft': armListening(); panTo(run.pan - 10); break;
         case 'ArrowRight': armListening(); panTo(run.pan + 10); break;
+        case 'ArrowUp': armListening(); setZoom(run.zoom + 20); break;
+        case 'ArrowDown': armListening(); setZoom(run.zoom - 20); break;
         case 'Home': armListening(); panTo(0); break;
         case 'End': armListening(); panTo(100); break;
         case 'Enter': case ' ': armListening(); observe(); break;

@@ -1651,6 +1651,119 @@ h1, h2, h3, p { margin: 0; }
 .meadow-stamps .recorded { background: #edf2e5; border: 1px solid #84967b; color: #294536; }
 .meadow-stamps .recorded img { filter: none; opacity: 1; }
 .meadow-stamps .recorded::after { content: '✓'; position: absolute; right: 5px; top: 2px; }
+.meadow-zoom-bar {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #cbbd96;
+  border-radius: 11px;
+  background: #f5eedb;
+  min-width: 0;
+}
+.meadow-zoom-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.meadow-zoom-title { font-weight: 700; color: var(--ink); }
+.meadow-zoom-readout { font-weight: 700; color: #2b5a44; }
+.meadow-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.meadow-zoom-step {
+  flex: none;
+  min-height: 44px;
+  min-width: 52px;
+  padding: 4px 8px;
+  border: 1px solid #bca97e;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.meadow-zoom-step[aria-disabled="true"] { opacity: .45; }
+.meadow-zoom-range {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  accent-color: #2b5a44;
+}
+.meadow-zoom-snap {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #3c5745;
+  border-radius: 9px;
+  background: #fff9ed;
+  color: #203b32;
+  font-family: var(--f-display);
+  font-size: 14px;
+  touch-action: manipulation;
+}
+.meadow-zoom-snap:disabled { opacity: .48; }
+.meadow-zoom-compare {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.meadow-zoom-compare[hidden] { display: none; }
+.meadow-zoom-compare-head {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #365643;
+}
+.meadow-zoom-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.meadow-zoom-card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 5px;
+  border: 2px solid #cbbd96;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  text-align: center;
+  min-width: 0;
+  touch-action: manipulation;
+}
+.meadow-zoom-card.empty {
+  border-style: dashed;
+  background: rgba(255, 255, 255, .55);
+  color: #6b614b;
+  min-height: 76px;
+  place-items: center;
+}
+.meadow-zoom-card.filled[aria-pressed="true"] {
+  border-color: #2b5a44;
+  background: #edf5ea;
+}
+.meadow-zoom-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #d7d4aa;
+}
+.meadow-zoom-caption {
+  font-weight: 700;
+  line-height: 1.3;
+}
 .meadow-question { display: grid; justify-items: start; gap: 7px; margin-top: 4px; }
 .meadow-question h3 { font: 18px var(--f-display); }
 .meadow-question .choices { width: 100%; }
@@ -1658,8 +1771,8 @@ h1, h2, h3, p { margin: 0; }
 @media (orientation: landscape) and (max-height: 460px) {
   .meadow-panel { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: start; gap: 5px 12px; }
   .meadow-heading, .meadow-question, .meadow-panel .lookout-film { grid-column: 1 / -1; }
-  .meadow-lens { grid-column: 1; grid-row: 2 / span 6; }
-  .meadow-controls, .meadow-sound-bar, .meadow-guide, .meadow-panel > .field-feedback, .meadow-panel .field-hint, .meadow-stamps { grid-column: 2; }
+  .meadow-lens { grid-column: 1; grid-row: 2 / span 7; }
+  .meadow-controls, .meadow-zoom-bar, .meadow-sound-bar, .meadow-guide, .meadow-panel > .field-feedback, .meadow-panel .field-hint, .meadow-stamps { grid-column: 2; }
 }
 
 /* D03 · 두 친구의 그림 퍼즐 */
