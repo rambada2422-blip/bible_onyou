@@ -5,11 +5,11 @@
   const fields={
     riverbank:{scene:'#palace-first',title:'휴의 나일 강기슭 탐사',label:'붉어진 나일강과 백성이 땅을 파는 강기슭',scenery:RiverScenery,audio:RiverSound,mission:RiverMission},
     frogs:{scene:'#palace-frogs',title:'반죽 그릇 속 개구리',label:'개구리가 있는 운하와 빵 굽는 마당',scenery:FrogScenery,audio:FrogSound,mission:FrogMission},
-    dust:{scene:'#palace-dust',title:'티끌과 술객의 증언',label:'목자의 우리에서 등잔 작업대를 지나 왕궁으로 이어지는 골목',scenery:DustScenery,audio:DustSound,mission:DustMission}
+    dust:{scene:'#palace-dust',exit:'탐사 나가기 · 기존 왕궁 수첩',title:'티끌과 술객의 증언',label:'목자의 우리에서 등잔 작업대를 지나 왕궁으로 이어지는 골목',scenery:DustScenery,audio:DustSound,mission:DustMission}
   };
   const field=Object.hasOwn(fields,missionId)?fields[missionId]:null;
   const returnScene=field?.scene||'#palace-flies';
-  const ui=GoshenUI.create({returnScene});
+  const ui=GoshenUI.create({returnScene,returnLabel:field?.exit});
   const sound=(field?.audio||GoshenAudio).create();
   let mission,world;
   const canvas=document.getElementById('goshen-world');

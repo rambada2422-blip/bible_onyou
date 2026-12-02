@@ -10,7 +10,7 @@
   };
   const credit='성경전서 개역한글판 © 대한성서공회 1961';
   const aftermath='요술사들도 요술로 작은 벌레인 이를 생기게 하려 했지만 하지 못했어요. 요술사들은 바로에게 이것이 하나님의 권능이라고 말했어요. 그러나 바로의 마음이 완악하게 되어 그들의 말을 듣지 않았어요. 여호와께서 말씀하신 대로였어요.';
-  const labels={soil:'티끌 확대경 열기',alcove:'담 틈에서 확대하기',worker:'일꾼의 손짓 살피기',bench:'여행자 작업대',shade:'천 그늘 살피기',court:'왕궁 기록 살피기'};
+  const labels={soil:'티끌 확대경 열기',alcove:'담 틈에서 확대하기',worker:'일꾼의 손짓 살피기',bench:'여행자 작업대',shade:'천 그늘 살피기',court:'문 앞 기록대 살피기'};
   const art=name=>window.DustClips?.[name]||'../assets/palace-watch/'+name+'.jpg';
   const action=(label,run)=>({label,run});
   const palace=()=>(window.GoshenPacked?'./':'../')+'index.html#palace-dust';
@@ -63,7 +63,8 @@
       if(run.reward)return '수첩에서 내 사진과 가족 카드 다시 보기';
       if(!run.photo)return '우리 앞 흙에서 움직이는 것 찾아보기';
       if(run.tier==='middle'&&!run.worker)return '우리 옆 일꾼의 손짓 살피기';
-      return '붉은 기둥 앞에서 온우와 왕궁 기록 잇기';
+      if(frame?.near==='court')return '파란 깃발 아래 낮은 기록대 살피기';
+      return frame?.x>5.65?'왼쪽 큰 문 앞 · 파란 깃발 아래로':'오른쪽 큰 문 앞 · 파란 깃발 아래로';
     }
     function paint(){
       if(!run||screen||locked)return;
@@ -99,7 +100,7 @@
       if(run.reward)choices.unshift(action('내 가족 카드',family));
       choices.push(action('기존 왕궁 수첩으로',()=>location.assign(palace())));
       show('notes',{title:'우리와 왕궁의 기록',eyebrow:'『탐험대 이야기』 휴',photo:run.photo,
-        body:[run.lamp?'내 장비 · 기름 등불':'',run.worker?'일꾼이 가리킨 붉은 기둥':'',...run.links.map(l=>'출 '+l.ref+' · '+l.label)].filter(Boolean),choices,onClose:field});
+        body:[run.lamp?'내 장비 · 기름 등불':'',run.worker?'일꾼이 가리킨 파란 깃발 아래 기록대':'',...run.links.map(l=>'출 '+l.ref+' · '+l.label)].filter(Boolean),choices,onClose:field});
     }
     function help(){
       const choices=[action('탐사 계속',field)];
@@ -138,7 +139,7 @@
     function worker(){
       run.worker=true;if(!save())return;
       show('worker',{eyebrow:'『탐험대 이야기』 샤론의 통역',title:'일꾼이 짚은 두 곳',photo:art('shepherd'),photoAlt:'어깨를 긁는 목자와 기둥에 몸을 비비는 염소',
-        body:'일꾼이 먼저 우리를, 다음에는 붉은 기둥 아래의 기록대를 가리켜요.',choices:[action('기록대로 걷기',field)],onClose:field});
+        body:'일꾼이 먼저 우리를, 다음에는 오른쪽 큰 문 앞을 가리켜요. 파란 깃발 아래 낮은 기록대가 있어요.',choices:[action('기록대로 걷기',field)],onClose:field});
     }
     function reveal(){
       if(!stage('reveal'))return;
@@ -168,7 +169,7 @@
     }
     function court(note){
       if(!run.photo||(run.tier==='middle'&&!run.worker)){
-        show('court',{title:'왕궁으로 향한 붉은 기둥',body:task()+'.',choices:[action('우리로 걷기',field)],onClose:field});return;
+        show('court',{title:'파란 깃발 아래 기록대',body:task()+'.',choices:[action('우리로 걷기',field)],onClose:field});return;
       }
       if(!stage('court'))return;
       if(run.tier==='young'){

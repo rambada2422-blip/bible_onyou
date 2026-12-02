@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  function create({returnScene='#palace-flies'}={}) {
+  function create({returnScene='#palace-flies',returnLabel}={}) {
     const byId = id => document.getElementById(id);
     const field = byId('gs-field');
     const stick = byId('gs-stick');
@@ -366,6 +366,10 @@
     const nested=/\/goshen\/(?:index\.html)?$/.test(location.pathname);
     for (const link of document.querySelectorAll('[data-return]')) {
       link.href=(nested?'../':'./')+'index.html'+returnScene;
+      if(returnLabel){
+        link.setAttribute('aria-label',returnLabel);link.title=returnLabel;
+        if(link.classList.contains('gs-exit'))link.textContent=returnLabel;
+      }
       listen(link,'click',e=>{
         if (handlers.home) {e.preventDefault();handlers.home();}
       });

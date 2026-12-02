@@ -80,7 +80,7 @@ async function session(browser,origin,tier,index){
       await b('이번 수첩으로').tap();await b('현장으로').tap();
     }
     if(index===1){
-      await go('court');await b('왕궁 기록 살피기').tap();await show('왕궁으로 향한 붉은 기둥');await b('우리로 걷기').tap();
+      await go('court');await b('문 앞 기록대 살피기').tap();await show('파란 깃발 아래 기록대');await b('우리로 걷기').tap();
       await go('worker');await b('일꾼의 손짓 살피기').tap();await b('기록대로 걷기').tap();
     }
     if(index===2){
@@ -100,7 +100,7 @@ async function session(browser,origin,tier,index){
         assert.equal((await state(p)).photo,shot);
       }
     }
-    await go('court');await b('왕궁 기록 살피기').tap();
+    await go('court');await b('문 앞 기록대 살피기').tap();
     if(index===0)await b('사진 기록 잇기').tap();
     else{
       const links=index===1?[['8:18','술객'],['8:19','술객']]:[['8:19','술객'],['8:19','바로']];
