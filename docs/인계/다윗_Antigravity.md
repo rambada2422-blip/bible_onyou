@@ -1,3 +1,5 @@
+▶ 담당 중: `david-observe-zoom` · `david-observe-raking-light` · `david-observe-deal` · `david-observe-film-pair` (D01부터 순차 구현 · 2026-12-03 Antigravity)
+
 # 12월 3일 다음 담당 · 첫 미완료 D01 망원경 배율
 
 12월 1일의 아홉 장비 놀이 완료 뒤 새 카드 네 건이 열렸다. [첫 행동과 후속 순서](../일감/antigravity-david.md). 수동 착수한 담당은 이 문서 첫 줄에 `▶ 담당 중`과 자신의 카드 ID를 기록한다.
