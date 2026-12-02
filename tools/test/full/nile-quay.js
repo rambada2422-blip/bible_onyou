@@ -12,9 +12,9 @@ const landmarks = {
   boatman: [-4, 1.9],
   inlandWest: [-4, 4.6],
   inlandEast: [6, 4.6],
-  eastBank: [6, -2.6],
+  eastBank: [6, -3.0],
   // Observe the palace from its river side, outside the patrol's reach.
-  palace: [4.75, -2.1],
+  palace: [4.68, -2.37],
   bank: [8, -2.4]
 };
 
@@ -34,9 +34,10 @@ async function walk(page, touch, landmark) {
       const dx = x - Number(position.x), dz = z - Number(position.z);
       const distance = Math.hypot(dx, dz);
       if (waypoint && distance < 0.4) return;
-      if (position.near === landmark && (landmark !== 'palace' || distance < 0.12)) return;
+      if (position.near === landmark) return;
       assert(distance > 0.05, landmark + ' 앞에서 행동할 수 없음 · ' + JSON.stringify(position));
-      const travel = reach * Math.min(1, distance / 2.5);
+      // Approach the edge of the patrol slowly enough to release the stick when the action appears.
+      const travel = reach * Math.min(landmark === 'palace' ? 0.12 : 1, distance / 2.5);
       const point = { x: center.x + travel * dx / distance, y: center.y + travel * dz / distance };
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

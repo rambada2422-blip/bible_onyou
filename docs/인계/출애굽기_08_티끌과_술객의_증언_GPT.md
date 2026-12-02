@@ -23,13 +23,34 @@
 | 모바일 입구와 07 연결 | `web/river-quay.html`, `web/js/palace.js`, `web/expedition/quay.js`, `web/expedition/frog-field.js` |
 | 08 진행·원고·조작·화면 | `web/expedition/dust-field.js`, `dust-manuscript.js`, `dust-stage.js`, `dust-field.css` |
 | 3D 마당과 음성 | `web3d/dust-courtyard-art.js`, `web/assets/audio/dust-court/`의 MP3 17개 |
-| 묶기·자동 조작 | `tools/build-nile-quay.js`, `tools/check.js`, `tools/test/full/quay-dust.js`, `tools/test/full/palace-dust.js` |
+| 묶기·자동 조작 | `tools/build-nile-quay.js`, `tools/check.js`, `tools/test/full/quay-dust.js`, `tools/test/full/quay-frogs.js`, `tools/test/full/palace-dust.js`, `tools/test/full/nile-quay.js` |
 
 - `node tools/build-nile-quay.js`를 실행하면 두 재앙의 음성·영상이 내장된 `dist/river-quay.html`이 생긴다. 다운로드판 첫 화면에서 ‘셋째 재앙 · 티끌과 술객의 증언’을 고른다.
 - `node tools/build-nile-quay.js --site <폴더>`는 웹용 첫 화면과 필요한 미디어 파일을 만든다. 08의 퍼즐 앞 필름은 `exodus-plagues/plague-03.mp4`, 가족 카드에서 다시 보는 영상은 `exodus-palace/03.mp4`다. 웹용 음성·사진 47개와 영상 4개를 원본과 바이트 단위로 대조했다.
 - Playwright를 설치한 환경에서 `node tools/test/full/quay-dust.js`는 실제 입력으로 세 연령의 오프라인판을 검사한다. 기존 왕궁의 원본·묶음판 입구는 `node tools/test/full/palace-dust.js`로 확인한다.
 - WebKit 26.5에서 세 연령 완주, 화면 회전, 직접 찍은 사진 복원, 출 8:19 수첩, 6초 무음 필름과 41초 결말 영상의 종료 후 자동 이동을 확인했다. Linux용 WebKit의 버튼·촬영은 터치, 드래그는 같은 포인터 이벤트를 쓰는 마우스로 검사했다. 실제 iPhone이나 Android 단말, 아동·청소년 플레이는 아직 확인하지 못했다.
 
+- DOT는 Chromium의 오프라인 모바일 환경에서 세 연령으로 완주했다. 흙을 잘못 눌렀을 때, 수첩을 푸는 중 새로고침했을 때, 차례가 끝난 후 재입장했을 때를 포함한다. 07의 옛 기록 검사는 첫 화면을 연 뒤 과거 상태를 한 번만 준비하고 이후에는 실제 저장·복원을 읽는다.
+
 ## 다음 제작
 
-다음 신규 카드는 09 ‘두 목장의 기록’이다. 원고 2판의 순서와 `exodus-plagues/plague-05.mp4`를 사용한다. `exodus-palace/05.mp4`는 09에서 사용하지 않는다. 08의 출 8:19와 고등 해석 보너스, 고센의 녹음·자막 보류 문구는 대표와 목회자의 검토 대상이다.
+다음 신규 카드는 09 ‘두 목장의 기록’이다. [별도 제작 브랜치](https://github.com/rambada2422-blip/bible_onyou/tree/codex/exodus-two-pastures)에서 원고 기반 음성 16개를 제작하고 대조·디코딩을 마쳤다. 게임 동선과 입력은 이 브랜치에서 이어 간다. 원고 2판의 순서와 `exodus-plagues/plague-05.mp4`를 사용한다. `exodus-palace/05.mp4`는 09에서 사용하지 않는다. 08의 출 8:19와 고등 해석 보너스, 고센의 녹음·자막 보류 문구는 대표와 목회자의 검토 대상이다.
+
+
+## 전체 점검과 재실행
+
+첫 `node tools/check.js --full`에서 30개 자동 조작 가운데 29개가 통과했다. 08은 세 연령 모두 통과했다. 나일강 부두의 15~17세 검사에서는 조이스틱을 놓을 때 경비 시야 안으로 더 걸어가서 관찰 입력을 놓쳤다. 검사에서 강 쪽을 따라 천천히 다가가고 행동이 켜지는 지점에서 멈추게 했다. 부두를 세 연령으로 다시 실행해 모두 통과했다. 별도 반복 검사에서도 15~17세 경로를 다섯 번 연속 완주했다. 재검사를 합치면 30개 자동 조작이 모두 통과했다. 공통규칙서와 `web/js/content.js`의 경고는 이번 작업의 기준 커밋에 이미 존재했다.
+
+전체 실행의 마지막 두 줄
+
+```text
+점검 종류: 전체 · 통과 33/35 · 확인 필요 1
+점검 결과: 불합격
+```
+
+실패 항목 재실행의 마지막 두 줄
+
+```text
+2단계 · 터치 탐색, 관측틀, 지도, 저장·재개, 보상 중복 방지 통과
+나일강 부두 · 세 연령 터치 완주 · no errors
+```

@@ -345,13 +345,11 @@ async function play(browser, age, viewport, preRead = false) {
 async function legacyFamily(browser) {
   const context = await browser.newContext({ viewport:{width:360,height:640}, isMobile:true, hasTouch:true, offline:true });
   try {
-    await context.addInitScript(() => {
-      if (!localStorage.getItem('onyou.frog-court.v1.0')) {
-        localStorage.setItem('onyou.frog-court.v1.0', JSON.stringify({ started:true, completed:true, photos:{} }));
-      }
-    });
     const page = await context.newPage();
     await page.goto(url);
+    await page.evaluate(() => {
+      localStorage.setItem('onyou.frog-court.v1.0', JSON.stringify({ started:true, completed:true, photos:{} }));
+    });
     await page.locator('#age0').tap();
     for (let visit = 0; visit < 2; visit++) {
       await page.locator('#frogsOpen').tap();
@@ -362,6 +360,7 @@ async function legacyFamily(browser) {
       assert((await img.evaluate(image => image.naturalWidth)) > 0);
       await panel.locator('[data-frog-next]').tap();
       await page.reload();
+      assert.equal(await page.locator('#age0').getAttribute('aria-pressed'),'true');
     }
     await page.locator('#adult').tap();
     assert.match(await page.locator('#panel').innerText(), /둘째 재앙 완료 · 부속 1\/1 · 도감 1\/1/);
