@@ -478,5 +478,22 @@ body.on-road {
   border: 0;
 }
 .rd-foot {
-  min-height: 30px;
+  min-height: 44px;
+}
+.rd-top button,
+.rd-foot button,
+.rd-actions button,
+.rd-actions #rd-act,
+.rd-pad button,
+.rd-frame button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.rd-frame button {
+  width: 44px;
+  height: 44px;
+}
+.rd-pad {
+  grid-template-columns: repeat(2, minmax(44px, 50px));
+  grid-template-rows: repeat(2, minmax(44px, 46px));
 }

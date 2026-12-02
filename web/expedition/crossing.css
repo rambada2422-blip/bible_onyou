@@ -379,3 +379,19 @@ body.on-crossing {
   overscroll-behavior: contain;
   padding: 4px;
 }
+
+.cx-bar button,
+.cx-links button,
+.cx-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (max-width: 520px) {
+  .cx-bar button {
+    min-height: 44px;
+    padding: 8px 11px;
+  }
+}
