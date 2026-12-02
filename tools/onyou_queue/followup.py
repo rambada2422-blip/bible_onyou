@@ -12,6 +12,13 @@ DAVID = {'david-observe-pasture': ('D01', 'pasture', 'pasture'),
          'david-observe-brook': ('D02', 'brook', 'app'),
          'david-observe-film': ('D06', 'film', 'field'),
          'david-observe-light': ('D09', 'light', 'temple-gifts')}
+DAVID.update({
+    'david-observe-zoom': ('D01', 'zoom', 'pasture'),
+    'david-observe-raking-light': ('D04', 'raking-light', 'rubbing'),
+    'david-observe-deal': ('D05', 'deal', 'hebron-cards'),
+    'david-observe-film-pair': ('D06', 'film-pair', 'field'),
+})
+
 JOBS = set(EPISODES) | set(DAVID)
 
 
