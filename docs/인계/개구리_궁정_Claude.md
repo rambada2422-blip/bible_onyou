@@ -239,6 +239,6 @@ const handle = window.FrogCourt.open(root, {
 
 ## 9. 이 작업의 브랜치
 
-- 카드는 `claude/exodus-frog-court`에 내라고 했다. 이 세션은 정해진 작업 브랜치 `claude/festive-mccarthy-tv1jpu`에만 푸시할 수 있어서 거기에 커밋했다.
-- 낸 세 파일은 모두 새 파일이라, 카드 브랜치에 그대로 옮겨도(체리픽) 부딪히지 않는다.
-- 해당 커밋: `4d6ed7e`, `bde15d3`, 그리고 이 문서를 고친 커밋.
+- 처음에는 이 세션의 작업 브랜치 `claude/festive-mccarthy-tv1jpu`에 올렸다. 해당 커밋은 `4d6ed7e`, `bde15d3`, `8b37be1`, `61c1c12`이다.
+- 대표 승인(2026-12-02, "2예")으로 같은 세 파일을 카드 브랜치 `claude/exodus-frog-court`에도 올렸다. 그 브랜치에는 이 세 파일만 더했다.
+- 두 브랜치의 세 파일은 내용이 같다.
