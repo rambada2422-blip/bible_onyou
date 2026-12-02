@@ -71,6 +71,7 @@ if (full) {
       ['둘째 재앙 모바일 운하·반죽 그릇·가족 카드', ['tools/test/full/frog-yard.js', path.join(out, 'frog-yard')]],
       ['셋째 재앙 모바일 티끌 확대경·등잔·술객의 증언', ['tools/test/full/dust-field.js', path.join(out, 'dust-field')]],
       ['넷째 재앙 모바일 담길·실촬영·가족 카드', ['tools/test/full/goshen-border.js', path.join(out, 'goshen-border')]],
+      ['다섯째 재앙 두 전망대와 목장 표식', ['tools/test/full/cattle-field.js', path.join(out,'cattle-field')]],
       ['첫 왕궁과 나일 강가', ['tools/test/full/palace-first.js', path.join(out, 'palace-first')]],
       ['개구리 재앙의 집과 약속', ['tools/test/full/palace-frogs.js', path.join(out, 'palace-frogs')]],
       ['셋째 재앙의 우리와 왕궁', ['tools/test/full/palace-dust.js', path.join(out, 'palace-dust')]],

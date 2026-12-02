@@ -297,8 +297,7 @@
       }
       if(legacy) buttons.push(choice('탐사로 돌아가기',()=>{if(!saved.tier)ageMenu();else if(run.phase==='complete')family();else back();}));
       else if(justFinished || run.phase==='complete') buttons.push(choice('다섯째 재앙으로',()=>{
-        const path=location.pathname.endsWith('/goshen/index.html')?'../index.html':'./index.html';
-        location.assign(path+'#palace-cattle');
+        location.assign(location.pathname+'?mission=cattle');
       }),choice('다시 탐사하기',ageMenu));
       else buttons.push(choice('탐사로 돌아가기',back));
       if(!sound.muted) buttons.push(...readOptions(young?content.youngFamily:content.verse,young?'샤론에게 듣기':'말씀 듣기'));

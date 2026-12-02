@@ -87,6 +87,10 @@
   app.openRiverbank=()=>openFieldMission('?mission=riverbank');
   app.openFrogYard=()=>openFieldMission('?mission=frogs');
   app.openDustYard=()=>openFieldMission('?mission=dust');
+  app.openCattleField=()=>openFieldMission('?mission=cattle');
+  function cattleFieldLink(){
+    return el('button',{class:'btn wide',on:{click:app.openCattleField}},'다섯째 재앙 · 두 목장의 기록');
+  }
   function dustYardLink(){
     return el('button',{class:'btn wide',on:{click:app.openDustYard}},'셋째 재앙 · 티끌과 술객의 증언');
   }
@@ -116,7 +120,7 @@
         el('div', { class: 'trio' },
           pic('choeon-full', '', '최온'), pic('onwoo-full', '', '온우'), pic('hyu-full', '', '휴'))),
       el('div', { class: 'title-actions' },
-        prologueLink(), riverbankLink(), frogYardLink(), dustYardLink(), goshenLink(),
+        prologueLink(), riverbankLink(), frogYardLink(), dustYardLink(), goshenLink(), cattleFieldLink(),
         el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
         el('button', { class: 'btn wide', on: { click: function () { (app.state.tier && app.state.char) ? continueJourney() : renderSetup(); } } },
           (app.state.tier && app.state.char) ? '이어서 탐험하기' : '탐험 시작'),
@@ -214,7 +218,7 @@
         detours.map(function (option) {
           return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
         }),
-        prologueLink(), riverbankLink(), frogYardLink(), dustYardLink(), goshenLink(),
+        prologueLink(), riverbankLink(), frogYardLink(), dustYardLink(), goshenLink(), cattleFieldLink(),
         el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
         el('button', { class: 'btn wide', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
         el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),

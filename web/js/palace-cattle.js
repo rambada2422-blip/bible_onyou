@@ -2,15 +2,7 @@
 (function () {
   'use strict';
   const app=BO.app2d, el=app.el;
-  const verses={
-    "9:1": "여호와께서 모세에게 이르시되 바로에게 들어가서 그에게 이르라 히브리 사람의 하나님 여호와께서 말씀하시기를 내 백성을 보내라 그들이 나를 섬길 것이니라",
-    "9:2": "네가 만일 그들 보내기를 거절하고 억지로 잡아 두면",
-    "9:3": "여호와의 손이 들에 있는 네 생축 곧 말과 나귀와 약대와 우양에게 더하리니 심한 악질이 있을 것이며",
-    "9:4": "여호와가 이스라엘의 생축과 애굽의 생축을 구별하리니 이스라엘 자손에 속한 것은 하나도 죽지 아니하리라 하셨다 하라 하시고",
-    "9:5": "여호와께서 기한을 정하여 가라사대 여호와가 내일 이 땅에서 이 일을 행하리라 하시더니",
-    "9:6": "이튿날에 여호와께서 이 일을 행하시니 애굽의 모든 생축은 죽었으나 이스라엘 자손의 생축은 하나도 죽지 아니한지라",
-    "9:7": "바로가 보내어 본즉 이스라엘의 생축은 하나도 죽지 아니하였더라 그러나 바로의 마음이 완강하여 백성을 보내지 아니하니라"
-  };
+  const verses=window.CattleScripture;
   const clues=BO.palaceWatchScenes[4].clues;
   const spots=[
     {id:'halter',x:34,y:80,label:clues[0].name,note:clues[0].note},
@@ -20,9 +12,18 @@
   const labels={warning:'경고에 나온 들',preview:'이튿날의 기록',halter:spots[0].label,rail:spots[1].label,herd:herd.label,record:'이스라엘 가축의 기록',king:'바로의 결정'};
   const photo=(key,alt)=>el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});
   const button=(label,click)=>el('button',{type:'button',class:'pf-action',on:{click}},label);
+  function observedMarks(){
+    const marks=app.state.palace.cattleMarks ||= {};
+    try {
+      const tour=JSON.parse(localStorage.getItem('bo_cattle_field_v1'));
+      const found=['rail','herd','record','king'].filter(id=>tour?.marks?.[id]===true&&!marks[id]);
+      if(found.length){for(const id of found)marks[id]=true;app.save();}
+    }catch(_){/* 이 기기의 기존 왕궁 기록을 연다. */}
+    return marks;
+  }
   function page(ref,close){app.openFieldScroll('9:1–7',verses,ref,close);}
   function field(hero,slot,view,s,openBook,switchView,shutter){
-    const marks=app.state.palace.cattleMarks ||= {};
+    const marks=observedMarks();
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
     slot.replaceChildren(tools);hero.dataset.cattleView=view;
@@ -120,7 +121,7 @@
     tools.append(status);return king?null:'palace-court';
   }
   function journal(openBook){
-    const marks=app.state.palace.cattleMarks;
+    const marks=observedMarks();
     if(!marks||!Object.keys(marks).length)return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'빈 우리와 살아 있는 가축'),el('p',{},'『탐험대 이야기』 관찰 기록'),
       el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,label])=>el('li',{},label))));

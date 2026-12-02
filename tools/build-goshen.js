@@ -16,7 +16,13 @@ function buildGoshen() {
     dustClips[name]='data:image/jpeg;base64,'+fs.readFileSync(path.join(root,'web/assets/palace-watch',name+'.jpg')).toString('base64');
   }
   dustClips.reading='data:audio/mpeg;base64,'+fs.readFileSync(path.join(root,'web/assets/audio/palace/03-01.mp3')).toString('base64');
+  const cattleClips={};
+  for(const name of ['cattle-before','cattle-king']){
+    cattleClips[name]='data:image/jpeg;base64,'+fs.readFileSync(path.join(root,'web/assets/palace-watch',name+'.jpg')).toString('base64');
+  }
+  cattleClips.reading='data:audio/mpeg;base64,'+fs.readFileSync(path.join(root,'web/assets/audio/palace/05-02.mp3')).toString('base64');
   const environment = script([
+    'window.CattleClips = '+JSON.stringify(cattleClips)+';',
     'window.DustClips = '+JSON.stringify(dustClips)+';',
     `window.FrogClips = {yard:'data:image/jpeg;base64,${frogYard}',reading:'data:audio/mpeg;base64,${frogReading}'};`,
     `window.RiverClips = {reading:'data:audio/mpeg;base64,${riverReading}'};`,

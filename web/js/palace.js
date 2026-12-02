@@ -235,6 +235,9 @@
         }
       }
       const nextChapter = s.beat === chapter.beats.length - 1;
+      if(s.chapter===4){
+        panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{detach();app.openCattleField();}}},'다섯째 재앙 · 두 목장의 기록'));
+      }
       if(dust){
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{detach();app.openDustYard();}}},'셋째 재앙 · 티끌과 술객의 증언'));
       }

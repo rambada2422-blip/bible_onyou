@@ -128,3 +128,12 @@ button:disabled {cursor:default}
 .dust-notch i{position:absolute;top:-3px;bottom:-3px;width:5px;background:#fff;box-shadow:0 0 0 2px #2b2824}
 .dust-focus{display:flex;align-items:center;gap:.7rem;min-height:44px;color:#27463e;font-weight:700}
 .dust-focus input{flex:1;min-width:0;min-height:44px;accent-color:#2d6554;cursor:ew-resize}
+
+.cattle-photos{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}.cattle-photos button{display:grid;align-content:start;gap:.4rem;padding:.35rem;min-width:0;color:inherit;background:#fff8e9;border:2px solid #755e42;border-radius:.6rem;font:inherit}.cattle-photos img{width:100%;height:auto;border-radius:.3rem}.cattle-rope{display:block;width:100%;height:1.45rem;margin:.35rem 0 .65rem}.cattle-rope[data-ready=true]{outline:3px solid #237249;outline-offset:1px}
+.cattle-mark{position:relative;display:block;width:100%;padding:0;border:0;overflow:hidden;line-height:0;border-radius:.6rem}.cattle-mark img{width:100%;height:auto;display:block}.cattle-mark i{position:absolute;width:1.65rem;height:1.65rem;border:3px solid #ffe180;outline:2px solid #3f3528;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.cattle-tool-action{display:block;width:100%;min-height:44px;margin:.6rem 0;padding:.5rem .8rem;font:inherit;font-weight:650;color:#fff9e6;background:#2c5847;border:1px solid #254c3d;border-radius:.6rem}
+.cattle-rig{position:relative;height:6.5rem;margin:.3rem 0 .7rem;overflow:hidden;border-radius:.55rem;border-bottom:.4rem solid #ac9169;background:linear-gradient(0deg,#e4c29b 0 15%,#e5e5cb 15% 80%,#a4794f 80% 87%,#c3cdba 87%);}
+.cattle-rig::before{content:"";position:absolute;left:29%;bottom:0;width:.4rem;height:95%;background:#745538;box-shadow:0 0 0 1px #99724a}
+.cattle-rig::after{content:"";position:absolute;right:18%;top:55%;width:25%;height:.4rem;background:#986c45}
+.cattle-rig i{position:absolute;left:50%;top:50%;width:2.7rem;height:1.8rem;transform:translate(-50%,var(--load,0em));border:2px solid #624228;border-radius:.13rem;background:repeating-linear-gradient(0deg,#9b6238 0 .4rem,#69462b .4rem .46rem)}
+.cattle-rig i::before{position:absolute;content:"";left:50%;bottom:100%;height:6rem;width:.18rem;background:#6e5335}

@@ -475,10 +475,10 @@
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
         return shot.toDataURL('image/jpeg',.83);
       },
-      captureEvidence() {
+      captureEvidence(target,recordSubjects=false) {
         // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.
         size();renderer.render(scene,camera);
-        const polygon=this.photoTarget();
+        const polygon=this.photoTarget(target);
         const w=canvas.width,h=canvas.height;
         const cw=Math.min(w,h*1.55), ch=Math.min(h,cw*.74);
         const center=polygon.reduce((s,p)=>[s[0]+p[0]/polygon.length,s[1]+p[1]/polygon.length],[0,0]);
@@ -486,11 +486,35 @@
         const shot=document.createElement('canvas');
         shot.width=Math.round(Math.min(cw,800));shot.height=Math.round(shot.width*ch/cw);
         shot.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,shot.width,shot.height);
-        return {image:shot.toDataURL('image/jpeg',.85),outline:polygon.map(([x,y])=>[(x*w-left)/cw,(y*h-top)/ch])};
+        const result={image:shot.toDataURL('image/jpeg',.85),outline:polygon.map(([x,y])=>[(x*w-left)/cw,(y*h-top)/ch])};
+        if(recordSubjects){
+          // 저장한 사진 좌표에 그 순간 실제로 그린 동물들의 외곽을 함께 기록한다.
+          result.subjects=[];
+          const axes=Array.from({length:12},(_,i)=>[Math.cos(i*tau/12),Math.sin(i*tau/12)]);
+          const vertex=new T.Vector3();
+          scene.traverse(group=>{
+            if(!group.userData.photoSubject)return;
+            const scores=axes.map(()=>-Infinity),outline=[];
+            group.traverse(part=>{
+              const pos=part.geometry?.attributes.position;
+              if(!pos)return;
+              for(let i=0;i<pos.count;i++){
+                vertex.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld).project(camera);
+                const x=((vertex.x+1)*w/2-left)/cw,y=((1-vertex.y)*h/2-top)/ch;
+                for(let j=0;j<axes.length;j++){
+                  const dot=axes[j][0]*x+axes[j][1]*y;
+                  if(dot>scores[j]){scores[j]=dot;outline[j]=[x,y];}
+                }
+              }
+            });
+            if(outline.length)result.subjects.push(outline);
+          });
+        }
+        return result;
       },
-      photoTarget() {
-        if (!field?.target) return null;
-        const {x,y,z,rx,rz}=field.target;
+      photoTarget(target=field?.target) {
+        if (!target) return null;
+        const {x,y,z,rx,rz}=target;
         function project(px,pz) {
           const v=point(px,y,pz).project(camera);
           return [(v.x+1)/2,(1-v.y)/2];
