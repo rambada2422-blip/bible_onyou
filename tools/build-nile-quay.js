@@ -1,26 +1,45 @@
-// Pack the same touch game for a local browser or a private static review.
+// Pack the touch game as one offline file, or stream the same media on a static site.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const web = path.join(root, 'web');
 const read = (dir, file) => fs.readFileSync(path.resolve(dir, file), 'utf8');
-const mime = {'.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+const mime = { '.jpg':'image/jpeg', '.mp3':'audio/mpeg', '.mp4':'video/mp4' };
+const observations = ['02','03','05','06','07'].map(n => 'videos/exodus-plagues/plague-' + n + '.mp4');
+const quayFilms = [observations[0], 'videos/exodus-palace/02.mp4'];
+
 function asset(dir, file) {
   return 'data:' + mime[path.extname(file)] + ';base64,' + fs.readFileSync(path.resolve(dir,file)).toString('base64');
 }
-function build() {
+
+function build(siteDirectory) {
+  const output = siteDirectory ? path.resolve(siteDirectory) : path.join(root, 'dist');
+  // The remaining four manuscripts can use the approved observation files from the shared dist.
+  for (const file of siteDirectory ? quayFilms : observations) {
+    const target = path.join(output,file);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.copyFileSync(path.join(root,file),target);
+  }
   const page = read(web,'river-quay.html')
     .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, file) => {
       const css = read(web,file).replace(/url\('([^']+)'\)/g, (_, ref) => "url('" + asset(path.dirname(path.join(web,file)),ref) + "')");
       return '<style>'+css+'</style>';
     })
     .replace(/<script src="([^"]+)"><\/script>/g, (_, file) => {
-      const js = read(web,file).replace(/'(assets\/palace-watch\/magicians\.jpg)'/g, (_, ref) => "'"+asset(web,ref)+"'").replace(/'(assets\/audio\/nile-quay\/[^']+\.mp3)'/g, (_, ref) => "'"+asset(web,ref)+"'");
+      let js = read(web,file).replace(/'(assets\/(?:palace-watch\/[\w-]+\.jpg|audio\/(?:nile-quay|frog-court)\/[\w-]+\.mp3))'/g,
+        (_, ref) => "'" + asset(web,ref) + "'");
+      if (!siteDirectory && file === 'js/plague-evidence-film.js') {
+        const films = Object.fromEntries(quayFilms.map(ref => [ref, asset(root,ref)]));
+        js = 'window.BO.plagueFilmFiles='+JSON.stringify(films)+';\n'+js;
+      }
       return '<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>';
     });
-  fs.mkdirSync(path.join(root,'dist'),{recursive:true});
-  fs.writeFileSync(path.join(root,'dist/river-quay.html'),page);
+  fs.writeFileSync(path.join(output,siteDirectory ? 'index.html' : 'river-quay.html'),page);
   return page;
 }
-module.exports=build;
-if(require.main===module)build();
+module.exports = build;
+if (require.main === module) {
+  const [flag,directory,...extra] = process.argv.slice(2);
+  if (flag && (flag !== '--site' || !directory || extra.length)) throw Error('Usage: node tools/build-nile-quay.js [--site DIRECTORY]');
+  build(directory);
+}

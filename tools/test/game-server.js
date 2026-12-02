@@ -49,7 +49,7 @@ async function serve(req, res) {
     let file;
     if (pathname === '/preview3d.html' || pathname === '/preview.html' || pathname === '/dist/preview.html' || pathname === '/nile.html' || pathname === '/goshen.html') {
       file = path.join(root, 'dist', path.basename(pathname));
-    } else if (/^(?:\/dist)?\/videos\/exodus-palace\/(?:0[1-9]|10)\.mp4$/.test(pathname)) {
+    } else if (/^(?:\/dist)?\/videos\/(?:exodus-palace\/(?:0[1-9]|10)|exodus-plagues\/plague-(?:02|03|05|06|07))\.mp4$/.test(pathname)) {
       return await serveFilm(req, res, path.join(root, pathname.slice(1)));
     } else {
       const source = pathname.startsWith('/web3d/') ? web3d : web;

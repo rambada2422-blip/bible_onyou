@@ -67,7 +67,16 @@
     age=game.age=i;s=game.slots[age];ages.forEach((_,j)=>el('age'+j).setAttribute('aria-pressed',String(j===i)));
     el('enter').textContent=s.completed?'부두 다시 둘러보기':s.started?'탐험 이어 하기':'부두로 들어가기';store();
   }
-  ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});selectAge(age);
+  ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});
+  const entry = new URL(location.href);
+  const riverTier = ['young','middle','older'].indexOf(entry.searchParams.get('tier'));
+  if(entry.hash==='#frogs' && riverTier>=0){
+    age=riverTier;
+    if(entry.searchParams.has('sound'))game.sound=entry.searchParams.get('sound')!=='off';
+    entry.searchParams.delete('tier');entry.searchParams.delete('sound');
+    try {history.replaceState(history.state,'',entry.href);} catch (_) {}
+  }
+  selectAge(age);
   function verseNodes(refs,child){
     if(age===0)return [textNode('p','어린이 풀이 · 출 '+refs.map(i=>'7:'+i).join(', '),'credit'),child];
     return [...refs.map(i=>textNode('blockquote','출 7:'+i+'　'+verse(i))),textNode('p',attr,'credit')];
@@ -86,10 +95,16 @@
     show('가방 속 통역기','샤론의 단서',[details],[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)]);
     speak(details,key);
   }
+  function openFrogs(){
+    home();
+    window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:value=>{game.sound=value;store();}});
+  }
+  el('frogsOpen').onclick=openFrogs;
   function family(){
+    const next=button('둘째 재앙으로',openFrogs,true);next.id='frogContinue';
     const nodes=verseNodes([24],'강물을 마실 수 없게 되자 사람들은 강가를 파서 물을 찾았어요.');
     nodes.push(textNode('p','물을 구하던 애굽 사람들은 어디에서 무엇을 했을까?'));
-    show('1분 가족 카드','함께 읽는 출애굽기 7장',nodes,[button('듣기',()=>age===0?speak(scriptLines.bank,'bank'):speak(verse(24),'verse24')),button('더 탐험하기',dismiss,true),button('첫 화면',home)],home);
+    show('1분 가족 카드','함께 읽는 출애굽기 7장',nodes,[button('듣기',()=>age===0?speak(scriptLines.bank,'bank'):speak(verse(24),'verse24')),next,button('더 탐험하기',dismiss),button('첫 화면',home)],home);
   }
   function rewards(){
     const familyLine=age===0?'출 7:24 · 어린이 풀이　강물을 마실 수 없게 되자 사람들은 강가를 파서 물을 찾았어요.':'출 7:24　'+verse(24);
@@ -101,7 +116,7 @@
       const r=game.slots[i],sel=document.createElement('div');
       ages.forEach((a,j)=>sel.append(button(a,()=>{i=j;draw();},j===i)));
       const question=['사람들이 물을 찾으러 간 곳은 어디였을까?','뱃사공의 빈 항아리와 24절은 어떤 장소를 함께 가리킬까?','술객들이 비슷하게 행했을 때 바로가 하나님의 말씀을 들었다는 증거가 있을까?'][i];
-      show('이 기기의 기록','부모·교사 수첩',[sel,ages[i]+' · '+(r.completed?'첫째 재앙 완료':r.started?'탐험 중':'시작 전')+' · 부속 '+Number(r.completed)+'/1 · 도감 '+Number(r.completed)+'/1',textNode('blockquote','출 7:24　'+verse(24)),textNode('p',attr,'credit'),question,i===2?'출 7:22–24에서 바로는 듣지 않고 궁으로 돌아갔다. 물을 구하려고 강가를 판 사람들과 행동이 다르다.':'출 7:24에서 애굽 사람들은 마실 물을 구하려고 강가를 팠다.'],[button('닫기',dismiss)]);
+      show('이 기기의 기록','부모·교사 수첩',[sel,ages[i]+' · '+(r.completed?'첫째 재앙 완료':r.started?'탐험 중':'시작 전')+' · 부속 '+Number(r.completed)+'/1 · 도감 '+Number(r.completed)+'/1',textNode('blockquote','출 7:24　'+verse(24)),textNode('p',attr,'credit'),question,i===2?'출 7:22–24에서 바로는 듣지 않고 궁으로 돌아갔다. 물을 구하려고 강가를 판 사람들과 행동이 다르다.':'출 7:24에서 애굽 사람들은 마실 물을 구하려고 강가를 팠다.',...window.FrogField.report(i)],[button('닫기',dismiss)]);
     }draw();
   }
   el('adult').onclick=dashboard;

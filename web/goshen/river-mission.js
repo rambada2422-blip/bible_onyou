@@ -74,7 +74,7 @@
       if(!saved.seen.length)return '물항아리와 돌계단 사이를 걸어 보세요';
       if(saved.seen.length===1)return saved.seen.includes('bank')?'왼쪽 물항아리 너머 강물 살피기':'오른쪽 돌계단 너머 강기슭 살피기';
       if(saved.tier==='middle'&&!saved.translated)return '골목의 토기장이에게 돌계단 위치 묻기';
-      return '오른쪽 강기슭에서 백성이 판 땅 찍기';
+      return '오른쪽 강기슭에서 애굽 사람들이 판 땅 찍기';
     }
     function action() {
       if(!info)return '';
@@ -106,7 +106,7 @@
       const ref=river?'7:21':'7:24';
       const body=river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.';
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
-      show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'붉어진 나일강':'물을 구하는 강기슭',body,
+      show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
         choices:[choose('다시 걷기',back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
     }
     function hints() {
@@ -117,7 +117,7 @@
       let prior=[];
       try {prior=JSON.parse(localStorage.getItem('bo_demo_v1'))?.palace?.firstMarks || [];} catch (_) {}
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
-      const labels=saved.seen.map(p=>p==='river'?'붉어진 강물':'파낸 강기슭');
+      const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
       show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',
         choices:[choose('탐사 계속',back),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
     }
@@ -129,7 +129,7 @@
           choices.push(choose('출 '+ref+' 읽기',()=>compare(ref)));
         }
       }
-      show('photo',{eyebrow:'휴가 찍은 강기슭',title:young?'사진에서 파낸 땅을 짚어 봐요':saved.tier==='middle'?'왜 이 계단 아래에서 물을 구했을까?':'표징의 목적을 알려 주는 말씀은?',
+      show('photo',{eyebrow:'휴가 찍은 강기슭',title:young?'사진에서 파낸 땅을 짚어 봐요':saved.tier==='middle'?'사람들은 왜 강 옆을 파서 물을 구했을까?':'표징의 목적을 알려 주는 말씀은?',
         body:young?'사진 안에서 구덩이를 눌러요.':saved.tier==='middle'?'토기장이의 손짓을 따라 찍은 사진에, 마실 물을 구한 까닭이 담긴 두 절을 이어요.':'내 사진에 바로가 알아야 했던 일을 밝히는 말씀을 연결해요.',
         source:saved.tier==='middle' && saved.photo.refs.length ? '연결한 말씀 '+saved.photo.refs.map(ref=>'출 '+ref).join(', ')+' · 두 절 중 한 절을 연결했어요.' : '',
         photo:young?null:saved.photo.image,pickPhoto:young?{src:saved.photo.image,test:(x,y)=>{
@@ -163,13 +163,16 @@
       if(young)choices.push(choose('쉬운 풀이 듣기',()=>sound.voice.say(reading)));
       if(saved.tier==='older')choices.push(choose('도감 보너스 · 표징의 목적',()=>scroll('7:17',family)));
       show('family',{eyebrow:'1분 가족 카드 · 휴의 탐험 수첩',title:'강기슭에 남긴 한 장',photo:saved.photo.image,
-        photoAlt:'휴의 사진에 담긴 백성이 파낸 땅',body:'타임머신 부속 조각 1개 · 강기슭 도감 1개',
+        photoAlt:'휴의 사진에 담긴, 애굽 사람들이 파낸 땅',body:'타임머신 부속 조각 1개 · 강기슭 도감 1개',
         verse:young?undefined:verses['7:24'],source:young?'출 7:24 · 애굽 사람들은 마실 물을 찾으려고 강 둘레를 팠어요.':'출애굽기 7:24 · '+credit,
         question:familyQuestion,choices});
     }
     function ending() {
-      show('end',{eyebrow:'백성이 물을 구한 뒤 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
-        choices:[choose('둘째 재앙으로',()=>location.assign(page('#palace-frogs'))),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('나일강 부두 잠입 탐험',()=>location.assign((window.GoshenPacked?'./':'../')+'river-quay.html')),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
+      show('end',{eyebrow:'왕궁의 바로 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
+        choices:[choose('둘째 재앙으로',()=>{
+          const next=(window.GoshenPacked?'./':'../')+'river-quay.html';
+          location.assign(next+'?tier='+saved.tier+'&sound='+(sound.muted?'off':'on')+'#frogs');
+        }),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('나일강 부두 잠입 탐험',()=>location.assign((window.GoshenPacked?'./':'../')+'river-quay.html')),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
     }
     function act() {
       if(!saved || !info || panel)return;

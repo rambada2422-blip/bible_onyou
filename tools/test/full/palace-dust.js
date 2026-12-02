@@ -25,8 +25,20 @@ async function walk(browser,url,out,continuous){
   try{
     await page.goto(url+'#palace-dust');
     assert.equal((await state()).chapter,2);
+    const field=page.locator('[data-dust-view="ground"]'),pin=btn('흙의 티끌 살펴보기');
+    assert.equal(await page.locator('.pf-feedback').innerText(),'『탐험대 이야기』 최온과 흙을 확대경으로 살펴보세요.');
+    for(const size of [{width:740,height:360},{width:360,height:740}]){
+      await page.setViewportSize(size);await field.scrollIntoViewIfNeeded();
+      const box=await field.boundingBox(),target=await pin.boundingBox();
+      assert(Math.abs(target.x+target.width/2-box.x-box.width*.76)<1);
+      assert(Math.abs(target.y+target.height/2-box.y-box.height*.79)<1);
+      assert(target.width>=44 && target.height>=44);
+      await field.tap({position:{x:Math.round(box.width*.28),y:Math.round(box.height*.85)}});
+      assert(!(await state()).dustMarks?.ground);
+    }
+    if(out)await field.screenshot({path:path.join(out,'셋째재앙_흙의티끌.png')});
     const start=Date.now();
-    await verse('지팡이 끝의 티끌 살펴보기','8:16');
+    await verse('흙의 티끌 살펴보기','8:16');
     assert(Date.now()-start<30000);
     await page.locator('.palace-option').last().tap();
     const play=page.locator('.palace-film-play');
