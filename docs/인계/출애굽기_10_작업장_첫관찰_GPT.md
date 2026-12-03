@@ -24,9 +24,11 @@
 
 구현은 `web/kiln-lookout.html`, `web/expedition/kiln-lookout.js`, `kiln-stage.js`, `kiln-lens.js`, `kiln-lookout.css`, `web3d/kiln-lookout-art.js`에 있다. 09 연결은 `web/river-quay.html`과 `web/expedition/pasture-field.js`, 빌드·검사는 `tools/build-kiln-lookout.js`, `tools/build-nile-quay.js`, `tools/check.js`, `tools/test/full/kiln-lookout.js`다.
 
-빠른 점검의 확인 필요 항목은 기존 브랜치의 공통규칙서와 내용 파일이 main과 다르다는 알림이다.
+Antigravity가 제출한 [14편 개인 짐 꾸리기](https://github.com/rambada2422-blip/bible_onyou/commit/f1a36f14c755e1269c2b55e13dd924905d3d8562)는 8·12·17세 타이밍과 복원 검사를 통과했다. 실행 기록 1012번에서 완료 처리하고 [기존 왕궁·유월절에 연결하는 작업](https://github.com/rambada2422-blip/bible_onyou/commit/240f066ba11281f882770da0ea2898d541d2dc2f) 한 건을 배정했다. Claude는 [13편 흑암 가족 카드](https://github.com/rambada2422-blip/bible_onyou/tree/claude/exodus-darkness-family) 한 건을 맡고 있다. [큐 1014번](https://github.com/rambada2422-blip/bible_onyou/commit/43ee785ec05bcf5c202485b5df5afdf2afee9fd1) 확인 시 두 새 작업은 공식 CLI 설정 대기였다.
+
+09와 10을 함께 묶은 게임에서 `node tools/check.js --full`을 실행했다. 두 목장과 화덕 첫 관찰을 포함한 자동 조작 32개가 모두 통과했다. 확인 필요 항목은 기존 브랜치의 공통규칙서와 내용 파일이 main과 다르다는 알림이다.
 
 ```text
-점검 종류: 빠른 · 통과 4/5 · 확인 필요 1
+점검 종류: 전체 · 통과 36/37 · 확인 필요 1
 점검 결과: 합격 (확인 필요 1건)
 ```
