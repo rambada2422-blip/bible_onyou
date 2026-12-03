@@ -251,6 +251,62 @@ async function walk(page, origin, output) {
       assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
     assert.equal(after.exodusTrail.mannaOrigin,undefined);
   }
+  async function inspectRock(section, firstVisit = false) {
+    const link = page.locator(section+' .rock-entry');
+    const details = page.locator(section+' details').filter({has:page.locator('.rock-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before = await save();
+    await link.tap();
+    const dialog = page.locator('.rr-dialog');
+    if (firstVisit) {
+      await button('마른 물길 살피기').tap();
+      assert(await button('기록하고 휴 부르기').isDisabled());
+      await button('빈 항아리 살피기').tap();
+      await waitForAudibleCue(page,20.88);
+      await button('기록하고 휴 부르기').tap();
+      await waitForAudibleCue(page,20.05);
+      await button('녹음하고 온우 부르기').tap();
+      assert(await dialog.getByRole('slider').isVisible());
+      await button('르비딤 진영').tap(); await waitForAudibleCue(page,20.88);
+      await button('물길 답사 이어가기').tap(); await waitForAudibleCue(page,20.05);
+      const board = dialog.locator('.rp-board');
+      await board.scrollIntoViewIfNeeded();
+      const box = await board.boundingBox();
+      await page.touchscreen.tap(box.x+box.width*.11,box.y+box.height*.22);
+      assert.equal(await dialog.locator('.rp-bearing').innerText(),'반석의 물소리');
+      await button('녹음하고 온우 부르기').tap();
+      await button('반석의 물줄기 살피기').tap();
+      assert(await button('물길을 수첩에 보관').isDisabled());
+      await button('물을 뜨는 자리 살피기').tap();
+      await page.reload();
+      assert.equal(await button('물을 뜨는 자리 살피기').getAttribute('aria-pressed'),'true');
+      assert.deepEqual(await page.evaluate(()=>readScore()),[]);
+      await board.scrollIntoViewIfNeeded();
+      const trace = await board.boundingBox();
+      const finger = await page.context().newCDPSession(page);
+      try {
+        for (const [type,x,y] of [['touchStart',.46,.63],['touchMove',.11,.22],['touchEnd']]) {
+          await finger.send('Input.dispatchTouchEvent',{type,touchPoints:type === 'touchEnd' ? [] :
+            [{x:trace.x+trace.width*x,y:trace.y+trace.height*y}]});
+        }
+      } finally { await finger.detach(); }
+      await button('물길을 수첩에 보관').tap();
+      await button('물길 선 숨기기').tap(); await button('물길 선 보기').tap();
+    }
+    await button('말씀 인장 · 출 17:6').tap(); await page.reload();
+    await page.locator('.wf-verse:focus').waitFor();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'17:6');
+    assert.deepEqual(await page.locator('.wf-verse span').allTextContents(),await page.evaluate(()=>
+      Array.from({length:7},(_,i)=>BO.wildScripture.verses['17:'+(i+1)])));
+    await button('닫기').tap();
+    await button('답사 마치기').tap(); await dialog.waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after = await save();
+    assert.deepEqual(after.wilderness,before.wilderness);
+    for(const key of ['pages','best','index','book','review','mannaNotes','elimNotes'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+    assert.equal(after.exodusTrail.rockOrigin,undefined);
+  }
   for (const [i, route] of routes.entries()) {
     assert.equal(await page.locator('.xt-head h1').innerText(), titles[i]);
     const cells = await page.locator('.xt-cell').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
@@ -260,7 +316,7 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
-    if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); }
+    if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); await inspectRock('.xt-stamps',true); }
     if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     await inspectTablets('.xt-stamps','두 돌판','34:29',1);
@@ -291,6 +347,7 @@ async function walk(page, origin, output) {
   assert.equal(await page.locator('.xt-entry details').count(), 12);
   await inspectElim('.xt-entry');
   await inspectManna('.xt-entry');
+  await inspectRock('.xt-entry');
   await readCovenant('.xt-entry',7,4);
   await inspectTablets('.xt-entry','모세의 얼굴','34:29',2);
   await inspectCurtains('.xt-entry','spread','36:10');
@@ -320,6 +377,7 @@ async function walk(page, origin, output) {
     for (const [j, label] of entries[i].entries()) {
       if (i===1 && j===0) await inspectElim('.xt-picks');
       if (i===1 && j===1) await inspectManna('.xt-picks');
+      if (i===1 && j===2) await inspectRock('.xt-picks');
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
       if (i===3 && j===1) await inspectCurtains('.xt-picks','edge','36:12');
