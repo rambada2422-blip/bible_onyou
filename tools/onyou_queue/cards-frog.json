@@ -46,5 +46,18 @@
     ],
     "title": "밝은 거처 옆 여행자 장비함의 각인 읽기",
     "prompt": "docs/일감/밝은집_장비함_Antigravity.md에 따라 밝은 집 옆 장비함의 등불·가리개 조작, 오프라인 미리보기와 검증 인계를 구현하세요. 원고 13 2판의 거처와 장비 규칙을 지키세요."
+  },
+  {
+    "id": "departure-personal-pack",
+    "branch": "antigravity/exodus-departure-pack",
+    "services": [
+      "antigravity"
+    ],
+    "job": "departure-personal-pack",
+    "after": [
+      "bright-case-inscription"
+    ],
+    "title": "유월절 · 바로의 부름 뒤 세 여행자의 짐 꾸리기",
+    "prompt": "docs/일감/출발_세친구의짐_Antigravity.md에 따라 원고 14 2판의 부름 뒤 개인 짐 타이밍 터치, 두 합류 길, 미리보기와 인계를 구현하세요. 밤 장면·역사·보상은 건드리지 마세요."
   }
 ]

@@ -19,6 +19,8 @@ EXODUS_FILES = {
     'darkness-family-reading': {'web/expedition/darkness-family.json', 'docs/인계/흑암_거처_가족카드_Claude.md'},
     'bright-case-inscription': {'web/expedition/bright-case.js', 'web/expedition/bright-case-preview.html',
                                 'docs/인계/밝은집_장비함_Antigravity.md'},
+    'departure-personal-pack': {'web/expedition/departure-pack.js','web/expedition/departure-pack-preview.html',
+                                'docs/인계/출발_세친구의짐_Antigravity.md'},
     'sinai-witness': {
         'web/expedition/play.js', 'web/expedition/chapters.js',
         'tools/test/full/exodus-sinai-witness.js', 'docs/인계/시내산_소리_Claude.md'
@@ -99,10 +101,12 @@ def pdf_files(cwd):
 def verify(job, cwd, out):
     if job in followup.JOBS:
         return followup.verify(job, cwd, run, TOOLS)
-    if job in ('darkness-family-reading','bright-case-inscription'):
+    if job in ('darkness-family-reading','bright-case-inscription','departure-personal-pack'):
         for name in sorted(EXODUS_FILES[job]):
             if not (cwd/name).is_file():
                 raise ValueError('제출 대기 · '+name)
+        if job=='departure-personal-pack':
+            return run(['node',str(TOOLS/'departure-check.cjs'),str(cwd)],cwd).strip()
         return run(['node', str(TOOLS/'dwelling-check.cjs'), job, str(cwd)],cwd).strip()
     if job in FROG_MODULES:
         for name in sorted(EXODUS_FILES[job]):
