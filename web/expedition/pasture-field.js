@@ -328,7 +328,13 @@
           ...(s.bonus?['해석 보너스 · 출 9:4']:[]),...(failedSave?['기기 저장 공간을 확인해 주세요.']:[])],[advance('family','1분 가족 카드')]);break;
       case 'family':
         dialog('1분 가족 카드 · 출 9:6',c.family,[picture('israel'),...(young?[c.familyText]:passage(['9:6']))],
-          [next('첫 화면',leave),button('현장 다시 보기',()=>go('done')),button('빈 우리 영상 다시 보기',safeReplay)],leave);
+          [next('첫 화면',leave),button('현장 다시 보기',()=>go('done')),button('빈 우리 영상 다시 보기',safeReplay),
+            ...(document.body.dataset.kilnLookout ? [button('여섯째 재앙 · 작업장 바깥 첫 관찰',()=>{
+              save();
+              const url=new URL(document.body.dataset.kilnLookout,location.href);
+              url.hash=new URLSearchParams({age:String(age),sound:opts.sound?'1':'0'}).toString();
+              location.assign(url);
+            })] : [])],leave);
         if(young)voice(clips.family);break;
     }
   }

@@ -1,6 +1,7 @@
 // Pack the touch game as one offline file, or stream the same media on a static site.
 const fs = require('node:fs');
 const path = require('node:path');
+const buildKilnLookout = require('./build-kiln-lookout');
 const root = path.resolve(__dirname, '..');
 const web = path.join(root, 'web');
 const read = (dir, file) => fs.readFileSync(path.resolve(dir, file), 'utf8');
@@ -25,6 +26,7 @@ function build(siteDirectory) {
     copyAsset(root,file);
   }
   const page = read(web,'river-quay.html')
+    .replace(' data-kiln-lookout="kiln-lookout.html"', siteDirectory ? ' data-kiln-lookout="kiln.html"' : '')
     .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, file) => {
       const css = read(web,file).replace(/url\('([^']+)'\)/g, (_, ref) => "url('" + asset(path.dirname(path.join(web,file)),ref) + "')");
       return '<style>'+css+'</style>';
@@ -39,6 +41,7 @@ function build(siteDirectory) {
       return '<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>';
     });
   fs.writeFileSync(path.join(output,siteDirectory ? 'index.html' : 'river-quay.html'),page);
+  buildKilnLookout(path.join(output, siteDirectory ? 'kiln.html' : 'kiln-lookout.html'), Boolean(siteDirectory));
   return page;
 }
 module.exports = build;
