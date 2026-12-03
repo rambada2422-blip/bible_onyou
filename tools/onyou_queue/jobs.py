@@ -16,6 +16,9 @@ FROG_MODULES = {
 EXODUS_FILES = {
     **{job: {f'web/expedition/{module}.js', f'web/expedition/{module}-preview.html',
              f'docs/인계/{handoff}.md'} for job, (module, handoff) in FROG_MODULES.items()},
+    'darkness-family-reading': {'web/expedition/darkness-family.json', 'docs/인계/흑암_거처_가족카드_Claude.md'},
+    'bright-case-inscription': {'web/expedition/bright-case.js', 'web/expedition/bright-case-preview.html',
+                                'docs/인계/밝은집_장비함_Antigravity.md'},
     'sinai-witness': {
         'web/expedition/play.js', 'web/expedition/chapters.js',
         'tools/test/full/exodus-sinai-witness.js', 'docs/인계/시내산_소리_Claude.md'
@@ -96,6 +99,11 @@ def pdf_files(cwd):
 def verify(job, cwd, out):
     if job in followup.JOBS:
         return followup.verify(job, cwd, run, TOOLS)
+    if job in ('darkness-family-reading','bright-case-inscription'):
+        for name in sorted(EXODUS_FILES[job]):
+            if not (cwd/name).is_file():
+                raise ValueError('제출 대기 · '+name)
+        return run(['node', str(TOOLS/'dwelling-check.cjs'), job, str(cwd)],cwd).strip()
     if job in FROG_MODULES:
         for name in sorted(EXODUS_FILES[job]):
             if not (cwd/name).is_file() or not (cwd/name).stat().st_size:

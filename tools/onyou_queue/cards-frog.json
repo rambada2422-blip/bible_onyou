@@ -20,5 +20,31 @@
     "title": "둘째 재앙 · 물결과 반죽 가루로 개구리 착지 재질 구별",
     "prompt": "docs/일감/개구리_착지_Antigravity.md 2판과 원고 07 3판에 따라 구현하세요. 수로의 물결과 집 안 같은 떡반죽 그릇 내부의 착지 흔적을 구별하세요. 후자는 발견·촬영 뒤에만 보이고 간구 뒤 빈 그릇에서는 사라집니다. 정답 선공개, 오래된 저장, 저동작을 검사하세요.",
     "revision": 2
+  },
+  {
+    "id": "darkness-family-reading",
+    "branch": "claude/exodus-darkness-family",
+    "services": [
+      "claude"
+    ],
+    "job": "darkness-family-reading",
+    "after": [
+      "frog-court-witness"
+    ],
+    "title": "흑암이 있는 동안 빛이 있던 거처 · 가족 카드와 보호자 질문",
+    "prompt": "docs/일감/흑암_거처_가족카드_Claude.md를 읽고 원고 13 2판의 가족 카드 및 보호자 대화 JSON과 본문 대조 인계를 제출하세요."
+  },
+  {
+    "id": "bright-case-inscription",
+    "branch": "antigravity/exodus-bright-case",
+    "services": [
+      "antigravity"
+    ],
+    "job": "bright-case-inscription",
+    "after": [
+      "frog-landing-effects"
+    ],
+    "title": "밝은 거처 옆 여행자 장비함의 각인 읽기",
+    "prompt": "docs/일감/밝은집_장비함_Antigravity.md에 따라 밝은 집 옆 장비함의 등불·가리개 조작, 오프라인 미리보기와 검증 인계를 구현하세요. 원고 13 2판의 거처와 장비 규칙을 지키세요."
   }
 ]
