@@ -1,3 +1,5 @@
+▶ 담당 중: `david-observe-walk` · `david-observe-table-map` · `david-observe-robe-seam` · `david-observe-brook-tray` (D08부터 순차 구현 · 2026-12-03 Antigravity)
+
 # 12월 3일 다윗 탐사 네 건 완료 (D01·D04·D05·D06) · 다음 미완료 D08 우물길 걷기
 
 - **마친 카드**: `david-observe-zoom`([D01 인계](다윗_D01_다시탐사.md)), `david-observe-raking-light`([D04 인계](다윗_D04_다시탐사.md)), `david-observe-deal`([D05 인계](다윗_D05_다시탐사.md)), `david-observe-film-pair`([D06 인계](다윗_D06_다시탐사.md)) — 네 카드 모두 구현·오프라인 검증 완료.
