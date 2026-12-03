@@ -509,7 +509,9 @@
         actor.userData.pose(prep+.75*squash,state.air?Math.sin(u*Math.PI):0,
           state.air?-.32*Math.sin(u*TAU):0,t);
         const impact=Math.max(0,Math.min(1,(p-.64)/.28));
-        fx.update(i,actor,groundY,height,impact,end,actor.scale.x);
+        // The two material-specific landings are rendered by FrogStage.
+        const materialLanding=(i===0 && end===item.a)||(i===1 && end===item.b);
+        fx.update(i,actor,groundY,height,materialLanding?0:impact,end,actor.scale.x);
       }
       fx.finish();
     }

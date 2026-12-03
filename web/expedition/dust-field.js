@@ -211,8 +211,12 @@
     if(movie)dialog('출 8:16–19','결말 뒤 다시 보기',[movie],[],()=>go('family'));
   }
   function family(){
+    const forward=btn('다섯째 재앙 · 두 목장으로',()=>{
+      leave();opts.nextMission();
+    },true);
+    forward.id='pastureContinue';
     dialog('1분 가족 카드 · 출 8:19',c.family,[photograph(),...(age===0?c.familyBody:caption([19]))],
-      [next('첫 화면',leave),btn('현장 다시 보기',()=>go('done')),btn('결말 뒤 다시 보기',replay),
+      [...(opts.nextMission?[forward]:[]),next('첫 화면',leave),btn('현장 다시 보기',()=>go('done')),btn('결말 뒤 다시 보기',replay),
         ...(s.lamp||s.wick?[btn('시대를 떠나기',leaveEra)]:[])],leave);
     if(age===0)voice(clips.family);
   }

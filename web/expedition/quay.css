@@ -4,3 +4,23 @@
 
 dialog button{color:#fff5de}dialog button.primary{color:#21332c}#content blockquote{white-space:pre-line}.panel-photo{object-position:50% 32%}
 @media(max-height:450px){#choices{position:sticky;bottom:0;z-index:1;background:#fff9eb;padding:6px 0;border-top:1px solid #d3c6aa}#content{padding-bottom:4px}}
+
+.pasture-cover #landing {
+  background-image:linear-gradient(90deg,#152b24f7 0%,#1a3025dc 32%,#1b352854 64%,transparent),linear-gradient(0deg,#0d251da8,transparent 58%),url('../assets/palace-watch/cattle.jpg');
+  background-size:cover;
+  background-position:center,center,60% 55%;
+}
+.pasture-cover #landing h1 {word-break:keep-all;text-wrap:balance}
+.pasture-cover #pastureOpen {order:-1}
+.pasture-cover #enter {background:#183330dc;color:#fff1cc;border-color:#d3c59f66}
+@media (orientation:portrait) and (max-width:550px) {
+  #world #landing {padding-bottom:max(80px,11dvh,env(safe-area-inset-bottom))}
+  #landing .episode-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #landing .episode-actions button {width:100%;min-width:0;padding:6px 8px;font-size:.9rem;line-height:1.25;word-break:keep-all}
+  #landing .episode-actions .primary {border-color:#ffe3a1}
+  .pasture-cover #landing {background-position:center,center,62% center}
+}
+@media (max-height:430px) and (orientation:landscape) {
+  #landing .episode-actions {max-width:min(88vw,680px);column-gap:6px;row-gap:4px}
+  #landing .episode-actions button {min-width:0;white-space:normal;word-break:keep-all}
+}

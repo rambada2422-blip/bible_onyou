@@ -85,6 +85,7 @@ if (full) {
       ['07–11 재앙 관찰 영상', ['tools/test/full/plague-evidence-film.js']],
       ['둘째 재앙 · 반죽 그릇 관찰과 나이별 기록', ['tools/test/full/quay-frogs.js', path.join(out, 'quay-frogs')]],
       ['셋째 재앙 · 흙 확대경과 술객의 증언', ['tools/test/full/quay-dust.js', path.join(out, 'quay-dust')]],
+      ['다섯째 재앙 · 두 목장의 기록', ['tools/test/full/quay-pastures.js', path.join(out, 'quay-pastures')]],
       ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];
@@ -93,7 +94,14 @@ if (full) {
       const r = run(args, timeoutMinutes * 60 * 1000);
       const text = (r.stdout || '') + (r.stderr || '');
       const ok = r.status === 0 && /no errors/.test(text) && !/\nERR |FAIL/.test(text);
-      add('자동 조작 ' + name, ok ? '✅' : '❌', Math.round((Date.now() - t0) / 1000) + '초' + (ok ? '' : ' · ' + (r.error ? String(r.error.message) : last(text))));
+      let detail = '';
+      if (!ok) {
+        fs.mkdirSync(out, { recursive:true });
+        const file = path.join(out, path.basename(args[0], '.js') + '-failure.log');
+        fs.writeFileSync(file, [r.error?.stack, text].filter(Boolean).join('\n'));
+        detail = ' · ' + (r.error ? r.error.message : last(text)) + ' · ' + path.relative(root,file);
+      }
+      add('자동 조작 ' + name, ok ? '✅' : '❌', Math.round((Date.now() - t0) / 1000) + '초' + detail);
     }
   }
 }

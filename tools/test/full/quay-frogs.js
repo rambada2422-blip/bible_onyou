@@ -163,6 +163,7 @@ async function play(browser, age, viewport, preRead = false) {
     if (age === 0) await firstFamily(page, cdp);
     else await tap('frogsOpen');
     await noAnswer();
+    assert.equal(await panel.getByRole('button',{name:'궁정 기록 수첩 열기'}).count(),0);
     assert.match(await panel.innerText(), /운하에서 빵 굽는 마당까지 개구리 소리가 이어져요/);
     await next();
     await stage('search');
@@ -319,11 +320,26 @@ async function play(browser, age, viewport, preRead = false) {
     assert.match(await text(), age === 0 ? /간구는 간절히 구하는 기도예요/ : /모세가 여호와께 간구하매/);
     await checkPhoto(panel, photo);
     if (age === 0) await shot('03-가족-카드');
+    assert.equal(await panel.locator('.fc').count(),0);
+    const awardBefore=await saved();
+    await panel.getByRole('button',{name:'궁정 기록 수첩 열기'}).tap();
+    const pairs=age===0?[['8:8','plea']]:age===1?[['8:8','plea'],['8:12','prayer']]:
+      [['8:7','imitate'],['8:8','plea'],['8:12','prayer'],['8:15','refusal']];
+    for (const [ref,slot] of pairs) {
+      await panel.locator('[data-verse="'+ref+'"]').tap();
+      await panel.locator('[data-witness="'+slot+'"]').tap();
+    }
+    await panel.getByRole('button',{name:'수첩 닫기'}).tap();
+    assert((await text()).includes('모세의 간구에 누가 응답하셨나요'));
+    assert.deepEqual(await saved(),awardBefore,'수첩은 본편 보상과 저장을 바꾸지 않음');
     await next();
     await page.reload();
     await tap('frogsOpen');
     await stage('family');
     await checkPhoto(panel, photo);
+    await panel.getByRole('button',{name:'궁정 기록 수첩 열기'}).tap();
+    assert.equal(await panel.locator('[data-witness][data-filled="true"]').count(),pairs.length);
+    await panel.getByRole('button',{name:'수첩 닫기'}).tap();
     await next();
     await tap('adult');
     const dashboard = page.locator('#panel');
@@ -339,6 +355,42 @@ async function play(browser, age, viewport, preRead = false) {
     await shot('실패-' + age + (preRead ? '-먼저읽기' : '')).catch(() => {});
     throw e;
   } finally { await context.close(); }
+}
+
+// Use the production renderer and crop at fixed instants. The historic scene and
+// frog are identical: only the new post-discovery material is allowed to differ.
+async function materialPhotos(browser, map) {
+  const context=await browser.newContext({offline:true,reducedMotion:'reduce',viewport:{width:440,height:740}});
+  try {
+    const page=await openOfflineBundle(context,file);
+    const result=await page.evaluate(map=>{
+      let oldRings;
+      if(map)window.THREE=null;
+      else {
+        const create=window.FrogCourtyardArt.create;
+        window.FrogCourtyardArt.create=scene=>{
+          const result=create(scene);
+          oldRings=scene.children.find(node=>node.isInstancedMesh && node.geometry.getAttribute('alpha'));
+          return result;
+        };
+      }
+      const canvas=document.createElement('canvas');
+      canvas.style.cssText='position:fixed;inset:0;width:440px;height:740px';
+      document.body.append(canvas);
+      const stage=window.FrogStage.create(canvas);
+      const opened={t:(.72-.54)*2.8,x:5.6,z:-2.14,focusIndex:1,quiet:false,bowlSeen:true};
+      function frame(changes) {
+        stage.render({...opened,...changes},0);
+        return stage.capture();
+      }
+      const bare=frame({bowlSeen:false});
+      const genericBowlAlpha=map?null:oldRings.geometry.getAttribute('alpha').getX(1);
+      const seen=frame({}),old=frame({bowlSeen:undefined});
+      const after=frame({quiet:true}),afterOld=frame({quiet:true,bowlSeen:false});
+      return {mode:stage.mode,genericBowlAlpha,shown:bare!==seen,oldHidden:old===bare,empty:after===afterOld,changed:after!==seen};
+    },map);
+    assert.deepEqual(result,{mode:map?'map':'3d',genericBowlAlpha:map?null:0,shown:true,oldHidden:true,empty:true,changed:true});
+  } finally {await context.close();}
 }
 
 // A completed v1 save could have no photo. It must keep the award when migrated.
@@ -370,6 +422,7 @@ async function legacyFamily(browser) {
   await fs.mkdir(out, { recursive: true });
   const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });
   try {
+    for(const map of [false,true])await materialPhotos(browser,map);
     const sizes = [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }];
     for (const [i, size] of sizes.entries()) await play(browser, i, size);
     await play(browser, 1, sizes[1], true);
