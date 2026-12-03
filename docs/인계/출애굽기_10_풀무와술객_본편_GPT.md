@@ -24,3 +24,21 @@ Antigravity가 제출한 유월절 짐 꾸리기와 왕궁 연결을 검증했�
 ## 구현과 재현
 
 게임과 저장은 `web/kiln-lookout.html`, `web/expedition/kiln-lookout.js`, `kiln-stage.js`, `kiln-records.js`, 같은 폴더의 `kiln-lookout.css`·`kiln-records.css`, `web3d/kiln-lookout-art.js`에 있다. 입구는 `web/expedition/quay.js`, `pasture-field.js`, `web/js/palace.js`에 있다. 단일 파일은 `node tools/build-kiln-lookout.js`로 만든다. 연령별 전 구간은 `node tools/test/full/kiln-lookout.js`, 왕궁 입구와 기존 게임은 `node tools/test/full/palace-kiln.js`로 재현한다. 묶음과 전체 검증은 `tools/build-kiln-lookout.js`, `tools/check.js`, `tools/test/game-server.js`를 쓴다.
+
+비공개 배포에서 소유자 계정의 배포 성공을 확인했다. 게시 소스는 `c4a3711f826593956f92a99f47ddf2dd7265109e`다. 배포 압축의 파일 96개를 실제로 조작한 웹용 묶음과 바이트 단위로 대조했다. 별도 오프라인 HTML의 SHA-256은 `5e4ea694c5a542c4931ddc23c0802b7930ea26488ff9393e216b6c04def87076`이다. 이 파일로 세 연령의 첫 화면부터 가족 카드까지 각각 검증했다.
+
+## 전체 게임 검사
+
+`node tools/check.js --full`에서 자동 조작 32개 중 31개가 통과했다. 09 도르래를 일부러 잘못 누르는 검사에서 정답 구간에 닿았는데도 시험이 손가락을 떼어 상자를 실었다. 검사기는 사라진 도르래 버튼을 기다렸다. `tools/test/full/quay-pastures.js`에서 실제 접촉 프레임이 의도와 다르면 터치를 취소하고, 조이스틱에서 손을 뗀 뒤 선 위치를 확인하도록 고쳤다. 전체 명령의 당시 마지막 두 줄은 아래와 같다. 확인 필요 1건은 기준 브랜치에서 이미 발생하던 공통규칙서와 내용 파일의 main 대비 차이다.
+
+```text
+점검 종류: 전체 · 통과 35/37 · 확인 필요 1
+점검 결과: 불합격
+```
+
+수정한 09 검사를 같은 오프라인 합본에서 단독으로 다시 실행했다. 8~10세·11~14세·15~17세의 실제 터치, 두 전망 촬영, 말씀 지도, 보상·가족 카드 및 옛 저장 복구가 모두 통과했다. 종료 코드는 0이다. 전체 실행과 이 재실행을 합해 32개 시나리오 모두 통과를 확인했다.
+
+```text
+15~17세 844×390 두 목장 현장·사진·지도·수첩·가족 완료
+09 두 목장의 기록 · 세 연령 터치 완주 · 옛 사진 복구 검사 통과 · no errors
+```

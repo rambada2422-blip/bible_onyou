@@ -19,25 +19,33 @@ async function walk(page, cdp, site) {
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const limit = Math.min(box.width, box.height) * 0.4;
   const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await send('touchStart', [center]);
-  let state;
+  const twoFrames=()=>page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  let state, pressed=false;
   try {
     const deadline = Date.now() + 50000;
     while (Date.now() < deadline) {
       state = await field.evaluate(el => ({ ...el.dataset }));
       const dx = x - Number(state.x), dz = z - Number(state.z), distance = Math.hypot(dx, dz);
       if (state.near === site && distance < 0.65) {
-        await send('touchMove',[center]);
-        return;
+        if(!pressed)return;
+        // Check the settled position once the finger is lifted, before tapping the site action.
+        await send('touchEnd',[]);
+        pressed=false;
+        await twoFrames();
+        continue;
+      }
+      if(!pressed){
+        await send('touchStart',[center]);
+        pressed=true;
       }
       const reach = limit * Math.min(1, distance / 2.5);
       assert(distance > 0.025, '도착한 곳에 행동이 뜨지 않음: ' + JSON.stringify(state));
       await send('touchMove', [{ x: center.x + reach * dx / distance, y: center.y + reach * dz / distance }]);
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await twoFrames();
     }
     throw Error('이동 시간 초과: ' + site + ' ' + JSON.stringify(state));
   } finally {
-    await send('touchEnd', []);
+    if(pressed)await send('touchEnd', []);
   }
 }
 
@@ -156,16 +164,22 @@ async function play(browser,age,viewport) {
         }
         await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[contact]});
         const whenPressed=await telemetry.evaluate(sample=>sample.ready);
-        if(whenPressed===String(ready)&&ready){
+        if(whenPressed!==String(ready)){
+          // The belt can move before touchStart arrives. A mismatched press must not drop the crate.
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+          continue;
+        }
+        if(ready){
           // Release outside the bright window; judgement belongs to the frame where the finger first touched.
           await p.waitForFunction(()=>document.querySelector('[data-pasture-hoist]')?.dataset.ready!=='true');
         }
         await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-        if(whenPressed===String(ready))return;
+        return;
       }
       throw Error('도르래 터치 첫 프레임을 기록하지 못했습니다.');
     };
     await placeCrate(false);await stage('hoist');
+    assert.match(await panel.getByRole('status').innerText(),/다시 싣기/);
     await placeCrate(true);await stage('egypt');
     if(age===2) await shot('01-언덕');
     const photographs={};
