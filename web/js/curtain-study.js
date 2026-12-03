@@ -117,7 +117,7 @@
       if(view!=='edge'||offset!==0)return;
       saved.observed=true;sound.play('shutter');setView('joined',true);
     }
-    const flip=button('연결된 자리 펼치기',revealConnection,'cs-primary');
+    const flip=app.tapAfterDrag(button('연결된 자리 펼치기',revealConnection,'cs-primary'));
     const revisit=button('고리 다시 살피기',()=>setView('edge',true),'cs-step');
     const whole=button('전체 그림',()=>setView('spread',true),'cs-step');
     const seal=button('',()=>read(views[view].ref),'cs-step');
