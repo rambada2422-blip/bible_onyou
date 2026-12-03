@@ -92,6 +92,7 @@
     window.addEventListener('pagehide', pauseMedia);
     window.addEventListener('blur', pauseMedia);
     function stop() {
+      app.palaceMidnight.cleanup?.();
       camera.stop(); stopNarration();
       app.stopReading();
       if (video) {
@@ -171,7 +172,7 @@
       function showPhoto(view) {
         cue=photoChapter.field(hero,fieldSlot,view,s,openBook,showPhoto,()=>{
           if (!narration && !bookOpen && !watchDialog.open) camera.play('shutter');
-        },music=>{cue=music;reelAction();syncScore();});
+        },music=>{cue=music;reelAction();syncScore();},()=>advance());
         reelAction();
         if(theme==='midnight' && ['mourn','sheltered'].includes(view))next.textContent=view==='mourn'?'이스라엘 집으로':photoChapter.next;
         if(theme==='darkness' && ['room','light'].includes(view))next.textContent=view==='room'?'빛이 있는 거처로':photoChapter.next;
@@ -337,6 +338,7 @@
           next.textContent='바로의 반응 확인하기';
         }
         function play() {
+          app.palaceMidnight.cleanup?.();
           stopNarration(); camera.stop();
           if(photoChapter){
             fieldSlot.replaceChildren(); delete hero.dataset[theme+'View'];
