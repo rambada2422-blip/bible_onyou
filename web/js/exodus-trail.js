@@ -43,7 +43,8 @@
   const studies = [
     {entry:spreads[3].entries[0], label:'두 돌판 그림 살펴보기', css:'ts-entry', notes:'tabletNotes', origin:'tabletOrigin', open:BO.tabletStudy.open},
     {entry:spreads[3].entries[1], label:'천 가장자리 살펴보기', css:'cs-entry', notes:'curtainNotes', origin:'curtainOrigin', open:BO.curtainStudy.open},
-    {entry:spreads[1].entries[0], label:'엘림 물샘 다시 찾기', css:'elim-entry', notes:'elimNotes', origin:'elimOrigin', open:BO.elimStudy.open}
+    {entry:spreads[1].entries[0], label:'엘림 물샘 다시 찾기', css:'elim-entry', notes:'elimNotes', origin:'elimOrigin', open:BO.elimStudy.open},
+    {entry:spreads[1].entries[1], label:'만나 들판 다시 살피기', css:'manna-entry', notes:'mannaNotes', origin:'mannaOrigin', open:BO.mannaRecord.open}
   ];
   const sides = ['위', '오른쪽', '아래', '왼쪽'];
   const opposite = side => (side + 2) % 4;
@@ -124,6 +125,7 @@
   function previewTablets() { openStudy(studies[0], state(), 'direct'); }
   function previewCurtains() { openStudy(studies[1], state(), 'direct'); }
   function previewElim() { openStudy(studies[2], state(), 'direct'); }
+  function previewManna() { openStudy(studies[3], state(), 'direct'); }
   function resumeReading(s, source) {
     for (const study of studies) {
       if (s[study.origin] !== source) continue;
@@ -346,5 +348,5 @@
     else if (s.book) { notebook(false); resumeReading(s,'book'); }
     else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim};
+  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim, previewManna};
 })();

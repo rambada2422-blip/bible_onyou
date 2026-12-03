@@ -199,6 +199,58 @@ async function walk(page, origin, output) {
     assert.deepEqual(after.wilderness, before.wilderness);
     assert.equal(after.exodusTrail.elimOrigin, undefined);
   }
+  async function inspectManna(section, firstVisit = false) {
+    const link = button('만나 들판 다시 살피기');
+    const details = page.locator(section+' details').filter({has:page.locator('.manna-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before = await save();
+    await link.tap();
+    const dialog = page.getByRole('dialog',{name:'아침에 거두는 만나'});
+    const lens = dialog.locator('.mr-lens');
+    if (firstVisit) {
+      assert(await lens.isHidden());
+      await button('풀잎 곁 이슬 확대').tap();
+      await waitForAudibleCue(page,20);
+      const slider = lens.getByRole('slider');
+      assert(await button('알갱이 위치 기록').isHidden());
+      assert(await button('거두는 백성').isHidden());
+      await slider.scrollIntoViewIfNeeded();
+      const box = await slider.boundingBox();
+      await page.touchscreen.tap(box.x+box.width*.72,box.y+box.height/2);
+      const split = await slider.inputValue();
+      assert(Number(split)>50 && Number(split)<100);
+      await waitForAudibleCue(page,15);
+      await page.screenshot({path:path.join(output,'만나_수첩_이슬과알갱이.png')});
+      await page.reload();
+      assert.equal(await slider.inputValue(),split);
+      assert.deepEqual(await page.evaluate(()=>readScore()),[]);
+      await slider.focus(); await page.keyboard.press('Home');
+      await waitForAudibleCue(page,20);
+      await page.keyboard.press('End'); await waitForAudibleCue(page,15);
+      await button('알갱이 위치 기록').tap();
+      await button('거두는 백성').tap(); await waitForAudibleCue(page,18.113);
+      await button('거둔 뒤의 양').tap(); await waitForAudibleCue(page,16.875);
+      await page.screenshot({path:path.join(output,'만나_수첩_거둔뒤.png')});
+      await button('들판 전체 보기').tap(); await waitForAudibleCue(page,20);
+      await button('풀잎 곁 이슬 확대').tap(); await waitForAudibleCue(page,16.875);
+    }
+    await button('두루마리 열기 · 출 16:18').tap();
+    await page.reload();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'16:18');
+    const verses = page.locator('.wf-verse');
+    assert.equal(await verses.count(),6);
+    assert.deepEqual(await verses.locator('span').allTextContents(),await page.evaluate(()=>
+      ['16:13','16:14','16:15','16:16','16:17','16:18'].map(k=>BO.wildScripture.verses[k])));
+    await button('닫기').tap();
+    await button('기록으로 돌아가기').tap();
+    await page.locator('.mr-dialog').waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after = await save();
+    assert.deepEqual(after.wilderness,before.wilderness);
+    for (const key of ['pages','best','index','book','review','elimNotes'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+    assert.equal(after.exodusTrail.mannaOrigin,undefined);
+  }
   for (const [i, route] of routes.entries()) {
     assert.equal(await page.locator('.xt-head h1').innerText(), titles[i]);
     const cells = await page.locator('.xt-cell').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
@@ -208,7 +260,7 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
-    if (i===1) await inspectElim('.xt-stamps', true);
+    if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); }
     if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     await inspectTablets('.xt-stamps','두 돌판','34:29',1);
@@ -238,6 +290,7 @@ async function walk(page, origin, output) {
   }
   assert.equal(await page.locator('.xt-entry details').count(), 12);
   await inspectElim('.xt-entry');
+  await inspectManna('.xt-entry');
   await readCovenant('.xt-entry',7,4);
   await inspectTablets('.xt-entry','모세의 얼굴','34:29',2);
   await inspectCurtains('.xt-entry','spread','36:10');
@@ -266,6 +319,7 @@ async function walk(page, origin, output) {
   for (const i of entries.keys()) {
     for (const [j, label] of entries[i].entries()) {
       if (i===1 && j===0) await inspectElim('.xt-picks');
+      if (i===1 && j===1) await inspectManna('.xt-picks');
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
       if (i===3 && j===1) await inspectCurtains('.xt-picks','edge','36:12');
@@ -320,6 +374,10 @@ async function walk(page, origin, output) {
     await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
     await freshPage.goto(new URL('/index.html#curtains',page.url()).href);
     await tap('고리 있는 가장자리 확대'); await tap('길 잇기 수첩');
+    await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
+    await freshPage.goto(new URL('/index.html#manna-record',page.url()).href);
+    await tap('풀잎 곁 이슬 확대'); await tap('작은 알갱이'); await tap('알갱이 위치 기록');
+    await tap('길 잇기 수첩');
     await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
     await freshPage.goto(new URL('/index.html#elim-record',page.url()).href);
     await tap('물결이 보이는 샘 짚기');
