@@ -138,6 +138,20 @@
 .hail-glass::after {content:'+';position:absolute;inset:0;display:grid;place-content:center;color:white;text-shadow:0 0 3px #000;}
 .palace-screen:has(.hail-loupe) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has(.hail-loupe) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
+.hail-bench {position:relative;width:100%;height:100%;overflow:hidden;background:#e8dcc4;}
+.hail-bench-svg {display:block;width:100%;height:100%;}
+.hail-bench-cloth-rest,.hail-bench-cloth-held,.hail-bench-shade-on {transition:opacity .2s ease;}
+.hail-bench[data-shade-stage=none] .hail-bench-cloth-held,.hail-bench[data-shade-stage=none] .hail-bench-shade-on,
+.hail-bench[data-shade-stage=returned] .hail-bench-cloth-held,.hail-bench[data-shade-stage=returned] .hail-bench-shade-on {opacity:0;pointer-events:none;}
+.hail-bench[data-shade-stage=cloth] .hail-bench-cloth-rest,.hail-bench[data-shade-stage=cloth] .hail-bench-shade-on {opacity:0;pointer-events:none;}
+.hail-bench[data-shade-stage=crafted] .hail-bench-cloth-rest,.hail-bench[data-shade-stage=crafted] .hail-bench-cloth-held {opacity:0;pointer-events:none;}
+.hail-bench-actions {display:flex;flex-wrap:wrap;gap:.45rem;width:100%;}
+.hail-bench-actions .pf-action {min-height:48px;padding:.45rem .85rem;}
+.hail-bench-actions .pf-action:disabled {opacity:.48;cursor:not-allowed;}
+.hail-bench-actions .pf-action[data-shade-action]:not(:disabled) {background:#2b584a;color:#fff8e6;border-color:#2b584a;}
+.hail-bench-actions .pf-action[data-shade-action=return]:not(:disabled) {background:#fff4df;color:#5c3c18;border-color:#9e723d;}
+.hail-shade-pill {display:inline-flex;align-items:center;padding:.2rem .6rem;border-radius:999px;background:#e2eadc;border:1px solid #96ae97;color:#284639;font-size:.82rem;font-weight:700;}
+@media(prefers-reduced-motion:reduce){.hail-bench-cloth-rest,.hail-bench-cloth-held,.hail-bench-shade-on {transition:none;}}
 .palace-picture[data-locust-view] {position:relative;}
 .locust-tabs {display:flex;gap:.35rem;flex-wrap:wrap;}
 .locust-tabs [aria-pressed=true] {background:#34594c;color:white;}
