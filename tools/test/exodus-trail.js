@@ -151,6 +151,54 @@ async function walk(page, origin, output) {
     for (const key of ['pages','best','review','index']) assert.deepEqual(after[key], before[key]);
     assert.equal(after.curtainOrigin, undefined);
   }
+  async function inspectElim(section, explore = false) {
+    const link = button('엘림 물샘 다시 찾기');
+    const detail = page.locator(section+' details').filter({has:page.locator('.elim-entry')});
+    if (!await detail.evaluate(node => node.open)) await detail.locator('summary').click();
+    const before = await save();
+    await link.tap();
+    const dialog = page.getByRole('dialog', {name:'엘림의 샘과 종려나무'});
+    const picture = dialog.locator('canvas');
+    const slider = dialog.getByRole('slider');
+    if (explore) {
+      await picture.scrollIntoViewIfNeeded();
+      const box = await picture.boundingBox();
+      const touch = (x,y) => page.touchscreen.tap(box.x+box.width*x/800, box.y+box.height*y/396);
+      await touch(281,98);
+      assert.equal(await dialog.locator('figcaption').innerText(), '관찰한 자리 0 / 2');
+      await touch(211,264);
+      await waitForAudibleCue(page,16.2);
+      assert.equal(await dialog.locator('figcaption').innerText(), '관찰한 자리 1 / 2 · 물샘');
+      await slider.focus(); await page.keyboard.press('End');
+      await waitForAudibleCue(page,22.86);
+      await page.keyboard.press('Home'); await waitForAudibleCue(page,16.2);
+      await page.keyboard.press('End'); await waitForAudibleCue(page,22.86);
+      await page.reload();
+      assert.equal(await slider.inputValue(), '100');
+      assert.deepEqual(await page.evaluate(() => readScore()), []);
+      await button('물가의 장막 짚기').tap();
+      await waitForAudibleCue(page,22.86);
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await page.waitForFunction(() => readScore().every(t => t.ended || t.state !== 'running'));
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await waitForAudibleCue(page,22.86);
+      await page.screenshot({path:path.join(output,'엘림_물샘과장막.png')});
+    }
+    assert.equal(await dialog.locator('figcaption').innerText(), '관찰한 자리 2 / 2 · 물샘과 장막');
+    await tap('말씀 펼치기 · 출 15:27');
+    await page.reload();
+    assert.equal(await page.locator('.wf-verse span').innerText(),
+      await page.evaluate(() => BO.wildScripture.verses['15:27']));
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.verse), '15:27');
+    await tap('닫기'); await tap('기록으로 돌아가기');
+    await dialog.waitFor({state:'detached'});
+    assert(await link.evaluate(node => node === document.activeElement && node.closest('details').open));
+    const after = await save();
+    for (const key of ['pages','best','index','book','review'])
+      assert.deepEqual(after.exodusTrail[key], before.exodusTrail[key]);
+    assert.deepEqual(after.wilderness, before.wilderness);
+    assert.equal(after.exodusTrail.elimOrigin, undefined);
+  }
   for (const [i, route] of routes.entries()) {
     assert.equal(await page.locator('.xt-head h1').innerText(), titles[i]);
     const cells = await page.locator('.xt-cell').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
@@ -160,6 +208,7 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
+    if (i===1) await inspectElim('.xt-stamps', true);
     if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     await inspectTablets('.xt-stamps','두 돌판','34:29',1);
@@ -188,6 +237,7 @@ async function walk(page, origin, output) {
     await tap('완성한 수첩 열기');
   }
   assert.equal(await page.locator('.xt-entry details').count(), 12);
+  await inspectElim('.xt-entry');
   await readCovenant('.xt-entry',7,4);
   await inspectTablets('.xt-entry','모세의 얼굴','34:29',2);
   await inspectCurtains('.xt-entry','spread','36:10');
@@ -215,6 +265,7 @@ async function walk(page, origin, output) {
   ];
   for (const i of entries.keys()) {
     for (const [j, label] of entries[i].entries()) {
+      if (i===1 && j===0) await inspectElim('.xt-picks');
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
       if (i===3 && j===1) await inspectCurtains('.xt-picks','edge','36:12');
@@ -269,6 +320,12 @@ async function walk(page, origin, output) {
     await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
     await freshPage.goto(new URL('/index.html#curtains',page.url()).href);
     await tap('고리 있는 가장자리 확대'); await tap('길 잇기 수첩');
+    await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
+    await freshPage.goto(new URL('/index.html#elim-record',page.url()).href);
+    await tap('물결이 보이는 샘 짚기');
+    await freshPage.reload();
+    assert.equal(await freshPage.locator('.elim-dialog figcaption').innerText(),'관찰한 자리 1 / 2 · 물샘');
+    await tap('길 잇기 수첩');
     await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
     await tap('탐험 입구');
     await tap('탐험 시작'); await freshPage.locator('.tier').first().click(); await tap('출발 준비 완료');

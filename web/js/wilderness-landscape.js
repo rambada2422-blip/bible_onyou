@@ -6,6 +6,20 @@
     calf:['#617e91','#c9c8ae','#efcd95','#a29c84','#8b8271','#ddbe91','#ac876a'],
     rock:['#537d8d','#c3ced0','#efdcab','#aaa396','#8c877b','#dcb88d','#aa8565']
   };
+  const elimBasin = 'M-8 257 Q35 241 105 244 Q166 246 194 231 Q237 211 309 223 Q348 230 399 218 Q445 208 494 221 Q541 238 613 237 Q655 241 642 250 Q630 266 562 269 Q514 273 488 289 Q435 311 328 297 Q282 287 222 303 Q137 323 79 300 Q46 282 -8 283Z';
+  const elimPools = [[60,218,42,4],[206,207,33,2.8],[419,204,27,2],[704,262,55,5],[721,288,38,4]];
+  const elimTents = [[483,215,.49],[526,218,.73],[568,229,1.24],[623,222,.63]];
+  // Find the object in the same picture coordinates used to paint the shore.
+  BO.elimShore = {
+    water(g, x, y) {
+      return g.isPointInPath(new Path2D(elimBasin), x, y) ||
+        elimPools.some(([cx, cy, rx, ry]) => ((x-cx)/rx)**2 + ((y-cy)/(ry+4))**2 <= 1);
+    },
+    tent(x, y) {
+      return [...elimTents, [799,305,1.26]].some(([cx,cy,k]) =>
+        Math.abs(x-cx) <= 41*k && y >= cy-34*k && y <= cy+4);
+    }
+  };
   BO.drawWilderness = function(canvas,id,later){
     const g=canvas.getContext('2d'); if(!g)return;
     const W=800,H=396, c=themes[id];
@@ -464,8 +478,7 @@
         }
       }
       // A scalloped stone lip, deep water and sand bars follow the same shore in both records.
-      const basin=oasis?
-        'M-8 257 Q35 241 105 244 Q166 246 194 231 Q237 211 309 223 Q348 230 399 218 Q445 208 494 221 Q541 238 613 237 Q655 241 642 250 Q630 266 562 269 Q514 273 488 289 Q435 311 328 297 Q282 287 222 303 Q137 323 79 300 Q46 282 -8 283Z':
+      const basin=oasis?elimBasin:
         'M-9 249 Q36 240 95 242 Q151 247 198 233 Q258 214 327 226 Q378 237 426 227 Q484 213 548 220 Q603 226 668 224 Q712 225 710 237 Q690 248 628 249 Q577 251 538 269 Q500 288 441 287 Q381 286 334 298 Q261 317 187 298 Q129 286 58 301 Q15 307 -9 299Z';
       g.save();g.translate(0,5);shape(basin,oasis?'#86896a':'#997658');g.restore();
       shape(basin,grad(214,308,oasis?['#9fc6ad','#72ad9c','#3d8583','#497b73']:['#90a89a','#749999','#507f83','#678d86']));
@@ -479,12 +492,12 @@
       stroke(oasis?'M10 282 Q38 283 78 299 Q123 315 160 311 M327 298 Q410 308 458 293 M554 270 Q589 264 610 265':'M5 301 Q35 302 61 298 M192 299 Q254 313 294 302 M440 288 Q484 289 520 272',
         '#f4dcb2b8',1.8);
       if(oasis){
-        for(const [x,y,rx,ry] of [[60,218,42,4],[206,207,33,2.8],[419,204,27,2],[704,262,55,5],[721,288,38,4]]) {
+        for(const [x,y,rx,ry] of elimPools) {
           oval(x,y+2,rx+2,ry+1,'#b09e77');oval(x,y,rx,ry,'#7ea89a');line(x-rx*.55,y,x+rx*.24,y,'#c6d2ac',1.2);
         }
         datePalm(655,241,67,-11,false);datePalm(721,225,51,19,false);
         if(later){
-          stripedTent(483,215,.49);stripedTent(526,218,.73);stripedTent(568,229,1.24);stripedTent(623,222,.63);
+          for(const [x,y,k] of elimTents)stripedTent(x,y,k);
           traveller(550,235,.28,people[0]);traveller(597,236,.33,people[1],true);
           jar(605,236,.34);
         }else{

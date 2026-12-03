@@ -149,3 +149,13 @@
 .cs-zoom {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:block;cursor:zoom-in;border:2px solid #ffdb8f;width:46px;height:46px;border-radius:50%;padding:0;font-size:0;background:#1a4134ce;box-shadow:0 0 0 5px #fff2b142,0 2px 6px #172b2c88}
 .cs-zoom::before {content:'';display:block;margin:0 auto;width:14px;height:14px;border:2px solid #fff2c7;border-radius:50%;transform:translate(-2px,-2px)}
 .cs-zoom::after {content:'';display:block;position:absolute;left:55%;top:61%;height:2px;width:10px;background:#fff2c7;transform:rotate(45deg)}
+
+.elim-entry {min-height:44px;border:1px solid #83958a;border-radius:8px;padding:.45rem .75rem;background:#fffcf3;color:#203e40;font:inherit}
+.elim-frame {position:relative}
+.elim-frame canvas {display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.elim-target {position:absolute;left:44%;top:66%;width:44px;height:44px;padding:0;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;cursor:crosshair}
+.elim-target[data-spot=tent] {left:71%;top:54%}
+.elim-target[data-spot=water]::after {content:'';display:block;margin:auto;width:44%;height:10%;border:1px solid #fff8d7;border-radius:50%;box-shadow:0 1px 2px #4a776d}
+.elim-target:focus-visible,.elim-entry:focus-visible {outline:3px solid #c2761f;outline-offset:-3px}
+.elim-compare {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:.55rem;color:#314b46;font-weight:600}
+.elim-compare input {flex:1 1 9rem;min-width:0;min-height:44px;accent-color:#28675f}
