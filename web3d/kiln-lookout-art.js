@@ -1,5 +1,5 @@
 /* Workshop outside the Egyptian lookout. Fictional equipment belongs to the visitors.
- * All performers, Scripture, and the observation itself are controlled by the mission. */
+ * The mission selects when to observe each scene. No performer is an input target. */
 (() => {
   'use strict';
   function create(T,scene){
@@ -416,6 +416,218 @@
         patches.forEach(p=>p.sprite.position.set(p.x+.36*Math.sin(p.phase+t*.51),p.y+.18*Math.cos(p.phase+t*.32),p.sprite.position.z));
       };
     }
+    // These witnesses and the wrapped forearm belong to the later notebook scene.
+    // Keeping the entire group out of the first observation also keeps its shadows
+    // and props from hinting at the answer before either age group has earned it.
+    function inspectionYard(){
+      const layer=new T.Group();
+      layer.name='작업자가 가리킨 뜰';
+      world.add(layer);
+      const clothing=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+      const from=b=>b.mesh(clothing);
+      function link(b,start,end,r,paint,tip=r){
+        rod(b,v(...start),v(...end),r,paint,tip,10);
+      }
+      function loft(b,rings,paint,shade){
+        const n=20,p=[],triangles=[];
+        for(const [z,width,low,high] of rings){
+          for(let i=0;i<n;i++){
+            const a=i*turn/n;
+            p.push(width*Math.sin(a),(low+high)/2+Math.cos(a)*(high-low)/2,z);
+          }
+        }
+        for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){
+          const k=j*n+i,next=j*n+(i+1)%n;
+          triangles.push(k,k+n,next,next,k+n,next+n);
+        }
+        const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(p,3));
+        g.setIndex(triangles);g.computeVertexNormals();
+        const offset=b.pos.length;
+        b.add(g,paint);
+        if(shade)for(let i=offset;i<b.pos.length;i+=3){
+          const c=shade(b.pos[i],b.pos[i+1],b.pos[i+2]);
+          b.col[i]=c.r;b.col[i+1]=c.g;b.col[i+2]=c.b;
+        }
+      }
+      const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
+      const ink=shadowCanvas.getContext('2d'),fade=ink.createRadialGradient(32,32,2,32,32,32);
+      fade.addColorStop(0,'rgba(55,48,51,.56)');fade.addColorStop(.56,'rgba(55,48,51,.30)');fade.addColorStop(1,'rgba(55,48,51,0)');
+      ink.fillStyle=fade;ink.fillRect(0,0,64,64);
+      const shadowMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false});
+      function shadow(x,y,z,w,d,rot){
+        const s=new T.Mesh(new T.PlaneGeometry(w,d),shadowMat);
+        s.rotation.set(-pi/2,0,rot);s.position.set(x,y+.017,z);s.renderOrder=1;layer.add(s);
+      }
+      function worker(seated){
+        const actor=new T.Group(),body=new Builder(),head=new T.Group(),hb=new Builder();
+        const skin=seated?'#96674f':'#a87657',shade=seated?'#875c48':'#936448';
+        const linen=seated?'#bdba9f':'#d3b990',mantle=seated?'#557b7d':'#b78056',belt=seated?'#6f796b':'#765745';
+        const hip=seated?.46:.80,shoulder=hip+.54;
+        // A seated field worker supports the wrapped forearm at waist height.
+        // The person at the camp, in a different garment, silently directs the gaze.
+        for(const side of [-1,1]){
+          const x=side*.106,knee=seated?[x*1.42,.37,.25]:[x,.410,.022];
+          link(body,[x,hip-.047,-.01],knee,.090,skin,.065);
+          link(body,knee,[seated?x*1.55:x,.08,seated?.29:.023],.062,shade,.040);
+          ell(body,seated?x*1.55:x,.052,seated?.337:.070,.071,.043,.109,'#725a47');
+        }
+        disk(body,0,hip-.066,0,.152,seated?.199:.222,.381,linen,18);
+        disk(body,0,hip+.235,0,.208,.151,.334,mantle,18);
+        disk(body,0,hip+.408,0,.214,.199,.184,mantle,18);
+        disk(body,0,hip+.087,0,.165,.166,.061,belt,18);
+        ell(body,0,hip+.473,-.013,.201,.069,.151,mantle);
+        if(seated){
+          // A kilt drapes over the seated knees, with the lower legs visible under its hem.
+          face(body,[[-.160,hip+.054,.074],[.152,hip+.054,.074],[.205,.423,.267],[-.203,.431,.273]],linen);
+          face(body,[[-.203,.431,.273],[.205,.423,.267],[.200,.319,.279],[-.204,.327,.285]],'#b0ac94');
+          for(let i=0;i<6;i++){
+            const x=-.144+i*.056;
+            link(body,[x,hip+.049,.083],[x*1.18,.422,.267],.006,'#d1c9aa',.003);
+          }
+        }
+        // A diagonal fold crosses the shoulder and tucks under the travel belt.
+        face(body,[[-.195,hip+.476,.073],[-.102,hip+.483,.179],[.16,hip+.117,.106],[.112,hip+.095,.147]],seated?'#749493':'#d1a475');
+        for(let i=0;i<4;i++)link(body,[-.116+i*.069,hip+.065,.149],[-.144+i*.080,hip-.205,.164],.007,seated?'#a7a68d':'#bc9f7d',.003);
+        link(body,[0,hip+.442,0],[0,hip+.575,0],.077,skin);
+        actor.add(from(body));head.position.y=hip+.559;actor.add(head);
+        ell(hb,0,.129,0,.140,.184,.131,skin);
+        ell(hb,0,.245,-.030,.143,.082,.132,seated?'#594738':'#b1a381');
+        if(!seated){
+          disk(hb,0,.245,-.008,.145,.153,.051,'#dfcda5',16);
+          ell(hb,.083,.104,-.097,.069,.135,.073,'#bda883',-.22);
+        }else{
+          // A cropped, dark linen headcloth avoids creating an identifying headdress.
+          disk(hb,0,.252,0,.144,.150,.034,'#806951',16);
+          ell(hb,-.115,.137,-.074,.039,.075,.063,'#594738');
+        }
+        ell(hb,0,.126,.125,.030,.039,.043,skin);
+        for(const s of [-1,1]){
+          ell(hb,s*.054,.160,.117,.017,.008,.009,'#493c31');
+          ell(hb,s*.137,.115,-.010,.022,.040,.021,skin);
+        }
+        head.add(from(hb));
+        const arms=[];
+        for(const side of [-1,1]){
+          const upper=new Builder(),lower=new Builder(),pivot=new T.Group(),elbow=new T.Group();
+          const wrapped=seated?side===1:side===-1;
+          pivot.position.set(side*.193,shoulder-.033,0);actor.add(pivot);
+          elbow.position.set(side*.024,-.239,.012);pivot.add(elbow);
+          ell(upper,side*.005,-.026,0,.072,.075,.069,mantle);
+          link(upper,[0,0,0],[side*.024,-.239,.012],.072,skin,.054);
+          link(upper,[0,0,0],[side*.008,-.093,.005],.077,mantle,.070);
+          if(wrapped){
+            // Overlapping linen strips have sloping hems, a tied end and natural
+            // shadows. No marks on exposed skin or symbols are needed to read them.
+            link(lower,[0,0,.007],[side*.019,-.208,.028],.061,'#ede0c2',.048);
+            for(let i=0;i<5;i++){
+              const y=-.018-i*.037,x=side*.019*i/5;
+              lower.add(new T.CylinderGeometry(.061-i*.0028,.060-i*.0028,.034,14),
+                ['#e7dcc0','#f5e7cb','#ddcfb5','#eee2c8','#e9dcc1'][i],TR(x,y,.010+i*.003,.085,0,side*(i%2?.13:-.14)));
+            }
+            face(lower,[[side*.060,-.107,.016],[side*.074,-.086,.051],[side*.086,-.142,.064],[side*.064,-.124,.032]],'#d0c1a6');
+          }else{
+            link(lower,[0,0,0],[side*.013,-.200,.024],.055,skin,.036);
+          }
+          ell(lower,side*.018,-.227,.034,.041,.057,.049,skin);
+          if(!seated&&wrapped){
+            link(lower,[side*.016,-.240,.048],[side*.010,-.305,.069],.019,skin,.012);
+          }else{
+            ell(lower,-side*.012,-.206,.056,.021,.031,.028,skin,0,-.46);
+          }
+          pivot.add(from(upper));elbow.add(from(lower));arms.push({pivot,elbow});
+        }
+        actor.userData.pose=(t,gesture)=>{
+          const breath=Math.sin(t*1.34)*.018;
+          const left=arms[0],right=arms[1];
+          if(seated){
+            // The pale sleeve rests over the dark garment, well below the face.
+            right.pivot.rotation.set(-.14,0,.26);right.elbow.rotation.set(-1.06+breath,0,-.93);
+            left.pivot.rotation.set(-.41,0,-.12);left.elbow.rotation.set(-1.13,0,.78);
+            head.rotation.set(.14+.045*Math.sin(t*.68),.26+.10*Math.sin(t*.55),-.025);
+          }else{
+            const amount=Math.max(0,Math.min(1,(gesture-.32)/.92));
+            const lift=amount*amount*(3-2*amount);
+            left.pivot.rotation.set(-.48-.76*lift,-.20,-.43+.105*lift);
+            left.elbow.rotation.set(-.71+.29*lift+breath,-.03,-.12);
+            right.pivot.rotation.set(-.11+breath,0,.12);right.elbow.rotation.x=-.31;
+            head.rotation.set(.016*Math.sin(t*.81),-.31*lift,0);
+          }
+        };
+        if(seated)actor.userData.sleeve=()=>arms[1].elbow.localToWorld(v(.012,-.105,.020)).toArray();
+        return actor;
+      }
+      function cow(){
+        const root=new T.Group(),body=new Builder(),head=new T.Group(),hb=new Builder(),tail=new T.Group(),tb=new Builder();
+        const hide='#8c8576',warm='#9d9382',shadowHide='#706b62',nose='#736e67';
+        // A short-horned, grey work animal matches the silhouette in the approved courtyard still.
+        const ochre=K('#a29987'),umber=K('#6f6a61'),hair=new T.Color();
+        loft(body,[[-.75,.02,.64,1.03],[-.65,.24,.60,1.13],[-.46,.29,.55,1.18],[-.10,.32,.50,1.14],
+          [.22,.298,.54,1.16],[.43,.24,.62,1.23],[.59,.15,.79,1.19],[.62,.07,.88,1.12]],hide,
+          (x,y,z)=>hair.copy(umber).lerp(ochre,Math.min(.99,Math.max(.04,(y-.44)*1.21+.18*Math.sin(z*4.04+x*3.76)))));
+        ell(body,0,.9,.43,.185,.230,.224,warm,0,-.25);
+        face(body,[[-.010,1.0,.53],[-.010,.53,.55],[-.010,.61,.38],[-.010,.82,.32]],shadowHide);
+        for(const s of [-1,1])for(const f of [-1,1]){
+          const x=s*.22,z=f*.432;
+          const k=[x+s*.021,.35,z+(f<0?.055:-.013)],ankle=[x+s*.012,.085,z+.025];
+          ell(body,s*.174,.742,z,f<0?.121:.106,f<0?.200:.158,.141,hide,0,f<0?.17:-.17);
+          link(body,[x,.732,z],k,.085,hide,.057);
+          ell(body,k[0],k[1]+.020,k[2],.059,.065,.055,shadowHide);
+          link(body,k,ankle,.054,shadowHide,.037);
+          for(const toe of [-1,1])ell(body,ankle[0]+toe*.019,.046,ankle[2]+.018,.035,.038,.070,'#58554f');
+          if(s===-1&&f===1){
+            // The nearer foreleg has a simple protective wrapping, visible alongside the arm.
+            link(body,[x+s*.021,.34,z+.003],[x+s*.016,.195,z+.016],.060,'#e1d2b9',.056);
+            for(let j=0;j<3;j++)body.add(new T.CylinderGeometry(.060-j*.0015,.059-j*.0015,.027,12),
+              j===1?'#cabda6':'#eddfc5',TR(x+s*.020,.316-j*.048,z+.009,.035,0,j%2?.14:-.13));
+          }
+        }
+        root.add(from(body));head.position.set(0,1.04,.40);root.add(head);
+        link(hb,[0,-.043,0],[0,.138,.31],.151,hide,.123);
+        ell(hb,0,.101,.355,.148,.185,.173,hide,0,-.28);
+        ell(hb,0,-.009,.492,.111,.117,.145,warm,0,-.32);
+        ell(hb,0,-.045,.583,.113,.067,.088,nose,0,-.18);
+        ell(hb,0,.138,.478,.042,.093,.011,'#b6ac96',0,-.38);
+        for(const s of [-1,1]){
+          ell(hb,s*.051,-.035,.656,.018,.013,.012,'#4e4a45');
+          ell(hb,s*.125,.138,.418,.021,.022,.019,'#383731');
+          ell(hb,s*.137,.144,.424,.007,.008,.007,'#c7bea7');
+          ell(hb,s*.197,.145,.270,.105,.046,.056,shadowHide,-s*.31);
+          ell(hb,s*.206,.151,.296,.073,.023,.025,'#9c8a77',-s*.31);
+          const p=[[s*.101,.22,.311],[s*.191,.275,.267],[s*.256,.349,.227],[s*.270,.418,.230]];
+          for(let j=0;j<3;j++)link(hb,p[j],p[j+1],[.052,.036,.020][j],['#938975','#c1b396','#b3a387'][j],[.036,.019,.005][j]);
+        }
+        head.add(from(hb));tail.position.set(0,1.07,-.67);
+        tube(tb,[[0,0,0],[.01,-.17,-.045],[.016,-.34,-.068],[.028,-.48,-.048]],.021,shadowHide);
+        ell(tb,.029,-.521,-.047,.039,.074,.040,'#6c665b');tail.add(from(tb));root.add(tail);
+        root.userData.pose=t=>{
+          head.rotation.set(.15+.145*Math.sin(t*.63),-.01+.085*Math.sin(t*.48+.29),.018*Math.sin(t*.93));
+          tail.rotation.z=.19*Math.sin(t*1.16);
+        };
+        root.userData.brow=()=>head.localToWorld(v(0,.13,.42)).toArray();
+        return root;
+      }
+      const furniture=new Builder();
+      brick(furniture,-.48,field+.214,-6.36,.57,.407,.48,'#a68b70',.12);
+      brick(furniture,-.48,field+.421,-6.36,.63,.070,.52,'#b9a382',.12);
+      brick(furniture,-.47,field+.461,-6.34,.53,.018,.47,'#777d70',.12);
+      layer.add(from(furniture));
+      const guide=put(layer,worker(false),.18,0,1.22,-2.96);
+      const seated=put(layer,worker(true),-.48,field+.012,-6.20,.44);
+      const beast=put(layer,cow(),.92,field+.016,-6.40,-.93);
+      shadow(.18,0,1.22,.54,.38,-.06);shadow(-.50,field,-6.2,.78,.95,.18);
+      shadow(.92,field,-6.39,.91,1.71,-.93);
+      let previousMode='',gestureStart=0;
+      function paint(t,mode){
+        if(mode==='worker'&&previousMode!=='worker')gestureStart=t;
+        guide.userData.pose(t,mode==='worker'?Math.max(0,t-gestureStart):2);
+        seated.userData.pose(t,0);beast.userData.pose(t);previousMode=mode;
+      }
+      function photoSubjects(){
+        return {bandage:seated.userData.sleeve(),animal:beast.userData.brow(),
+          shoulder:beast.localToWorld(v(-.15,.98,.20)).toArray()};
+      }
+      return {layer,paint,photoSubjects};
+    }
     function surfaceMesh(){
       const result=mesh(staticSet),pos=result.geometry.attributes.position.array,normal=result.geometry.attributes.normal.array;
       const uv=new Float32Array(pos.length/3*2);
@@ -460,7 +672,13 @@
     brick(staticSet,0,field-.18,-2,98,.32,94,'#ac9685');
     world.add(surfaceMesh());
     const skyDust=airborne();
-    function update(t,mode='walk'){skyDust(t,mode==='after');}
+    let yard=null;
+    function update(t,mode='walk'){
+      const inYard=mode==='worker'||mode==='yardWalk'||mode==='yard';
+      skyDust(t,mode==='after');
+      if(inYard&&!yard)yard=inspectionYard();
+      if(yard){yard.layer.visible=inYard;if(inYard)yard.paint(t,mode);}
+    }
     function dispose(){
       const geometries=new Set(),materials=new Set(),textures=new Set();
       world.traverse(node=>{
@@ -471,7 +689,7 @@
       textures.forEach(tex=>tex.dispose());geometries.forEach(g=>g.dispose());
       scene.remove(world);
     }
-    return {update,dispose};
+    return {update,dispose,photoSubjects:()=>yard?.layer.visible?yard.photoSubjects():null};
   }
   window.KilnLookoutArt={create};
 })();

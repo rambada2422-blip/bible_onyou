@@ -96,6 +96,18 @@ async function play(browser,url,out,continuous){
     assert.equal(await p.locator('h1').innerText(),'들판을 때린 우박');assert.deepEqual(errors,[]);
   }finally{await p.close();}
 }
+async function checkLookoutEntry(browser,url){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    await page.goto(url+'#palace-kiln');
+    await page.evaluate(()=>{ BO.app2d.state.tier='t3'; });
+    await page.getByRole('button',{name:'휴와 작업장 바깥 탐사',exact:true}).tap();
+    await page.locator('[data-age="2"][aria-pressed="true"]').waitFor();
+    await page.locator('#kilnStart').tap();
+    await page.locator('#kilnPanel[open]').waitFor();
+    assert.match(new URL(page.url()).pathname,/kiln-lookout\.html$/);
+  }finally{await page.close();}
+}
 (async()=>{
   const out=process.argv[2];if(out)await fs.mkdir(out,{recursive:true});
   const browser=await chromium.launch({proxy});
@@ -103,6 +115,7 @@ async function play(browser,url,out,continuous){
     const origin=await gameOrigin(browser);
     await play(browser,origin+'/index.html',out,process.argv.includes('--continuous'));
     await play(browser,origin+'/preview.html',null,false);
+    for(const entry of ['/index.html','/dist/preview.html'])await checkLookoutEntry(browser,origin+entry);
     console.log('여섯째 재앙 · 기록 필름·왕궁 원문·음악·영상 복원 · no errors');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

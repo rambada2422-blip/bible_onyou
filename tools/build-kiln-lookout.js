@@ -29,7 +29,7 @@ function build(outputFile, hosted = false) {
     })
     .replace(/<script src="([^"]+)"><\/script>/g, (_, ref) => {
       const script = fs.readFileSync(path.join(web,ref),'utf8');
-      const bundled = script.replace(/(['"])((?:\.\/)?assets\/[\w./-]+\.(?:jpg|mp3)|\.\.\/videos\/exodus-plagues\/plague-06\.mp4)\1/g,
+      const bundled = script.replace(/(['"])((?:\.\/)?assets\/[\w./-]+\.(?:jpg|mp3)|\.\.\/videos\/(?:exodus-plagues\/plague-06|exodus-palace\/06)\.mp4)\1/g,
         (_, quote, asset) => quote + media(web, asset) + quote);
       return '<script>' + bundled.replace(/<\/script/gi,'<\\/script') + '</script>';
     });

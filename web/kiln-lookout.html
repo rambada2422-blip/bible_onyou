@@ -7,13 +7,14 @@
 <link rel="icon" href="data:,">
 <title>작업장 바깥 · 바이블 온유</title>
 <link rel="stylesheet" href="expedition/kiln-lookout.css">
+<link rel="stylesheet" href="expedition/kiln-records.css">
 </head>
 <body>
 <main id="kilnApp">
   <section id="kilnCover" aria-labelledby="kilnCoverTitle">
     <div class="kiln-brand"><span aria-hidden="true">✦</span>바이블 온유</div>
     <div class="kiln-cover-copy">
-      <p class="kiln-rubric">여섯째 재앙 · 출애굽기 9:8–10</p>
+      <p class="kiln-rubric">여섯째 재앙 · 출애굽기 9:8–12</p>
       <h1 id="kilnCoverTitle">작업장 바깥</h1>
       <p class="kiln-intro">세 친구의 짐을 챙겨 좁은 길을 지나고,<br>하늘에 무엇이 흩날리는지 살펴보세요.</p>
       <div class="kiln-ages" role="group" aria-label="탐험 연령">
@@ -26,9 +27,18 @@
         <button type="button" id="kilnSound" aria-label="안내 음성" aria-pressed="true">음성 켜짐</button>
       </div>
     </div>
-    <p class="kiln-cover-foot">첫 관찰 시연 · 작업장 전망과 그림 수첩</p>
+    <button type="button" class="kiln-cover-foot" id="kilnAdult">부모·교사 수첩</button>
   </section>
   <section id="kilnField" aria-label="작업장 바깥 탐험" hidden></section>
+  <dialog id="kilnReport" aria-labelledby="kilnReportTitle">
+    <header><h2 id="kilnReportTitle">부모·교사 수첩</h2><button type="button" id="kilnReportClose">닫기</button></header>
+    <div class="kiln-ages" role="group" aria-label="기록을 볼 연령">
+      <button type="button" data-report-age="0">8~10세</button>
+      <button type="button" data-report-age="1">11~14세</button>
+      <button type="button" data-report-age="2">15~17세</button>
+    </div>
+    <div id="kilnReportBody"></div>
+  </dialog>
 </main>
 <script src="../web3d/vendor/three.min.js"></script>
 <script src="../web3d/js/models.js"></script>
@@ -37,6 +47,8 @@
 <script src="../web3d/kiln-lookout-art.js"></script>
 <script src="expedition/kiln-stage.js"></script>
 <script src="expedition/kiln-lens.js"></script>
+<script src="expedition/dust-stage.js"></script>
+<script src="expedition/kiln-records.js"></script>
 <script src="expedition/kiln-lookout.js"></script>
 <script>
 (() => {
@@ -69,6 +81,22 @@
   }
   for (const button of ages) button.onclick = () => { age = Number(button.dataset.age); remember(); };
   soundButton.onclick = () => { sound = !sound; remember(); };
+  const report = document.getElementById('kilnReport');
+  const adult = document.getElementById('kilnAdult');
+  const reportButtons = [...report.querySelectorAll('[data-report-age]')];
+  function showReport(selectedAge) {
+    reportButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === selectedAge)));
+    document.getElementById('kilnReportBody').replaceChildren(...window.KilnLookout.report(selectedAge));
+    if (!report.open) report.showModal();
+  }
+  reportButtons.forEach((button, index) => button.onclick = () => showReport(index));
+  adult.onclick = () => showReport(age);
+  document.getElementById('kilnReportClose').onclick = () => report.close();
+  report.addEventListener('close', () => adult.focus({preventScroll:true}));
+  if (/^[012]$/.test(incoming.get('report') || '')) {
+    showReport(Number(incoming.get('report')));
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  }
   function leave() {
     current?.dispose();
     current = null;

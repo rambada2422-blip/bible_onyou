@@ -13,6 +13,18 @@
   const heights = [1.55,1.35,1.72];
   const trail = [[-5.7,5.1],[-4.8,4],[-3.1,3.35],[-1,2.2],[1.20,1.71],[2.53,.76],[3.36,-.83],[3.9,-1.9]];
 
+  const late = mode => mode==='worker' || mode==='yardWalk' || mode==='yardPhoto';
+
+  function cameraFrame(canvas) {
+    const screen=canvas.getBoundingClientRect();
+    const glass=canvas.parentElement?.querySelector('#kilnYardFrame')?.getBoundingClientRect();
+    if (glass?.width && glass.height) {
+      return {left:glass.left-screen.left,top:glass.top-screen.top,width:glass.width,height:glass.height};
+    }
+    const width=Math.min(screen.width*.89,screen.height,660),height=width*7/12;
+    return {left:(screen.width-width)/2,top:(screen.height-height)/2,width,height};
+  }
+
   // A field pouch hangs beside each child's existing backpack. Its weight swings
   // from a shoulder attachment until the child fastens the travel strap.
   function fieldPouch(T,i) {
@@ -71,7 +83,7 @@
       });
       function resize(w,h){renderer.setSize(w,h,false);}
       function paint(frame,actors,c) {
-        art.update?.(frame.t,frame.mode || 'walk');
+        art.update?.(frame.t,frame.mode==='yardPhoto'?'yard':frame.mode || 'walk');
         party.forEach((a,i)=>{
           const p=actors[i],gear=equipment[i],s=shadows[i];
           const show=c.shot==='walk'||c.shot==='high';
@@ -86,7 +98,7 @@
           gear.harness.visible=Boolean(frame.strapped);
         });
         camera.position.fromArray(c.eye);camera.lookAt(...c.target);
-        camera.left=-c.half*c.aspect;camera.right=c.half*c.aspect;
+        camera.left=-2*c.horizontal*c.half*c.aspect;camera.right=camera.left+2*c.half*c.aspect;
         camera.top=2*c.center*c.half;camera.bottom=camera.top-2*c.half;
         camera.updateProjectionMatrix();renderer.render(scene,camera);
       }
@@ -101,7 +113,12 @@
         sole.dispose();shadowTexture.dispose();shadowMaterial.dispose();renderer.dispose();
         queueMicrotask(()=>{if(!canvas.isConnected)renderer.forceContextLoss();});
       }
-      return {mode:'3d',canvas,resize,paint,close};
+      const point=new T.Vector3();
+      function locate(world,w,h) {
+        point.fromArray(world).project(camera);
+        return [(point.x+1)*w/2,(1-point.y)*h/2];
+      }
+      return {mode:'3d',canvas,resize,paint,close,locate,subjects:()=>art.photoSubjects?.(),beforePhoto:()=>renderer.render(scene,camera)};
     }catch(_){
       art?.dispose?.();renderer?.dispose();return null;
     }
@@ -110,17 +127,18 @@
   // The painted mode projects the very same coordinates, including the shoulder
   // pouches, strap station, charcoal-colored ash and partly open brick firing chamber.
   function paperView(initial) {
+    const photoMarks={};
     let canvas=initial,g=canvas.getContext('2d');
     if(!g){
       canvas=initial.cloneNode(false);initial.replaceWith(canvas);g=canvas.getContext('2d');
     }
-    let w=1,h=1,k=1,ox=0,oy=0,oz=0,rx=1,rz=0,ux=0,uy=1,uz=0,cy=0;
+    let w=1,h=1,k=1,ox=0,oy=0,oz=0,rx=1,rz=0,ux=0,uy=1,uz=0,cx=0,cy=0;
     function resize(width,height) {
       w=width;h=height;const d=dpr();
       canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);g.setTransform(d,0,0,d,0,0);
     }
     function project(x,y,z){
-      return [w/2+((x-ox)*rx+(z-oz)*rz)*k,cy-((x-ox)*ux+(y-oy)*uy+(z-oz)*uz)*k];
+      return [cx+((x-ox)*rx+(z-oz)*rz)*k,cy-((x-ox)*ux+(y-oy)*uy+(z-oz)*uz)*k];
     }
     function line(points,color,width=0){
       g.beginPath();points.forEach((v,i)=>g[i?'lineTo':'moveTo'](...project(...v)));
@@ -239,11 +257,90 @@
       }else stitch(-.031,.104,-.031,.15,trim,.022);
       g.restore();g.restore();
     }
+    // The court guide indicates a place. The people and the animal in that place
+    // have their own subtle movement, independent of any action on the notebook.
+    function worker(seated,gesture){
+      const x=seated?-.48:.18,y=seated?-.688:0,z=seated?-6.2:1.22;
+      const hip=seated ? .46 : .80,robe=seated?'#537979':'#ac7856',skin=seated?'#9a7156':'#a37959';
+      const loc=(dx,dy,dz)=>[x+dx,y+dy,z+dz];
+      const cloth=(points,tint,weight=0)=>line(points.map(([a,b,c])=>loc(a,b,c)),tint,weight);
+      function spot(dx,dy,dz,a,b,tint){oval(x+dx,y+dy,z+dz,a,b,tint);}
+      const hem=hip-.22,shoulder=hip+.47;
+      spot(.04,.014,.04,.30,.070,'#6a66514f');
+      for(const sign of [-1,1]){
+        const knee=seated ? .31 : .40,forward=seated ? .21 : .01;
+        cloth([[sign*.092,hip-.08,.01],[sign*.15,knee,forward],[sign*.15,.085,forward+.05]],'#937052',.084);
+        spot(sign*.15,.060,forward+.105,.097,.044,'#695746');
+      }
+      cloth([[-.167,hip+.09,-.05],[.159,hip+.09,-.05],[.184,hem,.17],[-.166,hem,.17]],'#c2b696');
+      cloth([[-.15,shoulder,-.03],[.15,shoulder,-.03],[.184,hip+.18,.10],[.142,hip+.045,.145],[-.165,hip+.045,.13],[-.204,hip+.22,.06]],robe);
+      cloth([[-.132,shoulder-.02,.058],[-.077,shoulder+.014,.07],[.13,hip+.09,.154],[.068,hip+.07,.157]],seated?'#779594':'#c39568');
+      cloth([[-.17,hip+.06,.153],[.147,hip+.06,.161]],seated?'#728173':'#735740',.043);
+      spot(.008,hip+.661,.008,.125,.154,skin);
+      spot(-.015,hip+.762,-.014,.136,.078,seated?'#66513d':'#c5b597');
+      if(seated){
+        cloth([[-.165,shoulder-.039,.036],[-.171,hip+.217,.131],[-.012,hip+.265,.302]],skin,.070);
+      }else{
+        cloth([[.146,shoulder-.036,.014],[.21,hip+.254,.113],[.140,hip+.124,.106]],skin,.070);
+      }
+      // The pale linen has several overlapping hems. It covers the forearm;
+      // only the undamaged hand is visible beyond the end of the wrap.
+      const elbow=seated?loc(.204,hip+.22,.13):loc(-.181,hip+.21+.18*gesture,-.078-.12*gesture);
+      const wrist=seated?loc(.172,hip+.38,.26):loc(-.28,hip+.135+.28*gesture,-.187-.48*gesture);
+      const hand=seated?loc(.12,hip+.403,.271):loc(-.31,hip+.119+.28*gesture,-.23-.48*gesture);
+      if(seated)photoMarks.bandage=elbow.map((n,i)=>mix(n,wrist[i],.5));
+      line([seated?loc(.14,shoulder-.04,.025):loc(-.14,shoulder-.036,.014),elbow],skin,.100);
+      line([elbow,wrist],'#806f56',.13);line([elbow,wrist],'#e4d8b8',.111);
+      for(let i=1;i<5;i++){
+        const a=elbow.map((n,j)=>mix(n,wrist[j],i/5));a[0]-=.008;
+        const b=a.slice();b[1]+=.016;b[0]+=.027;
+        line([a,b],'#bcac8e',.056);
+      }
+      line([wrist,hand],skin,.061);
+    }
+    function yardCow(t){
+      const x=.92,y=-.684,z=-6.40,breathe=Math.sin(t*.67)*.014;
+      const loc=(a,b,c)=>[x+a,y+b,z+c];
+      photoMarks.animal=loc(-.499,1.055+breathe,.393);
+      photoMarks.shoulder=loc(-.225,.87,.055);
+      const coat='#918879',dark='#756e62',light='#ada08a';
+      const part=(a,b,c,ra,rb,color)=>oval(x+a,y+b,z+c,ra,rb,color);
+      function stroke(points,color,weight){
+        line(points.map(([a,b,c])=>loc(a,b,c)),color,weight);
+      }
+      part(.06,.014,.06,.73,.14,'#71644d50');
+      for(const [a,c] of [[.47,-.24],[-.28,.02],[.48,.13],[-.27,.21]]){
+        const knee=a+(a>0?-.045:.01);
+        stroke([[a,.67,c],[knee,.38,c+.055],[a+.015,.075,c+.07]],dark,.096);
+        part(a+.012,.049,c+.101,.074,.047,'#575449');
+        if(c===.21){
+          stroke([[knee,.33,c+.067],[knee,.20,c+.073]],'#e4d6b5',.115);
+          for(let j=0;j<3;j++)part(knee,.22+j*.042,c+.086,.061,.012,j%2?'#baad92':'#efdfbf');
+        }
+      }
+      part(.14,.835,-.02,.66,.305,coat);
+      part(.22,.91,-.045,.46,.201,'#9b9180');
+      part(-.225,.87,.055,.27,.236,coat);
+      stroke([[.66,.92,-.164],[.78,.62,-.187],[.75+.068*Math.sin(t*1.2),.29,-.177]],dark,.041);
+      part(.75+.068*Math.sin(t*1.2),.26,-.177,.041,.08,'#696257');
+      part(-.295,.98+breathe,.18,.205,.21,coat);
+      part(-.467,1.004+breathe,.31,.155,.174,coat);
+      part(-.574,.92+breathe,.393,.116,.081,'#796f60');
+      part(-.40,1.1+breathe,.26,.139,.050,'#796f60');
+      part(-.499,1.055+breathe,.393,.025,.016,'#413e35');
+      for(const [a,c] of [[-.425,.23],[-.392,.385]]){
+        stroke([[a,1.125+breathe,c],[a+.052,1.219+breathe,c-.015],[a+.110,1.285+breathe,c-.037]],light,.046);
+        stroke([[a+.110,1.285+breathe,c-.037],[a+.118,1.328+breathe,c-.054]],'#706a5b',.024);
+      }
+    }
+    let previousMode='',gestureStart=0;
     function paint(frame,actors,c) {
+      if(frame.mode==='worker' && previousMode!=='worker')gestureStart=frame.t;
+      previousMode=frame.mode;
       [ox,oy,oz]=c.target;
       const dx=c.eye[0]-ox,dy=c.eye[1]-oy,dz=c.eye[2]-oz,flat=Math.hypot(dx,dz),dist=Math.hypot(flat,dy);
       rx=dz/flat;rz=-dx/flat;ux=-dx*dy/(flat*dist);uy=flat/dist;uz=-dz*dy/(flat*dist);
-      k=h/(2*c.half);cy=h*c.center;
+      k=h/(2*c.half);cx=w*c.horizontal;cy=h*c.center;
       const sky=g.createLinearGradient(0,0,0,h);
       sky.addColorStop(0,'#9cafa8');sky.addColorStop(1,'#d8bf98');g.fillStyle=sky;g.fillRect(0,0,w,h);
       line([[-38,-.70,-26],[38,-.70,-26],[38,-.70,12],[-38,-.70,12]],'#beac84');
@@ -278,6 +375,11 @@
           slab(x+i*.38+(j%2)*.13,-.68+j*.165,-8.97,.36,.53,.144, j%2?'#ae8162':'#ad775a','#906a53','#bf9271');
       }
       furnace();
+      if(late(frame.mode)){
+        slab(-.765,-.70,-6.6,.57,.48,.42,'#a99175','#937a61','#b5a183');
+        yardCow(frame.t);
+        worker(true,0);
+      }
       const border=[[-19,-4.35],[-6,-4.03],[-3.2,-4.41],[-.4,-4.02],[2.45,-3.87],[5.07,-3.82],[8.65,-4.44],[17,-4.35]];
       for(let i=1;i<border.length;i++){
         const [a,b]=border[i-1],[x,z]=border[i];
@@ -294,6 +396,10 @@
       for(const [x,z,r] of [[1.65,.46,.71],[2.12,2.04,.73],[1.14,.54,.37],[2.48,2.23,.44],[-3.85,-2.76,.51],[-5.77,.50,.44],[4.57,.41,.37]])
         rock(x,0,z,r,'#c6b18d');
       kitSites();
+      if(late(frame.mode)){
+        const u=frame.mode==='worker'?clamp((frame.t-gestureStart-.32)/.92,0,1):1;
+        worker(false,u*u*(3-2*u));
+      }
       if(c.shot==='walk'||c.shot==='high'){
         actors.map((p,i)=>({p,i})).sort((a,b)=>a.p.z-b.p.z).forEach(({p,i})=>traveller(p,i,frame));
       }
@@ -305,7 +411,7 @@
         }
       }
     }
-    return {mode:'map',canvas,resize,paint,close(){}};
+    return {mode:'map',canvas,resize,paint,close(){},locate:world=>project(...world),subjects:()=>late(previousMode)?photoMarks:null};
   }
 
   function create(canvas) {
@@ -313,9 +419,11 @@
     try {view=webView(canvas);} catch(_) {view=null;}
     view ||= paperView(canvas);
     const party=[{},{}],motion=[0,0,0];
+    let finder=null;
     let w=1,h=1,lastT=null,lastX=0,lastZ=0,anchorX=0,anchorZ=0,lastShot=null,closed=false;
     function resize(){
       if(closed)return;
+      finder=null;
       w=Math.max(1,view.canvas.clientWidth);h=Math.max(1,view.canvas.clientHeight);view.resize(w,h);
     }
     function draw(frame){
@@ -343,10 +451,24 @@
         motion[i]=mix(motion[i],p.walking?1:0,(fresh?1:Math.min(1,dt*12)));
         p.swing=frame.strapped?0:motion[i]*(.55*Math.sin(t*9.2+.67*i));
       });
-      const shot=frame.high?'high':frame.mode==='watch'||frame.mode==='after'?'workshop':'walk';
-      let target,eye,half,center;
+      const shot=frame.mode==='worker'||frame.mode==='yardPhoto' ? frame.mode : frame.high ? 'high'
+        : frame.mode==='watch'||frame.mode==='after' ? 'workshop' : 'walk';
+      let target,eye,half,center,horizontal=.5;
       const aspect=w/h;
-      if(shot==='workshop'){
+      if(shot==='worker'){
+        target=[.18,.84,1.12];eye=[5.60,3.58,7.02];
+        half=Math.max(1.40,1.55/aspect);center=.48;
+      }else if(shot==='yardPhoto'){
+        if(lastShot!==shot || !finder)finder=cameraFrame(view.canvas);
+        const pan=frame.yardAim || {x:.5,y:.5};
+        const side=(clamp(pan.x,0,1)-.5)*3.9,vertical=(.5-clamp(pan.y,0,1))*2.75;
+        // Pan parallel to the sensor, keeping distance and zoom constant. Both a
+        // rotation and a HUD inset move the photographed rectangle with the finder.
+        target=[.22+.989*side-.057*vertical,.055+.923*vertical,-6.2-.147*side-.380*vertical];
+        eye=[target[0]+1.30,target[1]+3.66,target[2]+8.76];
+        half=1.66*h/Math.max(1,finder.width);
+        center=(finder.top+finder.height/2)/h;horizontal=(finder.left+finder.width/2)/w;
+      }else if(shot==='workshop'){
         target=[5.44,.90,-6.72];eye=[9.83,13.42,15.82];
         half=Math.max(2.58,2.78/aspect);center=.50;
       }else if(shot==='high'){
@@ -358,11 +480,36 @@
         target=[anchorX,.40,anchorZ];eye=[anchorX,8.9,anchorZ+11];
         half=Math.max(3.38,2.62/aspect);center=.46;
       }
-      view.paint(frame,actors,{shot,target,eye,half,center,aspect});
+      view.paint(frame,actors,{shot,target,eye,half,center,horizontal,aspect});
       lastT=t;lastX=x;lastZ=z;lastShot=shot;
     }
+    function framing(){
+      if(closed || lastShot!=='yardPhoto' || !finder?.width)return {ready:false};
+      function relative(world){
+        const [x,y]=view.locate(world,w,h);
+        return {x:(x-finder.left)/finder.width,y:(y-finder.top)/finder.height};
+      }
+      const subjects=view.subjects();
+      if(!subjects)return {ready:false};
+      const bandage=relative(subjects.bandage),animal=relative(subjects.animal),shoulder=relative(subjects.shoulder);
+      // Leave space around both subjects, so a photograph cannot succeed on a
+      // clipped wrist or one horn at the very edge of the frame.
+      const inside=p=>p.x >= .12 && p.x <= .86 && p.y >= .23 && p.y <= .76;
+      return {ready:inside(bandage)&&inside(animal)&&inside(shoulder),bandage,animal};
+    }
+    function capture(){
+      if(!framing().ready)return null;
+      view.beforePhoto?.();
+      const canvas=view.canvas,src=canvas.getBoundingClientRect();
+      if(!src.width || !src.height)return null;
+      const sx=canvas.width/src.width,sy=canvas.height/src.height;
+      const image=document.createElement('canvas');
+      image.width=360;image.height=210;
+      image.getContext('2d').drawImage(canvas,finder.left*sx,finder.top*sy,finder.width*sx,finder.height*sy,0,0,360,210);
+      return image.toDataURL('image/jpeg',.86);
+    }
     function close(){if(!closed){closed=true;view.close();}}
-    resize();return {mode:view.mode,draw,resize,close};
+    resize();return {mode:view.mode,draw,resize,close,framing,capture};
   }
   window.KilnStage={create};
 })();

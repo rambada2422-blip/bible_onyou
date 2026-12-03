@@ -47,7 +47,7 @@ async function serve(req, res) {
     }
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
     let file;
-    if (pathname === '/preview3d.html' || pathname === '/preview.html' || pathname === '/dist/preview.html' || pathname === '/nile.html' || pathname === '/goshen.html') {
+    if (pathname === '/preview3d.html' || pathname === '/preview.html' || pathname === '/dist/preview.html' || pathname === '/dist/kiln-lookout.html' || pathname === '/nile.html' || pathname === '/goshen.html') {
       file = path.join(root, 'dist', path.basename(pathname));
     } else if (/^(?:\/dist)?\/videos\/(?:exodus-palace\/(?:0[1-9]|10)|exodus-plagues\/plague-(?:02|03|05|06|07))\.mp4$/.test(pathname)) {
       return await serveFilm(req, res, path.join(root, pathname.slice(1)));
