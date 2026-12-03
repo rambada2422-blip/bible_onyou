@@ -1,6 +1,25 @@
-▶ 담당 중: `david-observe-walk` · `david-observe-table-map` · `david-observe-robe-seam` · `david-observe-brook-tray` (D08부터 순차 구현 · 2026-12-03 Antigravity)
+# 12월 3일 다윗 탐사 네 건 완료 (D08·D07·D03·D02) · 이번 주 다윗 8건 모두 완료
 
-# 12월 3일 다윗 탐사 네 건 완료 (D01·D04·D05·D06) · 다음 미완료 D08 우물길 걷기
+- **마친 카드**: `david-observe-walk`([D08 인계](다윗_D08_다시탐사.md)), `david-observe-table-map`([D07 인계](다윗_D07_다시탐사.md)), `david-observe-robe-seam`([D03 인계](다윗_D03_다시탐사.md)), `david-observe-brook-tray`([D02 인계](다윗_D02_다시탐사.md)) — 네 카드 모두 구현·오프라인 검증 완료.
+- **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).
+- **다음에 할 행동 한 가지**: 대표가 총괄에게 `antigravity/david-week` 브랜치를 전달해 `main` 병합 여부를 확인받고, 실제 휴대폰에서 오프라인 `dist/david.html`을 열어 새로 넣은 8가지 탐사 도구(D01·D02·D03·D04·D05·D06·D07·D08)의 손맛을 확인한다.
+- **직접 확인한 동작과 점검 결과**:
+  - `node tools/build-david.js` → `dist/david.html` 빌드 후 네 카드 전용 검사(`observe-walk.js`, `observe-table-map.js`, `observe-robe-seam.js`, `observe-brook-tray.js`) 및 기존 회귀(`observe-well.js`, `observe-table.js`, `observe-robe.js`, `observe-brook.js`, `verify_review_fixes.js`, `journey.cjs`, `verify_nine_journey.js`) 모두 통과.
+  - 화면 사진 4장([D08 우물길 걷기](사진/다윗/D08_우물길걷기.png), [D07 식탁 자리 찾기](사진/다윗/D07_식탁자리찾기.png), [D03 겉옷 경계 관찰](사진/다윗/D03_겉옷경계관찰.png), [D02 다섯 돌 관찰 쟁반](사진/다윗/D02_다섯돌관찰쟁반.png))을 직접 열어 확인.
+  - 저장소 점검 `node tools/check.js`(빠른 점검; 출애굽기·3D 코드는 미변경으로 `--full` 자동 조작 미실행, 다윗 오프라인 자동 조작은 모두 실행 통과).
+  - ⚠️ 미확인: 실제 휴대폰 실기기 손짓 체감·어린이 관찰·목회자 감수.
+
+```text
+OBSERVE_WALK_ALL_PASSED
+OBSERVE_TABLE_MAP_ALL_PASSED
+OBSERVE_ROBE_SEAM_ALL_PASSED
+OBSERVE_BROOK_TRAY_ALL_PASSED
+NINE_SCENES_JOURNEY_ALL_PASSED
+점검 종류: 빠른 · 통과 4/4
+점검 결과: 합격
+```
+
+## 2026-12-03 · 다윗 탐사 네 건 완료 (D01·D04·D05·D06)
 
 - **마친 카드**: `david-observe-zoom`([D01 인계](다윗_D01_다시탐사.md)), `david-observe-raking-light`([D04 인계](다윗_D04_다시탐사.md)), `david-observe-deal`([D05 인계](다윗_D05_다시탐사.md)), `david-observe-film-pair`([D06 인계](다윗_D06_다시탐사.md)) — 네 카드 모두 구현·오프라인 검증 완료.
 - **작업 중인 카드와 파일**: 없음 (`▶ 담당 중` 표시 해제 완료).

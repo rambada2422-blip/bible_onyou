@@ -159,6 +159,7 @@
       lookout: field.lookoutState(),
       lamp: field.lampState(),
       d02Camera: { position: 1, photos: [], kept: null, shade: 0, photoShades: {}, keptShade: null },
+      d02Tray: { slots: [null, null, null, null, null], selectedSlot: -1, compare: [], savedOrder: null },
       d04Entry: 'tray',   /* A33: D04 접근 경로 ('tray' | 'trace') */
       d04TraceSeen: ['edge'], /* A34: D04 관찰한 천 조각 부위 */
       d08Entry: 'well',   /* A31: D08 접근 경로 ('well' | 'action') */
@@ -336,6 +337,42 @@
           base.d02Camera.keptShade = clampBrookShade(camera.keptShade);
         }
       }
+      var tray = parsed.d02Tray;
+      if (tray && typeof tray === 'object') {
+        if (Array.isArray(tray.slots)) {
+          var seenTray = [];
+          base.d02Tray.slots = [0, 1, 2, 3, 4].map(function (idx) {
+            var v = tray.slots[idx];
+            if (typeof v === 'number' && v >= 1 && v <= 5 && seenTray.indexOf(v) === -1) {
+              seenTray.push(v);
+              return v;
+            }
+            return null;
+          });
+        }
+        if (typeof tray.selectedSlot === 'number' && tray.selectedSlot >= 0 && tray.selectedSlot < 5) {
+          base.d02Tray.selectedSlot = tray.selectedSlot;
+        }
+        if (Array.isArray(tray.compare)) {
+          base.d02Tray.compare = tray.compare.filter(function (v, i, a) {
+            return typeof v === 'number' && v >= 1 && v <= 5 && a.indexOf(v) === i;
+          }).slice(0, 2);
+        }
+        if (Array.isArray(tray.savedOrder)) {
+          var seenSaved = [];
+          var cleaned = [0, 1, 2, 3, 4].map(function (idx) {
+            var v = tray.savedOrder[idx];
+            if (typeof v === 'number' && v >= 1 && v <= 5 && seenSaved.indexOf(v) === -1) {
+              seenSaved.push(v);
+              return v;
+            }
+            return null;
+          });
+          if (cleaned.some(function (v) { return v !== null; })) {
+            base.d02Tray.savedOrder = cleaned;
+          }
+        }
+      }
       if (parsed.d04Entry === 'tray' || parsed.d04Entry === 'trace') base.d04Entry = parsed.d04Entry;
       if (Array.isArray(parsed.d04TraceSeen)) {
         base.d04TraceSeen = parsed.d04TraceSeen.filter(function (v, i, a) { return ['edge', 'trim', 'weave'].indexOf(v) !== -1 && a.indexOf(v) === i; });
@@ -467,6 +504,7 @@
         lookout: state.lookout,
         lamp: state.lamp,
         d02Camera: state.d02Camera,
+        d02Tray: state.d02Tray,
         d04Entry: state.d04Entry,
         d04TraceSeen: state.d04TraceSeen,
         d08Entry: state.d08Entry,
@@ -576,6 +614,12 @@
       photoShades: {},
       keptShade: state.d02Camera && typeof state.d02Camera.keptShade === 'number' ? state.d02Camera.keptShade : null
     };
+    state.d02Tray = {
+      slots: [null, null, null, null, null],
+      selectedSlot: -1,
+      compare: [],
+      savedOrder: state.d02Tray && Array.isArray(state.d02Tray.savedOrder) ? state.d02Tray.savedOrder.slice() : null
+    };
     state.robe = state.robe.finished ? robe.next(state.robe) : robe.restore();
     state.orderList = makeInitialOrderList(getScene('D03'), getSeed(state, 'D03'));
     state.orderPick = null;
@@ -614,6 +658,9 @@
       state.d02Camera.photos = [];
       state.d02Camera.shade = 0;
       state.d02Camera.photoShades = {};
+      state.d02Tray.slots = [null, null, null, null, null];
+      state.d02Tray.selectedSlot = -1;
+      state.d02Tray.compare = [];
     }
     openScene('D02', false, 'stones');
   }
@@ -1889,6 +1936,11 @@
       if (state.stonesFound.indexOf(num) === -1) {
         state.stonesFound.push(num);
         if (state.stonesFound.length >= 5) {
+          if (state.d02Tray && Array.isArray(state.d02Tray.slots) &&
+              state.d02Tray.slots.some(function (v) { return v !== null; }) &&
+              !state.d02Tray.savedOrder) {
+            state.d02Tray.savedOrder = state.d02Tray.slots.slice();
+          }
           var entryLabel = state.d02Entry === 'sectors' ? '돌밭 구역부터' : '매끄러운 돌부터';
           recordDiscovery(sc, '『탐험대 이야기』 경로(' + entryLabel + ')로 시냇가 돌밭 관찰 창에서 매끄러운 돌 다섯을 모두 확인함 (배치 #' + (getSeed(state, sc.id) + 1) + ')');
           state.d02MarkMode = false;
@@ -2187,6 +2239,249 @@
     );
   }
 
+  /* D02 탐험대 장비: 시냇가에서 찾은 돌 다섯의 관찰 쟁반 (기존 brook-stones SVG 5개 돌 윤곽 반영) */
+  var BROOK_STONE_SHAPES = {
+    1: { rx: 15, ry: 10, rot: 0, fill: '#7c8594', stroke: '#3a4454', label: '둥근 돌 1' },
+    2: { rx: 14, ry: 9, rot: -9, fill: '#87909e', stroke: '#414c5c', label: '길쭉 돌 2' },
+    3: { rx: 16, ry: 10.5, rot: 3, fill: '#727c8c', stroke: '#2f3a4a', label: '넓적 돌 3' },
+    4: { rx: 13.5, ry: 9.8, rot: 8, fill: '#8e95a0', stroke: '#444f5e', label: '도톰 돌 4' },
+    5: { rx: 15.5, ry: 8.4, rot: -4, fill: '#798492', stroke: '#354152', label: '납작 돌 5' }
+  };
+
+  function brookStoneSvg(stoneNum) {
+    var s = BROOK_STONE_SHAPES[stoneNum] || BROOK_STONE_SHAPES[1];
+    return '<svg viewBox="0 0 44 32" aria-hidden="true">' +
+      '<ellipse cx="22" cy="16" rx="' + s.rx + '" ry="' + s.ry + '" transform="rotate(' + s.rot + ' 22 16)" ' +
+      'fill="' + s.fill + '" stroke="' + s.stroke + '" stroke-width="2"/>' +
+      '<ellipse cx="17" cy="13" rx="' + (s.rx * 0.28).toFixed(1) + '" ry="' + (s.ry * 0.22).toFixed(1) + '" ' +
+      'transform="rotate(' + s.rot + ' 22 16)" fill="#cdd4de" opacity="0.72"/>' +
+      '</svg>';
+  }
+
+  function brookOverlapSvg(numA, numB) {
+    var a = BROOK_STONE_SHAPES[numA] || BROOK_STONE_SHAPES[1];
+    var b = BROOK_STONE_SHAPES[numB] || BROOK_STONE_SHAPES[2];
+    return '<svg viewBox="0 0 60 40" role="img" aria-label="돌 ' + numA + '과 돌 ' + numB + '의 윤곽 겹쳐 보기">' +
+      '<ellipse cx="30" cy="20" rx="' + (a.rx * 1.45).toFixed(1) + '" ry="' + (a.ry * 1.45).toFixed(1) + '" ' +
+      'transform="rotate(' + a.rot + ' 30 20)" fill="' + a.fill + '" fill-opacity="0.48" stroke="#2c4a5e" stroke-width="2.4"/>' +
+      '<ellipse cx="30" cy="20" rx="' + (b.rx * 1.45).toFixed(1) + '" ry="' + (b.ry * 1.45).toFixed(1) + '" ' +
+      'transform="rotate(' + b.rot + ' 30 20)" fill="#f2b857" fill-opacity="0.28" stroke="#b35e12" stroke-width="2.4" stroke-dasharray="4 2.5"/>' +
+      '</svg>';
+  }
+
+  function renderSavedBrookTray(slots) {
+    if (!Array.isArray(slots) || !slots.some(function (v) { return typeof v === 'number'; })) return null;
+    var orderText = slots.map(function (v) { return v ? String(v) : '-'; }).join(',');
+    return el('div', {
+      class: 'brook-kept-tray',
+      'data-brook-kept-tray': orderText
+    },
+      el('div', { class: 'brook-kept-tray-head', text: '내 관찰 쟁반 배열 · 탐험대 장비' }),
+      el('ol', { class: 'brook-kept-tray-row', 'aria-label': '수첩에 남긴 다섯 돌 관찰 쟁반 배열' },
+        slots.map(function (stoneNum, idx) {
+          return el('li', {
+            class: 'brook-kept-slot' + (stoneNum ? ' filled' : ' empty'),
+            'data-kept-tray-slot': String(idx),
+            'data-kept-tray-stone': stoneNum ? String(stoneNum) : ''
+          },
+            stoneNum
+              ? el('span', { class: 'brook-tray-svg', html: brookStoneSvg(stoneNum) })
+              : el('span', { class: 'brook-tray-empty-mark', text: '·' }),
+            el('span', { class: 'brook-tray-slot-label', text: stoneNum ? ('돌 ' + stoneNum) : ((idx + 1) + '칸') })
+          );
+        })
+      )
+    );
+  }
+
+  function renderBrookTray() {
+    if (!state.d02Tray || !Array.isArray(state.d02Tray.slots)) {
+      state.d02Tray = { slots: [null, null, null, null, null], selectedSlot: -1, compare: [], savedOrder: null };
+    }
+    var tray = state.d02Tray;
+    var found = state.stonesFound.slice();
+    // Ensure tray only contains stones actually found in this round.
+    for (var i = 0; i < 5; i++) {
+      if (tray.slots[i] !== null && found.indexOf(tray.slots[i]) === -1) tray.slots[i] = null;
+    }
+    tray.compare = tray.compare.filter(function (n) { return found.indexOf(n) !== -1; }).slice(0, 2);
+
+    var placedCount = tray.slots.filter(function (v) { return v !== null; }).length;
+    var unplaced = found.filter(function (n) { return tray.slots.indexOf(n) === -1; });
+    var orderAttr = tray.slots.map(function (v) { return v ? String(v) : '-'; }).join(',');
+
+    function placeFoundStone(stoneNum) {
+      if (tray.slots.indexOf(stoneNum) !== -1) return;
+      var targetIdx = -1;
+      if (tray.selectedSlot >= 0 && tray.selectedSlot < 5 && tray.slots[tray.selectedSlot] === null) {
+        targetIdx = tray.selectedSlot;
+      } else {
+        targetIdx = tray.slots.indexOf(null);
+      }
+      if (targetIdx === -1) return;
+      tray.slots[targetIdx] = stoneNum;
+      tray.selectedSlot = -1;
+      saveState();
+      render();
+    }
+
+    function clickTraySlot(slotIdx) {
+      if (tray.selectedSlot === -1) {
+        tray.selectedSlot = slotIdx;
+      } else if (tray.selectedSlot === slotIdx) {
+        tray.selectedSlot = -1;
+      } else {
+        var tmp = tray.slots[tray.selectedSlot];
+        tray.slots[tray.selectedSlot] = tray.slots[slotIdx];
+        tray.slots[slotIdx] = tmp;
+        tray.selectedSlot = -1;
+      }
+      saveState();
+      render();
+    }
+
+    function toggleCompareStone(stoneNum) {
+      var idx = tray.compare.indexOf(stoneNum);
+      if (idx !== -1) {
+        tray.compare.splice(idx, 1);
+      } else if (tray.compare.length < 2) {
+        tray.compare.push(stoneNum);
+      } else {
+        tray.compare = [tray.compare[1], stoneNum];
+      }
+      saveState();
+      render();
+    }
+
+    function saveTrayToNotebook() {
+      if (!tray.slots.some(function (v) { return v !== null; })) return;
+      tray.savedOrder = tray.slots.slice();
+      saveState();
+      render();
+    }
+
+    var poolRow = el('div', { class: 'brook-tray-pool', 'data-brook-tray-pool': 'true', role: 'group', 'aria-label': '찾은 돌을 쟁반으로 가져오기' },
+      found.length === 0
+        ? el('p', { class: 'brook-tray-hint', text: '위 돌밭에서 매끄러운 돌을 찾으면 여기 나타나고, 한 개씩 쟁반에 놓을 수 있어요.' })
+        : found.map(function (stoneNum) {
+            var onTrayIdx = tray.slots.indexOf(stoneNum);
+            var placed = onTrayIdx !== -1;
+            return el('button', {
+              type: 'button',
+              class: 'brook-tray-pick' + (placed ? ' placed' : ''),
+              'data-tray-bring': String(stoneNum),
+              disabled: placed,
+              on: { click: function () { placeFoundStone(stoneNum); } }
+            },
+              el('span', { class: 'brook-tray-svg', html: brookStoneSvg(stoneNum) }),
+              el('span', { class: 'brook-tray-pick-label', text: placed ? ('돌 ' + stoneNum + ' (' + (onTrayIdx + 1) + '칸)') : ('돌 ' + stoneNum + ' 놓기') })
+            );
+          })
+    );
+
+    var slotRow = el('div', { class: 'brook-tray-slots', 'data-brook-tray-slots': 'true', role: 'group', 'aria-label': '관찰 쟁반 다섯 칸' },
+      tray.slots.map(function (stoneNum, idx) {
+        var isSel = tray.selectedSlot === idx;
+        return el('button', {
+          type: 'button',
+          class: 'brook-tray-slot' + (stoneNum ? ' filled' : ' empty') + (isSel ? ' selected' : ''),
+          'data-tray-slot': String(idx),
+          'data-tray-stone': stoneNum ? String(stoneNum) : '',
+          'aria-pressed': String(isSel),
+          'aria-label': (idx + 1) + '번 칸 ' + (stoneNum ? ('돌 ' + stoneNum) : '빈 칸') + (isSel ? ' 선택됨' : ''),
+          on: {
+            click: function () { clickTraySlot(idx); },
+            keydown: function (ev) {
+              if (ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                var nxt = root.querySelector('[data-tray-slot="' + ((idx + 1) % 5) + '"]');
+                if (nxt) nxt.focus();
+              } else if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                var prv = root.querySelector('[data-tray-slot="' + ((idx + 4) % 5) + '"]');
+                if (prv) prv.focus();
+              }
+            }
+          }
+        },
+          stoneNum
+            ? el('span', { class: 'brook-tray-svg', html: brookStoneSvg(stoneNum) })
+            : el('span', { class: 'brook-tray-empty-mark', text: '빈 칸' }),
+          el('span', { class: 'brook-tray-slot-label', text: stoneNum ? ('돌 ' + stoneNum) : ((idx + 1) + '칸') })
+        );
+      })
+    );
+
+    var placedStones = tray.slots.filter(function (v) { return v !== null; });
+    var compareSection = placedStones.length >= 2 ? el('div', { class: 'brook-tray-compare', 'data-brook-tray-compare': 'true' },
+      el('div', { class: 'brook-tray-compare-head', text: '두 돌 윤곽 겹쳐 보기' }),
+      el('div', { class: 'brook-tray-compare-picks', role: 'group', 'aria-label': '윤곽을 겹쳐 볼 돌 두 개 고르기' },
+        placedStones.map(function (stoneNum) {
+          var active = tray.compare.indexOf(stoneNum) !== -1;
+          return el('button', {
+            type: 'button',
+            class: 'brook-tray-cmp-btn' + (active ? ' active' : ''),
+            'data-tray-compare-pick': String(stoneNum),
+            'aria-pressed': String(active),
+            on: { click: function () { toggleCompareStone(stoneNum); } }
+          }, '돌 ' + stoneNum);
+        }),
+        tray.compare.length > 0 ? el('button', {
+          type: 'button',
+          class: 'brook-tray-cmp-btn',
+          'data-tray-compare-clear': 'true',
+          on: { click: function () { tray.compare = []; saveState(); render(); } }
+        }, '비우기') : null
+      ),
+      tray.compare.length === 2
+        ? el('div', { class: 'brook-tray-overlap', 'data-tray-overlap': tray.compare.join(',') },
+            el('div', { class: 'brook-tray-overlap-art', html: brookOverlapSvg(tray.compare[0], tray.compare[1]) }),
+            el('p', {
+              class: 'brook-tray-overlap-note',
+              text: '실선: ' + BROOK_STONE_SHAPES[tray.compare[0]].label + ' · 점선: ' + BROOK_STONE_SHAPES[tray.compare[1]].label + ' — 가로 길이와 둥근 윤곽 차이를 살펴봐요.'
+            })
+          )
+        : el('p', { class: 'brook-tray-hint', text: '쟁반에 놓은 돌 중 두 개를 고르면 윤곽을 겹쳐 볼 수 있어요.' })
+    ) : null;
+
+    var savedMatch = Array.isArray(tray.savedOrder) &&
+      tray.savedOrder.join(',') === tray.slots.join(',');
+    var trayStatusText = tray.selectedSlot >= 0
+      ? ((tray.selectedSlot + 1) + '번 칸을 골랐어요. 바꿀 다른 칸(빈 칸 포함)을 눌러 자리를 맞바꾸세요.')
+      : (savedMatch
+        ? '내 관찰 쟁반 배열을 수첩에 남겼어요. 칸 둘을 눌러 언제든 다시 바꿀 수 있어요.'
+        : (unplaced.length > 0
+          ? '찾은 돌을 눌러 쟁반에 놓고, 칸 둘을 눌러 자기 순서대로 맞바꿔 보세요.'
+          : '칸 둘을 눌러 자리를 맞바꾸고, 마음에 들면 수첩에 배열을 남기세요.'));
+
+    var saveBtn = el('button', {
+      type: 'button',
+      class: 'btn brass brook-tray-save-btn',
+      'data-tray-save': 'true',
+      disabled: placedCount === 0,
+      on: { click: saveTrayToNotebook }
+    }, savedMatch ? '수첩에 배열 남김 ✓' : '수첩에 배열 남기기');
+
+    return el('section', {
+      class: 'brook-tray',
+      'data-brook-tray': 'true',
+      'data-tray-order': orderAttr,
+      'data-tray-placed': String(placedCount),
+      'data-tray-saved': Array.isArray(tray.savedOrder) ? tray.savedOrder.map(function (v) { return v ? String(v) : '-'; }).join(',') : '',
+      'aria-label': '시냇가 다섯 돌 관찰 쟁반'
+    },
+      el('div', { class: 'brook-tray-head' },
+        el('strong', { class: 'brook-tray-title', text: '다섯 돌 관찰 쟁반 · 탐험대 장비' }),
+        el('span', { class: 'tag', text: '쟁반 ' + placedCount + ' / 5' })
+      ),
+      poolRow,
+      slotRow,
+      el('p', { class: 'brook-tray-status', role: 'status', 'aria-atomic': 'true', text: trayStatusText }),
+      compareSection,
+      saveBtn
+    );
+  }
+
   function renderStonesStep(sc) {
     if (!state.brookSpots || state.brookSpots.length !== 8) {
       state.brookSpots = makeBrookSpots(getSeed(state, sc.id));
@@ -2348,6 +2643,7 @@
       markBar,
       el('p', { class: 'subnote one-line-guide', text: lensStatus }),
       el('div', { class: 'stones-grid brook-window', 'data-brook-seed': String(seed) }, spotBtns),
+      renderBrookTray(),
       brookFilm
     ));
   }
@@ -2713,6 +3009,7 @@
       sc.id === 'D01' && state.pasture.finished
         ? el('button', { class: 'journal-open', 'data-action': 'replay-pasture', on: { click: startPasture } }, '새 자리에서 양 찾기') : null,
       sc.id === 'D02' ? renderKeptBrookPhoto(state.d02Camera.kept, state.d02Camera.keptShade) : null,
+      sc.id === 'D02' ? renderSavedBrookTray(state.d02Tray && state.d02Tray.savedOrder) : null,
       courseDone ? (function () {
         var traceIds = c.completed.slice(-2);
         var nextUnopened = null;
@@ -2915,6 +3212,7 @@
         sc.id === 'D05' && rec.hebronMatches ? hebronCards.journal(el, sc, rec.hebronMatches) : null,
         sc.id === 'D04' && rec.rubbings ? rubbing.journal(el, sc, rec.rubbings) : null,
         sc.id === 'D02' ? renderKeptBrookPhoto(state.d02Camera.kept, state.d02Camera.keptShade) : null,
+        sc.id === 'D02' ? renderSavedBrookTray(state.d02Tray && state.d02Tray.savedOrder) : null,
         el('button', {
           class: 'journal-open',
           'data-reopen': sc.id,
