@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M14 세 친구의 짐 꾸리기 · 오프라인 미리보기</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background: #e9e2d4;
+      color: #261d14;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.45;
+    }
+    .page {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+    }
+    .header {
+      background: #f8f4ea;
+      border: 1px solid #c9ba9e;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .header h1 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      color: #53422e;
+    }
+    .layout {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+    @media (min-width: 680px) {
+      .layout {
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      }
+    }
+    .card {
+      background: #f8f4ea;
+      border: 1px solid #c9ba9e;
+      border-radius: 14px;
+      padding: 12px;
+      min-width: 0;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      color: #3a2a19;
+    }
+    .stage-frame {
+      background: #ded5c3;
+      border: 1px dashed #9d8b6f;
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 92px;
+    }
+    .stage-empty-note {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      color: #4f3e2b;
+    }
+    .stage-empty-note[hidden] { display: none; }
+    .metrics {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #ece3d0;
+      border: 1px solid #cbb99a;
+      font-size: 12px;
+      font-weight: 700;
+      color: #3b2b1a;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .btn {
+      appearance: none;
+      -webkit-appearance: none;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #967850;
+      background: #fffbf2;
+      color: #2f2215;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn:hover { background: #f2e5cb; }
+    .btn:focus-visible { outline: 3px solid #1e5aa8; outline-offset: 2px; }
+    .btn.primary {
+      background: #3d2b18;
+      color: #fff7e6;
+      border-color: #3d2b18;
+    }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label.block-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #46331e;
+    }
+    select {
+      width: 100%;
+      min-height: 42px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #967850;
+      background: #fffdf8;
+      color: #261d14;
+      font: inherit;
+      font-size: 13.5px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #ccbba0;
+      background: #fffdf7;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .check-item input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+    .saved-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #efe7d6;
+      border: 1px solid #cbb99a;
+      font-size: 12px;
+      color: #3d2d1b;
+      word-break: break-all;
+    }
+    .note {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: #5b4a36;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <h1>M14 세 친구의 짐 꾸리기 · 오프라인 미리보기</h1>
+      <p>밤(잠금) → 바로의 부름 뒤(짐 꾸리기) → 가까이/조금 더 걸어 합류 두 길을 오프라인에서 바로 시험합니다. 앞선 장비가 없는 어린이도 끝까지 뒤따라 합류합니다.</p>
+    </header>
+
+    <main class="layout">
+      <section class="card" aria-label="짐 꾸리기 출력 영역">
+        <h2>장면 출력 (root)</h2>
+        <div class="stage-frame">
+          <div id="pack-stage"></div>
+          <p id="stage-empty-note" class="stage-empty-note" hidden>지금은 밤(쉼터 대기) 단계여서 짐 꾸리기와 시계가 열리지 않고 root가 비어 있습니다.</p>
+        </div>
+        <div class="metrics" aria-live="polite">
+          <span class="pill" id="metric-phase">단계: after-call</span>
+          <span class="pill" id="metric-reports">onReady: 없음</span>
+          <span class="pill" id="metric-children">root 자식: 0개</span>
+        </div>
+        <div class="saved-box" id="metric-saved">최근 저장(saved): 없음</div>
+        <p class="note">세 친구의 개인 가방 정리만 다루며, 백성의 출발·역사 진행·보상·가족 카드는 본편에서 그대로 유지합니다.</p>
+      </section>
+
+      <section class="card" aria-label="흐름 및 조건 제어">
+        <h2>흐름 전환</h2>
+        <div class="presets">
+          <button type="button" class="btn" data-preset="night">1. 밤 (잠금)</button>
+          <button type="button" class="btn primary" data-preset="after-call">2. 부름 뒤 (짐 시작)</button>
+          <button type="button" class="btn" data-preset="restore-last">최근 저장 복원</button>
+          <button type="button" class="btn" data-preset="restore-near">near 복원</button>
+          <button type="button" class="btn" data-preset="restore-long">long 복원</button>
+          <button type="button" class="btn" data-preset="legacy">오래된 저장({})</button>
+        </div>
+
+        <div class="field">
+          <label class="block-label" for="ctrl-phase">현재 장면 단계 (phase)</label>
+          <select id="ctrl-phase">
+            <option value="after-call">바로의 부름 뒤 (after-call)</option>
+            <option value="night">밤 · 닫힌 쉼터 (night)</option>
+            <option value="dusk">해 질 무렵 (dusk · 잠금)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="block-label" for="ctrl-tier">연령 단계 (tier · 맞춤 창 길이)</label>
+          <select id="ctrl-tier">
+            <option value="0">0 · 8~10세 (준비 1.4초 · 맞춤 창 3.2초)</option>
+            <option value="1">1 · 11~14세 (준비 1.5초 · 맞춤 창 2.2초)</option>
+            <option value="2">2 · 15~17세 (준비 1.6초 · 맞춤 창 1.4초)</option>
+          </select>
+        </div>
+
+        <label class="check-item">
+          <input type="checkbox" id="ctrl-reduced">
+          동작 줄이기 (정지 신호로 표시)
+        </label>
+
+        <div class="presets">
+          <button type="button" class="btn" id="btn-leave-mid">진행 중 밤 화면으로 나가기</button>
+          <button type="button" class="btn" id="btn-fresh">새 회차 다시 열기</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./departure-pack.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var stage = document.getElementById('pack-stage');
+      var emptyNote = document.getElementById('stage-empty-note');
+      var metricPhase = document.getElementById('metric-phase');
+      var metricReports = document.getElementById('metric-reports');
+      var metricChildren = document.getElementById('metric-children');
+      var metricSaved = document.getElementById('metric-saved');
+
+      var ctrlPhase = document.getElementById('ctrl-phase');
+      var ctrlTier = document.getElementById('ctrl-tier');
+      var ctrlReduced = document.getElementById('ctrl-reduced');
+
+      var reports = [];
+      var lastSaved = null;
+
+      function updateMetrics() {
+        var childCount = stage.childNodes.length;
+        emptyNote.hidden = childCount > 0;
+        metricPhase.textContent = '단계: ' + ctrlPhase.value;
+        metricReports.textContent = 'onReady: ' + (reports.length ? reports.join(', ') : '없음');
+        metricChildren.textContent = 'root 자식: ' + childCount + '개';
+        metricSaved.textContent = '최근 저장(saved): ' + (lastSaved ? JSON.stringify(lastSaved) : '없음');
+      }
+
+      function mount(savedOverride) {
+        reports = [];
+        var opts = {
+          phase: ctrlPhase.value,
+          tier: Number(ctrlTier.value),
+          reducedMotion: ctrlReduced.checked,
+          onChange: function (snapshot) {
+            lastSaved = JSON.parse(JSON.stringify(snapshot));
+            updateMetrics();
+          },
+          onReady: function (route) {
+            reports.push(route);
+            updateMetrics();
+          }
+        };
+        if (savedOverride !== undefined) {
+          opts.saved = savedOverride;
+        }
+        window.DeparturePack.open(stage, opts);
+        updateMetrics();
+      }
+
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var preset = btn.getAttribute('data-preset');
+          if (preset === 'night') {
+            ctrlPhase.value = 'night';
+            mount(undefined);
+          } else if (preset === 'after-call') {
+            ctrlPhase.value = 'after-call';
+            mount(undefined);
+          } else if (preset === 'restore-last') {
+            ctrlPhase.value = 'after-call';
+            mount(lastSaved);
+          } else if (preset === 'restore-near') {
+            ctrlPhase.value = 'after-call';
+            mount({ version: 1, status: 'done', route: 'near', tier: Number(ctrlTier.value), reason: 'on-time' });
+          } else if (preset === 'restore-long') {
+            ctrlPhase.value = 'after-call';
+            mount({ version: 1, status: 'done', route: 'long', tier: Number(ctrlTier.value), reason: 'timeout' });
+          } else if (preset === 'legacy') {
+            ctrlPhase.value = 'after-call';
+            mount({});
+          }
+        });
+      });
+
+      [ctrlPhase, ctrlTier, ctrlReduced].forEach(function (el) {
+        el.addEventListener('change', function () {
+          mount(undefined);
+        });
+      });
+
+      document.getElementById('btn-leave-mid').addEventListener('click', function () {
+        ctrlPhase.value = 'night';
+        mount(undefined);
+      });
+
+      document.getElementById('btn-fresh').addEventListener('click', function () {
+        ctrlPhase.value = 'after-call';
+        lastSaved = null;
+        mount(undefined);
+      });
+
+      mount(undefined);
+    })();
+  </script>
+</body>
+</html>
