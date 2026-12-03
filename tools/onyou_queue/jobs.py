@@ -21,6 +21,8 @@ EXODUS_FILES = {
                                 'docs/인계/밝은집_장비함_Antigravity.md'},
     'departure-personal-pack': {'web/expedition/departure-pack.js','web/expedition/departure-pack-preview.html',
                                 'docs/인계/출발_세친구의짐_Antigravity.md'},
+    'departure-pack-palace': {'web/index.html','web/js/palace-midnight.js','web/js/palace.js','tools/build.js',
+                              'docs/인계/유월절_짐_본편연결_Antigravity.md'},
     'sinai-witness': {
         'web/expedition/play.js', 'web/expedition/chapters.js',
         'tools/test/full/exodus-sinai-witness.js', 'docs/인계/시내산_소리_Claude.md'
@@ -101,6 +103,16 @@ def pdf_files(cwd):
 def verify(job, cwd, out):
     if job in followup.JOBS:
         return followup.verify(job, cwd, run, TOOLS)
+    if job=='departure-pack-palace':
+        if not (cwd/'docs/인계/유월절_짐_본편연결_Antigravity.md').is_file():
+            raise ValueError('제출 대기 · 왕궁 본편 연결 인계')
+        module=(cwd/'web/expedition/departure-pack.js').read_bytes()
+        if hashlib.sha256(module).hexdigest()!='2f40a6ef9ceaafa61bd351887eccfb805905eb47feb727f1ac3e02a070250f4e':
+            raise ValueError('선행 검증을 마친 짐 모듈과 다름')
+        run(['node','tools/build.js'],cwd)
+        result=run(['node',str(TOOLS/'departure-palace-check.cjs'),str(cwd)],cwd)
+        run(['node','tools/test/full/palace-midnight.js',str(out/'midnight-regression')],cwd)
+        return result.strip()+' · 기존 열째 재앙 두 진입 경로 회귀 통과'
     if job in ('darkness-family-reading','bright-case-inscription','departure-personal-pack'):
         for name in sorted(EXODUS_FILES[job]):
             if not (cwd/name).is_file():

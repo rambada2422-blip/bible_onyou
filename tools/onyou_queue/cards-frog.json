@@ -59,5 +59,18 @@
     ],
     "title": "유월절 · 바로의 부름 뒤 세 여행자의 짐 꾸리기",
     "prompt": "docs/일감/출발_세친구의짐_Antigravity.md에 따라 원고 14 2판의 부름 뒤 개인 짐 타이밍 터치, 두 합류 길, 미리보기와 인계를 구현하세요. 밤 장면·역사·보상은 건드리지 마세요."
+  },
+  {
+    "id": "departure-pack-palace",
+    "branch": "antigravity/exodus-departure-palace",
+    "services": [
+      "antigravity"
+    ],
+    "job": "departure-pack-palace",
+    "after": [
+      "departure-personal-pack"
+    ],
+    "title": "열째 재앙 왕궁 본편 · 세 여행자의 짐과 출발 행렬 잇기",
+    "prompt": "docs/일감/유월절_짐_본편연결_Antigravity.md를 구현하세요. 검증된 짐 모듈을 12:31~32 뒤, 행렬 전의 실제 왕궁 화면에 연결해 일반 입구와 단일파일 미리보기에서 직접 터치하고 저장을 복원하세요."
   }
 ]
