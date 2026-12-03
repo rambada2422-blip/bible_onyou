@@ -2713,3 +2713,80 @@ h1, h2, h3, p { margin: 0; }
   .hero-landscape { padding: 14px; }
   .journey-box { align-content: center; }
 }
+
+/* D08 · 베들레헴 우물길 직접 걷기 */
+.well-walker {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -62%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 2px 6px;
+  border: 2.5px solid #fffdf5;
+  border-radius: 999px;
+  background: #23584b;
+  color: #fffdf5;
+  box-shadow: 0 3px 8px rgba(18, 30, 48, 0.45);
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+.well-walker.walking {
+  background: #c86416;
+  transform: translate(-50%, -68%) scale(1.06);
+}
+.well-walker[hidden] { display: none; }
+.well-walker-icon { font-size: 16px; line-height: 1; }
+.well-walker-tag { font-size: 10px; font-weight: 700; line-height: 1.1; }
+.well-footsteps {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  pointer-events: none;
+  opacity: .85;
+}
+.well-footsteps[hidden] { display: none; }
+.well-walk-pad {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--paper-line);
+  border-radius: 10px;
+  background: var(--paper-2);
+  min-width: 0;
+}
+.well-walk-pad[hidden] { display: none; }
+.well-walk-cue {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--ink);
+}
+.well-hold-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.well-hold-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2px solid #23584b;
+  border-radius: 9px;
+  background: #fff;
+  color: #1c443a;
+  font: 13.5px var(--f-display);
+  touch-action: none;
+  user-select: none;
+}
+.well-hold-btn:active { background: #e3f0ea; }
+.well-hold-btn:disabled { opacity: .45; }
+.well-record-here {
+  min-height: 44px;
+  width: 100%;
+}

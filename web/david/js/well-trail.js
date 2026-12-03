@@ -23,6 +23,11 @@
     return { routeKey, startEnd, step, open };
   }
 
+  function clampWalkPos(value, fallback) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    return Math.max(10, Math.min(92, Math.round(value * 10) / 10));
+  }
+
   function restore(raw) {
     raw = raw || {};
     const dir = raw.dir === 'reverse' ? 'reverse' : 'forward';
@@ -32,10 +37,17 @@
     for (const id of Array.isArray(raw.shots) ? raw.shots : []) {
       if (typeof id === 'string' && stops.some(s => s.id === id) && shots.indexOf(id) === -1) shots.push(id);
     }
+    const defaultPos = stops[focus] ? stops[focus].x : stops[0].x;
+    const walkPos = clampWalkPos(raw.walkPos, defaultPos);
+    const walkDir = raw.walkDir === 'left' ? 'left' : 'right';
+    const walkSteps = Number.isInteger(raw.walkSteps) && raw.walkSteps >= 0 ? raw.walkSteps : 0;
     return {
       dir,
       focus,
       shots,
+      walkPos,
+      walkDir,
+      walkSteps,
       rewalk: restoreRewalk(raw.rewalk),
       finished: raw.finished === true && shots.length === stops.length
     };
@@ -452,8 +464,46 @@
     return details;
   }
 
+  function terrainCue(x) {
+    if (x <= 27) return '돌우물 곁 젖은 돌길';
+    if (x <= 42) return '풀과 돌길의 경계 · 언덕 쪽으로 발자국이 이어져요';
+    if (x <= 60) return '언덕 돌길 한가운데';
+    if (x <= 74) return '돌길과 바위 풀숲의 경계 · 산성 굴이 가까워요';
+    return '아둘람 굴 산성 앞 바위길';
+  }
+
+  function nearestStopIdx(x) {
+    let bestIdx = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < stops.length; i += 1) {
+      const d = Math.abs(x - stops[i].x);
+      if (d <= 11 && d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function walkerYForX(x) {
+    // Follows the visual path connecting well (19, 58) -> path (51, 53) -> cave (83, 56).
+    if (x <= 51) {
+      const t = Math.max(0, Math.min(1, (x - 19) / 32));
+      return 58 + (53 - 58) * t;
+    }
+    const t = Math.max(0, Math.min(1, (x - 51) / 32));
+    return 53 + (56 - 53) * t;
+  }
+
   function render(ctx, sc, choices) {
     const el = ctx.el, run = ctx.state.wellTrail;
+    if (typeof run.walkPos !== 'number' || !Number.isFinite(run.walkPos)) {
+      run.walkPos = stops[run.focus] ? stops[run.focus].x : stops[0].x;
+    }
+    run.walkPos = clampWalkPos(run.walkPos, stops[0].x);
+    if (run.walkDir !== 'left' && run.walkDir !== 'right') run.walkDir = 'right';
+    if (!Number.isInteger(run.walkSteps) || run.walkSteps < 0) run.walkSteps = 0;
+
     const count = el('span', { class: 'table-count' });
     const feedback = el('p', { class: 'field-feedback', role: 'status', 'aria-atomic': 'true' });
     const pins = stops.map((stop, idx) => {
@@ -464,7 +514,9 @@
         'aria-label': stop.name + ' (' + stop.ref + ')',
         on: { click: () => {
           if (run.shots.length === stops.length) return;
+          stopWalking('pin');
           run.focus = idx;
+          run.walkPos = stop.x;
           capture();
         } }
       }, el('span', { class: 'well-pin-dot', 'aria-hidden': 'true' }), el('span', { class: 'well-pin-label', text: stop.name }));
@@ -474,9 +526,201 @@
     });
 
     const trail = trailLayer(el, run.shots);
-    const board = el('div', { class: 'well-board', role: 'group', 'aria-label': '베들레헴 성문 곁 우물에서 아둘람 굴까지 지도' },
+    const footsteps = el('span', { class: 'well-footsteps', 'data-walk-footsteps': 'true', 'aria-hidden': 'true' });
+    const walker = el('button', {
+      type: 'button',
+      class: 'well-walker',
+      'data-well-walker': 'true',
+      'aria-label': '탐험대원. 누르고 있으면 앞으로 걷고, 손을 떼면 멈춰요.'
+    },
+      el('span', { class: 'well-walker-icon', 'aria-hidden': 'true', text: '🚶' }),
+      el('span', { class: 'well-walker-tag', text: '탐험대원' })
+    );
+
+    const board = el('div', {
+      class: 'well-board',
+      role: 'group',
+      'data-well-board': 'true',
+      'aria-label': '베들레헴 성문 곁 우물에서 아둘람 굴까지 지도'
+    },
       el('img', { class: 'table-art', src: art, draggable: 'false', alt: '베들레헴 성문 곁 우물과 언덕길, 아둘람 굴 산성 삽화' }),
-      trail, pins);
+      trail, footsteps, pins, walker);
+
+    /* 누르고 있는 동안 걷고 손을 떼면 멈추는 직접 걷기 엔진 */
+    let walkTimer = null;
+    let walkingDir = 0;
+    let lastTick = 0;
+    let stopReason = 'idle';
+    const activePointers = new Set();
+
+    function stopWalking(reason) {
+      if (walkTimer !== null) {
+        clearInterval(walkTimer);
+        walkTimer = null;
+      }
+      const wasMoving = walkingDir !== 0;
+      walkingDir = 0;
+      stopReason = reason || 'release';
+      walker.classList.remove('walking');
+      board.setAttribute('data-walker-moving', 'false');
+      board.setAttribute('data-walker-stop-reason', stopReason);
+      if (wasMoving) {
+        ctx.saveState();
+        paint();
+      }
+    }
+
+    function stepWalker(deltaPct) {
+      if (run.shots.length === stops.length) {
+        stopWalking('solved');
+        return;
+      }
+      const prev = run.walkPos;
+      const nextPos = clampWalkPos(prev + deltaPct, prev);
+      if (nextPos === prev) {
+        stopWalking('edge');
+        return;
+      }
+      run.walkPos = nextPos;
+      run.walkDir = deltaPct < 0 ? 'left' : 'right';
+      if (Math.floor(Math.abs(nextPos - prev) * 2) >= 1 || Math.abs(nextPos - prev) >= 1.2) {
+        run.walkSteps += 1;
+      }
+      const near = nearestStopIdx(run.walkPos);
+      if (near !== null) run.focus = near;
+      paint();
+    }
+
+    function startWalking(dirNum, reasonTag) {
+      if (run.shots.length === stops.length) return;
+      if (activePointers.size > 1) {
+        stopWalking('multitouch');
+        return;
+      }
+      if (walkTimer !== null && walkingDir === dirNum) return;
+      stopWalking('switch');
+      walkingDir = dirNum;
+      run.walkDir = dirNum < 0 ? 'left' : 'right';
+      stopReason = reasonTag || 'holding';
+      lastTick = Date.now();
+      walker.classList.add('walking');
+      board.setAttribute('data-walker-moving', 'true');
+      board.setAttribute('data-walker-stop-reason', 'moving');
+      // Immediate first step so a short press visibly moves a small distance.
+      stepWalker(dirNum * 2.2);
+      walkTimer = setInterval(() => {
+        if (!board.isConnected || document.visibilityState === 'hidden') {
+          stopWalking('visibility');
+          return;
+        }
+        const now = Date.now();
+        const dt = Math.min(80, Math.max(16, now - lastTick));
+        lastTick = now;
+        // ~34% per second while holding
+        stepWalker(walkingDir * (dt * 0.034));
+      }, 35);
+    }
+
+    function bindHoldButton(btn, dirFn) {
+      btn.addEventListener('pointerdown', ev => {
+        if (run.shots.length === stops.length) return;
+        activePointers.add(ev.pointerId);
+        if (activePointers.size > 1) {
+          stopWalking('multitouch');
+          return;
+        }
+        if (ev.cancelable) ev.preventDefault();
+        if (btn.setPointerCapture) {
+          try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        startWalking(dirFn(), 'hold');
+      });
+      const release = reason => ev => {
+        activePointers.delete(ev.pointerId);
+        stopWalking(reason);
+      };
+      btn.addEventListener('pointerup', release('release'));
+      btn.addEventListener('pointercancel', release('cancel'));
+      btn.addEventListener('pointerleave', ev => {
+        if (activePointers.has(ev.pointerId)) {
+          activePointers.delete(ev.pointerId);
+          stopWalking('leave');
+        }
+      });
+      btn.addEventListener('lostpointercapture', () => {
+        activePointers.clear();
+        stopWalking('lostcapture');
+      });
+    }
+
+    // Track multitouch anywhere on the board so a second finger immediately stops walking.
+    board.addEventListener('pointerdown', ev => {
+      activePointers.add(ev.pointerId);
+      if (activePointers.size > 1) stopWalking('multitouch');
+    }, true);
+    board.addEventListener('pointerup', ev => { activePointers.delete(ev.pointerId); }, true);
+    board.addEventListener('pointercancel', ev => { activePointers.delete(ev.pointerId); stopWalking('cancel'); }, true);
+
+    const onWindowBlur = () => { activePointers.clear(); stopWalking('blur'); };
+    const onVisChange = () => { if (document.visibilityState === 'hidden') { activePointers.clear(); stopWalking('visibility'); } };
+    window.addEventListener('blur', onWindowBlur);
+    document.addEventListener('visibilitychange', onVisChange);
+
+    bindHoldButton(walker, () => (run.walkDir === 'left' ? -1 : 1));
+
+    const holdLeftBtn = el('button', {
+      type: 'button', class: 'well-hold-btn', 'data-walk-hold': 'left',
+      'aria-label': '왼쪽(우물 쪽)으로 걷기 · 누르고 있는 동안 이동'
+    }, '◀ 왼쪽 걷기');
+    const holdRightBtn = el('button', {
+      type: 'button', class: 'well-hold-btn', 'data-walk-hold': 'right',
+      'aria-label': '오른쪽(굴 쪽)으로 걷기 · 누르고 있는 동안 이동'
+    }, '오른쪽 걷기 ▶');
+    bindHoldButton(holdLeftBtn, () => -1);
+    bindHoldButton(holdRightBtn, () => 1);
+
+    const recordHereBtn = el('button', {
+      type: 'button', class: 'btn brass well-record-here', 'data-walk-action': 'record',
+      on: { click: () => {
+        stopWalking('record');
+        const near = nearestStopIdx(run.walkPos);
+        if (near === null) {
+          feedback.textContent = '아직 길 중간이에요. 우물·언덕길·굴 가운데 한 곳까지 걸어가서 기록해 봐요.';
+          return;
+        }
+        run.focus = near;
+        capture();
+      } }
+    }, '이 자리 기록하기');
+
+    const walkCue = el('p', { class: 'well-walk-cue', 'data-walk-cue': 'true' });
+    const walkPad = el('div', {
+      class: 'well-walk-pad', 'data-walk-pad': 'true', role: 'group',
+      'aria-label': '탐험대원 직접 걷기 조작'
+    },
+      walkCue,
+      el('div', { class: 'well-hold-row' }, holdLeftBtn, holdRightBtn),
+      recordHereBtn
+    );
+
+    walker.addEventListener('keydown', ev => {
+      if (run.shots.length === stops.length) return;
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        if (ev.repeat) {
+          stopWalking('repeat');
+          return;
+        }
+        stepWalker(ev.key === 'ArrowLeft' ? -5 : 5);
+        ctx.saveState();
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        recordHereBtn.click();
+      }
+    });
+    walker.addEventListener('keyup', ev => {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') stopWalking('keyup');
+    });
 
     board.addEventListener('keydown', event => {
       const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -510,14 +754,19 @@
 
     function moveTo(index) {
       run.focus = (index + stops.length) % stops.length;
+      run.walkPos = stops[run.focus].x;
       ctx.saveState();
       paint();
     }
 
     function describe() {
-      const stop = stops[run.focus];
-      const has = run.shots.indexOf(stop.id) !== -1;
-      return stop.name + ' (' + stop.ref + ') · ' + (has ? '이미 수첩에 담았어요.' : stop.note);
+      const near = nearestStopIdx(run.walkPos);
+      if (near !== null) {
+        const stop = stops[near];
+        const has = run.shots.indexOf(stop.id) !== -1;
+        return stop.name + ' (' + stop.ref + ') · ' + (has ? '이미 수첩에 담았어요.' : stop.note);
+      }
+      return terrainCue(run.walkPos) + ' · 발걸음 ' + run.walkSteps + '보';
     }
 
     function capture() {
@@ -534,6 +783,7 @@
       ctx.saveState();
       paint();
       if (run.shots.length === stops.length) {
+        stopWalking('solved');
         feedback.textContent = '세 장면을 모두 담았어요. 이제 세 사람이 가져온 것을 골라요.';
         title.focus();
       } else {
@@ -543,6 +793,36 @@
 
     function paint() {
       const solved = run.shots.length === stops.length;
+      const nearIdx = nearestStopIdx(run.walkPos);
+      const nearStop = nearIdx !== null ? stops[nearIdx] : null;
+      const nearDone = nearStop ? run.shots.indexOf(nearStop.id) !== -1 : false;
+
+      walker.hidden = solved;
+      walker.style.left = run.walkPos.toFixed(1) + '%';
+      walker.style.top = walkerYForX(run.walkPos).toFixed(1) + '%';
+      walker.setAttribute('data-walk-pos', run.walkPos.toFixed(1));
+      walker.setAttribute('data-walk-dir', run.walkDir);
+      walker.setAttribute('data-walk-steps', String(run.walkSteps));
+      walker.setAttribute('data-walker-near', nearStop ? nearStop.id : 'between');
+      board.setAttribute('data-walk-pos', run.walkPos.toFixed(1));
+      board.setAttribute('data-walker-near', nearStop ? nearStop.id : 'between');
+      board.setAttribute('data-walker-moving', String(walkingDir !== 0));
+      board.setAttribute('data-walker-stop-reason', stopReason);
+
+      footsteps.hidden = solved || run.walkSteps === 0;
+      footsteps.style.left = Math.max(10, Math.min(92, run.walkPos + (run.walkDir === 'left' ? 4 : -4))).toFixed(1) + '%';
+      footsteps.style.top = (walkerYForX(run.walkPos) + 7).toFixed(1) + '%';
+      footsteps.textContent = '👣';
+
+      walkPad.hidden = solved;
+      holdLeftBtn.disabled = solved || run.walkPos <= 10;
+      holdRightBtn.disabled = solved || run.walkPos >= 92;
+      recordHereBtn.disabled = solved || !nearStop || nearDone;
+      recordHereBtn.textContent = !nearStop
+        ? '지점(우물·길·굴)까지 걸어가요'
+        : (nearDone ? nearStop.name + ' 기록함 ✓' : nearStop.name + ' 기록하기');
+      walkCue.textContent = terrainCue(run.walkPos) + ' · 위치 ' + Math.round(run.walkPos) + '% · 발걸음 ' + run.walkSteps + '보';
+
       count.textContent = run.shots.length + ' / ' + stops.length + '곳';
       controls.hidden = solved;
       question.hidden = !solved;
@@ -571,10 +851,10 @@
     return el('section', { class: 'table-panel well-panel', 'data-field': 'D08' },
       el('header', { class: 'table-heading' },
         el('div', {}, el('h2', { text: '우물 길 수첩' }),
-          el('small', { text: '세 곳을 눌러 내가 살펴본 길을 이어요.' })),
+          el('small', { text: '탐험대원을 누르고 걸어 세 곳을 자기 순서로 기록해요.' })),
         count),
       board,
-      el('div', { class: 'table-side' }, notebook, feedback, legacyNotice, controls, question),
+      el('div', { class: 'table-side' }, walkPad, notebook, feedback, legacyNotice, controls, question),
       film);
   }
 
