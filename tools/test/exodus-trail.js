@@ -264,9 +264,18 @@ async function walk(page, origin, output) {
       await button('왼쪽 관찰창 문지르기').tap();
       await page.reload();
       assert.equal(await dialog.locator('.cf-paper[aria-pressed=true]').count(),1);
-      await button('가운데 관찰창 문지르기').tap();
-      await button('오른쪽 관찰창 문지르기').tap();
-      await tap('기록하고 휴 부르기');
+      const paper = dialog.locator('.cf-rub');
+      await paper.scrollIntoViewIfNeeded();
+      const box = await paper.boundingBox();
+      const touch = await page.context().newCDPSession(page);
+      for (const [type,x] of [['touchStart',.14],['touchMove',.5],['touchMove',.85],['touchEnd',0]]) {
+        await touch.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:
+          [{x:box.x+box.width*x,y:box.y+box.height/2}]});
+      }
+      await touch.detach();
+      assert.equal(await dialog.locator('.cf-clear').count(),3);
+      await button('기록하고 휴 부르기').tap();
+      await dialog.locator('.cf-strip').first().waitFor();
       await waitForAudibleCue(page,20);
       const strips = dialog.locator('.cf-strip');
       await tap('필름 고정하고 온우 부르기');

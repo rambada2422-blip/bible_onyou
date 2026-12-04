@@ -74,7 +74,7 @@
         rub.append(b);return b;
       });
       let mask=Number.isInteger(p.rubMask)?p.rubMask&7:0;
-      const record=button('기록하고 휴 부르기',finishStep,'sf-shutter');
+      const record=BO.app2d.tapAfterDrag(button('기록하고 휴 부르기',finishStep,'sf-shutter'));
       function sync(){
         rub.hidden=!p.lensOpen;record.hidden=!p.lensOpen;record.disabled=mask!==7;target.hidden=!!p.lensOpen;
         for(const [i,b] of cells.entries()){
