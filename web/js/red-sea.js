@@ -41,6 +41,27 @@
   function note(record) {
     return el('section',{class:'rs-note'},el('h2',{},record[0]),el('p',{},record[1]),app.refChip(record[2]));
   }
+  function drawPicture(picture,stage,key,scene,view,dist,coast=false) {
+    const fallback=()=>{
+      BO.drawRedSea(stage,scene,view,dist);stage.setAttribute('aria-label',artLabels[key]);
+    };
+    if(picture.dataset.view===key){
+      if(picture.firstElementChild===stage)fallback();
+      return;
+    }
+    const art=el('img',{class:coast?'rs-art rs-coast-art':'rs-art',alt:artLabels[key],width:1440,height:810});
+    art.addEventListener('error',()=>{
+      if(picture.firstElementChild===art){art.replaceWith(stage);fallback();}
+    },{once:true});
+    art.src=BO.redSeaImages?.[key] || 'assets/red-sea/'+key+'.webp';
+    picture.replaceChildren(art);picture.dataset.view=key;
+  }
+  function coastView(picture,stage,music,view) {
+    const key=view==='moses'?'camp':view;
+    music.setCue('red-sea-'+tracks[key],key==='rear'?.055:.42);
+    drawPicture(picture,stage,key,'coast',view,0,true);
+    return views[view];
+  }
   function open(leave,onward,{coastEntry=false,revisit=false,entry=0,sideTrip=false}={}) {
     let s=app.state.redSea;
     if(sideTrip){
@@ -98,20 +119,8 @@
       const status=el('p',{class:'rs-status',role:'status'});
       const tag=chapter===3?'탐험 일지':'홍해 본편 · '+(chapter+1)+' / 3';
       function illustrate(key,scene,view='',dist=0){
-        music.setCue('red-sea-'+(chapter===3?'morning':tracks[key]),chapter===0 && key==='rear'?.055:.42);
-        const fallback=()=>{
-          BO.drawRedSea(stage,scene,view,dist);stage.setAttribute('aria-label',artLabels[key]);
-        };
-        if(picture.dataset.view===key){
-          if(picture.firstElementChild===stage)fallback();
-          return;
-        }
-        const art=el('img',{class:chapter===0?'rs-art rs-coast-art':'rs-art',alt:artLabels[key],width:1440,height:810});
-        art.addEventListener('error',()=>{
-          if(picture.firstElementChild===art){art.replaceWith(stage);fallback();}
-        },{once:true});
-        art.src=BO.redSeaImages?.[key] || 'assets/red-sea/'+key+'.webp';
-        picture.replaceChildren(art);picture.dataset.view=key;
+        music.setCue('red-sea-'+(chapter===3?'morning':tracks[key]),.42);
+        drawPicture(picture,stage,key,scene,view,dist);
       }
       if(chapter===0){
         const choices=[['shore','앞바다 보기',1],['rear','뒤쪽 길 보기',2]];
@@ -124,8 +133,8 @@
         const next=button(revisit?'보던 탐험으로 돌아가기':'바다 가운데로',
           revisit?()=>exit(app.openRedSea):()=>turn(1),'rs-primary');
         function coast(){
-          const r=views[s.view], key=s.view==='moses'?'camp':s.view;
-          illustrate(key,'coast',s.view);story.replaceChildren(note(r));
+          const r=coastView(picture,stage,music,s.view);
+          story.replaceChildren(note(r));
           knobs.forEach((b,i)=>{ b.setAttribute('aria-pressed',String(s.view===choices[i][0])); });
           moses.hidden=s.seen!==3 || s.view==='moses';next.hidden=!revisit && s.view!=='moses';
         }
@@ -212,5 +221,5 @@
     window.addEventListener('blur',quiet);
     saveProgress();draw(false);
   }
-  app.redSea={open};
+  app.redSea={open,coastView};
 })();

@@ -251,6 +251,42 @@ async function walk(page, origin, output) {
       assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
     assert.equal(after.exodusTrail.mannaOrigin,undefined);
   }
+  async function inspectCoast(section, firstVisit=false) {
+    const link=page.locator(section+' .coast-entry');
+    const details=page.locator(section+' details').filter({has:page.locator('.coast-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before=await save();
+    await link.tap();
+    const modal=page.locator('.cr-dialog'), picture=modal.locator('.cr-image');
+    const moses=button('모세가 전한 말 · 출 14:13–14');
+    if (firstVisit) {
+      assert(await moses.isHidden());
+      await button('뒤쪽 길 가까이 보기').tap(); await waitForAudibleCue(page,20);
+      assert.equal(await picture.getAttribute('data-view'),'rear');
+      await button('선두 병거의 바퀴 표시').tap();
+      assert.equal(await modal.locator('.cr-count').innerText(),'내 표식 1 / 2');
+      await button('앞바다 보기').tap(); await waitForAudibleCue(page,29.09);
+      await page.reload(); assert.equal(await picture.getAttribute('data-view'),'shore');
+      assert.deepEqual(await page.evaluate(()=>readScore()),[]);
+      await button('뒤쪽 길 보기').tap(); await waitForAudibleCue(page,20);
+      await page.waitForFunction(()=>readScore().filter(t=>!t.ended).length===1);
+      await button('앞바다 보기').tap(); await waitForAudibleCue(page,29.09);
+      await page.waitForFunction(()=>readScore().filter(t=>!t.ended).length===1);
+      await button('물가의 파도 표시').tap();
+    }
+    assert.equal(await modal.locator('.cr-count').innerText(),'내 표식 2 / 2');
+    await moses.tap(); await page.reload();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'14:13');
+    assert.equal(await page.locator('.wf-verse').count(),14);
+    await tap('닫기'); await tap('기록으로 돌아가기');
+    await modal.waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after=await save();
+    for (const key of ['pages','best','book','index','review','rockNotes'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+    assert.deepEqual(after.redSea,before.redSea);
+    assert.equal(after.exodusTrail.coastOrigin,undefined);
+  }
   async function inspectRock(section, firstVisit = false) {
     const link = page.locator(section+' .rock-entry');
     const details = page.locator(section+' details').filter({has:page.locator('.rock-entry')});
@@ -316,6 +352,7 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
+    if (i===0) await inspectCoast('.xt-stamps',true);
     if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); await inspectRock('.xt-stamps',true); }
     if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
@@ -345,6 +382,7 @@ async function walk(page, origin, output) {
     await tap('완성한 수첩 열기');
   }
   assert.equal(await page.locator('.xt-entry details').count(), 12);
+  await inspectCoast('.xt-entry');
   await inspectElim('.xt-entry');
   await inspectManna('.xt-entry');
   await inspectRock('.xt-entry');
@@ -375,6 +413,7 @@ async function walk(page, origin, output) {
   ];
   for (const i of entries.keys()) {
     for (const [j, label] of entries[i].entries()) {
+      if (i===0 && j===0) await inspectCoast('.xt-picks');
       if (i===1 && j===0) await inspectElim('.xt-picks');
       if (i===1 && j===1) await inspectManna('.xt-picks');
       if (i===1 && j===2) await inspectRock('.xt-picks');
