@@ -160,7 +160,7 @@
 .elim-compare {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:.55rem;color:#314b46;font-weight:600}
 .elim-compare input {flex:1 1 9rem;min-width:0;min-height:44px;accent-color:#28675f}
 
-.coast-entry,.rock-entry,.manna-entry {min-height:44px;padding:.45rem .75rem;border:1px solid #879896;border-radius:8px;background:#fffcf5;color:#203e40;font:inherit;cursor:pointer}
+.calf-entry,.coast-entry,.rock-entry,.manna-entry {min-height:44px;padding:.45rem .75rem;border:1px solid #879896;border-radius:8px;background:#fffcf5;color:#203e40;font:inherit;cursor:pointer}
 .mr-dialog [hidden],.mr-dialog .mr-lens[hidden],.mr-lens[data-marked=false] .wf-observe-tab:nth-child(n+3) {display:none}
 .mr-dialog .mr-spot {position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;min-height:44px;border:2px solid #fff1b0;border-radius:50%;background:#253c34c7;color:white;font:700 1.55rem/1 sans-serif;box-shadow:0 0 0 4px #fff4be5c}
 .mr-dialog .mr-lens {padding:.6rem 0}
@@ -237,3 +237,7 @@
 .sr-pair figure {margin:0;padding:.25rem;background:#fffcf2;border:1px solid #b9a993;border-radius:4px}
 .sr-pair figcaption {padding:.25rem;font-size:.94rem;text-align:center;overflow-wrap:anywhere}
 .sr-dialog .cr-verses {margin-top:.75rem}
+
+.cf-record .rr-field {--sf-panel:#302b27}
+.cf-record .sf-scene {color:#f6f2e6}
+.cf-record .sf-desk {min-width:0}

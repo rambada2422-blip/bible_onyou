@@ -16,7 +16,7 @@
     if(Number.isInteger(p.calfView)&&p.calfView>=0&&p.calfView<=maxView(p))return views[p.calfView];
     return views[p.phase===3&&p.reviewEarly?0:maxView(p)];
   }
-  function mount({p,s,stage,advance,book,play,save,redraw,ask,progress,restart,journal}){
+  function mount({p,s,stage,advance,book,play,save,redraw,ask,progress,restart,journal,recordExit}){
     const phase=p.phase, done=phase===3, current=view(p), index=views.indexOf(current);
     const lead=BO.wildField.crew[maxView(p)];
     const root=el('div',{class:'sf-game cf-game'}), head=el('h2',{class:'sf-task-title',tabindex:'-1'},done?'모은 세 장의 기록':actions[phase]);
@@ -52,7 +52,7 @@
     }
     function addReading(ref){
       scene.append(el('aside',{class:'sf-scripture','aria-label':'말씀 기록'},el('small',{},'말씀 기록 · '+scripture.edition),
-        el('blockquote',{},scripture.verses[ref]),button('출 '+ref+' 두루마리 열기',()=>book(ref),'sf-verse')));
+        recordExit?null:el('blockquote',{},scripture.verses[ref]),button('출 '+ref+' 두루마리 열기',()=>book(ref),'sf-verse')));
     }
     function drawViewChooser(){
       const nav=el('div',{class:'cf-views',role:'group','aria-label':'모은 현장 다시 보기'});
@@ -160,7 +160,8 @@
     }else{
       bar.append(el('strong',{},'현장 수첩 · 관찰 기록 세 장'));
       panel.append(el('strong',{},stage.card+' 관찰 카드'),button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
-        el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin),button('시내산 수첩으로',journal,'sf-shutter'),button('이 장소 다시 답사',restart));
+        recordExit?null:el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin),
+        recordExit?button('답사 마치기',recordExit,'sf-shutter'):button('시내산 수첩으로',journal,'sf-shutter'),button('이 장소 다시 답사',restart));
     }
     addReading(current.verse);
     if(!done)panel.append(feedback,button('동료에게 묻기',ask,'sf-hint'));

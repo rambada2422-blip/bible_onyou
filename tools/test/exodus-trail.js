@@ -251,6 +251,55 @@ async function walk(page, origin, output) {
       assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
     assert.equal(after.exodusTrail.mannaOrigin,undefined);
   }
+  async function inspectCalf(section, firstVisit = false) {
+    const link = page.locator(section+' .calf-entry');
+    const details = page.locator(section+' details').filter({has:page.locator('.calf-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before = await save();
+    await link.tap();
+    const dialog = page.locator('.cf-record');
+    if (firstVisit) {
+      await button('금고리가 모인 자리 확대').tap();
+      await waitForAudibleCue(page,21);
+      await button('왼쪽 관찰창 문지르기').tap();
+      await page.reload();
+      assert.equal(await dialog.locator('.cf-paper[aria-pressed=true]').count(),1);
+      await button('가운데 관찰창 문지르기').tap();
+      await button('오른쪽 관찰창 문지르기').tap();
+      await tap('기록하고 휴 부르기');
+      await waitForAudibleCue(page,20);
+      const strips = dialog.locator('.cf-strip');
+      await tap('필름 고정하고 온우 부르기');
+      assert.match(await dialog.locator('.cf-feedback').innerText(),/능선/);
+      await strips.nth(0).tap();
+      await tap('진영에서'); await waitForAudibleCue(page,21);
+      await page.reload(); await tap('필름 맞추기로 돌아가기');
+      assert.equal(await strips.nth(0).getAttribute('aria-pressed'),'true');
+      await strips.nth(2).tap(); await strips.nth(1).tap(); await strips.nth(2).tap();
+      await tap('필름 고정하고 온우 부르기'); await waitForAudibleCue(page,21.6);
+      await tap('다시 나아가는 모세');
+      assert.equal((await save()).exodusTrail.calfNotes.mapped,0);
+      for (const label of ['백성이 가져온 금고리','산 아래 깨진 두 돌판','다시 나아가는 모세'])
+        await button(label).tap();
+      await tap('현장 수첩에 보관');
+    }
+    assert.equal(await dialog.locator('.sf-saved, blockquote').count(),0);
+    const reading = button('모세의 간구 · 출 32:32');
+    await reading.tap();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'32:32');
+    assert.equal(await page.locator('.wf-verse').count(),35);
+    await tap('35절에 책갈피 꽂기'); await page.reload();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'32:35');
+    await tap('닫기'); assert(await reading.evaluate(n=>n===document.activeElement));
+    await tap('답사 마치기'); await dialog.waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after = await save();
+    assert.equal(after.exodusTrail.calfOrigin,undefined);
+    assert.equal(after.exodusTrail.calfNotes.phase,3);
+    for (const key of ['wilderness','redSea']) assert.deepEqual(after[key],before[key]);
+    for (const key of ['index','best','pages','book','review','sinaiNotes'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+  }
   async function inspectSinai(section, firstVisit=false) {
     const link=page.locator(section+' .sinai-entry');
     const details=page.locator(section+' details').filter({has:page.locator('.sinai-entry')});
@@ -472,7 +521,7 @@ async function walk(page, origin, output) {
       await inspectMiriam('.xt-stamps',true);
     }
     if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); await inspectRock('.xt-stamps',true); }
-    if (i===2) { await inspectSinai('.xt-stamps',true); await readCovenant('.xt-stamps',3,7); }
+    if (i===2) { await inspectSinai('.xt-stamps',true); await readCovenant('.xt-stamps',3,7); await inspectCalf('.xt-stamps',true); }
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     await inspectTablets('.xt-stamps','두 돌판','34:29',1);
     await inspectCurtains('.xt-stamps','joined','36:13');
@@ -504,6 +553,7 @@ async function walk(page, origin, output) {
   await inspectPassage('.xt-entry');
   await inspectMiriam('.xt-entry');
   await inspectSinai('.xt-entry');
+  await inspectCalf('.xt-entry');
   await inspectElim('.xt-entry');
   await inspectManna('.xt-entry');
   await inspectRock('.xt-entry');
@@ -540,6 +590,7 @@ async function walk(page, origin, output) {
       if (i===1 && j===0) await inspectElim('.xt-picks');
       if (i===1 && j===1) await inspectManna('.xt-picks');
       if (i===1 && j===2) await inspectRock('.xt-picks');
+      if (i===2 && j===2) await inspectCalf('.xt-picks');
       if (i===2 && j===0) await inspectSinai('.xt-picks');
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
