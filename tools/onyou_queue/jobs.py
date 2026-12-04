@@ -24,6 +24,8 @@ EXODUS_FILES = {
     'departure-pack-palace': {'web/index.html','web/js/palace-midnight.js','web/js/palace.js','tools/build.js',
                               'docs/인계/유월절_짐_본편연결_Antigravity.md'},
     'hail-lamp-shade': {'web/js/palace-hail.js','web/css/palace-watch.css','docs/인계/우박_작업대_등불가리개_Antigravity.md'},
+    'darkness-palace-gear': {'web/js/palace-darkness.js', 'web/index.html', 'tools/build.js',
+                            'docs/인계/흑암_장비함_본편연결_Antigravity.md'},
     'sinai-witness': {
         'web/expedition/play.js', 'web/expedition/chapters.js',
         'tools/test/full/exodus-sinai-witness.js', 'docs/인계/시내산_소리_Claude.md'
@@ -104,6 +106,16 @@ def pdf_files(cwd):
 def verify(job, cwd, out):
     if job in followup.JOBS:
         return followup.verify(job, cwd, run, TOOLS)
+    if job == 'darkness-palace-gear':
+        if not (cwd / 'docs/인계/흑암_장비함_본편연결_Antigravity.md').is_file():
+            raise ValueError('제출 대기 · 흑암 본편 장비함 연결 인계')
+        module = (cwd / 'web/expedition/bright-case.js').read_bytes()
+        if hashlib.sha256(module).hexdigest() != '8d991f061f3654f0a605a61f5d026146eec927428413d8148f8bbb82e5a9a56f':
+            raise ValueError('검증된 장비함 모듈과 다름')
+        run(['node', 'tools/build.js'], cwd)
+        result = run(['node', str(TOOLS / 'darkness-palace-gear-check.cjs'), str(cwd)], cwd)
+        run(['node', 'tools/test/full/palace-darkness.js', str(out / 'darkness-regression')], cwd)
+        return result.strip() + ' · 기존 아홉째 재앙 회귀 통과'
     if job=='hail-lamp-shade':
         if not (cwd/'docs/인계/우박_작업대_등불가리개_Antigravity.md').is_file():
             raise ValueError('제출 대기 · 우박 작업대 인계')

@@ -85,5 +85,18 @@
     ],
     "title": "왕궁 우박 · 작업대에서 등불 가리개를 만들어 보관과 반납",
     "prompt": "docs/일감/우박_작업대_등불가리개_Antigravity.md를 따라 원고 11의 작업대를 실제 #palace-hail 두 입구에 구현하세요. 천 수집과 가리개 제작 및 반납은 여행자 장비에만 저장하고 기존 본문과 사진은 보존하세요."
+  },
+  {
+    "id": "darkness-palace-gear",
+    "branch": "antigravity/exodus-darkness-gear",
+    "services": [
+      "antigravity"
+    ],
+    "job": "darkness-palace-gear",
+    "after": [
+      "hail-lamp-shade"
+    ],
+    "title": "아홉째 재앙 · 밝은 집 표식 뒤 08 등불과 11 가리개로 장비함 읽기",
+    "prompt": "docs/일감/흑암_장비함_본편연결_Antigravity.md에 따라 승인된 13편의 숨은 길을 실제 왕궁 두 입구에 연결하세요. 같은 단계에서 보관한 08 등불과 11 가리개, 밝은 집의 직접 놓은 표식이 모두 있을 때만 기존 장비함을 사용합니다. 반납·옛 저장·읽음 복원과 기존 출 10:23 및 왕궁 진행을 검사하세요."
   }
 ]
