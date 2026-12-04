@@ -48,7 +48,8 @@
     {entry:spreads[1].entries[2], label:'반석 물길 다시 찾기', css:'rock-entry', notes:'rockNotes', origin:'rockOrigin', open:BO.rockRecord.open},
     {entry:spreads[0].entries[0], label:'진영 앞뒤 살피기', css:'coast-entry', notes:'coastNotes', origin:'coastOrigin', open:BO.coastRecord.open},
     {entry:spreads[0].entries[1], label:'휴와 마른 길 살피기', css:'passage-entry', notes:'passageNotes', origin:'passageOrigin', open:BO.passageRecord.open},
-    {entry:spreads[0].entries[2], label:'온우와 소고 두드리기', css:'miriam-entry', notes:'miriamNotes', origin:'miriamOrigin', open:BO.miriamRecord.open}
+    {entry:spreads[0].entries[2], label:'온우와 소고 두드리기', css:'miriam-entry', notes:'miriamNotes', origin:'miriamOrigin', open:BO.miriamRecord.open},
+    {entry:spreads[2].entries[0], label:'온우와 같은 자리 비교하기', css:'sinai-entry', notes:'sinaiNotes', origin:'sinaiOrigin', open:BO.sinaiRecord.open}
   ];
   const sides = ['위', '오른쪽', '아래', '왼쪽'];
   const opposite = side => (side + 2) % 4;
@@ -134,6 +135,7 @@
   function previewCoast() { openStudy(studies[5], state(), 'direct'); }
   function previewPassage() { openStudy(studies[6], state(), 'direct'); }
   function previewMiriam() { openStudy(studies[7], state(), 'direct'); }
+  function previewSinai() { openStudy(studies[8], state(), 'direct'); }
   function resumeReading(s, source) {
     for (const study of studies) {
       if (s[study.origin] !== source) continue;
@@ -356,5 +358,5 @@
     else if (s.book) { notebook(false); resumeReading(s,'book'); }
     else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim, previewManna, previewRock, previewCoast, previewPassage, previewMiriam};
+  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim, previewManna, previewRock, previewCoast, previewPassage, previewMiriam, previewSinai};
 })();

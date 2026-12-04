@@ -251,6 +251,48 @@ async function walk(page, origin, output) {
       assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
     assert.equal(after.exodusTrail.mannaOrigin,undefined);
   }
+  async function inspectSinai(section, firstVisit=false) {
+    const link=page.locator(section+' .sinai-entry');
+    const details=page.locator(section+' details').filter({has:page.locator('.sinai-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before=await save();
+    await link.tap();
+    const dialog=page.locator('.sr-dialog'), board=dialog.locator('.sf-board');
+    async function mark(x,y) {
+      await board.scrollIntoViewIfNeeded();
+      const box=await board.boundingBox();
+      await page.touchscreen.tap(box.x+x*box.width,box.y+y*box.height);
+    }
+    const evidence=button('백성 사진과 말씀 · 출 20:18');
+    if(firstVisit) {
+      assert(await evidence.isHidden());
+      await tap('장막을 친 때'); await waitForAudibleCue(page,22.86);
+      await mark(.51,.26); await waitForAudibleCue(page,30);
+      assert.equal(await board.getAttribute('data-view'),'witness');
+      await mark(.51,.26); assert.equal(await dialog.locator('.sr-pair figure').count(),2);
+      assert(await evidence.isHidden());
+      await mark(.84,.69); assert(await evidence.isVisible());
+      await tap('장막을 친 때'); await waitForAudibleCue(page,22.86);
+      await tap('구름이 덮인 때'); await waitForAudibleCue(page,30);
+      await mark(.51,.26); await page.reload();
+      assert.equal(await dialog.locator('.sf-board').getAttribute('data-view'),'witness');
+      assert(await evidence.isVisible());
+    }
+    await evidence.tap();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'20:18');
+    assert.equal(await page.locator('.wf-verse').count(),21);
+    await page.waitForFunction(()=>readScore().every(t=>t.ended||t.state!=='running'));
+    await tap('21절에 책갈피 꽂기'); await page.reload();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'20:21');
+    await tap('닫기');assert(await evidence.evaluate(n=>n===document.activeElement));
+    assert.match(await dialog.locator('.sr-feedback').innerText(),/멀리 선 백성을 찾았어요/);
+    await tap('기록으로 돌아가기'); await dialog.waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after=await save(); assert.deepEqual(after.wilderness,before.wilderness);
+    for(const key of ['pages','best','index','book','review','miriamNotes'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+    assert.equal(after.exodusTrail.sinaiOrigin,undefined);
+  }
   async function inspectMiriam(section, firstVisit=false) {
     const link=page.locator(section+' .miriam-entry');
     const details=page.locator(section+' details').filter({has:page.locator('.miriam-entry')});
@@ -430,7 +472,7 @@ async function walk(page, origin, output) {
       await inspectMiriam('.xt-stamps',true);
     }
     if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); await inspectRock('.xt-stamps',true); }
-    if (i===2) await readCovenant('.xt-stamps',3,7);
+    if (i===2) { await inspectSinai('.xt-stamps',true); await readCovenant('.xt-stamps',3,7); }
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     await inspectTablets('.xt-stamps','두 돌판','34:29',1);
     await inspectCurtains('.xt-stamps','joined','36:13');
@@ -461,6 +503,7 @@ async function walk(page, origin, output) {
   await inspectCoast('.xt-entry');
   await inspectPassage('.xt-entry');
   await inspectMiriam('.xt-entry');
+  await inspectSinai('.xt-entry');
   await inspectElim('.xt-entry');
   await inspectManna('.xt-entry');
   await inspectRock('.xt-entry');
@@ -497,6 +540,7 @@ async function walk(page, origin, output) {
       if (i===1 && j===0) await inspectElim('.xt-picks');
       if (i===1 && j===1) await inspectManna('.xt-picks');
       if (i===1 && j===2) await inspectRock('.xt-picks');
+      if (i===2 && j===0) await inspectSinai('.xt-picks');
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
       if (i===3 && j===1) await inspectCurtains('.xt-picks','edge','36:12');

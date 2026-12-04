@@ -226,3 +226,14 @@
 .mr-dialog .cr-moses {margin:.55rem 0 .15rem}
 .mr-dialog button {max-width:100%;overflow-wrap:anywhere}
 .mr-dialog [hidden] {display:none}
+
+.sr-dialog .sr-times {display:flex;gap:.4rem;margin:.65rem 0;flex-wrap:wrap}
+.sr-times [aria-pressed="true"] {background:#234846;color:#fff1d1}
+.sr-dialog .sf-board {border-radius:8px}
+.sr-feedback {margin:.55rem 0;color:#29463e}
+.sr-feedback:empty {margin:0}
+.sr-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.sr-pair[hidden] {display:none}
+.sr-pair figure {margin:0;padding:.25rem;background:#fffcf2;border:1px solid #b9a993;border-radius:4px}
+.sr-pair figcaption {padding:.25rem;font-size:.94rem;text-align:center;overflow-wrap:anywhere}
+.sr-dialog .cr-verses {margin-top:.75rem}
