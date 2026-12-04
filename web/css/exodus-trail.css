@@ -199,3 +199,14 @@
 .cr-moses {background:#f3d18e;border-color:#9d7647}
 .cr-dialog button[hidden] {display:none}
 @media(max-width:450px){.cr-dialog{width:100%}.cr-routes{gap:4px}}
+
+.pr-stage[data-middle=true] {touch-action:pan-x;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.pr-stage .rs-frame {margin:0}
+.pr-stage img {pointer-events:none}
+.pr-stage[data-aiming=true] .rs-art {transform:scale(1.5);transform-origin:50% var(--pr-tilt);transition:none}
+.pr-lenses {display:flex;flex-wrap:wrap;gap:8px;margin:.35rem 0 .65rem}
+.pr-lenses[hidden] {display:none}
+.pr-dialog button {min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.pr-dialog .pr-walk-pin::before {background:#223d48aa}
+.pr-walk-pin::after {content:'↑';font-size:22px;line-height:1}
+.pr-stage:has(.rs-frame[data-view=bank]) .pr-walk-pin::after {content:'↶'}

@@ -62,6 +62,12 @@
     drawPicture(picture,stage,key,'coast',view,0,true);
     return views[view];
   }
+  function passageView(picture,stage,music,index,distance) {
+    const key=['wind','walls','bank','return'][index];
+    music.setCue('red-sea-'+tracks[key],.42);
+    drawPicture(picture,stage,key,index===3?'return':'cross','',distance);
+    return crossing[index];
+  }
   function open(leave,onward,{coastEntry=false,revisit=false,entry=0,sideTrip=false}={}) {
     let s=app.state.redSea;
     if(sideTrip){
@@ -160,8 +166,7 @@
         let previous=-1;
         function cross(){
           const i=s.returned?3:s.distance===100?2:s.distance>=35?1:0;
-          const r=crossing[i];
-          illustrate(['wind','walls','bank','return'][i],s.returned?'return':'cross','',s.distance);
+          const r=passageView(picture,stage,music,i,s.distance);
           observation.hidden=i!==1;
           const look=i===1 && sightings.some(([key])=>key===s.gaze)?s.gaze:'ahead';
           picture.dataset.gaze=look;
@@ -221,5 +226,5 @@
     window.addEventListener('blur',quiet);
     saveProgress();draw(false);
   }
-  app.redSea={open,coastView};
+  app.redSea={open,coastView,passageView};
 })();

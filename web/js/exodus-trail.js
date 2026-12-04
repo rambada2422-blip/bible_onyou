@@ -46,7 +46,8 @@
     {entry:spreads[1].entries[0], label:'엘림 물샘 다시 찾기', css:'elim-entry', notes:'elimNotes', origin:'elimOrigin', open:BO.elimStudy.open},
     {entry:spreads[1].entries[1], label:'만나 들판 다시 살피기', css:'manna-entry', notes:'mannaNotes', origin:'mannaOrigin', open:BO.mannaRecord.open},
     {entry:spreads[1].entries[2], label:'반석 물길 다시 찾기', css:'rock-entry', notes:'rockNotes', origin:'rockOrigin', open:BO.rockRecord.open},
-    {entry:spreads[0].entries[0], label:'진영 앞뒤 살피기', css:'coast-entry', notes:'coastNotes', origin:'coastOrigin', open:BO.coastRecord.open}
+    {entry:spreads[0].entries[0], label:'진영 앞뒤 살피기', css:'coast-entry', notes:'coastNotes', origin:'coastOrigin', open:BO.coastRecord.open},
+    {entry:spreads[0].entries[1], label:'휴와 마른 길 살피기', css:'passage-entry', notes:'passageNotes', origin:'passageOrigin', open:BO.passageRecord.open}
   ];
   const sides = ['위', '오른쪽', '아래', '왼쪽'];
   const opposite = side => (side + 2) % 4;
@@ -130,6 +131,7 @@
   function previewManna() { openStudy(studies[3], state(), 'direct'); }
   function previewRock() { openStudy(studies[4], state(), 'direct'); }
   function previewCoast() { openStudy(studies[5], state(), 'direct'); }
+  function previewPassage() { openStudy(studies[6], state(), 'direct'); }
   function resumeReading(s, source) {
     for (const study of studies) {
       if (s[study.origin] !== source) continue;
@@ -352,5 +354,5 @@
     else if (s.book) { notebook(false); resumeReading(s,'book'); }
     else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim, previewManna, previewRock, previewCoast};
+  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim, previewManna, previewRock, previewCoast, previewPassage};
 })();
