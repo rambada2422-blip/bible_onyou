@@ -210,3 +210,19 @@
 .pr-dialog .pr-walk-pin::before {background:#223d48aa}
 .pr-walk-pin::after {content:'↑';font-size:22px;line-height:1}
 .pr-stage:has(.rs-frame[data-view=bank]) .pr-walk-pin::after {content:'↶'}
+
+.mr-dialog .rs-frame {margin:0}
+.mr-controls {background:#203e45;color:#fff3d5;padding:clamp(10px,2vw,18px);border-radius:12px;margin-top:.55rem}
+.mr-controls>.rs-wide {display:block;margin-bottom:.35rem}
+.mr-controls .rs-instrument {align-items:center;gap:10px}
+.mr-controls .rs-rhythm-guide {min-width:0}
+.mr-controls .rs-beats {flex-wrap:wrap}
+.mr-controls .rs-beats span {min-width:1.5em;text-align:center}
+.mr-controls .rs-beats .sounding {outline:2px solid white}
+.mr-controls .rs-pad {padding:0 .2em;font-size:1rem}
+.mr-controls .rs-drum {width:min(100%,clamp(8.5rem,38vw,12.5rem))}
+.mr-controls .rs-pad.hit {background:#ffe7a4;color:#332b1a}
+.mr-status {margin:.5rem 0;color:#344641}
+.mr-dialog .cr-moses {margin:.55rem 0 .15rem}
+.mr-dialog button {max-width:100%;overflow-wrap:anywhere}
+.mr-dialog [hidden] {display:none}

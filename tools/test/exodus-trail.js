@@ -251,6 +251,44 @@ async function walk(page, origin, output) {
       assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
     assert.equal(after.exodusTrail.mannaOrigin,undefined);
   }
+  async function inspectMiriam(section, firstVisit=false) {
+    const link=page.locator(section+' .miriam-entry');
+    const details=page.locator(section+' details').filter({has:page.locator('.miriam-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before=await save();
+    await link.tap();
+    const modal=page.locator('.mr-dialog'), image=modal.locator('.cr-image');
+    const count=modal.locator('.cr-count');
+    if (firstVisit) {
+      assert.equal(await image.getAttribute('data-view'),'return');
+      await tap('말씀 인장 · 출 14:30–31');
+      assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'14:30');
+      await tap('닫기');await tap('미리암이 있는 물가로');await waitForAudibleCue(page,18.23);
+      await tap('장단 들어 보기');
+      await page.waitForFunction(()=>readScore().at(-1).level<.14);
+      await page.waitForFunction(()=>readScore().at(-1).level>.39);
+      await tap('가장자리 치기');assert.equal(await count.innerText(),'내 장단 0 / 3');
+      await tap('가운데 치기');await page.reload();
+      assert.equal(await count.innerText(),'내 장단 1 / 3');
+      assert.deepEqual(await page.evaluate(()=>readScore()),[]);
+      await tap('가장자리 치기');await tap('가운데 치기');
+      await tap('메아리 장단 도전');await tap('가장자리 치기');
+      await tap('건너온 바다 다시 보기');
+      await page.waitForFunction(()=>readScore().every(t=>t.ended||t.state!=='running'));
+      await tap('미리암이 있는 물가로');await waitForAudibleCue(page,18.23);
+    }
+    assert.equal(await image.getAttribute('data-view'),'song');
+    assert.equal(await count.innerText(),'메아리 1 / 5');
+    await tap('말씀 인장 · 출 15:20–21');await page.reload();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'15:20');
+    await tap('닫기');await tap('기록으로 돌아가기');
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after=await save();
+    for (const key of ['pages','best','book','index','review','passageNotes'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+    assert.deepEqual(after.redSea,before.redSea);
+    assert.equal(after.exodusTrail.miriamOrigin,undefined);
+  }
   async function inspectPassage(section, firstVisit=false) {
     const link=page.locator(section+' .passage-entry');
     const details=page.locator(section+' details').filter({has:page.locator('.passage-entry')});
@@ -386,7 +424,11 @@ async function walk(page, origin, output) {
     assert.equal(await page.locator('.xt-hint:focus').count(), 1);
     await solve(route, i);
     assert.equal(await page.locator('.xt-stamps details').count(), 3);
-    if (i===0) { await inspectCoast('.xt-stamps',true); await inspectPassage('.xt-stamps',true); }
+    if (i===0) {
+      await inspectCoast('.xt-stamps',true);
+      await inspectPassage('.xt-stamps',true);
+      await inspectMiriam('.xt-stamps',true);
+    }
     if (i===1) { await inspectElim('.xt-stamps', true); await inspectManna('.xt-stamps',true); await inspectRock('.xt-stamps',true); }
     if (i===2) await readCovenant('.xt-stamps',3,7);
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
@@ -418,6 +460,7 @@ async function walk(page, origin, output) {
   assert.equal(await page.locator('.xt-entry details').count(), 12);
   await inspectCoast('.xt-entry');
   await inspectPassage('.xt-entry');
+  await inspectMiriam('.xt-entry');
   await inspectElim('.xt-entry');
   await inspectManna('.xt-entry');
   await inspectRock('.xt-entry');
@@ -450,6 +493,7 @@ async function walk(page, origin, output) {
     for (const [j, label] of entries[i].entries()) {
       if (i===0 && j===0) await inspectCoast('.xt-picks');
       if (i===0 && j===1) await inspectPassage('.xt-picks');
+      if (i===0 && j===2) await inspectMiriam('.xt-picks');
       if (i===1 && j===0) await inspectElim('.xt-picks');
       if (i===1 && j===1) await inspectManna('.xt-picks');
       if (i===1 && j===2) await inspectRock('.xt-picks');

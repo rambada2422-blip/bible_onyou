@@ -68,6 +68,11 @@
     drawPicture(picture,stage,key,index===3?'return':'cross','',distance);
     return crossing[index];
   }
+  function songView(picture,stage,music) {
+    music.setCue('red-sea-morning');
+    drawPicture(picture,stage,'song','song','',0);
+    return song;
+  }
   function open(leave,onward,{coastEntry=false,revisit=false,entry=0,sideTrip=false}={}) {
     let s=app.state.redSea;
     if(sideTrip){
@@ -196,7 +201,7 @@
         }
         controls.append(route,track,back.control,forward.control,help,observation);footer.append(reverse,next);cross();
       }else if(chapter===2){
-        illustrate('song','song');story.append(note(song));
+        story.append(note(songView(picture,stage,music)));
         const done=button('홍해 탐험 일지 열기',()=>turn(3),'rs-primary');
         stopAction=BO.redSeaPlay.drumGame({state:s,save:saveProgress,sound,controls,status,footer,done});
       }else{
@@ -226,5 +231,5 @@
     window.addEventListener('blur',quiet);
     saveProgress();draw(false);
   }
-  app.redSea={open,coastView,passageView};
+  app.redSea={open,coastView,passageView,songView};
 })();
