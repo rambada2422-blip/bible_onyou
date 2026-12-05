@@ -138,6 +138,30 @@ async function walk(page, origin, output) {
       assert.equal(await scene.locator('.tent-print:visible').count(),2);
       await tap('머문 때'); await waitForAudibleCue(page,22.86);
     }
+    if (firstVisit) {
+      await tap('타임머신 귀환 준비');
+      await waitForAudibleCue(page,7.83);
+      await tap('최온의 톱니바퀴'); await tap('등불 유리 홈');
+      assert.equal(await page.locator('.rv-counter').textContent(),'끼운 부품 0 / 3');
+      await tap('톱니바퀴 홈'); await page.reload();
+      assert(await button('톱니바퀴 조립됨').isDisabled());
+      await tap('온우의 등불 유리'); await tap('등불 유리 홈');
+      await tap('휴의 나침반 바늘'); await tap('나침반 바늘 홈');
+      const oldPhoto=(await save()).exodusTrail.sinaiNotes.record;
+      await tap('시내산에서 찍은 내 사진으로 귀환하기'); await waitForAudibleCue(page,13.33);
+      const shot=(await save()).exodusTrail.tentRecord.trip.photo;
+      assert.deepEqual(shot,{scene:'witness',xy:oldPhoto});
+      await page.reload();
+      const cell=Math.min(2,Math.floor(shot.xy[1]*.03))*3+Math.min(2,Math.floor(shot.xy[0]*.03));
+      await page.locator('.rv-cell').nth((cell+1)%9).tap();
+      assert.equal(await page.locator('.rv-pinned').count(),0);
+      await page.locator('.rv-cell').nth(cell).tap();
+      assert.equal(await page.locator('.rv-pinned').count(),1);
+      await tap('최현 박사에게 사진 건네기');
+      assert.equal((await save()).exodusTrail.tentRecord.trip.delivered,true);
+      await tap('성막으로'); await page.locator('.rv-dialog').waitFor({state:'detached'});
+      assert(await button('귀환한 연구실 다시 열기').evaluate(n=>n===document.activeElement));
+    }
     const selected=section==='.xt-entry'?'떠난 행렬 · 출 40:36':'머문 진영 · 출 40:37';
     await button(selected).tap();
     assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),selected.slice(-5));
@@ -688,8 +712,22 @@ async function walk(page, origin, output) {
     const page = await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce'});
     await walk(page, await gameOrigin(browser), output);
     const freshPage = await browser.newPage();
-    await freshPage.goto(new URL('/index.html#covenant', page.url()).href);
     const tap = name => freshPage.getByRole('button',{name,exact:true}).click();
+    await freshPage.goto(new URL('/index.html#tabernacle',page.url()).href);
+    await tap('머문 진영에 표식 찍기'); await tap('떠난 때'); await tap('길 위의 행렬에 표식 찍기');
+    await tap('타임머신 귀환 준비');
+    for (const [who,part] of [['휴','나침반 바늘'],['온우','등불 유리'],['최온','톱니바퀴']]) {
+      await tap(who+'의 '+part); await tap(part+' 홈');
+    }
+    await tap('떠난 행렬'); await tap('앞서 가는 사람들에 초점 맞추기');
+    const dialog=freshPage.locator('.rv-dialog');
+    const film=await dialog.locator('.rv-print canvas').evaluate(c=>c.toDataURL());
+    await tap('사진 찍고 귀환하기'); await freshPage.reload();
+    assert.equal(await dialog.locator('.rv-print canvas').evaluate(c=>c.toDataURL()),film);
+    await tap('가운데 오른쪽 · 촬영 위치 짚기');await tap('최현 박사에게 사진 건네기');
+    await dialog.getByRole('button',{name:'수첩 열기',exact:true}).click();
+    await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
+    await freshPage.goto(new URL('/index.html#covenant', page.url()).href);
     await tap('출 24:3–8 두루마리 열기'); await tap('6절에 책갈피 꽂기'); await tap('닫기');
     await tap('길 잇기 수첩');
     assert(await freshPage.getByText('모은 기록 0 / 12',{exact:true}).isVisible());

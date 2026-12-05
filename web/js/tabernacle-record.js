@@ -129,8 +129,18 @@
     }
     const campPrint=record('머문 진영','40:37',left,165,118,'camp');
     const roadPrint=record('떠난 행렬','40:36',right,425,160,'road');
+    const voyage=select('타임머신 귀환 준비',startVoyage,'xt-primary');
+    function startVoyage() {
+      if (!saved.campMark || !saved.roadMark) return;
+      if (!saved.trip || typeof saved.trip!=='object') saved.trip={};
+      BO.returnVoyage.open({trip:saved.trip, maps:{camp:left,road:right}, host:screen, music:score,
+        fx(key){if(audible)effects.play(key);},
+        back(){set(split);showStamps();voyage.focus();}, finish:leave(finish), bookLabel});
+    }
     function showStamps() {
       campPrint.hidden=!saved.campMark; roadPrint.hidden=!saved.roadMark;
+      voyage.hidden=!saved.campMark || !saved.roadMark;
+      voyage.textContent=saved.trip?.arrived?'귀환한 연구실 다시 열기':'타임머신 귀환 준비';
       stamps.hidden=!saved.campMark && !saved.roadMark;
     }
     function read(ref,key) {
@@ -192,12 +202,13 @@
         el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
         slider,el('div',{class:'tent-stops'},still,move),caption,stamps,
-        el('div',{class:'tent-links'},seal,select(bookLabel,leave(finish),'xt-primary')))));
+        el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),'xt-primary')))));
     for (const type of ['pointerdown','keydown','click']) screen.addEventListener(type,score.gesture,true);
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});
     app.show(screen);showStamps();set(split);heading.focus({preventScroll:true});
-    if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
+    if (saved.trip?.open && saved.campMark && saved.roadMark) startVoyage();
+    else if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
   }
   BO.tabernacleRecord = {open};
 })();

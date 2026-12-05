@@ -1,0 +1,183 @@
+/* 탐험대 장비와 개인 사진. 성경 사건의 진행 상태와 따로 저장한다. */
+(function () {
+  'use strict';
+  const app = BO.app2d, el = app.el, field = BO.sinaiField;
+  const parts = [
+    {id:'gear', name:'톱니바퀴', symbol:'⚙', actor:'choeon', who:'최온'},
+    {id:'needle', name:'나침반 바늘', symbol:'➤', actor:'hyu', who:'휴'},
+    {id:'lens', name:'등불 유리', symbol:'◉', actor:'onwoo', who:'온우'}
+  ];
+  const views = {camp:'머문 진영', road:'떠난 행렬', arrival:field.views.arrival.name, witness:field.views.witness.name};
+  const columns = ['왼쪽','가운데','오른쪽'], rows = ['위','가운데','아래'];
+  const button = (name, fn, cls) => el('button',{type:'button',class:cls,on:{click:fn}},name);
+  function validPhoto(photo) {
+    return photo && Object.hasOwn(views,photo.scene) && field.point(photo.xy,null);
+  }
+  function personalPhoto() {
+    const wild = app.state.wilderness;
+    const index = wild?.stageIds?.indexOf('sinai');
+    const stop = wild?.stops?.[index];
+    const previous = stop?.personalPhoto;
+    if (validPhoto(previous) && Object.hasOwn(field.views,previous.scene)) return previous;
+    const fromBook = app.state.exodusTrail?.sinaiNotes?.record;
+    if (field.point(fromBook,null)) return {scene:'witness',xy:fromBook};
+    if (field.point(stop?.crowdPhoto,null)) return {scene:'witness',xy:stop.crowdPhoto};
+    if (field.point(stop?.tentPhoto,null)) return {scene:'arrival',xy:stop.tentPhoto};
+    return null;
+  }
+  function cellFor([x,y]) {
+    return Math.min(2,Math.floor(y*3/100))*3 + Math.min(2,Math.floor(x*3/100));
+  }
+  const subjects = {
+    camp:[['구름', [38,30]], ['장막 사이', [21,53]], ['기다리는 사람들', [44,60]]],
+    road:[['떠오른 구름', [48,18]], ['앞서 가는 사람들', [76,44]], ['뒤따르는 사람들', [48,79]]]
+  };
+  function locationName(cell) { return rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
+  function open({trip, maps, host, music, fx, back, finish, bookLabel}) {
+    trip.fitted = parts.filter(p=>Array.isArray(trip.fitted) && trip.fitted.includes(p.id)).map(p=>p.id);
+    if (!validPhoto(trip.photo)) delete trip.photo;
+    if (trip.fitted.length!==3 || !trip.photo) { delete trip.arrived; delete trip.filed; delete trip.delivered; }
+    const originalNav = music.button.parentNode;
+    const nav = el('nav',{class:'rv-nav'},button('성막으로',()=>dialog.close(),'xt-link'),music.button);
+    const title = el('h1',{id:'rv-title',tabindex:'-1'});
+    const instruction = el('p',{class:'rv-guide'});
+    const content = el('div',{class:'rv-content'});
+    const feedback = el('p',{class:'rv-feedback',role:'status'});
+    const dialog = el('dialog',{class:'ts-dialog rv-dialog','aria-modal':'true','aria-labelledby':'rv-title'},nav,
+      el('div',{class:'rv-page'},el('header',{},el('small',{},'『탐험대 이야기』'),title),instruction,content,feedback));
+    host.append(dialog);
+    let toBook=false, selected=null;
+    function drawPhoto(photo) {
+      if (Object.hasOwn(field.views,photo.scene)) return field.crop(photo.scene,photo.xy);
+      const source=maps[photo.scene], crop=el('canvas',{'aria-label':views[photo.scene]+' 사진',role:'img'});
+      crop.width=Math.round(source.width/3); crop.height=Math.round(source.height/3);
+      const offset=(n,size,range)=>Math.max(0,Math.min(size-range,n*size/100-range/2));
+      crop.getContext('2d')?.drawImage(source,offset(photo.xy[0],source.width,crop.width),
+        offset(photo.xy[1],source.height,crop.height),crop.width,crop.height,0,0,crop.width,crop.height);
+      return crop;
+    }
+    function whole(scene) {
+      if (Object.hasOwn(field.views,scene)) return el('img',{src:field.source(scene),alt:field.views[scene].alt});
+      const source=maps[scene], copy=el('canvas',{width:source.width,height:source.height,role:'img','aria-label':views[scene]});
+      copy.getContext('2d')?.drawImage(source,0,0); return copy;
+    }
+    function photoCard(photo,caption) {
+      return el('figure',{class:'rv-print'},drawPhoto(photo),el('figcaption',{},caption));
+    }
+    function contactSheet(scene, label, choose) {
+      const board=el('div',{class:'rv-frame',role:'group','aria-label':label},whole(scene));
+      for(let i=0;i<9;i++) {
+        const cell=button('',()=>choose(i),'rv-cell');
+        cell.setAttribute('aria-label',locationName(i)+' · '+label);
+        board.append(cell);
+      }
+      return board;
+    }
+    function head(name,guide,cue) {
+      title.textContent=name; instruction.textContent=guide; feedback.textContent='';
+      content.replaceChildren(); music.setCue(cue,.14);
+    }
+    function next(render) {
+      app.save(); render(); dialog.scrollTop=0; title.focus({preventScroll:true});
+    }
+    function workshop() {
+      head('시간 나침반 조립','부품을 하나 고른 뒤, 타임머신에서 같은 모양을 찾아 끼워요.','wild-clockwork');
+      const machine=el('div',{class:'rv-machine'},app.pic('timemachine','','타임머신'));
+      const tray=el('div',{class:'rv-tray',role:'group','aria-label':'세 아이의 부품함'});
+      const progress=el('p',{class:'rv-counter'},'끼운 부품 '+trip.fitted.length+' / 3');
+      content.append(machine,progress,tray);
+      for (const p of parts) {
+        const fitted=trip.fitted.includes(p.id);
+        const slot=button(p.symbol,()=>{
+          if (selected!==p.id) {
+            feedback.textContent=selected?'고른 부품과 홈의 모양을 맞춰 보세요.':'아래 부품함에서 먼저 하나를 골라 보세요.';
+            return;
+          }
+          trip.fitted.push(p.id); selected=null; fx('found'); app.save();
+          if (trip.fitted.length===3) { next(camera); return; }
+          workshop(); feedback.textContent=p.name+'를 끼웠어요.';
+          content.querySelector('.rv-part:not(:disabled)').focus({preventScroll:true});
+        },'rv-socket rv-'+p.id);
+        slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈')); machine.append(slot);
+        const item=button('',()=>{
+          selected=p.id;
+          for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
+          feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
+          machine.querySelector('button:not(:disabled)').focus({preventScroll:true});
+        },'rv-part');
+        item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
+        item.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.symbol+' '+p.name),el('small',{},p.who+(fitted?' · 조립됨':'')));
+        tray.append(item);
+      }
+    }
+    function camera() {
+      head('가져갈 사진 한 장','풍경에서 담고 싶은 자리를 짚고 셔터를 눌러요.','wild-clockwork');
+      const previous=personalPhoto();
+      let scene=trip.view==='road'?'road':'camp';
+      let target=Number.isInteger(trip.target)&&trip.target>=0&&trip.target<3?trip.target:2;
+      const switches=el('div',{class:'rv-switches'}), frame=el('div',{}), sample=el('div',{class:'rv-sample'});
+      function aim(i) {
+        target=i;trip.view=scene;trip.target=i;app.save();
+        [...frame.querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+        sample.replaceChildren(photoCard({scene,xy:subjects[scene][i][1]},subjects[scene][i][0]+' · 셔터에 담길 자리'));
+      }
+      function compose(k) {
+        scene=k;
+        const cameraView=el('div',{class:'rv-frame rv-viewfinder',role:'group','aria-label':'촬영할 자리'},whole(k));
+        subjects[k].forEach(([name,xy],i)=>{
+          const focus=button('',()=>aim(i),'rv-focus');
+          focus.setAttribute('aria-label',name+'에 초점 맞추기');focus.style.left=xy[0]+'%';focus.style.top=xy[1]+'%';
+          cameraView.append(focus);
+        });
+        frame.replaceChildren(cameraView);
+        [...switches.children].forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===views[k])));
+        aim(target);
+      }
+      for(const k of ['camp','road'])switches.append(button(views[k],()=>compose(k),'rv-choice'));
+      function keep(photo) {
+        trip.photo={scene:photo.scene,xy:[...photo.xy]}; trip.arrived=true; delete trip.filed; delete trip.delivered;
+        fx('shutter'); next(()=>lab(true));
+      }
+      content.append(switches,frame,sample,button('사진 찍고 귀환하기',()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
+      if (previous) {
+        const use=button('',()=>keep(previous),'rv-use');
+        use.append(photoCard(previous,'시내산에서 찍은 내 사진으로 귀환하기'));content.append(use);
+      }
+      compose(scene);
+    }
+    function lab(landing=false) {
+      const photo=trip.photo;
+      head('최현 박사의 연구실',trip.delivered?'최현 박사에게 전한 사진과 촬영 위치가 수첩에 남았어요.':trip.filed?'찾은 자리에 표시했어요. 사진을 최현 박사에게 건네주세요.':
+        '가져온 사진을 보고, 풍경에서 사진을 찍었던 자리를 짚어요.','wild-homecoming');
+      const label=Object.hasOwn(field.views,photo.scene)?'시내산':'성막';
+      const dock=el('div',{class:'rv-dock'+(landing?' rv-landing':''),'aria-label':'연구실에 돌아온 타임머신과 세 아이',role:'img'},
+        app.pic('timemachine','rv-cabin',''), el('div',{class:'rv-team'},parts.map(p=>app.pic(p.actor+'-full','',''))));
+      const print=photoCard(photo,label+'에서 가져온 내 사진');
+      const board=contactSheet(photo.scene,'촬영 위치 짚기',i=>{
+        if (cellFor(photo.xy)!==i) {feedback.textContent='사진 속 모양을 다시 보고 다른 칸을 짚어 보세요.';return;}
+        trip.filed=true; fx('found'); next(lab);
+      });
+      if (trip.filed) {
+        const cells=board.querySelectorAll('button');
+        cells.forEach(b=>{b.disabled=true;});
+        const mark=cells[cellFor(photo.xy)];mark.textContent='✓';mark.classList.add('rv-pinned');
+      }
+      content.append(dock,el('div',{class:'rv-lab'},print,el('div',{},el('h2',{},views[photo.scene]),board)));
+      if (trip.filed) {
+        content.append(el('p',{class:'rv-route'},label+' 촬영지 → 타임머신 → 최현 박사의 연구실'));
+        if (trip.delivered) content.append(button(bookLabel,()=>{toBook=true;dialog.close();},'rv-primary'));
+        else content.append(button('최현 박사에게 사진 건네기',()=>{
+          trip.delivered=true; fx('found'); next(lab);
+        },'rv-primary'));
+      }
+    }
+    dialog.addEventListener('close',()=>{
+      delete trip.open; app.save(); originalNav.append(music.button); dialog.remove();
+      if(toBook)finish();else back();
+    },{once:true});
+    trip.open=true; app.save();dialog.showModal();
+    if(trip.arrived) lab(); else if(trip.fitted.length===3) camera(); else workshop();
+    title.focus({preventScroll:true});
+  }
+  BO.returnVoyage={open};
+})();
