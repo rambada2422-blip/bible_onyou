@@ -78,11 +78,14 @@
 .tent-links {margin-top:.8rem;justify-content:flex-start}
 .tent-caption {border-left:3px solid #eec481;padding-left:.7rem}
 
-.tent-pin {position:absolute;left:29%;top:78%;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:0;border:2px solid #faf1cd;border-radius:50%;background:#294b4c;color:#fff8dd;box-shadow:0 0 0 3px #45645c,0 2px 6px #534838;font:700 1.4rem/1 sans-serif;cursor:pointer}
-.tent-pin.road {left:77%;top:70%}
-.tent-pin[hidden],.tent-stamps:empty {display:none}
+.tent-pin {position:absolute;left:29%;top:65%;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:0;border:2px solid #faf1cd;border-radius:50%;background:#294b4c;color:#fff8dd;box-shadow:0 0 0 3px #45645c,0 2px 6px #534838;font:700 1.4rem/1 sans-serif;cursor:pointer}
+.tent-pin.road {left:66%;top:59%}
+.tent-pin[hidden],.tent-stamps[hidden],.tent-print[hidden] {display:none}
 .tent-pin[aria-pressed=true] {background:#74563a}
-.tent-stamps {margin:.45rem 0;color:#f6dfa7;font-size:.95rem}
+.tent-stamps {display:flex;flex-wrap:wrap;gap:.6rem;margin:.65rem 0}
+.tent-print {flex:1 1 9rem;max-width:17rem;min-width:0;padding:.25rem;border:1px solid #c7ab79;border-radius:6px;background:#fff1d2;color:#432d1a;font:inherit;text-align:start;cursor:pointer}
+.tent-print canvas {width:100%;height:auto;display:block}
+.tent-print span {display:block;padding:.4rem;overflow-wrap:anywhere}
 .tent-context {margin:.45rem 0 0;font-size:1rem}
 
 .xt-covenant-seal {display:inline-flex;align-items:center;gap:.5rem;margin:.4rem 0;padding:.55em .8em;min-height:44px;border:1px solid #6c6350;border-radius:.6rem;font:600 1rem/1.45 var(--f-body);text-align:start;background:#fff5d8;color:#31433b;cursor:pointer}
@@ -160,7 +163,7 @@
 .elim-compare {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:.55rem;color:#314b46;font-weight:600}
 .elim-compare input {flex:1 1 9rem;min-width:0;min-height:44px;accent-color:#28675f}
 
-.calf-entry,.coast-entry,.rock-entry,.manna-entry {min-height:44px;padding:.45rem .75rem;border:1px solid #879896;border-radius:8px;background:#fffcf5;color:#203e40;font:inherit;cursor:pointer}
+.tent-entry,.calf-entry,.coast-entry,.rock-entry,.manna-entry {min-height:44px;padding:.45rem .75rem;border:1px solid #879896;border-radius:8px;background:#fffcf5;color:#203e40;font:inherit;cursor:pointer}
 .mr-dialog [hidden],.mr-dialog .mr-lens[hidden],.mr-lens[data-marked=false] .wf-observe-tab:nth-child(n+3) {display:none}
 .mr-dialog .mr-spot {position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;min-height:44px;border:2px solid #fff1b0;border-radius:50%;background:#253c34c7;color:white;font:700 1.55rem/1 sans-serif;box-shadow:0 0 0 4px #fff4be5c}
 .mr-dialog .mr-lens {padding:.6rem 0}

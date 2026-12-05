@@ -86,7 +86,11 @@
     return s;
   }
   function btn(text, action, cls) { return el('button', {type:'button', class:cls, on:{click:action}}, text); }
-  function recordReference(entry, s, source) {
+  function recordReference(entry, s, source, openEnding) {
+    if (entry === spreads[3].entries[2]) {
+      return el('div',{class:'ts-record-entry'},app.refChip(entry[1]),
+        btn('머문 진영과 떠난 행렬 비교하기',()=>openEnding(source),'tent-entry'));
+    }
     const study = studies.find(item => item.entry === entry);
     if (study) {
       const link=btn(study.label,()=>openStudy(study,s,source,link),study.css);
@@ -181,20 +185,38 @@
   function open(leave, fromSea, fromWilderness, showMountainNotes, directEnding) {
     const s = state();
     if (fromSea || fromWilderness || showMountainNotes) {
-      delete s.endingOpen;
+      delete s.endingOpen; delete s.endingOrigin;
       for (const study of studies) delete s[study.origin];
       delete s.covenantReading;
     }
     if (fromWilderness && !showMountainNotes && s.index < 2 && s.review === undefined) { s.index = 2; s.book = false; }
     if (fromSea && s.index === 0 && !s.book && s.review === undefined) s.index = 1;
-    function ending() {
-      s.endingOpen = true;
+    function ending(origin) {
       if (!s.tentRecord || typeof s.tentRecord !== 'object') s.tentRecord = {};
-      BO.tabernacleRecord.open(s.tentRecord, () => {
-        delete s.endingOpen;
+      if (!s.endingOpen || origin !== s.endingOrigin) delete s.tentRecord.reading;
+      s.endingOpen = true;
+      s.endingOrigin = origin;
+      app.save();
+      function clearEnding() {
+        delete s.endingOpen; delete s.endingOrigin;
+        delete s.tentRecord.reading; delete s.tentRecord.seal;
+        app.save();
+      }
+      function finish() {
+        clearEnding();
         if (location.hash === '#tabernacle') history.replaceState(null, '', '#exodus');
-        notebook(true);
-      }, () => { delete s.endingOpen; app.save(); leave(); }, count() === 12 ? '완성한 수첩 열기' : '수첩 열기');
+        if (!origin) { notebook(true); return; }
+        if (origin === 'board') board(false);
+        else if (origin === 'review') restore(false);
+        else notebook(false);
+        const link = document.querySelector('.xt-screen .tent-entry');
+        if (link) {
+          link.closest('details').open = true;
+          link.focus();
+        }
+      }
+      const label = origin ? '기록으로 돌아가기' : count() === 12 ? '완성한 수첩 열기' : '수첩 열기';
+      BO.tabernacleRecord.open(s.tentRecord, finish, () => { clearEnding(); leave(); }, label);
     }
     function recordedEntries(i) {
       const complete=cleared(i) || (i===0 && app.state.redSea?.finished===true);
@@ -221,9 +243,9 @@
         const group = el('section', {class:'xt-entry'}, el('h2', {}, spread.title), el('small', {}, spread.range));
         if(i===2) { mountainHeading=group.querySelector('h2'); mountainHeading.tabIndex=-1; }
         for (const entry of recordedEntries(i)) {
-          group.append(el('details', {}, el('summary', {}, entry[0]), recordReference(entry,s,'book'), entry[2] ? el('p', {}, entry[2]) : null));
+          group.append(el('details', {}, el('summary', {}, entry[0]), recordReference(entry,s,'book',ending), entry[2] ? el('p', {}, entry[2]) : null));
         }
-        if (i === 3 && (cleared(i) || s.tentRecord)) group.append(btn('성막의 두 기록 다시 보기', ending, 'xt-action'));
+        if (i === 3 && (cleared(i) || s.tentRecord)) group.append(btn('성막의 두 기록 다시 보기', () => ending(), 'xt-action'));
         if (i === 2) group.append(btn('시내산 본편 답사', app.openSinai, 'xt-action'));
         if (i === 1) group.append(btn('광야 본편 답사', app.openWilderness, 'xt-action'));
         if (available < 3) group.append(el('p', {}, '남은 기록 ' + (3 - available) + '장'));
@@ -261,7 +283,7 @@
             delete s.review; s.restored = true; notebook(true);
           } else restore(true);
         }, 'xt-action');
-        remaining.append(el('div', {}, choice, el('details', {}, el('summary', {}, '장절 보기'), recordReference(entry,s,'review'))));
+        remaining.append(el('div', {}, choice, el('details', {}, el('summary', {}, '장절 보기'), recordReference(entry,s,'review',ending))));
       });
       app.show(el('main', {class:'screen xt-screen xt-' + spread.theme},
         el('nav', {class:'xt-nav'}, btn('탐험 입구', leave, 'xt-link'), btn('홍해 본편', app.openRedSea, 'xt-link'), btn('내 수첩', () => { delete s.review; notebook(true); }, 'xt-link')),
@@ -323,7 +345,7 @@
         if (turned === undefined || previous !== page.found || finished) {
           stamps.replaceChildren();
           spread.entries.slice(0, page.found).forEach((entry, i) => {
-            const detail = el('details', {}, el('summary', {}, String(i + 1) + ' · ' + entry[0]), recordReference(entry,s,'board'), entry[2] ? el('p', {}, entry[2]) : null);
+            const detail = el('details', {}, el('summary', {}, String(i + 1) + ' · ' + entry[0]), recordReference(entry,s,'board',ending), entry[2] ? el('p', {}, entry[2]) : null);
             detail.open = i === page.found - 1;
             stamps.append(detail);
           });
@@ -354,7 +376,7 @@
       if(index===2)actions.parentElement.append(btn('시내산 본편 답사',app.openSinai,'xt-action'));
       if (focus) heading.focus({preventScroll:true});
     }
-    if (directEnding || (s.endingOpen && !showMountainNotes && !fromSea && !fromWilderness)) ending();
+    if (directEnding || s.endingOpen) ending(directEnding ? undefined : s.endingOrigin);
     else if (showMountainNotes) notebook(false);
     else if (s.review !== undefined) { restore(false); resumeReading(s,'review'); }
     else if (s.book) { notebook(false); resumeReading(s,'book'); }

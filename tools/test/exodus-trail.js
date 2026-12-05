@@ -114,6 +114,46 @@ async function walk(page, origin, output) {
     assert.deepEqual(after.pages,before.pages);assert.deepEqual(after.best,before.best);
     assert.equal(after.review,before.review);assert.equal(after.tabletOrigin,undefined);
   }
+  async function inspectCloud(section, firstVisit=false) {
+    const link=page.locator(section+' .tent-entry');
+    const details=page.locator(section+' details').filter({has:page.locator('.tent-entry')});
+    if (!await details.evaluate(n=>n.open)) await details.locator('summary').click();
+    const before=await save();
+    await link.tap();
+    const scene=page.locator('.tent-ending');
+    await scene.waitFor();
+    if (firstVisit) {
+      assert(await button('머문 진영 · 출 40:37').isHidden());
+      await button('머문 진영에 표식 찍기').tap();
+      await waitForAudibleCue(page,22.86);
+      const board=scene.locator('.tent-map');
+      await board.scrollIntoViewIfNeeded();
+      const rect=await board.boundingBox(),touch=await page.context().newCDPSession(page);
+      for (const [type,x] of [['touchStart',.12],['touchMove',.49],['touchMove',.93],['touchEnd',0]])
+        await touch.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:
+          [{x:rect.x+rect.width*x,y:rect.y+rect.height*.34}]});
+      await touch.detach();
+      await button('길 위의 행렬에 표식 찍기').tap();
+      await waitForAudibleCue(page,18.7);
+      assert.equal(await scene.locator('.tent-print:visible').count(),2);
+      await tap('머문 때'); await waitForAudibleCue(page,22.86);
+    }
+    const selected=section==='.xt-entry'?'떠난 행렬 · 출 40:36':'머문 진영 · 출 40:37';
+    await button(selected).tap();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),selected.slice(-5));
+    assert.equal(await page.locator('.wf-verse').count(),5);
+    await tap('38절에 책갈피 꽂기'); await page.reload();
+    assert.equal(await page.locator('.wf-verse:focus').getAttribute('data-verse'),'40:38');
+    await tap('닫기'); await page.locator('.by-scroll').waitFor({state:'detached'});
+    assert(await button(selected).evaluate(n=>n===document.activeElement));
+    await tap('기록으로 돌아가기');
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after=await save();
+    assert.equal(after.exodusTrail.endingOrigin,undefined);assert.equal(after.exodusTrail.endingOpen,undefined);
+    for (const key of ['index','book','pages','best','review','restored'])
+      assert.deepEqual(after.exodusTrail[key],before.exodusTrail[key]);
+    assert.deepEqual(after.wilderness,before.wilderness);
+  }
   async function inspectCurtains(section, view, ref) {
     const link = button('천 가장자리 살펴보기');
     const detail = page.locator(section + ' details').filter({has:page.locator('.cs-entry')});
@@ -534,12 +574,13 @@ async function walk(page, origin, output) {
     if (i < 3) { await tap('다음 장 펼치기'); continue; }
     await inspectTablets('.xt-stamps','두 돌판','34:29',1);
     await inspectCurtains('.xt-stamps','joined','36:13');
+    await inspectCloud('.xt-stamps',true);
     const best = (await save()).exodusTrail.best;
     await tap('성막의 두 기록 보기');
-    await tap('머문 진영에 표식 찍기');
+    await tap('머문 진영 표식 확인');
     await waitForAudibleCue(page,22.86);
     await page.screenshot({path:path.join(output,'성막_머문때.png')});
-    await tap('떠난 때'); await tap('길 위의 행렬에 표식 찍기');
+    await tap('떠난 때'); await tap('길 위의 행렬 표식 확인');
     await waitForAudibleCue(page,18.70);
     await page.screenshot({path:path.join(output,'성막_떠난때.png')});
     await tap('말씀 두루마리 열기');
@@ -569,6 +610,7 @@ async function walk(page, origin, output) {
   await readCovenant('.xt-entry',7,4);
   await inspectTablets('.xt-entry','모세의 얼굴','34:29',2);
   await inspectCurtains('.xt-entry','spread','36:10');
+  await inspectCloud('.xt-entry');
   await tap('성막의 두 기록 다시 보기'); await tap('완성한 수첩 열기');
   await page.getByText('장막 위에 머문 구름', {exact:true}).click();
   assert(await page.getByText('출 40:34–38',{exact:true}).isVisible());
@@ -603,6 +645,7 @@ async function walk(page, origin, output) {
       if (i===2 && j===0) await inspectSinai('.xt-picks');
       if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
       if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
+      if (i===3 && j===2) await inspectCloud('.xt-picks');
       if (i===3 && j===1) await inspectCurtains('.xt-picks','edge','36:12');
       await tap(label);
       if (i === 1 && j === 0) {
