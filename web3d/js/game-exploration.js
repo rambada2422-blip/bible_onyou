@@ -16,12 +16,13 @@ BO3D.gameModules.exploration = function (G) {
     return Math.abs(point.x) <= 0.82 && Math.abs(point.y) <= 0.86 ? point : null;
   }
   function updatePhotoFocus() {
-    var point = G.overlay.hidden && lookingForFlock() ? photoPoint(flockEntry) : null;
+    var jordan = G.cur === 'jordan' && G.overlay.hidden && G.state === 'explore' && G.jordanFocus;
+    var point = jordan ? G.jordanFocus() : (G.overlay.hidden && lookingForFlock() ? photoPoint(flockEntry) : null);
     var hidden = !point;
     if (focusFrame.hidden !== hidden) {
       focusFrame.hidden = hidden;
       G.camBtn.classList.toggle('focused', !hidden);
-      if (point) G.camBtn.setAttribute('aria-description', '움직이는 무리가 화면에 들어왔어요.');
+      if (point) G.camBtn.setAttribute('aria-description', jordan ? '단서가 사진에 담길 만큼 크게 보여요.' : '움직이는 무리가 화면에 들어왔어요.');
       else G.camBtn.removeAttribute('aria-description');
     }
     if (point) {
