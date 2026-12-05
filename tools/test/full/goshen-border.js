@@ -5,6 +5,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {chromium} = require('playwright');
 const {gameOrigin, proxy} = require('../game-server');
+const checkReviewedLink=require('../reviewed-chapter-link');
 const {joystick,walkTo} = require('../mobile-stick');
 
 const out = path.resolve(process.argv[2] || 'dist/check/goshen');
@@ -285,6 +286,8 @@ async function run(browser, origin, tier, name, muted) {
     await page.reload({waitUntil:'domcontentloaded'});
     assert.equal(await showPhoto(page),picture);
     assert.deepEqual((await saved(page)).reward,finished.reward);
+    await checkReviewedLink(page,'다섯째 재앙으로','pasture9',tier,muted);
+    assert.equal(await showPhoto(page),picture);
     await button(page,'다시 탐사하기').tap();
     await button(page,name).tap();
     await page.locator('#gs-notes').tap();

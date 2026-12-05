@@ -25,7 +25,7 @@
   function fresh(tier) {
     return {tier,seen:[],pos:{...RiverScenery.start},phase:'field',translated:false,pouch:false,lookout:false,photo:null,reward:null};
   }
-  function start({world,ui,sound}) {
+  function start({world,ui,sound,openReviewedChapter}) {
     let raw=null, saved=null, conflict=false, full=false, disposed=false;
     try {raw=localStorage.getItem(key); saved=JSON.parse(raw);} catch (_) {}
     if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
@@ -169,7 +169,7 @@
     }
     function ending() {
       show('end',{eyebrow:'백성이 물을 구한 뒤 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
-        choices:[choose('둘째 재앙으로',()=>location.assign('?mission=frogs')),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
+        choices:[choose('둘째 재앙으로',()=>openReviewedChapter('frogs',saved.tier)),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
     }
     function act() {
       if(!saved || !info || panel)return;

@@ -29,7 +29,7 @@
     return {phase:'scout',pos:{...startPoint},checkpoint:{...coverPoint},seen:{house:false,field:false},
       elapsedMs:0,timeMs:{explore:0,puzzle:0,reading:0,other:0},events:[],visited:[],misses:0,translated:false,draft:null};
   }
-  function start({world,ui,sound,voice,content}) {
+  function start({world,ui,sound,voice,content,openReviewedChapter}) {
     let raw=null;
     try { raw=localStorage.getItem(key); } catch (_) {}
     let saved;
@@ -297,7 +297,7 @@
       }
       if(legacy) buttons.push(choice('탐사로 돌아가기',()=>{if(!saved.tier)ageMenu();else if(run.phase==='complete')family();else back();}));
       else if(justFinished || run.phase==='complete') buttons.push(choice('다섯째 재앙으로',()=>{
-        location.assign(location.pathname+'?mission=cattle');
+        openReviewedChapter('pasture9', saved.tier);
       }),choice('다시 탐사하기',ageMenu));
       else buttons.push(choice('탐사로 돌아가기',back));
       if(!sound.muted) buttons.push(...readOptions(young?content.youngFamily:content.verse,young?'샤론에게 듣기':'말씀 듣기'));

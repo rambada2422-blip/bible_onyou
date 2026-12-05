@@ -12,6 +12,13 @@
   const returnScene=field?.scene||'#palace-flies';
   const ui=GoshenUI.create({returnScene,returnLabel:field?.exit});
   const sound=(field?.audio||GoshenAudio).create();
+  function openReviewedChapter(chapter, tier) {
+    const next = new URL('https://bible-onyou-nile-quay.taupemast4.chatgpt.site/');
+    next.hash = chapter;
+    next.searchParams.set('tier', tier);
+    next.searchParams.set('sound', sound.muted ? 'off' : 'on');
+    location.assign(next.href);
+  }
   let mission,world;
   const canvas=document.getElementById('goshen-world');
   if(field){
@@ -20,7 +27,7 @@
   }
   try{
     world=GoshenWorld.create(canvas,{field:field?.scenery,onFrame(info){mission?.frame(info);}});
-    mission=(field?.mission||GoshenMission).start({world,ui,sound,content:GoshenContent,voice:sound.voice});
+    mission=(field?.mission||GoshenMission).start({world,ui,sound,content:GoshenContent,voice:sound.voice,openReviewedChapter});
   } catch (error) {
     console.error(error);
     ui.panel({title:'현장을 열 수 없어요', body:'다시 열거나 두 장소의 사진 기록으로 갈 수 있어요.', choices:[
