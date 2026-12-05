@@ -4,6 +4,16 @@
 
 dialog button{color:#fff5de}dialog button.primary{color:#21332c}#content blockquote{white-space:pre-line}.panel-photo{object-position:50% 32%}
 @media(max-height:450px){#choices{position:sticky;bottom:0;z-index:1;background:#fff9eb;padding:6px 0;border-top:1px solid #d3c6aa}#content{padding-bottom:4px}}
+button,#choices button,.age-select button,.field-map button,.cover-copy>.primary{min-height:44px;min-width:44px}
+@media(max-height:430px){.age-select button,.cover-copy>.primary{min-height:44px}}
+#landing{justify-content:space-between;gap:.75rem;overflow-y:auto;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.brand{position:static;flex:none}
+#adult{position:static;align-self:flex-end;flex:none}
+.age-select{max-width:100%}.age-select button{white-space:nowrap}
+@media(max-width:380px){.age-select button{padding:6px 9px;font-size:.9rem}.cover-copy>.primary{min-width:min(248px,100%)}}
+dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-radius:inherit;overscroll-behavior:contain}
+@media(max-height:600px){#choices{position:sticky;bottom:0;z-index:1;background:#fff9eb;padding:6px 0;border-top:1px solid #d3c6aa}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .pasture-cover #landing {
   background-image:linear-gradient(90deg,#152b24f7 0%,#1a3025dc 32%,#1b352854 64%,transparent),linear-gradient(0deg,#0d251da8,transparent 58%),url('../assets/palace-watch/cattle.jpg');
