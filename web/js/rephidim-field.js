@@ -32,7 +32,7 @@
   const src=key=>BO.rephidimImages?.[key]||'assets/rephidim/'+key+'.webp';
   const button=(label,fn,css='sf-button')=>el('button',{type:'button',class:css,on:{click:fn}},label);
   const position=(node,pt)=>{node.style.left=pt.x+'%';node.style.top=pt.y+'%';};
-  function mount({p,stage,s,advance,book,play,save,review,ask,progress,restart,next,journal}){
+  function mount({p,stage,s,advance,book,play,save,review,ask,progress,restart,next,journal,recordExit}){
     const phase=p.phase, early=phase===0||!!p.reviewEarly, complete=phase===3;
     const active=crew[Math.min(phase,2)], key=early?'camp':'stream';
     const root=el('div',{class:'sf-game rp-game'}), head=el('h2',{class:'sf-task-title',tabindex:'-1'},titles[phase]);
@@ -50,7 +50,7 @@
     const hintText=el('p',{class:'rp-aside',role:'status'}), askButton=button('동료에게 묻기',ask,'sf-hint');
     const scripture=BO.wildScripture;
     const reading=(ref)=>el('aside',{class:'sf-scripture','aria-label':'말씀 기록'},
-      el('small',{},'말씀 기록 · '+scripture.edition+' · 출 '+ref),el('blockquote',{},scripture.verses[ref]),
+      el('small',{},'말씀 기록 · '+scripture.edition+' · 출 '+ref),recordExit ? null : el('blockquote',{},scripture.verses[ref]),
       button('출 '+ref+' 두루마리 열기',()=>book(ref),'sf-verse'));
     const viewOnly=phase>0&&early;
     let hintTarget=null, modeText;
@@ -128,7 +128,7 @@
         setBearing(100*(e.clientX-box.left)/box.width,true);
       });
       const guide=el('span',{class:'rp-guide','aria-hidden':'true',hidden:true});position(guide,spring);board.append(guide);
-      action.append(el('label',{class:'rp-receiver'},el('span',{},'휴의 집음기',meter),slider,output),accept);
+      action.append(el('label',{class:'rp-receiver'},el('span',{},'휴의 집음기',meter),slider,output),BO.app2d.tapAfterDrag(accept));
       tune(false);hintTarget=guide;
     }else if(phase===2&&!early){
       const line=el('canvas',{class:'rp-line',width:1000,height:562,'aria-hidden':'true'});
@@ -161,7 +161,7 @@
       });
       board.addEventListener('pointermove',e=>{if(e.pointerId===tracing)follow(e);});
       board.addEventListener('lostpointercapture',()=>{tracing=null;});
-      action.append(counter,finish);update();
+      action.append(counter,BO.app2d.tapAfterDrag(finish));update();
     }else if(viewOnly&&!complete){
       action.append(button('물길 답사 이어가기',()=>review(false),'sf-shutter'));
     }
@@ -173,9 +173,12 @@
     }else{
       modeText=el('p',{class:'sf-direction'},stage.notes[s.mode]);
       panel.append(el('strong',{},stage.card+' 관찰 카드'),modeText,
-        button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
+        button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'));
+      if(recordExit)panel.append(button('답사 마치기',recordExit,'sf-shutter'));
+      else panel.append(
         el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin),
-        button('시내산 본편으로',next,'sf-shutter'),button('시내산 수첩으로',journal),button('이 장소 다시 답사',restart));
+        button('시내산 본편으로',next,'sf-shutter'),button('시내산 수첩으로',journal));
+      panel.append(button('이 장소 다시 답사',restart));
       if(!early){
         const chart=el('canvas',{class:'rp-line',width:1000,height:562,'aria-hidden':'true'});
         board.append(chart);drawTrail(chart,3);

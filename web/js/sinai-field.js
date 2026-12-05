@@ -23,6 +23,10 @@
     setCrop(image,xy);
     return image;
   }
+  function inFrame(key,xy){
+    const {aim,radius}=views[key];
+    return Math.hypot((xy[0]-aim[0])/radius[0],(xy[1]-aim[1])/radius[1])<=1;
+  }
   function mount({p,stage,s,advance,book,play,save,redraw,ask,refreshHints,next,restart}){
     const phase=p.phase, complete=phase===3, repair=phase===1;
     const comparing=phase===2&&!!point(p.crowdPhoto,null);
@@ -92,7 +96,7 @@
       const preview=el('div',{class:'sf-lens-preview','aria-label':'관측창 확대'});
       const lens=repair?null:crop(key,xy);
       if(lens){preview.append(lens,el('span',{},'관측창'));tools.append(preview);}
-      const targeted=()=>!(phase===2&&p.backLook)&&Math.hypot((xy[0]-target[0])/subject.radius[0],(xy[1]-target[1])/subject.radius[1])<=1;
+      const targeted=()=>!(phase===2&&p.backLook)&&inFrame(key,xy);
       const aligned=()=>Math.abs(offset)<=2;
       const announce=()=>{status.textContent=repair?(aligned()?'능선이 이어졌어요. 관측창을 고정해 보세요.':'그림의 위아래 경계에서 능선이 어긋난 만큼 움직이세요.'):
         targeted()?'관찰 대상이 렌즈 안에 들어왔어요.':'지금 렌즈에 담긴 풍경이에요.';};
@@ -200,5 +204,5 @@
       if(hintTarget)hintTarget.hidden=level<3;
     }};
   }
-  BO.sinaiField={mount};
+  BO.sinaiField={mount,views,source,crop,point,inFrame};
 })();

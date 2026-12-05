@@ -60,6 +60,94 @@
     const keys=Object.keys(bible.verses);
     return keys.slice(keys.indexOf(first),keys.indexOf(end)+1);
   }
+  // Both visits use the same terrain, close-ups, field notes and observation controls.
+  function mountObservations(box,stage,p,mode,index,feedback,actions){
+    const views=stage.observations;
+    const resume=index===p.inspection&&inRange(p.groundSplit,0,100);
+    const picture=el('canvas',{class:'wf-closeup',role:'img'});
+    const title=el('h3',{'aria-live':'polite'}),sourceFrames=new Map();
+    const notes=el('p',{class:'wf-view-notes','aria-label':'장면 안내'});
+    const tabs=views.map((view,i)=>button(view.label,()=>select(i),'wf-observe-tab'));
+    const verse=button('',()=>actions.read(p.inspection));
+    let ground;
+    function frame(later){
+      if(!sourceFrames.has(later)){
+        const source=el('canvas',{});
+        BO.drawWilderness(source,stage.id,later);
+        sourceFrames.set(later,source);
+      }
+      return sourceFrames.get(later);
+    }
+    function drawCrop(view){
+      const [x,y,w,h]=view.crop;
+      picture.width=w*2;picture.height=h*2;
+      picture.getContext('2d')?.drawImage(frame(view.later),x,y,w,h,0,0,w*2,h*2);
+    }
+    function describe(i,feedback){
+      const view=views[i];
+      picture.setAttribute('aria-label',stage.title+' · '+view.label+' 확대');
+      title.textContent=view.caption;
+      notes.hidden=!view.notes;notes.textContent=view.notes?.[mode]||'';
+      verse.textContent='두루마리 열기 · 출 '+view.verse;
+      tabs.forEach((tab,k)=>tab.setAttribute('aria-pressed',String(k===i)));
+      p.inspection=i;app.save();actions.view(view);
+      if(feedback)actions.play(view.sound);
+    }
+    function select(i,feedback=true,restore=false){
+      if(ground){
+        ground.controls.hidden=i>1;
+        ground.photo.classList.toggle('wf-comparing',i<2);
+        if(i<2){
+          ground.set(restore?p.groundSplit:i*100,feedback);
+          return;
+        }
+      }
+      drawCrop(views[i]);describe(i,feedback);
+    }
+    if(stage.groundPoint){
+      // 두 기록을 같은 지형에 겹친다. 표식은 탐험대의 수첩에만 남는다.
+      const photo=el('div',{class:'wf-ground-photo'},picture);
+      const controls=el('div',{class:'wf-ground-tools'});
+      const slider=el('input',{type:'range',min:'0',max:'100',step:'5','aria-label':'이슬 전후 사진 비교선'});
+      const tip=el('span',{class:'wf-ground-tip',role:'status'});
+      const mark=button('⌖',()=>{
+        if(mark.disabled)return;
+        p.grainMarked=true;app.save();actions.play('found');
+        ground.set(p.groundSplit,false);actions.mark();
+      },'wf-grain-mark');
+      mark.setAttribute('aria-label','알갱이 위치 기록');
+      const [x,y,w,h]=views[0].crop;
+      const markerX=100*(stage.groundPoint[0]-x)/w;
+      mark.style.left=markerX+'%';mark.style.top=(100*(stage.groundPoint[1]-y)/h)+'%';
+      photo.append(mark);
+      controls.append(el('label',{},el('span',{},'두 기록 포개기'),slider),tip);
+      ground={controls,photo,set(percent,feedback){
+        const i=percent>=markerX?1:0;
+        p.groundSplit=percent;slider.value=String(percent);
+        slider.setAttribute('aria-valuetext','이슬이 걷힌 기록 '+percent+'%');
+        drawCrop(views[0]);
+        const g=picture.getContext('2d');
+        if(g&&percent>0){
+          const cut=picture.width*percent/100;
+          g.drawImage(frame(true),x,y,w*percent/100,h,0,0,cut,picture.height);
+          if(percent<100){g.fillStyle='#ffe292';g.fillRect(cut-1,0,2,picture.height);}
+        }
+        mark.hidden=!i;
+        mark.disabled=p.grainMarked===true;
+        tip.textContent=p.grainMarked?'알갱이 위치를 수첩에 표시했어요.':
+          i?'알갱이가 보이면 동그라미에 표식을 남겨 보세요.':'비교선을 오른쪽으로 밀어 같은 자리의 땅을 살펴보세요.';
+        describe(i,feedback);
+      }};
+      slider.addEventListener('input',()=>{
+        const percent=Number(slider.value);
+        ground.set(percent,(percent>=markerX)!==(p.inspection===1));
+      });
+      box.append(title,photo,controls);
+    }else box.append(title,picture);
+    box.append(el('div',{class:'wf-view-tabs',role:'group','aria-label':'관찰 시점'},tabs),notes,verse);
+    select(index,feedback,resume);
+    return verse;
+  }
   function open(leave,trail,showShelf,mountain=false,entry){
     const s=load(),sound=BO.wildFeel.audio();
     const start=mountain?firstMountain:0, end=mountain?stages.length-1:firstMountain-1;
@@ -155,94 +243,16 @@
       },{once:true});
     }
     function inspect(index,feedback=true){
-      const views=stage.observations;
-      const resume=index===p.inspection&&inRange(p.groundSplit,0,100);
       let openVerse=false,finishClue=false;
-      p.inspection=index;app.save();
       const body=openDialog('탐험대 관찰경',box=>{
-        const picture=el('canvas',{class:'wf-closeup',role:'img'});
-        const title=el('h3',{'aria-live':'polite'}),sourceFrames=new Map();
-        const notes=el('p',{class:'wf-view-notes','aria-label':'장면 안내'});
-        const tabs=views.map((view,i)=>button(view.label,()=>select(i),'wf-observe-tab'));
-        const verse=button('',()=>{openVerse=true;dialog.close();});
-        let ground;
-        function frame(later){
-          if(!sourceFrames.has(later)){
-            const source=el('canvas',{});
-            BO.drawWilderness(source,stage.id,later);
-            sourceFrames.set(later,source);
-          }
-          return sourceFrames.get(later);
-        }
-        function drawCrop(view){
-          const [x,y,w,h]=view.crop;
-          picture.width=w*2;picture.height=h*2;
-          picture.getContext('2d')?.drawImage(frame(view.later),x,y,w,h,0,0,w*2,h*2);
-        }
-        function describe(i,feedback){
-          const view=views[i];
-          picture.setAttribute('aria-label',stage.title+' · '+view.label+' 확대');
-          title.textContent=view.caption;
-          notes.hidden=!view.notes;notes.textContent=view.notes?.[s.mode]||'';
-          verse.textContent='두루마리 열기 · 출 '+view.verse;
-          tabs.forEach((tab,k)=>tab.setAttribute('aria-pressed',String(k===i)));
-          p.inspection=i;app.save();updateScore();
-          if(feedback)play(view.sound);
-        }
-        function select(i,feedback=true,restore=false){
-          if(ground){
-            ground.controls.hidden=i>1;
-            ground.photo.classList.toggle('wf-comparing',i<2);
-            if(i<2){
-              ground.set(restore?p.groundSplit:i*100,feedback);
-              return;
-            }
-          }
-          drawCrop(views[i]);describe(i,feedback);
-        }
-        if(stage.groundPoint){
-          // 두 기록을 같은 지형에 겹친다. 표식은 탐험대의 수첩에만 남는다.
-          const photo=el('div',{class:'wf-ground-photo'},picture);
-          const controls=el('div',{class:'wf-ground-tools'});
-          const slider=el('input',{type:'range',min:'0',max:'100',step:'5','aria-label':'이슬 전후 사진 비교선'});
-          const tip=el('span',{class:'wf-ground-tip',role:'status'});
-          const mark=button('⌖',()=>{
-            if(mark.disabled)return;
-            p.grainMarked=true;app.save();play('found');
+        mountObservations(box,stage,p,s.mode,index,feedback,{
+          play,view:updateScore,
+          read(){openVerse=true;dialog.close();},
+          mark(){
             finishClue=p.phase===0&&s.actor===0&&p.pos===target();
-            if(finishClue)dialog.close();else ground.set(p.groundSplit,false);
-          },'wf-grain-mark');
-          mark.setAttribute('aria-label','알갱이 위치 기록');
-          const [x,y,w,h]=views[0].crop;
-          const markerX=100*(stage.groundPoint[0]-x)/w;
-          mark.style.left=markerX+'%';mark.style.top=(100*(stage.groundPoint[1]-y)/h)+'%';
-          photo.append(mark);
-          controls.append(el('label',{},el('span',{},'두 기록 포개기'),slider),tip);
-          ground={controls,photo,set(percent,feedback){
-            const i=percent>=markerX?1:0;
-            p.groundSplit=percent;slider.value=String(percent);
-            slider.setAttribute('aria-valuetext','이슬이 걷힌 기록 '+percent+'%');
-            drawCrop(views[0]);
-            const g=picture.getContext('2d');
-            if(g&&percent>0){
-              const cut=picture.width*percent/100;
-              g.drawImage(frame(true),x,y,w*percent/100,h,0,0,cut,picture.height);
-              if(percent<100){g.fillStyle='#ffe292';g.fillRect(cut-1,0,2,picture.height);}
-            }
-            mark.hidden=!i;
-            mark.disabled=p.grainMarked===true;
-            tip.textContent=p.grainMarked?'알갱이 위치를 수첩에 표시했어요.':
-              i?'알갱이가 보이면 동그라미에 표식을 남겨 보세요.':'비교선을 오른쪽으로 밀어 같은 자리의 땅을 살펴보세요.';
-            describe(i,feedback);
-          }};
-          slider.addEventListener('input',()=>{
-            const percent=Number(slider.value);
-            ground.set(percent,(percent>=markerX)!==(p.inspection===1));
-          });
-          box.append(title,photo,controls);
-        }else box.append(title,picture);
-        box.append(el('div',{class:'wf-view-tabs',role:'group','aria-label':'관찰 시점'},tabs),notes,verse);
-        select(index,feedback,resume);
+            if(finishClue)dialog.close();
+          }
+        });
       },()=>{
         const last=p.inspection;
         if(openVerse)inspectVerse(last);
@@ -651,7 +661,7 @@
       if(p.readInspection)inspectVerse(p.inspection);else inspect(p.inspection,false);
     }
   }
-  app.wilderness={open,
+  app.wilderness={open,mountObservations,
     hasRecord:id=>!!app.state.wilderness&&load().earned[stageIds.indexOf(id)],
     inMountain:()=>!!app.state.wilderness&&load().index>=firstMountain
   };

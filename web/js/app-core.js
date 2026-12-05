@@ -66,6 +66,19 @@
     if (Array.isArray(kid)) kid.forEach(function (x) { add(n, x); });
     else n.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
   }
+  function tapAfterDrag(button) {
+    // 브라우저가 드래그 직후의 후속 click을 생략해도 가볍게 뗀 한 번의 탭을 받는다.
+    let start;
+    button.addEventListener('touchstart', e => {start = e.touches.length === 1 ? e.touches[0] : null;}, {passive:true});
+    button.addEventListener('touchcancel', () => {start = null;});
+    button.addEventListener('touchend', e => {
+      const touch = e.changedTouches[0], down = start; start = null;
+      if (!down || down.identifier !== touch.identifier || Math.hypot(touch.clientX-down.clientX,touch.clientY-down.clientY)>10) return;
+      if (!button.contains(document.elementFromPoint(touch.clientX,touch.clientY))) return;
+      e.preventDefault(); button.focus({preventScroll:true}); button.click();
+    }, {passive:false});
+    return button;
+  }
   function tx(v) { return typeof v === 'string' ? v : (v[app.state.tier] || v.t2); }
   var uriCache = {};
   function uri(key) {
@@ -100,7 +113,7 @@
 
   var app = BO.app2d = {
     state: load(), fresh: fresh, save: save,
-    el: el, add: add, tx: tx, pic: pic, icon: icon, refChip: refChip,
+    el: el, add: add, tapAfterDrag: tapAfterDrag, tx: tx, pic: pic, icon: icon, refChip: refChip,
     show: show, tierInfo: tierInfo, bookName: bookName, warp: warp
   };
 })();

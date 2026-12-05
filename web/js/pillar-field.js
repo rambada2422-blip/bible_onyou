@@ -13,17 +13,7 @@
   function scroll(ref, closed) { app.openFieldScroll('13:17–22', verses, ref, closed); }
   function action(label, click) {
     const button = el('button', {type:'button', class:'pillar-action', on:{click}}, label);
-    // 브라우저가 드래그 직후의 후속 click을 생략해도 가볍게 뗀 한 번의 탭을 받는다.
-    let start;
-    button.addEventListener('touchstart', e => {start = e.touches.length === 1 ? e.touches[0] : null;}, {passive:true});
-    button.addEventListener('touchcancel', () => {start = null;});
-    button.addEventListener('touchend', e => {
-      const touch = e.changedTouches[0], down = start; start = null;
-      if (!down || down.identifier !== touch.identifier || Math.hypot(touch.clientX-down.clientX,touch.clientY-down.clientY)>10) return;
-      if (!button.contains(document.elementFromPoint(touch.clientX,touch.clientY))) return;
-      e.preventDefault(); button.focus({preventScroll:true}); button.click();
-    }, {passive:false});
-    return button;
+    return app.tapAfterDrag(button);
   }
   // SVG 자원 하나에서 두 풍경을 가져온다. 그림 안의 ID는 게임 무대와 공유하지 않는다.
   const pictures = {};

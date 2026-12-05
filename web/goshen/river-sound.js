@@ -86,7 +86,7 @@
     return buffer;
   }
 
-  function create() {
+  function createPlayer({regions, compose, readingText, recording, footstep}) {
     const AudioCtor=window.AudioContext||window.webkitAudioContext;
     let muted=false;
     try { muted=localStorage.getItem(preference)==='off'; } catch (_) {}
@@ -138,7 +138,7 @@
       if (loop?.region===region) return;
       endLoop(true);
       const source=ctx.createBufferSource(),gain=ctx.createGain();
-      source.buffer=tracks[region] ||= score(ctx,region);
+      source.buffer=tracks[region] ||= compose(ctx,region);
       source.loop=true;source.connect(gain);gain.connect(master);
       gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(.84,ctx.currentTime+.035);
       source.onended=()=>{source.disconnect();gain.disconnect();};
@@ -153,12 +153,13 @@
       source.start();
     }
     function frame(info) {
-      if (Object.hasOwn(phrases,info.region) && info.region!==region) {region=info.region;sync();}
+      if (Object.hasOwn(regions,info.region) && info.region!==region) {region=info.region;sync();}
       if (!info.moving || !playing() || !ctx || ctx.state!=='running') return;
       const time=ctx.currentTime;
       if (time-lastStep<(info.concealed?.55:.39)) return;
       lastStep=time;steps++;
-      oneShot(sounds[region] ||= transient(ctx,region), info.concealed?.32:.64, steps%2?.94:1.05);
+      const surface=footstep(region);
+      oneShot(sounds[surface] ||= transient(ctx,surface), info.concealed?.32:.64, steps%2?.94:1.05);
     }
     function effect(kind) {
       if (!ctx || !playing()) return;
@@ -188,8 +189,8 @@
     function say(text) {
       clearVoice();
       if (!audible() || !text) {sync();return false;}
-      if (text===reading) {
-        const audio=new Audio(window.RiverClips?.reading || '../assets/audio/palace/01-06.mp3');
+      if (text===readingText) {
+        const audio=new Audio(recording());
         player=audio;sync();
         audio.onended=audio.onerror=()=>{if (player===audio) stopVoice();};
         audio.play().catch(()=>{if (player===audio) stopVoice();});
@@ -245,7 +246,13 @@
       if (ctx && ctx.state!=='closed') ctx.close().catch(()=>{});
     }
     return {frame,pause,effect,setMuted,inspect,dispose,get muted(){return muted;},
-      voice:{say,stop:stopVoice,canSay:text=>text===reading||Boolean(koreanVoice()),get speaking(){return Boolean(player||utterance);}}};
+      voice:{say,stop:stopVoice,canSay:text=>text===readingText||Boolean(koreanVoice()),get speaking(){return Boolean(player||utterance);}}};
   }
-  window.RiverSound={create};
+  // 두 재앙 모두 같은 음소거·첫 입력·낭독·앱 전환 수명주기를 쓴다.
+  window.ExpeditionSound={createPlayer,addTone,rate};
+  window.RiverSound={create:()=>createPlayer({
+    regions:phrases, compose:score, readingText:reading,
+    recording:()=>window.RiverClips?.reading || '../assets/audio/palace/01-06.mp3',
+    footstep:region=>region
+  })};
 })();
