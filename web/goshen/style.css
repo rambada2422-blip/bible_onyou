@@ -57,9 +57,9 @@ button:disabled {cursor:default}
 #gs-timing {position:relative;width:100%;min-width:90px;height:16px;border-radius:6px;border:2px solid #f7edd2;background:#244137;overflow:hidden}
 .gs-target {position:absolute;inset:0 auto 0 40%;width:20%;background:repeating-linear-gradient(-45deg,#ffe7a1 0 3px,#ba8d47 3px 6px);border-inline:2px solid white}
 .gs-needle {position:absolute;top:-1px;bottom:-1px;left:50%;width:5px;background:#fff;box-shadow:0 0 0 1px #182d25;transform:translateX(-50%)}
-#gs-panel {width:min(94%,29rem);color:var(--ink);margin:auto auto max(.7rem,env(safe-area-inset-bottom));padding:0;border:1px solid #d5c7a6;border-radius:20px;background:#fff8e9;box-shadow:0 9px 36px #122e2d66;max-height:min(80dvh,46rem);overflow:auto;overscroll-behavior:contain}
+#gs-panel {width:min(94%,29rem);color:var(--ink);margin:auto auto max(.7rem,env(safe-area-inset-bottom));padding:0;border:1px solid #d5c7a6;border-radius:20px;background:#fff8e9;box-shadow:0 9px 36px #122e2d66;max-height:min(80dvh,46rem);overflow:visible}
 #gs-panel::backdrop {background:#162c293d}
-.gs-sheet {padding:clamp(.75rem,3vmin,1.45rem)}
+.gs-sheet {padding:clamp(.75rem,3vmin,1.45rem);overflow:auto;max-height:inherit;border-radius:inherit;overscroll-behavior:contain}
 .gs-sheet-header {padding-bottom:.22rem}
 #gs-eyebrow {font-size:.76rem;color:#536a59;font-weight:750;margin:0 0 .28rem}
 #gs-title {font:800 clamp(1.17rem,3.7vmin,1.7rem)/1.24 "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
@@ -77,6 +77,15 @@ button:disabled {cursor:default}
 .gs-choices button.primary {color:#fff9e6;border-color:#254c3d;background:#2c5847}
 .gs-choices button:disabled {background:#ece7da;color:#62665e;border-color:#c4c6b8}
 .gs-exit {min-height:44px;display:inline-flex;align-items:center;color:#4a5e52;text-decoration:underline;text-underline-offset:3px;font-size:.8rem;padding:.3rem .12rem}
+@media (max-height:660px) {
+  #gs-panel {max-height:min(92dvh,46rem)}
+  .gs-sheet {padding:.62rem .92rem}
+  .gs-photo {height:clamp(5.8rem,19dvh,10rem);margin:.32rem 0 0}
+  .gs-sheet-content {font-size:.95rem;line-height:1.42}
+  .gs-sheet-content p {margin:.32rem 0}
+  .gs-sheet-content blockquote {margin:.4rem 0 .18rem;padding:.32rem .6rem}
+  .gs-source {margin:.12rem 0 .38rem}
+}
 @media (max-width:400px) {
   .gs-action-row {gap:.28rem}
   #gs-hide {padding:.34rem .45rem;flex-direction:column;gap:2px;font-size:.73rem}
@@ -107,6 +116,6 @@ button:disabled {cursor:default}
 .gs-pick-photo img {display:block;width:auto;max-width:100%;height:auto;max-height:48dvh}
 .gs-pick-photo i {position:absolute;pointer-events:none;width:20px;height:20px;transform:translate(-50%,-50%);border:2px solid #fff;outline:2px solid #3b322d;border-radius:50%}
 
-/* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. */
+/* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. (고센·강기슭 공통 적용) */
 #gs-panel.gs-river-panel {overflow:visible}
 .gs-river-panel .gs-sheet {overflow:auto;max-height:inherit;border-radius:inherit;overscroll-behavior:contain}
