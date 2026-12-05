@@ -57,6 +57,7 @@ if (full) {
     fs.rmSync(out, { recursive: true, force: true });
     const walks = [
       ['2D 시범판', ['tools/test/walk2d.js', '1', '모세', path.join(out, '2d')]],
+      ['2D 처음부터 다시 확인창', ['tools/test/full/reset-confirm.js', path.join(out, 'reset-confirm')]],
       ['2D 호렙 현장·말씀 인장', ['tools/test/full/horeb-witness2d.js', path.join(out, 'horeb2d')]],
       ['광야 낮과 밤의 관찰경', ['tools/test/full/pillar-field.js', path.join(out, 'pillar-field')]],
       ['홍해 본편', ['tools/test/red-sea.js', path.join(out, 'red-sea')]],
@@ -65,6 +66,9 @@ if (full) {
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
       // 호렙은 같은 프로세스에서 세 연령 모드를 연속으로 끝낸다.
       ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')], 30],
+      ['3D 오답 뒤 보기 고정', ['tools/test/full/answer-steady3d.js', path.join(out, 'answer-steady3d')]],
+      ['3D 걷기 방향 유지', ['tools/test/full/walk-straight3d.js', path.join(out, 'walk-straight3d')]],
+      ['3D 요단 사진 단서 판정', ['tools/test/full/jordan-photo3d.js', path.join(out, 'jordan-photo3d')]],
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]],
       ['호렙 첫 탐사·양 떼 사진과 가족 카드', ['tools/test/full/horeb-prologue.js', path.join(out, 'horeb-prologue')]],
       ['첫째 재앙 모바일 강기슭·사진과 말씀', ['tools/test/full/riverbank.js', path.join(out, 'riverbank')]],

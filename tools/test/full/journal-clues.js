@@ -88,6 +88,7 @@ async function play(browser, url, width, height) {
     if (width === 390) await p.screenshot({path:path.join(out,'clue-journal.png')});
     await button('돌아가기').tap();
     await button('처음부터 다시').tap();
+    await button('기록 지우고 새로 시작').tap();
     await button('탐험 시작').tap();
     await p.locator('.tier').first().tap();
     await button('출발 준비 완료').tap();

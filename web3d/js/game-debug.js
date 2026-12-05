@@ -30,6 +30,8 @@ BO3D.gameModules.debug = function (G) {
       },
       state: function () { return { state: G.state, step: G.step, x: G.player && G.player.group.position.x, z: G.player && G.player.group.position.z, mosesArrived: G.mosesArrived }; },
       stick: function (x, y) { G.stick.x = x; G.stick.y = y; },
+      view: function () { return G.camYaw; },
+      jordanShots: function () { return G.jordanShots ? G.jordanShots() : null; },
       yaw: function (v) { G.camYaw = v; G.lastDrag = G.now + 999; },
       goto: function (x, z) { G.player.group.position.set(x, G.H(x, z), z); G.trail.push([x, z]); }
     };

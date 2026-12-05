@@ -198,9 +198,10 @@
       el('div', { class: 'hub-head pad' },
         pic(app.state.char + '-avatar', 'avatar', ''),
         el('div', { class: 'who' }, el('b', { text: c.name + ' 탐험대원' }), el('span', { text: t.label + ' · ' + t.name })),
-        el('button', {class:'pillbtn', on:{click:openExpedition}}, '출애굽기 원정'),
-        el('button', { class: 'pillbtn', on: { click: function () { renderJournal(renderHub); } } }, icon('journal'), '일지 ' + entryCount),
-        el('button', { class: 'pillbtn', on: { click: renderSetup } }, '단계')),
+        el('div', { class: 'hub-actions' },
+          el('button', {class:'pillbtn', on:{click:openExpedition}}, '출애굽기 원정'),
+          el('button', { class: 'pillbtn', on: { click: function () { renderJournal(renderHub); } } }, icon('journal'), '일지 ' + entryCount),
+          el('button', { class: 'pillbtn', on: { click: renderSetup } }, '단계'))),
       el('div', { class: 'hub-body pad' },
         el('div', { class: 'hub-hero' },
           pic('timemachine', '', ''),
@@ -222,7 +223,33 @@
         el('div', {},
           el('button', { class: 'linkbtn', on: { click: function () { app.state.routed = false; save(); renderRoute(); } } }, '목적지 다시 고르기'), ' · ',
           el('button', { class: 'linkbtn', on: { click: renderGuide } }, '구성 안내'), ' · ',
-          el('button', { class: 'linkbtn', on: { click: function () { app.state = fresh(); save(); renderTitle(); } } }, '처음부터 다시')))));
+          el('button', { class: 'linkbtn', on: { click: confirmReset } }, '처음부터 다시')))));
+  }
+  /* 기록을 지우는 일은 되돌릴 수 없으므로, 무엇이 지워지는지 보여 주고 아이나 어른이 한 번 더 고르게 한다.
+     기본 선택은 취소다. Esc·바깥 닫기·뒤로가기로 창이 닫혀도 기록은 그대로 둔다. */
+  function confirmReset() {
+    var trigger = document.activeElement, erase = false;
+    var scenes = Object.keys(app.state.done).filter(function (id) { return app.state.done[id]; }).length;
+    var cards = app.state.cards.length;
+    var dialog;
+    var keep = el('button', { type: 'button', class: 'btn wide', on: { click: function () { dialog.close(); } } }, '취소하고 계속하기');
+    var wipe = el('button', { type: 'button', class: 'btn wide reset-wipe', on: { click: function () { erase = true; dialog.close(); } } }, '기록 지우고 새로 시작');
+    dialog = el('dialog', { class: 'reset-dialog', 'aria-labelledby': 'reset-title', 'aria-describedby': 'reset-what' },
+      el('h2', { id: 'reset-title', text: '기록을 지우고 처음부터 할까요?' }),
+      el('p', { id: 'reset-what', text: '이 기기에 남은 탐험 기록이 지워져요. 마친 장면 ' + scenes + '곳, 말씀 카드 ' + cards + '장.' }),
+      el('p', { class: 'reset-note', text: '지운 기록은 되돌릴 수 없어요.' }),
+      el('div', { class: 'reset-actions' }, keep, wipe));
+    function closeOnBack() { if (dialog.open) dialog.close(); }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('popstate', closeOnBack);
+      dialog.remove();
+      if (erase) { app.state = fresh(); save(); renderTitle(); }
+      else if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    window.addEventListener('popstate', closeOnBack);
+    document.body.append(dialog);
+    dialog.showModal();
+    keep.focus();
   }
   function runScene(id, journey) {
     if (id === 'EX-00' && location.hash === '#home') markScene('#brickfield');

@@ -144,7 +144,10 @@ h1, h2, h3 { text-wrap: balance; }
 /* ── 시간표(허브) ── */
 .hub { color: var(--paper); }
 .hub-head { display: flex; align-items: center; gap: 10px; padding-top: 12px; padding-bottom: 10px; }
-.hub-head .who { flex: 1; min-width: 0; line-height: 1.25; }
+.hub-head { flex-wrap: wrap; row-gap: 8px; }
+.hub-head .who { flex: 1 1 9em; min-width: 0; line-height: 1.25; }
+/* 이름 칸이 좁아지면 버튼 묶음이 통째로 다음 줄로 내려간다 (이름이 한 글자씩 세로로 찌그러지지 않게). */
+.hub-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .hub-head .who b { font-family: var(--f-display); font-weight: 400; font-size: 18px; display: block; }
 .hub-head .who span { font-size: 13px; color: #B9C6E6; }
 .pillbtn { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; background: rgba(251, 247, 238, .1); color: var(--paper); }
@@ -694,3 +697,12 @@ button.openbible { font:inherit; }
 }
 .sheet-body.arrive:has(.pillar-open) { justify-content:safe center; }
 .sheet-body.arrive:has(.pillar-open) > * { flex-shrink:0; }
+
+/* 처음부터 다시: 지울 기록을 보여 주고 다시 묻는 창 (8~10세 놀이 검증 20번) */
+.reset-dialog { box-sizing: border-box; width: min(92vw, 420px); max-height: 90dvh; overflow: auto; border: 0; border-radius: 16px; padding: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 16px 60px rgba(14, 23, 48, .45); }
+.reset-dialog::backdrop { background: rgba(14, 23, 48, .6); }
+.reset-dialog h2 { margin: 0 0 10px; font-size: 1.2rem; line-height: 1.35; word-break: keep-all; }
+.reset-dialog p { margin: 0 0 8px; line-height: 1.5; word-break: keep-all; }
+.reset-dialog .reset-note { font-size: .92rem; opacity: .85; }
+.reset-actions { display: grid; gap: 10px; margin-top: 14px; }
+.reset-actions .reset-wipe { background: transparent; color: #8a2a1d; border: 2px solid #8a2a1d; box-shadow: none; }

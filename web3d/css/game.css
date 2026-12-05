@@ -231,3 +231,5 @@
 #ui > .prologue-rift {position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 51% 39%,transparent 21%,#5367799c 41%,#332e4b99 60%,transparent 82%);animation:prologue-arrival 1.4s ease-out both}
 @keyframes prologue-arrival {from {transform:scale(.55);opacity:.85} to {transform:scale(1.7);opacity:0}}
 @media (prefers-reduced-motion:reduce) {#ui > .prologue-rift {display:none}}
+/* 오답 안내 자리만 잡아 두고 보이지 않게 한다 (game-story.js heldNote) */
+.note-held { visibility: hidden; animation: none; }

@@ -60,7 +60,8 @@ BO3D.gameModules.controls = function (G) {
     G.player.group.rotation.y = G.lerpAngle(G.player.group.rotation.y, Math.atan2(mx, mz), Math.min(1, dt * 12));
     G.pspeed = moved / Math.max(dt, 0.001);
     if (!G.trail.length || G.dist2(G.trail[G.trail.length - 1][0], G.trail[G.trail.length - 1][1], nx, nz) > 0.3) { G.trail.push([nx, nz]); if (G.trail.length > 80) G.trail.shift(); }
-    if (G.now - G.lastDrag > 1.6 && iy > -0.3) G.camYaw = G.lerpAngle(G.camYaw, Math.atan2(mx, mz), Math.min(1, dt * 0.9));
+    /* 걷는 동안 화면은 저절로 돌지 않는다. 조이스틱과 신호 화살표가 같은 화면 기준을 쓰므로,
+       화살표 쪽으로 밀고 있으면 곧게 목표에 닿는다. 시점은 오른손으로 둘러볼 때만 바뀐다 (8~10세 검증 고칠 곳 5). */
   }
   function moveFollowers(dt) {
     G.followers.forEach(function (f, k) {

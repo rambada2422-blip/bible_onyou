@@ -76,7 +76,9 @@ fs.mkdirSync(out, { recursive: true });
   await aim(T.bed[1], T.bed[3]); await snap('clue-bed');
   await aim(T.jericho[1], T.jericho[3]); await snap('clue-jericho');
   await walkTo(-20, 11.5);
-  await aim(T.people[1], T.people[3]); await snap('clue-people');
+  await aim(T.people[1], T.people[3]);
+  // 걷는 행렬 사이 빈틈이 사진 칸에 걸리면 사람이 둘 넘게 크게 담기지 않는다. 아이처럼 조금 뒤 다시 찍는다 (고칠 곳 10).
+  for (let k = 0; k < 4 && !(await p.evaluate(() => BO3D.debug.clues())).includes('people'); k++) { if (k) await p.waitForTimeout(1200); await snap('clue-people'); }
   await aim(T.leader[1], T.leader[3]); await snap('clue-leader');
   await p.click('.dex3'); await p.waitForTimeout(500); await shot('notebook');
   await p.click('text=닫기'); await p.waitForTimeout(300);

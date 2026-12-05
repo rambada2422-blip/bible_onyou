@@ -262,6 +262,7 @@ const readSave = (page) => page.evaluate((storageKey) => localStorage.getItem(st
       await shot(page, 'resume-journal');
       await button(page, '돌아가기').click();
       await button(page, '처음부터 다시').click();
+      await button(page, '기록 지우고 새로 시작').click();
       await button(page, '탐험 시작').waitFor();
       await page.reload();
       await button(page, '탐험 시작').waitFor();
