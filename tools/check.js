@@ -57,6 +57,7 @@ if (full) {
     fs.rmSync(out, { recursive: true, force: true });
     const walks = [
       ['2D 시범판', ['tools/test/walk2d.js', '1', '모세', path.join(out, '2d')]],
+      ['2D 처음부터 다시 확인창', ['tools/test/full/reset-confirm.js', path.join(out, 'reset-confirm')]],
       ['2D 호렙 현장·말씀 인장', ['tools/test/full/horeb-witness2d.js', path.join(out, 'horeb2d')]],
       ['광야 낮과 밤의 관찰경', ['tools/test/full/pillar-field.js', path.join(out, 'pillar-field')]],
       ['홍해 본편', ['tools/test/red-sea.js', path.join(out, 'red-sea')]],
