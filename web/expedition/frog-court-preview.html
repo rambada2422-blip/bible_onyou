@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>둘째 재앙 기록 수첩 · 터치 미리보기 (검수용) · 바이블 온유</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#183234;color:#fff8e8;padding:max(12px,env(safe-area-inset-top)) 12px 24px}
+main{max-width:600px;margin:0 auto;display:grid;gap:12px}
+h1{font-size:1.25rem;margin:.2em 0}.note{color:#f3cf8c;font-size:.85rem;margin:0}
+button{font:inherit;font-weight:650;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid #f4e6c955;background:#173237;color:#fff5de;cursor:pointer}
+button[disabled]{opacity:.4;cursor:default}button[aria-pressed=true]{background:#e4d9b9;color:#153033}
+.row{display:flex;flex-wrap:wrap;gap:6px}.card{background:#fff9eb;color:#22332f;border-radius:14px;padding:14px 16px}
+.card blockquote{margin:6px 0;border-left:3px solid #b98a45;background:#efe8d5;padding:6px 10px}.credit{font-size:.75rem;color:#55665c}
+.card h2{margin:.1em 0 .3em;font-size:1.15rem}#log{font:12px/1.45 ui-monospace,Menlo,monospace;background:#0f2224;border-radius:10px;padding:8px 10px;white-space:pre-wrap;color:#cfe3d8;max-height:180px;overflow:auto}
+#court:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div><p class="note">검수용 미리보기 · 아이 화면이 아니다</p><h1>둘째 재앙 기록 수첩 (카드 frog-court-witness)</h1>
+  <p class="note">결말 글 → 가족 카드 → '수첩 열기'를 직접 눌러야 열린다. 저장은 이 기기의 브라우저에만 남는다.</p></div>
+  <div class="row" role="group" aria-label="연령"><button id="t0" data-tier="0">8~10세</button><button id="t1" data-tier="1">11~14세</button><button id="t2" data-tier="2">15~17세</button></div>
+  <div class="row"><button id="ending">1. 결말 글 보기</button><button id="family" disabled>2. 가족 카드 보기</button><button id="openBook" disabled>3. 수첩 열기</button></div>
+  <section id="stage" class="card" hidden></section>
+  <div id="court"></div>
+  <div class="row"><button id="probe">검수: 지금 조건 그대로 열기 시도 (아이가 누르지 않은 상태)</button><button id="reset">처음부터 (이 연령의 저장 지우기)</button></div>
+  <div id="log" role="log" aria-live="polite"></div>
+</main>
+<script src="frog-court.js"></script>
+<script>
+(function () {
+  'use strict';
+  // 07 원고 3판 2절의 개역한글(1961) 원문
+  const VERSES = {
+    '8:7': '술객들도 자기 술법대로 이와 같이 행하여 개구리로 애굽 땅에 올라오게 하였더라',
+    '8:8': '바로가 모세와 아론을 불러 이르되 여호와께 구하여 개구리를 나와 내 백성에게서 떠나게 하라 내가 이 백성을 보내리니 그들이 여호와께 희생을 드릴 것이니라',
+    '8:12': '모세와 아론이 바로를 떠나 나가서 바로에게 내리신 개구리에 대하여 모세가 여호와께 간구하매',
+    '8:13': '여호와께서 모세의 말대로 하시니 개구리가 집에서, 마당에서, 밭에서 나와서 죽은지라',
+    '8:15': '그러나 바로가 숨을 통할 수 있음을 볼 때에 그 마음을 완강케 하여 그들을 듣지 아니하였으니 여호와의 말씀과 같더라'
+  };
+  const CREDIT = '성경전서 개역한글판 © 대한성서공회 1961';
+  const ENDING = '모세가 여호와께 간구하자 여호와께서 그대로 해 주셔서, 집과 마당과 밭에 있던 개구리들이 다 죽었어요. 그러나 바로는 한숨 돌리게 되자 스스로 마음을 굳게 하고 모세와 아론의 말을 받아들이지 않았어요. 여호와께서 말씀하신 대로였어요.';
+  const FAMILY_Q = '모세의 간구에 누가 응답하셨나요?';
+  const FAMILY_YOUNG = '모세가 여호와께 간절히 기도했어요. 여호와께서 들어주셔서 개구리들이 죽었어요.';
+  const KEY = 'onyou.frog-court-preview.v1';
+  const $ = id => document.getElementById(id);
+  let data;
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { data = {}; }
+  data.tier = [0, 1, 2].includes(data.tier) ? data.tier : 0;
+  data.flags = data.flags || {}; data.saved = data.saved || {}; data.counts = data.counts || {};
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) {} }
+  function flags() { return data.flags[data.tier] || (data.flags[data.tier] = { endingSeen: false, familySeen: false }); }
+  function counts() { return data.counts[data.tier] || (data.counts[data.tier] = { change: 0, complete: 0 }); }
+  function log(line) { const l = $('log'); l.textContent = (new Date().toLocaleTimeString('ko-KR') + ' ' + line + '\n' + l.textContent).slice(0, 3000); }
+  function card(title, nodes) {
+    const st = $('stage'); st.hidden = false; st.textContent = '';
+    const h = document.createElement('h2'); h.textContent = title; st.append(h, ...nodes);
+  }
+  function p(text, cls) { const n = document.createElement(cls === 'q' ? 'blockquote' : 'p'); n.textContent = text; if (cls && cls !== 'q') n.className = cls; return n; }
+  function paint() {
+    for (const t of [0, 1, 2]) $('t' + t).setAttribute('aria-pressed', String(data.tier === t));
+    const f = flags();
+    $('family').disabled = !f.endingSeen;
+    $('openBook').disabled = !(f.endingSeen && f.familySeen);
+    const c = counts();
+    document.title = '둘째 재앙 기록 수첩 · 미리보기 · onChange ' + c.change + ' · onComplete ' + c.complete;
+  }
+  function closeBook() { $('court').textContent = ''; }
+  function tryOpen(userOptIn) {
+    const f = flags();
+    const handle = window.FrogCourt.open($('court'), {
+      tier: data.tier, verses: VERSES, saved: data.saved[data.tier] || null,
+      endingSeen: f.endingSeen, familySeen: f.familySeen, userOptIn: userOptIn,
+      onChange(state) { data.saved[data.tier] = state; counts().change++; store(); paint(); log('onChange ' + JSON.stringify(state)); },
+      onComplete(state) { counts().complete++; store(); paint(); log('onComplete ' + JSON.stringify(state)); },
+      onClose() { log('수첩을 닫았다'); }
+    });
+    log(handle.open ? '수첩이 열렸다 (연령 ' + data.tier + ')' : '수첩이 열리지 않았다 (결말 ' + f.endingSeen + ', 가족 카드 ' + f.familySeen + ', 직접 선택 ' + userOptIn + ')');
+    return handle;
+  }
+  for (const t of [0, 1, 2]) $('t' + t).addEventListener('click', () => {
+    data.tier = t; store(); closeBook(); $('stage').hidden = true; paint(); log('연령 ' + t + ' 고름');
+  });
+  $('ending').addEventListener('click', () => {
+    closeBook();
+    card('결말 · 출애굽기 8:12–15', [p(ENDING), p('타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요.', 'credit')]);
+    flags().endingSeen = true; store(); paint(); log('결말 글을 봤다');
+  });
+  $('family').addEventListener('click', () => {
+    if (!flags().endingSeen) return;
+    closeBook();
+    const nodes = data.tier === 0
+      ? [p(FAMILY_YOUNG, 'q'), p('출애굽기 8:12–13 · 쉬운 풀이 · 간구는 간절히 구하는 기도예요.', 'credit')]
+      : [p(VERSES['8:12'] + '\n' + VERSES['8:13'], 'q'), p('출애굽기 8:12–13 · ' + CREDIT, 'credit')];
+    nodes.push(p(FAMILY_Q));
+    card('1분 가족 카드', nodes);
+    flags().familySeen = true; store(); paint(); log('가족 카드를 봤다');
+  });
+  $('openBook').addEventListener('click', () => { $('stage').hidden = true; tryOpen(true); });
+  $('probe').addEventListener('click', () => { tryOpen(false); });
+  $('reset').addEventListener('click', () => {
+    closeBook(); $('stage').hidden = true;
+    data.flags[data.tier] = { endingSeen: false, familySeen: false }; delete data.saved[data.tier]; data.counts[data.tier] = { change: 0, complete: 0 };
+    store(); paint(); log('연령 ' + data.tier + '의 저장을 지웠다');
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
