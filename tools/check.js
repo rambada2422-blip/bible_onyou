@@ -17,7 +17,7 @@ const last = (s) => (s || '').trim().split('\n').filter(Boolean).slice(-3).join(
 /* 1. 문법 */
 const skip = (f) => /vendor|art\.js$|avatars\.js$|glbdata\.js$/.test(f);
 const jsFiles = [];
-for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test']) {
+for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen']) {
   const d = path.join(root, dir);
   if (!fs.existsSync(d)) continue;
   for (const f of fs.readdirSync(d)) if (f.endsWith('.js') && !skip(f)) jsFiles.push(path.join(dir, f));
@@ -57,13 +57,36 @@ if (full) {
     fs.rmSync(out, { recursive: true, force: true });
     const walks = [
       ['2D 시범판', ['tools/test/walk2d.js', '1', '모세', path.join(out, '2d')]],
+      ['2D 호렙 현장·말씀 인장', ['tools/test/full/horeb-witness2d.js', path.join(out, 'horeb2d')]],
+      ['광야 낮과 밤의 관찰경', ['tools/test/full/pillar-field.js', path.join(out, 'pillar-field')]],
+      ['홍해 본편', ['tools/test/red-sea.js', path.join(out, 'red-sea')]],
+      ['광야·시내산 본편', ['tools/test/wilderness.js', path.join(out, 'wilderness')]],
+      ['출애굽기 수첩', ['tools/test/exodus-trail.js', path.join(out, 'exodus-trail')]],
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
-      ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')]],
-      ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]]
+      // 호렙은 같은 프로세스에서 세 연령 모드를 연속으로 끝낸다.
+      ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')], 30],
+      ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]],
+      ['호렙 첫 탐사·양 떼 사진과 가족 카드', ['tools/test/full/horeb-prologue.js', path.join(out, 'horeb-prologue')]],
+      ['첫째 재앙 모바일 강기슭·사진과 말씀', ['tools/test/full/riverbank.js', path.join(out, 'riverbank')]],
+      ['넷째 재앙 모바일 담길·실촬영·가족 카드', ['tools/test/full/goshen-border.js', path.join(out, 'goshen-border')]],
+      ['첫 왕궁과 나일 강가', ['tools/test/full/palace-first.js', path.join(out, 'palace-first')]],
+      ['개구리 재앙의 집과 약속', ['tools/test/full/palace-frogs.js', path.join(out, 'palace-frogs')]],
+      ['셋째 재앙의 우리와 왕궁', ['tools/test/full/palace-dust.js', path.join(out, 'palace-dust')]],
+      ['넷째 재앙의 애굽과 고센', ['tools/test/full/palace-flies.js', path.join(out, 'palace-flies')]],
+      ['다섯째 재앙의 빈 우리와 가축', ['tools/test/full/palace-cattle.js', path.join(out, 'palace-cattle')]],
+      ['여섯째 재앙의 기록 필름과 왕궁', ['tools/test/full/palace-kiln.js', path.join(out, 'palace-kiln')]],
+      ['일곱째 재앙의 확대경과 두 밭', ['tools/test/full/palace-hail.js', path.join(out, 'palace-hail')]],
+      ['여덟째 재앙의 두 바람과 들판', ['tools/test/full/palace-locust.js', path.join(out, 'palace-locust')]],
+      ['아홉째 재앙 두 거처의 사진과 왕궁', ['tools/test/full/palace-darkness.js', path.join(out, 'palace-darkness')]],
+      ['열째 재앙의 마지막 밤과 출발 행렬', ['tools/test/full/palace-midnight.js', path.join(out, 'palace-midnight')]],
+      ['유월절 방과 떠나는 행렬', ['tools/test/full/passover-room.js', path.join(out, 'passover-room')]],
+      ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
+      ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
+      ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];
-    for (const [name, args] of walks) {
+    for (const [name, args, timeoutMinutes = 20] of walks) {
       const t0 = Date.now();
-      const r = run(args, 20 * 60 * 1000);
+      const r = run(args, timeoutMinutes * 60 * 1000);
       const text = (r.stdout || '') + (r.stderr || '');
       const ok = r.status === 0 && /no errors/.test(text) && !/\nERR |FAIL/.test(text);
       add('자동 조작 ' + name, ok ? '✅' : '❌', Math.round((Date.now() - t0) / 1000) + '초' + (ok ? '' : ' · ' + (r.error ? String(r.error.message) : last(text))));

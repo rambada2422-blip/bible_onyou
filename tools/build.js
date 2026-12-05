@@ -73,7 +73,7 @@ for (const ext of ['.jpg', '.png']) {
     const sz = rasterSize(buf, ext);
     // 재앙 관찰 그림과 유월절 방은 단서가 가로로 배치되어 있다.
     const [width, height] = k.startsWith('plague-') ? [720, 480]
-      : k === 'ex07-room' ? [1200, 800] : [900, 1200];
+      : k === 'ex07-room' ? [1200, 800] : k === 'ex04-palace' ? [864, 486] : [900, 1200];
     if (!sz || sz.w !== width || sz.h !== height) {
       console.error(`사진형 배경 그림 크기가 가로 ${width} × 세로 ${height} 픽셀이 아닙니다: ${f} (${sz ? sz.w + '×' + sz.h : '크기 확인 불가'})`);
       process.exit(1);
@@ -109,28 +109,103 @@ fs.writeFileSync(path.join(web, 'js/art.js'), artJs);
 
 const read = (p) => fs.readFileSync(path.join(web, p), 'utf8');
 const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
+// 원본 웹과 오프라인 묶음에서 같은 데이터를 동기적으로 읽는다.
+const field = JSON.parse(read('data/wilderness.json'));
+fs.writeFileSync(path.join(web, 'js/wilderness-data.js'),
+  '/* web/data/wilderness.json에서 tools/build.js로 생성 */\nBO.wildField = ' + JSON.stringify(field, null, 2) + ';\n');
 const fontCss = require('./font-css');
 const scripts = [
   'js/content.js', 'js/icons.js', 'js/order-question.js', 'js/reference-input.js', 'js/art.js',
-  'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/passover.js', 'js/app.js',
+  'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/palace-story.js', 'js/nile-routes.js', 'js/nile-art.js', 'js/nile-rapids.js', 'js/nile-game.js', 'js/palace-watch-scenes.js', 'js/palace-watch.js', 'js/palace-first-scripture.js', 'js/palace-first.js', 'js/palace-frogs-scripture.js', 'js/palace-frogs.js', 'js/palace-dust.js', 'goshen/content.js', 'js/palace-flies.js', 'js/palace-cattle.js', 'js/palace-kiln.js', 'js/palace-hail.js', 'js/palace-locust.js', 'js/palace-darkness.js', 'js/palace-midnight.js', 'js/palace.js', 'js/red-sea-landscape.js', 'js/scene-music.js', 'js/red-sea-play.js', 'js/red-sea.js', 'js/wilderness-data.js', 'js/wilderness-scripture.js', 'js/sinai-field.js', 'js/rephidim-field.js', 'js/calf-field.js', 'js/bondage-scripture.js', 'js/bondage-field.js', 'js/horeb-scripture.js', 'js/horeb-field.js', 'js/pillar-field.js', 'js/wilderness-landscape.js', 'js/wilderness-feel.js', 'js/wilderness.js', 'js/tabernacle-record.js', 'js/tablet-art.js', 'js/tablet-study.js', 'js/curtain-study.js', 'js/exodus-trail.js', 'js/passover-field.js', 'js/passover.js', 'js/app.js',
 ];
+// 단일 HTML에서도 본문 음성을 인터넷 연결 없이 재생한다.
+const palaceAudio = {};
+for (const file of list('audio/palace', '.mp3')) {
+  const audio = fs.readFileSync(path.join(web, 'assets/audio/palace', file));
+  palaceAudio[path.basename(file, '.mp3')] = 'data:audio/mpeg;base64,' + audio.toString('base64');
+}
+const sceneAudio = {};
+for (const file of list('audio/score', '.mp3')) {
+  const audio = fs.readFileSync(path.join(web, 'assets/audio/score', file));
+  sceneAudio[path.basename(file, '.mp3')] = 'data:audio/mpeg;base64,' + audio.toString('base64');
+}
+const watchImages = {};
+for (const file of list('palace-watch', '.jpg')) {
+  const photo = fs.readFileSync(path.join(web, 'assets/palace-watch', file));
+  watchImages[path.basename(file, '.jpg')] = 'data:image/jpeg;base64,' + photo.toString('base64');
+}
+const redSeaImages = {};
+for (const key of ['camp', 'shore', 'rear', 'wind', 'walls', 'bank', 'return', 'song', 'drum']) {
+  const image = fs.readFileSync(path.join(web, 'assets/red-sea', key + '.webp'));
+  redSeaImages[key] = 'data:image/webp;base64,' + image.toString('base64');
+}
+const bondageImages = {};
+for (const key of ['yard','clay','cry']) {
+  const image=fs.readFileSync(path.join(web,'assets/bondage',key+'.webp'));
+  bondageImages[key]='data:image/webp;base64,'+image.toString('base64');
+}
+const horebImages = {};
+for (const key of ['standing', 'covered']) {
+  const image=fs.readFileSync(path.join(web,'assets/horeb',key+'.jpg'));
+  horebImages[key]='data:image/jpeg;base64,'+image.toString('base64');
+}
+const calfImages = {};
+for (const key of ['rings','tablets','return']) {
+  const image=fs.readFileSync(path.join(web,'assets/calf',key+'.webp'));
+  calfImages[key]='data:image/webp;base64,'+image.toString('base64');
+}
+const rephidimImages = {};
+for (const key of ['camp','stream']) {
+  const image=fs.readFileSync(path.join(web,'assets/rephidim',key+'.webp'));
+  rephidimImages[key]='data:image/webp;base64,'+image.toString('base64');
+}
+const sinaiImages = {};
+for (const key of ['arrival','witness']) {
+  const image=fs.readFileSync(path.join(web,'assets/sinai',key+'.webp'));
+  sinaiImages[key]='data:image/webp;base64,'+image.toString('base64');
+}
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
   '<title>성경 탐험대</title>',
   '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + Buffer.from(read('assets/char/timemachine.svg')).toString('base64') + '">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
-  '<style>\n' + read('css/app.css') + '\n</style>',
+  '<style>\n' + read('css/app.css') + '\n' + read('css/nile.css') + '\n' + read('css/palace-watch.css') + '\n' + read('css/exodus-trail.css') + '\n' + read('css/red-sea.css') + '\n' + read('css/wilderness.css') + '\n' + read('css/sinai.css') + '\n' + read('css/rephidim.css') + '\n' + read('css/calf.css') + '\n' + read('css/bondage.css') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
+  '<script>window.BO = window.BO || {}; BO.palaceAudio = ' + JSON.stringify(palaceAudio) + '; BO.palaceWatchImages = ' + JSON.stringify(watchImages) + '; BO.redSeaImages = ' + JSON.stringify(redSeaImages) + '; BO.bondageImages = ' + JSON.stringify(bondageImages) + '; BO.horebImages = ' + JSON.stringify(horebImages) + '; BO.calfImages = ' + JSON.stringify(calfImages) + '; BO.rephidimImages = ' + JSON.stringify(rephidimImages) + '; BO.sinaiImages = ' + JSON.stringify(sinaiImages) + '; BO.sceneAudio = ' + JSON.stringify(sceneAudio) + ';</script>',
   ...scripts.map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',
   '</body></html>'
 ].join('\n');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+const filmDir = 'videos/exodus-palace';
+fs.mkdirSync(path.join(root, 'dist', filmDir), { recursive: true });
+for (let chapter = 1; chapter <= 10; chapter++) {
+  const name = String(chapter).padStart(2, '0') + '.mp4';
+  fs.copyFileSync(path.join(root, filmDir, name), path.join(root, 'dist', filmDir, name), fs.constants.COPYFILE_FICLONE);
+}
 fs.writeFileSync(path.join(root, 'dist/preview.html'), page);
+
+// 물길 단독 입구는 공통 저장과 본문을 그대로 쓰고, 왕궁 음성·그림·글꼴은 왕궁에 들어갈 때만 불러온다.
+const riverScripts = ['content', 'icons', 'app-core', 'palace-story', 'nile-routes', 'nile-art', 'nile-rapids', 'nile-game'];
+const riverPage = [
+  '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+  '<title>나일강 물길 탐험 · 바이블 온유</title>',
+  '<link rel="icon" href="data:,">',
+  '<style>' + read('css/app.css') + '\n' + read('css/nile.css') + '</style></head>',
+  '<body><div id="app" class="app"></div>',
+  ...riverScripts.map(name => '<script>' + esc(read('js/' + name + '.js')) + '</script>'),
+  '<script>BO.app2d.nile.open(function () { location.assign("./index.html#palace"); });</script>',
+  '</body></html>'
+].join('\n');
+fs.writeFileSync(path.join(root, 'dist/nile.html'), riverPage);
+require('./build-goshen')();
 
 const kb = (s) => (Buffer.byteLength(s) / 1024).toFixed(0) + 'KB';
 console.log('그림', Object.keys(art).length + '개:', Object.keys(art).join(', '));
 console.log('위치 정보:', Object.keys(meta).join(', ') || '(없음)');
 console.log('art.js', kb(artJs), '· dist/preview.html', kb(page));
+
+require('./build-expedition')();

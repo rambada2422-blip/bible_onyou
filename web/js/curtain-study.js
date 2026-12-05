@@ -1,0 +1,193 @@
+/* 출 36:8–13. 아이가 옮기는 것은 탐험대 수첩의 오른쪽 확대 기록이다. */
+(function () {
+  'use strict';
+  const app=BO.app2d, el=app.el;
+  const verses=/* 공개 영역 KorRV · BO.wildScripture.revision */ {
+    "36:8": "일하는 사람 중에 마음이 지혜로운 모든 사람이 열 폭 앙장으로 성막을 지었으니 곧 가늘게 꼰 베실과 청색 자색 홍색실로 그룹들을 무늬 놓아 짜서 지은 것이라",
+    "36:9": "매폭의 장은 이십팔 규빗, 광은 사 규빗으로 각 폭의 장단을 같게 하여",
+    "36:10": "그 다섯 폭을 서로 연하며 또 그 다섯 폭을 서로 연하고",
+    "36:11": "연락할 말폭 가에 청색 고를 만들며 다른 연락할 말폭 가에도 고를 만들되",
+    "36:12": "그 연락할 한 폭에 고 오십을 달고 다른 연락할 한 폭의 가에도 고 오십을 달아 그 고들이 서로 대하게 하고",
+    "36:13": "금 갈고리 오십을 만들어 그 갈고리로 두 앙장을 연하여 한 막을 이루었더라"
+};
+  const width=960, height=420, travel=66;
+  const views={
+    spread:{ref:'36:10',cue:'wild-tents',caption:'폭 수를 표시한 그림 · 다섯 폭씩 두 묶음',actor:'choeon',name:'최온 · 단서 찾기'},
+    edge:{ref:'36:12',cue:'wild-manna-measure',caption:'가장자리 확대 · 마주 보는 청색 고리',actor:'hyu',name:'휴 · 관측기 정렬'},
+    joined:{ref:'36:13',cue:'wild-tents',caption:'연결 자리 확대 · 청색 고리에 걸린 금 갈고리',actor:'onwoo',name:'온우 · 말씀 대조'}
+  };
+  function textile(g,x,y,w,h,threads) {
+    const gradient=g.createLinearGradient(x,0,x+w,0);
+    for(const [at,color] of [[0,'#9e7e57'],[.09,'#ead4a4'],[.27,'#d4b888'],[.5,'#f4e1af'],[.68,'#cbb085'],[.84,'#edd5a5'],[1,'#b99a70']])gradient.addColorStop(at,color);
+    g.fillStyle=gradient;g.fillRect(x,y,w,h);
+    for(let i=0;i<w;i+=3) {
+      g.fillStyle=i%4===0?'#fff5d43e':'#68492F26';g.fillRect(x+i,y,1,h);
+    }
+    for(let j=0;j<h;j+=4){
+      g.fillStyle=j%3===0?'#7656323d':'#fff7d145';g.fillRect(x,y+j,w,1.4);
+    }
+    if(!threads)return;
+    // 교차하는 가는 실과 작은 보풀을 확대할 때만 보이게 한다.
+    for(let j=0;j<h;j+=8){
+      for(let i=(j%16===0?0:5);i<w;i+=11){
+        g.fillStyle=(i+j)%3===0?'#fff4cf6b':'#77573640';g.fillRect(x+i,y+j,4,1.7);
+      }
+    }
+  }
+  function cord(g,path,colors,thickness) {
+    g.lineCap='round';g.lineJoin='round';
+    for(let i=0;i<colors.length;i++){
+      g.lineWidth=thickness/(1+i*1.8);g.strokeStyle=colors[i];g.stroke(path);
+    }
+  }
+  const blue=['#233e53','#367d9a','#a0d1cb'],gold=['#795121','#dda847','#fff1b1'];
+  function edgeSheet(left) {
+    const c=el('canvas',{width,height:height+2*travel});const g=c.getContext('2d');
+    const border=402, end=471;
+    if(!left){g.translate(width,0);g.scale(-1,1);}
+    g.fillStyle='#152827';g.fillRect(0,0,border+6,c.height);
+    textile(g,0,0,border,c.height,true);
+    for(const [x,w,color] of [[border-42,6,'#40697c'],[border-30,5,'#88607d'],[border-21,5,'#ae6553'],[border-9,2,'#fff0c4']]){
+      g.fillStyle=color;g.fillRect(x,0,w,c.height);
+    }
+    const stitch=new Path2D();
+    for(let y=0;y<c.height;y+=11){stitch.moveTo(border-2,y);stitch.lineTo(border-7,y+4);}
+    g.strokeStyle='#766243';g.lineWidth=2;g.stroke(stitch);
+    for(const cy of [68,210,352]){
+      const y=cy+travel;
+      const loop=new Path2D();
+      loop.moveTo(border-9,y-21);loop.bezierCurveTo(border+18,y-23,end-3,y-19,end,y-2);
+      loop.bezierCurveTo(end+3,y+17,border+24,y+20,border-9,y+23);
+      g.save();g.shadowColor='#1a2529b0';g.shadowBlur=5;g.shadowOffsetY=4;cord(g,loop,blue,12);g.restore();
+      g.setLineDash([2,6]);g.strokeStyle='#a6d4cc';g.lineWidth=2.5;g.stroke(loop);g.setLineDash([]);
+    }
+    return c;
+  }
+  function clasp(g,y) {
+    const hook=new Path2D();
+    hook.moveTo(455,y-13);hook.bezierCurveTo(446,y-15,449,y+10,460,y+11);
+    hook.bezierCurveTo(472,y+14,490,y-11,502,y-10);hook.bezierCurveTo(515,y-9,514,y+11,506,y+13);
+    g.save();g.shadowColor='#211d16';g.shadowBlur=3;g.shadowOffsetY=3;cord(g,hook,gold,9);g.restore();
+  }
+  function drawSpread(g,observed) {
+    const top=39, bottom=height-41, span=bottom-top;
+    for(let i=0;i<10;i++){
+      const x=31+i*87+(i>=5?27:0);
+      g.fillStyle='#152f32';g.fillRect(x+2,top+4,86,span);
+      textile(g,x,top,86,span,false);
+      // 실제 치수 대신 열 폭의 솔기와 실 색을 알아볼 수 있는 수첩 그림.
+      for (const y of [top+12,bottom-24]) {
+        for (const [dy,ink] of [[0,'#385674'],[4,'#86566e'],[8,'#a55c4d']]) {
+          g.fillStyle=ink;g.fillRect(x,y+dy,86,3);
+        }
+      }
+      g.fillStyle='#7b654e';g.fillRect(x+83,top,2,span);
+      g.fillStyle='#fff5cb';g.fillRect(x+2,top,1,span);
+      g.strokeStyle='#967854';g.setLineDash([4,5]);g.beginPath();
+      g.moveTo(x+79,top+1);g.lineTo(x+79,bottom);g.stroke();g.setLineDash([]);
+    }
+    // 다섯 폭씩 잇고 서로 맞댄 끝의 고 쉰 개, 그 자리를 이은 금 갈고리 쉰 개.
+    const left=465,right=493;
+    for(let k=0;k<50;k++){
+      const y=top+(k+.5)*span/50;
+      g.strokeStyle='#366486';g.lineWidth=1.8;
+      g.beginPath();g.moveTo(left,y-1.6);g.bezierCurveTo(left+17,y-2,left+17,y+2,left,y+1.6);
+      g.moveTo(right,y-1.6);g.bezierCurveTo(right-17,y-2,right-17,y+2,right,y+1.6);g.stroke();
+      if(observed){g.strokeStyle='#f4c66c';g.lineWidth=2.4;g.beginPath();g.moveTo(left+10,y+1);g.lineTo(right-10,y-1);g.stroke();}
+    }
+  }
+  function button(label,click,cls) {return el('button',{type:'button',class:cls,on:{click}},label);}
+  function open(saved,leave,returnLabel) {
+    const score=BO.sceneMusic.create(), sound=BO.wildFeel.audio();
+    let offset=Number.isInteger(saved.offset)?Math.max(-travel,Math.min(travel,saved.offset)):-54;
+    let view=Object.hasOwn(views,saved.view)?saved.view:'spread';
+    if(view==='joined'&&!saved.observed)view='edge';
+    let drag=null;
+    const art=el('canvas',{width,height,'aria-hidden':'true'}), g=art.getContext('2d');
+    const sheets=[edgeSheet(true),edgeSheet(false)];
+    const frame=el('div',{class:'cs-frame',role:'group',tabindex:'0','aria-label':'확대 기록 · 오른쪽 천 그림을 위아래로 밀기'},art);
+    const zoom=button('고리 있는 가장자리 확대',()=>setView('edge',true),'cs-zoom');
+    zoom.setAttribute('aria-label',zoom.textContent);
+    frame.append(zoom);
+    const caption=el('figcaption',{}),status=el('p',{role:'status'}),actor=el('span',{class:'cs-actor'}),role=el('strong',{});
+    const up=button('위로',()=>shift(-12),'cs-step'), down=button('아래로',()=>shift(12),'cs-step');
+    const slider=el('input',{type:'range',min:-travel,max:travel,step:1,'aria-label':'오른쪽 확대 기록 높이'});
+    const tool=el('div',{class:'cs-tools'},up,slider,down);
+    function revealConnection() {
+      if(view!=='edge'||offset!==0)return;
+      saved.observed=true;sound.play('shutter');setView('joined',true);
+    }
+    const flip=button('연결된 자리 펼치기',revealConnection,'cs-primary');
+    const revisit=button('고리 다시 살피기',()=>setView('edge',true),'cs-step');
+    const whole=button('전체 그림',()=>setView('spread',true),'cs-step');
+    const seal=button('',()=>read(views[view].ref),'cs-step');
+    const dialog=el('dialog',{class:'ts-dialog cs-dialog','aria-labelledby':'cs-title'},
+      el('article',{class:'ts-page'},
+        el('nav',{class:'ts-nav'},button(returnLabel,()=>dialog.close(),'ts-back'),score.button),
+        el('header',{class:'ts-heading'},el('small',{},'『탐험대 이야기』 · 출애굽기 36:8–13'),el('h1',{id:'cs-title'},'성막을 짓는 손길')),
+        el('div',{class:'ts-help cs-help'},actor,el('div',{},role,status)),
+        el('figure',{class:'cs-card'},frame,caption),tool,
+        el('div',{class:'cs-actions'},flip,revisit,whole,seal)));
+    function paint() {
+      const shade=g.createLinearGradient(0,0,width,height);
+      shade.addColorStop(0,'#4c6364');shade.addColorStop(.55,'#213c3e');shade.addColorStop(1,'#607173');
+      g.fillStyle=shade;g.fillRect(0,0,width,height);
+      if(view==='spread'){drawSpread(g,saved.observed===true);return;}
+      g.drawImage(sheets[0],0,-travel);g.drawImage(sheets[1],0,-travel+(view==='joined'?0:offset));
+      if(view==='joined')for(const y of [68,210,352])clasp(g,y);
+    }
+    function describe(){
+      slider.value=offset;
+      const aligned=offset===0;
+      slider.setAttribute('aria-valuetext',aligned?'두 줄의 높이가 맞음':(offset<0?'왼쪽보다 위':'왼쪽보다 아래'));
+      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 확대해요.':view==='joined'?'금 갈고리가 두 고리를 어떻게 잇는지 말씀에서 찾아요.':
+        aligned?'두 줄이 맞았어요. 연결된 자리를 펼쳐요.':offset<0?'오른쪽 기록을 아래로 밀어 파란 고리를 맞춰요.':'오른쪽 기록을 위로 밀어 파란 고리를 맞춰요.';
+      if(status.textContent!==prompt)status.textContent=prompt;
+      flip.disabled=!aligned;frame.dataset.aligned=String(aligned);
+    }
+    function shift(delta) {
+      setOffset(offset+delta);app.save();
+    }
+    function setOffset(value) {
+      offset=Math.max(-travel,Math.min(travel,Math.round(value)));
+      if(Math.abs(offset)<=6)offset=0;
+      saved.offset=offset;describe();paint();
+    }
+    function setView(next,focus) {
+      view=next;saved.view=view;app.save();
+      const spec=views[view];
+      actor.replaceChildren(BO.wildFeel.portrait(spec.actor,view==='joined'?'smile':'neutral'));role.textContent=spec.name;
+      caption.textContent=spec.caption;frame.dataset.view=view;frame.setAttribute('aria-label',view==='edge'?'오른쪽 확대 기록을 위아래로 밀기':spec.caption);frame.tabIndex=view==='edge'?0:-1;
+      zoom.hidden=view!=='spread';tool.hidden=view!=='edge';flip.hidden=view!=='edge';
+      revisit.hidden=view!=='joined';whole.hidden=view==='spread';
+      seal.textContent='말씀 펼치기 · 출 '+spec.ref;
+      score.setCue(spec.cue,.16);describe();paint();
+      if(focus)(view==='spread'?zoom:view==='edge'?frame:seal).focus({preventScroll:true});
+    }
+    function read(ref) {
+      saved.reading=ref;app.save();sound.stop();score.setPaused(true);seal.focus({preventScroll:true});
+      app.openFieldScroll('36:8–13',verses,ref,()=>{delete saved.reading;app.save();score.setPaused(false);});
+    }
+    slider.addEventListener('input',()=>setOffset(Number(slider.value)));
+    slider.addEventListener('change',()=>app.save());
+    // 방향키 한 번으로 맞춘 자리에서 다시 벗어날 수 있게 한다.
+    function key(e) {
+      if(view!=='edge'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();shift(e.key==='ArrowUp'||e.key==='ArrowLeft'?-12:12);
+    }
+    frame.addEventListener('keydown',key);slider.addEventListener('keydown',key);
+    frame.addEventListener('pointerdown',e=>{
+      if(view!=='edge'||!e.isPrimary||e.button!==0)return;
+      drag={id:e.pointerId,y:e.clientY,offset};frame.setPointerCapture(e.pointerId);
+    });
+    frame.addEventListener('pointermove',e=>{
+      if(drag?.id===e.pointerId)setOffset(drag.offset+(e.clientY-drag.y)*height/frame.getBoundingClientRect().height);
+    });
+    frame.addEventListener('lostpointercapture',()=>{drag=null;app.save();});
+    dialog.addEventListener('close',()=>{score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
+    for(const type of ['pointerdown','keydown','click'])dialog.addEventListener(type,score.gesture,true);
+    document.body.append(dialog);dialog.showModal();setView(view,false);
+    if(Object.hasOwn(verses,saved.reading))read(saved.reading);
+  }
+  BO.curtainStudy={open};
+})();

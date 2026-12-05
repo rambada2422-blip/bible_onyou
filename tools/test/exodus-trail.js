@@ -1,0 +1,284 @@
+/* 왕궁에서 유월절을 거쳐 성막까지. 실제 단추와 선의 방향으로 모든 판을 맞춘다. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { gameOrigin } = require('./game-server');
+
+async function walk(page, origin, output) {
+  const { attachScoreMeter, waitForAudibleCue } = require('./scene-music');
+  await attachScoreMeter(page);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const button = name => page.getByRole('button', {name, exact:true});
+  const tap = name => button(name).click();
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('bo_demo_v1')));
+  await page.goto(origin + '/preview.html#palace');
+  // 기존 저장에서 출발한다. 마지막 단서는 플레이어가 직접 답해야 한다.
+  await page.evaluate(() => {
+    const s = BO.app2d.state;
+    s.palace.chapter = 9; s.palace.beat = 3;
+    s.passover = {step:2, seen:0, active:false};
+    BO.app2d.save();
+  });
+  await page.reload();
+  await page.locator('.palace-option').first().click();
+  await page.locator('.palace-foot .onpaper').click();
+  await tap('유월절을 준비한 집 살펴보기');
+  assert.equal((await save()).passover.step, 9);
+  await page.locator('.po-pin').first().click();
+  await page.reload();
+  assert.equal((await save()).passover.seen, 1);
+  for (const i of [1, 2]) await page.locator('.po-pin').nth(i).click();
+  await tap('그 밤의 기록으로'); await tap('바로의 소식 읽기'); await tap('떠나는 길 살펴보기');
+  await tap('길 잇기 수첩 바로 열기');
+  assert.equal((await save()).passover.recorded, true);
+
+  const titles = ['홍해 건너편', '광야의 샘', '시내산의 기록', '성막의 마지막 장'];
+  const routes = [[4,5,1,2,6,7], [8,4,5,9,10,6,2,3], [0,4,8,9,5,6,10,11], [8,9,5,4,0,1,2,6,10,11]];
+  const sides = ['위', '오른쪽', '아래', '왼쪽'];
+  async function solve(route, i) {
+    for (const [n, cell] of route.entries()) {
+      const tile = page.locator('.xt-grid > *').nth(cell);
+      const direction = (other) => sides[[-4,1,4,-1].indexOf(other - cell)];
+      const incoming = n ? direction(route[n - 1]) : '왼쪽';
+      const outgoing = n + 1 < route.length ? direction(route[n + 1]) : '오른쪽';
+      for (let k = 0; k < 4; k++) {
+        const label = await tile.getAttribute('aria-label');
+        if (label.includes(incoming + '와 ' + outgoing + ' 연결') || label.includes(outgoing + '와 ' + incoming + ' 연결')) break;
+        await tile.focus(); await page.keyboard.press('Enter');
+      }
+      if (i === 0 && n === 2) {
+        const position = (await save()).exodusTrail;
+        await page.setViewportSize({width:640,height:320}); await page.reload();
+        assert.deepEqual((await save()).exodusTrail, position);
+        await page.setViewportSize({width:360,height:640});
+        await page.screenshot({path:path.join(output,'홍해_길잇기.png')});
+      }
+    }
+  }
+  // 같은 인장을 놀이판, 완성 일지, 순서 복원에서 열어도 제자리로 돌아온다.
+  async function readCovenant(source, initial, mark) {
+    const seal = button('출 24:3–8 두루마리 열기');
+    const detail = page.locator(source + ' details').filter({has:page.locator('.xt-covenant-seal')});
+    if (!(await detail.evaluate(node=>node.open))) await detail.locator('summary').click();
+    const old = (await save()).exodusTrail;
+    await seal.click();
+    const scroll = page.getByRole('dialog',{name:'말씀 두루마리'});
+    assert.equal(await scroll.locator('.wf-verse').count(),6);
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'24:'+initial);
+    await button(mark+'절에 책갈피 꽂기').click();
+    assert.equal(await button(mark+'절에 책갈피 꽂기').getAttribute('aria-pressed'),'true');
+    await page.reload();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'24:'+mark);
+    assert.equal(await scroll.locator('[aria-pressed=true]').count(),1);
+    await page.keyboard.press('Escape');
+    await scroll.waitFor({state:'detached'});
+    assert(await seal.evaluate(node=>node===document.activeElement && node.closest('details').open));
+    const saved = (await save()).exodusTrail;
+    assert.equal(saved.covenantVerse,'24:'+mark);
+    assert.equal(saved.covenantReading,undefined);
+    assert.deepEqual(saved.pages,old.pages);
+    assert.deepEqual(saved.best,old.best);
+    assert.equal(saved.review,old.review);
+    assert.equal(saved.index,old.index);
+  }
+  async function inspectTablets(section, name, ref, expected) {
+    const link=button('두 돌판 그림 살펴보기');
+    const detail=page.locator(section+' details').filter({has:page.locator('.ts-entry')});
+    if(!await detail.evaluate(n=>n.open))await detail.locator('summary').click();
+    const before=(await save()).exodusTrail;
+    await link.click();
+    if(expected===1) {
+      const picture=page.locator('.ts-picture');
+      await picture.scrollIntoViewIfNeeded();
+      const box=await picture.boundingBox();
+      const touch=await page.context().newCDPSession(page);
+      for(const [type,x,y] of [['touchStart',.51,.48],['touchMove',.43,.46],['touchMove',.346,.43],['touchEnd',0,0]]) {
+        await touch.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:box.x+box.width*x,y:box.y+box.height*y}]});
+      }
+      await touch.detach();
+      await button(name+' 수첩에 찍기').tap();
+    } else {
+      await tap(name);await tap(name+' 수첩에 찍기');
+    }
+    assert.equal(await page.locator('.ts-count').innerText(),'내 관찰 '+expected+' / 3');
+    await tap('말씀 펼치기 · 출 '+ref);
+    await page.reload();
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),ref);
+    assert.equal(await page.locator('.wf-verse').count(),3);
+    await tap('닫기');await tap('기록으로 돌아가기');
+    await page.locator('.ts-dialog').waitFor({state:'detached'});
+    assert(await link.evaluate(n=>n===document.activeElement && n.closest('details').open));
+    const after=(await save()).exodusTrail;
+    assert.deepEqual(after.pages,before.pages);assert.deepEqual(after.best,before.best);
+    assert.equal(after.review,before.review);assert.equal(after.tabletOrigin,undefined);
+  }
+  async function inspectCurtains(section, view, ref) {
+    const link = button('천 가장자리 살펴보기');
+    const detail = page.locator(section + ' details').filter({has:page.locator('.cs-entry')});
+    if (!await detail.evaluate(node => node.open)) await detail.locator('summary').click();
+    const before = (await save()).exodusTrail;
+    await link.click();
+    const frame = page.locator('.cs-frame');
+    if (view === 'joined') {
+      await tap('고리 있는 가장자리 확대');
+      await frame.scrollIntoViewIfNeeded();
+      const rect = await frame.boundingBox();
+      const touch = await page.context().newCDPSession(page);
+      for (const [type, y] of [['touchStart', .42], ['touchMove', .49], ['touchMove', .42 + 54 / 420], ['touchEnd', 0]]) {
+        await touch.send('Input.dispatchTouchEvent', {type, touchPoints:type === 'touchEnd' ? [] :
+          [{x:rect.x + rect.width * .68, y:rect.y + rect.height * y}]});
+      }
+      await touch.detach();
+      assert.equal(await frame.getAttribute('data-aligned'), 'true');
+      await button('연결된 자리 펼치기').tap();
+    } else if (view === 'spread') {
+      assert.equal(await frame.getAttribute('data-view'), 'joined');
+      await tap('전체 그림');
+    } else {
+      await tap('고리 있는 가장자리 확대');
+    }
+    assert.equal(await frame.getAttribute('data-view'), view);
+    await tap('말씀 펼치기 · 출 ' + ref);
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.verse), ref);
+    assert.equal(await page.locator('.wf-verse').count(), 6);
+    await tap('닫기'); await tap('기록으로 돌아가기');
+    await page.locator('.cs-dialog').waitFor({state:'detached'});
+    assert(await link.evaluate(node => node === document.activeElement && node.closest('details').open));
+    const after = (await save()).exodusTrail;
+    for (const key of ['pages','best','review','index']) assert.deepEqual(after[key], before[key]);
+    assert.equal(after.curtainOrigin, undefined);
+  }
+  for (const [i, route] of routes.entries()) {
+    assert.equal(await page.locator('.xt-head h1').innerText(), titles[i]);
+    const cells = await page.locator('.xt-cell').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
+    assert(cells.every(w => w >= 44));
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await tap('끊긴 조각 찾기');
+    assert.equal(await page.locator('.xt-hint:focus').count(), 1);
+    await solve(route, i);
+    assert.equal(await page.locator('.xt-stamps details').count(), 3);
+    if (i===2) await readCovenant('.xt-stamps',3,7);
+    if (i < 3) { await tap('다음 장 펼치기'); continue; }
+    await inspectTablets('.xt-stamps','두 돌판','34:29',1);
+    await inspectCurtains('.xt-stamps','joined','36:13');
+    const best = (await save()).exodusTrail.best;
+    await tap('성막의 두 기록 보기');
+    await tap('머문 진영에 표식 찍기');
+    await waitForAudibleCue(page,22.86);
+    await page.screenshot({path:path.join(output,'성막_머문때.png')});
+    await tap('떠난 때'); await tap('길 위의 행렬에 표식 찍기');
+    await waitForAudibleCue(page,18.70);
+    await page.screenshot({path:path.join(output,'성막_떠난때.png')});
+    await tap('말씀 두루마리 열기');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.verse),'40:36');
+    assert.equal(await page.locator('.wf-verse').count(),5);
+    await page.waitForFunction(()=>readScore().every(t=>t.ended || t.state!=='running'));
+    await tap('닫기'); await tap('머문 때'); await waitForAudibleCue(page,22.86);
+    await tap('음악 끄기'); await page.reload();
+    assert(await button('음악 켜기').isVisible());
+    assert.equal(await button('머문 진영 표식 확인').getAttribute('aria-pressed'),'true');
+    const slider = page.getByRole('slider'); await slider.focus(); await page.keyboard.press('End');
+    assert.equal(await slider.inputValue(),'100');
+    assert.equal(await button('길 위의 행렬 표식 확인').getAttribute('aria-pressed'),'true');
+    await page.reload(); assert.equal(await slider.inputValue(),'100');
+    assert.deepEqual((await save()).exodusTrail.best,best);
+    await tap('완성한 수첩 열기');
+  }
+  assert.equal(await page.locator('.xt-entry details').count(), 12);
+  await readCovenant('.xt-entry',7,4);
+  await inspectTablets('.xt-entry','모세의 얼굴','34:29',2);
+  await inspectCurtains('.xt-entry','spread','36:10');
+  await tap('성막의 두 기록 다시 보기'); await tap('완성한 수첩 열기');
+  await page.getByText('장막 위에 머문 구름', {exact:true}).click();
+  assert(await page.getByText('출 40:34–38',{exact:true}).isVisible());
+  await page.getByText('장막 위에 머문 구름', {exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:path.join(output,'성막_수첩.png')});
+  await page.reload();
+  assert.equal(await page.locator('.xt-head h1').innerText(), '완성한 출애굽기 수첩');
+  await button('이 판 다시 맞추기').first().click();
+  await solve(routes[0].map(c => (2 - Math.floor(c / 4)) * 4 + c % 4), -1);
+  await tap('내 수첩');
+  assert.equal(await page.locator('.xt-entry details').count(),12);
+  await tap('탐험 입구'); await tap('세 친구의 길 잇기 계속하기');
+  assert.equal(await page.locator('.xt-entry details').count(),12);
+  await tap('열두 기록 복원하기');
+  await tap('소고를 든 미리암');
+  assert((await page.locator('.xt-message').innerText()).includes('출 14:5–14'));
+  const entries = [
+    ['바다 앞에 갇히다','바다 사이의 마른 길','소고를 든 미리암'],
+    ['엘림의 샘과 종려나무','아침에 거두는 만나','바위에서 흐른 물'],
+    ['십계명을 듣는 백성','시내산에서 맺은 언약','금송아지'],
+    ['두 돌판을 들고 내려오는 모세','성막을 짓는 손길','장막 위에 머문 구름']
+  ];
+  for (const i of entries.keys()) {
+    for (const [j, label] of entries[i].entries()) {
+      if (i===2 && j===1) await readCovenant('.xt-picks',4,8);
+      if (i===3 && j===0) await inspectTablets('.xt-picks','산 아래 백성','34:30',3);
+      if (i===3 && j===1) await inspectCurtains('.xt-picks','edge','36:12');
+      await tap(label);
+      if (i === 1 && j === 0) {
+        await page.reload();
+        assert.equal(await page.locator('.xt-placed li').innerText(),label);
+      }
+    }
+  }
+  assert(await page.getByText('열두 기록을 시간 순서로 복원했어요.').isVisible());
+  // 중간 진입으로 광야를 고르면 나이·친구 선택 뒤 출 13장에 도착한다.
+  await page.goto(origin + '/index.html#passover');
+  await tap('구름 기둥과 불 기둥 따라가기');
+  await page.locator('.tier').first().click(); await tap('출발 준비 완료');
+  await tap('밤 풍경 보기');
+  await page.reload();
+  await tap('낮 풍경 보기');
+  // 이미 마무리 대목까지 플레이한 옛 저장에서 새 연결 단추를 검사한다.
+  async function resumeClosing(id) {
+    await page.evaluate(scene => {
+      const s = BO.app2d.state;
+      s.journey = {id:scene,tier:s.tier,step:'close'}; BO.app2d.save();
+    },id);
+  }
+  await resumeClosing('EX-09'); await page.reload();
+  await tap('길 잇기 수첩 바로 열기');
+  assert.equal((await save()).done['EX-09'],true);
+  await resumeClosing('EX-01');
+  await page.goto(origin + '/index.html');
+  await tap('이어서 탐험하기'); await tap('모세를 따라 왕궁으로');
+  assert.equal((await save()).done['EX-01'],true);
+  assert(await page.locator('.palace-headline').isVisible());
+  assert.deepEqual(errors, []);
+}
+
+(async () => {
+  const output = path.resolve(process.argv[2] || 'dist/exodus-trail');
+  await fs.mkdir(output,{recursive:true});
+  const browser = await chromium.launch({args:['--no-sandbox']});
+  try {
+    const page = await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce'});
+    await walk(page, await gameOrigin(browser), output);
+    const freshPage = await browser.newPage();
+    await freshPage.goto(new URL('/index.html#covenant', page.url()).href);
+    const tap = name => freshPage.getByRole('button',{name,exact:true}).click();
+    await tap('출 24:3–8 두루마리 열기'); await tap('6절에 책갈피 꽂기'); await tap('닫기');
+    await tap('길 잇기 수첩');
+    assert(await freshPage.getByText('모은 기록 0 / 12',{exact:true}).isVisible());
+    await freshPage.goto(new URL('/index.html#tablets',page.url()).href);
+    await tap('두 돌판');await tap('두 돌판 수첩에 찍기');await tap('길 잇기 수첩');
+    await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
+    await freshPage.goto(new URL('/index.html#curtains',page.url()).href);
+    await tap('고리 있는 가장자리 확대'); await tap('길 잇기 수첩');
+    await freshPage.getByText('모은 기록 0 / 12',{exact:true}).waitFor();
+    await tap('탐험 입구');
+    await tap('탐험 시작'); await freshPage.locator('.tier').first().click(); await tap('출발 준비 완료');
+    await tap('모세와 바로의 대화 · 열 재앙 영상'); await tap('모세와 아론의 말 읽기');
+    const words = await freshPage.locator('.palace-words').innerText();
+    await freshPage.reload();
+    assert.equal(await freshPage.locator('.palace-words').innerText(), words);
+    await tap('← 돌아가기'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    await tap('강물'); await freshPage.reload();
+    assert.equal(await freshPage.getByRole('button',{name:'✓ 강물',exact:true}).getAttribute('aria-pressed'),'true');
+    console.log('왕궁 → 유월절 → 홍해 → 성막, 4판 12기록, 회전·복원·재도전: no errors');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

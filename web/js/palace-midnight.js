@@ -1,0 +1,171 @@
+/* 개역성경 KorRV · Public Domain · scrollmapper/bible_databases 59b18c5af5845728c275d5b7178ad0d024172b1f */
+(function () {
+  'use strict';
+  const app=BO.app2d, el=app.el;
+  const verses={
+    "11:1": "여호와께서 모세에게 이르시기를 내가 이제 한 가지 재앙을 바로와 애굽에 내린 후에야 그가 너희를 여기서 보낼지라 그가 너희를 보낼 때에는 여기서 정녕 다 쫓아 내리니",
+    "12:7": "양을 먹을 집 문 좌우 설주와 인방에 바르고",
+    "12:21": "모세가 이스라엘 모든 장로를 불러서 그들에게 이르되 너희는 나가서 너희 가족대로 어린 양을 택하여 유월절 양으로 잡고",
+    "12:22": "너희는 우슬초 묶음을 취하여 그릇에 담은 피에 적시어서 그 피를 문 인방과 좌우 설주에 뿌리고 아침까지 한 사람도 자기 집 문밖에 나가지 말라",
+    "12:23": "여호와께서 애굽 사람을 치러 두루 다니실 때에 문 인방과 좌우 설주의 피를 보시면 그 문을 넘으시고 멸하는 자로 너희 집에 들어가서 너희를 치지 못하게 하실 것임이니라",
+    "12:24": "너희는 이 일을 규례로 삼아 너희와 너희 자손이 영원히 지킬 것이니",
+    "12:25": "너희는 여호와께서 허락하신 대로 너희에게 주시는 땅에 이를 때에 이 예식을 지킬 것이라",
+    "12:26": "이 후에 너희 자녀가 묻기를 이 예식이 무슨 뜻이냐 하거든",
+    "12:27": "너희는 이르기를 이는 여호와의 유월절 제사라 여호와께서 애굽 사람을 치실 때에 애굽에 있는 이스라엘 자손의 집을 넘으사 우리의 집을 구원하셨느니라 하라 하매 백성이 머리 숙여 경배하니라",
+    "12:28": "이스라엘 자손이 물러가서 그대로 행하되 여호와께서 모세와 아론에게 명하신 대로 행하니라",
+    "12:29": "밤중에 여호와께서 애굽 땅에서 모든 처음 난 것 곧 위에 앉은 바로의 장자로부터 옥에 갇힌 사람의 장자까지와 생축의 처음 난것을 다 치시매",
+    "12:30": "그 밤에 바로와 그 모든 신하와 모든 애굽 사람이 일어나고 애굽에 큰 호곡이 있었으니 이는 그 나라에 사망치 아니한 집이 하나도 없었음이었더라",
+    "12:31": "밤에 바로가 모세와 아론을 불러서 이르되 너희와 이스라엘 자손은 일어나 내 백성 가운데서 떠나서 너희의 말대로 가서 여호와를 섬기며",
+    "12:32": "너희의 말대로 너희의 양도 소도 몰아가고 나를 위하여 축복하라 하며",
+    "12:33": "애굽 사람들은 말하기를 우리가 다 죽은 자가 되도다 하고 백성을 재촉하여 그 지경에서 속히 보내려 하므로",
+    "12:34": "백성이 발교되지 못한 반죽 담은 그릇을 옷에 싸서 어깨에 메니라",
+    "12:35": "이스라엘 자손이 모세의 말대로 하여 애굽 사람에게 은금 패물과 의복을 구하매",
+    "12:36": "여호와께서 애굽 사람으로 백성에게 은혜를 입히게 하사 그들의 구하는 대로 주게 하시므로 그들이 애굽 사람의 물품을 취하였더라",
+    "12:37": "이스라엘 자손이 라암셋에서 발행하여 숙곳에 이르니 유아 외에 보행하는 장정이 육십만 가량이요",
+    "12:38": "중다한 잡족과 양과 소와 심히 많은 생축이 그들과 함께하였으며"
+  };
+  const doorSpots=[
+    ['left','왼쪽 문설주의 표식',34,34],['top','문 위의 표식',50,12],['right','오른쪽 문설주의 표식',66,35]
+  ];
+  const roadClues=BO.palaceWatchScenes[9].clues;
+  function button(label,click){return el('button',{type:'button',class:'pf-action',on:{click}},label);}
+  function photo(key,alt){return el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});}
+  function door(){return app.pic('plague-midnight','','양쪽 문설주와 문 위에 붉은 표식이 있는 닫힌 문');}
+  function pin(name,x,y,click){
+    return el('button',{class:'pf-pin',type:'button','aria-label':name,on:{click},
+      style:'left:clamp(23px,'+x+'%,calc(100% - 23px));top:clamp(23px,'+y+'%,calc(100% - 23px))'},el('span',{'aria-hidden':'true'}));
+  }
+  function page(ref,closed){app.openFieldScroll('11:1, 12:7, 21–38',verses,ref,closed);}
+
+  function road(hero,tools,state,marks,read,shutter){
+    const status=el('p',{class:'pf-feedback',role:'status'});
+    const viewport=el('div',{class:'midnight-pan',role:'group',tabindex:'0','aria-label':'출발 행렬 관찰경 · 좌우로 밀거나 방향키로 이동'});
+    const panorama=el('div',{class:'midnight-road-strip'},photo('road','길을 따라 걷는 사람들과 가축의 행렬'));
+    viewport.append(panorama);hero.replaceChildren(viewport);
+    let position=Number.isFinite(state.midnightPan)?state.midnightPan:0;
+    const left=button('왼쪽 살피기',()=>pan(position-25)),right=button('오른쪽 살피기',()=>pan(position+25));
+    const count=()=>Number(!!marks.herd)+Number(!!marks.children);
+    const labels=['herd','children'];
+    roadClues.forEach((spot,i)=>{
+      const key=labels[i];
+      // 170% 확대된 사진을 높이 65% 지점을 중심으로 잘랐을 때 보이는 위치.
+      function record(){
+        const fresh=!marks[key];marks[key]=true;app.save();ring.setAttribute('aria-pressed','true');
+        if(fresh)shutter();
+        status.textContent=spot.note+' · '+count()+'/2';
+      }
+      const ring=pin(spot.name,spot.x,1.7*spot.y-45.5,record);
+      // 모바일 브라우저가 밀기 직후의 합성 click을 생략해도 짧은 터치는 기록한다.
+      let touch=null;
+      ring.addEventListener('pointerdown',e=>{
+        if(e.pointerType==='touch')touch={id:e.pointerId,x:e.clientX,y:e.clientY};
+      });
+      ring.addEventListener('pointercancel',()=>{touch=null;});
+      ring.addEventListener('pointerup',e=>{
+        if(touch?.id===e.pointerId && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<8)record();
+        touch=null;
+      });
+      ring.setAttribute('aria-pressed',String(!!marks[key]));
+      // 키보드 초점으로 화면 밖의 단서에 도달하면 그 자리를 보여 준다.
+      ring.addEventListener('focus',()=>{
+        const x=1.7*spot.x-.7*position;
+        if(x<7 || x>93)pan((1.7*spot.x-50)/.7);
+      });
+      panorama.append(ring);
+    });
+    function pan(value,save=true){
+      position=Math.max(0,Math.min(100,Math.round(value)));
+      panorama.style.left=(-.7*position)+'%';
+      left.disabled=position===0;right.disabled=position===100;
+      if(save){state.midnightPan=position;app.save();}
+    }
+    let drag=null;
+    viewport.addEventListener('pointerdown',e=>{
+      if(e.button!==0 || e.target.closest('button'))return;
+      drag={id:e.pointerId,x:e.clientX,from:position};viewport.setPointerCapture(e.pointerId);
+    });
+    viewport.addEventListener('pointermove',e=>{
+      if(drag?.id!==e.pointerId)return;
+      pan(drag.from+(drag.x-e.clientX)*100/(.7*viewport.clientWidth),false);
+    });
+    function finish(e){if(drag?.id===e.pointerId){drag=null;pan(position);}}
+    viewport.addEventListener('pointerup',finish);viewport.addEventListener('pointercancel',finish);
+    viewport.addEventListener('keydown',e=>{
+      if(e.key==='ArrowRight' || e.key==='ArrowLeft'){e.preventDefault();pan(position+(e.key==='ArrowRight'?25:-25));}
+    });
+    pan(position,false);
+    status.textContent='행렬을 좌우로 살펴 아이와 가축을 짚어 보세요. · '+count()+'/2';
+    tools.append(el('div',{class:'midnight-panning'},left,right),status,
+      button('아이들과 가축의 기록 · 출 12:37–38',()=>read('roadVerse','12:37')));
+  }
+
+  function field(hero,slot,view,state,openBook,switchView,shutter){
+    const marks=app.state.palace.midnightMarks ||= {};
+    hero.dataset.midnightView=view;
+    const title=el('b',{class:'pf-place'}),tools=el('div',{class:'pf-tools'},title);
+    slot.replaceChildren(tools);
+    function read(key,ref){marks[key]=true;app.save();openBook(ref);}
+    if(view==='door'){
+      title.textContent='최온의 수첩 · 문에서 세 표식 찾기';
+      const status=el('p',{class:'pf-feedback',role:'status'});
+      const count=()=>doorSpots.filter(([key])=>marks[key]).length;
+      hero.replaceChildren(door());
+      for(const [key,name,x,y] of doorSpots){
+        const ring=pin(name,x,y,()=>{
+          marks[key]=true;app.save();ring.setAttribute('aria-pressed','true');
+          status.textContent=name+'을 찾았어요. · '+count()+'/3';
+        });
+        ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
+      }
+      status.textContent='『탐험대 이야기』 문 양옆과 위를 짚어 보세요. · '+count()+'/3';
+      tools.append(status,button('표식이 있는 자리 · 출 12:7',()=>read('doorVerse','12:7')));
+      return 'palace-midnight-house';
+    }
+    if(view==='mourn' || view==='sheltered'){
+      const egypt=view==='mourn';
+      title.textContent=egypt?'온우가 지켜본 애굽의 밤':'온우가 살핀 이스라엘 자손의 집';
+      hero.replaceChildren(egypt?photo('midnight-mourn','서로를 안고 고개를 숙인 애굽의 어른들'):door());
+      const group=el('div',{class:'midnight-places',role:'group','aria-label':'같은 밤의 두 장소'});
+      for(const [key,name] of [['mourn','애굽의 가족'],['sheltered','표식이 있는 집']]){
+        const tab=button(name,()=>{
+          state.midnightPlace=key;app.save();switchView(key);slot.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        });
+        tab.dataset.midnightPlace=key;tab.setAttribute('aria-pressed',String(view===key));group.append(tab);
+      }
+      tools.append(group,egypt?button('큰 부르짖음 · 출 12:29–30',()=>read('mourn','12:29')):
+        button('넘어가신 집 · 출 12:27',()=>read('sheltered','12:27')));
+      return egypt?null:'palace-midnight-house';
+    }
+    if(view==='road'){
+      title.textContent='휴의 관찰경 · 누가 함께 떠났을까?';
+      road(hero,tools,state,marks,read,shutter);return 'palace-midnight-road';
+    }
+    if(view==='waiting'){
+      title.textContent='유월절을 준비한 집';hero.replaceChildren(door());
+      tools.append(button('그 밤의 집 · 출 12:23',()=>read('waiting','12:23')));
+      return 'palace-midnight-house';
+    }
+    if(view==='family'){
+      title.textContent='꾸러미를 들고 떠나는 가족';
+      hero.replaceChildren(photo('midnight-family','천 꾸러미를 든 여인과 아이가 길을 나선다'));
+      tools.append(button('짐을 꾸린 백성 · 출 12:34',()=>read('bundle','12:34')));return 'palace-midnight-road';
+    }
+    title.textContent=view==='compare'?'온우의 수첩 · 처음과 마지막':'그 밤에 백성을 부른 바로';
+    hero.replaceChildren(photo('release','밤의 왕궁에서 바로가 손을 내밀고 있다'));
+    if(view==='compare')tools.append(button('처음에 한 말 · 출 5:2',()=>openBook('5:2')));
+    tools.append(button('마지막 밤의 명령 · 출 12:31–32',()=>read('order','12:31')));
+    return null;
+  }
+  function journal(openBook){
+    const m=app.state.palace.midnightMarks;
+    if(!m||!Object.keys(m).length)return null;
+    const entries=[...doorSpots.map(([key,label])=>[key,label]),['mourn','애굽의 큰 부르짖음'],['sheltered','넘어가신 집'],
+      ['order','백성을 부른 바로'],['bundle','떠날 때의 꾸러미'],['herd',roadClues[0].name],['children',roadClues[1].name],
+      ['doorVerse','문 양옆과 위의 기록'],['waiting','그 밤의 집'],['roadVerse','출발 행렬의 기록']];
+    const section=el('section',{class:'pf-entry'},el('h3',{},'마지막 밤과 출발 행렬'),el('p',{},'『탐험대 이야기』 관찰 수첩'),
+      el('ul',{},entries.filter(([key])=>m[key]).map(([,label])=>el('li',{},label))));
+    if(m.order&&m.herd&&m.children)section.append(button('말씀 인장 · 출 12:31–32, 37–38',()=>openBook('12:37')));
+    return section;
+  }
+  app.palaceMidnight={field,journal,verses,page};
+})();

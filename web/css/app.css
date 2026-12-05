@@ -563,3 +563,134 @@ th { font-family: var(--f-display); font-weight: 400; color: var(--ink-2); backg
 @media (orientation: landscape) and (max-height: 500px) {
   .po-land[data-view="plague-midnight"] .po-picture { height: clamp(104px, 35vh, 150px); }
 }
+
+/* 열 재앙 이야기. 글과 영상은 따로 넘기며 그림의 가로 구도를 살린다. */
+.palace-screen { color: #30281e; background: #fbf6e9; }
+.palace-nav { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#262d2a; color:#fff7dc; font:16px/1.3 var(--f-display); min-height:48px; flex:none; }
+.palace-nav .pillbtn { min-height:44px; }
+.palace-scroll { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
+.palace-headline { padding:14px var(--gutter-r) 10px var(--gutter-l); }
+.palace-chapter { font:700 13px/1.5 var(--f-body); color:#725430; }
+.palace-headline h1 { color:#332c21; font:clamp(24px,6vw,32px)/1.25 var(--f-display); }
+.palace-picture { background:#262d2a; aspect-ratio:16/9; overflow:hidden; }
+.palace-picture img,.palace-picture video { display:block; width:100%; height:100%; }
+.palace-picture img { object-fit:cover; }
+.palace-picture video { object-fit:contain; background:#151917; }
+.palace-panel { margin:16px var(--gutter-r) 18px var(--gutter-l); }
+.palace-speaker { color:#725430; font:700 14px/1.5 var(--f-body); margin-bottom:4px; }
+.palace-moses .palace-speaker { color:#1e5c54; }
+.palace-king .palace-speaker { color:#88491d; }
+.palace-moses,.palace-king { border-inline-start:4px solid #47736a; padding-inline-start:14px; }
+.palace-king { border-color:#a16b33; }
+.palace-words { font:clamp(18px,4.9vw,22px)/1.55 var(--f-body); color:#29251e; }
+.palace-sources { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+.palace-screen .readbtn { min-height:44px; }
+.palace-screen .readbtn[aria-pressed=true] { color:white; background:#31534c; }
+.palace-status,.palace-feedback { font-size:15px; color:#564b39; }
+.palace-status:not(:empty),.palace-feedback:not(:empty) { margin-top:10px; }
+.palace-options { display:grid; gap:8px; margin-top:12px; }
+.palace-option,.palace-film-play { min-height:46px; padding:9px 14px; border-radius:10px; font-weight:700; }
+.palace-option { text-align:left; line-height:1.45; background:#fffdf7; border:1px solid #bcb09a; }
+.palace-option[aria-pressed=true] { color:#23483e; box-shadow:inset 0 0 0 2px #476e60; }
+.palace-film-play { margin-top:12px; color:#fff; background:#31534c; }
+.palace-restart { text-decoration:underline; min-height:44px; }
+.palace-foot { flex:none; border-top:1px solid #d7c6a7; background:#f4ecd9; }
+.palace-foot .btn { min-height:46px; }
+.palace-foot .btn:disabled { opacity:.55; }
+@media (orientation:landscape) and (max-height:500px) {
+  .palace-scroll { display:grid; grid-template-columns:42% minmax(0,1fr); align-content:start; }
+  .palace-headline { grid-column:1/-1; padding-block:5px; }
+  .palace-picture { align-self:start; }
+  .palace-panel { margin-block:0 12px; }
+}
+
+.palace-retelling { margin-inline-start:10px; color:#685e50; font:13px/1.4 var(--f-body); }
+
+/* 호렙에서는 양 떼, 떨기나무, 얼굴을 가린 모세 순서로 시선이 옮겨 간다. */
+.stage.horeb-pasture #ex01-bush { visibility:hidden; }
+.stage .hud .rs-music { min-height:44px; padding:4px 10px; background:#203447; color:#fff2dd; border-radius:12px; }
+.stage.horeb-witness { background:#1b272e; display:flex; flex-direction:column; }
+.stage.horeb-witness + .sheet { margin-top:0; }
+.stage.horeb-witness .hud { position:relative; flex:none; background:#17232b; padding-bottom:5px; }
+.stage.horeb-witness > :is(.art,.hot-layer,.dots) { display:none; }
+.horeb-picture { position:relative; display:block; min-height:0; flex:1; width:100%; padding:0; border:0; background:#1b272e; cursor:zoom-in; }
+.horeb-picture[hidden], .hud .rs-music[hidden] { display:none; }
+.horeb-print { display:block; height:100%; }
+.horeb-picture img { display:block; width:100%; height:100%; object-fit:contain; }
+.horeb-expand-label { position:absolute; bottom:6px; right:8px; padding:4px 8px; border-radius:5px; font:600 .88rem/1.4 var(--f-body); color:white; background:#1b272eeb; }
+.horeb-enlarged { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; box-sizing:border-box; border:0; padding:8px; background:#152026; color:white; }
+.horeb-enlarged[open] { display:flex; flex-direction:column; align-items:center; }
+.horeb-enlarged button { align-self:flex-end; min-height:44px; padding:0 14px; font:inherit; color:white; background:#324853; border-radius:8px; }
+.horeb-enlarged img { flex:1; min-height:0; width:100%; object-fit:contain; }
+button.horeb-verse,button.openbible { text-align:start; cursor:pointer; min-height:44px; }
+button.horeb-verse { padding:.3em .65em; }
+button.openbible { font:inherit; }
+
+.horeb-companion small { display:block; margin-top:2px; color:var(--ink-2); font-size:.75rem; line-height:1.3; text-align:center; }
+
+/* 확정한 1024×1536 원본에서 처음에는 x=0~703, 불과 잎 전체(y=353~1009)를 담는다. */
+@supports (container-type:size) {
+  @media (orientation:portrait) and (prefers-reduced-motion:no-preference) {
+    .horeb-picture.horeb-near { container-type:size; display:grid; place-items:center; }
+    .horeb-near .horeb-print { position:relative; overflow:hidden; width:min(100cqw,calc(100cqh * 703 / 800)); height:auto; aspect-ratio:703/800; }
+    .horeb-near .horeb-print img { position:absolute; left:0; top:-35.125%; width:145.6615%; height:auto; max-width:none; }
+  }
+}
+
+/* 유월절 관찰경은 세로 화면에서도 원본의 선택한 부분을 전부 담는다. */
+.po-field-bar, .po-lens-choices { display:flex; flex-wrap:wrap; gap:.45rem; }
+.po-field-bar .pf-action, .po-body > .pf-action, .po-lens .pf-action, .po-body .rs-music { min-height:44px; }
+.po-field-bar [aria-pressed="true"], .po-lens-choices [aria-pressed="true"] { background:#234b42; color:#fff; }
+.po-lens { box-sizing:border-box; max-width:calc(100vw - 1rem); width:36rem; max-height:92dvh; overflow:auto; margin:auto; border:1px solid #92744b; border-radius:1rem; background:#faf2e1; color:#342b20; padding:.85rem; }
+.po-lens[open] { display:grid; gap:.55rem; }
+.po-lens::backdrop { background:#111b1ad9; }
+.po-lens header { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.po-lens h2 { margin:0; font-size:1.2rem; }
+.po-lens-mat { display:grid; place-items:center; background:#27231f; border-radius:.55rem; overflow:hidden; }
+.po-lens-frame { position:relative; width:min(100%,calc(39dvh * var(--ratio))); aspect-ratio:var(--ratio); overflow:hidden; touch-action:pan-y; }
+.po-lens-frame img { position:absolute; max-width:none; display:block; pointer-events:none; }
+.po-lens-name { text-align:center; }
+.po-journey .po-land { height:auto; background:var(--ink); }
+.po-journey .po-picture { position:relative; height:min(36dvh,66.667vw); }
+.po-journey .po-land img { object-fit:contain; }
+.po-journey .po-title { position:static; padding:5px 12px; background:var(--ink); }
+.po-lens button { min-width:44px; touch-action:manipulation; }
+@media (orientation:landscape) and (max-height:500px) {
+  .po-lens[open] { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.35rem .65rem; }
+  .po-lens header { grid-column:1/-1; }
+  .po-lens-mat { grid-column:1; grid-row:2/5; }
+  .po-lens-frame { width:min(100%,calc(55dvh * var(--ratio))); }
+  .po-lens-choices { gap:.25rem; }
+}
+
+.pillar-action { touch-action:manipulation; background:#faf3e4; color:#263f3e; border:1px solid #a59678; border-radius:.55rem; min-width:44px; min-height:44px; padding:.35rem .7rem; font:600 1rem/1.3 var(--f-body); }
+.pillar-open { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; margin:0 auto; }
+.pillar-open svg { width:1.2rem; height:1.2rem; }
+.pillar-lens { box-sizing:border-box; width:min(40rem,calc(100vw - 1rem)); max-height:94dvh; overflow:auto; margin:auto; border:1px solid #8e795b; border-radius:1rem; padding:clamp(.55rem,2vw,1rem); color:#f8f1de; background:#1c3439; }
+.pillar-lens[open] { display:flex; flex-direction:column; gap:.65rem; }
+.pillar-lens[open] > * { flex:none; }
+.pillar-lens::backdrop { background:#0d191edd; }
+.pillar-lens header, .pillar-scale, .pillar-controls, .pillar-prints { display:flex; justify-content:space-between; align-items:center; gap:.45rem; }
+.pillar-lens h2, .pillar-report { margin:0; }
+.pillar-lens h2 { font:1.4rem/1.15 var(--f-display); }
+.pillar-frame { width:min(100%,65dvh); align-self:center; justify-self:center; aspect-ratio:5/4; overflow:hidden; position:relative; background:#28363a; border-radius:.45rem; touch-action:none; cursor:ns-resize; }
+.pillar-landscape { position:absolute; display:block; width:150%; height:320%; max-width:none; pointer-events:none; }
+.pillar-reticle { pointer-events:none; position:absolute; left:50%; top:50%; width:22%; aspect-ratio:1; transform:translate(-50%,-50%); border:2px dashed #fffc; border-radius:.55rem; box-shadow:0 0 3px #223; }
+.pillar-frame.in-focus .pillar-reticle { left:var(--sight-x,60%); border:3px solid #ffe6a3; }
+.pillar-instruments { display:grid; gap:.45rem; min-width:0; }
+.pillar-scale { color:#e0d8bf; font-size:.9rem; }
+.pillar-instruments input { width:100%; height:44px; accent-color:#f2c575; margin:0; }
+.pillar-report { font-size:1rem; line-height:1.4; overflow-wrap:anywhere; }
+.pillar-controls, .pillar-prints { flex-wrap:wrap; justify-content:flex-start; }
+.pillar-controls button:first-child { background:#f7cf82; color:#292b28; }
+.pillar-prints .pillar-action { display:flex; align-items:center; gap:.4rem; padding:.25rem .4rem; color:#fff3ce; background:#365650; border-color:#a3b2a6; font-size:.85rem; }
+.pillar-prints .pillar-action:disabled { color:#dacfb4; background:transparent; border-style:dashed; opacity:1; }
+.pillar-print-thumb { width:3rem; aspect-ratio:5/4; position:relative; overflow:hidden; border-radius:.17rem; }
+.pillar-prints button:disabled .pillar-print-thumb { display:none; }
+@media (orientation:landscape) and (max-height:510px) {
+  .pillar-lens[open] { display:grid; grid-auto-rows:max-content; align-content:start; width:min(55rem,calc(100vw - .8rem)); grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; }
+  .pillar-lens header { grid-column:1/-1; }
+  .pillar-frame { position:sticky; top:0; }
+}
+.sheet-body.arrive:has(.pillar-open) { justify-content:safe center; }
+.sheet-body.arrive:has(.pillar-open) > * { flex-shrink:0; }

@@ -1,0 +1,112 @@
+:root {
+  color-scheme:light;
+  --ink:#20372f;
+  --deep:#213d33;
+  --paper:#fff8e8;
+  --sand:#f5d18a;
+  --forest:#164e43;
+  --screen-pad:clamp(.5rem,2.2vmin,1.2rem);
+  font-family:"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;
+  line-height:1.42;
+}
+*,*::before,*::after {box-sizing:border-box}
+html,body {margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body {color:var(--ink);background:#9cb4a9}
+button,a {font:inherit;-webkit-tap-highlight-color:transparent}
+button {cursor:pointer}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible {outline:3px solid #ffc850;outline-offset:2px}
+button:disabled {cursor:default}
+[hidden] {display:none!important}
+#gs-game {height:100%;height:100dvh;width:100%;overflow:hidden;position:relative;isolation:isolate}
+#goshen-world {position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.gs-icons {position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+#gs-field {position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none}
+.gs-hud-top {
+  position:absolute;top:max(var(--screen-pad),env(safe-area-inset-top));left:max(var(--screen-pad),env(safe-area-inset-left));
+  right:max(var(--screen-pad),env(safe-area-inset-right));
+}
+.gs-topbar {display:flex;justify-content:space-between;align-items:flex-start;gap:.25rem;
+}
+.gs-nav-tools,.gs-action-row,.gs-choices {display:flex;gap:.38rem}
+.gs-nav {background:#244137f5;color:#fff8e9;border:1px solid #d7ddc3;border-radius:12px;box-shadow:0 2px 6px #152c2755;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.28rem;padding:.32rem .56rem;min-height:44px;min-width:44px;font-size:.82rem;font-weight:700;white-space:nowrap;touch-action:manipulation;pointer-events:auto}
+.gs-back {border-radius:50%;padding:.48rem}
+.gs-topbar svg,.gs-actions svg {width:1.28rem;height:1.28rem;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gs-help[data-glow="true"] {border-color:#eaba54;background:#ffdc8b;color:#3b3527;box-shadow:0 0 0 3px #885c32,0 0 0 6px #faeabc80;animation:gs-bag-light 2s ease-in-out infinite}
+@keyframes gs-bag-light {50%{box-shadow:0 0 0 3px #885c32,0 0 0 8px #faeabc80}}
+.gs-guidance {margin-top:.45rem;max-width:min(25rem,100%);pointer-events:none}
+#gs-task-box {display:flex;align-items:baseline;gap:.4rem;width:fit-content;background:#fff9e9f3;color:#233c33;border:1px solid #3653484a;border-left:4px solid #b27b3f;border-radius:4px 12px 12px 4px;padding:.38rem .65rem;box-shadow:0 2px 7px #28392e33}
+#gs-actor {flex:none;color:#365d4f;font-size:.78rem;font-weight:750}
+#gs-task {font-size:.9rem;font-weight:700;overflow-wrap:anywhere}
+#gs-feedback {width:fit-content;max-width:100%;margin:.3rem 0 0;padding:.25rem .55rem;border-radius:7px;background:#1d382fed;color:#fff7dd;font-size:.85rem;overflow-wrap:anywhere}
+.gs-controls {position:absolute;bottom:max(var(--screen-pad),env(safe-area-inset-bottom));left:max(var(--screen-pad),env(safe-area-inset-left));right:max(var(--screen-pad),env(safe-area-inset-right));display:flex;align-items:flex-end;justify-content:space-between;column-gap:.55rem}
+#gs-stick {width:clamp(78px,17vmin,118px);aspect-ratio:1;flex:none;position:relative;display:grid;place-items:center;touch-action:none;pointer-events:auto;border:2px solid #fff6dfeb;border-radius:50%;background:radial-gradient(circle at 47% 42%,#3c605b99 0 45%,#27483fb5 80%);box-shadow:inset 0 0 0 1px #31483e,0 2px 5px #1d342d66;cursor:grab}
+#gs-stick[data-moving="true"] {cursor:grabbing}
+.gs-knob {width:43%;aspect-ratio:1;border:2px solid #fcf6dc;border-radius:50%;background:#cad2bb;box-shadow:inset 0 -4px 3px #93a596,0 2px 5px #173a35a0;pointer-events:none;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
+.gs-dir {position:absolute;width:8px;height:8px;border-top:2px solid #fff9e8;border-left:2px solid #fff9e8}
+.gs-dir.up {top:10%;transform:rotate(45deg)}
+.gs-dir.down {bottom:10%;transform:rotate(225deg)}
+.gs-dir.left {left:10%;transform:rotate(-45deg)}
+.gs-dir.right {right:10%;transform:rotate(135deg)}
+.gs-actions {min-width:0;max-width:min(55vw,25rem);display:flex;align-items:stretch;flex-direction:column;gap:.6rem}
+.gs-action-row {align-items:flex-end;justify-content:flex-end;flex-wrap:wrap}
+.gs-action-row button {border:1px solid #fcf1cf;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:750;pointer-events:auto;touch-action:manipulation;min-height:48px;min-width:48px;line-height:1.28;box-shadow:0 2px 8px #20342d66}
+#gs-hide {border-radius:14px;padding:.48rem .7rem;background:#244237ee;color:#fffae9}
+#gs-hide[aria-pressed=true] {border:2px solid #ffcb5b;background:#426952;color:#fffce9}
+#gs-action {border-radius:16px;background:var(--sand);color:#292f22;border:2px solid #fff0c0;padding:.6rem .92rem;max-width:100%;overflow-wrap:anywhere;font-size:1rem}
+#gs-action:disabled {background:#e4e2d3;color:#4a5046;border-color:#c7cabb}
+#gs-timing {position:relative;width:100%;min-width:90px;height:16px;border-radius:6px;border:2px solid #f7edd2;background:#244137;overflow:hidden}
+.gs-target {position:absolute;inset:0 auto 0 40%;width:20%;background:repeating-linear-gradient(-45deg,#ffe7a1 0 3px,#ba8d47 3px 6px);border-inline:2px solid white}
+.gs-needle {position:absolute;top:-1px;bottom:-1px;left:50%;width:5px;background:#fff;box-shadow:0 0 0 1px #182d25;transform:translateX(-50%)}
+#gs-panel {width:min(94%,29rem);color:var(--ink);margin:auto auto max(.7rem,env(safe-area-inset-bottom));padding:0;border:1px solid #d5c7a6;border-radius:20px;background:#fff8e9;box-shadow:0 9px 36px #122e2d66;max-height:min(80dvh,46rem);overflow:auto;overscroll-behavior:contain}
+#gs-panel::backdrop {background:#162c293d}
+.gs-sheet {padding:clamp(.75rem,3vmin,1.45rem)}
+.gs-sheet-header {padding-bottom:.22rem}
+#gs-eyebrow {font-size:.76rem;color:#536a59;font-weight:750;margin:0 0 .28rem}
+#gs-title {font:800 clamp(1.17rem,3.7vmin,1.7rem)/1.24 "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
+#gs-title:focus {outline:none}
+.gs-sheet-content {font-size:1rem;line-height:1.55}
+.gs-sheet-content p {white-space:pre-line;overflow-wrap:anywhere;margin:.55rem 0}
+.gs-sheet-content blockquote {border-inline-start:3px solid #977437;margin:.75rem 0 .3rem;padding:.45rem .75rem;background:#f2e8d0;color:#283c2e;font-family:"Noto Serif CJK KR","Batang",serif;white-space:pre-line;overflow-wrap:anywhere}
+.gs-source {display:block;margin:.15rem 0 .62rem;color:#39574a;font-size:.77rem;overflow-wrap:anywhere}
+.gs-photo {display:block;width:100%;height:clamp(8rem,27dvh,15rem);object-fit:cover;object-position:50% 52%;border-radius:8px;background:#243e35;margin:.55rem 0 0}
+.gs-photo.expanded {height:auto;max-height:none;object-fit:contain}
+.gs-photo-toggle {min-height:44px;border:0;background:transparent;color:#244739;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.gs-question {font-weight:750;color:#244739}
+.gs-choices {flex-wrap:wrap;margin:.65rem 0 .15rem;align-items:stretch}
+.gs-choices button {min-height:44px;max-width:100%;flex:1 1 auto;border:1px solid #9ba698;color:#223c31;background:#fbf6e9;border-radius:10px;font-weight:650;padding:.52rem .75rem;overflow-wrap:anywhere;touch-action:manipulation}
+.gs-choices button.primary {color:#fff9e6;border-color:#254c3d;background:#2c5847}
+.gs-choices button:disabled {background:#ece7da;color:#62665e;border-color:#c4c6b8}
+.gs-exit {min-height:44px;display:inline-flex;align-items:center;color:#4a5e52;text-decoration:underline;text-underline-offset:3px;font-size:.8rem;padding:.3rem .12rem}
+@media (max-width:400px) {
+  .gs-action-row {gap:.28rem}
+  #gs-hide {padding:.34rem .45rem;flex-direction:column;gap:2px;font-size:.73rem}
+  #gs-hide svg {width:1rem;height:1rem}
+  #gs-action {padding:.5rem .58rem}
+  .gs-nav {padding:.3rem .44rem}
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #gs-stick {width:clamp(76px,23vmin,100px)}
+  .gs-guidance {max-width:min(50vw,26rem)}
+  #gs-panel {margin:auto max(.65rem,env(safe-area-inset-right)) auto auto;width:min(61vw,29rem);max-height:94dvh}
+  .gs-sheet {padding:.65rem 1rem}
+  .gs-photo {max-height:40dvh}
+}
+@media (prefers-reduced-motion:reduce) {#gs-help[data-glow="true"] {animation:none}}
+#gs-field[data-tier=young] #gs-action {min-height:58px;min-width:74px}
+#gs-field[data-tier=young] #gs-action[data-near=true] {min-height:64px;box-shadow:0 0 0 2px #997632,0 3px 8px #20342d66}
+.gs-clue {display:flex;gap:.6rem;align-items:center;margin:.5rem 0}
+.gs-clue svg {display:block;flex:none;max-width:38%;height:auto}
+.gs-clue figcaption {font-size:.84rem;color:#465e4c}
+
+@media(max-width:360px) {
+  .gs-nav-tools .gs-nav {flex-direction:column;gap:1px;padding:.2rem .43rem;line-height:1.12}
+  .gs-nav-tools .gs-nav svg {width:1rem;height:1rem}
+}
+
+.gs-pick-photo {display:block;position:relative;width:fit-content;max-width:100%;margin:auto;padding:0;border:0;background:#31261d;line-height:0;cursor:crosshair;touch-action:manipulation}
+.gs-pick-photo img {display:block;width:auto;max-width:100%;height:auto;max-height:48dvh}
+.gs-pick-photo i {position:absolute;pointer-events:none;width:20px;height:20px;transform:translate(-50%,-50%);border:2px solid #fff;outline:2px solid #3b322d;border-radius:50%}
+
+/* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. */
+#gs-panel.gs-river-panel {overflow:visible}
+.gs-river-panel .gs-sheet {overflow:auto;max-height:inherit;border-radius:inherit;overscroll-behavior:contain}

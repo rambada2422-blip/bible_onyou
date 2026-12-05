@@ -103,16 +103,19 @@ async function play(browser, origin, entry, size, label) {
     await shot('01-holy');
 
     // 글 사이 빈 곳은 세지 않는다. 다른 말을 누르면 다시 읽어 보게 하고, 또 누르면 찾을 말이 반짝인다. 대목은 그대로다.
-    const para = await page.locator('.narr.findtext').boundingBox();
     const gap = await page.locator('.narr.findtext').evaluate((p) => {
-      const r = p.getBoundingClientRect(), last = [...p.querySelectorAll('.w')].pop().getBoundingClientRect();
-      return { x: Math.min(r.right - 4, last.right + 12), y: last.top + last.height / 2 };
+      const r = p.getBoundingClientRect();
+      for (let y = Math.ceil(r.top) + 8; y < r.bottom - 8; y += 6) {
+        for (let x = Math.floor(r.right) - 9; x > r.left + 8; x -= 6) {
+          if ([[-6,-6], [6,-6], [0,0], [-6,6], [6,6]].every(([dx,dy]) =>
+            document.elementFromPoint(x + dx,y + dy) === p)) return {x,y};
+        }
+      }
+      return null;
     });
-    if (gap.x > (await page.locator('.narr.findtext .w').last().boundingBox()).x + 30) {
-      await page.touchscreen.tap(gap.x, gap.y);
-      assert.equal(await page.locator('.find-note').innerText(), '', '글 사이 빈 곳은 다른 말로 세지 않는다');
-    }
-    assert(para.height > 0);
+    assert(gap, '단어와 겹치지 않는 빈 곳을 찾아 누를 수 있다');
+    await page.touchscreen.tap(gap.x, gap.y);
+    assert.equal(await page.locator('.find-note').innerText(), '', '글 사이 빈 곳은 다른 말로 세지 않는다');
     const plain = page.locator('.narr.findtext span.w');
     await plain.nth(1).tap();
     assert.equal(await page.locator('.find-note').innerText(), '글을 천천히 다시 읽어 볼까요?');

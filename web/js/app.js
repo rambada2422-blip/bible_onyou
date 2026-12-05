@@ -10,12 +10,96 @@
   var cardNode = app.cardNode;
 
   /* ════════════ 처음 화면 ════════════ */
+  function markScene(hash) {
+    try { history.replaceState(null, '', hash); } catch (_) { /* 주소를 쓸 수 없는 환경 */ }
+  }
+  function entrance() {
+    markScene('#home');
+    if (app.state.char && app.state.tier) renderHub(); else renderTitle();
+  }
+  app.openExodusTrail = function () {
+    markScene('#exodus'); app.exodusTrail.open(entrance);
+  };
+  function openField(mountain,showShelf,entry) {
+    markScene(mountain?'#sinai':'#wilderness');
+    app.wilderness.open(entrance, function () {
+      markScene('#exodus'); app.exodusTrail.open(entrance, false, true, mountain);
+    }, showShelf === true, mountain,entry);
+  }
+  app.openWilderness = function (showShelf) { openField(false,showShelf); };
+  app.openSinai = function () { openField(true,false); };
+  app.openRedSea = function (coastEntry) {
+    const revisit = coastEntry === true && app.state.redSea?.chapter > 0;
+    const entry = coastEntry === 'walk' ? 1 : coastEntry === 'drum' ? 2 : 0;
+    const sideTrip = Boolean(entry && app.state.redSea);
+    if (!revisit && !sideTrip) markScene('#redsea');
+    app.redSea.open(entrance, function () {
+      markScene('#exodus'); app.exodusTrail.open(entrance, true);
+    }, {coastEntry:coastEntry === true,revisit,entry,sideTrip});
+  };
+  function openPassoverFromHub() {
+    if (!location.hash) { app.passover.open(renderHub); return; }
+    markScene('#passover'); app.passover.open(entrance, '탐험 입구');
+  }
+  app.openPassoverRoom = function (independent) {
+    const saved=app.state.passover;
+    const revisit=saved && ((independent === true && saved.step<9) || saved.step===12);
+    markScene(revisit?'#passover-room':'#passover');
+    app.passover.open(entrance, '탐험 입구', false, true, revisit);
+  };
+  app.openPillars = function () {
+    markScene('#pillar');
+    if (app.state.char && app.state.tier) depart('EX-09'); else renderSetup();
+  };
+  function openPalace(from,entryChapter) {
+    if (location.hash === '#passover-room') { from = 'roomVisit'; markScene('#palace'); }
+    else if (location.hash === '#passover') { from = 'room'; markScene('#palace'); }
+    else if (entryChapter===undefined && ['#home','#pillar','#horeb','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) markScene('#palace');
+    app.palace.open(from, function () {
+      if (from === 'room') { markScene('#passover'); app.passover.open(entrance, '탐험 입구'); }
+      else if (from === 'roomVisit') app.openPassoverRoom(true);
+      else if (from === 'passover') openPassoverFromHub();
+      else if (['#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) entrance();
+      else if (app.state.char && app.state.tier) renderHub();
+      else renderTitle();
+    }, entryChapter);
+  }
+  app.openPalace = openPalace;
+  app.openNile = function () {
+    markScene('#nile');
+    app.nile.open(function () {
+      markScene('#palace');
+      openPalace(app.palace.resuming() ? app.state.palace.from : 'hub');
+    });
+  };
   function continueJourney() {
+    if (app.palace.resuming()) { openPalace(app.state.palace.from); return; }
     if (app.passover.resuming()) { app.passover.open(renderHub); return; }
     var journey = app.savedJourney();
     if (journey) runScene(journey.id, journey);
     else renderHub();
   }
+  app.openGoshen = function () {
+    // 웹 폴더를 그대로 서비스할 때는 소스 입구, 배포판에서는 오프라인 묶음을 연다.
+    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
+    location.assign(source ? 'goshen/index.html' : 'goshen.html');
+  };
+  app.openRiverbank = function () {
+    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
+    location.assign((source ? 'goshen/index.html' : 'goshen.html') + '?mission=riverbank');
+  };
+  function riverbankLink() {
+    return el('button',{class:'btn wide',on:{click:app.openRiverbank}},'첫째 재앙 · 강물과 강기슭 탐사');
+  }
+  function prologueLink() {
+    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
+    const path = source ? '../web3d/index.html' : 'preview3d.html';
+    return el('button', {class:'btn wide', on:{click:() => location.assign(path + '?mission=prologue')}}, '프롤로그 · 휴와 호렙 첫 탐사');
+  }
+  function goshenLink() {
+    return el('button', {class:'btn wide', on:{click:app.openGoshen}}, '휴와 담길 탐사 · 넷째 재앙');
+  }
+  function openExpedition() { location.assign('expedition.html'); }
   function renderTitle() {
     show(el('div', { class: 'screen sky title-screen pad' },
       el('div', { class: 'title-top' },
@@ -27,10 +111,16 @@
         el('div', { class: 'trio' },
           pic('choeon-full', '', '최온'), pic('onwoo-full', '', '온우'), pic('hyu-full', '', '휴'))),
       el('div', { class: 'title-actions' },
+        prologueLink(), riverbankLink(), goshenLink(),
+        el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
         el('button', { class: 'btn wide', on: { click: function () { (app.state.tier && app.state.char) ? continueJourney() : renderSetup(); } } },
           (app.state.tier && app.state.char) ? '이어서 탐험하기' : '탐험 시작'),
+        app.wilderness.inMountain() ? el('button', {class:'btn wide quiet', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,
+        app.state.wilderness ? el('button', {class:'btn wide quiet', on:{click:app.openWilderness}}, '광야 본편 이어 보기') : null,
+        app.state.redSea ? el('button', {class:'btn wide quiet', on:{click:app.openRedSea}}, '홍해 본편 이어 보기') : null,
+        app.state.exodusTrail ? el('button', {class:'btn wide quiet', on:{click:app.openExodusTrail}}, '세 친구의 길 잇기 계속하기') : null,
         el('button', { class: 'btn wide quiet', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'),
-        el('p', { class: 'fine', text: '감수 전 시범 화면입니다. 성경 본문은 싣지 않고 장절만 안내합니다.' }))));
+        el('p', { class: 'fine', text: '감수 전 시범 화면입니다. 광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
   }
 
   /* ════════════ 단계·주인공 고르기 ════════════ */
@@ -42,7 +132,10 @@
         delete app.state.journey;
         delete app.state.pausedJourneys;
       }
-      app.state.tier = tier; app.state.char = ch; save(); renderHub();
+      app.state.tier = tier; app.state.char = ch; save();
+      if (location.hash === '#brickfield') depart('EX-00');
+      else if (location.hash === '#horeb') openHoreb();
+      else if (location.hash === '#pillar') depart('EX-09'); else renderHub();
     } } }, '출발 준비 완료');
     var tierBtns = C.tiers.map(function (t) {
       return el('button', { class: 'tier', 'aria-pressed': 'false', on: { click: function () { tier = t.id; if (!picked) ch = t.char; sync(); } } },
@@ -72,6 +165,7 @@
 
   /* ════════════ 시간표 ════════════ */
   function renderHub() {
+    if (['#pillar','#brickfield','#horeb'].includes(location.hash)) markScene('#home');
     var nextId = null;
     var detours = C.route.options.filter(function (option) {
       return C.scenes[option.to].alt && app.savedJourney(option.to);
@@ -98,12 +192,13 @@
         toggle.textContent = expand ? '갈 수 있는 장면만 보기' : '전체 여정 보기';
       } } }, '전체 여정 보기');
     var c = C.chars[app.state.char], t = tierInfo();
-    var entryCount = app.state.cards.length + writtenNotes().length + (app.passover.completed() ? 1 : 0);
+    var entryCount = (app.state.wilderness?.earned?.filter?.(v => v === true).length || 0) + (app.state.redSea && app.state.redSea.finished ? 1 : 0) + app.state.cards.length + writtenNotes().length + (app.passover.completed() ? 1 : 0);
     C.route.options.forEach(function (option) { entryCount += app.journalClues(option.to).length; });
     show(el('div', { class: 'screen sky hub' },
       el('div', { class: 'hub-head pad' },
         pic(app.state.char + '-avatar', 'avatar', ''),
         el('div', { class: 'who' }, el('b', { text: c.name + ' 탐험대원' }), el('span', { text: t.label + ' · ' + t.name })),
+        el('button', {class:'pillbtn', on:{click:openExpedition}}, '출애굽기 원정'),
         el('button', { class: 'pillbtn', on: { click: function () { renderJournal(renderHub); } } }, icon('journal'), '일지 ' + entryCount),
         el('button', { class: 'pillbtn', on: { click: renderSetup } }, '단계')),
       el('div', { class: 'hub-body pad' },
@@ -114,7 +209,13 @@
         detours.map(function (option) {
           return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
         }),
-        el('button', { class: 'btn wide', on: { click: function () { app.passover.open(renderHub); } } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
+        prologueLink(), riverbankLink(), goshenLink(),
+        el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
+        el('button', { class: 'btn wide', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
+        el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),
+        el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 · 산 앞의 진영과 금송아지'),
+        el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 · 마라에서 반석까지'),
+        el('button', {class:'btn wide', on:{click:app.openExodusTrail}}, '홍해에서 성막까지 · 세 친구의 길 잇기'),
         locked.length ? toggle : null,
         el('ol', { class: 'tl', id: 'journey-list' }, items),
         el('p', { class: 'hub-note', text: '본편 세 장면을 탐험할 수 있어요. 재앙과 유월절은 감수용 미리보기에서 살펴보세요.' }),
@@ -124,6 +225,8 @@
           el('button', { class: 'linkbtn', on: { click: function () { app.state = fresh(); save(); renderTitle(); } } }, '처음부터 다시')))));
   }
   function runScene(id, journey) {
+    if (id === 'EX-00' && location.hash === '#home') markScene('#brickfield');
+    if (id === 'EX-01' && location.hash === '#home') markScene('#horeb');
     app.runScene(id, renderHub, renderRoute, journey, openClueJournal);
   }
   function openClueJournal(id) {
@@ -137,6 +240,12 @@
     var journey = app.rememberArrival(id);
     warp('시간 이동', title, description, function () { runScene(id, journey); });
   }
+  function openHoreb() {
+    if (!app.state.tier || !app.state.char) { renderSetup(); return; }
+    var journey = app.savedJourney('EX-01');
+    if (journey) runScene('EX-01', journey);
+    else travelTo('EX-01', C.scenes['EX-01'].place, C.scenes['EX-01'].ref);
+  }
   function depart(id) {
     var journey = app.savedJourney(id);
     if (journey) { runScene(id, journey); return; }
@@ -147,6 +256,7 @@
 
   /* ════════════ 다음 목적지 정하기 ════════════ */
   function renderRoute() {
+    if (location.hash === '#brickfield') markScene('#home');
     var opts = C.route.options.map(function (o) {
       return el('button', { class: 'btn wide', on: { click: function () {
         if (o.to === 'EX-01') app.state.routed = true;
@@ -182,6 +292,8 @@
     show(el('div', { class: 'screen page' },
       pageHead('탐험 일지', back, sceneId ? '말씀 카드로 돌아가기' : '돌아가기'),
       el('div', { class: 'page-body pad' },
+        app.state.wilderness?.earned?.includes?.(true) ? el('button', {class:'btn wide onpaper', on:{click:() => app.openWilderness(true)}}, '광야 답사 기록과 말씀 인장') : null,
+        app.state.redSea && app.state.redSea.finished ? el('details', {class:'po-record'}, el('summary', {}, '홍해 · 건너편에서 부른 노래'), app.refChip('출 14:30–31, 15:1, 15:20–21'), el('p', {}, '그날 하나님이 이스라엘을 애굽 사람의 손에서 구원하셨다. 모세와 이스라엘 자손이 하나님께 노래했다.')) : null,
         app.passover.completed() ? el('button', { class: 'btn wide onpaper', on: { click: function () { app.passover.open(function () { renderJournal(back, sceneId); }, '일지', true); } } }, '열 가지 재앙과 유월절 · 탐험 기록') : null,
         groups.length ? el('section', { class: 'journal-clues' }, el('h3', { text: '내가 찾은 단서' }), groups) : null,
         el('section', {}, el('h3', { text: '말씀 카드 ' + app.state.cards.length + '장' }),
@@ -232,8 +344,8 @@
         sec('지킨 원칙',
           el('ul', {},
             el('li', { text: '하나님은 어떤 형상으로도 그리지 않고 불, 구름, 빛만 그립니다.' }),
-            el('li', { text: '하나님의 말씀은 지어내지 않고 간접 서술로만 적으며, 실제 문장은 성경책에서 읽게 합니다.' }),
-            el('li', { text: '성경 본문은 싣지 않고 장절만 안내합니다. (개역개정 사용 허락 전)' }),
+            el('li', { text: '하나님의 말씀은 지어내지 않고 간접 서술로만 적으며, 실제 문장은 성경책이나 말씀 두루마리에서 읽습니다.' }),
+            el('li', { text: '광야 답사의 두루마리에는 개역성경(KorRV)의 본문과 장절을 함께 표시합니다.' }),
             el('li', { text: '세 아이는 끝까지 목격자이며 사건에 끼어들지 않습니다.' }),
             el('li', { text: '틀렸다는 표현, 점수, 개인 순위가 없습니다.' }),
             el('li', { text: '뜻과 적용을 묻는 질문은 감수 전이라 비워 두었습니다.' }))),
@@ -244,5 +356,46 @@
           el('p', { text: '재앙과 유월절의 세 장면은 시간표의 감수용 미리보기에서 살펴볼 수 있습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' })))));
   }
 
-  renderTitle();
+  // 외부의 같은 페이지 링크도 새 입구로 진입한다. 내부 이동은 replaceState라 이 이벤트를 보내지 않는다.
+  window.addEventListener('hashchange', function () {
+    if (['#home','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#covenant','#tablets','#curtains','#tabernacle','#nile',''].includes(location.hash)) location.reload();
+  });
+  if (location.hash === '#nile' || (!location.hash && document.body.dataset.start === 'nile')) app.openNile();
+  else if (location.hash === '#brickfield') {
+    if (app.state.tier && app.state.char) depart('EX-00'); else renderSetup();
+  }
+  else if (location.hash === '#horeb') openHoreb();
+  else if (location.hash === '#pillar') app.openPillars();
+  else if (location.hash === '#calf') openField(true,false,'calf');
+  else if (location.hash === '#sinai-camp') openField(true,false,'sinai');
+  else if (location.hash === '#sinai') app.openSinai();
+  else if (location.hash === '#manna-rest') openField(false,false,'sabbath');
+  else if (['#marah','#elim','#manna','#rock'].includes(location.hash)) openField(false,false,location.hash.slice(1));
+  else if (location.hash === '#wilderness') app.openWilderness();
+  else if (location.hash === '#redsea-walk') app.openRedSea('walk');
+  else if (location.hash === '#redsea-drum') app.openRedSea('drum');
+  else if (location.hash === '#redsea-coast') app.openRedSea(true);
+  else if (location.hash === '#redsea') app.openRedSea();
+  else if (location.hash === '#curtains') app.exodusTrail.previewCurtains();
+  else if (location.hash === '#tablets') app.exodusTrail.previewTablets();
+  else if (location.hash === '#covenant') app.exodusTrail.previewCovenant(entrance);
+  else if (location.hash === '#tabernacle') app.exodusTrail.open(entrance,false,false,false,true);
+  else if (location.hash === '#exodus') app.openExodusTrail();
+  else if (location.hash === '#passover-room') app.openPassoverRoom(true);
+  else if (location.hash === '#passover') app.passover.open(entrance, '탐험 입구');
+  else if (location.hash === '#home') entrance();
+  else if (location.hash === '#palace-first') openPalace('hub',0);
+  else if (location.hash === '#palace-frogs') openPalace('hub',1);
+  else if (location.hash === '#palace-dust') openPalace('hub',2);
+  else if (location.hash === '#palace-flies') openPalace('hub',3);
+  else if (location.hash === '#palace-cattle') openPalace('hub',4);
+  else if (location.hash === '#palace-kiln') openPalace('hub',5);
+  else if (location.hash === '#palace-hail') openPalace('hub',6);
+  else if (location.hash === '#palace-locust') openPalace('hub',7);
+  else if (location.hash === '#palace-darkness') openPalace('hub',8);
+  else if (location.hash === '#palace-midnight') openPalace('hub',9);
+  else if (location.hash === '#palace' || document.body.dataset.start === 'palace') {
+    openPalace(app.palace.resuming() ? app.state.palace.from : 'hub');
+  }
+  else renderTitle();
 })();

@@ -1,0 +1,137 @@
+/* 개역성경 KorRV · Public Domain · scrollmapper/bible_databases 59b18c5af5845728c275d5b7178ad0d024172b1f */
+(function () {
+  'use strict';
+  const app=BO.app2d, el=app.el;
+  const verses={
+    "10:1": "여호와께서 모세에게 이르시되 바로에게로 들어가라 내가 그의 마음과 그 신하들의 마음을 완강케 함은 나의 표징을 그들 중에 보이기 위함이며",
+    "10:2": "너로 내가 애굽에서 행한 일들 곧 내가 그 가운데서 행한 표징을 네 아들과 네 자손의 귀에 전하게 하려 함이라 너희가 나를 여호와인줄 알리라",
+    "10:3": "모세와 아론이 바로에게 들어가서 그에게 이르되 히브리 사람의 하나님 여호와께서 말씀하시기를 네가 어느 때까지 내 앞에 겸비치 아니하겠느냐 내 백성을 보내라 그들이 나를 섬길 것이라",
+    "10:4": "네가 만일 내 백성 보내기를 거절하면 내일 내가 메뚜기로 네 경내에 들어가게 하리니",
+    "10:5": "메뚜기가 지면을 덮어서 사람이 땅을 볼 수 없을 것이라 메뚜기가 네게 남은 그것 곧 우박을 면하고 남은 것을 먹으며 들에 너희를 위하여 자라는 모든 나무를 먹을 것이며",
+    "10:6": "또 네 집들과 네 모든 신하의 집들과 모든 애굽 사람의 집들에 가득하리니 이는 네 아비와 네 조상이 세상에 있어 옴으로 오늘 까지 보지 못하였던 것이리라 하셨다 하고 돌이켜 바로에게서 나오니",
+    "10:7": "바로의 신하들이 그에게 고하되 어느 때까지 이 사람이 우리의 함정이 되리이까 그 사람들을 보내어 그 하나님 여호와를 섬기게 하소서 왕은 아직도 애굽이 망한 줄을 알지 못하시나이까 하고",
+    "10:8": "모세와 아론을 바로에게로 다시 데려오니 바로가 그들에게 이르되 가서 너희 하나님 여호와를 섬기라 갈 자는 누구 누구뇨",
+    "10:9": "모세가 가로되 우리가 여호와 앞에 절기를 지킬 것인즉 우리가 남녀 노소와 우양을 데리고 가겠나이다",
+    "10:10": "바로가 그들에게 이르되 내가 너희와 너희 어린 것들을 보내면 여호와를 너희와 함께하게 함과 일반이니라 삼갈지어다 너희 경영이 악하니라",
+    "10:11": "그는 불가하니 너희 남정만 가서 여호와를 섬기라 이것이 너희의 구하는 바니라 이에 그들이 바로 앞에서 쫓겨나니라",
+    "10:12": "여호와께서 모세에게 이르시되 네 손을 애굽 땅 위에 들어 메뚜기로 애굽 땅에 올라와서 우박에 상하지 아니한 밭의 모든 채소를 먹게 하라",
+    "10:13": "모세가 애굽 땅 위에 그 지팡이를 들매 여호와께서 동풍을 일으켜 온 낮과 온 밤에 불게 하시니 아침에 미쳐 동풍이 메뚜기를 불어 들인지라",
+    "10:14": "메뚜기가 애굽 온 땅에 이르러 그 사방에 내리매 그 해가 심하니 이런 메뚜기는 전에도 없었고 후에도 없을러라",
+    "10:15": "메뚜기가 온 지면에 덮여 날으매 땅이 어둡게 되었고 메뚜기가 우박에 상하지 아니한 밭의 채소와 나무 열매를 다 먹었으므로 애굽 전경에 나무나 밭의 채소나 푸른 것은 남지 아니하였더라",
+    "10:16": "바로가 모세와 아론을 급히 불러서 이르되 내가 너희 하나님 여호와와 너희에게 득죄하였으니",
+    "10:17": "청컨대 나의 죄를 이번만 용서하고 너희 하나님 여호와께 구하여 이 죽음만을 내게서 떠나게 하라",
+    "10:18": "그가 바로에게서 나가서 여호와께 구하매",
+    "10:19": "여호와께서 돌이켜 강렬한 서풍이 불게 하사 메뚜기를 홍해에 몰아 넣으시니 애굽 온 지경에 메뚜기가 하나도 남지 아니하니라",
+    "10:20": "그러나 여호와께서 바로의 마음을 강퍅케 하셨으므로 이스라엘 자손을 보내지 아니하였더라"
+  };
+  const [twig,basket]=BO.palaceWatchScenes[7].clues;
+  const labels={
+    question:'바로의 물음',company:'함께 갈 사람과 가축',limit:'바로가 내건 조건',
+    east:'동풍의 방향',twig:twig.name,basket:basket.name,west:'서풍의 방향',shore:'메뚜기가 떠난 뒤',king:'백성을 보내지 않은 바로'
+  };
+  function button(text,click){return el('button',{type:'button',class:'pf-action',on:{click}},text);}
+  function photo(key,alt){
+    return el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});
+  }
+  function pin(label,x,y,click){
+    return el('button',{type:'button',class:'pf-pin','aria-label':label,
+      style:'left:clamp(24px,'+x+'%,calc(100% - 24px));top:clamp(24px,'+y+'%,calc(100% - 24px))',
+      on:{click}},el('span',{'aria-hidden':'true'}));
+  }
+  function page(ref,close){app.openFieldScroll('10:1–20',verses,ref,close);}
+  function field(hero,slot,view,s,openBook,switchView,shutter){
+    const marks=app.state.palace.locustMarks ||= {};
+    hero.dataset.locustView=view;
+    const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
+    const tools=el('div',{class:'pf-tools'},title);slot.replaceChildren(tools);
+    function mark(key){marks[key]=true;app.save();}
+    function read(key,ref){mark(key);openBook(ref);}
+    function tabs(places,storeKey,name){
+      const group=el('div',{class:'locust-tabs',role:'group','aria-label':name});
+      for(const [key,label] of places){
+        const control=button(label,()=>{
+          s[storeKey]=key;app.save();switchView(key);
+          slot.querySelector('.locust-tabs [aria-pressed="true"]').focus({preventScroll:true});
+        });
+        control.dataset.locustTab=key;control.setAttribute('aria-pressed',String(view===key));group.append(control);
+      }
+      return group;
+    }
+    const survey=['field','east','west'].includes(view);
+    if(survey){
+      hero.dataset.locustSurvey='true';
+      tools.append(tabs([['east','날아온 떼'],['field','지나간 밭'],['west','떠난 떼']],'locustPlace','휴의 현장 기록'));
+    }else delete hero.dataset.locustSurvey;
+    if(view==='field'){
+      title.textContent='최온의 현장 수첩 · 수확할 것이 남았을까?';
+      hero.replaceChildren(photo('twig','농부가 잎 없는 줄기를 들고 있고 아래쪽 바구니가 비어 있다'));
+      const count=()=>Number(!!marks.twig)+Number(!!marks.basket);
+      for(const [key,spot] of [['twig',twig],['basket',basket]]){
+        const ring=pin(spot.name,spot.x,spot.y,()=>{
+          mark(key);ring.setAttribute('aria-pressed','true');shutter();
+          status.textContent=spot.note+' · 발견 '+count()+'/2';
+        });
+        ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
+      }
+      status.textContent='줄기와 바구니 안을 짚어 보세요. · 발견 '+count()+'/2';
+      tools.append(status,button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
+      return null;
+    }
+    if(view==='arrival'||view==='east'||view==='west'){
+      const east=view!=='west', side=east?'east':'west', wind=east?'동풍':'서풍';
+      const start=east?4:0, end=east?0:4, key=east?'locustEastDial':'locustWestDial';
+      let value=Number.isInteger(s[key]) && s[key]>=0 && s[key]<=4?s[key]:start;
+      title.textContent='휴의 바람 기록계 · '+wind;
+      hero.replaceChildren(east?photo('locust-swarm','들판 위 하늘을 덮으며 날아오는 메뚜기 떼'):photo('wind','풀잎이 눕고 바다 쪽 하늘이 열린다'));
+      // 바람은 본문대로 흐른다. 플레이어는 관측 손잡이만 움직인다.
+      const trace=el('div',{class:'locust-trace '+side,'aria-hidden':'true'},el('span',{},east?'서 ← 동':'서 → 동'));
+      hero.append(trace);
+      const instruction=east?'동쪽에서 서쪽으로':'서쪽에서 동쪽으로';
+      const slider=el('input',{type:'range',min:0,max:4,step:1,value,'aria-label':wind+' 관측 손잡이'});
+      const track=el('div',{class:'locust-track'},el('span',{},'서'),slider,el('span',{},'동'));
+      const step=button('한 칸 따라가기',()=>move(value+(east?-1:1)));
+      function sync(){
+        slider.value=String(value);
+        const progress=Math.abs(value-start);
+        slider.setAttribute('aria-valuetext',instruction+' · '+progress+'/4');
+        step.disabled=value===end;
+        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
+      }
+      function move(to){
+        value=Math.min(4,Math.max(0,to));s[key]=value;
+        if(value===end&&!marks[side]){mark(side);shutter();}else app.save();
+        sync();
+      }
+      slider.addEventListener('input',()=>move(Number(slider.value)));
+      sync();tools.append(track,status,step,button(wind+'의 기록 · 출 '+(east?'10:13':'10:19'),()=>openBook(east?'10:13':'10:19')));
+      return east?'palace-locust-east':'palace-locust-west';
+    }
+    const views={
+      question:['왕궁에 불려 온 두 사람','audience','왕궁에 선 모세와 아론','10:8',null],
+      company:['누가 함께 갈까?','flock','왕좌의 바로가 가리키는 쪽에 모세와 아론이 서 있다','10:9','palace-court'],
+      limit:['바로가 내건 조건','throne','왕좌에 앉아 있는 바로','10:11','palace-court'],
+      shore:['서풍 뒤의 바다','wind','서풍이 지나간 바닷가와 풀','10:19','palace-locust-west'],
+      king:['그 뒤 왕궁에서','hail-end','왕궁 문 쪽을 바라보는 바로와 신하들','10:20',null]
+    };
+    const [heading,key,alt,ref,cue]=views[view];title.textContent=(view==='question'?'최온과 찾기 · ':'온우의 기록 · ')+heading;
+    hero.replaceChildren(photo(key,alt));
+    if(view==='question'){
+      hero.append(pin('왕 앞의 두 사람 살펴보기',25,52,()=>read(view,ref)));
+      status.textContent='『탐험대 이야기』 왕 앞에 선 두 사람을 짚고, 바로가 무엇을 물었는지 읽어 보세요.';
+      tools.append(status);
+    }else{
+      if(view==='shore'||view==='king')tools.append(tabs([['shore','바닷가 보기'],['king','바로 보기']],'locustEnding','온우의 두 기록'));
+      tools.append(button(labels[view]+' · 출 '+ref,()=>read(view,ref)));
+    }
+    return cue;
+  }
+  function journal(openBook){
+    const marks=app.state.palace.locustMarks;
+    if(!marks||!Object.keys(marks).length)return null;
+    const entry=el('section',{class:'pf-entry'},el('h3',{},'메뚜기가 온 들과 두 바람'),el('p',{},'『탐험대 이야기』 관찰 기록'),
+      el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,name])=>el('li',{},name))));
+    if(marks.shore&&marks.king)entry.append(button('말씀 인장 · 출 10:19–20',()=>openBook('10:20')));
+    return entry;
+  }
+  app.palaceLocust={field,journal,verses,page};
+})();

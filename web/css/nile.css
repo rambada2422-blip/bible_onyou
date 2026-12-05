@@ -1,0 +1,145 @@
+/* 나일강 물길 지도. 화면 비율에 따라 수첩을 세로로 접거나 양쪽으로 펼친다. */
+.app.river-app {
+  max-width: none;
+  background: #0a252a;
+  background-image: radial-gradient(ellipse at 38% 10%, #244d4a 0, #173c3e 29%, transparent 63%),
+    repeating-linear-gradient(115deg, transparent 0 29px, #a5d6c703 30px 31px);
+  color: #f8ecd1;
+}
+.river-screen {height:100%; overflow:auto; overscroll-behavior:contain; padding: max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));}
+.river-nav, .river-layout {width: min(100%, 960px); margin-inline:auto;}
+.river-nav {min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid #a4c1a447; margin-bottom:clamp(7px,2vh,20px);}
+.river-nav > span, .river-kicker {font-size:14px; letter-spacing:.09em; color:#e9c784; font-weight:700;}
+.river-nav-link, .river-tool {min-height:44px; padding:4px 12px; border-radius:9px; font:700 14px var(--f-body); color:#f3ead3;}
+.river-nav-link:hover,.river-tool:hover:not(:disabled) {background:#ffffff13;}
+.river-nav-link:last-child {color:#f4d499;}
+.river-layout {display:grid; gap:clamp(10px,2vw,32px); align-items:center; max-width:520px;}
+.river-name {font:700 clamp(26px,4vw,44px)/1.14 var(--f-verse); letter-spacing:-.035em; margin:3px 0 12px; color:#fff4d6;}
+.river-map {position:relative; width:100%; aspect-ratio:var(--river-cols) / var(--river-rows); border:3px solid #ddbb82; border-radius:11px; overflow:hidden; box-shadow:0 0 0 2px #514833,0 9px 26px #04151966; background:#297773;}
+.river-canvas {display:block; width:100%; height:100%; touch-action:none; user-select:none;}
+.river-stats {display:flex; justify-content:space-between; padding:6px 2px 0; gap:6px; color:#c3dace; font-size:14px;}
+.river-stats .reed-found {color:#f0d48d;}
+.river-cockpit {text-align:center; min-width:0;}
+.river-goal,.river-result p {font-size:clamp(16px,2vw,20px); line-height:1.48; color:#faf0d9; text-wrap:balance;}
+.river-controls {margin:9px auto 0;}
+.river-pad {margin:auto; width:max-content; display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(2,44px); gap:5px;}
+.river-key {border-radius:12px; background:linear-gradient(#f8e2ad,#e6bd78); color:#183e41; box-shadow:0 3px 0 #886d46; font:700 24px/1 sans-serif; border:1px solid #f9eac4; touch-action:manipulation;}
+.river-key:active {transform:translateY(2px);box-shadow:none;}
+.river-key[aria-disabled=true] {background:#294b4c; color:#9ab0a6; box-shadow:0 2px 0 #183337; border-color:#526761;}
+.river-key.river-hinted {outline:3px solid #ffe9a2; outline-offset:2px;}
+.key-up {grid-column:2;}
+.key-left {grid-column:1;grid-row:2;}
+.key-down {grid-column:2;grid-row:2;}
+.key-right {grid-column:3;grid-row:2;}
+.river-input-note {font-size:13px;color:#bfd6c8;margin-top:7px;}
+.river-status {font-size:15px;color:#f2d396;line-height:1.4;text-wrap:balance;margin:5px 0;}
+.river-status:empty {display:none;}
+.river-tools {display:flex;justify-content:center;gap:2px;flex-wrap:wrap;}
+.river-tool:disabled {opacity:.55;cursor:default;}
+.river-result {padding:16px; border:1px solid #d0b77a65; border-radius:12px; background:#102f32;}
+.river-result h2,.river-journal h2 {font:700 26px var(--f-verse);color:#ffe2a2; margin-bottom:6px;}
+.river-primary {display:block;min-height:44px;padding:8px 18px;margin:12px auto 2px;border-radius:9px;background:#f2d394;color:#1c3939;font-weight:700;}
+.river-journal {width:min(375px,90vw); max-height:85dvh; overflow:auto; margin:auto; color:#f7ecd1; background:#163c3d; border:2px solid #d7b275; border-radius:15px;padding:22px;}
+.river-journal::backdrop {background:#04171acc;}
+.river-log-list {list-style:none;padding:0;margin:12px 0;}
+.river-log-list li {display:grid;grid-template-columns:1fr auto;border-top:1px solid #f0d69a40;gap:3px;padding:8px 0;}
+.river-log-list li span {font-size:14px;color:#cbdccf;grid-row:2;}
+.river-log-list li button {grid-column:2;grid-row:1 / span 2;}
+.river-screen [hidden] {display:none;}
+.palace-nav .palace-river-link {margin-left:auto;color:#ffe1a2;border:1px solid #b99b65;white-space:nowrap;min-height:44px;}
+@media(max-width:370px){.palace-nav > span {display:none;}}
+@media(min-width:680px), (orientation:landscape) and (min-width:530px) {
+  .river-layout {max-width:960px;grid-template-columns:minmax(0,1.45fr) minmax(190px,.85fr);}
+  .river-cockpit {padding:clamp(10px,2.2vw,26px);border-block:1px solid #c6ad7a66;}
+  .river-chart {width:100%;max-width:min(64vh,570px);margin-inline:auto;}
+  .river-controls {margin-top:22px;}
+  .river-pad {grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,48px);}
+  .river-input-note,.river-status {margin-top:13px;}
+}
+@media(max-width:679px) and (orientation:portrait) {
+  .river-chart {width:min(100%,max(240px,calc(100dvh - 365px)));margin-inline:auto;}
+}
+@media(max-height:475px) and (orientation:landscape) {
+  .river-nav {margin-bottom:3px;min-height:42px;}
+  .river-chart {max-width:min(100%,calc(100dvh - 135px));}
+  .river-name {font-size:22px;margin:0 0 5px;}
+  .river-controls {margin-top:5px;}
+  .river-cockpit {padding:6px;}
+  .river-status,.river-input-note {margin-top:4px;}
+}
+.river-discovery {margin:6px auto 0;display:block;min-height:44px;color:#f4d397;border-top:1px solid #babb8555;padding:7px 10px;font-size:15px;}
+.river-entry {grid-column:1 / -1;grid-row:3;}
+.river-entry summary {cursor:pointer;min-height:44px;align-content:center;color:#ffda97;font-weight:700;}
+.river-entry summary:focus-visible {outline:2px solid #ffda97;}
+.river-entry p {line-height:1.55;margin:2px 0 8px;color:#f3efdf;}
+.river-entry .ref {margin-bottom:8px;}
+@media(max-width:679px) and (orientation:portrait) {
+  .river-nav {margin-bottom:5px;}
+  .river-name {margin-bottom:7px;}
+  .river-layout {gap:6px;}
+  .river-controls {margin-top:5px;}
+  .river-input-note {display:none;}
+  .river-status {font-size:14px;margin:4px 0 0;}
+  .river-stats {padding-top:3px;}
+}
+.river-course-link,.river-wheel {min-height:44px;padding:6px 14px;border-radius:9px;font-weight:700;}
+.river-course-link {margin:6px 0;color:#ffdea5;border:1px solid #c6a66d;}
+.river-gate-panel {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 10px;margin-bottom:8px;}
+.river-gate-state {color:#f4ddb0;font-size:14px;}
+.river-wheel {background:#d9a16c;color:#192f30;border:2px solid #ffe0aa;}
+.river-wheel:disabled {background:#203f41;color:#b1c2b7;border-color:#506560;}
+.river-wheel.river-hinted {outline:3px solid #ffe9a2;outline-offset:2px;}
+
+.river-gate-highlights {position:absolute;inset:0;pointer-events:none;}
+.river-gate-ring {position:absolute;width:calc(85% / var(--river-cols));aspect-ratio:1;border:2px solid #fff1ac;border-radius:50%;animation:river-gate-wave .5s ease-out forwards;}
+@keyframes river-gate-wave {
+  from {transform:translate(-50%,-50%) scale(.65);opacity:1;}
+  to {transform:translate(-50%,-50%) scale(1.6);opacity:0;}
+}
+@media(max-width:479px) and (max-height:720px) and (orientation:portrait) {
+  .river-locks .river-controls:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:5px auto 0;max-width:335px;}
+  .river-locks .river-gate-panel {flex-direction:column;margin:0;gap:2px;}
+  .river-locks .river-pad {grid-template-columns:repeat(3,48px);}
+}
+.courier-launch {color:#ffdf99;border:1px solid #c8a06988;}
+.courier-app {background:radial-gradient(ellipse at 65% 10%,#2b455d 0,#142f3c 45%,#0c2331 90%)!important;}
+.courier-screen .river-map {border-color:#b9cdd4;box-shadow:0 0 0 2px #423c50,0 9px 26px #04101b80;}
+.courier-screen .river-nav {gap:4px;}
+.courier-modes {display:flex;gap:2px;border:1px solid #9daeb466;padding:2px;border-radius:12px;}
+.courier-mode {min-height:44px;padding:4px 10px;color:#cfdbdf;border-radius:9px;font-size:14px;font-weight:700;}
+.courier-mode[aria-pressed=true] {color:#192d39;background:#f4d38d;}
+.courier-screen .river-name {margin-bottom:8px;}
+.courier-meter {display:flex;align-items:center;gap:9px;margin:5px 2px;color:#d6e9ef;font-size:14px;}
+.courier-tide-track {height:6px;flex:1;overflow:hidden;border-radius:8px;background:#092531;}
+.courier-tide-fill {height:100%;display:block;transform-origin:left;background:#a8e5e8;}
+.courier-controls {display:flex;justify-content:center;align-items:center;gap:13px;margin:10px 0;}
+.courier-controls .river-pad {margin:0;}
+.courier-actions {display:grid;justify-items:center;gap:2px;}
+.courier-rope {min-height:44px;padding:6px 12px;background:#264651;color:#ffe4a8;border:1px solid #d3b77a;border-radius:10px;font-weight:700;}
+.courier-rope[aria-pressed=true] {color:#162d36;background:#f5d591;}
+.courier-rope:disabled {opacity:.65;}
+.courier-pause {position:absolute;inset:0;display:grid;place-items:center;background:#0c253ace;}
+.courier-pause .river-primary {margin:0;}
+.courier-best {margin-top:6px;color:#f2d08b!important;}
+.courier-note {min-height:2.7em;}
+@media(max-width:370px){.courier-mode {padding-inline:7px;}.courier-screen .river-nav-link {padding-inline:6px;}}
+@media(max-height:425px) and (orientation:landscape){.courier-screen .river-chart {max-width:min(100%,calc(100dvh - 90px));}.courier-controls {gap:6px;margin-block:6px;}}
+.courier-stamp {display:inline-block;padding:4px 12px;margin-bottom:8px;border:2px double #f0be73;border-radius:4px;color:#ffe0a3;letter-spacing:.04em;}
+.courier-splash {position:absolute;pointer-events:none;width:calc(85% / var(--river-cols));aspect-ratio:1;border:3px dotted #fff2cb;border-radius:50%;animation:river-gate-wave .42s ease-out forwards;}
+@media(prefers-reduced-motion:reduce){.courier-splash {animation:courier-splash-still .35s linear forwards;}}
+@keyframes courier-splash-still {from {transform:translate(-50%,-50%);opacity:1;}to {transform:translate(-50%,-50%);opacity:0;}}
+@media(orientation:landscape) and (max-width:760px) {
+  .courier-screen .river-layout {grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:8px;}
+  .courier-controls .river-pad {grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);}
+}
+
+.river-story-note {width:min(100%,960px);margin:0 auto 6px;color:#f2e6c7;font-size:14px;line-height:1.35;}
+@media(max-width:679px) and (orientation:portrait) {
+  .river-screen:has(.river-story-note) .river-chart {width:min(100%,max(196px,calc(100dvh - 412px)));}
+}
+@media(orientation:landscape) and (max-height:375px) {
+  .river-locks .river-layout {grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:8px;}
+  .river-locks .river-chart {max-width:min(100%,calc(100dvh - 160px));}
+  .river-locks .river-pad {grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,44px);}
+  .river-locks .river-input-note {display:none;}
+}

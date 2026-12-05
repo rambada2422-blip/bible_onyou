@@ -60,6 +60,14 @@ BO3D.gameModules.exploration = function (G) {
     if (G.FX) G.FX.audio.shutter();
     // 화면 안에는 있지만 멀어서 담기지 않았으면 거리를 알려 준다 (양 떼가 가운데에 있어도 멀면 담기지 않는다).
     var farLine = '너무 멀어서 사진에 담기지 않았어요. 더 가까이 가서 찍어 보세요.';
+    if (G.prologue) {
+      const flock = found.find(item => item.d === flockEntry);
+      if (!flock) {
+        G.toast(photoPoint(flockEntry, true) ? farLine : '오른쪽 화면을 밀어 움직이는 무리가 가운데 보이게 해요.');
+        return;
+      }
+      found = [flock]; best = flock;
+    }
     if (!found.length) {
       var far = G.DEX.some(function (d) { return photoPoint(d, true); });
       G.toast(far ? farLine : '사진에 담긴 것이 없어요. 찍고 싶은 것을 화면 가운데에 놓고 다시 찍어 보세요.');
@@ -80,6 +88,14 @@ BO3D.gameModules.exploration = function (G) {
       }
       catch (e) { G.dex[f.d.id] = ''; }
     });
+    if (G.prologue) {
+      if (G.dex.sheep && G.flockMarks.length) G.prologue.captured();
+      else {
+        delete G.dex.sheep;
+        G.toast('동물이 가려졌어요. 옆으로 조금 걸어서 다시 찍어 보세요.');
+      }
+      return;
+    }
     updateDexBtn();
     if (missing.length) G.checkpoint();
     var names = fresh.map(function (f) { return f.d.name; }).join(', ');
@@ -175,6 +191,7 @@ BO3D.gameModules.exploration = function (G) {
     var p = G.player.group.position;
     var best = G.detectorPart >= 0 && !G.partObjs[G.detectorPart].taken ? G.PARTS[G.detectorPart] : null;
     var show = (G.state === 'explore' || G.state === 'free');
+    if (G.prologue) { G.prologue.updateTrail(); return; }
     G.flockHelp.hidden = !lookingForFlock();
     G.denBtn.hidden = !(show && G.dist2(p.x, p.z, G.P.machine[0], G.P.machine[1]) < 6.5);
     var target = best ? best.at : (G.sceneDone ? G.P.machine : null);

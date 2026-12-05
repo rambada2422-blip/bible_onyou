@@ -6,7 +6,6 @@
   var show = app.show, bookName = app.bookName, warp = app.warp, save = app.save, questions = app.questions;
 
   var arrivalPrompts = {
-    'EX-00': '그림에서 짓고 있는 성을 찾아 눌러 보세요.',
     'EX-01': '그림에서 양 떼를 찾아 눌러 보세요.'
   };
 
@@ -15,20 +14,23 @@
   function stopReading() {
     if (!reading) return;
     reading.label.textContent = '읽어 줘';
+    reading.onPlay?.(false);
     reading = null;
     try { window.speechSynthesis.cancel(); } catch (e) { /* 기기에서 음성 기능을 닫은 경우 */ }
   }
-  function readButton(text, status) {
+  function readButton(text, status, onPlay) {
     var label = el('span', { text: '읽어 줘' });
     return el('button', { class: 'readbtn', on: { click: function () {
       if (reading) { stopReading(); return; }
       status.hidden = true;
-      var current = { label: label, utterance: null };
+      var current = { label: label, utterance: null, onPlay: onPlay };
       reading = current;
+      onPlay?.(true);
       label.textContent = '그만 듣기';
       function finish(failed) {
         if (reading !== current) return;
         reading = null;
+        onPlay?.(false);
         label.textContent = '읽어 줘';
         if (failed) {
           status.hidden = false;
@@ -160,16 +162,23 @@
     });
   }
   function count(n) { return ['', '하나', '둘', '셋', '넷', '다섯'][n] || n + '개'; }
-  function findText(text, fw, onAll) {
+  function findText(text, fw, savedWords, onWord, onAll) {
     var node = el('p', { class: 'narr findtext' });
     var note = el('p', { class: 'find-note', role: 'status', 'aria-live': 'polite' });
     var words = [], hints = 0, total = fw.words.length, got = 0;
     findParts(text, fw.words).forEach(function (part) {
       if (part.k === undefined) { plainWords(node, part.t); return; }
       var w = el('button', { class: 'w find-word', type: 'button', text: part.t });
+      if (savedWords.includes(part.k)) {
+        w.classList.add('found');
+        w.setAttribute('aria-pressed', 'true');
+        got++;
+      }
+      w.dataset.word = part.k;
       words.push(w);
       node.appendChild(w);
     });
+    if (got) note.textContent = count(got) + ' 찾았어요. ' + count(total - got) + ' 남았어요.';
     function left() { return words.filter(function (w) { return !w.classList.contains('found'); }); }
     function shine() {
       left().forEach(function (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
@@ -193,6 +202,7 @@
         w.setAttribute('aria-pressed', 'true');
         got++;
         note.textContent = got === total ? '찾았어요!' : count(got) + ' 찾았어요. ' + count(total - got) + ' 남았어요.';
+        onWord(Number(w.dataset.word), got === total);
         if (got === total) setTimeout(onAll, calm() ? 0 : 450);
         else if (document.activeElement === w && left()[0]) left()[0].focus({ preventScroll: true });
         return;
@@ -225,13 +235,30 @@
       return journey && Array.isArray(journey.found) && journey.found.includes(region);
     });
     /* 글에서 찾기를 마친 대목 번호. 이전·다음으로 오가거나 이어서 할 때 다시 찾게 하지 않는다. */
-    var marks = (journey && Array.isArray(journey.marks) ? journey.marks : []).filter(function (n, k, all) {
+    var wordMarks = (journey && Array.isArray(journey.marks) ? journey.marks : []).filter(function (n, k, all) {
       return typeof n === 'number' && all.indexOf(n) === k && !!findFor(sc.beats[n]);
     });
+    var partialWords = {};
+    sc.beats.forEach(function (b, i) {
+      var task = findFor(b), stored = journey && journey.partialWords && journey.partialWords[i];
+      if (task && Array.isArray(stored) && !wordMarks.includes(i)) {
+        var picked = task.words.map(function (_, k) { return k; }).filter(function (k) { return stored.includes(k); });
+        if (picked.length === task.words.length) wordMarks.push(i);
+        else if (picked.length) partialWords[i] = picked;
+      }
+    });
+    var field = null, witness = null, pillar = null;
+    var lensPosition = Number.isInteger(journey?.pillarLens) && journey.pillarLens >= 0 && journey.pillarLens <= 100 ? journey.pillarLens : null;
+    var marks = journey && Number.isInteger(journey.brickMarks) ? journey.brickMarks & 3 : 0;
+    var yardReview = !!(journey && journey.step === 'beat-3' && journey.yardReview);
     function remember(st) {
       var progress = { id: id, tier: app.state.tier, step: stepName(st) };
+      if (id === 'EX-00' && marks) progress.brickMarks = marks;
+      if (id === 'EX-00' && st.k === 'beat' && st.i === 3 && yardReview) progress.yardReview = true;
+      if (wordMarks.length) progress.marks = wordMarks.slice();
+      if (Object.keys(partialWords).length) progress.partialWords = Object.assign({}, partialWords);
       if (found.length) progress.found = found.slice();
-      if (marks.length) progress.marks = marks.slice();
+      if (id === 'EX-09' && st.k === 'arrive' && lensPosition !== null) progress.pillarLens = lensPosition;
       if (st.k === 'arrive' && nightOnArrival) progress.nightOnArrival = true;
       rememberJourney(progress);
     }
@@ -240,18 +267,28 @@
       remember(steps[idx + 1]);
     }
 
-    var artBox = el('div', { class: 'art', html: ART[sc.art] || '' });
+    var artBox = id === 'EX-00'
+      ? el('div', {class:'art'}, el('img', {class:'by-last-photo',src:BO.bondageImages?.cry || 'assets/bondage/cry.webp',alt:'일터에서 함께 앉은 백성'}))
+      : el('div', { class: 'art', html: ART[sc.art] || '' });
     var svg = artBox.querySelector('svg');
     var dots = el('div', { class: 'dots' });
     var hots = el('div', { class: 'hot-layer' });
     var stage = el('div', { class: 'stage' }, artBox,
       el('div', { class: 'hud pad' },
-        el('button', { class: 'iconbtn', 'aria-label': '시간표로 돌아가기', on: { click: function () { stopReading(); renderHub(); } } }, icon('back')),
+        el('button', { class: 'iconbtn', 'aria-label': '시간표로 돌아가기', on: { click: function () { stopReading(); if (witness) witness.close(); renderHub(); } } }, icon('back')),
         el('div', { class: 'where' }, el('span', { class: 'place', text: sc.place }), refChip(sc.ref, true))),
       dots, hots);
     var body = el('div', { class: 'sheet-body pad' });
     var foot = el('div', { class: 'sheet-foot pad' });
-    show(el('div', { class: 'screen scene' }, stage, el('div', { class: 'sheet' }, body, foot)));
+    var normalScene = el('div', { class: 'screen scene' }, stage, el('div', { class: 'sheet' }, body, foot));
+    if (id === 'EX-01') witness = BO.horebField.create(normalScene, stage);
+    if (id === 'EX-09') {
+      pillar = BO.pillarField.create(normalScene, stage, function (position) {
+        lensPosition = position; remember(steps[idx]);
+      });
+      witness = pillar;
+    }
+    if (id !== 'EX-00') show(normalScene);
 
     function setState(name) {
       if (!svg || !name) return;
@@ -347,6 +384,19 @@
       lookSpot = null;
       var st = steps[idx];
       remember(st);
+      if (witness) witness.render(st, nightOnArrival);
+      if (id === 'EX-00' && (st.k === 'arrive' || st.k === 'beat')) {
+        if (!field) field = BO.bondageField.create(sc, {
+          next: next, prev: prev, leave: function () { field.close(); renderHub(); },
+          mark: function (value) { marks = value; remember(steps[idx]); },
+          review: function (value) { yardReview = value; remember(steps[idx]); }
+        });
+        if (st.k !== 'beat' || st.i !== 3) yardReview = false;
+        field.render(st.k === 'arrive' ? -1 : st.i, marks, yardReview);
+        return;
+      }
+      if (field) { field.close(); field = null; }
+      if (!normalScene.isConnected) show(normalScene);
       if (st.k === 'arrive') return stepArrive();
       if (st.k === 'beat') return stepBeat(sc.beats[st.i], st.i);
       if (st.k === 'gate') return stepGate(st.g, st.i, sc.gates[app.state.tier].length);
@@ -360,6 +410,7 @@
       var button = el('button', { class: 'btn plain pillar-switch', on: { click: toggle } });
       function paint() {
         setState(nightOnArrival ? 'night' : 'day');
+        pillar.render(steps[idx], nightOnArrival);
         hint.textContent = nightOnArrival ? '불 기둥을 누르면 낮의 광야가 보여요.' : '구름 기둥을 누르면 밤의 광야가 보여요.';
         button.textContent = nightOnArrival ? '낮 풍경 보기' : '밤 풍경 보기';
       }
@@ -372,14 +423,16 @@
         if ((nightOnArrival ? fire : cloud).contains(event.target)) toggle();
       };
       paint();
-      return button;
+      return {button:button, openLens:function () {
+        pillar.openLens(lensPosition, function () { return nightOnArrival; }, toggle);
+      }};
     }
 
     function stepArrive() {
       compact(false); setDots(0, 0); setFocus(null);
       if (sc.beats[0].state) setState(sc.beats[0].state);
       var landmark = svg && arrivalPrompts[id] && region(sc.beats[0].focus);
-      var hint = null, controls = [], startLabel = '둘러보기';
+      var hint = null, lensButton = null, controls = [], startLabel = '둘러보기';
       if (landmark) {
         hint = el('p', { class: 'look-prompt', text: arrivalPrompts[id] });
         var drawing = svg.querySelector('#' + sc.art + '-' + landmark.id);
@@ -392,7 +445,12 @@
         var cloud = svg.querySelector('#ex09-cloud'), fire = svg.querySelector('#ex09-fire');
         if (cloud && fire) {
           hint = el('p', { class: 'look-prompt', 'aria-live': 'polite' });
-          controls.push(pillarSwitch(hint, cloud, fire));
+          var compare = pillarSwitch(hint, cloud, fire);
+          controls.push(compare.button);
+          lensButton = el('button', {type:'button', class:'pillar-action pillar-open', on:{click:compare.openLens}}, icon('lens'), '휴의 관찰경 열기');
+          if (lensPosition !== null) requestAnimationFrame(function () {
+            if (lensButton.isConnected) compare.openLens();
+          });
           startLabel = '광야 길 따라가기';
         }
       }
@@ -401,7 +459,7 @@
         el('div', { class: 'kicker', text: sc.alt ? '타임머신이 멈춘 곳' : '도착했어요' }),
         el('h2', { text: sc.place }),
         sc.alt && hint ? null : el('p', { text: sc.alt ? '어? 가려던 곳과 조금 달라 보여요. 먼저 둘러봐요.' : sc.title }),
-        hint,
+        hint, lensButton,
         refChip(sc.ref)
       ], controls);
       body.classList.add('arrive');
@@ -412,17 +470,25 @@
       setState(b.state);
       setFocus(b.focus);
       var text = tx(b.text), who = b.say && C.chars[b.say.who];
-      var fw = findFor(b), finding = !!fw && marks.indexOf(i) < 0;
+      var fw = findFor(b), finding = !!fw && wordMarks.indexOf(i) < 0;
       var status = app.state.tier === 't1' && canSpeak ? el('p', { class: 'read-status', hidden: '', role: 'status' }) : null;
       var ahead = sc.beats[i + 1], spot = !finding && ahead && ahead.look && svg ? region(ahead.focus) : null, forward;
       var back = i > 0 ? el('button', { class: 'btn plain', on: { click: prev } }, '이전') : null;
-      var meta = el('div', { class: 'narr-meta' }, refChip(b.ref),
-        status ? readButton(finding ? text + ' ' + fw.prompt : spot ? text + ' ' + tx(ahead.look) : text, status) : null);
+      var verse = b.ref.slice(2).split('-')[0];
+      var book = witness ? el('button', { type:'button', class:'ref horeb-verse',
+        on:{ click:function () { witness.openBook(verse); } } }, icon('bookline'), '두루마리 · ' + b.ref) : refChip(b.ref);
+      var meta = el('div', { class: 'narr-meta' }, book,
+        status ? readButton(finding ? text + ' ' + fw.prompt : spot ? text + ' ' + tx(ahead.look) : text, status, witness && witness.setReading) : null);
       if (finding) {
         /* 아래 단추 자리에 찾을 말을 적는다. 누르면 글의 그 말이 반짝이고 초점이 그리로 간다. */
-        var finder = findText(text, fw, function () {
-          marks.push(i);
+        var finder = findText(text, fw, partialWords[i] || [], function (k, complete) {
+          if (complete) {
+            wordMarks.push(i);
+            delete partialWords[i];
+          } else partialWords[i] = (partialWords[i] || []).concat(k);
           remember(steps[idx]);
+        }, function () {
+          if (!normalScene.isConnected || steps[idx].k !== 'beat' || steps[idx].i !== i || !finder.node.isConnected) return;
           stepBeat(b, i, true);
         });
         fill([meta, status, finder.node, finder.note], [back,
@@ -437,8 +503,13 @@
       } else forward = nextBtn(i === sc.beats.length - 1 ? (sc.alt ? '단서를 찾아보자' : '다음으로 가는 관문') : '다음');
       var sayBox = b.say ? el('div', { class: 'say' + (justFound ? ' fadein' : '') }, pic(b.say.who + '-avatar', 'avatar', ''),
         el('div', { class: 'bubble' }, el('b', { text: who.name, style: 'color:' + who.color }), b.say.text)) : null;
-      var openBox = b.open ? el('div', { class: 'openbible' + (justFound ? ' fadein' : '') }, icon('book'),
-        el('span', {}, '하나님이 하신 말씀은 성경책에서 직접 읽어요. ', el('b', { text: bookName(b.open) }))) : null;
+      if (witness && sayBox) {
+        var portrait = el('div', {class:'horeb-companion'}, sayBox.firstElementChild, el('small', {text:'탐험대 이야기'}));
+        sayBox.prepend(portrait);
+      }
+      var openBox = b.open ? el(witness ? 'button' : 'div', { class: 'openbible' + (justFound ? ' fadein' : ''),
+        on: witness ? { click: function () { witness.openBook(b.open.slice(2)); } } : {} }, icon('book'),
+        el('span', {}, witness ? '말씀 두루마리 열기 · ' : '하나님이 하신 말씀은 성경책에서 직접 읽어요. ', el('b', { text: bookName(b.open) }))) : null;
       fill([
         meta,
         status,
@@ -510,10 +581,18 @@
         kids.push(el('div', { class: 'closebox' }, el('h3', { text: '탐험 기록' }), el('p', { text: c.prompt }), ta));
         kids.push(el('p', { class: 'pending', text: '뜻과 삶의 적용을 묻는 질문은 목사님 감수를 마친 뒤 이 자리에 열립니다.' }));
       }
+      if (id === 'EX-09') kids.push(el('button', {class:'btn wide onpaper', on:{click:function () { finish(app.openRedSea); }}}, '홍해 본편으로'));
+      if (id === 'EX-01' || id === 'EX-09') {
+        kids.push(el('button', {class:'btn wide onpaper', on:{click:function () {
+          finish(id === 'EX-09' ? app.openExodusTrail : function () { app.openPalace('hub'); });
+        }}}, id === 'EX-09' ? '길 잇기 수첩 바로 열기' : '모세를 따라 왕궁으로'));
+      }
       fill([el('div', { class: 'q-kicker', text: '탐험을 마치며' }), kids],
         nextBtn(id === 'EX-00' ? '다음 목적지 정하기' : '시간표로 돌아가기'));
     }
-    function finish() {
+    function finish(onward) {
+      stopReading();
+      if (witness) witness.close();
       delete app.state.journey;
       if (sc.alt) {
         app.state.routed = true;
@@ -523,7 +602,8 @@
         return;
       }
       app.state.done[id] = true; save();
-      if (id === 'EX-00' && !app.state.routed) renderRoute(); else renderHub();
+      if (onward) onward();
+      else if (id === 'EX-00' && !app.state.routed) renderRoute(); else renderHub();
     }
     if (journey) {
       // 단서나 관문에서 바로 열어도 직전에 본 그림의 상태가 맞아야 한다.
@@ -533,10 +613,14 @@
   }
 
   function cardNode(c, sc, pop) {
-    return el('div', { class: 'vcard' + (pop ? ' pop' : '') },
+    var card = el('div', { class: 'vcard' + (pop ? ' pop' : '') },
       el('div', { class: 'r', text: c.ref }), el('div', { class: 't', text: c.title }),
       el('div', { class: 'm', text: (sc ? sc.title : c.scene) + ' · 성경책에서 직접 읽어 보세요' }),
       c.bonus ? el('span', { class: 'tag', text: '돌아가는 길에 찾은 말씀' }) : null);
+    if (c.ref === '출 2:24') card.append(el('button', {type:'button',class:'by-verse',on:{click:function () { BO.bondageField.scroll('2:24'); }}}, '말씀 인장 열기 · 출 2:24'));
+    if (c.ref === '출 13:21-22') card.append(el('button', {type:'button', class:'by-verse',on:{click:function () { BO.pillarField.scroll('13:21'); }}}, '말씀 인장 열기 · '+c.ref));
+    if (['출 3:5','출 3:12'].includes(c.ref)) card.append(el('button', {type:'button',class:'by-verse',on:{click:function () { BO.horebField.scroll(c.ref.slice(2)); }}}, '말씀 인장 열기 · '+c.ref));
+    return card;
   }
 
   restoreJournalClues();
@@ -545,4 +629,7 @@
   app.runScene = runScene;
   app.savedJourney = savedJourney;
   app.cardNode = cardNode;
+  app.canReadAloud = canSpeak;
+  app.readButton = readButton;
+  app.stopReading = stopReading;
 })();
