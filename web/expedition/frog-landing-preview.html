@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>개구리 착지 흔적 미리보기 · 물과 떡반죽 그릇</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #141f22;
+      --panel: #1b2a2e;
+      --line: #3a5054;
+      --text: #f3ead6;
+      --muted: #b8c2ba;
+      --accent: #e8c37a;
+      --accent-ink: #1e2827;
+      --btn: #25383c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+      overflow-x: hidden;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 10px 12px 16px;
+      display: grid;
+      gap: 10px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    header span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .layout {
+      display: grid;
+      gap: 10px;
+    }
+    .stage-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 6px;
+      background: #1b282b;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    .status-line {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+      min-height: 1.4em;
+    }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+    .group-label {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin: 0;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .row.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    button {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--btn);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      min-height: 36px;
+      accent-color: var(--accent);
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    @media (min-width: 720px) and (max-height: 460px) {
+      .wrap {
+        max-width: 844px;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      header h1 { font-size: 15px; }
+      .layout {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        align-items: start;
+      }
+      button {
+        min-height: 38px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>개구리 착지 흔적 · 수로와 떡반죽 그릇</h1>
+      <span id="flags-readout">bowlSeen=false · aftermath=false</span>
+    </header>
+
+    <div class="layout">
+      <section class="stage-box" aria-label="수로와 빵 굽는 집 그릇 미리보기">
+        <canvas id="preview" width="480" height="270" aria-label="왼쪽 수로 물결, 오른쪽 떡반죽 그릇 캔버스"></canvas>
+        <p class="status-line" id="status-line">발견 전: 수로 물결만 보이며, 집 안 그릇은 형태만 보입니다.</p>
+      </section>
+
+      <section class="controls" aria-label="단계와 재질 조작">
+        <p class="group-label">1. 사건 단계</p>
+        <div class="row" role="group" aria-label="사건 단계 선택">
+          <button type="button" id="stage-before" aria-pressed="true">발견 전</button>
+          <button type="button" id="stage-photo" aria-pressed="false">그릇 안 촬영</button>
+          <button type="button" id="stage-after" aria-pressed="false">간구 뒤 빈 그릇</button>
+        </div>
+
+        <p class="group-label">2. 착지 흔적 시험 (캔버스 직접 터치 가능)</p>
+        <div class="row two">
+          <button type="button" id="play-water">수로 물결 재생</button>
+          <button type="button" id="play-dough">그릇 반죽 재생</button>
+        </div>
+
+        <div class="row two">
+          <button type="button" id="toggle-reduced" aria-pressed="false">저동작 모드: 끔</button>
+          <button type="button" id="btn-restart">다시 시작</button>
+        </div>
+
+        <div class="slider-row">
+          <label for="progress-range">진행률</label>
+          <input id="progress-range" type="range" min="0" max="1" step="0.02" value="0.24" />
+          <span id="progress-val">0.24</span>
+        </div>
+
+        <div class="meta">
+          <button type="button" id="btn-bench" style="min-height:36px;padding:4px 10px;font-size:12px;">부하 측정 (1000회)</button>
+          <span id="bench-out">준비됨</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./frog-landing.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('preview');
+      const ctx = canvas.getContext('2d');
+      const flagsOut = document.getElementById('flags-readout');
+      const statusLine = document.getElementById('status-line');
+      const range = document.getElementById('progress-range');
+      const rangeVal = document.getElementById('progress-val');
+      const benchOut = document.getElementById('bench-out');
+      const btnBefore = document.getElementById('stage-before');
+      const btnPhoto = document.getElementById('stage-photo');
+      const btnAfter = document.getElementById('stage-after');
+      const btnReduced = document.getElementById('toggle-reduced');
+
+      const WATER_PT = { x: 122, y: 156, r: 42 };
+      const DOUGH_PT = { x: 356, y: 152, r: 34 };
+      const STORE_KEY = 'onyou.frog-landing-preview.v1';
+
+      const state = {
+        stage: 'before',
+        bowlSeen: false,
+        aftermath: false,
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        waterP: 0.24,
+        doughP: 0.24,
+        animating: null,
+        animStart: 0
+      };
+
+      function loadSaved() {
+        try {
+          const raw = JSON.parse(sessionStorage.getItem(STORE_KEY));
+          if (raw && ['before', 'photo', 'after'].includes(raw.stage)) {
+            applyStage(raw.stage, false);
+            if (typeof raw.reducedMotion === 'boolean') state.reducedMotion = raw.reducedMotion;
+          }
+        } catch {}
+      }
+
+      function saveState() {
+        try {
+          sessionStorage.setItem(STORE_KEY, JSON.stringify({
+            stage: state.stage,
+            reducedMotion: state.reducedMotion
+          }));
+        } catch {}
+      }
+
+      function applyStage(stage, persist = true) {
+        state.stage = stage;
+        state.bowlSeen = stage === 'photo' || stage === 'after';
+        state.aftermath = stage === 'after';
+        btnBefore.setAttribute('aria-pressed', String(stage === 'before'));
+        btnPhoto.setAttribute('aria-pressed', String(stage === 'photo'));
+        btnAfter.setAttribute('aria-pressed', String(stage === 'after'));
+        if (stage === 'before') {
+          statusLine.textContent = '발견 전: 수로 물결만 보이며, 집 안 그릇은 형태만 보입니다.';
+        } else if (stage === 'photo') {
+          statusLine.textContent = '그릇 안 촬영 후: 그릇 내부 반경 안에서만 가루 윤곽이 잦아듭니다.';
+        } else {
+          statusLine.textContent = '간구 뒤 빈 그릇: 집이 조용해지고 같은 그릇은 완전히 비어 있습니다.';
+        }
+        flagsOut.textContent = `bowlSeen=${state.bowlSeen} · aftermath=${state.aftermath}`;
+        if (persist) saveState();
+        render();
+      }
+
+      function updateReducedUi() {
+        btnReduced.setAttribute('aria-pressed', String(state.reducedMotion));
+        btnReduced.textContent = state.reducedMotion ? '저동작 모드: 켬' : '저동작 모드: 끔';
+      }
+
+      function drawBackdrop() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Left half: canal bank & water
+        ctx.fillStyle = '#334d50';
+        ctx.fillRect(0, 0, w / 2, h);
+        ctx.fillStyle = '#254a54';
+        ctx.fillRect(14, 52, w / 2 - 28, h - 72);
+        ctx.strokeStyle = '#4e7980';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(14, 52, w / 2 - 28, h - 72);
+
+        // Right half: baker's house floor & plain terracotta kneading bowl
+        ctx.fillStyle = '#4a3d31';
+        ctx.fillRect(w / 2, 0, w / 2, h);
+        ctx.fillStyle = '#5a4a3a';
+        ctx.fillRect(w / 2 + 14, 52, w / 2 - 28, h - 72);
+
+        // Plain terracotta bowl silhouette (no spoilers before discovery)
+        const bx = DOUGH_PT.x;
+        const by = DOUGH_PT.y;
+        const br = DOUGH_PT.r;
+        ctx.fillStyle = '#7b4d38';
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 12, br * 1.24, br * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#9a654a';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, br * 1.2, br * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bowl interior cavity
+        ctx.fillStyle = '#6f4b38';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, br * 1.0, br * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle calm headings
+        ctx.fillStyle = '#e7dec8';
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.fillText('수로 (물)', 20, 32);
+        ctx.fillText('집 안 떡반죽 그릇', w / 2 + 20, 32);
+      }
+
+      function render() {
+        drawBackdrop();
+        if (!window.FrogLanding) return;
+
+        window.FrogLanding.draw(ctx, {
+          surface: 'water',
+          progress: state.waterP,
+          x: WATER_PT.x,
+          y: WATER_PT.y,
+          radius: WATER_PT.r,
+          reducedMotion: state.reducedMotion,
+          bowlSeen: state.bowlSeen,
+          aftermath: state.aftermath
+        });
+
+        window.FrogLanding.draw(ctx, {
+          surface: 'dough',
+          progress: state.doughP,
+          x: DOUGH_PT.x,
+          y: DOUGH_PT.y,
+          radius: DOUGH_PT.r,
+          reducedMotion: state.reducedMotion,
+          bowlSeen: state.bowlSeen,
+          aftermath: state.aftermath
+        });
+      }
+
+      function playSurface(which) {
+        state.animating = which;
+        state.animStart = performance.now();
+        if (which === 'water') state.waterP = 0;
+        else state.doughP = 0;
+        requestAnimationFrame(tick);
+      }
+
+      function tick(now) {
+        if (!state.animating) return;
+        const duration = state.reducedMotion ? 520 : 680;
+        const p = Math.min(1, (now - state.animStart) / duration);
+        if (state.animating === 'water') state.waterP = p;
+        else state.doughP = p;
+        range.value = p.toFixed(2);
+        rangeVal.textContent = p.toFixed(2);
+        render();
+        if (p < 1) requestAnimationFrame(tick);
+        else state.animating = null;
+      }
+
+      btnBefore.addEventListener('click', () => applyStage('before'));
+      btnPhoto.addEventListener('click', () => {
+        applyStage('photo');
+        playSurface('dough');
+      });
+      btnAfter.addEventListener('click', () => applyStage('after'));
+      document.getElementById('play-water').addEventListener('click', () => playSurface('water'));
+      document.getElementById('play-dough').addEventListener('click', () => playSurface('dough'));
+
+      btnReduced.addEventListener('click', () => {
+        state.reducedMotion = !state.reducedMotion;
+        updateReducedUi();
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        state.animating = null;
+        state.waterP = 0.24;
+        state.doughP = 0.24;
+        range.value = '0.24';
+        rangeVal.textContent = '0.24';
+        try { sessionStorage.removeItem(STORE_KEY); } catch {}
+        applyStage('before', false);
+      });
+
+      range.addEventListener('input', () => {
+        state.animating = null;
+        const v = Number(range.value);
+        state.waterP = v;
+        state.doughP = v;
+        rangeVal.textContent = v.toFixed(2);
+        render();
+      });
+
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        playSurface(cx < canvas.width / 2 ? 'water' : 'dough');
+      });
+
+      document.getElementById('btn-bench').addEventListener('click', () => {
+        const off = document.createElement('canvas');
+        off.width = 240;
+        off.height = 160;
+        const octx = off.getContext('2d');
+        const runs = 1000;
+        const t0 = performance.now();
+        for (let i = 0; i < runs; i++) {
+          const p = (i % 99) / 100;
+          window.FrogLanding.draw(octx, {
+            surface: i % 2 === 0 ? 'water' : 'dough',
+            progress: p,
+            x: 120,
+            y: 80,
+            radius: 28,
+            reducedMotion: false,
+            bowlSeen: true,
+            aftermath: false
+          });
+        }
+        const elapsed = performance.now() - t0;
+        benchOut.textContent = `1000회 ${elapsed.toFixed(2)}ms (회당 ${(elapsed / runs).toFixed(4)}ms)`;
+      });
+
+      loadSaved();
+      updateReducedUi();
+      render();
+    })();
+  </script>
+</body>
+</html>
