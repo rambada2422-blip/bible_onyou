@@ -112,7 +112,7 @@ BO3D.gameModules.ui = function (G) {
     var split = q.prompt.search(/[.?] /);
     var speech = sharonSay('ask', split === -1 ? q.prompt : q.prompt.slice(0, split + 1));
     var continuation = split === -1 ? null : G.el('p', { class: 'q-prompt', text: q.prompt.slice(split + 2) });
-    var noteBox = G.el('div', {});
+    var noteBox = G.el('div', {}, G.heldNote(G.lookNote())), looked = false;
     function showSharon() {
       G.rememberDetectorAnswer(index, 'sharon');
       var found = sharon.found[index];
@@ -136,14 +136,15 @@ BO3D.gameModules.ui = function (G) {
         if (option.ok) correct();
         else {
           b.classList.add('rest'); b.disabled = true;
-          if (!noteBox.firstChild) {
+          if (!looked) {
+            looked = true;
             var ask = speech.querySelector('[data-sharon="ask"]');
             var cheer = G.sharonFace('cheer');
             if (ask) ask.remove();
             if (cheer) speech.prepend(cheer);
-            noteBox.appendChild(G.lookNote());
+            noteBox.replaceChildren(G.lookNote());
           }
-          noteBox.scrollIntoView({ block: 'nearest' });
+          // 오답에서는 창을 스크롤하지 않는다. 남은 보기가 손가락 밑에서 움직이지 않게 한다 (고칠 곳 18).
         }
       } } }, G.el('span', { text: option.label }));
       return b;

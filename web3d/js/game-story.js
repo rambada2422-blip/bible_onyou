@@ -219,13 +219,20 @@ BO3D.gameModules.story = function (G) {
   function lookNote(ref, text) {
     return G.el('div', { class: 'note look fadein' }, G.el('b', { text: '성경에서 확인해 볼까요?' }), G.el('span', { text: text || '성경책을 펴서 읽은 뒤 다시 골라 보세요.' }), ref ? G.refChip(ref) : null);
   }
+  /* 오답 안내가 나타날 자리를 처음부터 잡아 둔다. 아래에 안내가 생겨도 바닥에 붙은 창이 커지지 않아
+     다음에 누르려던 보기 단추가 위로 밀리지 않는다 (8~10세 검증 고칠 곳 18). */
+  function heldNote(note) {
+    note.classList.add('note-held');
+    note.setAttribute('aria-hidden', 'true');
+    return note;
+  }
   function choiceBlock(q, ref, onOk) {
-    var pics = q.options.some(function (o) { return o.icon; }), noteBox = G.el('div', {});
+    var pics = q.options.some(function (o) { return o.icon; }), noteBox = G.el('div', {}, heldNote(lookNote(ref)));
     var btns = q.options.map(function (o) {
       var b = G.el('button', { class: 'opt', on: { click: function () {
-        if (o.ok) { btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); }); b.classList.add('ok'); noteBox.replaceChildren(goodNote(ref)); onOk(); }
+        if (o.ok) { btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); }); b.classList.add('ok'); noteBox.replaceChildren(goodNote(ref)); onOk(); noteBox.scrollIntoView({ block: 'nearest' }); }
+        // 오답에서는 창을 스크롤하지 않는다. 남은 보기가 손가락 밑에서 움직이지 않게 한다 (고칠 곳 18).
         else { b.classList.add('rest'); b.disabled = true; noteBox.replaceChildren(lookNote(ref)); }
-        noteBox.scrollIntoView({ block: 'nearest' });
       } } }, o.icon ? G.icon(o.icon) : null, G.el('span', { text: o.label }));
       return b;
     });
@@ -318,6 +325,7 @@ BO3D.gameModules.story = function (G) {
   G.collect = collect;
   G.goodNote = goodNote;
   G.lookNote = lookNote;
+  G.heldNote = heldNote;
   G.findBlock = findBlock;
   G.findrefBlock = findrefBlock;
   G.sheetOverlay = sheetOverlay;

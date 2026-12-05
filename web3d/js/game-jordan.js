@@ -78,8 +78,11 @@ BO3D.gameModules.jordan = function (G) {
       G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
       G.btn('닫기', function () { G.overlay.hidden = true; }));
   }
+  function lookAgain() {
+    return G.el('div', { class: 'note look fadein' }, G.el('b', { text: '다시 살펴볼까요?' }), G.el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' }));
+  }
   function multiBlock(q, onOk) {
-    var noteBox = G.el('div', {});
+    var noteBox = G.el('div', {}, G.heldNote(lookAgain()));
     var btns = q.options.map(function (o) {
       var b = G.el('button', { class: 'opt', 'aria-pressed': 'false', on: { click: function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); } } },
         G.el('span', { class: 'mark' }, G.icon('check')), G.el('span', { text: o.label }));
@@ -92,14 +95,17 @@ BO3D.gameModules.jordan = function (G) {
         noteBox.replaceChildren(G.el('div', { class: 'note good fadein' }, G.el('b', { text: '다른 점을 모두 찾았어요.' }),
           G.el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, q.options.filter(function (o) { return o.ref; }).map(function (o) { return G.refChip(o.ref); }))));
         onOk();
-      } else noteBox.replaceChildren(G.el('div', { class: 'note look fadein' }, G.el('b', { text: '다시 살펴볼까요?' }), G.el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' })));
-      noteBox.scrollIntoView({ block: 'nearest' });
+        noteBox.scrollIntoView({ block: 'nearest' });
+      } else noteBox.replaceChildren(lookAgain()); // 오답에서는 스크롤하지 않는다 (고칠 곳 18)
     } } }, '확인');
     return [G.el('p', { class: 'q-prompt', text: q.prompt }), G.el('div', { class: 'opts' }, btns), check, noteBox];
   }
   function backToExplore() { G.checkpoint('jordan'); G.overlay.hidden = true; G.state = 'explore'; G.camBtn.hidden = false; G.dexBtn.hidden = false; G.dedBtn.hidden = false; }
+  function notFromPhoto() {
+    return G.el('div', { class: 'note look fadein' }, G.el('b', { text: '그 사진만으로는 알 수 없어요.' }), G.el('span', { text: '다른 단서를 골라 보세요.' }));
+  }
   function evidenceBlock(ev, onOk) {
-    var noteBox = G.el('div', {}), have = G.JD.clues.filter(function (c) { return c.id in G.clue; });
+    var noteBox = G.el('div', {}, G.heldNote(notFromPhoto())), have = G.JD.clues.filter(function (c) { return c.id in G.clue; });
     if (!have.some(function (c) { return ev.ok.indexOf(c.id) >= 0; })) {
       return [G.el('p', { class: 'q-prompt', text: G.tx(ev.q) }),
         G.el('div', { class: 'note look' }, G.el('b', { text: '이 물음에 맞는 단서를 아직 못 찾았어요.' }), G.el('span', { text: '조금 더 둘러보며 사진을 찍고 다시 추리해 보세요.' })),
@@ -117,7 +123,8 @@ BO3D.gameModules.jordan = function (G) {
           }
         } else {
           b.classList.add('rest'); b.disabled = true;
-          noteBox.replaceChildren(G.el('div', { class: 'note look fadein' }, G.el('b', { text: '그 사진만으로는 알 수 없어요.' }), G.el('span', { text: '다른 단서를 골라 보세요.' })));
+          noteBox.replaceChildren(notFromPhoto());
+          return; // 오답에서는 스크롤하지 않는다 (고칠 곳 18)
         }
         noteBox.scrollIntoView({ block: 'nearest' });
       } } }, G.clue[c.id] ? G.el('img', { src: G.clue[c.id], alt: '' }) : G.el('div', { class: 'ph' }), G.el('span', { text: c.name }));
