@@ -241,12 +241,20 @@
           detach();app.openRiverbank();
         }}},'첫째 재앙 · 강물과 강기슭 탐사'));
       }
-      if (s.chapter === 2 && s.beat === 0) {
+      if ((s.chapter === 2 || s.chapter === 4) && s.beat === 0) {
+        const dust = s.chapter === 2;
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{
           const tier = {t1:'young',t2:'middle',t3:'older'}[app.state.tier];
           detach();
-          location.assign('river-quay.html'+(tier?'?tier='+tier:'')+'#dust8');
-        }}},'휴와 흙마당 확대경 탐사'));
+          location.assign('river-quay.html'+(tier?'?tier='+tier:'')+(dust?'#dust8':'#pasture9'));
+        }}},dust?'휴와 흙마당 확대경 탐사':'휴와 두 목장 전망 탐사'));
+      }
+      if (s.chapter === 5 && s.beat === 0) {
+        panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{
+          const age=['t1','t2','t3'].indexOf(app.state.tier);
+          detach();
+          location.assign('kiln-lookout.html'+(age>=0?'#age='+age:''));
+        }}},'휴와 작업장 바깥 탐사'));
       }
       if ((s.chapter === 2 && nextChapter) || (s.chapter === 3 && s.beat === 0) || (s.chapter === 0 && s.beat === 0)) {
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:() => {

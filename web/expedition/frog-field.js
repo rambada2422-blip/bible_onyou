@@ -195,6 +195,20 @@
     const clip=window.BO.plagueEvidenceFilm.replay(7,{completed:true,muted:!options.sound,onContinue:()=>go('family')});
     if(clip)dialog('출 8:1–15','결말 뒤 다시 보기',[clip],[next('가족 카드로',()=>go('family'))],()=>go('family'));
   }
+  function openCourtNotebook(){
+    if(!state.completed || state.step!=='family' || !window.FrogCourt)return;
+    const root=document.createElement('div');
+    const key='onyou.frog-notebook.v1.'+age;
+    dialog('출 8:7–15','궁정 기록 수첩',[root],[],family);
+    window.FrogCourt.open(root,{
+      tier:age,endingSeen:true,familySeen:true,userOptIn:true,saved:stored(key),
+      onChange(progress){
+        try{localStorage.setItem(key,JSON.stringify(progress));}
+        catch(_){notice('수첩 기록을 저장할 공간을 확인해 주세요.');}
+      },
+      onClose:family
+    });
+  }
   function family(){
     const body=[photo(),...(age===0?[copy.youngFamily,copy.youngWord]:passage([12,13]))];
     const buttons=[next('첫 화면',()=>leave()),button('현장 다시 보기',()=>go('done')),button('결말 뒤 다시 보기',replay)];
@@ -202,6 +216,7 @@
       const forward=button('셋째 재앙으로',()=>endVisit('흙마당으로',()=>{backHome();options.nextMission();}),true);
       forward.id='dustContinue';buttons.unshift(forward);
     }
+    if(state.completed && window.FrogCourt)buttons.push(button('궁정 기록 수첩 열기',openCourtNotebook));
     if(age===0)buttons.push(hear(readings.family));
     dialog('1분 가족 카드 · 출 8:12–13',copy.question,body,buttons,leave);
     if(age===0)listen(readings.family);
@@ -285,7 +300,8 @@
   }
   function render(dt,moving=false){
     const guide=(!panel.open&&!focus&&(age===0||hintTime>clock)&&['search','quiet'].includes(state.step))?places.bowl:null;
-    stage.render({t:clock,x:state.x,z:state.z,heading,moving,crouch:crouched,quiet:aftermath(),focusIndex:focus?places[focus].index:null,guide},dt);
+    stage.render({t:clock,x:state.x,z:state.z,heading,moving,crouch:crouched,quiet:aftermath(),
+      bowlSeen:Boolean(state.photos.bowl),focusIndex:focus?places[focus].index:null,guide},dt);
   }
   function takeFrame(){
     if(!focus||!inWindow())return null;
@@ -449,7 +465,7 @@
   window.addEventListener('blur',release);
   window.addEventListener('pagehide',()=>{if(active){write();stopPanel();}});
   document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){release();write();stopPanel();if(!panel.open){if(focus)closeLens();pause();}}});
-  if(location.hash==='#frogs'){
+  if(location.hash==='#frogs'||(!location.hash&&document.body.dataset.entry==='frogs')){
     document.body.classList.add('frog-cover');by('landing').querySelector('h1').textContent='개구리가 들어온 집';
     by('landing').querySelector('.eyebrow').textContent='출애굽기 8장　/　둘째 재앙';
     by('landing').querySelector('.lead').textContent=copy.arrival;

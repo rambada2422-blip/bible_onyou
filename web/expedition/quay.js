@@ -69,8 +69,9 @@
   }
   ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});
   const entry = new URL(location.href);
+  const entryHash = entry.hash || (document.body.dataset.entry ? '#'+document.body.dataset.entry : '');
   const riverTier = ['young','middle','older'].indexOf(entry.searchParams.get('tier'));
-  if(['#frogs','#dust8'].includes(entry.hash) && riverTier>=0){
+  if(['#frogs','#dust8','#pasture9'].includes(entryHash) && riverTier>=0){
     age=riverTier;
     if(entry.searchParams.has('sound'))game.sound=entry.searchParams.get('sound')!=='off';
     entry.searchParams.delete('tier');entry.searchParams.delete('sound');
@@ -96,10 +97,17 @@
     speak(details,key);
   }
   function keepSound(value){game.sound=value;store();}
+  function openPastures(){
+    home();
+    world.hidden=true;
+    window.PastureField.open(age,{sound:game.sound,soundChanged:keepSound,onExit:()=>{
+      world.hidden=false;home();el('pastureOpen').focus();
+    }});
+  }
   function openDust(){
     home();
     world.hidden=true;
-    window.DustField.open(age,{sound:game.sound,soundChanged:keepSound,onExit:()=>{
+    window.DustField.open(age,{sound:game.sound,soundChanged:keepSound,nextMission:openPastures,onExit:()=>{
       world.hidden=false;home();el('dustOpen').focus();
     }});
   }
@@ -107,16 +115,29 @@
     home();
     window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:keepSound, nextMission:openDust});
   }
+  function openKiln(params){
+    const url=new URL(document.body.dataset.kilnLookout,location.href);
+    url.hash=new URLSearchParams(params).toString();
+    location.assign(url);
+  }
+  if(document.body.dataset.kilnLookout && !['#frogs','#dust8','#pasture9'].includes(entryHash)){
+    const kiln=button('여섯째 재앙 · 작업장 바깥',()=>openKiln({age:String(age),sound:game.sound?'1':'0'}));
+    kiln.id='kilnOpen';
+    el('pastureOpen').after(kiln);
+  }
   el('frogsOpen').onclick=openFrogs;
   el('dustOpen').onclick=openDust;
-  if(entry.hash==='#dust8'){
-    document.body.classList.add('dust-cover');
-    el('landing').querySelector('h1').textContent='티끌과 술객의 증언';
-    el('landing').querySelector('.eyebrow').textContent='출애굽기 8장　/　셋째 재앙';
-    el('landing').querySelector('.lead').textContent='땅의 티끌이 무엇이 되었을까요? 확대경으로 찾아봐요.';
-    el('dustOpen').textContent='흙마당으로';
+  el('pastureOpen').onclick=openPastures;
+  if(entryHash==='#dust8'||entryHash==='#pasture9'){
+    const pastures=entryHash==='#pasture9';
+    const start=el(pastures?'pastureOpen':'dustOpen');
+    document.body.classList.add(pastures?'pasture-cover':'dust-cover');
+    el('landing').querySelector('h1').textContent=pastures?'두 목장의 기록':'티끌과 술객의 증언';
+    el('landing').querySelector('.eyebrow').textContent=pastures?'출애굽기 9장　/　다섯째 재앙':'출애굽기 8장　/　셋째 재앙';
+    el('landing').querySelector('.lead').textContent=pastures?'두 목장이 보이는 언덕이에요. 두 목장은 어떻게 다를까요?':'땅의 티끌이 무엇이 되었을까요? 확대경으로 찾아봐요.';
+    start.textContent=pastures?'언덕으로':'흙마당으로';
     el('enter').classList.remove('primary');
-    el('dustOpen').classList.add('primary');
+    start.classList.add('primary');
   }
   function family(){
     const next=button('둘째 재앙으로',openFrogs,true);next.id='frogContinue';
@@ -133,8 +154,10 @@
     function draw(){
       const r=game.slots[i],sel=document.createElement('div');
       ages.forEach((a,j)=>sel.append(button(a,()=>{i=j;draw();},j===i)));
+      const controls=[button('닫기',dismiss)];
+      if(document.body.dataset.kilnLookout)controls.push(button('여섯째 재앙 · 부모·교사 수첩',()=>openKiln({report:String(i)})));
       const question=['사람들이 물을 찾으러 간 곳은 어디였을까?','뱃사공의 빈 항아리와 24절은 어떤 장소를 함께 가리킬까?','술객들이 비슷하게 행했을 때 바로가 하나님의 말씀을 들었다는 증거가 있을까?'][i];
-      show('이 기기의 기록','부모·교사 수첩',[sel,ages[i]+' · '+(r.completed?'첫째 재앙 완료':r.started?'탐험 중':'시작 전')+' · 부속 '+Number(r.completed)+'/1 · 도감 '+Number(r.completed)+'/1',textNode('blockquote','출 7:24　'+verse(24)),textNode('p',attr,'credit'),question,i===2?'출 7:22–24에서 바로는 듣지 않고 궁으로 돌아갔다. 물을 구하려고 강가를 판 사람들과 행동이 다르다.':'출 7:24에서 애굽 사람들은 마실 물을 구하려고 강가를 팠다.',...window.FrogField.report(i),...window.DustField.report(i)],[button('닫기',dismiss)]);
+      show('이 기기의 기록','부모·교사 수첩',[sel,ages[i]+' · '+(r.completed?'첫째 재앙 완료':r.started?'탐험 중':'시작 전')+' · 부속 '+Number(r.completed)+'/1 · 도감 '+Number(r.completed)+'/1',textNode('blockquote','출 7:24　'+verse(24)),textNode('p',attr,'credit'),question,i===2?'출 7:22–24에서 바로는 듣지 않고 궁으로 돌아갔다. 물을 구하려고 강가를 판 사람들과 행동이 다르다.':'출 7:24에서 애굽 사람들은 마실 물을 구하려고 강가를 팠다.',...window.FrogField.report(i),...window.DustField.report(i),...window.PastureField.report(i)],controls);
     }draw();
   }
   el('adult').onclick=dashboard;

@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14292c"><link rel="icon" href="data:,">
 <title>출애굽기 현장 탐험 | 바이블 온유</title>
-<link rel="stylesheet" href="expedition/quay.css"><link rel="stylesheet" href="expedition/frog-field.css"><link rel="stylesheet" href="expedition/dust-field.css">
+<link rel="stylesheet" href="expedition/quay.css"><link rel="stylesheet" href="expedition/frog-field.css"><link rel="stylesheet" href="expedition/dust-field.css"><link rel="stylesheet" href="expedition/pasture-field.css">
 </head>
-<body>
+<body data-kiln-lookout="kiln-lookout.html">
 <main id="world" aria-label="나일강 부두 탐험">
 <canvas id="view" aria-label="세 아이와 나일강을 내려다보는 3D 현장"></canvas>
 <section id="landing">
@@ -14,7 +14,7 @@
  <div class="cover-copy"><p class="eyebrow">출애굽기 7장　/　첫째 재앙</p><h1>끊긴 물길</h1>
  <p class="lead">강은 붉게 흐르고, 빈 물항아리를 든 사람들의<br class="wide"> 발자국은 부두 밖으로 이어진다.</p>
  <div class="age-select" role="group" aria-label="탐험 연령"><button id="age0" aria-pressed="false">8~10세</button><button id="age1" aria-pressed="true">11~14세</button><button id="age2" aria-pressed="false">15~17세</button></div>
- <div class="episode-actions"><button class="primary" id="enter">부두로 들어가기</button><button id="frogsOpen">둘째 재앙 · 개구리가 들어온 집</button><button id="dustOpen">셋째 재앙 · 티끌과 술객의 증언</button></div></div>
+ <div class="episode-actions"><button class="primary" id="enter">부두로 들어가기</button><button id="frogsOpen">둘째 재앙 · 개구리가 들어온 집</button><button id="dustOpen">셋째 재앙 · 티끌과 술객의 증언</button><button id="pastureOpen">다섯째 재앙 · 두 목장의 기록</button></div></div>
  <button id="adult" class="foot-link">부모·교사 수첩</button>
 </section>
 <section id="hud" hidden aria-label="탐험 조작">
@@ -52,11 +52,28 @@
  </div>
  <dialog id="dustPanel" aria-labelledby="dustTitle"><div class="panel-inner"><p class="eyebrow" id="dustTag"></p><h2 id="dustTitle"></h2><div id="dustBody"></div><div id="dustChoices"></div></div></dialog>
 </section>
+<section id="pastureField" hidden aria-label="두 목장의 기록">
+ <canvas id="pastureView" aria-label="두 목장을 바라보는 언덕과 탐험대"></canvas>
+ <div id="pastureHud">
+  <header class="pasture-top"><button id="pastureQuest" class="quest"><span class="eyebrow">다섯째 재앙</span><strong id="pastureGoal"></strong></button><div class="top-actions"><button id="pastureBag" aria-label="샤론의 가방">샤론</button><button id="pasturePause" aria-label="탐험 일시정지">Ⅱ</button></div></header>
+  <p id="pastureHint" hidden></p><p id="pastureNote" role="status" aria-live="polite"></p>
+  <div id="pastureStick" class="stick" aria-label="이동 조이스틱"><span></span></div>
+  <div class="actions"><button id="pastureHide" aria-pressed="false">숨기</button><button id="pastureAct">관찰</button></div>
+ </div>
+ <div id="pastureLens" hidden>
+  <div class="pasture-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="pasture-camera-actions"><p id="pastureCue" role="status"></p><div><button id="pastureShutter" class="primary">목장 찍기</button><button id="pastureFold">관측틀 접기</button></div></div>
+ </div>
+ <dialog id="pasturePanel" aria-labelledby="pastureTitle"><div class="panel-inner"><p class="eyebrow" id="pastureTag"></p><h2 id="pastureTitle"></h2><div id="pastureBody"></div><div id="pastureChoices"></div></div></dialog>
+</section>
 <script>window.BO=window.BO||{};</script><script src="js/palace-frogs-scripture.js"></script><script src="js/palace-first-scripture.js"></script>
 <script src="../web3d/vendor/three.min.js"></script><script src="../web3d/js/models.js"></script><script src="../web3d/js/models-kids.js"></script>
 <script src="../web3d/nile-harbor-art.js"></script><script src="expedition/quay.js"></script>
+<script src="expedition/frog-court.js"></script><script src="expedition/frog-landing.js"></script>
 <script src="../web3d/frog-courtyard-art.js"></script><script src="expedition/frog-stage.js"></script>
 <script src="js/plague-evidence-film.js"></script><script src="expedition/frog-manuscript.js"></script><script src="expedition/frog-field.js"></script>
 <script src="../web3d/dust-courtyard-art.js"></script><script src="expedition/dust-stage.js"></script>
 <script src="expedition/dust-manuscript.js"></script><script src="expedition/dust-field.js"></script>
+<script src="../web3d/pasture-art.js"></script><script src="expedition/pasture-stage.js"></script>
+<script src="expedition/pasture-manuscript.js"></script><script src="expedition/pasture-field.js"></script>
 </body></html>

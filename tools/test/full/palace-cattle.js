@@ -94,6 +94,19 @@ async function walk(browser,url,out,continuous){
     const origin=await gameOrigin(browser);
     await walk(browser,origin+'/index.html',out,process.argv.includes('--continuous'));
     await walk(browser,origin+'/preview.html',null,false);
+    for(const entry of ['/index.html','/preview.html']){
+      const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+      try{
+        await page.goto(origin+entry+'#palace-cattle');
+        const gate=page.getByRole('button',{name:'휴와 두 목장 전망 탐사'});
+        await gate.waitFor();
+        await page.evaluate(()=>{BO.app2d.state.tier='t3';BO.app2d.save();});
+        await gate.tap();
+        await page.getByRole('heading',{name:'두 목장의 기록',exact:true}).waitFor();
+        assert.equal(new URL(page.url()).hash,'#pasture9');
+        assert.equal(await page.locator('#age2').getAttribute('aria-pressed'),'true');
+      }finally{await page.close();}
+    }
     console.log('다섯째 재앙 · 초점 촬영·가축 대조·말씀 인장·음악·복원 · no errors');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

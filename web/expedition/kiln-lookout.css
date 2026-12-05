@@ -1,0 +1,162 @@
+@font-face {
+  font-family: 'Gowun Batang';
+  src: url('../assets/fonts/GowunBatang-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --night: #132724;
+  --paper: #fff5df;
+  --brass: #ffd38a;
+  --ink: #272b24;
+  --edge: clamp(14px, 5vw, 84px);
+}
+* { box-sizing: border-box; }
+html, body, #kilnApp { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--night); color: var(--paper); }
+[hidden] { display: none !important; }
+button { min-height: 44px; padding: 8px 14px; border: 1px solid #efe0bf66; border-radius: 8px; background: #203c35ed; color: var(--paper); font: inherit; font-weight: 650; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #ffbe61; outline-offset: 2px; }
+button:active { filter: brightness(1.14); }
+button:disabled { opacity: .55; cursor: default; }
+#kilnApp, #kilnCover, #kilnField { position: relative; isolation: isolate; }
+#kilnCover, #kilnField { width: 100%; height: 100%; height: 100dvh; }
+#kilnCover {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: max(64px, env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right)) max(52px, env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  background: linear-gradient(90deg, #112622f8, #142720d4 31%, #1725203a 64%, transparent 83%), linear-gradient(0deg, #242922ba, transparent 38%), url('../assets/bg/plague-kiln.jpg') 56% 55%/cover;
+}
+.kiln-brand, .kiln-cover-foot { position: absolute; left: max(var(--edge), env(safe-area-inset-left)); margin: 0; }
+.kiln-brand { top: max(3.5vh, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; font-size: .9rem; font-weight: 750; letter-spacing: .09em; }
+.kiln-brand span { color: var(--brass); font-size: 1.25rem; }
+.kiln-cover-foot { bottom: max(3vh, env(safe-area-inset-bottom)); font-size: .78rem; color: #ffecd0; }
+.kiln-cover-copy { max-width: 31rem; }
+.kiln-rubric, #kilnTag { margin: 0 0 .28rem; color: var(--brass); font-size: .8rem; font-weight: 750; letter-spacing: .065em; }
+#kilnCover h1 { margin: .05em 0 .2em; color: #fff7de; font: 700 clamp(3.25rem, 8.4vmin, 6.9rem)/1.09 'Gowun Batang', serif; letter-spacing: -.065em; }
+.kiln-intro { margin: .75rem 0 1.35rem; color: #fff1d9; font-size: clamp(1rem, 2.35vmin, 1.35rem); line-height: 1.53; }
+.kiln-ages, .kiln-cover-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.kiln-ages { margin-bottom: 1rem; }
+.kiln-ages button { border-radius: 30px; min-height: 44px; padding: .4rem .91rem; background: #10251fd6; font-size: .91rem; }
+.kiln-ages [aria-pressed=true] { border-color: #ffdc95; background: #f6deb0; color: #233129; }
+#kilnStart { display: inline-flex; gap: 2.8rem; align-items: center; justify-content: space-between; border: 0; background: var(--brass); color: #2e2418; min-height: 50px; padding-inline: 1.1rem; }
+#kilnStart span { font-size: 1.22rem; }
+#kilnSound { background: #102923d9; font-size: .88rem; }
+#kilnField { touch-action: none; overflow: hidden; }
+#kilnCanvas { display: block; width: 100%; height: 100%; }
+#kilnHud { position: absolute; inset: 0; pointer-events: none; }
+#kilnHud button, #kilnStick { pointer-events: auto; }
+#kilnGoal, #kilnBag, #kilnPause, #kilnStick, #kilnAct, #kilnHide, #kilnNote, #kilnHint { position: absolute; }
+#kilnGoal, #kilnBag, #kilnPause { top: max(12px, env(safe-area-inset-top)); }
+#kilnGoal { left: max(14px, env(safe-area-inset-left)); max-width: calc(100% - 150px); border: 1px solid #f3debf6b; border-radius: 10px; background: #17312de8; padding: 7px 12px; color: var(--paper); font-weight: 680; text-align: left; line-height: 1.27; }
+#kilnBag { right: max(64px, calc(54px + env(safe-area-inset-right))); }
+#kilnPause { right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 6px; }
+#kilnStick { left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: grid; place-items: center; width: clamp(80px, 16.5vmin, 108px); height: clamp(80px, 16.5vmin, 108px); border-radius: 50%; background: #112b285e; border: 2px solid #ffddaa9c; touch-action: none; }
+#kilnStick span { width: 42%; height: 42%; border-radius: 50%; border: 1px solid #f9e3b66e; background: #20382ee8; pointer-events: none; }
+#kilnAct, #kilnHide { bottom: max(18px, env(safe-area-inset-bottom)); border-radius: 50%; line-height: 1.05; padding: 7px; }
+#kilnAct { right: max(15px, env(safe-area-inset-right)); width: 72px; height: 72px; background: var(--brass); color: #352b21; }
+#kilnAct.young, #kilnAct[data-near=true] { box-shadow: 0 0 0 4px #ffe7aa61; }
+#kilnHide { right: max(92px, calc(80px + env(safe-area-inset-right))); width: 54px; height: 54px; font-size: .86rem; }
+#kilnNote, #kilnHint { left: 50%; transform: translateX(-50%); text-align: center; padding: 4px 12px; border-radius: 8px; background: #17322cf0; font-weight: 600; }
+#kilnNote { top: max(70px, calc(62px + env(safe-area-inset-top))); width: max-content; max-width: 80%; }
+#kilnHint { bottom: max(22px, env(safe-area-inset-bottom)); max-width: 45%; font-size: .86rem; }
+#kilnNote:empty, #kilnHint:empty { display: none; }
+#kilnPanel { color-scheme: light; width: min(520px, calc(100% - 24px)); max-height: min(88dvh, 630px); padding: clamp(15px, 4vmin, 26px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #fce9b3; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 12px 50px #15221b50; touch-action: pan-y; }
+#kilnPanel::backdrop { background: #19291e59; }
+#kilnTag { color: #785028; }
+#kilnTitle { margin: .12rem 0 .6rem; font: 700 clamp(1.35rem, 4.3vmin, 1.9rem)/1.23 'Gowun Batang', serif; word-break: keep-all; }
+#kilnBody { overflow-wrap: anywhere; }
+#kilnBody p { margin: .38rem 0 .7rem; }
+#kilnChoices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: .8rem; }
+#kilnChoices button { border-color: #20392d; }
+#kilnChoices button:first-child, #kilnChoices .primary { background: #ffda93; color: #2f3428; border-color: #bf914c; }
+#kilnBody video { display: block; width: 100%; height: min(39dvh, 260px); background: #152520; object-fit: contain; border-radius: 8px; }
+.kiln-photos { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-block: .65rem; }
+.kiln-photos button { padding: 4px; overflow: hidden; border-color: #998b69; background: #fff9e9; color: var(--ink); font-size: .88rem; }
+.kiln-photos img { display: block; width: 100%; aspect-ratio: 5/4; object-fit: cover; border-radius: 4px; }
+.kiln-photos span { display: block; margin-top: 3px; }
+.kiln-photos .kiln-selected { outline: 3px solid #34705e; }
+.kiln-strap { min-height: 76px; margin-block: 10px; border: 2px solid #ac7a49; border-radius: 12px; position: relative; background: repeating-linear-gradient(90deg, #6b442c 0 22px, #81553a 22px 44px); touch-action: none; }
+.kiln-buckle { min-width: 48px; border: 3px solid #f1c16e; background: #704727; border-radius: 7px; touch-action: none; }
+@media (orientation:portrait) {
+  #kilnCover { justify-content: flex-end; padding-bottom: max(11vh, calc(32px + env(safe-area-inset-bottom))); background: linear-gradient(0deg,#10261ffc 10%, #15281edd 38%, #14282226 70%), linear-gradient(180deg,#14241c55,transparent 22%), url('../assets/bg/plague-kiln.jpg') 43% 33%/auto 100%; }
+  #kilnHint { bottom: max(106px, calc(96px + env(safe-area-inset-bottom))); max-width: 85%; }
+}
+@media (orientation:landscape) and (max-height:450px) {
+  #kilnCover { padding-block: 36px 24px; }
+  .kiln-brand { top: max(8px, env(safe-area-inset-top)); }
+  .kiln-cover-foot { bottom: max(6px, env(safe-area-inset-bottom)); }
+  #kilnCover h1 { font-size: clamp(2.65rem, 10vh, 3.4rem); }
+  .kiln-intro { margin: .3rem 0 .6rem; }
+  .kiln-ages { margin-bottom: .55rem; }
+  #kilnStart { min-height: 44px; }
+  #kilnPanel { max-height: calc(100dvh - 12px); padding: 12px 16px; }
+}
+.kiln-photos .kiln-thumb { display: block; margin: 0; overflow: hidden; aspect-ratio: 5/4; border-radius: 4px; }
+.kiln-photos [data-kiln-photo="frog"] img { transform: scale(3); transform-origin: 32% 91%; }
+.kiln-lens-frame { display: block; position: relative; width: min(100%, 42dvh); max-width: 345px; aspect-ratio: 9/8; margin: .45rem auto .65rem; padding: 0; overflow: hidden; border: 0; border-radius: 8px; touch-action: none; cursor: crosshair; }
+.kiln-lens-frame > img { display: block; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+.kiln-lens-glass { position: absolute; width: 32%; aspect-ratio: 1; overflow: hidden; transform: translate(-50%,-50%); border: 3px solid #fff1c7; border-radius: 100%; box-shadow: 0 0 0 2px #4e3f30, 0 4px 11px #29201788; pointer-events: none; }
+.kiln-lens-glass img { position: absolute; max-width: none; }
+.kiln-lens-glass::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid #fff1c7; border-radius: 50%; left: calc(50% - 3px); top: calc(50% - 3px); }
+.kiln-lens-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+.kiln-lens-controls span { flex-basis: 100%; font-size: .9rem; }
+#kilnPanel blockquote { padding: 7px 12px; margin: .5rem 0; border-left: 2px solid #ae754a; background: #f0e6cd; }
+#kilnPanel .credit { font-size: .8rem; color: #66543b; }
+#kilnBag.beckon { border-color: var(--brass); box-shadow: 0 0 0 4px #ffe7aa70; }
+.kiln-strap { min-height: 82px; background: linear-gradient(165deg,#ad783f,#81522d 52%,#5c3b26); }
+.kiln-strap::before { content: ''; position: absolute; inset: calc(50% - 7px) 9px auto; height: 12px; border-block: 2px dashed #b8a579; background: repeating-linear-gradient(45deg,#354e41 0 3px,#415b48 3px 6px); }
+.kiln-strap-end { position: absolute; top: calc(50% - 20px); right: 7px; padding: 5px 7px; border: 3px solid #cfb37e; border-radius: 7px; background: #303c32; color: #fff5e2; font-size: .88rem; }
+.kiln-buckle { position: absolute; z-index: 1; top: calc(50% - 23px); left: 5px; height: 46px; color: #fff1d7; box-shadow: 0 2px 6px #3520148a; }
+#kilnAct.young { width: 84px; height: 84px; font-size: 1.02rem; }
+#kilnHud:has(#kilnAct.young) #kilnHide { right: max(108px, calc(96px + env(safe-area-inset-right))); }
+@media (prefers-reduced-motion:reduce) { #kilnField *, #kilnCover * { scroll-behavior: auto; } }
+.kiln-field[data-step="after"] #kilnStick, .kiln-field[data-step="after"] #kilnHide { visibility: hidden; }
+@media (orientation:landscape) and (max-height:320px) {
+  #kilnCover { padding-block: 30px 12px; }
+  .kiln-cover-foot { top: 8px; right: max(12px,env(safe-area-inset-right)); left: auto; bottom: auto; font-size: .68rem; }
+  .kiln-brand { font-size: .76rem; }
+  #kilnCover h1 { font-size: 2.4rem; }
+  .kiln-intro { margin: .15rem 0 .45rem; font-size: .88rem; }
+  .kiln-intro br { display: none; }
+  .kiln-ages { margin-bottom: .3rem; }
+  #kilnPanel[data-view="photos"] { width: calc(100% - 12px); max-height: calc(100dvh - 6px); padding: 6px 10px; }
+  #kilnPanel[data-view="photos"] #kilnTag { display: none; }
+  #kilnPanel[data-view="photos"] #kilnTitle { font-size: 1.13rem; margin: 0 0 2px; }
+  #kilnPanel[data-view="photos"] #kilnBody p { margin: 2px 0; font-size: .85rem; line-height: 1.25; }
+  #kilnPanel .kiln-photos { margin: 4px 0; }
+  #kilnPanel .kiln-photos .kiln-thumb { height: clamp(43px,21dvh,60px); aspect-ratio: auto; }
+  #kilnPanel .kiln-photos .kiln-thumb img { height: 100%; }
+  #kilnPanel[data-view="photos"] #kilnChoices { margin: 3px 0 0; }
+  #kilnPanel[data-view="photos"] #kilnChoices button { font-size: .83rem; }
+}
+@media (orientation:landscape) and (max-height:320px) {
+  #kilnPanel .kiln-photos .kiln-thumb img { object-position: center bottom; }
+}
+.kiln-cover-foot { font-size: .86rem; background: #172e28df; }
+#kilnReport { color-scheme: light; width: min(34rem, calc(100% - 24px)); max-height: calc(100dvh - 28px); padding: clamp(16px,4vmin,28px); overflow: auto; overscroll-behavior: contain; background: var(--paper); color: var(--ink); border: 1px solid #d1b07a; border-radius: 16px; }
+#kilnReport::backdrop { background: #10251dcc; }
+#kilnReport header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#kilnReportTitle { margin: 0; font: 700 1.65rem/1.2 'Gowun Batang',serif; }
+#kilnReport .kiln-ages button:not([aria-pressed=true]) { background: #355447; }
+#kilnReportBody blockquote { margin: .7rem 0; padding-left: 12px; border-left: 3px solid #ae754a; }
+#kilnReportBody .credit { color: #67523c; font-size: .85rem; }
+.kiln-picture { margin: .7rem 0; }
+.kiln-picture img { display: block; width: 100%; max-height: 40dvh; object-fit: contain; background: #342e22; border-radius: 8px; }
+.kiln-picture figcaption { margin-top: .25rem; font-size: .9rem; }
+.kiln-stamps { color: #325a46; font-weight: 700; }
+.kiln-field:is([data-step="worker"],[data-step="yardPhoto"]) :is(#kilnStick,#kilnHide),
+.kiln-field[data-step="yardPhoto"] #kilnAct { visibility: hidden; }
+#kilnYardLens { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#kilnYardFrame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(89vw,100dvh,660px); aspect-ratio: 12/7; border: 2px solid #fff4d5; border-radius: 5px; box-shadow: 0 0 0 100vmax #11201980; pointer-events: auto; touch-action: none; cursor: grab; }
+#kilnYardFrame:active { cursor: grabbing; }
+#kilnYardFrame:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
+.kiln-yard-controls { position: absolute; bottom: max(10px,env(safe-area-inset-bottom)); inset-inline: max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right)); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.kiln-yard-controls button { pointer-events: auto; background: #172e29f5; padding-inline: clamp(8px,2.5vw,16px); }
+#kilnShutter { background: var(--brass); color: #2c2c23; border-color: #d89a4a; }
+#kilnYardFeedback { order: -1; width: fit-content; max-width: 95%; margin: 0; position: absolute; bottom: calc(100% + 6px); padding: 2px 9px; border-radius: 6px; background: #152f29ec; font-size: .9rem; text-align: center; }
+#kilnYardFeedback:empty { display: none; }
+@media (orientation: landscape) and (max-height: 450px) {
+  .kiln-cover-foot { inset: max(5px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) auto auto; }
+}

@@ -33,6 +33,25 @@
     };
   }
 
+  // Only one end of each hop lands in that material: the canal, or the bowl interior.
+  const materials=[
+    {surface:'water',point:landings[0].a,radius:.62,turn:1},
+    {surface:'dough',point:landings[1].b,radius:.35,turn:0}
+  ];
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function landingProgress(state,index) {
+    if(state.quiet || (index===1 && state.bowlSeen!==true))return -1;
+    const turn=state.t/2.8+landings[index].offset;
+    const count=Math.floor(turn);
+    if(count%2!==materials[index].turn)return -1;
+    const progress=(turn-count-.64)/.28;
+    return progress>=0 && progress<1 ? progress : -1;
+  }
+  function drawLanding(ctx,state,index,progress,x,y,radius){
+    window.FrogLanding.draw(ctx,{surface:materials[index].surface,progress,x,y,radius,
+      reducedMotion:motion.matches,bowlSeen:state.bowlSeen===true,aftermath:state.quiet===true});
+  }
+
   function threeView(canvas) {
     const T = window.THREE;
     const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
@@ -42,6 +61,18 @@
       window.BO3D.models.config.srgbOutput=true;
       const scene=new T.Scene();
       const court=window.FrogCourtyardArt.create(scene);
+      // Painting the supplied effect into world-space textures keeps it behind the frogs
+      // and inside the exact same camera/crop used for field-journal photographs.
+      const prints=materials.map(({point,radius})=>{
+        const tile=document.createElement('canvas');tile.width=tile.height=96;
+        const texture=new T.CanvasTexture(tile);
+        texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
+        const mat=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+        const plane=new T.Mesh(new T.PlaneGeometry(radius*2.4,radius*2.4),mat);
+        plane.rotation.x=-Math.PI/2;plane.position.set(point[0],point[1]+.015,point[2]);
+        plane.visible=false;scene.add(plane);
+        return {ctx:tile.getContext('2d'),plane,texture,last:null};
+      });
       const camera=new T.OrthographicCamera(-6,6,5,-5,.1,140);
       const actors=['hero','curious','scribe'].map(kind=>window.NileHarborArt.character(kind));
       scene.add(...actors);
@@ -61,6 +92,16 @@
       function draw(state,followers,dt) {
         if(width<=1 || height<=1)resize();
         court.update(state.t);
+        prints.forEach((print,i)=>{
+          const p=landingProgress(state,i);
+          print.plane.visible=p>=0;
+          if(p<0)return;
+          const frame=motion.matches?'still':p;
+          if(print.last===frame)return;
+          print.ctx.clearRect(0,0,96,96);
+          drawLanding(print.ctx,state,i,p,48,48,40);
+          print.texture.needsUpdate=true;print.last=frame;
+        });
         const focal = Number.isInteger(state.focusIndex) && court.frogs[state.focusIndex];
         const trio=[state,...followers];
         actors.forEach((actor,index)=>{
@@ -234,6 +275,12 @@
         oval(pose.x,pose.z,h*.45,.17,h*.40,['#c76045','#3d7971','#9c734b'][i]);
         oval(pose.x,pose.z,h,.13,.14,'#966848');
       }
+      materials.forEach(({point:spot,radius},i)=>{
+        const p=landingProgress(state,i);
+        if(p<0)return;
+        const [x,y]=point(spot[0],spot[2],i===1?.86:spot[1]);
+        drawLanding(ctx,state,i,p,x,y,radius*scale);
+      });
       hops.forEach(frog);
     }
     return {mode:'map',canvas,draw,resize,cycle:mapHop,setAftermath(value){quiet=value;},reset(){positioned=false;}};
@@ -247,7 +294,7 @@
     function setAftermath(value) {
       if(quiet===Boolean(value))return;
       quiet=Boolean(value);view.setAftermath(quiet);
-      if(lastState)view.draw(lastState,followers,0);
+      if(lastState)view.draw({...lastState,quiet},followers,0);
     }
     view.resize();
     function reset(x,z) {
