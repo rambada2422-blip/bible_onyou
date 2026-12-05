@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14292c"><link rel="icon" href="data:,">
+<title>출애굽기 현장 탐험 | 바이블 온유</title>
+<link rel="stylesheet" href="expedition/quay.css"><link rel="stylesheet" href="expedition/frog-field.css"><link rel="stylesheet" href="expedition/dust-field.css">
+</head>
+<body>
+<main id="world" aria-label="나일강 부두 탐험">
+<canvas id="view" aria-label="세 아이와 나일강을 내려다보는 3D 현장"></canvas>
+<section id="landing">
+ <div class="brand"><i class="emblem" aria-hidden="true">✧</i> 바이블 온유</div>
+ <div class="cover-copy"><p class="eyebrow">출애굽기 7장　/　첫째 재앙</p><h1>끊긴 물길</h1>
+ <p class="lead">강은 붉게 흐르고, 빈 물항아리를 든 사람들의<br class="wide"> 발자국은 부두 밖으로 이어진다.</p>
+ <div class="age-select" role="group" aria-label="탐험 연령"><button id="age0" aria-pressed="false">8~10세</button><button id="age1" aria-pressed="true">11~14세</button><button id="age2" aria-pressed="false">15~17세</button></div>
+ <div class="episode-actions"><button class="primary" id="enter">부두로 들어가기</button><button id="frogsOpen">둘째 재앙 · 개구리가 들어온 집</button><button id="dustOpen">셋째 재앙 · 티끌과 술객의 증언</button></div></div>
+ <button id="adult" class="foot-link">부모·교사 수첩</button>
+</section>
+<section id="hud" hidden aria-label="탐험 조작">
+ <header><button id="quest" class="quest"><span class="eyebrow">첫째 재앙 · 출 7장</span><strong id="goal">부두를 살펴보기</strong></button><div class="top-actions"><button id="bag" aria-label="샤론의 가방">샤론</button><button id="pause" aria-label="탐험 일시정지">Ⅱ</button></div></header>
+ <div id="message" role="status" aria-live="polite"></div><div id="direction" hidden></div>
+ <div id="stick" class="stick" aria-label="이동 조이스틱"><span></span></div>
+ <div class="actions"><button id="hide" aria-pressed="false">숨기</button><button id="act">관찰</button></div>
+ <div id="knock" hidden aria-live="polite">톡!<small>세 아이가 엄폐물 뒤로 돌아왔어요.</small></div>
+</section>
+<section id="focus" hidden aria-label="관측틀 맞추기"><div class="focus-target"><i></i><b></b></div><div class="focus-bar"><span id="focus-note" role="status"></span><button id="shutter" class="primary">기록하기</button><button id="cancelFocus">접기</button></div></section>
+<dialog id="panel" aria-labelledby="panel-name"><div class="panel-inner"><p class="eyebrow" id="panel-tag"></p><h2 id="panel-name"></h2><div id="content"></div><div id="choices"></div></div></dialog>
+</main>
+<section id="frogField" hidden aria-label="개구리가 들어온 집">
+ <canvas id="frogView" aria-label="세 아이가 따라가는 개구리의 도약"></canvas>
+ <div id="frogHud">
+  <header class="frog-top"><button id="frogQuest" class="quest"><span class="eyebrow">둘째 재앙 · 출 8장</span><strong id="frogGoal"></strong></button><div class="top-actions"><button id="frogBag" aria-label="샤론의 가방">샤론</button><button id="frogPause" aria-label="탐험 일시정지">Ⅱ</button></div></header>
+  <p id="frogHint" hidden></p><p id="frogNote" role="status" aria-live="polite"></p>
+  <div id="frogStick" class="stick" aria-label="이동 조이스틱"><span></span></div>
+  <div class="actions"><button id="frogHide" aria-pressed="false">숨기</button><button id="frogAct">관찰</button></div>
+ </div>
+ <div id="frogLens" hidden><div class="lens-frame" aria-hidden="true"></div><div class="lens-bottom"><p id="frogCue" role="status"></p><button id="frogShutter" class="primary" data-window="closed">도약 찍기</button><button id="frogFold">관측틀 접기</button></div></div>
+ <dialog id="frogPanel" aria-labelledby="frogTitle"><div class="panel-inner"><p class="eyebrow" id="frogTag"></p><h2 id="frogTitle"></h2><div id="frogBody"></div><div id="frogChoices"></div></div></dialog>
+</section>
+<section id="dustField" hidden aria-label="티끌과 술객의 증언">
+ <canvas id="dustView" aria-label="목장과 돌계단 사이를 걷는 세 아이"></canvas>
+ <div id="dustHud">
+  <header class="dust-top"><button id="dustQuest" class="quest"><span class="eyebrow">셋째 재앙</span><strong id="dustGoal"></strong></button><div class="top-actions"><button id="dustBag" aria-label="샤론의 가방">샤론</button><button id="dustPause" aria-label="탐험 일시정지">Ⅱ</button></div></header>
+  <p id="dustHint" hidden></p><p id="dustNote" role="status" aria-live="polite"></p>
+  <div id="dustStick" class="stick" aria-label="이동 조이스틱"><span></span></div>
+  <div class="actions"><button id="dustHide" aria-pressed="false">숨기</button><button id="dustAct">관찰</button></div>
+ </div>
+ <div id="dustLens" hidden>
+  <canvas id="dustLoupe" aria-label="흙 위로 옮기는 확대경"></canvas>
+  <div class="dust-lens-actions"><p id="dustCue" role="status"></p><div><button id="dustShutter" class="primary">사진 찍기</button><button id="dustFold">확대경 접기</button></div></div>
+ </div>
+ <dialog id="dustPanel" aria-labelledby="dustTitle"><div class="panel-inner"><p class="eyebrow" id="dustTag"></p><h2 id="dustTitle"></h2><div id="dustBody"></div><div id="dustChoices"></div></div></dialog>
+</section>
+<script>window.BO=window.BO||{};</script><script src="js/palace-frogs-scripture.js"></script><script src="js/palace-first-scripture.js"></script>
+<script src="../web3d/vendor/three.min.js"></script><script src="../web3d/js/models.js"></script><script src="../web3d/js/models-kids.js"></script>
+<script src="../web3d/nile-harbor-art.js"></script><script src="expedition/quay.js"></script>
+<script src="../web3d/frog-courtyard-art.js"></script><script src="expedition/frog-stage.js"></script>
+<script src="js/plague-evidence-film.js"></script><script src="expedition/frog-manuscript.js"></script><script src="expedition/frog-field.js"></script>
+<script src="../web3d/dust-courtyard-art.js"></script><script src="expedition/dust-stage.js"></script>
+<script src="expedition/dust-manuscript.js"></script><script src="expedition/dust-field.js"></script>
+</body></html>

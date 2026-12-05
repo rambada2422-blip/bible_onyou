@@ -1,0 +1,100 @@
+#dustField {
+  position:fixed;inset:0;overflow:hidden;isolation:isolate;
+  background:#b48b57;touch-action:none;
+}
+#dustView,#dustLoupe {display:block;width:100%;height:100%}
+#dustHud,#dustLens {position:absolute;inset:0;pointer-events:none}
+#dustField button,#dustStick,#dustLoupe {pointer-events:auto}
+#dustLoupe {touch-action:none;cursor:grab}
+#dustLoupe:active {cursor:grabbing}
+.dust-top {
+  position:absolute;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
+  display:flex;justify-content:space-between;align-items:flex-start;gap:6px
+}
+#dustField .stick {background:#303b2a85}
+#dustAct {background:#f0cb80;color:#26352d;border:3px double #fff3c4;width:76px;height:76px}
+#dustAct.young {transform:scale(1.15);transform-origin:bottom right}
+#dustHide[aria-pressed=true] {background:#d3e1bd;color:#233e2c}
+#dustNote,#dustHint,#dustCue {
+  margin:0;background:#263c30f2;color:#fff4ce;border-radius:8px;
+  padding:6px 12px;text-align:center;line-height:1.35;font-weight:600;font-size:.91rem;text-wrap:pretty
+}
+#dustNote,#dustHint {position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(74%,560px)}
+#dustNote {bottom:max(15px,env(safe-area-inset-bottom));max-width:min(49%,520px)}
+#dustHint {top:max(72px,calc(env(safe-area-inset-top) + 69px));color:#ffe6a0}
+#dustNote:empty,#dustHint:empty,#dustCue:empty {display:none}
+.dust-lens-actions {
+  position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
+  display:grid;justify-items:center;gap:7px
+}
+.dust-lens-actions>div {display:flex;gap:6px;justify-content:center}
+#dustTitle {font-family:"Noto Serif CJK KR","AppleMyungjo",Batang,serif;font-size:clamp(1.35rem,3vw,2rem);line-height:1.2;margin:.25em 0 .55em}
+#dustBody p {margin:.45em 0}
+#dustBody blockquote {margin:7px 0;border-left:3px solid #94713c;background:#ede4cf;color:#273c32;padding:8px 12px}
+#dustBody .credit {font-size:.78rem;color:#495d50}
+#dustBody figure {margin:8px auto;width:min(100%,300px);border:1px solid #c5b18d;border-radius:9px;background:#e9ddc5;overflow:hidden}
+#dustBody figure img {display:block;width:100%;max-height:150px;object-fit:contain}
+#dustBody figcaption {padding:5px 9px;font-size:.82rem}
+#dustBody details {margin:8px 0;padding:8px 10px;background:#ede5d3;border-radius:8px}
+#dustBody summary {color:#26453a;font-weight:700;cursor:pointer}
+#dustChoices {display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#dustBody .dust-targets {display:grid;grid-template-columns:repeat(2,1fr);padding:0;gap:6px;list-style:none}
+#dustBody .dust-targets li {border:1px solid #bbab81;background:#ede5d3;border-radius:7px;padding:6px}
+#dustBody .dust-targets .current {outline:2px solid #8a703c;outline-offset:-2px}
+#dustBody .dust-fragments {display:grid;gap:5px}
+#dustBody .dust-fragments button {text-align:left;font-size:.93rem}
+#dustBody button:disabled {opacity:.58}
+@media(orientation:portrait){#dustNote{bottom:126px;max-width:88%}}
+@media(max-height:450px){
+  #dustAct{width:65px;height:65px}
+  #dustChoices{position:sticky;bottom:0;background:#fff9eb;padding:5px 0}
+  #dustBody figure img{max-height:95px}
+  .dust-lens-actions{bottom:max(6px,env(safe-area-inset-bottom));gap:4px}
+}
+.dust-cover #landing {
+  background-image:linear-gradient(90deg,#172c29f5 2%,#1a3028d4 39%,#233a2e1d 78%),linear-gradient(0deg,#182a237a,transparent 45%),url('../assets/palace-watch/shepherd.jpg');
+  background-position:center,center,55% 46%
+}
+.dust-cover #dustOpen {order:-1}
+.dust-cover #enter {background:#183330dc;color:#fff1cc;border-color:#d3c59f66}
+@media(max-width:400px) and (orientation:portrait){
+  #landing{padding-top:50px;padding-bottom:56px}
+  .episode-actions{display:grid;justify-items:start;gap:5px}
+  .episode-actions>button{min-height:39px;padding:6px 13px}
+  .dust-cover #landing{background-position:center,center,63% 46%}
+}
+@media(max-height:400px) and (orientation:landscape){
+  #landing{padding-top:30px;padding-bottom:24px;justify-content:center}
+  .cover-copy .lead{margin:.2rem 0 .45rem;line-height:1.3}
+  .cover-copy h1{font-size:clamp(2.25rem,10vh,3.1rem)}
+  .episode-actions button{padding:4px 9px;font-size:.88rem}
+  #adult{min-height:32px;padding:4px 9px}
+}
+.dust-cover .cover-copy h1 {word-break:keep-all;text-wrap:balance}
+#dustBody .dust-photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px}
+#dustBody .dust-photos figure{width:100%;margin:4px 0}
+#dustBody .dust-photos img{width:100%;height:clamp(66px,14dvh,107px);object-fit:cover}
+#dustBody .dust-stamps{color:#326249;font-weight:700}
+#dustBody .dust-lamp-page {
+  padding:16px 18px;color:#463824;border:1px solid #aa8153;border-radius:3px 15px 9px 2px;
+  background:radial-gradient(ellipse at 17% 28%,#fff1b5 3%,#edd496 35%,#b9996d 93%);
+  box-shadow:inset 4px 0 0 #a78356,inset 7px 0 1px #efd59e,inset 0 0 19px #a67d483c
+}
+#dustField[data-stage=witness] #dustStick,#dustField[data-stage=witness] #dustHide{visibility:hidden}
+#dustAct:disabled,#dustShutter:disabled{opacity:.63}
+#dustField[data-near=soil][data-stage=search] #dustAct::before{
+  display:block;content:'';width:15px;height:15px;margin:0 auto 2px;border:2px solid currentColor;border-radius:50%;
+  background:linear-gradient(130deg,#f8e7b5,transparent 67%);box-shadow:7px 8px 0 -6px #294237
+}
+.dust-top .quest{min-width:0;word-break:keep-all}
+.dust-top .top-actions{flex-shrink:0}
+.dust-top .top-actions button{white-space:nowrap;flex-shrink:0}
+#dustField[data-stage=witness] #dustQuest,#dustField[data-stage=witness] #dustBag{visibility:hidden}
+@media(max-width:400px) and (orientation:portrait) {
+  #landing .cover-copy h1{font-size:clamp(2.25rem,11.4vw,3.15rem);line-height:1.13;word-break:keep-all}
+  #landing .cover-copy .lead{margin:.45rem 0 .8rem}
+}
+@media(max-height:650px) and (orientation:portrait) {
+  #landing{justify-content:center;padding-top:max(52px,env(safe-area-inset-top));padding-bottom:max(68px,env(safe-area-inset-bottom))}
+  #landing .brand{top:max(10px,env(safe-area-inset-top))}
+}

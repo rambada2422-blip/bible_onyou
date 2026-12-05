@@ -24,6 +24,22 @@
     reply:{image:'audience',name:'가축에 대한 모세의 대답',alt:'왕 앞에서 모세와 아론이 대답한다',ref:'10:26'},
     decision:{image:'refusal',name:'백성을 보내지 않은 바로',alt:'왕궁에 있는 바로',ref:'10:27'}
   };
+  const TIER_INDEX={t1:0,t2:1,t3:2};
+  function hasOwnLamp(){
+    const idx=TIER_INDEX[app.state.tier];
+    if(idx===undefined)return false;
+    try{
+      const raw=localStorage.getItem('onyou.dust-yard.v1.'+idx);
+      if(!raw)return false;
+      const data=JSON.parse(raw);
+      return !!(data && typeof data==='object' && data.lamp===true && data.kitReturned!==true);
+    }catch{
+      return false;
+    }
+  }
+  function hasCraftedShade(){
+    return app.state.palace?.hailShade==='crafted';
+  }
   function button(text,click){
     return el('button',{type:'button',class:'pf-action',on:{click}},text);
   }
@@ -115,6 +131,39 @@
       }
       hero.replaceChildren(img,lens,...targets);sync();
       tools.append(tabs,status,take,button('두 거처의 기록 · 출 10:23',()=>read('homes','10:23')),strip);
+      if(view==='light'){
+        const caseSlot=el('div',{class:'darkness-bright-case'});
+        const markBtn=el('button',{
+          type:'button',
+          class:'pf-action',
+          'data-mark-bright-home':'',
+          'aria-pressed':String(marks.brightHomeMarked===true),
+          on:{click:()=>{
+            marks.brightHomeMarked=true;
+            app.save();
+            markBtn.setAttribute('aria-pressed','true');
+            markBtn.textContent='밝은 집 표식 남김';
+            status.textContent='『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
+            renderBrightCase();
+          }}
+        },marks.brightHomeMarked===true?'밝은 집 표식 남김':'밝은 집에 표식 놓기');
+        function renderBrightCase(){
+          if(!window.BrightCase || typeof window.BrightCase.open!=='function')return;
+          window.BrightCase.open(caseSlot,{
+            place:'bright-home',
+            markedHome:marks.brightHomeMarked===true,
+            lamp:hasOwnLamp(),
+            shade:hasCraftedShade(),
+            alreadyRead:marks.brightCaseRead===true,
+            onRead(){
+              marks.brightCaseRead=true;
+              app.save();
+            }
+          });
+        }
+        tools.append(markBtn,caseSlot);
+        renderBrightCase();
+      }
       return 'palace-darkness-'+view;
     }
     const record=court[view];title.textContent='온우의 왕궁 수첩';

@@ -24,6 +24,7 @@ async function play(browser,origin,tier,index){
   try{
     await p.goto(origin+'/preview.html#home');await button(p,'첫째 재앙 · 강물과 강기슭 탐사').tap();
     await p.waitForURL('**/goshen.html?mission=riverbank');
+    assert.equal(await p.locator('#goshen-world').getAttribute('aria-label'),'피로 변한 나일강과 애굽 사람들이 땅을 파는 강기슭');
     if(index===1)await button(p,'소리 끄기').tap();
     const start=Date.now();
     await button(p,tier).tap();
@@ -38,6 +39,7 @@ async function play(browser,origin,tier,index){
       await go(place);
       if(index===0)await p.screenshot({path:path.join(out,place+'.png')});
       await button(p,place==='river'?'강물 바라보기':'파낸 땅 살피기').tap();
+      if(place==='river')assert.equal(await p.locator('#gs-title').innerText(),'피로 변한 나일강');
       assert((await saved(p)).seen.includes(place));
       await button(p,'다시 걷기').tap();
     }
@@ -52,6 +54,7 @@ async function play(browser,origin,tier,index){
       await button(p,'손짓을 따라가기').tap();
     }
     await go('bank');await button(p,'강기슭 사진 찍기').tap();
+    if(index===1)assert.equal(await p.locator('#gs-title').innerText(),'사람들은 왜 강 옆을 파서 물을 구했을까?');
     const shot=(await saved(p)).photo;
     assert(shot.image.startsWith('data:image/jpeg;') && shot.outline.length>4);
     await p.reload();
@@ -71,6 +74,7 @@ async function play(browser,origin,tier,index){
     await p.getByRole('heading',{name:'강기슭에 남긴 한 장'}).waitFor();
     assert.deepEqual((await saved(p)).reward,{part:'riverbank',entry:'riverbank-digging'});
     assert.equal(await p.locator('.gs-photo').getAttribute('src'),shot.image);
+    assert.equal(await p.locator('.gs-photo').getAttribute('alt'),'휴의 사진에 담긴, 애굽 사람들이 파낸 땅');
     const elapsed=Date.now()-start;
     assert(elapsed<300000);
     await p.setViewportSize({width:740,height:360});
@@ -87,8 +91,19 @@ async function play(browser,origin,tier,index){
       await button(p,'출 7:24 말씀 인장').tap();await button(p,'두루마리 닫기').tap();
       assert.equal(await paper.evaluate(n=>n.scrollTop),0);
     }
-    await button(p,'그 뒤 바로의 반응').tap();await button(p,'둘째 재앙으로').tap();
-    await p.waitForURL('**/index.html#palace-frogs');
+    await button(p,'그 뒤 바로의 반응').tap();
+    assert.equal(await p.locator('#gs-eyebrow').innerText(),'왕궁의 바로 · 출 7:22–23');
+    if(index===2){
+      await button(p,'나일강 부두 잠입 탐험').tap();
+      await p.waitForURL('**/river-quay.html');
+      await p.getByRole('heading',{name:'끊긴 물길'}).waitFor();
+    }else{
+      await button(p,'둘째 재앙으로').tap();
+      await p.getByRole('heading',{name:'개구리가 들어온 집'}).waitFor();
+      assert.equal(new URL(p.url()).hash,'#frogs');
+      assert.equal(await p.locator('#age'+index).getAttribute('aria-pressed'),'true');
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('onyou.nile-quay.v1')).sound),index!==1);
+    }
     assert.deepEqual(errors,[]);
     console.log(tier,first,'→',second,'첫 기록',Math.round(firstMs/1000),'초, 가족 카드',Math.round(elapsed/1000),'초');
   }catch(error){

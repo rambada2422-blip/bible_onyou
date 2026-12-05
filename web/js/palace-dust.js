@@ -4,13 +4,13 @@
   const app = BO.app2d, el = app.el;
   const verses = {
     "8:16": "여호와께서 모세에게 이르시되 아론에게 명하기를 네 지팡이를 들어 땅의 티끌을 치라 하라 그것이 애굽 온 땅에서 이가 되리라",
-    "8:17": "그들이 그대로 행할새 아론이 지팡이를 잡고 손을 들어 땅의 티끌을 치매 애굽 온 땅의 티끌이 다 이가 되어 사람과 생축에게 오르니",
-    "8:18": "술객들이 자기 술법으로 이같이 행하여 이를 내려 하였으나 못 하였고 이는 사람과 생축에게 있은지라",
+    "8:17": "그들이 그대로 행할쌔 아론이 지팡이를 잡고 손을 들어 땅의 티끌을 치매 애굽 온 땅의 티끌이 다 이가 되어 사람과 생축에게 오르니",
+    "8:18": "술객들이 자기 술법으로 이같이 행하여 이를 내려 하였으나 못하였고 이는 사람과 생축에게 있은지라",
     "8:19": "술객이 바로에게 고하되 이는 하나님의 권능이니이다 하나 바로의 마음이 강퍅케 되어 그들을 듣지 아니하였으니 여호와의 말씀과 같더라"
   };
   const clues = BO.palaceWatchScenes[2].clues;
   const views = {
-    ground: ['dust-ground','땅의 티끌','지팡이 끝이 닿은 흙바닥',null],
+    ground: ['dust-ground','땅의 티끌','왼쪽에 지팡이가 있고 오른쪽 흙바닥에 티끌이 보인다',null],
     pen: ['shepherd','목자의 우리','왼쪽에서 목자가 어깨를 긁고 오른쪽에서 염소가 기둥에 몸을 비빈다','palace-dust-pen'],
     court: ['magicians','바로 앞의 요술사들','왕좌 앞에서 손을 펼쳐 말하는 요술사들','palace-court'],
     king: ['dust-king','말을 들은 바로','요술사의 말을 듣고 왕좌에 앉아 있는 바로',null]
@@ -34,8 +34,8 @@
     }
     function remember(name) { marks[name]=true; app.save(); }
     if(view==='ground') {
-      feedback.textContent='『탐험대 이야기』 최온과 지팡이 끝의 흙을 짚어 보세요.';
-      pin('지팡이 끝의 티끌 살펴보기',28,85,()=>{remember('ground');openBook('8:16');});
+      feedback.textContent='『탐험대 이야기』 최온과 흙을 확대경으로 살펴보세요.';
+      pin('흙의 티끌 살펴보기',76,79,()=>{remember('ground');openBook('8:16');});
     } else if(view==='pen') {
       const names=['shepherd','goat'];
       const prints=el('div',{class:'dust-prints','aria-label':'휴의 관찰 사진첩'});
@@ -78,7 +78,7 @@
   function journal(openBook) {
     const marks=app.state.palace.dustMarks;
     if(!marks || !Object.keys(marks).length)return null;
-    const labels={ground:'지팡이 끝의 티끌',shepherd:clues[0].name,goat:clues[1].name,court:'요술사들이 한 일',king:'바로의 반응'};
+    const labels={ground:'흙의 티끌',shepherd:clues[0].name,goat:clues[1].name,court:'요술사들이 한 일',king:'바로의 반응'};
     const entry=el('section',{class:'pf-entry'},el('h3',{},'목자의 우리에서 왕궁까지'),
       el('p',{},'『탐험대 이야기』 관찰 기록'),el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,label])=>el('li',{},label))));
     if(marks.court && marks.king)entry.append(button('말씀 인장 · 출 8:18–19',()=>openBook('8:19')));

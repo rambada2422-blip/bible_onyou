@@ -11,9 +11,9 @@
   };
   const [arm, tool] = BO.palaceWatchScenes[5].clues;
   const frames = [
-    {image:'kiln-ash', name:'화덕의 재', alt:'모아 쥔 두 손에 잿가루가 담겨 있다', cue:'palace-kiln-ash',
-      prompt:'최온과 손 안에 담긴 것을 짚어 보세요.',
-      spots:[{key:'ash', label:'손 안의 잿가루', x:56, y:52, note:'손에 담긴 재를 기록했어요.'}]},
+    {image:'kiln-ash-pile', name:'화덕의 재', alt:'왼쪽 벽돌 화덕 곁에 잿빛 재더미가 쌓여 있다', cue:'palace-kiln-ash',
+      prompt:'『탐험대 이야기』 최온과 화덕 곁에 쌓인 재를 살펴보세요.',
+      spots:[{key:'ash', label:'화덕 곁의 재더미', x:73, y:83, note:'화덕 곁에 쌓인 재를 기록했어요.'}]},
     {image:'workshop', name:'멈춘 작업장', alt:'작업자들이 손을 멈췄고 앞쪽 작업대에 연장이 놓여 있다', cue:'palace-kiln-workshop',
       prompt:'일하던 손과 작업대에 남은 연장을 찾아보세요.',
       spots:[{key:'arm',label:arm.name,x:60,y:51,note:arm.note},{key:'tool',label:tool.name,x:89,y:85,note:tool.note}]},
@@ -44,11 +44,11 @@
     function mark(key) { marks[key]=true;app.save(); }
     if(view==='ash'){
       const frame=frames[0], spot=frame.spots[0];
-      hero.replaceChildren(picture(frame.image,frame.alt),pin('두 손의 재 살펴보기',spot.x,spot.y,()=>{
+      hero.replaceChildren(picture(frame.image,frame.alt),pin(spot.label+' 살펴보기',spot.x,spot.y,()=>{
         mark('ash');openBook('9:8');
       }));
-      title.textContent='최온의 발견 · 두 손에 든 것';
-      feedback.textContent='『탐험대 이야기』 재를 짚어 8절을 펼쳐 보세요. 그다음에 무슨 일이 생길까요?';
+      title.textContent='최온의 발견 · 화덕 곁의 재';
+      feedback.textContent=frame.prompt;
       tools.append(feedback);
       return null;
     }
@@ -114,6 +114,8 @@
     const entry=el('section',{class:'pf-entry'},el('h3',{},'화덕에서 왕궁까지'),
       el('p',{},'『탐험대 이야기』 관찰 기록'),
       el('ul',{},records.filter(([key])=>marks[key]).map(([,label])=>el('li',{},label))));
+    if(marks.ash)entry.append(el('figure',{class:'kiln-witness-photo'},
+      picture('kiln-ash','모아 쥔 두 손에 잿가루가 담겨 있다'),el('figcaption',{},'목격 사진 · 두 손에 담긴 재')));
     if(marks.witness && marks.king)entry.append(button('말씀 인장 · 출 9:11–12',()=>openBook('9:12')));
     return entry;
   }

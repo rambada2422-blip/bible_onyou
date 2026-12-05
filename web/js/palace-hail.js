@@ -3,18 +3,18 @@
   'use strict';
   const app=BO.app2d, el=app.el;
   const verses={
-    "9:18": "내일 이맘때면 내가 중한 우박을 내리리니 애굽 개국 이래로 그 같은 것이 있지 않던 것이리라",
+    "9:18": "내일 이맘때면 내가 중한 우박을 내리리니 애굽 개국 이래로 그같은 것이 있지 않던 것이리라",
     "9:19": "이제 보내어 네 생축과 네 들에 있는 것을 다 모으라 사람이나 짐승이나 무릇 들에 있어서 집에 돌아오지 않은 자에게는 우박이 그 위에 내리리니 그것들이 죽으리라 하셨다 하라 하시니라",
     "9:20": "바로의 신하 중에 여호와의 말씀을 두려워하는 자들은 그 종들과 생축을 집으로 피하여 들였으나",
     "9:21": "여호와의 말씀을 마음에 두지 아니하는 자는 그 종들과 생축을 들에 그대로 두었더라",
     "9:22": "여호와께서 모세에게 이르시되 너는 하늘을 향하여 손을 들어 애굽 전국에 우박이 애굽 땅의 사람과 짐승과 밭의 모든 채소에 내리게 하라",
     "9:23": "모세가 하늘을 향하여 지팡이를 들매 여호와께서 뇌성과 우박을 보내시고 불을 내려 땅에 달리게 하시니라 여호와께서 우박을 애굽 땅에 내리시매",
     "9:24": "우박의 내림과 불덩이가 우박에 섞여 내림이 심히 맹렬하니 애굽 전국에 그 개국 이래로 그같은 것이 없던 것이라",
-    "9:25": "우박이 애굽 온 땅에서 사람과 짐승을 무론하고 무릇 밭에 있는 것을 쳤으며 우박이 또 밭의 모든 채소를 치고 들의 모든 나무를 꺽었으되",
+    "9:25": "우박이 애굽 온 땅에서 사람과 짐승을 무론하고 무릇 밭에 있는 것을 쳤으며 우박이 또 밭의 모든 채소를 치고 들의 모든 나무를 꺾었으되",
     "9:26": "이스라엘 자손의 거한 고센 땅에는 우박이 없었더라",
     "9:27": "바로가 사람을 보내어 모세와 아론을 불러 그들에게 이르되 이번은 내가 범죄하였노라 여호와는 의로우시고 나와 나의 백성은 악하도다",
     "9:28": "여호와께 구하여 이 뇌성과 우박을 그만 그치게 하라 내가 너희를 보내리니 너희가 다시는 머물지 아니하리라",
-    "9:29": "모세가 그에게 이르되 내가 성에서 나가자 곧 내 손을 여호와를 향하여 펴리니 그리하면 뇌성이 그치고 우박이 다시 있지 않을지라 세상이 여호와께 속한 줄을 왕이 알리이다",
+    "9:29": "모세가 그에게 이르되 내가 성에서 나가자 곧 내 손을 여호와를 향하여 펴리니 그리하면 뇌성이 그치고 우박이 다시 있지 않을찌라 세상이 여호와께 속한 줄을 왕이 알리이다",
     "9:30": "그러나 왕과 왕의 신하들이 여호와 하나님을 아직도 두려워 아니할 줄을 내가 아나이다",
     "9:31": "때에 보리는 이삭이 나왔고 삼은 꽃이 피었으므로 삼과 보리가 상하였으나",
     "9:32": "그러나 밀과 나맥은 자라지 아니한고로 상하지 아니하였더라",
@@ -37,6 +37,60 @@
     return el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});
   }
   function page(ref,close){app.openFieldScroll('9:18–35',verses,ref,close);}
+  const shadeCaption='『탐험대 이야기』 작업대에서 찾은 천으로 등불 가리개를 만들었어요. 불빛을 좁게 모을 수 있어요.';
+  function shadeSvg(stage){
+    const s=stage==='cloth'||stage==='crafted'||stage==='returned'?stage:'none';
+    const wrap=el('div',{class:'hail-bench',role:'img','data-shade-stage':s,
+      'aria-label':s==='crafted'?'등불 둘레에 천 가리개를 둘러 불빛을 좁게 모은 작업대':
+        s==='cloth'?'작업대 위에서 천을 집어 등불 곁에 펼쳐 둔 모습':
+        s==='returned'?'천 가리개를 풀어 작업대 제자리에 접어 둔 모습':'접힌 천과 여행자 등불이 놓인 집 안 작업대'});
+    wrap.innerHTML=
+      '<svg class="hail-bench-svg" viewBox="0 0 360 202" aria-hidden="true">'+
+        '<rect x="0" y="0" width="360" height="202" fill="#e8dcc4"/>'+
+        '<rect x="0" y="0" width="360" height="118" fill="#efe4cf"/>'+
+        '<rect x="14" y="14" width="332" height="90" rx="8" fill="#dfd0b2" stroke="#b9a078" stroke-width="2"/>'+
+        '<path d="M14 56H346M124 14V104M236 14V104" stroke="#cbb691" stroke-width="1.5"/>'+
+        /* 나무 작업대 상판과 다리 */
+        '<rect x="18" y="110" width="324" height="24" rx="5" fill="#8b623b" stroke="#53371e" stroke-width="2.5"/>'+
+        '<rect x="28" y="134" width="304" height="62" fill="#704c2c" stroke="#4d321a" stroke-width="2"/>'+
+        '<path d="M38 122H322" stroke="#a67a4e" stroke-width="2" stroke-dasharray="18 8"/>'+
+        /* 1) 접힌 천 (수집 전 또는 반납 후 작업대 왼쪽에 놓임) */
+        '<g class="hail-bench-cloth-rest">' +
+          '<rect x="48" y="84" width="84" height="26" rx="7" fill="#d9c69e" stroke="#7d633b" stroke-width="2"/>'+
+          '<path d="M56 93h68M56 101h60" stroke="#9e8254" stroke-width="1.8" stroke-linecap="round"/>'+
+          '<rect x="54" y="76" width="70" height="12" rx="5" fill="#e7d7b4" stroke="#7d633b" stroke-width="1.8"/>'+
+        '</g>'+
+        /* 2) 천을 집어 펼친 상태 (cloth: 등불 양옆으로 두르기 직전) */
+        '<g class="hail-bench-cloth-held">' +
+          '<path d="M126 74c18-10 38-10 56 0l-6 30c-14-6-30-6-44 0z" fill="#e6d4ad" stroke="#785d35" stroke-width="2"/>'+
+          '<path d="M134 86h40M136 94h36" stroke="#9c7e4e" stroke-width="1.6" stroke-dasharray="5 4"/>'+
+          '<path d="M188 82c14-10 26-10 38-2" fill="none" stroke="#2d6b48" stroke-width="2.4" stroke-dasharray="4 3"/>'+
+          '<path d="M222 75l7 6-9 3" fill="none" stroke="#2d6b48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'+
+        '</g>'+
+        /* 등불 본체 (작업대 오른쪽) */
+        '<g class="hail-bench-lamp">' +
+          '<ellipse cx="246" cy="108" rx="34" ry="7" fill="#4f351e" fill-opacity="0.35"/>'+
+          '<path d="M218 92c0-11 10-18 24-18h14c8 0 14 5 16 12l-5 16c-3 5-9 8-17 8h-16c-10 0-16-7-16-18z" fill="#b47e39" stroke="#5d3d19" stroke-width="2.2"/>'+
+          '<path d="M222 82c-8 0-12 5-12 11s5 11 12 11" fill="none" stroke="#8f6027" stroke-width="2.5"/>'+
+          '<path d="M270 80c7-5 13-4 15 2-4 6-10 7-15 4z" fill="#ffdf7d" stroke="#c88d2c" stroke-width="1.3"/>'+
+        '</g>'+
+        /* 3) 완성된 천 가리개와 좁게 모인 불빛 (crafted) */
+        '<g class="hail-bench-shade-on">' +
+          '<path d="M276 82l52-14v32l-52-14z" fill="#ffe48f" fill-opacity="0.52"/>'+
+          '<path d="M226 64h44c6 0 10 4 10 10v28c0 5-4 8-9 8h-44c-5 0-9-3-9-8V74c0-6 4-10 8-10z" fill="#dfd0ac" stroke="#6c512c" stroke-width="2.2"/>'+
+          '<path d="M222 76h54M222 88h54M222 99h54" stroke="#997a4b" stroke-width="1.6"/>'+
+          '<rect x="218" y="84" width="62" height="7" rx="3.5" fill="#7c562c" stroke="#4d3217" stroke-width="1.4"/>'+
+          '<rect x="268" y="75" width="12" height="16" rx="3" fill="#473018"/>'+
+          '<circle cx="275" cy="83" r="4" fill="#ffe48f"/>'+
+        '</g>'+
+        /* 상태 표지 */
+        '<rect x="104" y="150" width="152" height="28" rx="14" fill="#f7eedb" stroke="#9c7e4e" stroke-width="1.5"/>'+
+        '<text x="180" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3a2816">' +
+          (s==='crafted'?'등불 가리개 완성':s==='cloth'?'접힌 천을 집었어요':s==='returned'?'천을 제자리에 두었어요':'작업대 · 접힌 천') +
+        '</text>'+
+      '</svg>';
+    return wrap;
+  }
   function field(hero,slot,view,s,openBook,switchView,shutter){
     const marks=app.state.palace.hailMarks ||= {};
     const title=el('b',{class:'pf-place'}), feedback=el('p',{class:'pf-feedback',role:'status'});
@@ -104,6 +158,40 @@
       if(view==='goshen')tools.append(button('고센의 기록 · 출 9:26',()=>read('goshenVerse','9:26')));
       return here.cue;
     }
+    if(view==='bench'){
+      const stage=app.state.palace.hailShade || '';
+      title.textContent='집 안 작업대 · 등불 가리개';
+      hero.replaceChildren(shadeSvg(stage));
+      function setShade(nextStage,focusAction){
+        app.state.palace.hailShade=nextStage;
+        app.save();
+        switchView('bench');
+        if(focusAction)slot.querySelector('[data-shade-action="'+focusAction+'"]')?.focus({preventScroll:true});
+      }
+      const takeBtn=button('접힌 천 집기',()=>setShade('cloth','wrap'));
+      takeBtn.dataset.shadeAction='take';
+      takeBtn.disabled=stage==='cloth'||stage==='crafted';
+      const wrapBtn=button('등불 둘레에 천 두르기',()=>setShade('crafted','return'));
+      wrapBtn.dataset.shadeAction='wrap';
+      wrapBtn.disabled=stage!=='cloth';
+      const returnBtn=button('천을 제자리에',()=>setShade('returned','take'));
+      returnBtn.dataset.shadeAction='return';
+      returnBtn.hidden=stage!=='crafted';
+      returnBtn.disabled=stage!=='crafted';
+      const backBtn=button('문간으로',()=>{
+        switchView('shelter');
+        slot.querySelector('.pf-action')?.focus({preventScroll:true});
+      });
+      feedback.textContent=stage==='crafted'
+        ? shadeCaption
+        : stage==='cloth'
+          ? '『탐험대 이야기』 작업대에서 접힌 천을 집었어요. 천 양끝을 등불 둘레에 둘러 가리개를 만들어요.'
+          : stage==='returned'
+            ? '『탐험대 이야기』 가리개 천을 풀어 작업대 제자리에 가지런히 돌려놓았어요.'
+            : '『탐험대 이야기』 집 안 작업대에 접힌 천이 놓여 있어요. 천을 집어 등불 가리개를 만들어 볼 수 있어요.';
+      tools.append(feedback,el('div',{class:'hail-bench-actions'},takeBtn,wrapBtn,returnBtn,backBtn));
+      return null;
+    }
     if(view==='shelter'||view==='storm'){
       const shelter=view==='shelter';
       title.textContent=shelter?'경고를 들은 사람들':'처마에서 바라본 들';
@@ -112,7 +200,15 @@
         style:shelter?'left:85%;top:58%':'left:68%;top:25%',on:{click:()=>read(view,shelter?'9:20':'9:23')}},el('span',{'aria-hidden':'true'})));
       feedback.textContent=shelter?'『탐험대 이야기』 최온과 소가 어디로 가는지 찾아보세요.':'들판의 우박을 짚은 뒤, 예상 하나를 골라 영상을 보세요.';
       tools.append(feedback);
-      if(shelter)tools.append(button('들에 남은 이들 · 출 9:21',()=>read('outside','9:21')));
+      if(shelter){
+        const shadeNote={cloth:'천 보관 중',crafted:'등불 가리개 보관 중',returned:'천 반납 완료'}[app.state.palace.hailShade];
+        const benchBtn=button('작업대 살피기',()=>{
+          switchView('bench');
+          slot.querySelector('[data-shade-action]:not(:disabled), .pf-action')?.focus({preventScroll:true});
+        });
+        tools.append(button('들에 남은 이들 · 출 9:21',()=>read('outside','9:21')),benchBtn);
+        if(shadeNote)tools.append(el('span',{class:'hail-shade-pill'},shadeNote));
+      }
       return shelter?null:'palace-hail-storm';
     }
     const court={

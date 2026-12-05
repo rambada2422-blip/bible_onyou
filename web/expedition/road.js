@@ -1047,6 +1047,7 @@
   function menu() {
     panel('출애굽기', '원정 메뉴', '이 기기에 자동 저장된다.', [
       ['지도 돌아가기', close],
+      ['나일강 부두 탐험', () => { close(); document.getElementById('cx-quay').click(); }],
       ['물벽 사이로', () => { location.hash = map.id === 'sea' ? 'crossing-journey' : 'crossing'; }],
       [
         '소리 ' + (game.sound ? '끄기' : '켜기'),

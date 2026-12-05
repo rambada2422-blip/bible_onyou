@@ -17,7 +17,7 @@ const last = (s) => (s || '').trim().split('\n').filter(Boolean).slice(-3).join(
 /* 1. 문법 */
 const skip = (f) => /vendor|art\.js$|avatars\.js$|glbdata\.js$/.test(f);
 const jsFiles = [];
-for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen']) {
+for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen', 'web/expedition']) {
   const d = path.join(root, dir);
   if (!fs.existsSync(d)) continue;
   for (const f of fs.readdirSync(d)) if (f.endsWith('.js') && !skip(f)) jsFiles.push(path.join(dir, f));
@@ -82,6 +82,10 @@ if (full) {
       ['유월절 방과 떠나는 행렬', ['tools/test/full/passover-room.js', path.join(out, 'passover-room')]],
       ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
+      ['07–11 재앙 관찰 영상', ['tools/test/full/plague-evidence-film.js']],
+      ['둘째 재앙 · 반죽 그릇 관찰과 나이별 기록', ['tools/test/full/quay-frogs.js', path.join(out, 'quay-frogs')]],
+      ['셋째 재앙 · 흙 확대경과 술객의 증언', ['tools/test/full/quay-dust.js', path.join(out, 'quay-dust')]],
+      ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];
     for (const [name, args, timeoutMinutes = 20] of walks) {

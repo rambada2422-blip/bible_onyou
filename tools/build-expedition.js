@@ -11,6 +11,7 @@ function embedded(file) {
   return 'data:' + mime + ';base64,' + fs.readFileSync(path.join(web, file)).toString('base64');
 }
 function build() {
+  const quay = require('./build-nile-quay')();
   const html = read('expedition.html')
     .replace(
       /<link rel="stylesheet" href="([^"]+)">/g,
@@ -25,6 +26,7 @@ function build() {
         js = js.replace(/'(assets\/[^']+)'/g, (_, asset) => "'" + embedded(asset) + "'");
       return '<script>' + js.replace(/<\/script/gi, '<\\/script') + '</script>';
     })
+    .replace('</body>', () => '<script type="application/json" id="packed-quay">'+JSON.stringify(quay).replace(/</g,'\\u003c')+'</script></body>')
     .replace('</head>', () => '<!-- ' + read('assets/fonts/OFL.txt') + ' -->\n</head>');
   fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist/expedition.html'), html);

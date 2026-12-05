@@ -25,8 +25,20 @@ async function walk(browser,url,out,continuous){
   try{
     await page.goto(url+'#palace-dust');
     assert.equal((await state()).chapter,2);
+    const field=page.locator('[data-dust-view="ground"]'),pin=btn('흙의 티끌 살펴보기');
+    assert.equal(await page.locator('.pf-feedback').innerText(),'『탐험대 이야기』 최온과 흙을 확대경으로 살펴보세요.');
+    for(const size of [{width:740,height:360},{width:360,height:740}]){
+      await page.setViewportSize(size);await field.scrollIntoViewIfNeeded();
+      const box=await field.boundingBox(),target=await pin.boundingBox();
+      assert(Math.abs(target.x+target.width/2-box.x-box.width*.76)<1);
+      assert(Math.abs(target.y+target.height/2-box.y-box.height*.79)<1);
+      assert(target.width>=44 && target.height>=44);
+      await field.tap({position:{x:Math.round(box.width*.28),y:Math.round(box.height*.85)}});
+      assert(!(await state()).dustMarks?.ground);
+    }
+    if(out)await field.screenshot({path:path.join(out,'셋째재앙_흙의티끌.png')});
     const start=Date.now();
-    await verse('지팡이 끝의 티끌 살펴보기','8:16');
+    await verse('흙의 티끌 살펴보기','8:16');
     assert(Date.now()-start<30000);
     await page.locator('.palace-option').last().tap();
     const play=page.locator('.palace-film-play');
@@ -87,7 +99,7 @@ async function walk(browser,url,out,continuous){
     await btn('다음 재앙으로').tap();assert.equal((await state()).chapter,3);
     assert.equal(new URL(page.url()).hash,'#palace');
     // 기존 진행 중 사진으로 다시 보거나, 영상 파일이 없을 때도 정상 복귀한다.
-    await page.goto(url+'#palace-dust');assert(await btn('이전').isDisabled());
+    await page.goto(url+'#palace-dust');await field.waitFor();assert(await btn('이전').isDisabled());
     await page.route('**/03.mp4',r=>r.abort());
     await page.locator('.palace-option').first().tap();await play.tap();
     await btn('우리 사진으로 확인하기').tap();await btn('몸을 비비는 염소').tap();
@@ -97,6 +109,19 @@ async function walk(browser,url,out,continuous){
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
+
+async function openExpedition(browser,url){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    await page.goto(url+'#palace-dust');
+    await page.locator('[data-dust-view="ground"]').waitFor();
+    await page.evaluate(()=>{BO.app2d.state.tier='t3';BO.app2d.save();});
+    await page.getByRole('button',{name:'휴와 흙마당 확대경 탐사'}).tap();
+    await page.getByRole('heading',{name:'티끌과 술객의 증언',exact:true}).waitFor();
+    assert.equal(new URL(page.url()).hash,'#dust8');
+    assert.equal(await page.locator('#age2').getAttribute('aria-pressed'),'true');
+  }finally{await page.close();}
+}
 (async()=>{
   const out=process.argv[2];if(out)await fs.mkdir(out,{recursive:true});
   const browser=await chromium.launch({proxy});
@@ -104,6 +129,8 @@ async function walk(browser,url,out,continuous){
     const origin=await gameOrigin(browser);
     await walk(browser,origin+'/index.html',out,process.argv.includes('--continuous'));
     await walk(browser,origin+'/preview.html',null,false);
+    await openExpedition(browser,origin+'/index.html');
+    await openExpedition(browser,origin+'/preview.html');
     console.log('셋째 재앙 영상·우리 사진·왕궁 원문·음악·복원 · no errors');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

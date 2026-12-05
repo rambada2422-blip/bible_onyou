@@ -99,7 +99,16 @@
       button('아이들과 가축의 기록 · 출 12:37–38',()=>read('roadVerse','12:37')));
   }
 
-  function field(hero,slot,view,state,openBook,switchView,shutter){
+  let activePack=null;
+  function cleanup(){
+    if(!activePack)return;
+    const handle=activePack;
+    activePack=null;
+    if(typeof handle.destroy==='function')handle.destroy();
+  }
+
+  function field(hero,slot,view,state,openBook,switchView,shutter,_setMusic,onRoad){
+    cleanup();
     const marks=app.state.palace.midnightMarks ||= {};
     hero.dataset.midnightView=view;
     const title=el('b',{class:'pf-place'}),tools=el('div',{class:'pf-tools'},title);
@@ -148,7 +157,36 @@
     if(view==='family'){
       title.textContent='꾸러미를 들고 떠나는 가족';
       hero.replaceChildren(photo('midnight-family','천 꾸러미를 든 여인과 아이가 길을 나선다'));
-      tools.append(button('짐을 꾸린 백성 · 출 12:34',()=>read('bundle','12:34')));return 'palace-midnight-road';
+      const packHost=el('div',{class:'midnight-pack-host'});
+      const roadBtn=button('행렬 관찰로',()=>{cleanup();onRoad?.();});
+      roadBtn.hidden=true;
+      roadBtn.style.marginTop='.5rem';
+      const packArea=el('div',{class:'midnight-pack-area',hidden:true,style:'flex-basis:100%;width:100%;min-width:0;'},packHost,roadBtn);
+      const enterBtn=button('세 친구 짐 꾸리기',()=>{
+        if(!window.DeparturePack?.open)return;
+        if(!packArea.hidden && activePack){packArea.scrollIntoView({block:'nearest'});return;}
+        cleanup();
+        packArea.hidden=false;
+        enterBtn.setAttribute('aria-expanded','true');
+        const saved=app.state.palace.midnightPack;
+        roadBtn.hidden=!(saved && (saved.route==='near' || saved.route==='long'));
+        const tier=({t1:0,t2:1,t3:2})[app.state.tier] ?? 1;
+        const reducedMotion=Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        activePack=window.DeparturePack.open(packHost,{
+          phase:'after-call',tier,reducedMotion,saved,
+          onChange(snapshot){
+            if(snapshot && typeof snapshot==='object'){
+              app.state.palace.midnightPack=JSON.parse(JSON.stringify(snapshot));
+              app.save();
+            }
+          },
+          onReady(){roadBtn.hidden=false;}
+        });
+        packArea.scrollIntoView({block:'nearest'});
+      });
+      enterBtn.setAttribute('aria-expanded','false');
+      tools.append(button('짐을 꾸린 백성 · 출 12:34',()=>read('bundle','12:34')),enterBtn,packArea);
+      return 'palace-midnight-road';
     }
     title.textContent=view==='compare'?'온우의 수첩 · 처음과 마지막':'그 밤에 백성을 부른 바로';
     hero.replaceChildren(photo('release','밤의 왕궁에서 바로가 손을 내밀고 있다'));
@@ -167,5 +205,5 @@
     if(m.order&&m.herd&&m.children)section.append(button('말씀 인장 · 출 12:31–32, 37–38',()=>openBook('12:37')));
     return section;
   }
-  app.palaceMidnight={field,journal,verses,page};
+  app.palaceMidnight={field,journal,verses,page,cleanup};
 })();
