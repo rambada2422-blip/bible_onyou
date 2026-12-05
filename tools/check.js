@@ -81,6 +81,7 @@ if (full) {
       ['열째 재앙의 마지막 밤과 출발 행렬', ['tools/test/full/palace-midnight.js', path.join(out, 'palace-midnight')]],
       ['유월절 방과 떠나는 행렬', ['tools/test/full/passover-room.js', path.join(out, 'passover-room')]],
       ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
+      ['시내산 소리의 출처', ['tools/test/full/exodus-sinai-witness.js', path.join(out, 'sinai-witness')]],
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
       ['07–11 재앙 관찰 영상', ['tools/test/full/plague-evidence-film.js']],
       ['둘째 재앙 · 반죽 그릇 관찰과 나이별 기록', ['tools/test/full/quay-frogs.js', path.join(out, 'quay-frogs')]],
