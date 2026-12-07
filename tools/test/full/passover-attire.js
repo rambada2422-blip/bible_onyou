@@ -273,7 +273,7 @@ async function inView(page, locator, label) {
     await page.screenshot({path:path.join(out, '12-current-main.png')});
     await page.context().close();
 
-    console.log('유월절 떠날 차림 시안: 무음 빈 곳·신 한 짝·닫았다 열기 한 칸, 양발 같은 발견, 세 단서 → 그 밤, 320 한 번 터치, 예전 저장, 핀, 본편 비교 통과');
+    console.log('유월절 떠날 차림 시안: 무음 빈 곳·신 한 짝·닫았다 열기 한 칸, 양발 같은 발견, 세 단서 → 그 밤, 320 한 번 터치, 예전 저장, 핀, 본편 비교 통과 · no errors');
   } finally {
     await browser.close();
   }
