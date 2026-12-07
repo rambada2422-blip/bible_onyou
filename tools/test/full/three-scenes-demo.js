@@ -1,4 +1,4 @@
-// 세 장면 시연 · 8~10세 새 게임 한 판 (390×844 터치, 소리 끔). check.js에는 등록하지 않는다.
+// 세 장면 시연 · 8~10세 새 게임 한 판 (390×844 터치, 소리 끔). 전체 점검(check.js --full)에 등록되어 있다.
 // 게임의 처음 화면(index.html)에서 '열 재앙 원정'을 새로 시작해, 손가락 조작만으로 첫째 재앙부터 유월절의 출발까지 간다.
 // 완료 상태를 심지 않고, 장면 주소는 게임이 여는 것만 따른다. 앱을 닫았다 열 때도 언제나 처음 화면으로 돌아온다.
 // 다른 재앙은 열 재앙 원정 완주(plague-campaign.js)의 8~10세 길과 같다. 세 장면에서만 따로 짚고 재고 사진을 남긴다:
@@ -565,6 +565,9 @@ async function main() {
     assert.equal(finalRewards, '타임머신 부속 조각 10/10 · 도감 기록 10/10');
     result.measured.final = {count:end.count, rewards:finalRewards};
     mark('유월절의 밤을 지나 출발 · ' + finalRewards);
+    // 첫 메뉴에서 소리를 끈 아이에게는 첫째 재앙부터 출발까지 어떤 소리도 나지 않는다 (일곱째~열째 왕궁·유월절 방의 음악과 셔터 포함).
+    const heard = Object.entries(result.sounds).filter(([, row]) => row.media || row.speech || row.running || row.source);
+    check('소리를 끈 아이에게 첫째~열째 소리 0', heard.length === 0, heard.length ? heard.map(([name, row]) => name + ' 음원 ' + row.source).join(' / ') : '없음');
     assert.deepEqual(result.pageErrors, [], '페이지 오류');
     result.ok = true;
   } catch (error) {

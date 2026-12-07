@@ -264,7 +264,7 @@
     }
     function render(focus) {
       var step = readOnly ? end : s.step, river = step < 9, meal = step === 9;
-      if (step >= 9 && step < end) score = score || BO.sceneMusic.create();
+      if (step >= 9 && step < end) score = score || BO.sceneMusic.create({campaign:Boolean(tour)});
       else closeScore();
       var spots = lookouts[step];
       var art = meal ? 'ex07-room' : step === 10 ? 'plague-midnight' : 'ex08-door';

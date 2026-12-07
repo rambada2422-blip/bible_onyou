@@ -138,7 +138,7 @@
       const photoChapter = photoChapters[s.chapter];
       const fieldChapter = first || !!photoChapter;
       const theme = photoChapter?.theme;
-      if (fieldChapter && !score) score = BO.sceneMusic.create();
+      if (fieldChapter && !score) score = BO.sceneMusic.create({campaign:from==='campaign'});
       if (!fieldChapter && score) { score.close(); score=null; }
       cue=null;
       const final = s.chapter === chapters.length - 1 && s.beat === chapter.beats.length - 1;
@@ -173,7 +173,8 @@
       }
       function showPhoto(view) {
         cue=photoChapter.field(hero,fieldSlot,view,s,openBook,showPhoto,()=>{
-          if (!narration && !bookOpen && !watchDialog.open) camera.play('shutter');
+          // 셔터 소리는 유월절 방처럼 음악 단추를 따른다. 음악을 끈 아이(원정에서 소리를 끈 아이 포함)에게는 울리지 않는다.
+          if (!narration && !bookOpen && !watchDialog.open && score?.button.dataset.muted!=='true') camera.play('shutter');
         },music=>{cue=music;reelAction();syncScore();},()=>advance());
         reelAction();
         if(theme==='midnight' && ['mourn','sheltered'].includes(view))next.textContent=view==='mourn'?'이스라엘 집으로':photoChapter.next;

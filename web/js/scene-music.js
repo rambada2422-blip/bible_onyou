@@ -2,9 +2,13 @@
 (function () {
   'use strict';
   const normal=.43, soft=.085, preference='bo_scene_music_v1';
-  function create(){
+  // options.campaign: 열 재앙 원정에서 들어온 장면. 원정 첫 메뉴의 소리 설정을 따르고,
+  // 아이가 이 화면에서 음악을 켜거나 끄면 원정 설정도 함께 바꾼다(다음 재앙에서도 그대로).
+  function create(options){
     let enabled=true;
     try{enabled=localStorage.getItem(preference)!=='off';}catch(_){}
+    const campaign=options?.campaign && window.OnyouCampaign;
+    if(campaign)enabled=campaign.sound()!==false;
     const Audio=window.AudioContext||window.webkitAudioContext;
     const button=BO.app2d.el('button',{type:'button',class:'rs-link rs-music'});
     button.hidden=!Audio;
@@ -84,6 +88,7 @@
     function toggle(){
       enabled=!(enabled&&!failed&&(current||pending));
       try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
+      if(campaign)campaign.enter(null,{sound:enabled});
       failed=false;active=true;blurred=false;
       if(enabled)play();else pause();
       label();

@@ -96,6 +96,7 @@ if (full) {
       ['다섯째 재앙 · 두 목장의 기록', ['tools/test/full/quay-pastures.js', path.join(out, 'quay-pastures')]],
       ['여섯째 재앙 · 작업장 뜰 촬영과 술객의 기록', ['tools/test/full/kiln-lookout.js', path.join(out, 'kiln-lookout')]],
       ['열 재앙 원정 · 세 나이 새 게임 완주와 중단·복귀', ['tools/test/full/plague-campaign.js', path.join(out, 'plague-campaign')], 30],
+      ['세 장면 연결 · 8~10세 소리 끔 새 게임 (강기슭 다시 짚기·고센 두 장·떠날 차림, 첫째~열째 소리 0)', ['tools/test/full/three-scenes-demo.js', path.join(out, 'three-scenes-demo')]],
       ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
     ];
