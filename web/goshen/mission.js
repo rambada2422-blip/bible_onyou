@@ -8,11 +8,21 @@
   const periods = {young:3000, middle:2300, older:1750};
   const startPoint = {x:-4.4,z:1.1};
   const coverPoint = {x:-3.9,z:1.45};
-  const phases = ['scout','load','carry','read','photo','complete'];
+  // album: 짐을 내려놓고 꺼낸 휴의 카메라(두 장 사진첩). read: 도장 뒤 온우의 말씀. 'photo'는 예전 저장의 한 장 촬영 단계다.
+  const phases = ['scout','load','carry','album','read','complete'];
+  const oldPhases = ['photo'];
+  const cameraSpots = {egypt:{x:-4.4,z:1.1}, goshen:{x:4.1,z:.9}};
   function choice(label, run, primary) { return {label,run,primary:Boolean(primary)}; }
   function point(x,z) { return {x:Number(x.toFixed(2)),z:Number(z.toFixed(2))}; }
   function isPoint(p) { return p && Number.isFinite(p.x) && Number.isFinite(p.z); }
   function isPhoto(p) { return typeof p==='string' && /^data:image\/(jpeg|webp|png);base64,/.test(p); }
+  // 완성한 펼침면만 남긴다. 사진 두 장(애굽·고센의 같은 물건)과 도장이 모두 있어야 한다.
+  function isPage(page) {
+    const photos=page?.photos;
+    return Array.isArray(photos) && photos.length===2 && photos.every(p=>isPhoto(p?.url) && ['egypt','goshen'].includes(p.place) && ['bowl','cord'].includes(p.id))
+      && photos[0].id===photos[1].id && photos[0].place!==photos[1].place
+      && ['wing','still'].includes(page.stamp?.kind) && ['egypt','goshen'].includes(page.stamp?.place);
+  }
   function oldSave(name) {
     try { return JSON.parse(localStorage.getItem(name)); } catch (_) { return null; }
   }
@@ -27,14 +37,14 @@
   }
   function freshRun() {
     return {phase:'scout',pos:{...startPoint},checkpoint:{...coverPoint},seen:{house:false,field:false},
-      elapsedMs:0,timeMs:{explore:0,puzzle:0,reading:0,other:0},events:[],visited:[],misses:0,translated:false,draft:null};
+      elapsedMs:0,timeMs:{explore:0,puzzle:0,reading:0,other:0},events:[],visited:[],misses:0,translated:false,album:null};
   }
   function start({world,ui,sound,voice,content}) {
     let raw=null;
     try { raw=localStorage.getItem(key); } catch (_) {}
     let saved;
     try { saved=JSON.parse(raw); } catch (_) {}
-    if (!saved || saved.v!==1 || !saved.run || !Object.hasOwn(tiers,saved.tier) || !phases.includes(saved.run.phase)) {
+    if (!saved || saved.v!==1 || !saved.run || !Object.hasOwn(tiers,saved.tier) || !(phases.includes(saved.run.phase)||oldPhases.includes(saved.run.phase))) {
       saved={v:1,tier:null,run:freshRun(),gear:{},reward:null};
     }
     let run=saved.run;
@@ -43,10 +53,28 @@
     run.timeMs ||= {explore:0,puzzle:0,reading:0,other:0};
     if (!isPoint(run.pos)) run.pos={...startPoint};
     if (!isPoint(run.checkpoint)) run.checkpoint={...coverPoint};
-    if (run.phase==='complete' && !saved.reward) run.phase='photo';
+    // 예전 저장: 짐을 내려놓은 뒤(read)나 한 장을 찍던 중(photo)이면 이제 카메라를 먼저 연다. 찍던 한 장은 쓰지 않는다.
+    if (run.phase==='photo') run.phase='album';
+    if (['album','read'].includes(run.phase)) run.album=GoshenAlbum.repair(run.album,saved.tier);
+    if (run.phase==='read' && !GoshenAlbum.complete(run.album)) run.phase='album';
+    delete run.draft;
+    if (saved.reward) {
+      const pages={};
+      for (const [id,page] of Object.entries(saved.reward.pages||{})) if (isPage(page) && page.photos[0].id===id) pages[id]=page;
+      saved.reward.pages=pages;
+      if (!pages[saved.reward.active]) saved.reward.active=Object.keys(pages)[0]||null;
+      if (!isPhoto(saved.reward.photo)) delete saved.reward.photo;
+      if (!saved.reward.active && !saved.reward.photo) saved.reward=null;
+    }
+    if (run.phase==='complete' && !saved.reward) {run.phase='album';run.album=GoshenAlbum.repair(run.album,saved.tier);}
     const oldMarks=oldSave('bo_demo_v1')?.palace?.fliesMarks;
     const hasOldPicture=Boolean(oldMarks?.house && oldMarks?.goshen && content.legacyImage);
     let info=null, panel='', disposed=false, conflict=false, storageWarning=false;
+    const album=GoshenAlbum.create({sources:content.albumImages,tier:()=>saved.tier,get:()=>run.album,
+      show:view=>show('album',{eyebrow:'『탐험대 이야기』 · 휴의 두 장 사진첩',title:view.title,mount:view.mount,
+        onClose:view.onClose?()=>{progress();back();}:null}),
+      save:()=>{store();return !conflict;},
+      travel,paste});
     let lastClock=performance.now(), lastSave=lastClock, lastAction=-Infinity, meaningfulAt=run.elapsedMs, helpLevel=0, bagGlow=false;
     let feedback='',feedbackUntil=0,hidden=false,tensionStart=null,displayedNeedle=0,graceUntil=0;
     let samplesSinceStop=0, stoppedAt=null, lastRegion=null, hudKey='', hiddenRestore=null;
@@ -82,6 +110,7 @@
       hidden=Boolean(value);world.hide(hidden);
     }
     function show(which,options) {
+      if(which!=='album')album.stop();
       voice.stop();
       world.move(0,0);
       world.setPaused(true);sound.pause(true);
@@ -90,6 +119,7 @@
       ui.panel(options);
     }
     function back() {
+      album.stop();
       voice.stop();
       panel='';ui.closePanel();world.setPaused(false);sound.pause(document.hidden);
       lastClock=performance.now();hudKey='';
@@ -137,7 +167,9 @@
       if(saved.reward)window.OnyouCampaign?.complete('flies',saved.reward.tier);
       world.setTier(saved.tier);world.restore(run.pos);
       if(run.phase==='complete') { family();return; }
-      if(run.phase==='photo' && isPhoto(run.draft?.photo)) { confirmPhoto();return; }
+      // 닫았다 연 아이는 하던 사진첩이나 말씀 그 자리로 돌아온다. 찍어 둔 첫 사진과 도장은 그대로다.
+      if(run.phase==='album') { album.open();return; }
+      if(run.phase==='read' && !(saved.tier==='middle'&&!run.translated)) { study();return; }
       back();
     }
     function objective() {
@@ -145,8 +177,11 @@
         case 'scout': return '집과 밭 둘러보기 · '+(Number(!!run.seen.house)+Number(!!run.seen.field))+'/2';
         case 'load': return tensionStart===null?'담길 옆에서 탐험대 짐 찾기':'표식이 밝은 칸에 오면 끈 당기기';
         case 'carry': return '탐험대 짐을 밭 옆으로 옮기기';
+        case 'album': {
+          const shots=run.album?.photos?.length||0;
+          return shots<2?'휴의 카메라로 두 곳에서 한 장씩 · '+shots+'/2':'두 사진을 겹쳐 보고 도장 찍기';
+        }
         case 'read': return saved.tier==='middle'&&!run.translated?'담 끝의 주민에게 길 묻기':'온우와 기록 읽기';
-        case 'photo': return saved.tier==='young'?'두 곳을 살핀 뒤 사진 한 장 찍기':'말씀과 맞는 곳에서 사진 찍기';
         default: return '탐험 수첩';
       }
     }
@@ -158,11 +193,11 @@
       if(near==='lookout' && !saved.gear.lookout) return '샛길 전망 기록';
       if(run.phase==='load' && near==='pack') return '짐 들어 올리기';
       if(run.phase==='carry' && near==='field') return '짐 내려놓기';
+      if(run.phase==='album') return '휴의 카메라';
       if(run.phase==='read') {
         if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민에게 길 묻기':'';
         return '온우의 말씀 펼치기';
       }
-      if(run.phase==='photo' && ['house','field','lookout'].includes(near)) return '사진 찍기';
       if(near==='house' || near==='field') return near==='house'?'집 살펴보기':'밭 살펴보기';
       if(near==='resident') return '주민에게 길 묻기';
       if(near==='pack' && saved.gear.material && !saved.gear.cloak) return '모래 망토 묶기';
@@ -235,72 +270,106 @@
       show('resident',{eyebrow:'『탐험대 이야기』 · 가방 속 샤론의 통역',title:'담 끝의 갈림길',
         body:'주민이 낮은 담 너머 밭으로 이어지는 길을 가리켜요.',choices:steps});
     }
+    function travel(place) {
+      // 카메라가 옮겨 간 곳에 세 친구도 선다. 사진첩을 닫으면 그 자리에서 다시 걷는다.
+      const spot=cameraSpots[place];if(!spot)return;
+      world.restore(spot);run.pos={...spot};
+    }
+    function openCamera() {
+      if(run.phase!=='album')return;
+      run.album=GoshenAlbum.repair(run.album,saved.tier);
+      album.open();
+    }
+    function paste() {
+      // 두 장과 도장을 수첩에 끼운 다음에 온우의 말씀을 연다.
+      if(run.phase!=='album'||!GoshenAlbum.complete(run.album))return;
+      // 카메라는 밭 곁에 내려놓은 짐으로 돌아간다. 세 친구도 그 자리에 선다.
+      run.phase='read';travel('goshen');log('stamped',true);progress();store();
+      if(conflict)return;
+      if(saved.tier==='middle'&&!run.translated) {
+        message('온우의 말씀을 펼치기 전에 담 끝 주민에게 길을 물어요.',4200);back();return;
+      }
+      study();
+    }
+    function pairOf(record) { return box=>box.append(GoshenAlbum.pair(record)); }
     function study() {
+      if(run.phase!=='read'||!GoshenAlbum.complete(run.album)) {openCamera();return;}
       const young=saved.tier==='young';
       const verse=young?content.young:content.verse;
+      const next=young?choice('가족 카드에 담기',()=>finish(false),true)
+        :saved.tier==='middle'?choice('사진에 장소 붙이기',()=>locate(false),true)
+        :choice('근거를 사진에 붙이기',()=>annotate(false,false),true);
+      log('read',true);
       show('scroll',{eyebrow:young?'온우의 말씀 수첩 · 쉬운 풀이':'온우의 말씀 두루마리',title:young?'출애굽기 8:22–24':content.ref,
-        verse,source:young?'탐험대의 쉬운 풀이 · 출 8:22–24':content.credit,clue:young,
-        choices:[choice('현장에서 확인하기',()=>{
-          run.phase='photo';progress();log('read',true);store();
-          message(young?'파리 떼가 없던 쪽에서 사진을 찍어요.':'현장에서 사진을 찍어 방금 읽은 말씀과 대조해요.');
-          if(!conflict)back();
-        },true),...readOptions(verse,young?'샤론에게 다시 듣기':'말씀 듣기')]});
+        mount:pairOf(run.album),verse,source:young?'탐험대의 쉬운 풀이 · 출 8:22–24':content.credit,
+        choices:[next,...readOptions(verse,young?'샤론에게 다시 듣기':'말씀 듣기')]});
       if(young && !sound.muted && voice.canSay(verse))voice.say(verse);
     }
-    function shoot() {
-      const p=world.capture();
-      if(!isPhoto(p)){message('관찰창이 준비되면 다시 셔터를 눌러요.');return;}
-      run.draft={photo:p,place:info.region};sound.effect('shutter');log('shutter');progress();store();
-      if(!conflict) confirmPhoto();
-    }
-    function returnToField(text) {
-      run.draft=null;store();if(conflict)return;
-      message(text);progress();back();
-    }
-    function confirmPhoto() {
-      const draft=run.draft;
-      if(!draft)return;
-      const retake=choice('다시 찍기',()=>returnToField('원하는 지점에서 다시 찍을 수 있어요.'));
-      if(draft.place!=='goshen') {
-        show('camera',{eyebrow:'휴의 사진',photo:draft.photo,title:'다른 쪽도 확인해요',body:'이 사진은 집 쪽에서 찍었어요. 담 너머 밭에서도 살펴보세요.',choices:[retake]});
-      } else if(saved.tier==='young') {
-        show('camera',{eyebrow:'휴의 사진',photo:draft.photo,title:'내가 살핀 곳',body:'고센에서 찍은 이 사진을 수첩에 담을까요?',
-          choices:[choice('도감에 담기',()=>finish(false),true),retake]});
-      } else if(saved.tier==='middle') {
-        locatedPhoto(false);
-      } else {
-        annotate(false,false);
-      }
-    }
-    function locatedPhoto(retry) {
-      show('locate',{eyebrow:'휴의 사진 · 현장 위치 확인',title:'사진에 장소 붙이기',photo:run.draft.photo,
-        body:retry?'주민이 가리킨 담 너머 밭과 사진을 다시 살펴보세요.':'주민이 가리킨 곳과 말씀의 지명을 대조해요.',
+    function locate(retry) {
+      show('locate',{eyebrow:'휴의 사진 · 현장 위치 확인',title:'사진에 장소 붙이기',mount:pairOf(run.album),
+        body:retry?'주민이 가리킨 담 너머 밭과 사진을 다시 살펴보세요.':'말씀의 ‘고센 땅’은 어느 사진일까요? 주민이 가리킨 곳과 말씀의 지명을 대조해요.',
         verse:content.verse,source:content.credit,
-        choices:[choice('애굽의 집',()=>locatedPhoto(true)),choice('고센',()=>finish(false)),choice('현장 다시 보기',()=>returnToField('담 너머 밭의 위치를 다시 살펴요.'))]});
+        choices:[choice('애굽 집 앞 사진',()=>locate(true)),choice('고센 밭길 사진',()=>finish(false))]});
+    }
+    function activePage() {
+      const reward=saved.reward;
+      return reward?.pages?.[reward.active]||null;
     }
     function annotate(retry,fromCard) {
-      const photo=fromCard?saved.reward.photo:run.draft.photo;
-      show('annotation',{eyebrow:'온우의 도감 · 출 8:22',title:'근거를 사진에 붙이기',photo,
+      const record=fromCard?activePage():run.album;
+      if(!record)return;
+      show('annotation',{eyebrow:'온우의 도감 · 출 8:22',title:'근거를 사진에 붙이기',mount:pairOf(record),
         question:content.purpose,body:retry?'방금 고른 부분은 장소를 가리켜요. 바로가 무엇을 알게 되는지 본문에서 찾아요.':'사진 옆에 붙일 본문을 골라요.',
         verse:content.verse,source:content.credit,choices:[
           choice('내 백성의 거하는 고센 땅',()=>annotate(true,fromCard)),
-          choice(content.verseEnd,()=>{if(fromCard){saved.reward.bonus=true;log('bonus',true);store();if(!conflict)family();}else finish(true);}),
+          choice(content.verseEnd,()=>{if(fromCard){saved.reward.bonus=true;record.bonus=true;log('bonus',true);store();if(!conflict)family();}else finish(true);}),
           choice('기본 기록으로 보기',()=>fromCard?family():finish(false))]});
     }
     function finish(bonus) {
-      if(run.phase==='complete'||!isPhoto(run.draft?.photo))return;
-      // 재도전 중에도 지난 가족 카드는 보존된다. 완주 시 두 지급 항목과 새 사진을 한 번에 교체한다.
-      const previous=saved.reward;
-      saved.reward={part:'goshen',entry:'goshen',photo:run.draft.photo,tier:saved.tier,bonus:!!(bonus||previous?.bonus)};
-      run.draft=null;run.phase='complete';log('completed',true);if(bonus)log('bonus',true);store();
-      if(conflict)return;
-      window.OnyouCampaign?.complete('flies',saved.tier);
-      sound.effect('done');family(true);
+      if(run.phase!=='read'||!GoshenAlbum.complete(run.album))return;
+      const a=run.album, id=a.photos[0].id;
+      const record={photos:a.photos.map(({place,id,x,y,url})=>({place,id,x,y,url})),stamp:{...a.stamp},
+        tier:saved.tier,bonus:Boolean(bonus)};
+      // 같은 물건을 다시 완성했으면 아이가 고를 때만 바꾼다.
+      if(saved.reward?.pages?.[id]) {keepOrReplace(record);return;}
+      commit(record,true);
     }
-    function family(justFinished=false,parent=false,legacy=false) {
+    function keepOrReplace(record) {
+      const old=saved.reward.pages[record.photos[0].id];
+      show('replace',{eyebrow:'『탐험대 이야기』 · 휴의 두 장 사진첩',title:'같은 물건을 또 찍었어요',
+        mount:box=>{
+          box.append(GoshenAlbum.pair(old));box.lastChild.dataset.version='old';
+          box.append(GoshenAlbum.pair(record));box.lastChild.dataset.version='new';
+          box.querySelectorAll('.ga-pair').forEach((pair,i)=>pair.setAttribute('aria-label',i?'이번 사진':'지난 사진'));
+        },
+        body:'위는 지난 사진, 아래는 이번 사진이에요. 어느 두 장을 수첩에 끼울까요?',
+        choices:[choice('지난 사진',()=>commit(record,false)),choice('이번 사진',()=>commit(record,true),true)]});
+    }
+    function commit(record,keepNew) {
+      if(run.phase!=='read')return;
+      // 완성한 두 장·도장과 마친 표시를 한 번에 저장한다. 지난 가족 카드는 아이가 바꾸기로 할 때만 바뀐다.
+      const previous=saved.reward, id=record.photos[0].id;
+      const pages={...(previous?.pages||{})};
+      if(keepNew||!pages[id]) pages[id]=record;
+      const bonus=Boolean(record.bonus&&keepNew)||Boolean(previous?.bonus);
+      saved.reward={part:'goshen',entry:'goshen',tier:saved.tier,bonus,pages,active:id};
+      if(previous?.photo) saved.reward.photo=previous.photo;
+      run.album=null;run.phase='complete';log('completed',true);if(record.bonus)log('bonus',true);store();
+      if(conflict)return;
+      const earned=window.OnyouCampaign?window.OnyouCampaign.complete('flies',saved.tier):!previous;
+      sound.effect('done');family(true,false,false,earned!==false);
+    }
+    function again() {
+      // 가족 카드를 지킨 채 카메라만 다시 꺼낸다. 다른 물건은 새 펼침면이 된다.
+      run.album=GoshenAlbum.fresh(saved.tier,true);run.phase='album';log('albumAgain');progress();store();
+      if(conflict)return;
+      travel(run.album.place);album.open();
+    }
+    function family(justFinished=false,parent=false,legacy=false,earned=true) {
       const reward=saved.reward;
       const young=(legacy?saved.tier:reward?.tier)==='young';
-      const photo=legacy?content.legacyImage:reward?.photo;
+      const page=legacy?null:activePage();
+      const pageIds=Object.keys(reward?.pages||{});
       const buttons=[];
       const finished=!legacy && (justFinished || run.phase==='complete');
       // 넷째 재앙 다음은 두 목장의 기록이다. 다음 길이 카드 맨 위에 보이게 하고, 나이와 소리 설정을 그대로 가져간다.
@@ -312,6 +381,10 @@
       if(parent) buttons.push(choice('아이의 가족 카드',()=>family(false,false,legacy),true));
       else {
         if(finished) buttons.push(onward);
+        if(finished && pageIds.length<2) buttons.push(choice(page?'다른 물건도 찍기':'빈칸 채우기',again));
+        if(!legacy && pageIds.length>1) for(const id of pageIds) buttons.push(choice(GoshenAlbum.subjects[id]+' 펼치기',()=>{
+          reward.active=id;store();if(!conflict)family();
+        }));
         buttons.push(choice('보호자와 읽기',()=>family(false,true,legacy)));
         if(!legacy) buttons.push(choice('내 도감 열기',journal,!finished));
       }
@@ -320,30 +393,37 @@
         const path=location.pathname.endsWith('/goshen/index.html')?'../index.html':window.GoshenPacked?'./preview.html':'./index.html';
         location.assign(path+'#palace-cattle');
       }),choice('다시 탐사하기',ageMenu));
-      else buttons.push(choice('탐사로 돌아가기',back));
+      else buttons.push(choice('탐사로 돌아가기',run.phase==='album'?openCamera:back));
       if(!sound.muted) buttons.push(...readOptions(young?content.youngFamily:content.verse,young?'샤론에게 듣기':'말씀 듣기'));
+      const mount=legacy?null:page?pairOf(page):reward?.photo?box=>box.append(GoshenAlbum.pair(null,{legacy:reward.photo})):null;
       show('family',{eyebrow:parent?'보호자·교사와 읽기 · 넷째 재앙':'1분 가족 카드 · 넷째 재앙',
-        title:legacy?'이전 수첩의 고센':justFinished?'고센 기록 완성':'고센에서 남긴 한 장',
-        photo,verse:young?content.youngFamily:content.verse,
+        title:legacy?'이전 수첩의 고센':justFinished?'고센 기록 완성':page?'고센에서 남긴 두 장':'고센에서 남긴 한 장',
+        photo:legacy?content.legacyImage:null,mount,verse:young?content.youngFamily:content.verse,
         source:young?'출애굽기 8:22 · 쉬운 풀이':content.ref+' · '+content.credit,
         question:content.question,body:[
-          legacy?'대표 관찰 그림 · 이전 수첩의 두 장소 기록':justFinished?'타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요.':'휴가 고센에서 직접 찍은 사진',
-          parent?'두 곳을 살피고 고센을 기록했어요. 아이에게 사진을 건네고, 아래 말씀에서 장소를 함께 찾아보세요.':'',
+          legacy?'대표 관찰 그림 · 이전 수첩의 두 장소 기록':justFinished?(earned?'타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요.':'이 장면의 부속 조각과 도감 기록은 이미 받았어요.'):'',
+          page?GoshenAlbum.summary(page):legacy?'':'예전 수첩의 한 장 · 애굽 쪽 칸은 비어 있어요.',
+          parent?'두 곳을 살피고 같은 물건을 한 장씩 찍어 견주었어요. 아이에게 사진과 도장을 건네고, 아래 말씀에서 장소를 함께 찾아보세요.':'',
           parent||justFinished?content.ending:'',
           storageWarning?'저장 공간이 부족해요. 이 창에서는 사진을 볼 수 있어요.':''
         ].filter(Boolean).join('\n'),choices:buttons});
     }
     function journal() {
-      const reward=saved.reward;
+      const reward=saved.reward, page=activePage(), pageIds=Object.keys(reward?.pages||{});
       const choices=[];
       if(reward) {
         choices.push(choice('1분 가족 카드',()=>family(),true));
-        if(reward.tier==='older' && !reward.bonus)choices.push(choice('근거 주석 붙이기',()=>annotate(false,true)));
+        if(reward.tier==='older' && !reward.bonus && page)choices.push(choice('근거 주석 붙이기',()=>annotate(false,true)));
+        if(pageIds.length>1) for(const id of pageIds) choices.push(choice(GoshenAlbum.subjects[id]+' 펼치기',()=>{reward.active=id;store();if(!conflict)journal();}));
+        if(run.phase==='complete' && pageIds.length<2) choices.push(choice(page?'다른 물건도 찍기':'빈칸 채우기',again));
       }
       if(hasOldPicture) choices.push(choice('이전 관찰 가족 카드',()=>family(false,false,true)));
-      if(run.phase==='complete') choices.push(choice('다시 탐사하기',ageMenu));else choices.push(choice('탐사로 돌아가기',back));
-      show('journal',{eyebrow:'탐험대 수첩',title:reward?'고센의 도감 기록':'휴의 관찰 기록',photo:reward?.photo,
+      if(run.phase==='complete') choices.push(choice('다시 탐사하기',ageMenu));
+      else choices.push(choice('탐사로 돌아가기',run.phase==='album'?openCamera:back));
+      const mount=page?pairOf(page):reward?.photo?box=>box.append(GoshenAlbum.pair(null,{legacy:reward.photo})):null;
+      show('journal',{eyebrow:'탐험대 수첩',title:reward?'고센의 도감 기록':'휴의 관찰 기록',mount,
         body:[reward?'최현 박사의 타임머신 부속 조각 1개 · 기본 도감 기록 1개':'이번 탐사에서 살핀 곳 '+(Number(!!run.seen.house)+Number(!!run.seen.field))+'/2',
+          pageIds.length?'사진첩 펼침면 '+pageIds.length+'개 · '+pageIds.map(id=>GoshenAlbum.subjects[id]).join(', '):'',
           saved.gear.cloak?'모래 망토 · 짐을 나를 때 평소 걸음으로 이동할 수 있어요.':saved.gear.material?'샛길에서 찾은 망토 천 · 가방 곁에서 묶을 수 있어요.':'',
           saved.gear.lookout?'선택 기록 · 담 너머 전망을 찾았어요.':'',
           reward?.bonus?'근거 주석 · 출 8:22 · '+content.verseEnd:'',reward?content.ending:''].filter(Boolean).join('\n'),
@@ -354,8 +434,8 @@
         scout:['집과 밭을 모두 둘러볼 수 있어요.','그릇이 놓인 집과 담 너머 밭을 찾아요.','가까이 가서 오른손의 살펴보기 단추를 눌러요.'],
         load:['여행자 가방을 찾아요.','두 장소 사이 담길에 여행자 짐이 있어요.','가방에 다가가 끈을 당겨요.'],
         carry:['짐을 옮길 곳을 찾아요.','담 너머 밭으로 걸어가요.','밭에 도착하면 짐 내려놓기를 눌러요.'],
-        read:['온우와 기록을 읽을 차례예요.','담 끝에서 주민이 가리키는 곳을 살펴요.','말씀을 읽고 현장으로 돌아와요.'],
-        photo:['두 곳을 다시 볼 수 있어요.','말씀에서 읽은 곳으로 걸어가요.','가까이 가서 사진 찍기를 눌러요.']
+        album:['휴의 카메라를 다시 꺼낼 수 있어요.','오른손의 휴의 카메라 단추를 눌러요.','그릇이나 가방끈을 골라 두 곳에서 한 장씩 찍어요.'],
+        read:['온우와 기록을 읽을 차례예요.','담 끝에서 주민이 가리키는 곳을 살펴요.','온우의 말씀 펼치기를 눌러요.']
       };
       const set=hints[run.phase];if(!set)return;
       const text=set[Math.min(helpLevel,2)];helpLevel=Math.min(helpLevel+1,2);bagGlow=false;meaningfulAt=run.elapsedMs;
@@ -384,10 +464,14 @@
         if(saved.gear.material && !saved.gear.cloak) {saved.gear.cloak=true;log('cloak',true);}
         world.move(0,0);tensionStart=now;progress();message('표식이 밝은 칸에 들어올 때 끈을 당겨요.');
       } else if(run.phase==='carry' && near==='field') {
-        run.phase='read';tensionStart=null;progress();log('delivered');message('탐험대 짐이 밭 곁에 도착했어요.');store();
-      } else if(run.phase==='read') {
+        // 짐을 내려놓으면 가방에서 휴의 카메라가 나온다. 말씀은 두 장을 견주고 도장을 찍은 다음에 읽는다.
+        run.phase='album';run.album=GoshenAlbum.fresh(saved.tier);tensionStart=null;
+        progress();log('delivered');log('camera',true);message('탐험대 짐이 밭 곁에 도착했어요.');store();
+        if(!conflict){travel(run.album.place);album.open();}
+      } else if(run.phase==='album') openCamera();
+      else if(run.phase==='read') {
         if(saved.tier==='middle'&&!run.translated)resident();else study();
-      } else if(run.phase==='photo' && ['house','field','lookout'].includes(near)) shoot();
+      }
       else if(near==='house'||near==='field')observe(near);
       else if(near==='resident') resident();
       else if(near==='pack' && saved.gear.material) {saved.gear.cloak=true;log('cloak',true);sound.effect('pack');message('모래 망토를 묶었어요.');store();}
@@ -400,7 +484,7 @@
       // 화면을 읽는 시간과 대기를 실제 이동·퍼즐 조작 시간에 더하지 않는다.
       let category='other';
       if(panel==='scroll' || voice.speaking) category='reading';
-      else if(['camera','locate','annotation'].includes(panel)) category='puzzle';
+      else if(['album','locate','annotation','replace'].includes(panel)) category='puzzle';
       else if(!panel && (info?.moving || tensionStart!==null || now-lastAction<350)) {
         category=run.phase==='scout'?'explore':'puzzle';
       }

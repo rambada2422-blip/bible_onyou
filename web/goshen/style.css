@@ -119,3 +119,69 @@ button:disabled {cursor:default}
 /* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. (고센·강기슭 공통 적용) */
 #gs-panel.gs-river-panel {overflow:visible}
 .gs-river-panel .gs-sheet {overflow:auto;max-height:inherit;border-radius:inherit;overscroll-behavior:contain}
+
+/* 휴의 두 장 사진첩 (GPT 시안 docs/시안/고센_두장사진첩의 모양을 패널 안에 옮겼다). */
+#gs-panel {--ga-room:calc(min(80dvh,46rem) - 17.5rem)}
+.ga-box {margin:.2rem 0 .1rem}
+.ga-head {display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.1rem 0 .35rem}
+.ga-step {font-weight:750;font-size:.95rem}
+.ga-counter {color:#776044;font-size:.84rem;font-variant-numeric:tabular-nums}
+.ga-chips,.ga-stickers,.ga-tray {display:flex;gap:.45rem;flex-wrap:wrap;margin:.35rem 0}
+.ga-chips button,.ga-stickers button,.ga-tray button,.ga-wide {flex:1 1 0;min-height:44px;border:1px solid #9ba698;border-radius:10px;background:#fbf6e9;color:#223c31;font-weight:700;padding:.45rem .6rem;touch-action:manipulation}
+.ga-chips button {font-size:.88rem;padding:.35rem .3rem}
+.ga-tray .primary,.ga-wide.primary {flex-grow:2;color:#fff9e6;border-color:#254c3d;background:#2c5847;font-size:1.02rem;box-shadow:0 2px 0 #17382a}
+.ga-chips button[aria-pressed=true],.ga-stickers button[aria-pressed=true] {color:#fffdf3;background:#1e493d;border-color:#1e493d}
+.ga-wide {display:block;width:100%;margin:.45rem 0 .1rem}
+.ga-camera {position:relative;margin:0 auto;width:min(100%,max(11rem,calc(var(--ga-room)*.853 + 14px)));background:#254638;padding:6px;border-radius:15px;box-shadow:0 3px 0 #132c25,0 6px 14px #42351c29}
+.ga-choose .ga-camera {width:min(100%,max(11rem,calc((var(--ga-room) - 3.1rem)*.853 + 14px)))}
+.ga-scene {position:relative;width:100%;aspect-ratio:768/900;overflow:hidden;border-radius:9px;background:#cbb382;isolation:isolate;touch-action:manipulation}
+.ga-scene canvas {display:block;width:100%;height:100%}
+.ga-location {position:absolute;left:8px;top:8px;background:#193d33eb;color:#fff;border-radius:20px;padding:3px 10px;font-weight:700;font-size:.8rem;pointer-events:none}
+.ga-spot {position:absolute;top:56%;width:46%;height:31%;min-height:44px;border:0;border-radius:35%;background:transparent;padding:0;touch-action:manipulation}
+.ga-spot[data-id=bowl] {left:2%}
+.ga-spot[data-id=cord] {right:1%}
+.ga-spot::after {content:"";position:absolute;inset:16% 14%;border:2.5px dashed #fff8d9;border-radius:40%;box-shadow:0 0 1px 1px #3e332c88;pointer-events:none}
+.ga-spot.selected::after {inset:6% 3%;border:3px solid #fffbc9;box-shadow:0 0 0 2px #294737}
+.ga-spot.ga-nudge::after {border-color:#8b321a;background:#fff2c144}
+.ga-reticle {position:absolute;z-index:2;width:30px;height:30px;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #203c32;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.ga-strip {display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff9df;padding:5px 4px 0;min-height:42px}
+.ga-strip small {font-size:.76rem}
+.ga-thumb {height:38px;width:51px;border:2px solid #fff9df;object-fit:cover;transform:rotate(-4deg);box-shadow:0 2px 4px #0006}
+.ga-slots {display:flex;gap:4px}
+.ga-slots i {width:12px;height:9px;border:1px solid #e4d4a0;border-radius:2px}
+.ga-slots .filled {background:#edcf82}
+.ga-feedback {font-size:.95rem;font-weight:650;line-height:1.45;min-height:1.45em;margin:.5rem 0 .25rem!important}
+.ga-album {margin:.25rem 0;padding:9px 9px 7px;background:#fffdf4;border:1px solid #d6cbb4;border-radius:3px;box-shadow:2px 4px 0 #ddcfb4,0 6px 14px #674f2b1a}
+.ga-photos {position:relative;aspect-ratio:440/326;overflow:hidden;background:#d3c39c;touch-action:pan-y}
+.ga-photos img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ga-top {clip-path:inset(0 calc(100% - var(--split,50%)) 0 0)}
+.ga-divider {position:absolute;left:var(--split,50%);top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fffdf4;box-shadow:0 0 4px #0008;pointer-events:none}
+.ga-divider::after {content:"↔";position:absolute;top:42%;left:50%;transform:translateX(-50%);background:#fff8e4;border:2px solid #325446;color:#214133;font-size:1.2rem;line-height:1.3;border-radius:18px;padding:0 6px}
+.ga-slide {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.ga-photos:focus-within {outline:3px solid #2458ad}
+.ga-labels {display:flex;justify-content:space-between;margin-top:5px;color:#665138;font-weight:750;font-size:.86rem}
+.ga-ink {position:absolute;inset:0;z-index:3;width:100%;height:100%;padding:0;border:2px dashed #faf2c7;border-radius:0;background:#fffbe015;cursor:crosshair}
+.ga-stamp {position:absolute;z-index:2;width:38px;height:38px;margin:-19px 0 0 -19px;transform:rotate(-8deg);border:3px double #623e19;border-radius:50%;background:#ffedaae6;color:#623e19;font-size:19px;line-height:31px;text-align:center;pointer-events:none}
+.ga-pair {display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:.35rem 0}
+.ga-pair + .ga-pair {margin-top:.6rem}
+.ga-print {margin:0;padding:5px 5px 7px;background:#fffdf4;border:1px solid #c8bba1;box-shadow:1px 3px 3px #4d38251a}
+.ga-shot {position:relative;aspect-ratio:440/326;overflow:hidden;background:#e8dcc0}
+.ga-shot img {display:block;width:100%;height:100%;object-fit:cover}
+.ga-shot .ga-stamp {width:30px;height:30px;margin:-15px 0 0 -15px;font-size:15px;line-height:24px}
+.ga-print figcaption {text-align:center;font-weight:750;font-size:.8rem;margin-top:4px;color:#4a3d2a}
+.ga-empty {display:flex;flex-direction:column;justify-content:space-between}
+.ga-hole {display:grid;place-items:center;aspect-ratio:440/326;border:2px dashed #b9a982;color:#7a6a4c;font-size:.85rem;font-weight:700}
+@media (max-height:660px) {#gs-panel {--ga-room:calc(92dvh - 17.5rem)}}
+@media (orientation:landscape) and (max-height:540px) {#gs-panel {--ga-room:calc(94dvh - 14rem)}}
+@media (prefers-reduced-motion:no-preference) {
+  .ga-spot:not(.selected)::after {animation:ga-breathe 2.8s ease-in-out infinite}
+  .ga-spot.ga-nudge {animation:ga-nudge .3s}
+  .ga-spot.ga-glow::after {animation:ga-glow .9s 2}
+  .ga-reticle.ga-gather {transition:left .28s ease-out,top .28s ease-out}
+  .ga-flash {animation:ga-flash .3s}
+  @keyframes ga-breathe {50%{opacity:.5}}
+  @keyframes ga-nudge {25%{transform:translateX(-5px)}70%{transform:translateX(5px)}}
+  @keyframes ga-glow {50%{border-color:#ffd35a;box-shadow:0 0 0 3px #ffd35a88}}
+  @keyframes ga-flash {40%{filter:brightness(1.6)}}
+}
+@media (prefers-reduced-motion:reduce) {.ga-spot.ga-glow::after {border-color:#ffd35a;border-style:solid}}

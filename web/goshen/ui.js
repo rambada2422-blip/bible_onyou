@@ -216,6 +216,13 @@
         });
         aim.append(image,marker);content.append(aim,message);
       }
+      if (typeof data.mount==='function') {
+        // 사진첩처럼 패널 안에서 직접 그리는 화면. 그 화면의 단추와 상태는 그린 쪽이 맡는다.
+        const box=document.createElement('div');
+        box.className='gs-mount';
+        content.append(box);
+        data.mount(box);
+      }
       if (data.photo) {
         const photo=document.createElement('img');
         photo.className='gs-photo'; photo.src=data.photo; photo.alt=data.photoAlt||'탐험 수첩에 남은 현장 사진';
