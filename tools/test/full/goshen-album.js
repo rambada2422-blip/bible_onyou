@@ -185,6 +185,8 @@ async function smallMuted(browser, origin) {
     assert.equal(await campaignCount(page, 'young'), 1);
     assert.match(await page.locator('#gs-panel').innerText(), /타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요/);
     assert.equal(await page.locator('#gs-panel .ga-pair .ga-stamp').count(), 1);
+    // 사진은 탐험대 이야기다. 말씀 곁에서도 본문과 구분되고 장절이 붙는다 (규칙서 12절).
+    assert.equal(await page.locator('#gs-panel .ga-pair-label').innerText(), '『탐험대 이야기』 휴의 사진첩 · 출 8:21–24');
     // 가족 카드는 길어서 작은 화면에서는 아래로 밀어 본다. 밀면 다음 재앙 단추가 손에 닿는다.
     await button(page, '다섯째 재앙으로').scrollIntoViewIfNeeded();
     await inView(page, button(page, '다섯째 재앙으로'), '다섯째 재앙으로');
@@ -231,7 +233,7 @@ async function smallMuted(browser, origin) {
     assert.match(await page.locator('#gs-panel').innerText(), /이미 받았어요/);
     await button(page, '내 도감 열기').tap();
     assert.match(await page.locator('#gs-panel').innerText(), /부속 조각 1개 · 기본 도감 기록 1개/);
-    assert.match(await page.locator('#gs-panel').innerText(), /사진첩 펼침면 1개 · 그릇/);
+    assert.match(await page.locator('#gs-panel').innerText(), /사진첩 기록 1개 · 그릇/);
     assert.equal(await campaignCount(page, 'young'), 1);
     const campaign = await page.evaluate(() => JSON.parse(localStorage.getItem('onyou.campaign.v1')));
     assert.deepEqual(Object.keys(campaign.slots[0].done), ['flies']);
@@ -250,7 +252,7 @@ async function legacyPhoto(browser, origin, picture) {
   let page = await open(browser, origin, {seed:{v:1, tier:'middle', run:run('complete'), gear:{}, reward}});
   const context = page.context();
   try {
-    await page.getByRole('heading', {name:'고센에서 남긴 한 장'}).waitFor();
+    await page.getByRole('heading', {name:'고센에서 찍은 한 장'}).waitFor();
     const pair = page.locator('#gs-panel .ga-pair');
     assert.equal(await pair.locator('img').count(), 1);
     assert.equal(await pair.locator('img').getAttribute('src'), picture);
@@ -258,7 +260,7 @@ async function legacyPhoto(browser, origin, picture) {
     assert.match(await page.locator('#gs-panel').innerText(), /애굽 쪽 칸은 비어 있어요/);
     assert.equal(await campaignCount(page, 'middle'), 1, '예전에 마친 고센도 마친 것으로 센다');
     await shot(page, '06-예전한장');
-    await button(page, '빈칸 채우기').tap();
+    await button(page, '두 장 새로 찍기').tap();
     await page.locator('.ga-scene[data-place="goshen"]').waitFor();
     await page.locator('.ga-spot[data-id="cord"]').tap();
     await button(page, '사진 찍기').tap();
@@ -303,7 +305,7 @@ async function oldPhase(browser, origin, tier, phase, picture) {
   } finally { await context.close(); }
 }
 
-// 4. 같은 기기에서 두 창을 열고 한쪽에서 먼저 마치면, 다른 창은 덮어쓰지 않고 새 기록을 다시 연다.
+// 4. 같은 기기에서 두 창을 열고 한쪽에서 먼저 마치면, 다른 창은 덮어쓰지 않고 새 기록을 다시 연다 (두 번 지급 없음).
 async function twoTabs(browser, origin, picture) {
   const photos = [{place:'egypt', id:'bowl', x:.27, y:.75, url:picture}, {place:'goshen', id:'bowl', x:.27, y:.75, url:picture}];
   const album = {v:1, place:'goshen', focus:null, photos, split:30, compared:true, mark:'wing', inking:false,
@@ -317,12 +319,13 @@ async function twoTabs(browser, origin, picture) {
     await button(first, '가족 카드에 담기').tap();
     await first.getByRole('heading', {name:'고센 기록 완성'}).waitFor();
     const kept = await saved(first);
-    await button(second, '가족 카드에 담기').tap();
+    // 늦은 창은 누르기 전에 바뀐 저장을 알아채고, 덮어쓰지 않고 새 기록을 다시 열게 한다.
     await second.getByRole('heading', {name:'다른 창에 새 기록이 있어요'}).waitFor();
+    assert.equal(await second.locator('#gs-panel button', {hasText:'가족 카드에 담기'}).count(), 0);
     assert.deepEqual(await saved(second), kept, '늦게 누른 창이 저장을 덮지 않는다');
     assert.equal(await campaignCount(second, 'young'), 1);
     await button(second, '새 기록으로 이어가기').tap();
-    await second.getByRole('heading', {name:'고센에서 남긴 두 장'}).waitFor();
+    await second.getByRole('heading', {name:'두 곳에서 찍은 두 장'}).waitFor();
     assert.equal(await second.locator('#gs-panel .ga-pair img').count(), 2);
     assert.equal(kept.run.events.filter(e => e.key === 'completed').length, 1);
     assert.deepEqual(context.errors, []);

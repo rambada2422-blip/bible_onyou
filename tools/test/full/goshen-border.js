@@ -354,11 +354,11 @@ async function run(browser, origin, tier, name, muted) {
       assert.deepEqual(both.reward.pages.bowl,finished.reward.pages.bowl);
       assert.deepEqual(both.reward.pages.cord.photos.map(x=>asHash(x.url)),cord.photos.map(x=>asHash(x.url)));
       assert.match(await page.locator('#gs-panel').innerText(),/가방끈 두 장 · 애굽 집 앞에 날갯짓 도장/);
-      await button(page,'그릇 펼치기').tap();
+      await button(page,'그릇 사진 보기').tap();
       assert.deepEqual(await pairHashes(page),urls);
       await button(page,'내 도감 열기').tap();
       assert.match(await page.locator('#gs-panel').innerText(),/부속 조각 1개 · 기본 도감 기록 1개/);
-      assert.match(await page.locator('#gs-panel').innerText(),/사진첩 펼침면 2개 · 그릇, 가방끈/);
+      assert.match(await page.locator('#gs-panel').innerText(),/사진첩 기록 2개 · 그릇, 가방끈/);
       assert.equal(await campaignCount(page,tier),1,'다시 해도 원정 기록은 1');
       report.pages=Object.keys(both.reward.pages);
     }

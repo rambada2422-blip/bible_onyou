@@ -163,6 +163,8 @@ button:disabled {cursor:default}
 .ga-ink {position:absolute;inset:0;z-index:3;width:100%;height:100%;padding:0;border:2px dashed #faf2c7;border-radius:0;background:#fffbe015;cursor:crosshair}
 .ga-stamp {position:absolute;z-index:2;width:38px;height:38px;margin:-19px 0 0 -19px;transform:rotate(-8deg);border:3px double #623e19;border-radius:50%;background:#ffedaae6;color:#623e19;font-size:19px;line-height:31px;text-align:center;pointer-events:none}
 .ga-pair {display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:.35rem 0}
+.ga-pair-label {grid-column:1/-1;margin:0!important;font-size:.76rem;font-weight:700;color:#6b5a3e}
+#gs-panel {word-break:keep-all;overflow-wrap:anywhere}
 .ga-pair + .ga-pair {margin-top:.6rem}
 .ga-print {margin:0;padding:5px 5px 7px;background:#fffdf4;border:1px solid #c8bba1;box-shadow:1px 3px 3px #4d38251a}
 .ga-shot {position:relative;aspect-ratio:440/326;overflow:hidden;background:#e8dcc0}

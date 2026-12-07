@@ -381,8 +381,8 @@
       if(parent) buttons.push(choice('아이의 가족 카드',()=>family(false,false,legacy),true));
       else {
         if(finished) buttons.push(onward);
-        if(finished && pageIds.length<2) buttons.push(choice(page?'다른 물건도 찍기':'빈칸 채우기',again));
-        if(!legacy && pageIds.length>1) for(const id of pageIds) buttons.push(choice(GoshenAlbum.subjects[id]+' 펼치기',()=>{
+        if(finished && pageIds.length<2) buttons.push(choice(page?'다른 물건도 찍기':'두 장 새로 찍기',again));
+        if(!legacy && pageIds.length>1) for(const id of pageIds) buttons.push(choice(GoshenAlbum.subjects[id]+' 사진 보기',()=>{
           reward.active=id;store();if(!conflict)family();
         }));
         buttons.push(choice('보호자와 읽기',()=>family(false,true,legacy)));
@@ -397,7 +397,7 @@
       if(!sound.muted) buttons.push(...readOptions(young?content.youngFamily:content.verse,young?'샤론에게 듣기':'말씀 듣기'));
       const mount=legacy?null:page?pairOf(page):reward?.photo?box=>box.append(GoshenAlbum.pair(null,{legacy:reward.photo})):null;
       show('family',{eyebrow:parent?'보호자·교사와 읽기 · 넷째 재앙':'1분 가족 카드 · 넷째 재앙',
-        title:legacy?'이전 수첩의 고센':justFinished?'고센 기록 완성':page?'고센에서 남긴 두 장':'고센에서 남긴 한 장',
+        title:legacy?'이전 수첩의 고센':justFinished?'고센 기록 완성':page?'두 곳에서 찍은 두 장':'고센에서 찍은 한 장',
         photo:legacy?content.legacyImage:null,mount,verse:young?content.youngFamily:content.verse,
         source:young?'출애굽기 8:22 · 쉬운 풀이':content.ref+' · '+content.credit,
         question:content.question,body:[
@@ -414,8 +414,8 @@
       if(reward) {
         choices.push(choice('1분 가족 카드',()=>family(),true));
         if(reward.tier==='older' && !reward.bonus && page)choices.push(choice('근거 주석 붙이기',()=>annotate(false,true)));
-        if(pageIds.length>1) for(const id of pageIds) choices.push(choice(GoshenAlbum.subjects[id]+' 펼치기',()=>{reward.active=id;store();if(!conflict)journal();}));
-        if(run.phase==='complete' && pageIds.length<2) choices.push(choice(page?'다른 물건도 찍기':'빈칸 채우기',again));
+        if(pageIds.length>1) for(const id of pageIds) choices.push(choice(GoshenAlbum.subjects[id]+' 사진 보기',()=>{reward.active=id;store();if(!conflict)journal();}));
+        if(run.phase==='complete' && pageIds.length<2) choices.push(choice(page?'다른 물건도 찍기':'두 장 새로 찍기',again));
       }
       if(hasOldPicture) choices.push(choice('이전 관찰 가족 카드',()=>family(false,false,true)));
       if(run.phase==='complete') choices.push(choice('다시 탐사하기',ageMenu));
@@ -423,7 +423,7 @@
       const mount=page?pairOf(page):reward?.photo?box=>box.append(GoshenAlbum.pair(null,{legacy:reward.photo})):null;
       show('journal',{eyebrow:'탐험대 수첩',title:reward?'고센의 도감 기록':'휴의 관찰 기록',mount,
         body:[reward?'최현 박사의 타임머신 부속 조각 1개 · 기본 도감 기록 1개':'이번 탐사에서 살핀 곳 '+(Number(!!run.seen.house)+Number(!!run.seen.field))+'/2',
-          pageIds.length?'사진첩 펼침면 '+pageIds.length+'개 · '+pageIds.map(id=>GoshenAlbum.subjects[id]).join(', '):'',
+          pageIds.length?'사진첩 기록 '+pageIds.length+'개 · '+pageIds.map(id=>GoshenAlbum.subjects[id]).join(', '):'',
           saved.gear.cloak?'모래 망토 · 짐을 나를 때 평소 걸음으로 이동할 수 있어요.':saved.gear.material?'샛길에서 찾은 망토 천 · 가방 곁에서 묶을 수 있어요.':'',
           saved.gear.lookout?'선택 기록 · 담 너머 전망을 찾았어요.':'',
           reward?.bonus?'근거 주석 · 출 8:22 · '+content.verseEnd:'',reward?content.ending:''].filter(Boolean).join('\n'),

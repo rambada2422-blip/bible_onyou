@@ -64,8 +64,10 @@
     return node;
   }
   // 수첩·가족 카드에 끼우는 두 장. 애굽은 왼쪽, 고센은 오른쪽에 둔다.
+  // 사진은 탐험대 이야기다. 말씀 곁에 놓여도 본문과 구분되게 표시하고, 사진이 보여 주는 사실의 장절을 붙인다 (규칙서 12절).
   function pair(record, {legacy=null}={}) {
     const box = el('div', 'ga-pair');
+    box.append(el('p', 'ga-pair-label', '『탐험대 이야기』 휴의 사진첩 · 출 8:21–24'));
     if (legacy) {
       // 예전 수첩의 한 장은 그대로 두고 빈칸을 남긴다. 한 장을 두 장으로 복제하지 않는다.
       const empty = el('figure', 'ga-print ga-empty');
@@ -268,7 +270,7 @@
           spot.classList.remove('selected', 'ga-nudge'); spot.setAttribute('aria-pressed', 'false');
           if (spot.dataset.id === id) { void spot.offsetWidth; spot.classList.add('ga-nudge'); }
         });
-        say(box, '첫 사진은 ' + subjects[first.id] + ' 사진이에요. ' + subjects[first.id] + '에 테두리를 맞춰 봐요.');
+        say(box, '첫 사진은 ' + subjects[first.id] + ' 사진이에요. 여기서도 ' + subjects[first.id] + '을 톡 짚어요.');
         return;
       }
       s.focus = {id, x:Number(point.x.toFixed(3)), y:Number(point.y.toFixed(3))};
@@ -291,9 +293,9 @@
     function shoot(box) {
       const s = get();
       if (!s.focus) { say(box, '찍고 싶은 물건을 먼저 톡 짚어요.'); box.querySelectorAll('.ga-spot').forEach(spot => {spot.classList.remove('ga-glow'); void spot.offsetWidth; spot.classList.add('ga-glow');}); return; }
-      if (!images[s.place]) { say(box, '카메라가 준비되면 다시 눌러요.'); return; }
+      if (!images[s.place]) { say(box, '휴의 카메라가 준비되면 다시 눌러요.'); return; }
       const url = snapshot(s.place, s.focus.id);
-      if (!url) { say(box, '이 창에서는 사진을 저장할 수 없어요. 게임을 다시 열어 주세요.'); return; }
+      if (!url) { say(box, '이 창에서는 사진을 수첩에 담을 수 없어요. 게임을 다시 열어 주세요.'); return; }
       s.photos.push({place:s.place, id:s.focus.id, x:s.focus.x, y:s.focus.y, url});
       s.focus = null;
       effect('shutter');
@@ -353,7 +355,7 @@
           }
           feedback.textContent = message || (s.inking ? '도장을 찍을 자리를 사진에서 콕 짚어요.'
             : s.stamp ? places[s.stamp.place] + '에 ' + marks[s.stamp.kind].name + ' 도장을 찍었어요.'
-            : s.compared ? '두 장에서 다른 곳을 찾았나요? 도장을 골라 그 사진에 콕 찍어요.'
+            : s.compared ? '두 장에서 다른 곳을 찾았나요? 본 것과 맞는 도장을 골라, 그 모습이 보인 사진에 콕 찍어요.'
             : '손가락으로 사진을 좌우로 문질러 봐요.');
           controls.replaceChildren();
           if (s.compared) {
@@ -404,7 +406,7 @@
         // 도장은 남기지 않고, 같은 사진첩에서 다시 문질러 보고 찍게 한다.
         s.inking = true; write();
         view.refresh(place === 'goshen'
-          ? '고센 밭길 사진의 그 자리에 날갯짓이 보였나요? 사진을 다시 문질러 봐요.'
+          ? '고센 밭길 사진에서 날갯짓이 보였나요? 사진을 다시 문질러 봐요.'
           : '애굽 집 앞 사진도 고요했나요? 사진을 다시 문질러 봐요.');
         return;
       }
