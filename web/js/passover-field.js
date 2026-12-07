@@ -26,42 +26,156 @@
   ];
   function control(label,onClick){return el('button',{type:'button',class:'pf-action',on:{click:onClick}},label);}
   function scroll(ref,closed){app.openFieldScroll('12:3–13, 21–39',verses,ref,closed);}
+  // 떠날 차림 세로 그림(GPT 시안 2026-12-06). 대표 승인 전에는 비교 시안 묶음에만 BO.passoverAttire로 들어간다.
+  // 영역은 그림의 [왼쪽, 위, 오른쪽, 아래] 비율. 앞의 것부터 판정하므로 발이 지팡이 끝보다 앞선다.
+  const attireParts={
+    waist:'허리에 띠를 맸어요.',
+    hand:'손에 지팡이를 잡았어요.',
+    foot:'발에 신을 신었어요.'
+  };
+  const attireAreas=[
+    ['foot',[.21,.78,.43,.96]],['foot',[.45,.77,.70,.94]],
+    ['waist',[.30,.13,.66,.27]],['waist',[.28,.27,.45,.46]],
+    ['hand',[.69,0,.93,.24]],['hand',[.69,.24,.83,.93]]
+  ];
+  // 키보드·화면 읽기용 자리. 이름은 자리만 알리고, 무엇을 했는지는 고른 뒤에만 보인다.
+  // 그림 속 사람은 이쪽을 보고 서 있다: 화면 왼쪽 발이 그 사람의 오른발이다.
+  const attireSpots=[['waist','허리',.30,.13,.66,.27],['hand','손',.69,0,.93,.24],['foot','오른발',.21,.78,.43,.96],['foot','왼발',.45,.77,.70,.94]];
+  function pencil(x,y){
+    // 손으로 그린 듯 한 바퀴 조금 넘게 도는 고리. 좌표는 80×100 그림 단위.
+    const cx=x*80,cy=y*100,seed=(x*7+y*13)%1,points=[];
+    for(let k=0;k<=40;k++){
+      const a=-2.2+k/40*(Math.PI*2+.55),grow=1+k/40*.12,wobble=1+.05*Math.sin(a*3+seed*6);
+      points.push((cx+Math.cos(a)*7*grow*wobble).toFixed(2)+' '+(cy+Math.sin(a)*6.4*grow*wobble).toFixed(2));
+    }
+    return 'M'+points.join(' L');
+  }
   // known(i): 아이가 이미 살핀 단서인지. 아직 살피지 않은 단서의 설명 글은 아이가 그 자리를 고른 뒤에만 보인다.
-  function lens(start,observe,openBook,closed,gesture,known){
+  // attire: {marks, found(part, point, first), view(i)} — 떠날 차림을 그림에서 직접 짚는 방식(BO.passoverAttire가 있을 때만).
+  function lens(start,observe,openBook,closed,gesture,known,attire){
     const trigger=document.activeElement;
+    const portrait=attire && BO.passoverAttire ? attire : null;
     const dialog=el('dialog',{class:'po-lens','aria-label':'휴의 관찰경',on:{pointerdown:gesture,click:gesture,keydown:gesture}});
     const image=app.pic('ex07-room','',''),frame=el('div',{class:'po-lens-frame'},image);
     const subject=el('strong',{class:'po-lens-name',role:'status'});
     const choices=el('div',{class:'po-lens-choices',role:'group','aria-label':'가까이 볼 곳'});
     let index=start;
     const book=control('',()=>openBook(clues[index].ref));
+    // 한 번의 터치는 한 곳만 고른다. 고른 뒤 화면 크기가 바뀌어 같은 터치의 click이 옮겨 온 다른 단추(말씀 등)에 닿으면 버린다.
+    let ghost=null;
+    dialog.addEventListener('pointerdown',()=>{ghost=null;},true);
+    dialog.addEventListener('click',e=>{
+      if(!ghost)return;
+      const recent=Date.now()-ghost.at<900,same=ghost.target.contains(e.target);ghost=null;
+      if(recent && !same){e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+    const marks={};let last=null,sheet=null,layer=null;
+    if(portrait){
+      const saved=portrait.marks && typeof portrait.marks==='object' ? portrait.marks : {};
+      for(const part of Object.keys(saved)){
+        const p=saved[part];
+        if(attireParts[part] && Array.isArray(p) && p.length===2 && p.every(n=>typeof n==='number' && n>=0 && n<=1)){marks[part]=p;last=part;}
+      }
+      layer=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      layer.setAttribute('viewBox','0 0 80 100');layer.setAttribute('class','po-marks');layer.setAttribute('aria-hidden','true');
+      const picture=el('img',{src:BO.passoverAttire,alt:'떠날 차림을 한 사람의 목 아래 모습',draggable:'false'});
+      sheet=el('div',{class:'po-attire'},picture,layer);
+      attireSpots.forEach(([part,label,l,t,r,b])=>{
+        const spot=el('button',{type:'button',class:'po-attire-spot','aria-label':label+' 살펴보기',on:{click:()=>find(part,[+((l+r)/2).toFixed(3),+((t+b)/2).toFixed(3)])}});
+        Object.assign(spot.style,{left:l*100+'%',top:t*100+'%',width:(r-l)*100+'%',height:(b-t)*100+'%'});
+        sheet.append(spot);
+      });
+      sheet.hidden=true;frame.append(sheet);
+      for(const part of Object.keys(marks))draw(part,false);
+    }
+    function draw(part,fresh){
+      const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g'),d=pencil(...marks[part]);
+      g.setAttribute('class','po-mark'+(fresh?' fresh':''));g.dataset.part=part;
+      for(const cls of ['po-mark-shade','po-mark-line']){
+        const path=document.createElementNS(NS,'path');
+        path.setAttribute('d',d);path.setAttribute('class',cls);path.setAttribute('pathLength','1');g.append(path);
+      }
+      layer.append(g);
+    }
+    function find(part,point){
+      const first=!marks[part];
+      if(first){marks[part]=point;draw(part,true);}
+      else{
+        const g=layer.querySelector('[data-part="'+part+'"]');
+        g.classList.remove('again');void g.getBoundingClientRect();g.classList.add('again');
+      }
+      last=part;subject.textContent=attireParts[part];book.hidden=false;
+      portrait.found(part,point,first);
+    }
+    function ripple(x,y){
+      const dot=el('span',{class:'po-ripple','aria-hidden':'true'});
+      dot.style.left=x*100+'%';dot.style.top=y*100+'%';
+      sheet.append(dot);setTimeout(()=>dot.remove(),700);
+    }
+    function point(cx,cy){
+      const r=frame.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height;
+      if(!(x>=0 && x<=1 && y>=0 && y<=1))return;
+      // 좁은 화면에서도 자리마다 44픽셀 이상을 누를 수 있게 넓혀서 판정한다.
+      const hit=attireAreas.find(([,[left,top,right,bottom]])=>{
+        const padX=Math.max(0,(44/r.width-(right-left))/2),padY=Math.max(0,(44/r.height-(bottom-top))/2);
+        return x>=left-padX && x<=right+padX && y>=top-padY && y<=bottom+padY;
+      });
+      if(hit)find(hit[0],[+x.toFixed(3),+y.toFixed(3)]);else ripple(x,y);
+    }
+    function portraitShown(){return Boolean(sheet && !sheet.hidden);}
+    function press(i){Array.from(choices.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));}
+    function roomPicture(){
+      if(!sheet)return;
+      sheet.hidden=true;image.hidden=false;dialog.classList.remove('po-lens-portrait');
+    }
+    function showAttire(){
+      index=2;sheet.hidden=false;image.hidden=true;dialog.classList.add('po-lens-portrait');
+      frame.style.setProperty('--ratio',.8);press(2);
+      const found=known && known(2);
+      subject.textContent=last ? attireParts[last] : found ? '‘떠날 차림’은 이미 찾았어요. 그림을 더 살펴볼 수 있어요.' : '그림에서 떠날 준비가 된 곳을 짚어 보세요.';
+      book.hidden=!(last || found);book.textContent='이 단서의 말씀 · 출 '+clues[2].ref;
+      portrait.view(2);
+    }
     function aim(i, manual){
+      if(portrait && i===2){showAttire();return;}
+      roomPicture();
       index=i;const clue=clues[i],[x,y,w,h]=clue.crop;
       frame.style.setProperty('--ratio',1.5*w/h);
       image.style.width=10000/w+'%';image.style.height=10000/h+'%';
       image.style.left=-100*x/w+'%';image.style.top=-100*y/h+'%';image.alt=clue.alt;
-      Array.from(choices.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      press(i);
       subject.textContent=clue.alt;book.hidden=false;book.textContent='이 단서의 말씀 · 출 '+clue.ref;
+      if(portrait)portrait.view(i);
       observe(i, manual);
     }
     clues.forEach((clue,i)=>{
-      const select=()=>{if(index!==i)aim(i,true);};
+      const select=()=>{if(index===i)return false;aim(i,true);return true;};
       const button=control(clue.label,select);
       // 회전 직후 Chromium이 첫 탭의 click을 생략해도 손을 뗀 단서를 선택한다.
       button.addEventListener('pointerup',event=>{
-        if(event.pointerType==='touch' && document.elementFromPoint(event.clientX,event.clientY)===button)select();
+        if(event.pointerType==='touch' && document.elementFromPoint(event.clientX,event.clientY)===button && select())ghost={target:button,at:Date.now()};
       });
       choices.append(button);
     });
     let touch;
     frame.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
-      touch={id:e.pointerId,x:e.clientX};frame.setPointerCapture(e.pointerId);
+      touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+      if(!portraitShown())frame.setPointerCapture(e.pointerId);
+    });
+    frame.addEventListener('pointermove',e=>{
+      if(touch?.id===e.pointerId && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>12)touch.moved=true;
     });
     frame.addEventListener('pointercancel',()=>{touch=null;});
     frame.addEventListener('pointerup',e=>{
       if(touch?.id!==e.pointerId)return;
-      const dx=e.clientX-touch.x;touch=null;
+      const t=touch;touch=null;
+      // 세로 그림에서는 미는 손짓으로 단서를 바꾸지 않는다. 짚은 자리만 본다.
+      if(portraitShown()){
+        if(!t.moved && Math.hypot(e.clientX-t.x,e.clientY-t.y)<=12){point(t.x,t.y);ghost={target:frame,at:Date.now()};}
+        return;
+      }
+      const dx=e.clientX-t.x;
       if(Math.abs(dx)>24)aim(Math.max(0,Math.min(2,index<0?(dx<0?0:2):index+(dx<0?1:-1))),true);
     });
     dialog.addEventListener('keydown',e=>{
@@ -71,6 +185,7 @@
       }
     });
     function wholeRoom(){
+      roomPicture();
       frame.style.setProperty('--ratio',1.5);
       image.style.width='100%';image.style.height='100%';image.style.left='0';image.style.top='0';image.alt='';
       subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;
@@ -79,7 +194,8 @@
       el('div',{class:'po-lens-mat'},frame),subject,choices,book);
     dialog.addEventListener('close',()=>{dialog.remove();closed();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
     document.body.append(dialog);dialog.showModal();
-    if(!known || known(start))aim(start);else wholeRoom();
+    if(portrait && start===2)showAttire();
+    else if(!known || known(start))aim(start);else wholeRoom();
     choices.children[start].focus({preventScroll:true});
   }
   function photo(key,alt){

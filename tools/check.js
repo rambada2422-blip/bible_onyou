@@ -85,6 +85,7 @@ if (full) {
       ['아홉째 재앙 두 거처의 사진과 왕궁', ['tools/test/full/palace-darkness.js', path.join(out, 'palace-darkness')]],
       ['열째 재앙의 마지막 밤과 출발 행렬', ['tools/test/full/palace-midnight.js', path.join(out, 'palace-midnight')]],
       ['유월절 방과 떠나는 행렬', ['tools/test/full/passover-room.js', path.join(out, 'passover-room')]],
+      ['유월절 떠날 차림 비교 시안 · 무음 빈 곳·신 한 짝·닫았다 열기·예전 저장', ['tools/test/full/passover-attire.js', path.join(out, 'passover-attire')]],
       ['출애굽기 원정 아홉 현장', ['tools/test/full/exodus-expedition.js', path.join(out, 'expedition')]],
       ['시내산 소리의 출처', ['tools/test/full/exodus-sinai-witness.js', path.join(out, 'sinai-witness')]],
       ['출애굽기 직접 탐험', ['tools/test/full/exodus-road.js', path.join(out, 'road')]],
