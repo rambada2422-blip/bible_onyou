@@ -507,7 +507,7 @@
       let first;
       openDialog('광야 기록 견주기',box=>{
         const list=el('div',{class:'wf-compare'}),status=el('p',{class:'wf-status',role:'status'}),done=el('div',{class:'wf-compare-done'});
-        const name=kind=>kind==='water'?'물을 본 기록':'양식을 거둔 기록';
+        const name=kind=>kind==='water'?'물을 본 기록':'백성이 양식을 거둔 기록';
         function pick(st,kind){
           if(kind===waterCards[st.id]){s.sorted[st.id]=kind;app.save();play('found');status.textContent=st.card+' 카드를 「'+name(kind)+'」에 놓았어요.';}
           else{play('tap');status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';}
@@ -520,21 +520,21 @@
             const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
               s.mode===0||sorted?lines:el('details',{},el('summary',{},'기록 펼쳐 보기'),lines));
             if(sorted)row.append(el('span',{class:'wf-compare-stamp'},name(waterCards[st.id])));
-            else row.append(el('div',{class:'wf-row'},button('물을 본 기록',()=>pick(st,'water')),button('양식을 거둔 기록',()=>pick(st,'food'))));
+            else row.append(el('div',{class:'wf-row'},button('물을 본 기록',()=>pick(st,'water')),button('백성이 양식을 거둔 기록',()=>pick(st,'food'))));
             return row;
           }));
           done.replaceChildren();
           if(!cards.every(st=>s.sorted[st.id]===waterCards[st.id]))return;
           if(first===undefined)first=tour.finish();
           const of=kind=>cards.filter(st=>waterCards[st.id]===kind);
-          const food=of('food').flatMap(st=>st.id==='manna'?[st.evidence[0]]:st.evidence);
+          const food=of('food').flatMap(st=>st.id==='manna'?[st.evidence[1]]:st.evidence);
           done.append(el('p',{},'물을 본 곳 · '+of('water').map(st=>st.title).join(' → ')),
             el('p',{},'만나를 거둔 날과 쉰 날 · '+food.map(e=>e[0]+'(출 '+e[1]+')').join(' → ')),
             el('p',{class:'wf-effort',id:'road-reward','data-first':String(first)},
               (first?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()),
             button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},'wf-primary'));
         }
-        box.append(el('p',{},'『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.'),list,status,done);
+        box.append(el('p',{},'『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.'),list,status,done);
         render();
       });
     }
@@ -667,7 +667,7 @@
           content.append(el('p',{class:'wf-effort',id:'road-effort'},'『탐험대 이야기』 '+tour.lines(tour.effort)[1]));
           ui.rest=button('그늘막에서 쉬어 가기',()=>{
             p.rested=true;app.save();play('found');draw(true);
-            ui.status.textContent='그늘막에서 물을 나눠 마시고 숨을 돌렸어요. 이제 '+spotName()+'까지 걸어요.';
+            ui.status.textContent='『탐험대 이야기』 세 친구는 그늘막에서 숨을 돌렸어요. 이제 '+spotName()+'까지 걸어요.';
           },'wf-primary');
           content.append(ui.rest);
         }

@@ -58,10 +58,16 @@ async function sinaiToLab(p, plan, shot = async () => {}) {
   await p.getByRole('heading', { name: '가져갈 사진 한 장', level: 1 }).waitFor();
   assert.equal(await p.locator('.rv-use').count(), plan.free ? 3 : 2, '시내산에서 직접 찍은 사진만 고를 수 있다');
   await shot('가져갈-사진-고르기');
+  // plan.pace: 녹화할 때 화면이 보이도록 쉬는 시간(ms). plan.log: 녹화에서 잘라 낼 자리를 적는다.
+  const rest = () => plan.pace ? p.waitForTimeout(plan.pace) : null;
+  if (plan.log) plan.log('pick');
+  await rest();
   const chosen = await R.choosePhoto(p, plan.pick, { waver: plan.waver });
   await p.getByRole('heading', { name: '최현 박사의 연구실', level: 1 }).waitFor();
   assert.equal(await R.cropOf(p.locator('.rv-lab')), chosen, '연구실에 가져온 사진이 고른 사진과 같다');
+  await rest();
   await R.labCell(p, { slip: true });
+  await rest();
   const status = await road();
   assert.equal(status.count, 4);
   assert.equal(status.note, '연구실에서 최현 박사에게 사진 건네기');
@@ -75,8 +81,13 @@ async function handOver(p, plan, chosen, shot = async () => {}) {
   await give.waitFor();
   assert.equal(await R.cropOf(p.locator('.rv-lab')), chosen, '건네기 직전의 사진이 고른 사진과 같다');
   await shot('건네기-직전');
-  await give.dblclick();
+  const rest = () => plan.pace ? p.waitForTimeout(plan.pace) : null;
+  if (plan.log) plan.log('give');
+  await give.scrollIntoViewIfNeeded();
+  await rest();
+  if (plan.pace) await give.tap(); else await give.dblclick();
   await p.locator('#road-reward').waitFor();
+  await rest();
   assert.equal(await p.locator('#road-reward').getAttribute('data-first'), 'true');
   assert.equal((await p.locator('#road-reward').innerText()).trim(), '여정 기록 한 장을 얻었어요. 후반 원정 · 여정 기록 5/5');
   await shot('사진을-건넸다');
@@ -97,6 +108,8 @@ async function handOver(p, plan, chosen, shot = async () => {}) {
   assert.equal((await p.locator('#road-end #road-reward').innerText()).trim(), '후반 원정 · 여정 기록 5/5');
   assert.equal((await p.locator('#campaign-rewards').innerText()).trim(), '타임머신 부속 조각 10/10 · 도감 기록 10/10');
   await shot('수첩에-남은-사진');
+  if (plan.log) plan.log('book');
+  await rest();
   return saved.trip.photo;
 }
 

@@ -135,7 +135,7 @@
     let tentFirst;
     function tourMarks() {
       if (!tour) return;
-      if (!saved.campMark || !saved.roadMark) { tour.note('tent','성막 위의 구름 · 머문 때와 떠난 때에 표식 찍기'); return; }
+      if (!saved.campMark || !saved.roadMark) { tour.note('tent','성막 위의 구름 · 머문 때와 떠오른 때에 표식 찍기'); return; }
       if (tentFirst===undefined) tentFirst=tour.tentDone();
       tourLine.hidden=false; tourLine.dataset.first=String(tentFirst);
       tourLine.textContent=(tentFirst?'여정 기록 한 장을 얻었어요. ':'')+tour.progress();

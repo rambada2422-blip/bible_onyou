@@ -20,9 +20,30 @@ const PLANS = [
   { age: 2, name: '14~19세', viewport: { width: 360, height: 740 }, device: '작은 휴대폰 360×740' }
 ];
 
-async function run(browser, origin, plan) {
+// onward: 떠난 뒤에도 같은 저장(같은 기기)으로 이어서 할 일. 후반 원정 완주 시험(road-complete.js)이 쓴다.
+async function run(browser, origin, plan, onward) {
   const { age } = plan;
-  const context = await browser.newContext({ viewport: plan.viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  // plan.video: 화면을 녹화할 폴더. 녹화할 때만 손가락이 닿은 자리에 동그라미를 그린다 (놀이에는 닿지 않는 표시).
+  const context = await browser.newContext({ viewport: plan.viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 1,
+    ...(plan.video ? { recordVideo: { dir: plan.video, size: plan.viewport } } : {}) });
+  if (plan.video) await context.addInitScript(() => {
+    let dot;
+    const show = (touch, down) => {
+      if (!dot) {
+        dot = document.createElement('div');
+        dot.style.cssText = 'position:fixed;z-index:2147483647;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #fff;background:rgba(255,96,64,.6);box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;opacity:0';
+      }
+      const modal = [...document.querySelectorAll('dialog[open]')].filter(d => d.matches(':modal')).pop();
+      const host = modal || document.documentElement;
+      if (dot.parentNode !== host) host.appendChild(dot);
+      if (touch) { dot.style.left = touch.clientX + 'px'; dot.style.top = touch.clientY + 'px'; }
+      dot.style.transition = down ? 'none' : 'opacity .7s';
+      dot.style.opacity = down ? '1' : '0';
+    };
+    addEventListener('touchstart', e => show(e.touches[0], true), { capture: true, passive: true });
+    addEventListener('touchmove', e => show(e.touches[0], true), { capture: true, passive: true });
+    addEventListener('touchend', () => show(null, false), { capture: true, passive: true });
+  });
   await S.watchGoshenFrames(context);
   const errors = [], log = [];
   let p, cdp;
@@ -35,6 +56,7 @@ async function run(browser, origin, plan) {
   async function openApp() {
     if (p) await p.close();
     p = await context.newPage();
+    p.openedAt = Date.now();
     p.setDefaultTimeout(30000); p.setDefaultNavigationTimeout(60000);
     p.on('pageerror', error => errors.push(error.message));
     cdp = await context.newCDPSession(p);
@@ -242,6 +264,10 @@ async function run(browser, origin, plan) {
     assert.deepEqual(Object.keys(saves.ledger.done).sort(), [...ORDER].sort());
     assert.deepEqual(errors, []);
     mark('다시 보기 뒤에도 조각 10 · 도감 10');
+    if (onward) {
+      await onward({ context, page: () => p, openApp, shot, mark, errors, status });
+      assert.deepEqual(errors, []);
+    }
     return { plan, seconds: Math.round((Date.now() - started) / 1000), log };
   } catch (error) {
     await shot('실패').catch(() => {});
@@ -289,7 +315,9 @@ async function familyText() {
   assert.deepEqual(window.card, json, 'darkness-family.js와 darkness-family.json의 글이 달라졌습니다');
 }
 
-(async () => {
+module.exports = { run, PLANS };
+
+if (require.main === module) (async () => {
   await fs.mkdir(out, { recursive: true });
   await familyText();
   const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });

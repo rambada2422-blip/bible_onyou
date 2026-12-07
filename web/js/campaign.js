@@ -299,9 +299,10 @@
     // 『탐험대 이야기』 세 친구가 수르 광야를 어떻게 걸었는지. 백성의 길과 본문의 사건은 바꾸지 않는다.
     desertLines: function (walk) {
       if (!isObject(walk)) return [];
+      var left = walk.water > 0 ? '남은 물은 ' + walk.water + '모금이었다.' : '물은 한 모금도 남지 않았다.';
       var lines = [walk.waits > 0
-        ? '바위 그늘이 옮겨 오기를 ' + walk.waits + '번 기다렸다. 걸음은 늦었지만(' + walk.turns + '걸음) 물이 ' + walk.water + '모금 남았다.'
-        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ' + walk.turns + '걸음 만에 닿았지만 물이 ' + walk.water + '모금뿐이었다.'];
+        ? '바위 그늘이 옮겨 오기를 ' + walk.waits + '번 기다렸다. ' + walk.turns + '걸음 만에 닿았고, ' + left
+        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ' + walk.turns + '걸음 만에 닿았고, ' + left];
       lines.push(walk.tired ? '마라에 닿았을 때 세 친구는 지쳐서, 진영 끝 그늘막에서 먼저 쉬어야 했다.'
         : '마라에 닿았을 때 세 친구는 기운이 남아, 물가 가까이에 자리를 잡았다.');
       return lines;

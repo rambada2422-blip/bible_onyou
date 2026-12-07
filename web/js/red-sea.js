@@ -115,7 +115,8 @@
     let tourFirst;
     function tripLines(trip){
       return el('section',{class:'rs-note rs-trip'},el('h2',{},'『탐험대 이야기』 세 친구가 건넌 길'),
-        el('ul',{},tour.lines(trip).map(line=>el('li',{},line))));
+        el('ul',{},tour.lines(trip).map(line=>el('li',{},line))),
+        trip.light||trip.traveler?el('p',{class:'rs-made'},'등불 동료와 짐을 나누는 나그네는 탐험을 위해 만든 인물이에요.'):null);
     }
     function draw(focus) {
       quiet();stopAction=()=>{};
@@ -167,7 +168,7 @@
         const enter=button(walk && walk.started && !walk.ended?'바닷길 이어 걷기 · 건너편까지 '+walk.left+' m':'물벽 사이 길로 들어서기',
           ()=>exit(tour.enter),'rs-primary');
         const again=button('물벽 사이 길 다시 걷기',()=>exit(tour.enter));
-        const hint=el('p',{class:'rs-tour-hint'},'갈림길에서는 왼쪽 바위 그늘길과 오른쪽 트인 모랫길 가운데 하나를 고른다. 붉은 천이 팽팽해지면 옆바람이 온다.');
+        const hint=el('p',{class:'rs-tour-hint'},'『탐험대 이야기』 갈림길에서는 왼쪽 바위 그늘길과 오른쪽 트인 모랫길 가운데 하나를 세 친구가 골라요. 붉은 천이 팽팽해지면 옆바람이 와요.');
         function cross(){
           const i=!arrived?0:s.returned?3:2;
           const r=passageView(picture,stage,music,i,s.distance);

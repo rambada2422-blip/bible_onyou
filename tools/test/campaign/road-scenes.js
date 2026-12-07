@@ -13,7 +13,7 @@ async function coast(p) {
 }
 // 물벽 사이의 길. route: 'shelf'(왼쪽 바위 그늘길) | 'open'(오른쪽 트인 모랫길). brace: 옆바람이 올 때 몸을 낮출지.
 // until: 그 거리(m)까지만 걷고 멈춘다 (닫았다 열기 시험용). fast: 화면 시계를 빨리 돌린다 (조작은 그대로 손가락이다).
-async function crossing(p, { route = 'shelf', brace = true, until = Infinity, fast = true } = {}) {
+async function crossing(p, { route = 'shelf', brace = true, until = Infinity, fast = true, log = () => {} } = {}) {
   const cdp = await p.context().newCDPSession(p);
   if (fast) await p.clock.install();
   const wait = async ms => { if (fast) await p.clock.runFor(ms); else await p.waitForTimeout(ms); };
@@ -50,7 +50,7 @@ async function crossing(p, { route = 'shelf', brace = true, until = Infinity, fa
       if (message.includes('왼쪽 모래')) { await hold('left', 380); continue; }
       if (message.includes('오른쪽 모래')) { await hold('right', 380); continue; }
       if (brace && message.includes('팽팽')) { braced++; await hold('use', 4600); continue; }
-      if (!chose && z >= 22) { await hold(side, 1100); chose = z >= 30; continue; }
+      if (!chose && z >= 22) { log('fork'); await hold(side, 1100); chose = z >= 30; continue; }
       await wait(250);
     }
   } finally { await cdp.detach().catch(() => {}); }
@@ -72,13 +72,13 @@ async function drum(p) {
 const SUN_PATH = 'nnnneeneeene';      // 그늘을 기다리지 않고 볕길로 곧장 (12걸음)
 const SHADE_PATH = 'neeeTTeenennnn';  // 바위 그늘이 옮겨 오기를 두 번 기다린다 (14걸음)
 // 수르 광야의 그늘 지도. path: n·e·s·w 한 걸음, T 그늘 기다리기, A 행동 단추.
-async function desertSteps(p, path) {
+async function desertSteps(p, path, { pace = 60, log = () => {} } = {}) {
   await p.locator('#rd-act').waitFor();
   for (const step of path) {
-    if (step === 'T') await p.locator('.rd-wait').tap();
+    if (step === 'T') { log('wait'); await p.locator('.rd-wait').tap(); }
     else if (step === 'A') await p.locator('#rd-act').tap();
     else await p.locator('[data-go="' + step + '"]').tap();
-    await p.waitForTimeout(60);
+    await p.waitForTimeout(step === 'T' ? pace * 3 : pace);
   }
   return (await p.locator('#rd-env').innerText()).trim();
 }
@@ -92,8 +92,23 @@ async function desertArrive(p) {
 const field = p => p.evaluate(() => window.BO.wildField.stages);
 const stopState = (p, id) => p.evaluate(id => { const s = window.BO.app2d.state.wilderness; return s.stops[s.stageIds.indexOf(id)]; }, id);
 async function slide(p, locator, fraction) {
+  await locator.scrollIntoViewIfNeeded();
   const box = await locator.boundingBox();
   await p.touchscreen.tap(box.x + 3 + (box.width - 6) * fraction, box.y + box.height / 2);
+}
+// 눈금을 원하는 값에 맞춘다. 좁은 화면에서는 한 번 짚어 옆 눈금에 떨어질 수 있어, 아이처럼 값을 보고 다시 짚는다.
+async function slideTo(p, locator, value) {
+  const range = await locator.evaluate(node => ({ min: Number(node.min) || 0, max: Number(node.max) || 100 }));
+  await locator.scrollIntoViewIfNeeded();   // 작은 화면에서는 눈금이 화면 아래에 있다. 아이도 내려서 본다.
+  const box = await locator.boundingBox();
+  let x = box.x + 3 + (box.width - 6) * (value - range.min) / (range.max - range.min);
+  for (let i = 0; i < 8; i++) {
+    await p.touchscreen.tap(Math.max(box.x + 1, Math.min(box.x + box.width - 1, x)), box.y + box.height / 2);
+    const now = Number(await locator.inputValue());
+    if (now === value) return;
+    x += (value - now) * (box.width - 6) / (range.max - range.min) * .8;
+  }
+  throw new Error('눈금을 ' + value + '에 맞추지 못함: ' + await locator.inputValue());
 }
 // 마라·엘림·만나·안식일: 걸어가 살피고, 장비를 맞추고, 두 기록을 대조한다.
 async function fieldStop(p, id, { rest = false } = {}) {
@@ -112,7 +127,7 @@ async function fieldStop(p, id, { rest = false } = {}) {
     await p.locator('.wf-dialog').waitFor({ state: 'detached' });
   }
   await p.locator('.wf-role').nth(1).tap();
-  await slide(p, p.getByRole('slider'), stage.aim / 2);
+  await slideTo(p, p.getByRole('slider'), stage.aim);
   await button(p, '장비 고정').tap();
   await p.locator('.wf-pin').tap();
   await p.locator('.wf-role').nth(2).tap();
@@ -160,7 +175,7 @@ async function compare(p, { slip = false } = {}) {
   await button(p, '광야 기록 견주기').tap();
   const dialog = p.getByRole('dialog', { name: '광야 기록 견주기' });
   await dialog.waitFor();
-  const kinds = { marah: '물을 본 기록', elim: '물을 본 기록', manna: '양식을 거둔 기록', sabbath: '양식을 거둔 기록', rock: '물을 본 기록' };
+  const kinds = { marah: '물을 본 기록', elim: '물을 본 기록', manna: '백성이 양식을 거둔 기록', sabbath: '백성이 양식을 거둔 기록', rock: '물을 본 기록' };
   let hint = '';
   for (const [id, kind] of Object.entries(kinds)) {
     const card = dialog.locator('[data-card="' + id + '"]');

@@ -108,7 +108,7 @@ async function run(browser, origin, plan) {
     assert.equal(result.text, '여정 기록 한 장을 얻었어요. 후반 원정 · 여정 기록 2/5');
     assert.match(result.hint, /두 줄을 다시 읽어 봐요/);
     assert.equal(result.summary[0], '물을 본 곳 · 마라의 물가 → 엘림의 샘 → 반석에서 흐른 물');
-    assert.equal(result.summary[1], '만나를 거둔 날과 쉰 날 · 이슬이 덮인 아침(출 16:13) → 두 배를 거둔 날(출 16:22) → 백성이 쉰 날(출 16:30)');
+    assert.equal(result.summary[1], '만나를 거둔 날과 쉰 날 · 거둔 뒤에 잰 양(출 16:18) → 두 배를 거둔 날(출 16:22) → 백성이 쉰 날(출 16:30)');
     await shot('기록-견주기');
     // 견주기를 닫았다 다시 열어도 기록은 한 장이다.
     await p.getByRole('dialog', { name: '광야 기록 견주기' }).getByRole('button', { name: '닫기', exact: true }).tap();
@@ -142,6 +142,8 @@ async function run(browser, origin, plan) {
     const origin = await gameOrigin(browser);
     const sun = await run(browser, origin, { name: '휴대폰-볕길', age: 0, viewport: { width: 390, height: 844 }, wait: false });
     const shade = await run(browser, origin, { name: '태블릿-그늘', age: 2, viewport: { width: 820, height: 1180 }, wait: true });
+    const small = await run(browser, origin, { name: '작은휴대폰-그늘', age: 1, viewport: { width: 360, height: 740 }, wait: true });
+    assert.equal(small.steps, shade.steps, '화면 크기가 달라도 같은 길의 수고는 같다');
     assert(sun.mark.turns < shade.mark.turns && sun.mark.water < shade.mark.water, '볕길은 빠르지만 물이 적고, 그늘 길은 늦지만 물이 남는다');
     assert(sun.steps > shade.steps, '볕길로 온 세 친구가 마라에서 더 많이 걷는다: ' + sun.steps + ' / ' + shade.steps);
     assert.equal(sun.card.split(' / ')[1], shade.card.split(' / ')[1], '마라의 관찰 카드는 어느 길로 와도 같다');

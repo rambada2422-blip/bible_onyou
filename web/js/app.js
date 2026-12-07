@@ -269,8 +269,8 @@
       el('div', { class: 'hub-body pad campaign-card', id: 'road-gate' },
         el('p', { class: 'campaign-eyebrow', text: '후반 원정 · 광야' }),
         el('h2', { tabindex: '-1', text: '수르 광야' }), el('div', {}, app.refChip('출 15:22')),
-        el('p', { text: '모세가 홍해에서 이스라엘을 인도하여 수르 광야로 들어갔다. 사흘 길을 걸었으나 물을 얻지 못했다.' }),
-        el('p', { text: '『탐험대 이야기』 세 친구도 물 세 모금을 메고 뒤따라요. 해가 움직이면 바위 그늘도 옮겨 가요. 그늘을 기다릴지, 볕길로 곧장 갈지 골라 보세요.' }),
+        el('p', { text: '모세가 이스라엘을 이끌고 홍해를 떠나 수르 광야로 들어갔다. 사흘 동안 걸었지만 물을 찾지 못했다.' }),
+        el('p', { text: '『탐험대 이야기』 세 친구도 물통에 물 세 모금을 담고 뒤따라요. 바위 그늘을 기다릴지, 볕길로 곧장 갈지 골라 보세요.' }),
         el('button', { class: 'btn wide', id: 'road-gate-go', on: { click: function () { location.assign(campaign.desertUrl()); } } },
           going ? '수르 광야 이어 걷기 · 물 ' + walk.water + '모금' : '수르 광야로 들어서기'),
         el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
