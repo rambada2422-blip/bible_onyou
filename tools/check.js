@@ -96,7 +96,8 @@ if (full) {
       ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]],
       ['후반 원정 · 홍해 물벽 길 고르기와 소고', ['tools/test/full/road-sea.js', path.join(out, 'road-sea')]],
-      ['후반 원정 · 광야 그늘과 볕길, 기록 견주기', ['tools/test/full/road-desert.js', path.join(out, 'road-desert')]]
+      ['후반 원정 · 광야 그늘과 볕길, 기록 견주기', ['tools/test/full/road-desert.js', path.join(out, 'road-desert')]],
+      ['후반 원정 · 시내산 사진이 성막과 연구실, 수첩까지', ['tools/test/full/road-return.js', path.join(out, 'road-return')]]
     ];
     for (const [name, args, timeoutMinutes = 20] of walks) {
       const t0 = Date.now();

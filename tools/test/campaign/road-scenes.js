@@ -1,6 +1,7 @@
 /* 후반 원정(홍해에서 연구실까지)을 아이처럼 손가락으로 지나가는 걸음들.
  * 저장을 고치거나 완료 상태를 넣지 않는다. 화면에 뜬 글과 단추만 보고 누른다. */
 'use strict';
+const assert = require('node:assert/strict');
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 
 /* ── 홍해 ── */
@@ -176,4 +177,109 @@ async function compare(p, { slip = false } = {}) {
 }
 function assertEqual(a, b) { if (a !== b) throw new Error('기대 ' + b + ' · 실제 ' + a); }
 
-module.exports = { button, coast, crossing, farBank, drum, SUN_PATH, SHADE_PATH, desertSteps, desertArrive, fieldStop, nextStop, rock, compare, stopState };
+// ── 시내산: 아이가 고른 풍경 한 장, 큰 장막, 어긋난 필름, 멀리 선 백성 ──
+async function sinai(p, { free = [.52, .3] } = {}) {
+  const board = p.locator('.sf-board');
+  const stop = () => p.evaluate(() => { const s = BO.app2d.state.wilderness; return s.stops[s.index]; });
+  const aim = async (x, y) => {
+    await board.scrollIntoViewIfNeeded();
+    const r = await board.boundingBox();
+    await p.touchscreen.tap(r.x + r.width * x, r.y + r.height * y);
+  };
+  await board.waitFor();
+  if (free) {
+    await aim(free[0], free[1]);
+    await button(p, '사진 찍기').tap();
+    assert.equal((await stop()).phase, 0, '자유롭게 찍은 풍경은 과제를 넘기지 않는다');
+  }
+  await aim(.14, .62);
+  await button(p, '사진 찍기').tap();
+  assert.equal((await stop()).phase, 1);
+  for (let i = 0; i < 7; i++) await button(p, '필름 왼쪽').click();
+  await button(p, '관측창 고정').tap();
+  assert.equal((await stop()).phase, 2);
+  await aim(.84, .69);
+  await button(p, '사진 찍기').tap();
+  await button(p, '멀리 선 백성 사진 붙이기').click();
+  const done = await stop();
+  assert.equal(done.phase, 3);
+  return done;
+}
+
+// ── 금송아지: 금고리 → 깨진 돌판(필름) → 다시 나아가는 모세, 본문 순서대로 ──
+async function calf(p, { slip } = {}) {
+  const stop = () => p.evaluate(() => BO.app2d.state.wilderness.stops.at(-1));
+  await button(p, '금고리가 모인 자리 확대').tap();
+  for (const side of ['왼쪽', '가운데', '오른쪽']) await button(p, side + ' 관찰창 문지르기').click();
+  await button(p, '기록하고 휴 부르기').click();
+  const strips = p.locator('.cf-strip');
+  await strips.first().waitFor();
+  const frames = ['왼쪽 풍경', '가운데 풍경', '오른쪽 풍경'];
+  for (let i = 0; i < 3; i++) {
+    const labels = await strips.evaluateAll(list => list.map(b => b.getAttribute('aria-label')));
+    if (labels[i].endsWith(frames[i])) continue;
+    const from = labels.findIndex(text => text.endsWith(frames[i]));
+    await strips.nth(i).tap();
+    await strips.nth(from).tap();
+  }
+  await button(p, '필름 고정하고 온우 부르기').click();
+  // 본문 순서: 금고리(32:3) → 깨진 두 돌판(32:19) → 다시 나아가는 모세(32:30)
+  if (slip) {
+    // 순서를 틀리게 짚어도 사건의 순서는 바뀌지 않는다. 열려 있는 칸의 말씀을 다시 보라고 알려 줄 뿐이다.
+    await button(p, '다시 나아가는 모세').tap();
+    assert.equal((await stop()).mapped, 0);
+  }
+  for (const title of ['백성이 가져온 금고리', '산 아래 깨진 두 돌판', '다시 나아가는 모세']) await button(p, title).tap();
+  assert.equal((await stop()).mapped, 3);
+  await button(p, '현장 수첩에 보관').tap();
+  assert.equal((await stop()).phase, 3);
+  return stop();
+}
+
+// ── 성막: 구름이 머문 때와 떠오른 때에 표식을 찍는다 ──
+async function tabernacle(p) {
+  await button(p, '머문 때').tap();
+  await button(p, '머문 진영에 표식 찍기').tap();
+  await button(p, '떠난 때').tap();
+  await button(p, '길 위의 행렬에 표식 찍기').tap();
+}
+
+// ── 귀환: 부속 세 개를 끼우고, 시내산에서 직접 찍은 사진 한 장을 고른다 ──
+async function assemble(p) {
+  for (const [part, socket] of [['최온의 톱니바퀴', '톱니바퀴 홈'], ['휴의 나침반 바늘', '나침반 바늘 홈'], ['온우의 등불 유리', '등불 유리 홈']]) {
+    await button(p, part).tap();
+    await button(p, socket).tap();
+  }
+}
+const cropOf = locator => locator.evaluate(node => {
+  const crop = node.matches('.sf-crop') ? node : node.querySelector('.sf-crop');
+  return crop ? crop.style.backgroundImage + ' @ ' + crop.style.backgroundPosition : '';
+});
+async function choosePhoto(p, label, { waver } = {}) {
+  const cards = p.locator('.rv-use');
+  await cards.first().waitFor();
+  // 마음을 바꿔 다른 사진을 눌렀다가 다시 고른다. 가져가는 것은 마지막에 고른 한 장이다.
+  if (waver) await cards.filter({ hasText: waver }).tap();
+  const card = cards.filter({ hasText: label });
+  await card.tap();
+  assert.equal(await card.getAttribute('aria-pressed'), 'true');
+  const picture = await cropOf(card);
+  await button(p, '이 사진을 들고 귀환하기').tap();
+  return picture;
+}
+async function labCell(p, { slip } = {}) {
+  const xy = await p.evaluate(() => BO.app2d.state.exodusTrail.tentRecord.trip.photo.xy);
+  const rows = ['위', '가운데', '아래'], columns = ['왼쪽', '가운데', '오른쪽'];
+  const row = Math.min(2, Math.floor(xy[1] * 3 / 100)), column = Math.min(2, Math.floor(xy[0] * 3 / 100));
+  const name = (r, c) => rows[r] + ' ' + columns[c] + ' · 촬영 위치 짚기';
+  if (slip) {
+    await button(p, name((row + 1) % 3, column)).tap();
+    assert.equal(await button(p, '최현 박사에게 사진 건네기').count(), 0, '다른 칸을 짚으면 넘어가지 않는다');
+  }
+  await button(p, name(row, column)).tap();
+  await button(p, '최현 박사에게 사진 건네기').waitFor();
+  return name(row, column);
+}
+
+module.exports = { button, coast, crossing, farBank, drum, SUN_PATH, SHADE_PATH, desertSteps, desertArrive, fieldStop, nextStop, rock, compare, stopState,
+  sinai, calf, tabernacle, assemble, cropOf, choosePhoto, labCell };

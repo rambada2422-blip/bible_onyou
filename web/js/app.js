@@ -233,7 +233,7 @@
       el('div', { class: 'hub-body pad campaign-card', id: 'road-sinai-card' },
         el('p', { class: 'campaign-eyebrow', text: '후반 원정 · 시내산' }),
         el('h2', { tabindex: '-1', text: '시내산에서 찍은 사진' }),
-        photos.map(function (photo) { return photoFigure(photo, '내가 찍은 사진 · ' + photo.label); }),
+        el('div', { class: 'campaign-prints' }, photos.map(function (photo) { return photoFigure(photo, photo.label); })),
         el('p', { text: '『탐험대 이야기』 세 친구가 시내산에서 직접 찍은 사진이에요. 돌아갈 때 이 가운데 한 장을 골라 연구실로 가져가요.' }),
         el('p', { class: 'hub-note', id: 'road-reward', 'data-first': String(first),
           text: (first ? '여정 기록 한 장을 얻었어요. ' : '이 구간의 여정 기록은 이미 받았어요. ') + roadRewardText() }),

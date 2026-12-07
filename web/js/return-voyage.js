@@ -60,7 +60,7 @@
     const dialog = el('dialog',{class:'ts-dialog rv-dialog','aria-modal':'true','aria-labelledby':'rv-title'},nav,
       el('div',{class:'rv-page'},el('header',{},el('small',{},'『탐험대 이야기』'),title),instruction,content,feedback));
     host.append(dialog);
-    let toBook=false, selected=null, handed=false;
+    let toBook=false, selected=null, handed=false, handedAt=-1e9;
     function drawPhoto(photo) {
       if (Object.hasOwn(field.views,photo.scene)) return field.crop(photo.scene,photo.xy);
       const source=maps[photo.scene], crop=el('canvas',{'aria-label':views[photo.scene]+' 사진',role:'img'});
@@ -197,13 +197,17 @@
       if (trip.filed) {
         content.append(el('p',{class:'rv-route'},label+' 촬영지 → 타임머신 → 최현 박사의 연구실'));
         if (trip.delivered) {
-          if (tour) content.append(el('p',{class:'rv-route',id:'road-reward','data-first':String(handed)},
+          if (tour) content.append(el('p',{class:'rv-route',id:'road-reward','data-first':String(!!handed)},
             (handed?'여정 기록 한 장을 얻었어요. ':'')+tour.progress()));
-          content.append(button(bookLabel,()=>{toBook=true;dialog.close();},'rv-primary'));
+          // 건네기를 빠르게 두 번 누른 둘째 누름이 같은 자리에 새로 뜬 이 단추를 누르지 않게 한다.
+          content.append(button(bookLabel,event=>{
+            if (event.detail>1 && performance.now()-handedAt<900) return;
+            toBook=true;dialog.close();
+          },'rv-primary'));
         }
         else content.append(button('최현 박사에게 사진 건네기',()=>{
           if (trip.delivered) return;
-          trip.delivered=true; if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
+          trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
         },'rv-primary'));
       }
     }

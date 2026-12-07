@@ -216,7 +216,7 @@
         el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
         slider,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
-        el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),'xt-primary')))));
+        el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),tour?'xt-action':'xt-primary')))));
     for (const type of ['pointerdown','keydown','click']) screen.addEventListener(type,score.gesture,true);
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});
