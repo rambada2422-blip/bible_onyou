@@ -358,7 +358,7 @@ async function migration(browser,origin,profile,expected) {
       await page.locator('#gs-action').waitFor();
       assert.equal((await saved(page)).tier,expected);
     } else {
-      await button(page,/11.*14세/).waitFor();
+      await button(page,/11.*13세/).waitFor();
       assert(await page.locator('#gs-panel').isVisible());
     }
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('bo_demo_v1'))),profile);
@@ -372,7 +372,7 @@ async function migration(browser,origin,profile,expected) {
   const browser=await chromium.launch({proxy,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl']});
   try {
     const origin=await gameOrigin(browser), summaries=[];
-    for(const [tier, name, muted] of [['young',/8.*10세/,false],['middle',/11.*14세/,true],['older',/15.*17세/,false]]) {
+    for(const [tier, name, muted] of [['young',/8.*10세/,false],['middle',/11.*13세/,true],['older',/14.*19세/,false]]) {
       summaries.push(await run(browser,origin,tier,name,muted));
       await fs.writeFile(path.join(out,'플레이.json'),JSON.stringify(summaries,null,2));
     }

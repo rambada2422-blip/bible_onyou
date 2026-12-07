@@ -191,7 +191,7 @@ async function auditGoshenBoundaryAges(browser, origin) {
         const st = await saved(page, 'bo_goshen_v1');
         assert.equal(st.tier, c.expected, `age ${c.age} should map to ${c.expected}, got ${st.tier}`);
       } else {
-        await button(page, /11.*14세/).waitFor();
+        await button(page, /11.*13세/).waitFor();
         assert.equal(await page.locator('#gs-panel').isVisible(), true);
       }
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('bo_demo_v1'))), profile);
@@ -326,7 +326,7 @@ async function auditGoshenLandscapeTabletKeyboard(browser, origin) {
   ]) {
     const { page, errors } = await openGoshen(browser, origin, { viewport });
     try {
-      await button(page, /11.*14세/).tap();
+      await button(page, /11.*13세/).tap();
       await page.waitForFunction(() => window.qaProbe.frame?.region === 'egypt');
       const hud = await checkHudLayout(page, label);
       layouts.push(hud);
@@ -386,7 +386,7 @@ async function auditGoshenAudioOnAndGuardResume(browser, origin) {
   });
   const stick = await joystick(page);
   try {
-    await button(page, /15.*17세/).tap();
+    await button(page, /14.*19세/).tap();
     await page.waitForFunction(() => window.qaProbe.frame?.region === 'egypt');
 
     // 1) 소리 켠 상태에서 애굽 -> 고센 -> 애굽 양방향 소음 차이 확인
