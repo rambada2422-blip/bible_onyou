@@ -19,7 +19,17 @@ let url;
 let seed;
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const readSave = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+// 뒤로가기는 게임이 화면을 새로 불러온다. 그 사이에 읽으면 부딪히므로 다 불러온 뒤 다시 읽는다.
+const readSave = async (page) => {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    } catch (error) {
+      if (tries >= 3 || !/Execution context was destroyed/.test(error.message)) throw error;
+      await page.waitForLoadState('load');
+    }
+  }
+};
 const shot = (page, name) => page.screenshot({ path: path.join(folder, name + '.png') });
 
 // 첫 장면을 마치고 말씀 카드 한 장을 얻은 저장을 만든다.
