@@ -289,18 +289,18 @@
         if (theme === 'hail') {
           const m = p.hailMarks || {}, struck = m.barley || m.ice;
           if (view === 'field' && !struck) return '확대경으로 우박 맞은 밭의 흔적을 찾아 찍어요.';
-          if (view === 'goshen') return !m.crop ? '확대경을 옮겨 고센의 보리밭을 찍어요.' : !struck ? '우박 맞은 밭도 확대경으로 살펴봐요.' : '';
+          if (view === 'goshen') return !m.crop ? '확대경을 옮겨 고센의 밭을 찍어요.' : !struck ? '‘우박 맞은 밭’ 칸으로 가서 그 밭도 살펴봐요.' : '';
         }
         if (theme === 'locust' && hero.dataset.locustSurvey) {
           const m = p.locustMarks || {}, bare = m.twig || m.basket;
-          if (view === 'east' && !m.east) return '손잡이를 옮겨 동풍이 분 쪽을 기록해요.';
+          if (view === 'east' && !m.east) return '손잡이를 옮겨 동풍의 방향을 기록해요.';
           if (view === 'field' && !bare) return '지나간 밭에서 줄기와 바구니를 짚어 봐요.';
-          if (view === 'west') return !m.west ? '손잡이를 옮겨 서풍이 분 쪽을 기록해요.' : !m.east ? '날아온 떼의 동풍도 기록해요.' : !bare ? '지나간 밭도 살펴봐요.' : '';
+          if (view === 'west') return !m.west ? '손잡이를 옮겨 서풍의 방향을 기록해요.' : !m.east ? '‘날아온 떼’ 칸에서 동풍도 기록해요.' : !bare ? '‘지나간 밭’ 칸도 살펴봐요.' : '';
         }
         if (theme === 'darkness') {
           const m = p.darknessMarks || {}, dark = m.room && m.room.length, bright = m.light && m.light.length;
-          if (view === 'room' && !dark) return '어두운 방에서 사진을 한 장 남겨요.';
-          if (view === 'light') return !bright ? '빛이 있는 거처에서 사진을 한 장 남겨요.' : !m.brightHomeMarked ? '밝은 집에 표식을 놓아요.' : !dark ? '어두운 방에서도 사진을 한 장 남겨요.' : '';
+          if (view === 'room' && !dark) return '어두운 방 쪽도 사진으로 한 장 남겨요.';
+          if (view === 'light') return !bright ? '빛이 있는 거처에서 사진을 한 장 남겨요.' : !m.brightHomeMarked ? '밝은 집에 표식을 놓아요.' : !dark ? '어두운 방 쪽도 사진으로 한 장 남겨요.' : '';
         }
         if (theme === 'midnight') {
           const m = p.midnightMarks || {};

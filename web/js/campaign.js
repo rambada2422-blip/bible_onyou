@@ -22,7 +22,7 @@
     { id: 'livestock', ordinal: '다섯째', title: '두 목장의 기록', ref: '출 9:1–7', page: 'quay', hash: 'pasture9', intro: '언덕에서 두 목장이 어떻게 다른지 살펴요.' },
     { id: 'boils', ordinal: '여섯째', title: '작업장 바깥', ref: '출 9:8–12', page: 'kiln', intro: '작업장 뜰에서 하늘에 흩날리는 것을 살펴요.' },
     { id: 'hail', ordinal: '일곱째', title: '우박과 두 밭', ref: '출 9:13–35', page: 'home', hash: 'palace-hail', intro: '우박이 지나간 들판과 고센의 밭을 견주어 봐요.' },
-    { id: 'locusts', ordinal: '여덟째', title: '동풍과 서풍', ref: '출 10:1–20', page: 'home', hash: 'palace-locust', intro: '메뚜기가 온 바람과 떠난 바람을 기록해요.' },
+    { id: 'locusts', ordinal: '여덟째', title: '동풍과 서풍', ref: '출 10:1–20', page: 'home', hash: 'palace-locust', intro: '메뚜기를 몰고 온 바람과 몰아낸 바람을 기록해요.' },
     { id: 'darkness', ordinal: '아홉째', title: '흑암과 빛이 있는 거처', ref: '출 10:21–29', page: 'home', hash: 'palace-darkness', intro: '캄캄한 곳과 빛이 있는 곳을 번갈아 살펴요.' },
     { id: 'passover', ordinal: '열째', title: '유월절의 밤과 출발', ref: '출 11:1–12:42', page: 'home', hash: 'palace-midnight', intro: '문에 남은 표식을 찾고, 떠나는 백성을 뒤따라요.' }
   ];

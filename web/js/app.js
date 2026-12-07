@@ -178,7 +178,7 @@
         el('p', { class: 'campaign-eyebrow', text: m.ordinal + ' 재앙 · 탐험 기록' }),
         el('h2', { tabindex: '-1', text: m.title }), el('div', {}, app.refChip(m.ref)),
         el('div', { class: 'campaign-part' }, pic('timemachine', '', '')),
-        el('p', { text: first ? '타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요.' : '이 재앙의 조각과 도감 기록은 이미 받았어요.' }),
+        el('p', { text: first ? '타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요.' : '이 장면의 부속 조각과 도감 기록은 이미 받았어요.' }),
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
         actions))));
   }
@@ -198,9 +198,10 @@
     var body = [el('p', { class: 'campaign-eyebrow', text: (parent ? '보호자·교사와 읽기' : '1분 가족 카드') + ' · ' + card.reference }),
       el('h2', { tabindex: '-1', text: card.question }),
       el('figure', { class: 'campaign-photo' }, picture.node,
-        el('figcaption', { text: picture.own ? '『탐험대 이야기』 휴가 두 거처에서 남긴 사진첩' : card.photoFallbackLabel }))];
+        el('figcaption', { text: picture.own ? '『탐험대 이야기』 휴가 남긴 두 거처의 사진첩' : card.photoFallbackLabel }))];
     if (parent) {
-      body.push(el('p', { text: card.adultReading }), el('p', { class: 'campaign-ask', text: card.discussion[index] }));
+      body.push(el('p', { text: card.adultReading }), el('p', { class: 'campaign-source', text: '보호자 해설 · 출 10:21–29' }),
+        el('p', { class: 'campaign-ask', text: card.discussion[index] }));
       // 11~14세의 물음은 사흘(10:22)까지 묻는다. 보호자가 그 절을 함께 볼 수 있게 한다.
       if (index === 1) body.push(el('blockquote', { text: app.palaceDarkness.verses['10:22'] }),
         el('p', { class: 'campaign-source', text: '출 10:22 · ' + card.source }));
@@ -234,16 +235,16 @@
       var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
       var body = [el('span', { class: 'dot' }, done ? icon('check') : open ? String(i + 1) : icon('lock')),
         el('span', { class: 'tt' }, el('b', { text: m.ordinal + ' 재앙 · ' + m.title }), el('span', { text: m.ref })),
-        el('span', { class: 'st', text: done ? '다시 보기' : now ? (status.note ? '이어 하기' : '출발') : '앞 재앙 뒤에 열려요' })];
+        el('span', { class: 'st', text: done ? '다시 보기' : now ? (status.note ? '이어 하기' : '탐험 시작') : '앞 재앙 뒤에 열려요' })];
       if (!open) return el('li', {}, el('div', { class: cls }, body));
       return el('li', {}, el('button', { class: cls, 'data-campaign-mission': m.id, on: { click: function () { startMission(m.id); } } }, body));
     });
     var lead = !status.started ? '나일강에서 시작해 유월절의 밤을 지나 애굽을 떠나는 길까지, 세 친구와 차례로 따라가요.'
       : current ? (status.note ? '하던 일 · ' + status.note : current.intro)
-      : status.departed ? '열 가지 재앙과 유월절의 밤을 지나, 세 친구도 백성을 뒤따라 애굽을 떠났어요.'
-      : '열 가지 재앙과 유월절의 밤을 모두 따라갔어요. 이제 떠나는 백성을 뒤따라요.';
+      : status.departed ? '『탐험대 이야기』 세 친구도 백성을 뒤따라 애굽을 떠났어요.'
+      : '『탐험대 이야기』 열 재앙의 기록을 모두 남겼어요. 백성이 떠날 때 세 친구도 뒤따라요.';
     var go = current ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { startMission(current.id); } } },
-      (status.started ? '이어 하기 · ' : '출발 · ') + current.ordinal + ' 재앙 · ' + current.title)
+      (status.started ? '이어 하기 · ' : '탐험 시작 · ') + current.ordinal + ' 재앙 · ' + current.title)
       : !status.departed ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { openTourRoom('depart'); } } }, '떠나는 길로')
       : el('div', { id: 'campaign-departed' },
         el('button', { class: 'btn wide', on: { click: function () { app.openRedSea(); } } }, '홍해 본편으로'),
@@ -256,7 +257,7 @@
           el('button', { class: 'pillbtn', on: { click: function () { markScene('#home'); renderTitle(); } } }, '처음 화면'))),
       el('div', { class: 'hub-body pad' },
         el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
-          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title : status.departed ? '애굽을 떠나다' : '유월절의 밤이 지나고' }),
+          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title : status.departed ? '애굽을 떠나다' : '떠나는 길 앞에서' }),
             el('p', { id: 'campaign-note', text: lead }))),
         go,
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),

@@ -171,6 +171,7 @@ async function run(browser, origin, plan) {
     await p.locator('#campaign-family-card[data-view="parent"]').waitFor();
     const parentCard = await family.innerText();
     assert.match(parentCard, /성경은 그 빛이 어디에서 왔는지는 말하지 않습니다/);
+    assert.match(parentCard, /보호자 해설 · 출 10:21–29/, '보호자 해설에는 그 해설이 다루는 장절이 붙는다');
     assert.equal(/캄캄한 흑암이 삼일 동안/.test(parentCard), age === 1, '출 10:22는 11~14세의 보호자 화면에서 함께 보인다');
     await p.locator('#campaign-next').tap();
 
