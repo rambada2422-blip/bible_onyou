@@ -164,9 +164,9 @@ async function edit(browser, origin, cuts, viewport) {
   const { execFileSync } = require('node:child_process');
   const at = label => cuts.find(c => c.label === label), last = label => cuts.filter(c => c.label === label).pop();
   const scenes = [
-    { name: '1 홍해 · 물벽 사이 갈림길에서 길 고르기', from: at('fork').at - 3, to: at('fork').at + 6, video: at('fork').video },
-    { name: '2 광야 · 바위 그늘이 옮겨 오기를 기다리기', from: at('wait').at - 3.4, to: last('wait').at + 3.2, video: at('wait').video },
-    { name: '3 연구실 · 시내산에서 고른 사진을 건네기', from: at('pick').at - .3, to: at('book').at + 3, video: at('pick').video }
+    { name: '1 홍해 · 물벽 사이 갈림길에서 길 고르기', from: at('fork').at - 4, to: at('fork').at + 8, video: at('fork').video },
+    { name: '2 광야 · 바위 그늘이 옮겨 오기를 기다리기', from: at('wait').at - 4.2, to: last('wait').at + 4.4, video: at('wait').video },
+    { name: '3 연구실 · 시내산에서 고른 사진을 건네기', from: at('pick').at - .4, to: at('book').at + 4.5, video: at('pick').video }
   ];
   const page = await browser.newPage({ viewport: { width: viewport.width, height: 60 }, deviceScaleFactor: 1 });
   const parts = [];

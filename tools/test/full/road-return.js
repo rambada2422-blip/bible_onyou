@@ -109,7 +109,7 @@ async function handOver(p, plan, chosen, shot = async () => {}) {
   assert.equal((await p.locator('#campaign-rewards').innerText()).trim(), '타임머신 부속 조각 10/10 · 도감 기록 10/10');
   await shot('수첩에-남은-사진');
   if (plan.log) plan.log('book');
-  await rest();
+  if (plan.pace) await p.waitForTimeout(plan.pace * 4);
   return saved.trip.photo;
 }
 
