@@ -100,6 +100,68 @@
     return el('button', {class:'btn wide', on:{click:app.openGoshen}}, '휴와 담길 탐사 · 넷째 재앙');
   }
   function openExpedition() { location.assign('expedition.html'); }
+
+  /* ════════════ 열 재앙 원정 (첫째 재앙부터 유월절의 출발까지 한 줄로) ════════════ */
+  var campaign = window.OnyouCampaign;
+  var campaignChapters = { hail: 6, locusts: 7, darkness: 8, passover: 9 };
+  // 원정에서 고른 나이를 이 화면에서도 쓴다. 주인공을 고른 적이 없으면 그 나이의 기본 주인공으로 둔다.
+  function adoptCampaignTier() {
+    var index = campaign ? campaign.tier() : null;
+    if (index === null) return;
+    var tier = C.tiers[index];
+    if (app.state.tier === tier.id && app.state.char) return;
+    if (app.state.tier !== tier.id) { delete app.state.journey; delete app.state.pausedJourneys; }
+    app.state.tier = tier.id;
+    if (!app.state.char) app.state.char = tier.char;
+    save();
+  }
+  function startMission(id) {
+    if (Object.prototype.hasOwnProperty.call(campaignChapters, id)) {
+      campaign.enter(id); adoptCampaignTier();
+      markScene('#' + campaign.mission(id).hash);
+      openPalace('campaign', campaignChapters[id]);
+    } else campaign.go(id);
+  }
+  function campaignButton() {
+    if (!campaign) return null;
+    var status = campaign.status();
+    var label = !status.started ? '열 재앙 원정 · 첫째 재앙부터'
+      : status.current ? '열 재앙 원정 이어 하기 · ' + status.current.ordinal + ' 재앙'
+      : '열 재앙 원정 · 탐험 기록';
+    return el('button', { class: 'btn wide', id: 'campaign-open', on: { click: renderCampaign } }, label);
+  }
+  function renderCampaign() {
+    markScene('#campaign');
+    var status = campaign.status(), current = status.current;
+    var rows = campaign.missions.map(function (m, i) {
+      var done = !!status.done[m.id], now = current && current.id === m.id, open = done || now;
+      var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
+      var body = [el('span', { class: 'dot' }, done ? icon('check') : open ? String(i + 1) : icon('lock')),
+        el('span', { class: 'tt' }, el('b', { text: m.ordinal + ' 재앙 · ' + m.title }), el('span', { text: m.ref })),
+        el('span', { class: 'st', text: done ? '다시 보기' : now ? (status.note ? '이어 하기' : '출발') : '앞 재앙 뒤에 열려요' })];
+      if (!open) return el('li', {}, el('div', { class: cls }, body));
+      return el('li', {}, el('button', { class: cls, 'data-campaign-mission': m.id, on: { click: function () { startMission(m.id); } } }, body));
+    });
+    var lead = !status.started ? '나일강에서 시작해 유월절의 밤을 지나 애굽을 떠나는 길까지, 세 친구와 차례로 따라가요.'
+      : current ? (status.note ? '하던 일 · ' + status.note : current.intro)
+      : '열 가지 재앙과 유월절의 밤을 모두 따라갔어요.';
+    var go = current ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { startMission(current.id); } } },
+      (status.started ? '이어 하기 · ' : '출발 · ') + current.ordinal + ' 재앙 · ' + current.title) : null;
+    show(el('div', { class: 'screen sky hub campaign' },
+      el('div', { class: 'hub-head pad' },
+        el('div', { class: 'who' }, el('b', { text: '열 재앙 원정' }),
+          el('span', { text: status.tier === null ? '나이는 첫째 재앙에서 골라요' : campaign.ages[status.tier] + ' 탐험대' })),
+        el('div', { class: 'hub-actions' },
+          el('button', { class: 'pillbtn', on: { click: function () { markScene('#home'); renderTitle(); } } }, '처음 화면'))),
+      el('div', { class: 'hub-body pad' },
+        el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
+          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title : '원정 기록' }),
+            el('p', { id: 'campaign-note', text: lead }))),
+        go,
+        el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
+        el('ol', { class: 'tl', id: 'campaign-list' }, rows))));
+  }
+  app.openCampaign = renderCampaign;
   function renderTitle() {
     show(el('div', { class: 'screen sky title-screen pad' },
       el('div', { class: 'title-top' },
@@ -111,7 +173,7 @@
         el('div', { class: 'trio' },
           pic('choeon-full', '', '최온'), pic('onwoo-full', '', '온우'), pic('hyu-full', '', '휴'))),
       el('div', { class: 'title-actions' },
-        prologueLink(), riverbankLink(), goshenLink(),
+        campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
         el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
         el('button', { class: 'btn wide', on: { click: function () { (app.state.tier && app.state.char) ? continueJourney() : renderSetup(); } } },
           (app.state.tier && app.state.char) ? '이어서 탐험하기' : '탐험 시작'),
@@ -385,7 +447,7 @@
 
   // 외부의 같은 페이지 링크도 새 입구로 진입한다. 내부 이동은 replaceState라 이 이벤트를 보내지 않는다.
   window.addEventListener('hashchange', function () {
-    if (['#home','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#covenant','#tablets','#curtains','#elim-record','#manna-record','#rock-record','#coast-record','#passage-record','#miriam-record','#sinai-record','#calf-record','#tabernacle','#nile',''].includes(location.hash)) location.reload();
+    if (['#home','#campaign','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#covenant','#tablets','#curtains','#elim-record','#manna-record','#rock-record','#coast-record','#passage-record','#miriam-record','#sinai-record','#calf-record','#tabernacle','#nile',''].includes(location.hash)) location.reload();
   });
   if (location.hash === '#nile' || (!location.hash && document.body.dataset.start === 'nile')) app.openNile();
   else if (location.hash === '#brickfield') {
@@ -419,6 +481,11 @@
   else if (location.hash === '#passover-room') app.openPassoverRoom(true);
   else if (location.hash === '#passover') app.passover.open(entrance, '탐험 입구');
   else if (location.hash === '#home') entrance();
+  else if (location.hash === '#campaign' && campaign) renderCampaign();
+  else if (campaign && campaign.missions.some(function (m) { return m.page === 'home' && location.hash === '#' + m.hash && campaign.status().current && campaign.status().current.id === m.id; })) {
+    // 원정에서 이어 온 재앙이면 고른 나이로 그 재앙을 연다.
+    startMission(campaign.status().current.id);
+  }
   else if (location.hash === '#palace-first') openPalace('hub',0);
   else if (location.hash === '#palace-frogs') openPalace('hub',1);
   else if (location.hash === '#palace-dust') openPalace('hub',2);

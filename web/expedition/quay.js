@@ -99,6 +99,7 @@
   function keepSound(value){game.sound=value;store();}
   function openPastures(){
     home();
+    window.OnyouCampaign?.enter('livestock',{tier:age,sound:game.sound});
     world.hidden=true;
     window.PastureField.open(age,{sound:game.sound,soundChanged:keepSound,onExit:()=>{
       world.hidden=false;home();el('pastureOpen').focus();
@@ -107,12 +108,16 @@
   function openDust(){
     home();
     world.hidden=true;
-    window.DustField.open(age,{sound:game.sound,soundChanged:keepSound,nextMission:openPastures,onExit:()=>{
+    window.OnyouCampaign?.enter('gnats',{tier:age,sound:game.sound});
+    const toGoshen=window.OnyouCampaign?()=>window.OnyouCampaign.go('flies',{tier:age,sound:game.sound}):null;
+    window.DustField.open(age,{sound:game.sound,soundChanged:keepSound,nextMission:toGoshen||openPastures,
+      nextLabel:toGoshen?'넷째 재앙 · 고센 담길로':'다섯째 재앙 · 두 목장으로',onExit:()=>{
       world.hidden=false;home();el('dustOpen').focus();
     }});
   }
   function openFrogs(){
     home();
+    window.OnyouCampaign?.enter('frogs',{tier:age,sound:game.sound});
     window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:keepSound, nextMission:openDust});
   }
   function openKiln(params){

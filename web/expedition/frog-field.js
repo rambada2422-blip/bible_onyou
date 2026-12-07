@@ -67,7 +67,9 @@
     if(state.step!==step){idle=0;hintIndex=0;by('frogBag').classList.remove('beckon');}
     state.step=step;
     if(step==='reward')state.completed=true;
-    sync();showStep();
+    sync();
+    if(state.completed)window.OnyouCampaign?.complete('frogs',age);
+    showStep();
   }
   function stopVoice(){if(audio){audio.pause();audio=null;}}
   function listen(src,onEnded){

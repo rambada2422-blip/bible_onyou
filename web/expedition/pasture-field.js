@@ -148,7 +148,9 @@
   }
   function go(step){
     extra=null;if(step!==s.step){renew();hintIndex=0;noticeUntil=0;by('pastureNote').textContent='';}
-    s.step=step;if(step==='reward')s.completed=true;save();show();
+    s.step=step;if(step==='reward')s.completed=true;save();
+    if(s.completed)window.OnyouCampaign?.complete('livestock',age);
+    show();
   }
   function camera(){return extra||(s.step==='lensEgypt'?'egypt':s.step==='lensIsrael'?'israel':s.step==='hoist'?'pulley':null);}
   function setHud(){
@@ -329,12 +331,14 @@
       case 'family':
         dialog('1분 가족 카드 · 출 9:6',c.family,[picture('israel'),...(young?[c.familyText]:passage(['9:6']))],
           [next('첫 화면',leave),button('현장 다시 보기',()=>go('done')),button('빈 우리 영상 다시 보기',safeReplay),
-            ...(document.body.dataset.kilnLookout ? [button('여섯째 재앙 · 작업장 바깥',()=>{
+            ...(document.body.dataset.kilnLookout||window.OnyouCampaign ? [button('여섯째 재앙 · 작업장 바깥',()=>{
               save();
+              if(!document.body.dataset.kilnLookout){window.OnyouCampaign.go('boils',{tier:age,sound:Boolean(opts.sound)});return;}
+              window.OnyouCampaign?.enter('boils',{tier:age,sound:Boolean(opts.sound)});
               const url=new URL(document.body.dataset.kilnLookout,location.href);
               url.hash=new URLSearchParams({age:String(age),sound:opts.sound?'1':'0'}).toString();
               location.assign(url);
-            })] : [])],leave);
+            },true)] : [])],leave);
         if(young)voice(clips.family);break;
     }
   }

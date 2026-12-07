@@ -119,7 +119,11 @@ async function play(browser,age,viewport) {
       // Historical chapter only. All M9 movement, observations and records below come from this playthrough.
       await p.evaluate(()=>localStorage.setItem('onyou.dust-yard.v1.0',JSON.stringify({
         started:true,completed:true,step:'family',wick:true,lamp:true})));
-      await tap('dustOpen');await tap('pastureContinue');
+      await tap('dustOpen');
+      // 셋째 재앙의 가족 카드는 넷째 재앙(고센 담길)으로 이어진다. 다섯째 재앙은 부두 첫 화면에서 연다.
+      assert.equal((await p.locator('#goshenContinue').innerText()).trim(),'넷째 재앙 · 고센 담길로');
+      assert.equal(await p.locator('#pastureContinue').count(),0,'셋째 재앙에서 넷째를 건너뛰는 단추가 없어야 함');
+      await p.locator('#dustPanel [data-dust-next]').tap();await tap('pastureOpen');
     } else await tap('pastureOpen');
     await stage('intro');await noAnswer();
     assert.match(await text(),/두 목장이 보이는 언덕이에요/);

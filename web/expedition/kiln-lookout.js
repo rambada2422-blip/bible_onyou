@@ -176,7 +176,9 @@
     function go(step){
       if(step==='reward')s.completed=true;
       if(step==='family')s.retake=false;
-      highView=false;resetIdle();hintIndex=0;s.step=step;save();show();
+      highView=false;resetIdle();hintIndex=0;s.step=step;save();
+      if(s.completed)window.OnyouCampaign?.complete('boils',age);
+      show();
     }
     function startFilm(){
       const video=elem('video'),status=text('p','','kiln-film-status');
@@ -243,7 +245,10 @@
       const lines=age===0?[text('small','출 9:11 · 어린이 풀이','credit'),...c.familyYoung]:
         [text('blockquote','출 9:11　'+c.verses['9:11']),text('p',c.credit,'credit')];
       dialog('1분 가족 카드 · 출 9:11',c.family,[picture(s,age===1),...lines],
-        [next('첫 화면',exit),button('','뜰 사진 다시 찍기',()=>{s.retake=true;go('yardPhoto');}),
+        [...(window.OnyouCampaign?[button('kilnContinue','일곱째 재앙 · 우박과 두 밭으로',()=>{
+          // 여섯째 재앙 다음은 일곱째 재앙이다 (출 9:13–35). 고른 나이와 소리 설정을 가져간다.
+          save();window.OnyouCampaign.go('hail',{tier:age,sound});
+        },'primary')]:[]),next('첫 화면',exit),button('','뜰 사진 다시 찍기',()=>{s.retake=true;go('yardPhoto');}),
           button('','왕궁 이야기 다시 보기',replay)],exit,'family');
       if(age===0)speak(c.audio.family);
     }

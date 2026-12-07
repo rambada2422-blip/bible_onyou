@@ -116,14 +116,24 @@
       run.startedMuted=Boolean(sound.muted);
       hidden=false;world.setTier(tier);world.hide(false);world.restore(run.pos);
       lastAction=-Infinity;feedback='';progress();log('start',true);store();
+      window.OnyouCampaign?.enter('flies',{tier,sound:!sound.muted});
       if(!conflict) back();
     }
     function restore() {
+      // 앞 재앙에서 이어 온 아이는 고른 나이와 소리 설정 그대로 담길에 선다.
+      const arrival=new URLSearchParams(location.search), arrived=arrival.get('tier');
+      if(arrival.has('sound')) sound.setMuted(arrival.get('sound')==='off');
+      if(Object.hasOwn(tiers,arrived)) {
+        try { const url=new URL(location.href);url.searchParams.delete('tier');url.searchParams.delete('sound');history.replaceState(history.state,'',url.href); } catch (_) {}
+        if(saved.tier!==arrived && saved.reward?.tier!==arrived) { begin(arrived);return; }
+      }
       if (!saved.tier) {
         const age=oldTier();
         if(age) begin(age); else ageMenu();
         return;
       }
+      window.OnyouCampaign?.enter('flies',{tier:saved.tier});
+      if(saved.reward)window.OnyouCampaign?.complete('flies',saved.reward.tier);
       world.setTier(saved.tier);world.restore(run.pos);
       if(run.phase==='complete') { family();return; }
       if(run.phase==='photo' && isPhoto(run.draft?.photo)) { confirmPhoto();return; }
@@ -283,6 +293,7 @@
       saved.reward={part:'goshen',entry:'goshen',photo:run.draft.photo,tier:saved.tier,bonus:!!(bonus||previous?.bonus)};
       run.draft=null;run.phase='complete';log('completed',true);if(bonus)log('bonus',true);store();
       if(conflict)return;
+      window.OnyouCampaign?.complete('flies',saved.tier);
       sound.effect('done');family(true);
     }
     function family(justFinished=false,parent=false,legacy=false) {
@@ -290,14 +301,22 @@
       const young=(legacy?saved.tier:reward?.tier)==='young';
       const photo=legacy?content.legacyImage:reward?.photo;
       const buttons=[];
+      const finished=!legacy && (justFinished || run.phase==='complete');
+      // 넷째 재앙 다음은 두 목장의 기록이다. 다음 길이 카드 맨 위에 보이게 하고, 나이와 소리 설정을 그대로 가져간다.
+      const onward=choice('다섯째 재앙으로',()=>{
+        if(window.OnyouCampaign?.go('livestock',{tier:reward.tier,sound:!sound.muted}))return;
+        const path=location.pathname.endsWith('/goshen/index.html')?'../index.html':'./index.html';
+        location.assign(path+'#palace-cattle');
+      },true);
       if(parent) buttons.push(choice('아이의 가족 카드',()=>family(false,false,legacy),true));
       else {
+        if(finished) buttons.push(onward);
         buttons.push(choice('보호자와 읽기',()=>family(false,true,legacy)));
-        if(!legacy) buttons.push(choice('내 도감 열기',journal,true));
+        if(!legacy) buttons.push(choice('내 도감 열기',journal,!finished));
       }
       if(legacy) buttons.push(choice('탐사로 돌아가기',()=>{if(!saved.tier)ageMenu();else if(run.phase==='complete')family();else back();}));
-      else if(justFinished || run.phase==='complete') buttons.push(choice('다섯째 재앙으로',()=>{
-        const path=location.pathname.endsWith('/goshen/index.html')?'../index.html':'./index.html';
+      else if(finished) buttons.push(...(parent?[onward]:[]),choice('왕궁의 다섯째 재앙 기록',()=>{
+        const path=location.pathname.endsWith('/goshen/index.html')?'../index.html':window.GoshenPacked?'./preview.html':'./index.html';
         location.assign(path+'#palace-cattle');
       }),choice('다시 탐사하기',ageMenu));
       else buttons.push(choice('탐사로 돌아가기',back));

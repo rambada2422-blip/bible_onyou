@@ -1,0 +1,352 @@
+// 열 재앙 캠페인의 장면별 손가락 조작. 좌표와 단계는 화면에서 읽기만 하고, 진행은 터치로만 한다.
+const assert = require('node:assert/strict');
+const { joystick, walkTo } = require('../mobile-stick');
+
+const TIERS = ['8~10세', '11~14세', '15~17세'];
+const button = (p, name) => p.getByRole('button', { name, exact: true });
+
+// 고센 월드(강기슭·담길)는 좌표를 화면에 싣지 않는다. 프레임 정보를 읽기만 하는 관찰 창을 단다.
+async function watchGoshenFrames(page) {
+  await page.addInitScript(() => {
+    window.borderProbe = {};
+    Object.defineProperty(window, 'GoshenWorld', { configurable: true, set(api) {
+      Object.defineProperty(window, 'GoshenWorld', { value: { ...api, create(canvas, options) {
+        return api.create(canvas, { ...options, onFrame(frame) { borderProbe.frame = frame; options.onFrame(frame); } });
+      } } });
+    } });
+  });
+}
+
+// 부두·개구리·흙마당·두 목장·작업장: data-x, data-z를 읽고 조이스틱으로 걷는다.
+async function walk(page, cdp, controls, x, z, site) {
+  const field = page.locator(controls.field);
+  const box = await page.locator(controls.stick).boundingBox();
+  assert(box, controls.stick + ' 조이스틱이 보여야 함');
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const limit = Math.min(box.width, box.height) * 0.4;
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await send('touchStart', [center]);
+  let state;
+  try {
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline) {
+      state = await field.evaluate(el => ({ ...el.dataset }));
+      const dx = x - Number(state.x), dz = z - Number(state.z), distance = Math.hypot(dx, dz);
+      if (site ? state.near === site && distance < 0.8 : distance < 0.4) return;
+      const reach = limit * Math.min(1, distance / 2.5);
+      assert(distance > 0.025, '도착한 곳에 행동이 뜨지 않음: ' + JSON.stringify(state));
+      await send('touchMove', [{ x: center.x + reach * dx / distance, y: center.y + reach * dz / distance }]);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }
+    throw Error('이동 시간 초과: ' + (site || [x, z]) + ' ' + JSON.stringify(state));
+  } finally {
+    await send('touchEnd', []);
+  }
+}
+
+async function tapAtSignal(page, selector, matches) {
+  const control = page.locator(selector);
+  await control.waitFor();
+  const box = await control.boundingBox();
+  await page.waitForFunction(matches, false, { timeout: 18000 });
+  await page.waitForFunction(matches, true, { timeout: 18000 });
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+/* 1 피 · 강물과 강기슭 */
+async function riverbank(p, age) {
+  await p.waitForURL(/mission=riverbank/);
+  await button(p, TIERS[age]).tap();
+  await p.waitForFunction(() => window.borderProbe.frame);
+  const stick = await joystick(p);
+  try {
+    const go = place => {
+      const [x, z] = { river: [-4, .5], bank: [4, .5], potter: [0, -1.3] }[place];
+      return walkTo(p, stick, x, z, .4, place);
+    };
+    for (const place of ['river', 'bank']) {
+      await go(place);
+      await button(p, place === 'river' ? '강물 바라보기' : '파낸 땅 살피기').tap();
+      await button(p, '다시 걷기').tap();
+    }
+    if (age === 1) {
+      await go('potter'); await button(p, '토기장이의 손짓 보기').tap();
+      await button(p, '손짓을 따라가기').tap();
+    }
+    await go('bank'); await button(p, '강기슭 사진 찍기').tap();
+    const shot = await p.evaluate(() => JSON.parse(localStorage.getItem('bo_riverbank_v1')).photo);
+    if (age === 0) {
+      const photo = button(p, '내 사진에서 사람들이 판 땅 짚기');
+      const x = shot.outline.reduce((s, v) => s + v[0], 0) / shot.outline.length;
+      const y = shot.outline.reduce((s, v) => s + v[1], 0) / shot.outline.length;
+      const r = await photo.boundingBox(); await photo.tap({ position: { x: r.width * x, y: r.height * y } });
+    } else {
+      await button(p, '출 ' + (age === 1 ? '7:17' : '7:21') + ' 읽기').tap();
+      await button(p, '이 말씀을 사진에 연결').tap(); await button(p, '사진과 말씀으로').tap();
+      for (const ref of age === 1 ? ['7:24', '7:21'] : ['7:17']) {
+        await button(p, '출 ' + ref + ' 읽기').tap(); await button(p, '이 말씀을 사진에 연결').tap();
+      }
+    }
+    await p.getByRole('heading', { name: '강기슭에 남긴 한 장' }).waitFor();
+  } finally { await stick.dispose(); }
+}
+
+/* 2 개구리 · 개구리가 들어온 집 */
+const frogControls = { field: '#frogField', stick: '#frogStick' };
+async function photoFrog(page) {
+  const shutter = page.locator('#frogShutter');
+  await shutter.waitFor();
+  for (let tries = 0; tries < 3 && await shutter.isVisible(); tries++) {
+    await tapAtSignal(page, '#frogShutter', open =>
+      (document.querySelector('#frogShutter').dataset.window === 'open') === open);
+  }
+  assert(await shutter.isHidden(), '눈앞 장면을 찍으면 관측틀이 닫혀야 함');
+}
+async function frogs(p, cdp, age) {
+  const field = p.locator('#frogField'), panel = p.locator('#frogPanel');
+  const next = () => panel.locator('[data-frog-next]').tap();
+  const stage = goal => p.waitForFunction(s => document.querySelector('#frogField').dataset.stage === s, goal);
+  const near = (x, z, site) => walk(p, cdp, frogControls, x, z, site);
+  await p.locator('#frogsOpen').tap();
+  await field.waitFor();
+  await next(); await stage('search');
+  await near(5.4, -1.5, 'bowl');
+  await p.locator('#frogAct').tap(); await stage('photo');
+  await photoFrog(p); await stage('photoResult');
+  await next(); await stage('warning');
+  await next(); await stage('film');
+  if (age === 0) await panel.locator('video').waitFor({ state: 'detached', timeout: 30000 });
+  await next(); await stage('court8');
+  await next(); await stage('court9');
+  await next();
+  if (age === 1) { await stage('date'); await panel.locator('[data-frog-day="1"]').tap(); }
+  await stage('court10');
+  await next(); await stage('quiet');
+  await near(5.4, -1.5, 'bowl');
+  await p.locator('#frogAct').tap(); await stage('empty');
+  await next();
+  if (age === 2) {
+    await stage('chain');
+    for (const name of ['prayer', 'response', 'refusal']) await panel.locator('[data-frog-fragment="' + name + '"]').tap();
+    await stage('bonus');
+    await panel.locator('[data-frog-bonus="10"]').tap();
+  }
+  await stage('ending');
+  await next(); await stage('reward');
+  await next(); await stage('family');
+}
+
+/* 3 이 · 티끌과 술객의 증언 */
+const dustControls = { field: '#dustField', stick: '#dustStick' };
+async function dragLoupe(page, cdp) {
+  const canvas = page.locator('#dustLoupe');
+  await canvas.waitFor();
+  const rect = await canvas.boundingBox();
+  const at = (fx, fy) => ({ x: rect.x + rect.width * fx, y: rect.y + rect.height * fy });
+  const from = at(0.33, 0.55), to = at(0.58, 0.47);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  try {
+    for (let i = 1; i <= 9; i++) {
+      const k = i / 9, point = { x: from.x + k * (to.x - from.x), y: from.y + k * (to.y - from.y) };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    }
+  } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+  return () => canvas.evaluate(el => ({ x: Number(el.dataset.targetX), y: Number(el.dataset.targetY) }));
+}
+// lamp: 8~10세가 등잔 재료를 모아 등불을 만든다. 등불은 아홉째 재앙의 장비함에서 다시 쓴다.
+async function dust(p, cdp, age, { lamp = age === 0 } = {}) {
+  const field = p.locator('#dustField'), panel = p.locator('#dustPanel');
+  const tap = id => p.locator('#' + id).tap();
+  const next = () => panel.locator('[data-dust-next]').tap();
+  const stage = s => p.waitForFunction(v => document.querySelector('#dustField').dataset.stage === v, s);
+  const near = (x, z, site) => walk(p, cdp, dustControls, x, z, site);
+  await field.waitFor();
+  await next(); await stage('search');
+  if (lamp) {
+    await near(-3, 2.5, 'bench'); await tap('dustAct');
+    await next(); await tap('dustAct');
+    await panel.getByRole('button', { name: '등불로 수첩 읽기' }).tap();
+    await next();
+  }
+  await near(0, -0.8, 'soil');
+  await tap('dustAct'); await stage('lens');
+  const target = await dragLoupe(p, cdp);
+  await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
+  const point = await target();
+  await p.touchscreen.tap(point.x, point.y);
+  await tap('dustShutter'); await stage('found');
+  await next(); await stage('film');
+  await next(); await stage('reading');
+  await next(); await stage('compare');
+  await next(); await stage('worker');
+  await near(2.8, 1.5, 'worker'); await tap('dustAct');
+  await stage('stairs'); await next();
+  await near(5.2, -1.4, 'stairs'); await tap('dustAct'); await stage('witness');
+  await p.waitForFunction(() => !document.querySelector('#dustAct').disabled);
+  await tap('dustAct');
+  const card = id => panel.locator('[data-dust-fragment="' + id + '"]');
+  if (age === 1) { await stage('link'); await card('tried').tap(); await card('said').tap(); await stage('linked'); await next(); }
+  if (age === 2) { await stage('divide'); await card('power').tap(); await card('refusal').tap(); }
+  await stage('ending');
+  await next();
+  if (age === 2) { await stage('bonus'); await panel.locator('[data-dust-bonus="18"]').tap(); }
+  await stage('reward');
+  await next(); await stage('family');
+}
+
+/* 4 파리 · 고센의 담길 */
+async function tightenStrap(p, stick) {
+  await walkTo(p, stick, 0, 1.4);
+  await p.locator('#gs-action').tap();
+  const bar = p.locator('#gs-timing');
+  await bar.waitFor({ state: 'visible' });
+  const rect = await p.locator('#gs-action').boundingBox();
+  for (let attempt = 0; attempt < 8 && await bar.isVisible(); attempt++) {
+    await p.waitForFunction(() => {
+      const needle = document.querySelector('.gs-needle').getBoundingClientRect();
+      const target = document.querySelector('.gs-target').getBoundingClientRect();
+      const x = needle.x + needle.width / 2;
+      return x > target.x + target.width * .30 && x < target.x + target.width * .70;
+    }, null, { polling: 'raf', timeout: 10000 });
+    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  }
+  await bar.waitFor({ state: 'hidden' });
+}
+async function goshen(p, age) {
+  const tier = ['young', 'middle', 'older'][age];
+  await p.waitForURL(/goshen/);
+  await p.waitForFunction(() => window.borderProbe.frame?.region === 'egypt', null, { timeout: 60000 });
+  const stick = await joystick(p), action = p.locator('#gs-action');
+  const phase = name => p.waitForFunction(v => JSON.parse(localStorage.getItem('bo_goshen_v1'))?.run?.phase === v, name);
+  try {
+    await walkTo(p, stick, -4.8, 0); await action.tap();
+    await walkTo(p, stick, 4.5, 0); await action.tap();
+    await phase('load');
+    await tightenStrap(p, stick); await phase('carry');
+    await walkTo(p, stick, 4.5, 0); await action.tap(); await phase('read');
+    if (tier === 'middle') {
+      await walkTo(p, stick, 2.2, -1.8); await action.tap();
+      await button(p, '온우의 말씀 펼치기').tap();
+    } else await action.tap();
+    await button(p, '현장에서 확인하기').tap(); await phase('photo');
+    await walkTo(p, stick, 4.5, 0); await action.tap();
+    if (tier === 'young') await button(p, '도감에 담기').tap();
+    if (tier === 'middle') await button(p, '고센').tap();
+    if (tier === 'older') await button(p, '나는 세상 중의 여호와인 줄을 네가 알게 될 것이라').tap();
+    await p.getByRole('heading', { name: '고센 기록 완성' }).waitFor();
+  } finally { await stick.dispose(); }
+}
+
+/* 5 가축 · 두 목장의 기록 */
+const pastureControls = { field: '#pastureField', stick: '#pastureStick' };
+const pastureSites = { pulley: [-4.5, 2], egypt: [-6.6, -1.55], israel: [6.1, -1.55], shepherd: [7.45, .15] };
+async function dragTo(cdp, from, to) {
+  const middle = async loc => { const r = await loc.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const a = await middle(from), b = await middle(to);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+  try {
+    for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove',
+      touchPoints: [{ x: a.x + (b.x - a.x) * i / 10, y: a.y + (b.y - a.y) * i / 10 }] });
+  } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+}
+async function pastures(p, cdp, age) {
+  const field = p.locator('#pastureField'), panel = p.locator('#pasturePanel');
+  const tap = id => p.locator('#' + id).tap();
+  const next = () => panel.locator('[data-pasture-next]').tap();
+  const stage = s => p.waitForFunction(v => document.querySelector('#pastureField').dataset.stage === v, s);
+  const approach = async site => { await walk(p, cdp, pastureControls, ...pastureSites[site], site); await tap('pastureAct'); };
+  await field.waitFor();
+  await stage('intro'); await next(); await stage('pulley');
+  await approach('pulley'); await stage('hoist');
+  // 상자가 밝은 칸에 들어왔을 때 줄을 놓는다. 어긋나면 상자는 그대로 있고 다시 맞춘다.
+  for (let i = 0; i < 30 && await field.getAttribute('data-stage') === 'hoist'; i++) {
+    const hoist = panel.locator('[data-pasture-hoist]');
+    await hoist.scrollIntoViewIfNeeded();
+    const rect = await hoist.boundingBox();
+    await p.waitForFunction(() => document.querySelector('[data-pasture-hoist]')?.dataset.ready === 'true', null, { polling: 'raf' });
+    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await p.waitForTimeout(250);
+  }
+  await stage('egypt');
+  await approach('egypt'); await stage('lensEgypt'); await tap('pastureShutter');
+  await stage('israel');
+  await approach('israel'); await stage('lensIsrael'); await tap('pastureShutter');
+  await stage('map');
+  const pin = id => panel.locator('[data-pasture-pin="' + id + '"]');
+  for (const id of ['egypt', 'israel']) {
+    if (age === 1) await dragTo(cdp, panel.locator('.pasture-token'), pin(id)); else await pin(id).tap();
+  }
+  await stage('found');
+  // 표식을 끌어다 놓은 손가락이 다음 화면의 단추를 잘못 누르지 않게, 화면이 잠깐 기다린다. 아이처럼 한 박자 쉰다.
+  await p.waitForTimeout(700);
+  await next(); await stage('warning');
+  await next(); await stage('film');
+  await next(); await stage('reading');
+  await next(); await stage('witness');
+  await p.waitForFunction(() => !document.querySelector('#pastureAct').disabled, null, { timeout: 90000 });
+  await tap('pastureAct');
+  const card = id => panel.locator('[data-pasture-fragment="' + id + '"]');
+  if (age === 1) {
+    await stage('shepherd'); await approach('shepherd');
+    await next(); await stage('fact');
+    await card('fact').tap(); await stage('checked'); await next();
+  }
+  if (age === 2) { await stage('divide'); await card('fact').tap(); await card('decision').tap(); }
+  await stage('ending'); await next();
+  if (age === 2) { await stage('bonus'); await panel.locator('[data-pasture-bonus="4"]').tap(); }
+  await stage('reward'); await next(); await stage('family');
+}
+
+/* 6 독종 · 작업장 바깥 */
+const kilnControls = { field: '#kilnField', stick: '#kilnStick' };
+const kilnSites = { camp: [-1, 2.2], lookout: [3.9, -1.9], yard: [-.15, -3.12] };
+async function kiln(p, cdp, age) {
+  const field = p.locator('#kilnField'), panel = p.locator('#kilnPanel');
+  const tap = id => p.locator('#' + id).tap();
+  const next = () => panel.locator('[data-kiln-next]').tap();
+  const goal = s => p.waitForFunction(v => document.querySelector('#kilnField').dataset.step === v, s);
+  const approach = async site => {
+    await walk(p, cdp, kilnControls, ...kilnSites[site], site);
+    await p.evaluate(() => new Promise(requestAnimationFrame));
+    if (await field.getAttribute('data-near') !== site) await walk(p, cdp, kilnControls, ...kilnSites[site], site);
+    await tap('kilnAct');
+  };
+  await p.waitForURL(/kiln-lookout/);
+  await tap('kilnStart'); await goal('intro');
+  await next(); await goal('camp');
+  await approach('camp'); await next(); await goal('lookout');
+  // 좁은 길은 굽어 있다. 길목을 차례로 밟아 전망대로 간다.
+  for (const point of [[1.2, 1.71], [2.53, .76], [3.36, -.83]]) await walk(p, cdp, kilnControls, ...point);
+  await approach('lookout'); await goal('film');
+  await next(); await goal('after');
+  await p.waitForFunction(() => !document.querySelector('#kilnAct').disabled, null, { timeout: 60000 });
+  await tap('kilnAct');
+  const lens = panel.locator('.kiln-lens-frame');
+  await lens.waitFor();
+  if (age === 1) {
+    await panel.getByRole('button', { name: '바닥으로 조준' }).tap();
+    await panel.getByRole('button', { name: '이 자리 기록' }).tap();
+  } else {
+    const frame = await lens.boundingBox();
+    await p.touchscreen.tap(frame.x + frame.width * .73, frame.y + frame.height * .83);
+  }
+  await goal('photos');
+  await panel.locator('[data-kiln-photo="ash"]').tap(); await goal('found');
+  await next(); await goal('worker');
+  await p.locator('#kilnAct:enabled').tap(); await goal('yard');
+  await approach('yard'); await goal('yardPhoto');
+  await tap('kilnYardCenter');
+  await p.locator('#kilnYardFrame[data-ready="true"]').waitFor();
+  await tap('kilnShutter');
+  const connect = async (record, target) => {
+    await panel.locator('[data-kiln-record="' + record + '"]').tap();
+    await panel.locator('[data-kiln-target="' + target + '"]').tap();
+  };
+  if (age === 1) { await goal('link'); await connect('sixth', 'sixth'); await goal('linked'); await next(); }
+  if (age === 2) { await goal('match'); await connect('sixth', 'sixth'); await connect('third', 'third'); }
+  await goal('ending'); await next();
+  if (age === 2) { await goal('bonus'); await connect('sixth', 'sixth'); await connect('third', 'third'); await goal('bonusResult'); await next(); }
+  await goal('reward'); await next(); await goal('family');
+}
+
+module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, pastures, kiln };

@@ -65,6 +65,7 @@
     function menu() {
       const choices=Object.entries(tiers).map(([tier,label])=>choose(label,()=>{
         saved=fresh(tier);world.setTier(tier);world.restore(saved.pos);grace=performance.now()+1300;
+        window.OnyouCampaign?.enter('blood',{tier,sound:!sound.muted});
         if(save())back();
       }));
       choices.push(choose(sound.muted?'소리 켜기':'소리 끄기',()=>{sound.setMuted(!sound.muted);menu();}));
@@ -155,7 +156,7 @@
     function complete() {
       saved.phase='family';
       saved.reward={part:'riverbank',entry:'riverbank-digging'};
-      if(save()){sound.effect('done');family();}
+      if(save()){window.OnyouCampaign?.complete('blood',saved.tier);sound.effect('done');family();}
     }
     function family() {
       const young=saved.tier==='young';
@@ -170,6 +171,7 @@
     function ending() {
       show('end',{eyebrow:'왕궁의 바로 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
         choices:[choose('둘째 재앙으로',()=>{
+          if(window.OnyouCampaign?.go('frogs',{tier:saved.tier,sound:!sound.muted}))return;
           const next=(window.GoshenPacked?'./':'../')+'river-quay.html';
           location.assign(next+'?tier='+saved.tier+'&sound='+(sound.muted?'off':'on')+'#frogs');
         }),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('나일강 부두 잠입 탐험',()=>location.assign((window.GoshenPacked?'./':'../')+'river-quay.html')),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
@@ -216,6 +218,8 @@
     window.addEventListener('storage',e=>{if(e.key===key && saved)save();},options);
     if(saved) {
       checkpoint=saved.checkpoint||{...RiverScenery.start};world.setTier(saved.tier);world.restore(saved.pos);
+      window.OnyouCampaign?.enter('blood',{tier:saved.tier});
+      if(saved.reward)window.OnyouCampaign?.complete('blood',saved.tier);
       if(saved.phase==='family')family();
       else if(saved.phase==='photo')askPhoto();
       else back();
