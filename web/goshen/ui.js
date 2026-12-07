@@ -197,10 +197,16 @@
         aim.setAttribute('aria-label','내 사진에서 사람들이 판 땅 짚기');
         const image=document.createElement('img'); image.src=pick.src; image.alt='휴가 강기슭에서 찍은 사진';
         const marker=document.createElement('i'); marker.hidden=true; marker.setAttribute('aria-hidden','true');
-        const message=document.createElement('p'); message.setAttribute('role','status');
+        // 힌트 자리(두 줄)를 처음부터 잡아 둔다. 힌트가 떠도 사진이 움직이지 않아 방금 본 자리를 그대로 다시 짚는다.
+        const message=document.createElement('p'); message.className='gs-pick-hint'; message.setAttribute('role','status');
         let x=.5,y=.5;
         function mark(){
           marker.hidden=false;marker.style.left=(100*x)+'%';marker.style.top=(100*y)+'%';
+        }
+        function ripple(){
+          const ring=document.createElement('span');ring.className='gs-pick-ripple';ring.setAttribute('aria-hidden','true');
+          ring.style.left=(100*x)+'%';ring.style.top=(100*y)+'%';
+          aim.append(ring);setTimeout(()=>ring.remove(),800);
         }
         aim.addEventListener('keydown',event=>{
           const delta={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[event.key];
@@ -208,11 +214,15 @@
           event.preventDefault();x=Math.max(0,Math.min(1,x+delta[0]));y=Math.max(0,Math.min(1,y+delta[1]));mark();
         });
         aim.addEventListener('click',event=>{
-          if(event.detail){
+          // 손가락·마우스는 짚은 자리에 모래 원이 한 번 번지고 사라진다. 화살표 키로 고를 때만 표시가 남는다.
+          const touched=event.detail>0;
+          if(touched){
             const r=image.getBoundingClientRect();
-            x=(event.clientX-r.left)/r.width;y=(event.clientY-r.top)/r.height;
-          }
-          mark();if(!pick.test(x,y))message.textContent='다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
+            x=(event.clientX-r.left)/r.width;y=(event.clientY-r.top)/r.height;marker.hidden=true;
+          }else mark();
+          if(pick.test(x,y))return;
+          if(touched)ripple();
+          message.textContent='다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
         });
         aim.append(image,marker);content.append(aim,message);
       }

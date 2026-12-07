@@ -72,6 +72,7 @@ if (full) {
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]],
       ['호렙 첫 탐사·양 떼 사진과 가족 카드', ['tools/test/full/horeb-prologue.js', path.join(out, 'horeb-prologue')]],
       ['첫째 재앙 모바일 강기슭·사진과 말씀', ['tools/test/full/riverbank.js', path.join(out, 'riverbank')]],
+      ['첫째 재앙 강기슭 · 빈 모래 뒤 같은 자리 다시 짚기 (320·390 무음, 사진 이동 0px)', ['tools/test/full/riverbank-retap.js', path.join(out, 'riverbank-retap')]],
       ['넷째 재앙 모바일 담길·두 장 사진첩·가족 카드', ['tools/test/full/goshen-border.js', path.join(out, 'goshen-border')]],
       ['휴의 두 장 사진첩 · 작은 화면 무음·닫았다 열기·다시 하기·예전 저장', ['tools/test/full/goshen-album.js', path.join(out, 'goshen-album')]],
       ['첫 왕궁과 나일 강가', ['tools/test/full/palace-first.js', path.join(out, 'palace-first')]],
