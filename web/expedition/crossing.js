@@ -1,7 +1,7 @@
 // A continuous first-person crossing. Only the travellers' choices are fictional.
 (() => {
   'use strict';
-  if (['#road', '#road-arrival', '#guided'].includes(location.hash)) return;
+  if (['#road', '#road-arrival', '#guided', '#desert-campaign'].includes(location.hash)) return;
   const fromJourney = location.hash === '#crossing-journey';
   // 후반 원정에서 들어온 길. 건너편에 닿으면 본편의 건너편 물가로 돌아가 소고를 만난다.
   // 길 고르기와 되짚는 걸음은 세 친구의 일이다. 바다가 갈라지고 닫히는 일은 본문대로다.

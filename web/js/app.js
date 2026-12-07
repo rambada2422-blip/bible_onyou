@@ -187,6 +187,94 @@
       next: function () { startLeg('desert'); }
     };
   }
+  function desertTour() {
+    return {
+      effort: campaign.roadStatus().marks.desert || null,
+      lines: campaign.desertLines,
+      note: function (text) { campaign.roadNote('desert', text); },
+      mark: function (name, value) { return campaign.roadMark(name, value); },
+      finish: function () { return campaign.roadComplete('desert'); },
+      progress: roadRewardText,
+      next: function () { startLeg('sinai'); }
+    };
+  }
+  function sinaiTour() {
+    return {
+      effort: null,
+      note: function (text) { campaign.roadNote('sinai', text); },
+      next: function () { renderSinaiReward(campaign.roadComplete('sinai')); }
+    };
+  }
+  // 성막과 귀환은 같은 화면(성막의 마지막 장)에서 이어진다. auto: 귀환 구간으로 들어오면 조립 화면을 바로 연다.
+  function endTour(auto) {
+    return {
+      auto: auto,
+      note: function (leg, text) { campaign.roadNote(leg, text); },
+      tentDone: function () { return campaign.roadComplete('tent'); },
+      // 최현 박사에게 건넨 사진을 원정 기록(수첩)에 남긴다.
+      delivered: function (photo) {
+        campaign.roadMark('photo', { scene: photo.scene, xy: [photo.xy[0], photo.xy[1]] });
+        return campaign.roadComplete('lab');
+      },
+      progress: roadRewardText,
+      end: renderRoadEnd
+    };
+  }
+  function photoFigure(photo, caption, id) {
+    var print = photo && BO.returnVoyage.print(photo);
+    return print ? el('figure', { class: 'campaign-photo', id: id || null, 'data-scene': photo.scene, 'data-xy': photo.xy.join(',') },
+      print, el('figcaption', { text: caption })) : null;
+  }
+  // 시내산을 마친 뒤: 직접 찍은 사진을 보여 주고 성막으로 간다.
+  function renderSinaiReward(first) {
+    markScene('#campaign');
+    var photos = BO.returnVoyage.ownPhotos();
+    show(settle(el('div', { class: 'screen sky hub campaign' },
+      el('div', { class: 'hub-body pad campaign-card', id: 'road-sinai-card' },
+        el('p', { class: 'campaign-eyebrow', text: '후반 원정 · 시내산' }),
+        el('h2', { tabindex: '-1', text: '시내산에서 찍은 사진' }),
+        photos.map(function (photo) { return photoFigure(photo, '내가 찍은 사진 · ' + photo.label); }),
+        el('p', { text: '『탐험대 이야기』 세 친구가 시내산에서 직접 찍은 사진이에요. 돌아갈 때 이 가운데 한 장을 골라 연구실로 가져가요.' }),
+        el('p', { class: 'hub-note', id: 'road-reward', 'data-first': String(first),
+          text: (first ? '여정 기록 한 장을 얻었어요. ' : '이 구간의 여정 기록은 이미 받았어요. ') + roadRewardText() }),
+        el('button', { class: 'btn wide', id: 'road-next', on: { click: function () { startLeg('tent'); } } }, '성막으로 떠나기'),
+        el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
+  }
+  // 연구실에 사진을 건넨 뒤: 수첩에 남은 사진 한 장과 세 친구가 걸어온 길.
+  function renderRoadEnd() {
+    markScene('#campaign');
+    var road = campaign.roadStatus(), first = campaign.status();
+    var trip = app.state.exodusTrail && app.state.exodusTrail.tentRecord && app.state.exodusTrail.tentRecord.trip;
+    var photo = road.marks.photo || (trip && trip.delivered ? trip.photo : null);
+    var lines = (road.marks.sea ? campaign.seaLines(road.marks.sea).slice(0, 1) : [])
+      .concat(road.marks.desert ? campaign.desertLines(road.marks.desert).slice(0, 1) : []);
+    show(settle(el('div', { class: 'screen sky hub campaign' },
+      el('div', { class: 'hub-body pad campaign-card', id: 'road-end' },
+        el('p', { class: 'campaign-eyebrow', text: '『탐험대 이야기』 · 최현 박사의 연구실' }),
+        el('h2', { tabindex: '-1', text: '수첩에 남은 사진 한 장' }),
+        photoFigure(photo, '시내산에서 직접 찍어 최현 박사에게 건넨 사진' + (photo && BO.sinaiField.views[photo.scene] ? ' · ' + BO.sinaiField.views[photo.scene].name : ''), 'road-photo'),
+        el('p', { text: '세 친구는 애굽을 떠난 백성을 뒤따라 홍해와 광야, 시내산과 성막을 지나 연구실로 돌아왔어요.' }),
+        lines.length ? el('ul', { class: 'campaign-trip' }, lines.map(function (line) { return el('li', { text: line }); })) : null,
+        el('p', { class: 'hub-note', id: 'road-reward', text: roadRewardText() }),
+        el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + first.parts + '/10 · 도감 기록 ' + first.entries + '/10' }),
+        el('button', { class: 'btn wide', id: 'road-book', on: { click: function () { app.openExodusTrail(); } } }, '출애굽기 수첩 열기'),
+        el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
+  }
+  // 수르 광야의 그늘 지도로 들어가는 문. 지도는 다른 화면(원정)에 있다.
+  function renderDesertGate(walk) {
+    markScene('#road-desert');
+    var going = !!(walk && walk.started);
+    campaign.roadNote('desert', going ? '수르 광야 · 물 ' + walk.water + '모금 · 그늘 기다림 ' + walk.waits + '번' : '수르 광야로 들어서기');
+    show(settle(el('div', { class: 'screen sky hub campaign' },
+      el('div', { class: 'hub-body pad campaign-card', id: 'road-gate' },
+        el('p', { class: 'campaign-eyebrow', text: '후반 원정 · 광야' }),
+        el('h2', { tabindex: '-1', text: '수르 광야' }), el('div', {}, app.refChip('출 15:22')),
+        el('p', { text: '모세가 홍해에서 이스라엘을 인도하여 수르 광야로 들어갔다. 사흘 길을 걸었으나 물을 얻지 못했다.' }),
+        el('p', { text: '『탐험대 이야기』 세 친구도 물 세 모금을 메고 뒤따라요. 해가 움직이면 바위 그늘도 옮겨 가요. 그늘을 기다릴지, 볕길로 곧장 갈지 골라 보세요.' }),
+        el('button', { class: 'btn wide', id: 'road-gate-go', on: { click: function () { location.assign(campaign.desertUrl()); } } },
+          going ? '수르 광야 이어 걷기 · 물 ' + walk.water + '모금' : '수르 광야로 들어서기'),
+        el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
+  }
   // fromLink: 주소로 바로 들어온 경우. 이때는 다른 화면으로 저절로 넘기지 않는다 (뒤로 가기가 막히지 않게).
   function startLeg(id, fromLink) {
     if (!campaign || !campaign.leg(id) || !campaign.roadStatus().open) { renderCampaign(); return; }
@@ -199,9 +287,23 @@
       }
       markScene('#road-sea');
       app.redSea.open(renderCampaign, renderCampaign, { tour: seaTour() });
-    } else if (id === 'desert') app.openWilderness();
-    else if (id === 'sinai') app.openSinai();
-    else { markScene('#tabernacle'); app.exodusTrail.open(entrance, false, false, false, true); }
+    } else if (id === 'desert') {
+      var road = campaign.roadStatus(), stroll = campaign.desertWalk();
+      // 그늘 지도를 아직 다 걷지 않았으면 그 지도부터 간다. (예전 저장으로 이미 마친 구간을 다시 볼 때는 건너뛴다.)
+      if (!road.marks.desert && !road.done.desert) {
+        if (!fromLink && stroll && stroll.started) { location.assign(campaign.desertUrl()); return; }
+        renderDesertGate(stroll); return;
+      }
+      markScene('#road-desert');
+      app.wilderness.open(renderCampaign, renderCampaign, false, false, undefined, desertTour());
+    }
+    else if (id === 'sinai') {
+      markScene('#road-sinai');
+      app.wilderness.open(renderCampaign, renderCampaign, false, true, undefined, sinaiTour());
+    } else {
+      markScene('#road-' + id);
+      app.exodusTrail.open(renderCampaign, false, false, false, true, endTour(id === 'lab'));
+    }
   }
   function settle(node) {
     // 앞 화면에서 두 번 누른 손가락이 새 화면의 단추까지 누르지 않게, 잠깐 뒤에 단추를 연다.
@@ -304,7 +406,8 @@
       : !status.departed ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { openTourRoom('depart'); } } }, '떠나는 길로')
       : el('div', { id: 'campaign-departed' },
         leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
-          (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title) : null,
+          (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
+          : el('button', { class: 'btn wide', id: 'road-album', on: { click: renderRoadEnd } }, '수첩에 남은 사진 보기'),
         el('button', { class: 'btn plain wide', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     var legRows = !road.open ? null : campaign.legs.map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;

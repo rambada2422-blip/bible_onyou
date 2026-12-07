@@ -724,3 +724,7 @@ button.openbible { font:inherit; }
 .palace-foot { flex-wrap:wrap; }
 .campaign-part { width:132px; align-self:center; }
 .campaign-part img, .campaign-part svg { width:100%; height:auto; display:block; }
+
+/* 후반 원정의 사진 한 장 */
+.campaign-photo > .sf-crop { border-radius:12px; }
+.campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }

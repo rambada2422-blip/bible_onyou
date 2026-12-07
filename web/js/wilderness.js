@@ -148,7 +148,10 @@
     select(index,feedback,resume);
     return verse;
   }
-  function open(leave,trail,showShelf,mountain=false,entry){
+  // tour: 후반 원정에서 들어온 길. 수르 광야를 어떻게 걸었는지(tour.effort)에 따라 마라에서 세 친구가 쉬는 자리와 걷는 거리가 달라진다.
+  // 달라지는 것은 세 친구의 걸음뿐이다. 물이 달게 된 일과 만나, 반석의 물은 본문대로 기록한다.
+  const waterCards={marah:'water',elim:'water',manna:'food',sabbath:'food',rock:'water'};
+  function open(leave,trail,showShelf,mountain=false,entry,tour=null){
     const s=load(),sound=BO.wildFeel.audio();
     const start=mountain?firstMountain:0, end=mountain?stages.length-1:firstMountain-1;
     const bookmark=mountain?'mountainIndex':'desertIndex';
@@ -310,13 +313,18 @@
       ui.thought.textContent=a.name+' · '+['여길 볼까?','눈금을 보자!','기록을 펴 볼까?'][p.phase];
       ui.thought.style.left=x(crewPlace(p.phase));
     }
-    function target(){return stage.spots[p.phase===2?1:0];}
-    function spotName(){return stage.marks[p.phase===2?1:0];}
+    // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
+    function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
+    function target(){return resting()?0:stage.spots[p.phase===2?1:0];}
+    function spotName(){return resting()?'그늘막':stage.marks[p.phase===2?1:0];}
     function x(pos){return (8+pos*10.5)+'%';}
     // 다른 두 친구도 같은 탐사로 위에 남아, 호출할 때 선두와 자리를 바꾼다.
     function crewPlace(actor){
       if(actor===s.actor)return p.pos;
       const which=crew.filter((_,i)=>i!==s.actor).indexOf(crew[actor]);
+      if(resting())return which*.7;
+      // 그늘을 기다려 기운이 남은 세 친구는 마라에서 물가 가까이에 먼저 자리를 잡는다.
+      if(tour&&tour.effort&&!tour.effort.tired&&stage.id==='marah'&&p.phase===0)return stage.spots[0]+(which+1)*.68;
       const dir=p.pos<2?1:-1;
       return p.pos+dir*(which+1)*.68;
     }
@@ -329,6 +337,7 @@
     }
     function walk(pos){
       if(p.phase===3||p.pos===pos)return;
+      if(tour)p.steps=(p.steps||0)+Math.abs(pos-p.pos);
       p.pos=pos;app.save();updateScore();
       const surface=surfaces[(pos+s.index)%4];
       play(surface[1]);
@@ -371,7 +380,8 @@
       ui.left.disabled=p.pos===0;ui.right.disabled=p.pos===8;
       ui.field.setAttribute('aria-label',stage.title+'의 탐사로. 현재 '+(p.pos+1)+'번째 칸.');
       ui.track.textContent=p.pos===target()?'도착 · '+spotName():(p.pos<target()?'오른쪽':'왼쪽')+' '+Math.abs(target()-p.pos)+'칸 · '+spotName();
-      ui.panel.hidden=!(s.actor===p.phase&&p.pos===target());
+      ui.panel.hidden=resting()||!(s.actor===p.phase&&p.pos===target());
+      if(ui.rest)ui.rest.hidden=!(resting()&&p.pos===0);
       const charting=p.phase===2&&!ui.panel.hidden&&p.mapped<stage.trail.length;
       ui.pin.hidden=charting||!!(stage.frames&&p.phase===2&&!ui.panel.hidden);
       if(charting)ui.track.textContent=stage.trail[p.mapped][0]+' 찾기 · '+(p.mapped+1)+' / '+stage.trail.length;
@@ -490,6 +500,44 @@
         if(!mountain&&!rock())box.append(el('p',{},'동료는 현장에서 따로 선택할 수 있어요.'));
       });
     }
+    // 광야 다섯 곳의 관찰 카드를 물의 기록과 양식의 기록으로 견주어 본 뒤 시내산으로 떠난다. 카드의 두 줄은 현장에서 남긴 기록 그대로다.
+    function compare(){
+      if(!s.sorted||typeof s.sorted!=='object')s.sorted={};
+      const cards=stages.slice(start,end+1);
+      let first;
+      openDialog('광야 기록 견주기',box=>{
+        const list=el('div',{class:'wf-compare'}),status=el('p',{class:'wf-status',role:'status'}),done=el('div',{class:'wf-compare-done'});
+        const name=kind=>kind==='water'?'물을 본 기록':'양식을 거둔 기록';
+        function pick(st,kind){
+          if(kind===waterCards[st.id]){s.sorted[st.id]=kind;app.save();play('found');status.textContent=st.card+' 카드를 「'+name(kind)+'」에 놓았어요.';}
+          else{play('tap');status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';}
+          render();
+        }
+        function render(){
+          list.replaceChildren(...cards.map(st=>{
+            const sorted=s.sorted[st.id]===waterCards[st.id];
+            const lines=el('ul',{},st.evidence.map(e=>el('li',{},e[0]+' · 출 '+e[1])));
+            const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
+              s.mode===0||sorted?lines:el('details',{},el('summary',{},'기록 펼쳐 보기'),lines));
+            if(sorted)row.append(el('span',{class:'wf-compare-stamp'},name(waterCards[st.id])));
+            else row.append(el('div',{class:'wf-row'},button('물을 본 기록',()=>pick(st,'water')),button('양식을 거둔 기록',()=>pick(st,'food'))));
+            return row;
+          }));
+          done.replaceChildren();
+          if(!cards.every(st=>s.sorted[st.id]===waterCards[st.id]))return;
+          if(first===undefined)first=tour.finish();
+          const of=kind=>cards.filter(st=>waterCards[st.id]===kind);
+          const food=of('food').flatMap(st=>st.id==='manna'?[st.evidence[0]]:st.evidence);
+          done.append(el('p',{},'물을 본 곳 · '+of('water').map(st=>st.title).join(' → ')),
+            el('p',{},'만나를 거둔 날과 쉰 날 · '+food.map(e=>e[0]+'(출 '+e[1]+')').join(' → ')),
+            el('p',{class:'wf-effort',id:'road-reward','data-first':String(first)},
+              (first?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()),
+            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},'wf-primary'));
+        }
+        box.append(el('p',{},'『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.'),list,status,done);
+        render();
+      });
+    }
     function stopList(){
       const regionName=mountain?'시내산':'광야';
       const stops=el('details',{class:'wf-stops'},el('summary',{},regionName+' 답사 경로'));
@@ -507,7 +555,15 @@
         if(!music)music=BO.sceneMusic.create();
         updateScore();
       }else if(music){music.close();music=null;}
-      const nav=el('nav',{class:'wf-nav'},button('탐험 입구',()=>route(leave)),button('말씀 두루마리',()=>scrollText(s.index,false)),button('관측대',shelf),button('설정',settings));
+      if(tour){
+        tour.note(complete?(s.index<end?'다음 장소 · '+stages[s.index+1].title:mountain?'성막으로 떠나기':'광야 기록 견주기'):stage.title+' 답사');
+        if(tour.effort&&stage.id==='marah'&&p.phase===0&&!p.placed){
+          p.placed=true;p.steps=0;
+          if(!tour.effort.tired)p.pos=stage.spots[0]-1;
+          app.save();
+        }
+      }
+      const nav=el('nav',{class:'wf-nav'},button(tour?'원정 화면':'탐험 입구',()=>route(leave)),button('말씀 두루마리',()=>scrollText(s.index,false)),button('관측대',shelf),button('설정',settings));
       if(music)nav.append(music.button);
       p.available=true;
       if(rock()){
@@ -516,7 +572,8 @@
           ask:()=>{hint=Math.min(3,hint+1);showHint();schedule();},
           progress:()=>{resetHints();showHint();schedule();},
           restart:()=>{s.stops[s.index]=freshStop();resetHints();draw(true);app.save();},
-          next:()=>route(app.openSinai),journal:()=>route(trail)});
+          next:()=>route(app.openSinai),journal:()=>route(trail),
+          recordExit:tour?compare:undefined,exitLabel:'광야 기록 견주기'});
         const gesture=e=>music?.gesture(e);
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen',on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
@@ -530,7 +587,8 @@
         const scene=sinai()?BO.sinaiField:BO.calfField;
         ui.camp=scene.mount({p,stage,s,advance,book:ref=>scrollText(s.index,ref),play,save:app.save,
           redraw:()=>draw(true),ask:()=>{hint=Math.min(3,hint+1);showHint();schedule();},
-          refreshHints:resetHints,progress:()=>{resetHints();showHint();schedule();},next,restart,journal:()=>route(trail)});
+          refreshHints:resetHints,progress:()=>{resetHints();showHint();schedule();},next,restart,journal:()=>route(trail),
+          recordExit:tour&&calf()?()=>route(tour.next):undefined,exitLabel:'성막으로 떠나기'});
         const chapter=sinai()?'출애굽기 19–20장':'출애굽기 32장';
         const records=el('details',{class:'wf-library sf-library'},el('summary',{},chapter+' 사건 기록'),storyRecord());
         const gesture=e=>music?.gesture(e);
@@ -605,6 +663,14 @@
         const goal=el('div',{class:'wf-goal'},ui.goal,ui.track);
         const moves=el('div',{class:'wf-row'},ui.left,ui.right,ask);
         const team=el('div',{class:'wf-team','aria-label':'동료 호출'},ui.roles);
+        if(tour&&tour.effort&&stage.id==='marah'){
+          content.append(el('p',{class:'wf-effort',id:'road-effort'},'『탐험대 이야기』 '+tour.lines(tour.effort)[1]));
+          ui.rest=button('그늘막에서 쉬어 가기',()=>{
+            p.rested=true;app.save();play('found');draw(true);
+            ui.status.textContent='그늘막에서 물을 나눠 마시고 숨을 돌렸어요. 이제 '+spotName()+'까지 걸어요.';
+          },'wf-primary');
+          content.append(ui.rest);
+        }
         content.append(goal,moves,ui.aside,team,ui.talk,ui.panel,ui.status);
         showFace(s.actor,'neutral');position();showHint();
       }else{
@@ -626,6 +692,11 @@
           if(s.index===end){route(mountain?trail:app.openSinai);return;}
           sound.stop();s.index++;resetHints();draw(true);app.save();
         },'wf-primary');
+        if(tour&&tour.effort&&stage.id==='marah'&&Number.isInteger(p.steps)){
+          const steps=tour.mark('marahSteps',p.steps);
+          reward.append(el('p',{class:'wf-effort',id:'road-marah-steps','data-steps':String(steps)},'『탐험대 이야기』 '+
+            (tour.effort.tired?'그늘막에 들러 쉬느라 ':'물가 가까이에 자리를 잡아 ')+'마라에서 '+steps+'칸을 걸었다.'));
+        }
         content.append(reward,next);
         if(!mountain&&s.index===end)content.append(button('시내산 수첩으로',()=>route(trail)));
         content.append(button('이 장소 다시 답사',()=>{

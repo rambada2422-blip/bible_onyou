@@ -288,6 +288,24 @@
       return lines;
     },
     desertKey: desertKey,
+    desertUrl: function () { var link = new URL(pages.expedition, base); link.hash = 'desert-campaign'; return link.href; },
+    desertWalk: function (tier) {
+      var t = tierIndex(tier); if (t === null) t = load().tier;
+      var g = t === null ? null : stored(desertKey(t));
+      if (!isObject(g) || g.v !== 1 || !isObject(g.s)) return null;
+      return { started: (Number(g.s.turn) || 0) > 0, arrived: g.s.wrap !== undefined, water: Math.max(0, Number(g.s.water) || 0),
+        waits: Math.max(0, Number(g.s.waits) || 0), turns: Number(g.s.turn) || 0 };
+    },
+    // 『탐험대 이야기』 세 친구가 수르 광야를 어떻게 걸었는지. 백성의 길과 본문의 사건은 바꾸지 않는다.
+    desertLines: function (walk) {
+      if (!isObject(walk)) return [];
+      var lines = [walk.waits > 0
+        ? '바위 그늘이 옮겨 오기를 ' + walk.waits + '번 기다렸다. 걸음은 늦었지만(' + walk.turns + '걸음) 물이 ' + walk.water + '모금 남았다.'
+        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ' + walk.turns + '걸음 만에 닿았지만 물이 ' + walk.water + '모금뿐이었다.'];
+      lines.push(walk.tired ? '마라에 닿았을 때 세 친구는 지쳐서, 진영 끝 그늘막에서 먼저 쉬어야 했다.'
+        : '마라에 닿았을 때 세 친구는 기운이 남아, 물가 가까이에 자리를 잡았다.');
+      return lines;
+    },
     url: function (id, options) {
       var m = mission(id); if (!m) return null;
       options = options || {};

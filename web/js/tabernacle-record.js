@@ -100,7 +100,8 @@
     g.restore();
   }
 
-  function open(saved, finish, home, bookLabel) {
+  // tour: 후반 원정. 두 표식을 찍으면 성막 구간을 마치고, 귀환 준비가 귀환 구간이 된다.
+  function open(saved, finish, home, bookLabel, tour) {
     const score=BO.sceneMusic.create(), effects=BO.wildFeel.audio();
     const audible=app.state.wilderness?.sound!==false;
     score.button.hidden ||= !audible;
@@ -130,18 +131,31 @@
     const campPrint=record('머문 진영','40:37',left,165,118,'camp');
     const roadPrint=record('떠난 행렬','40:36',right,425,160,'road');
     const voyage=select('타임머신 귀환 준비',startVoyage,'xt-primary');
+    const tourLine=el('p',{class:'tent-caption',id:'road-tent-reward'});tourLine.hidden=true;
+    let tentFirst;
+    function tourMarks() {
+      if (!tour) return;
+      if (!saved.campMark || !saved.roadMark) { tour.note('tent','성막 위의 구름 · 머문 때와 떠난 때에 표식 찍기'); return; }
+      if (tentFirst===undefined) tentFirst=tour.tentDone();
+      tourLine.hidden=false; tourLine.dataset.first=String(tentFirst);
+      tourLine.textContent=(tentFirst?'여정 기록 한 장을 얻었어요. ':'')+tour.progress();
+      if (!saved.trip?.delivered) tour.note('lab','타임머신 귀환 준비');
+    }
     function startVoyage() {
       if (!saved.campMark || !saved.roadMark) return;
       if (!saved.trip || typeof saved.trip!=='object') saved.trip={};
       BO.returnVoyage.open({trip:saved.trip, maps:{camp:left,road:right}, host:screen, music:score,
+        tour:tour&&{note:text=>tour.note('lab',text),delivered:tour.delivered,progress:tour.progress},
+        bookLabel:tour?'수첩에 남은 사진 보기':bookLabel,
         fx(key){if(audible)effects.play(key);},
-        back(){set(split);showStamps();voyage.focus();}, finish:leave(finish), bookLabel});
+        back(){set(split);showStamps();voyage.focus();}, finish:leave(finish)});
     }
     function showStamps() {
       campPrint.hidden=!saved.campMark; roadPrint.hidden=!saved.roadMark;
       voyage.hidden=!saved.campMark || !saved.roadMark;
       voyage.textContent=saved.trip?.arrived?'귀환한 연구실 다시 열기':'타임머신 귀환 준비';
       stamps.hidden=!saved.campMark && !saved.roadMark;
+      tourMarks();
     }
     function read(ref,key) {
       const trigger=key==='camp' && saved.campMark ? campPrint : key==='road' && saved.roadMark ? roadPrint : seal;
@@ -195,19 +209,19 @@
     picture.addEventListener('lostpointercapture',()=>{pointer=null;});
     const leave=callback=>()=>{listeners.abort();effects.stop();score.close();callback();};
     const screen=el('main',{class:'screen xt-screen xt-weave tent-ending'},
-      el('nav',{class:'xt-nav'},select('탐험 입구',leave(home),'xt-link'),score.button),
+      el('nav',{class:'xt-nav'},select(tour?'원정 화면':'탐험 입구',leave(home),'xt-link'),score.button),
       el('div',{class:'xt-scroll'},el('article',{class:'tent-page'},
         el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
         el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
         el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
-        slider,el('div',{class:'tent-stops'},still,move),caption,stamps,
+        slider,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
         el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),'xt-primary')))));
     for (const type of ['pointerdown','keydown','click']) screen.addEventListener(type,score.gesture,true);
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});
     app.show(screen);showStamps();set(split);heading.focus({preventScroll:true});
-    if (saved.trip?.open && saved.campMark && saved.roadMark) startVoyage();
+    if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
     else if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
   }
   BO.tabernacleRecord = {open};

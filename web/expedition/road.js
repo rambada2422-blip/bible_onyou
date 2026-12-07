@@ -1,6 +1,19 @@
 (() => {
   'use strict';
-  if (!['#road', '#road-arrival'].includes(location.hash)) return;
+  // 후반 원정에서 들어온 길: 수르 광야의 그늘 지도 하나만 걷고 마라의 물가(본편)로 돌아간다.
+  // 그늘을 기다릴지 볕길로 곧장 갈지는 세 친구의 일이다. 본문의 사건은 본편에서 그대로 읽는다.
+  const tour = location.hash === '#desert-campaign' && window.OnyouCampaign ? window.OnyouCampaign : null;
+  if (!['#road', '#road-arrival'].includes(location.hash) && !tour) return;
+  const desertIndex = roadMaps.findIndex((m) => m.id === 'desert');
+  if (tour)
+    roadMaps[desertIndex] = {
+      ...roadMaps[desertIndex],
+      ref: '출 15:22–23',
+      task: '남은 물로 세 친구를 이끌어 동쪽 마라의 물가에 닿아라.',
+      hint: '볕에서 세 걸음마다 물이 한 모금 줄어든다. 차양에서는 메고 온 물을 한 번씩 꺼낼 수 있다. 해가 움직이면 바위 그늘도 방향을 바꾼다. 그늘을 기다리면 걸음은 늦어지지만 물을 아낀다.',
+      signs: { E: '마라의 물가' },
+      story: '모세가 홍해에서 이스라엘을 인도하여 수르 광야로 들어갔다. 사흘 길을 걸었으나 물을 얻지 못했고, 마라에 이르렀으나 그곳 물이 써서 마시지 못했다.'
+    };
   const root = document.getElementById('road');
   root.hidden = false;
   document.body.classList.add('on-road');
@@ -18,7 +31,8 @@
     art = makeRoadArt(canvas),
     dialog = $('rd-dialog'),
     dialogBody = $('rd-dialog-body');
-  const key = 'onyou.exodus.road.v1',
+  const tourTier = tour ? tour.tier() : null;
+  const key = tour ? tour.desertKey(tourTier === null ? 'x' : tourTier) : 'onyou.exodus.road.v1',
     dirs = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
   const blocked = '#^P~Br',
     stepMs = 175;
@@ -49,6 +63,8 @@
     };
   }
   function fresh() {
+    if (tour)
+      return { v: 1, i: desertIndex, gear: null, entries: [], s: initial(desertIndex), finished: false, undo: [], sound: tour.sound() };
     return { v: 1, i: 0, gear: null, entries: [], s: initial(0), finished: false, undo: [], sound: false };
   }
   function load() {
@@ -57,6 +73,7 @@
       if (
         a?.v === 1 &&
         roadMaps[a.i] &&
+        (!tour || a.i === desertIndex) &&
         Number.isInteger(a.s?.x) &&
         Number.isInteger(a.s?.y) &&
         Array.isArray(a.entries) &&
@@ -106,6 +123,12 @@
     } catch {
       saveBroken = true;
     }
+    if (tour && s.wrap === undefined)
+      tour.roadNote('desert', '수르 광야 · 물 ' + Math.max(0, s.water) + '모금 · 그늘 기다림 ' + (s.waits || 0) + '번');
+  }
+  function leaveTour(hash) {
+    save();
+    location.assign(tour.home(hash));
   }
   function snapshot() {
     game.undo.push(structuredClone(s));
@@ -282,6 +305,7 @@
         if (!s.flags.A && !s.flags.H && s.x === sites['@'].x && s.y === sites['@'].y) return '물벽 사이로 들어가기';
         return near('E') ? '건너편 소고' : available('AH').length ? '동료 부르기' : '발자국 살피기';
       case 'desert':
+        if (tour) return near('E') ? '물가에 닿기' : tile(s.x, s.y) === ':' ? '차양에서 쉬기' : '그늘 살피기';
         return near('E') ? '샘에 닿기' : tile(s.x, s.y) === ':' ? '물 보충' : '그늘 살피기';
       case 'ridge':
         return s.notes.length === 3
@@ -299,7 +323,7 @@
     const num = String(game.i + 1).padStart(2, '0');
     $('rd-place').textContent = map.place + '  /  ' + map.ref;
     $('rd-title').textContent = map.title;
-    $('rd-progress').textContent = num + ' / 07';
+    $('rd-progress').textContent = tour ? '후반 원정' : num + ' / 07';
     $('rd-task').textContent = objective();
     $('rd-act').textContent = active();
     $('rd-undo').disabled = !game.undo.length || game.finished;
@@ -338,6 +362,7 @@
   }
   function applyDesertTurn(x, y) {
     if (!cellShade(x, y)) {
+      s.sun = (s.sun || 0) + 1;
       s.heat++;
       if (s.heat >= 3) {
         s.heat = 0;
@@ -351,6 +376,7 @@
     snapshot();
     motion = null;
     const prevSide = sunSide();
+    s.waits = (s.waits || 0) + 1;
     applyDesertTurn(s.x, s.y);
     spendTurn();
     save();
@@ -506,6 +532,26 @@
     s.wrap = extra;
     save();
     refresh();
+    if (tour) {
+      // 세 친구가 어떻게 걸었는지를 원정 기록에 남기고 마라의 물가(본편)로 간다.
+      const mark = {
+        turns: s.turn,
+        waits: s.waits || 0,
+        sun: s.sun || 0,
+        water: Math.max(0, s.water),
+        rests: Object.keys(s.used).length,
+        tired: s.water <= 1
+      };
+      panel(map.ref, '마라의 물가가 보인다', map.story, [['마라의 물가로', () => {
+        tour.roadMark('desert', mark);
+        tour.roadNote('desert', '마라의 물가 답사');
+        leaveTour('road-desert');
+      }]], (box, ops) => {
+        box.insertBefore(newEl('p', '『탐험대 이야기』', 'rd-personal'), ops);
+        for (const line of tour.desertLines(mark)) box.insertBefore(newEl('p', line, 'rd-personal'), ops);
+      });
+      return;
+    }
     const last = game.i === roadMaps.length - 1;
     panel(
       map.ref,
@@ -922,7 +968,7 @@
         else if (tile(s.x, s.y) === ':') {
           const id = s.x + ',' + s.y;
           if (s.used[id]) {
-            say('이 차양에 남겨 둔 물은 이미 챙겼다.');
+            say(tour ? '이 차양에서는 이미 쉬어 갔다.' : '이 차양에 남겨 둔 물은 이미 챙겼다.');
             break;
           }
           snapshot();
@@ -931,12 +977,14 @@
           s.heat = 0;
           save();
           refresh();
-          say('쉬면서 물을 보충했다.');
+          say(tour ? '차양 그늘에서 쉬며 메고 온 물을 꺼내 마셨다.' : '쉬면서 물을 보충했다.');
         } else
           say(
             cellShade(s.x, s.y)
               ? '지금 그늘에 서 있다. 해가 움직이기 전에 다음 길을 고르자.'
-              : '현재 볕이 든 자리다. 차양 아래에서 물을 채울 수 있다.'
+              : tour
+                ? '현재 볕이 든 자리다. 그늘을 기다리거나 차양 아래에서 쉬어 갈 수 있다.'
+                : '현재 볕이 든 자리다. 차양 아래에서 물을 채울 수 있다.'
           );
         break;
       case 'ridge': {
@@ -1090,6 +1138,15 @@
     );
   }
   function menu() {
+    if (tour) {
+      panel('후반 원정', '수르 광야', '이 기기에 자동 저장된다.', [
+        ['지도 돌아가기', close],
+        ['소리 ' + (game.sound ? '끄기' : '켜기'), () => { game.sound = !game.sound; save(); tune(); menu(); }],
+        ['현장 다시 걷기', restart, 'minor'],
+        ['원정 화면으로', () => leaveTour('campaign'), 'minor']
+      ]);
+      return;
+    }
     panel('출애굽기', '원정 메뉴', '이 기기에 자동 저장된다.', [
       ['지도 돌아가기', close],
       ['나일강 부두 탐험', () => { close(); document.getElementById('cx-quay').click(); }],
@@ -1299,7 +1356,13 @@
   refresh();
   tune();
   raf = requestAnimationFrame(frame);
-  if (location.hash === '#road-arrival' && !game.finished && map.id === 'sea') {
+  if (tour) {
+    $('rd-book').hidden = true;
+    root.querySelector('.rd-word').lastChild.textContent = ' 후반 원정 · 광야';
+    if (s.wrap !== undefined) finish(s.wrap);
+    else if (s.water < 0) exhausted();
+    else if (!s.turn) say('해가 움직이면 바위 그늘도 옮겨 간다. 그늘을 기다릴지, 볕길로 곧장 갈지 골라 보자.', 7000);
+  } else if (location.hash === '#road-arrival' && !game.finished && map.id === 'sea') {
     try {
       const crossing = JSON.parse(localStorage.getItem('onyou.crossing.v1'));
       if (crossing?.ended && crossing.traveler) finish('물벽 사이로 · ' + (crossing.light ? '세 사람' : '두 사람') + '이 함께 건넜다.');

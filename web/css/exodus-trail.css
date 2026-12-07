@@ -298,3 +298,8 @@
 @media(prefers-reduced-motion:no-preference){.rv-landing .rv-cabin{animation:rv-arrive .75s ease-out both}@keyframes rv-arrive{from{transform:translate(-55%,-28%) scale(.65);opacity:.25}to{transform:none;opacity:1}}}
 .rv-viewfinder .rv-focus {position:absolute;transform:translate(-50%,-50%);width:clamp(44px,13%,74px);height:clamp(44px,25%,54px);padding:0;min-height:44px;border:2px dashed #fff7df;border-radius:6px;background:#172d3315;box-shadow:0 0 0 1px #483b29}
 .rv-viewfinder .rv-focus[aria-pressed=true] {border:3px solid #ffde74;background:transparent;box-shadow:0 0 0 1px #43341d}
+
+/* 후반 원정: 시내산에서 찍은 내 사진 가운데 한 장 고르기 */
+.rv-own {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:.4rem 0 .8rem}
+.rv-own .rv-use {margin:0}
+.rv-own .rv-use[aria-pressed=true] {outline:4px solid #c9862f;outline-offset:2px}

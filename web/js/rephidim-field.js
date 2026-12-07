@@ -32,7 +32,7 @@
   const src=key=>BO.rephidimImages?.[key]||'assets/rephidim/'+key+'.webp';
   const button=(label,fn,css='sf-button')=>el('button',{type:'button',class:css,on:{click:fn}},label);
   const position=(node,pt)=>{node.style.left=pt.x+'%';node.style.top=pt.y+'%';};
-  function mount({p,stage,s,advance,book,play,save,review,ask,progress,restart,next,journal,recordExit}){
+  function mount({p,stage,s,advance,book,play,save,review,ask,progress,restart,next,journal,recordExit,exitLabel='답사 마치기'}){
     const phase=p.phase, early=phase===0||!!p.reviewEarly, complete=phase===3;
     const active=crew[Math.min(phase,2)], key=early?'camp':'stream';
     const root=el('div',{class:'sf-game rp-game'}), head=el('h2',{class:'sf-task-title',tabindex:'-1'},titles[phase]);
@@ -174,7 +174,7 @@
       modeText=el('p',{class:'sf-direction'},stage.notes[s.mode]);
       panel.append(el('strong',{},stage.card+' 관찰 카드'),modeText,
         button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'));
-      if(recordExit)panel.append(button('답사 마치기',recordExit,'sf-shutter'));
+      if(recordExit)panel.append(button(exitLabel,recordExit,'sf-shutter'));
       else panel.append(
         el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin),
         button('시내산 본편으로',next,'sf-shutter'),button('시내산 수첩으로',journal));

@@ -66,4 +66,114 @@ async function drum(p) {
   return { first: await p.locator('#road-reward').getAttribute('data-first'), text: (await p.locator('#road-reward').innerText()).trim() };
 }
 
-module.exports = { button, coast, crossing, farBank, drum };
+
+/* ── 광야 ── */
+const SUN_PATH = 'nnnneeneeene';      // 그늘을 기다리지 않고 볕길로 곧장 (12걸음)
+const SHADE_PATH = 'neeeTTeenennnn';  // 바위 그늘이 옮겨 오기를 두 번 기다린다 (14걸음)
+// 수르 광야의 그늘 지도. path: n·e·s·w 한 걸음, T 그늘 기다리기, A 행동 단추.
+async function desertSteps(p, path) {
+  await p.locator('#rd-act').waitFor();
+  for (const step of path) {
+    if (step === 'T') await p.locator('.rd-wait').tap();
+    else if (step === 'A') await p.locator('#rd-act').tap();
+    else await p.locator('[data-go="' + step + '"]').tap();
+    await p.waitForTimeout(60);
+  }
+  return (await p.locator('#rd-env').innerText()).trim();
+}
+async function desertArrive(p) {
+  await p.locator('#rd-act').tap();
+  await p.locator('#rd-dialog').getByRole('heading', { name: '마라의 물가가 보인다' }).waitFor();
+  const lines = await p.locator('#rd-dialog .rd-personal').allInnerTexts();
+  await button(p, '마라의 물가로').tap();
+  return lines;
+}
+const field = p => p.evaluate(() => window.BO.wildField.stages);
+const stopState = (p, id) => p.evaluate(id => { const s = window.BO.app2d.state.wilderness; return s.stops[s.stageIds.indexOf(id)]; }, id);
+async function slide(p, locator, fraction) {
+  const box = await locator.boundingBox();
+  await p.touchscreen.tap(box.x + 3 + (box.width - 6) * fraction, box.y + box.height / 2);
+}
+// 마라·엘림·만나·안식일: 걸어가 살피고, 장비를 맞추고, 두 기록을 대조한다.
+async function fieldStop(p, id, { rest = false } = {}) {
+  const stage = (await field(p)).find(st => st.id === id);
+  await p.getByRole('heading', { name: stage.title, level: 1 }).waitFor();
+  if (rest) {
+    await p.locator('.wf-pin').tap();
+    await button(p, '그늘막에서 쉬어 가기').tap();
+  }
+  await p.locator('.wf-pin').tap();
+  await p.locator('.wf-role').nth(0).tap();
+  await button(p, '접사 렌즈로 살펴보기').tap();
+  if (stage.groundPoint) {
+    await slide(p, p.getByRole('slider', { name: '이슬 전후 사진 비교선', exact: true }), 1);
+    await button(p, '알갱이 위치 기록').tap();
+    await p.locator('.wf-dialog').waitFor({ state: 'detached' });
+  }
+  await p.locator('.wf-role').nth(1).tap();
+  await slide(p, p.getByRole('slider'), stage.aim / 2);
+  await button(p, '장비 고정').tap();
+  await p.locator('.wf-pin').tap();
+  await p.locator('.wf-role').nth(2).tap();
+  if (stage.frames) {
+    for (const frame of [0, 1]) {
+      await button(p, stage.frames[frame]).tap();
+      await button(p, stage.trail[frame][0] + ' 관찰').tap();
+    }
+  } else for (const landmark of stage.trail) await button(p, landmark[0] + ' 관찰').tap();
+  await button(p, stage.choices[stage.match]).tap();
+  await p.getByText(stage.card + ' 관찰 카드', { exact: true }).first().waitFor();
+  return stopState(p, id);
+}
+async function nextStop(p, title) { await button(p, title + ' 답사하기').tap(); }
+// 반석의 물: 진영을 살피고, 집음기를 맞추고, 물길을 손가락으로 잇는다.
+async function rock(p) {
+  const cdp = await p.context().newCDPSession(p);
+  try {
+    await p.getByRole('heading', { name: '반석에서 흐른 물', level: 1 }).waitFor();
+    await button(p, '마른 물길 살피기').tap();
+    await button(p, '빈 항아리 살피기').tap();
+    await button(p, '기록하고 휴 부르기').tap();
+    const dial = p.getByRole('slider', { name: '집음기 방향' });
+    const max = Number(await dial.getAttribute('max')), min = Number(await dial.getAttribute('min') || 0);
+    await slide(p, dial, (11 - min) / (max - min));
+    for (let i = 0; i < 30 && Number(await dial.inputValue()) !== 11; i++) {
+      await dial.focus();
+      await p.keyboard.press(Number(await dial.inputValue()) < 11 ? 'ArrowRight' : 'ArrowLeft');
+    }
+    await button(p, '녹음하고 온우 부르기').tap();
+    await button(p, '물을 뜨는 자리 살피기').tap();
+    await p.locator('.rp-board').scrollIntoViewIfNeeded();
+    const at = async name => { const r = await button(p, name + ' 살피기').boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const a = await at('자갈 사이 여울'), b = await at('반석의 물줄기');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+    for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove',
+      touchPoints: [{ x: a.x + (b.x - a.x) * i / 12, y: a.y + (b.y - a.y) * i / 12 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await button(p, '물길을 수첩에 보관').tap();
+    await p.getByText('반석 아래 물길 관찰 카드', { exact: true }).first().waitFor();
+  } finally { await cdp.detach().catch(() => {}); }
+}
+// 광야 기록 견주기: 다섯 카드를 물의 기록과 양식의 기록으로 나눈다. slip: 한 번은 다른 쪽에 놓아 본다.
+async function compare(p, { slip = false } = {}) {
+  await button(p, '광야 기록 견주기').tap();
+  const dialog = p.getByRole('dialog', { name: '광야 기록 견주기' });
+  await dialog.waitFor();
+  const kinds = { marah: '물을 본 기록', elim: '물을 본 기록', manna: '양식을 거둔 기록', sabbath: '양식을 거둔 기록', rock: '물을 본 기록' };
+  let hint = '';
+  for (const [id, kind] of Object.entries(kinds)) {
+    const card = dialog.locator('[data-card="' + id + '"]');
+    if (slip && id === 'manna') {
+      await card.getByRole('button', { name: '물을 본 기록', exact: true }).tap();
+      hint = (await dialog.locator('.wf-status').innerText()).trim();
+      assertEqual(await card.getAttribute('data-sorted'), 'false');
+    }
+    if (await card.getAttribute('data-sorted') !== 'true') await card.getByRole('button', { name: kind, exact: true }).tap();
+  }
+  await dialog.locator('#road-reward').waitFor();
+  return { first: await dialog.locator('#road-reward').getAttribute('data-first'), text: (await dialog.locator('#road-reward').innerText()).trim(),
+    summary: await dialog.locator('.wf-compare-done p').allInnerTexts(), hint };
+}
+function assertEqual(a, b) { if (a !== b) throw new Error('기대 ' + b + ' · 실제 ' + a); }
+
+module.exports = { button, coast, crossing, farBank, drum, SUN_PATH, SHADE_PATH, desertSteps, desertArrive, fieldStop, nextStop, rock, compare, stopState };

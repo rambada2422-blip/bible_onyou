@@ -25,6 +25,19 @@
     if (field.point(stop?.tentPhoto,null)) return {scene:'arrival',xy:stop.tentPhoto};
     return null;
   }
+  // 시내산에서 아이가 직접 셔터를 눌러 남긴 사진들 (자유롭게 고른 풍경, 멀리 선 백성, 산 앞에 친 장막).
+  function ownPhotos() {
+    const wild = app.state.wilderness, stop = wild?.stops?.[wild?.stageIds?.indexOf('sinai')], list = [];
+    const add = (scene, xy, label) => {
+      if (!Object.hasOwn(field.views,scene) || !field.point(xy,null)) return;
+      if (!list.some(p=>p.scene===scene && p.xy[0]===xy[0] && p.xy[1]===xy[1])) list.push({scene,xy:[...xy],label});
+    };
+    if (stop?.personalPhoto) add(stop.personalPhoto.scene,stop.personalPhoto.xy,'내가 고른 풍경');
+    add('witness',stop?.crowdPhoto,field.views.witness.name);
+    add('arrival',stop?.tentPhoto,field.views.arrival.name);
+    return list;
+  }
+  function print(photo) { return validPhoto(photo) && Object.hasOwn(field.views,photo.scene) ? field.crop(photo.scene,photo.xy) : null; }
   function cellFor([x,y]) {
     return Math.min(2,Math.floor(y*3/100))*3 + Math.min(2,Math.floor(x*3/100));
   }
@@ -33,7 +46,8 @@
     road:[['떠오른 구름', [48,18]], ['앞서 가는 사람들', [76,44]], ['뒤따르는 사람들', [48,79]]]
   };
   function locationName(cell) { return rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
-  function open({trip, maps, host, music, fx, back, finish, bookLabel}) {
+  // tour: 후반 원정. 시내산에서 찍은 사진 한 장이 연구실까지 간다. 건넨 사진은 원정 기록(수첩)에 남는다.
+  function open({trip, maps, host, music, fx, back, finish, bookLabel, tour}) {
     trip.fitted = parts.filter(p=>Array.isArray(trip.fitted) && trip.fitted.includes(p.id)).map(p=>p.id);
     if (!validPhoto(trip.photo)) delete trip.photo;
     if (trip.fitted.length!==3 || !trip.photo) { delete trip.arrived; delete trip.filed; delete trip.delivered; }
@@ -46,7 +60,7 @@
     const dialog = el('dialog',{class:'ts-dialog rv-dialog','aria-modal':'true','aria-labelledby':'rv-title'},nav,
       el('div',{class:'rv-page'},el('header',{},el('small',{},'『탐험대 이야기』'),title),instruction,content,feedback));
     host.append(dialog);
-    let toBook=false, selected=null;
+    let toBook=false, selected=null, handed=false;
     function drawPhoto(photo) {
       if (Object.hasOwn(field.views,photo.scene)) return field.crop(photo.scene,photo.xy);
       const source=maps[photo.scene], crop=el('canvas',{'aria-label':views[photo.scene]+' 사진',role:'img'});
@@ -82,6 +96,7 @@
     }
     function workshop() {
       head('시간 나침반 조립','부품을 하나 고른 뒤, 타임머신에서 같은 모양을 찾아 끼워요.','wild-clockwork');
+      tour?.note('시간 나침반 조립 · 끼운 부품 '+trip.fitted.length+'/3');
       const machine=el('div',{class:'rv-machine'},app.pic('timemachine','','타임머신'));
       const tray=el('div',{class:'rv-tray',role:'group','aria-label':'세 아이의 부품함'});
       const progress=el('p',{class:'rv-counter'},'끼운 부품 '+trip.fitted.length+' / 3');
@@ -111,6 +126,25 @@
       }
     }
     function camera() {
+      const own=tour?ownPhotos():[];
+      function keep(photo) {
+        trip.photo={scene:photo.scene,xy:[...photo.xy]}; trip.arrived=true; delete trip.filed; delete trip.delivered;
+        fx('shutter'); next(()=>lab(true));
+      }
+      if (own.length) {
+        head('가져갈 사진 한 장','시내산에서 직접 찍은 사진 가운데 한 장을 골라요. 이 사진이 연구실까지 가요.','wild-clockwork');
+        tour.note('연구실로 가져갈 사진 고르기');
+        let chosen=Number.isInteger(trip.pick)&&trip.pick>=0&&trip.pick<own.length?trip.pick:0;
+        const list=el('div',{class:'rv-own',role:'group','aria-label':'시내산에서 찍은 내 사진'});
+        const cards=own.map((photo,i)=>{
+          const card=button('',()=>{chosen=i;trip.pick=i;app.save();mark();},'rv-use');
+          card.append(photoCard(photo,photo.label));card.dataset.scene=photo.scene;list.append(card);return card;
+        });
+        const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
+        mark();
+        content.append(list,button('이 사진을 들고 귀환하기',()=>keep(own[chosen]),'rv-primary'));
+        return;
+      }
       head('가져갈 사진 한 장','풍경에서 담고 싶은 자리를 짚고 셔터를 눌러요.','wild-clockwork');
       const previous=personalPhoto();
       let scene=trip.view==='road'?'road':'camp';
@@ -134,10 +168,6 @@
         aim(target);
       }
       for(const k of ['camp','road'])switches.append(button(views[k],()=>compose(k),'rv-choice'));
-      function keep(photo) {
-        trip.photo={scene:photo.scene,xy:[...photo.xy]}; trip.arrived=true; delete trip.filed; delete trip.delivered;
-        fx('shutter'); next(()=>lab(true));
-      }
       content.append(switches,frame,sample,button('사진 찍고 귀환하기',()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
       if (previous) {
         const use=button('',()=>keep(previous),'rv-use');
@@ -150,6 +180,7 @@
       head('최현 박사의 연구실',trip.delivered?'최현 박사에게 전한 사진과 촬영 위치가 수첩에 남았어요.':trip.filed?'찾은 자리에 표시했어요. 사진을 최현 박사에게 건네주세요.':
         '가져온 사진을 보고, 풍경에서 사진을 찍었던 자리를 짚어요.','wild-homecoming');
       const label=Object.hasOwn(field.views,photo.scene)?'시내산':'성막';
+      tour?.note(trip.delivered?'':trip.filed?'연구실에서 최현 박사에게 사진 건네기':'연구실에서 사진을 찍은 자리 찾기');
       const dock=el('div',{class:'rv-dock'+(landing?' rv-landing':''),'aria-label':'연구실에 돌아온 타임머신과 세 아이',role:'img'},
         app.pic('timemachine','rv-cabin',''), el('div',{class:'rv-team'},parts.map(p=>app.pic(p.actor+'-full','',''))));
       const print=photoCard(photo,label+'에서 가져온 내 사진');
@@ -165,9 +196,14 @@
       content.append(dock,el('div',{class:'rv-lab'},print,el('div',{},el('h2',{},views[photo.scene]),board)));
       if (trip.filed) {
         content.append(el('p',{class:'rv-route'},label+' 촬영지 → 타임머신 → 최현 박사의 연구실'));
-        if (trip.delivered) content.append(button(bookLabel,()=>{toBook=true;dialog.close();},'rv-primary'));
+        if (trip.delivered) {
+          if (tour) content.append(el('p',{class:'rv-route',id:'road-reward','data-first':String(handed)},
+            (handed?'여정 기록 한 장을 얻었어요. ':'')+tour.progress()));
+          content.append(button(bookLabel,()=>{toBook=true;dialog.close();},'rv-primary'));
+        }
         else content.append(button('최현 박사에게 사진 건네기',()=>{
-          trip.delivered=true; fx('found'); next(lab);
+          if (trip.delivered) return;
+          trip.delivered=true; if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
         },'rv-primary'));
       }
     }
@@ -179,5 +215,5 @@
     if(trip.arrived) lab(); else if(trip.fitted.length===3) camera(); else workshop();
     title.focus({preventScroll:true});
   }
-  BO.returnVoyage={open};
+  BO.returnVoyage={open,ownPhotos,print};
 })();

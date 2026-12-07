@@ -182,7 +182,7 @@
     resumeReading(s,'preview');
   }
 
-  function open(leave, fromSea, fromWilderness, showMountainNotes, directEnding) {
+  function open(leave, fromSea, fromWilderness, showMountainNotes, directEnding, tour) {
     const s = state();
     if (fromSea || fromWilderness || showMountainNotes) {
       delete s.endingOpen; delete s.endingOrigin;
@@ -216,6 +216,12 @@
         }
       }
       const label = origin ? '기록으로 돌아가기' : count() === 12 ? '완성한 수첩 열기' : '수첩 열기';
+      if (tour) {
+        // 후반 원정: 사진을 건넨 뒤에는 수첩에 남은 사진으로, 그 전에는 원정 화면으로 돌아간다.
+        BO.tabernacleRecord.open(s.tentRecord, () => { clearEnding(); (s.tentRecord.trip?.delivered ? tour.end : leave)(); },
+          () => { clearEnding(); leave(); }, '원정 화면으로', tour);
+        return;
+      }
       BO.tabernacleRecord.open(s.tentRecord, finish, () => { clearEnding(); leave(); }, label);
     }
     function recordedEntries(i) {
