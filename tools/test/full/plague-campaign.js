@@ -16,8 +16,8 @@ const leaving = '백성은 아직 부풀지 않은 반죽을 싸서 멨어요. �
 // 나이마다 화면 크기와, 아이가 도중에 하는 일(앱 닫기, 두 번 누르기, 실수)을 다르게 둔다.
 const PLANS = [
   { age: 0, name: '8~10세', viewport: { width: 390, height: 844 }, device: '휴대폰 390×844' },
-  { age: 1, name: '11~14세', viewport: { width: 820, height: 1180 }, device: '태블릿 820×1180' },
-  { age: 2, name: '15~17세', viewport: { width: 360, height: 740 }, device: '작은 휴대폰 360×740' }
+  { age: 1, name: '11~13세', viewport: { width: 820, height: 1180 }, device: '태블릿 820×1180' },
+  { age: 2, name: '14~19세', viewport: { width: 360, height: 740 }, device: '작은 휴대폰 360×740' }
 ];
 
 async function run(browser, origin, plan) {
@@ -172,7 +172,7 @@ async function run(browser, origin, plan) {
     const parentCard = await family.innerText();
     assert.match(parentCard, /성경은 그 빛이 어디에서 왔는지는 말하지 않습니다/);
     assert.match(parentCard, /보호자 해설 · 출 10:21–29/, '보호자 해설에는 그 해설이 다루는 장절이 붙는다');
-    assert.equal(/캄캄한 흑암이 삼일 동안/.test(parentCard), age === 1, '출 10:22는 11~14세의 보호자 화면에서 함께 보인다');
+    assert.equal(/캄캄한 흑암이 삼일 동안/.test(parentCard), age === 1, '출 10:22는 11~13세의 보호자 화면에서 함께 보인다');
     await p.locator('#campaign-next').tap();
 
     /* 10 유월절 · 준비한 집 → 그 밤 → 출발 */

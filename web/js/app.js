@@ -202,7 +202,7 @@
     if (parent) {
       body.push(el('p', { text: card.adultReading }), el('p', { class: 'campaign-source', text: '보호자 해설 · 출 10:21–29' }),
         el('p', { class: 'campaign-ask', text: card.discussion[index] }));
-      // 11~14세의 물음은 사흘(10:22)까지 묻는다. 보호자가 그 절을 함께 볼 수 있게 한다.
+      // 11~13세의 물음은 사흘(10:22)까지 묻는다. 보호자가 그 절을 함께 볼 수 있게 한다.
       if (index === 1) body.push(el('blockquote', { text: app.palaceDarkness.verses['10:22'] }),
         el('p', { class: 'campaign-source', text: '출 10:22 · ' + card.source }));
       body.push(el('blockquote', { text: card.scripture }), el('p', { class: 'campaign-source', text: card.reference + ' · ' + card.source }));

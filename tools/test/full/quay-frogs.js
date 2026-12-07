@@ -346,11 +346,11 @@ async function play(browser, age, viewport, preRead = false) {
     assert.match(await dashboard.innerText(), /둘째 재앙 완료 · 부속 1\/1 · 도감 1\/1/);
     assert.match(await dashboard.innerText(), /미리 경고하셨고, 개구리 떼가 올라와 애굽 땅을 덮었습니다/);
     const other = (age + 1) % 3;
-    await dashboard.getByRole('button', { name: ['8~10세','11~14세','15~17세'][other], exact: true }).tap();
+    await dashboard.getByRole('button', { name: ['8~10세','11~13세','14~19세'][other], exact: true }).tap();
     assert.match(await dashboard.innerText(), /둘째 재앙 시작 전 · 부속 0\/1 · 도감 0\/1/);
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
-    console.log(['8~10세','11~14세','15~17세'][age], preRead ? '두루마리를 먼저 읽음' : '일반 경로', '3판 완주');
+    console.log(['8~10세','11~13세','14~19세'][age], preRead ? '두루마리를 먼저 읽음' : '일반 경로', '3판 완주');
   } catch (e) {
     await shot('실패-' + age + (preRead ? '-먼저읽기' : '')).catch(() => {});
     throw e;

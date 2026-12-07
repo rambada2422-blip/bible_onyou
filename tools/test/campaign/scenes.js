@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { joystick, walkTo } = require('../mobile-stick');
 
-const TIERS = ['8~10세', '11~14세', '15~17세'];
+const TIERS = ['8~10세', '11~13세', '14~19세'];
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 
 // 고센 월드(강기슭·담길)는 좌표를 화면에 싣지 않는다. 프레임 정보를 읽기만 하는 관찰 창을 단다.

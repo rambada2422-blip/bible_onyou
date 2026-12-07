@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 
 const output = path.resolve(process.argv[2] || 'dist/check/quay-pastures');
 const file = path.resolve(process.argv[3] || 'dist/river-quay.html');
-const ages = ['8~10세','11~14세','15~17세'];
+const ages = ['8~10세','11~13세','14~19세'];
 const ending = '바로가 보낸 사람들이 살펴보니, 이스라엘 백성의 가축은 한 마리도 죽지 않았어요. 그래도 바로의 마음은 굳은 그대로였고, 백성을 보내지 않았어요.';
 const sites = {pulley:[-4.5,2],egypt:[-6.6,-1.55],israel:[6.1,-1.55],bench:[1.6,3.45],high:[0,-2.20],shepherd:[7.45,.15]};
 

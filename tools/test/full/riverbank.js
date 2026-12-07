@@ -114,7 +114,7 @@ async function play(browser,origin,tier,index){
   await fs.mkdir(out,{recursive:true});
   const b=await chromium.launch({proxy,args:['--enable-unsafe-swiftshader']});
   try{const origin=await gameOrigin(b);
-    for(const [i,tier] of ['8~10세','11~14세','15~17세'].entries())await play(b,origin,tier,i);
+    for(const [i,tier] of ['8~10세','11~13세','14~19세'].entries())await play(b,origin,tier,i);
     console.log('강기슭 조작·사진·말씀·가족 카드·복귀 · no errors');
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

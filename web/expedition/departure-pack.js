@@ -9,11 +9,11 @@
   var cleanups = typeof WeakMap === 'function' ? new WeakMap() : null;
   var instanceSeq = 0;
 
-  /* 연령별 타이밍(ms): 0(8~10세) → 1(11~14세) → 2(15~17세) 순으로 맞춤 창이 좁아지며 모두 8초 이내 종료 */
+  /* 연령별 타이밍(ms): 0(8~10세) → 1(11~13세) → 2(14~19세) 순으로 맞춤 창이 좁아지며 모두 8초 이내 종료 */
   var TIER_TIMINGS = [
     { tier: 0, label: '8~10세', openAt: 1400, closeAt: 4600 },
-    { tier: 1, label: '11~14세', openAt: 1500, closeAt: 3700 },
-    { tier: 2, label: '15~17세', openAt: 1600, closeAt: 3000 }
+    { tier: 1, label: '11~13세', openAt: 1500, closeAt: 3700 },
+    { tier: 2, label: '14~19세', openAt: 1600, closeAt: 3000 }
   ];
 
   var CSS_TEXT = [

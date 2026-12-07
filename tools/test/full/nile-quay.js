@@ -203,7 +203,7 @@ async function play(browser, age, viewport) {
     await tap('adult');
     assert.match(await logbook.innerText(), /첫째 재앙 완료 · 부속 1\/1 · 도감 1\/1/);
     const otherAge = (age + 1) % 3;
-    await choose(['8~10세', '11~14세', '15~17세'][otherAge]);
+    await choose(['8~10세', '11~13세', '14~19세'][otherAge]);
     assert.match(await logbook.innerText(), /시작 전 · 부속 0\/1 · 도감 0\/1/);
     await checkDashboardContrast(page.locator('#panel'));
     console.log(age + '단계 · 터치 탐색, 관측틀, 지도, 저장·재개, 보상 중복 방지 통과');

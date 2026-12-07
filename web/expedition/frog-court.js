@@ -5,7 +5,7 @@
  *
  * window.FrogCourt.open(root, {tier, verses, saved, endingSeen, familySeen, userOptIn, onChange, onComplete, onClose})
  *   - endingSeen·familySeen·userOptIn이 모두 정확히 true일 때만 그린다. 아니면 아무것도 그리지 않고 콜백도 부르지 않는다.
- *   - tier: 0(8~10세) · 1(11~14세) · 2(15~17세). 그 밖의 값이면 열지 않는다.
+ *   - tier: 0(8~10세) · 1(11~13세) · 2(14~19세). 그 밖의 값이면 열지 않는다.
  *   - verses: {'8:7': '…', '8:8': '…', '8:12': '…', '8:15': '…'} 본편이 가진 원문. 화면에는 언제나 아래 FALLBACK(07 원고 2절의
  *     확정 원문)만 쓴다. 넘겨받은 글이 이와 다르면 화면에 쓰지 않고 console.warn만 남긴다 (본편 원문 파일이 아직 틀릴 수 있다).
  *   - saved: 앞서 onChange로 받은 값. 같은 tier의 맞는 연결만 되살린다.

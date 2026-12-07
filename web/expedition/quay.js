@@ -5,7 +5,7 @@
   const world = el('world'), canvas = el('view'), panel = el('panel');
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
   const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
-  const ages = ['8~10세','11~14세','15~17세'];
+  const ages = ['8~10세','11~13세','14~19세'];
   const sites = {
     dock:{x:-8,z:-2.6,name:'나무 부두',icon:'≈'}, boatman:{x:-4,z:1.9,name:'뱃사공',icon:'◒'},
     palace:{x:3.5,z:-1.8,name:'왕궁으로 난 길',icon:'♜'}, bank:{x:8,z:-2.4,name:'강가의 삽자국',icon:'⛏'},

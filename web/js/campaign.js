@@ -13,7 +13,7 @@
     ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html' }
     : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html' };
   var TIERS = ['young', 'middle', 'older'];
-  var AGES = ['8~10세', '11~14세', '15~17세'];
+  var AGES = ['8~10세', '11~13세', '14~19세'];
   var missions = [
     { id: 'blood', ordinal: '첫째', title: '강물과 강기슭', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 판 강기슭을 살펴요.' },
     { id: 'frogs', ordinal: '둘째', title: '개구리가 들어온 집', ref: '출 8:1–15', page: 'quay', hash: 'frogs', intro: '개구리가 어디까지 들어왔는지 빵 굽는 마당에서 찾아요.' },

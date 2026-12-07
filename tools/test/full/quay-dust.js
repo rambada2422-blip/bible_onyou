@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const output = path.resolve(process.argv[2] || 'dist/check/quay-dust');
 const file = path.resolve(process.argv[3] || 'dist/river-quay.html');
 const ending = '요술사들은 이번에는 이를 만들어 내지 못했어요. 그리고 바로에게 이 일은 하나님의 권능이라고 말했어요. 그래도 바로는 마음이 굳어진 채 그들의 말을 받아들이지 않았어요. 여호와께서 말씀하신 대로였어요.';
-const ages = ['8~10세', '11~14세', '15~17세'];
+const ages = ['8~10세', '11~13세', '14~19세'];
 
 async function walk(page, cdp, x, z, site) {
   const field = page.locator('#dustField');

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const key = 'bo_goshen_v1';
-  const tiers = {young:'8~10세', middle:'11~14세', older:'15~17세'};
+  const tiers = {young:'8~10세', middle:'11~13세', older:'14~19세'};
   const delays = {young:20000, middle:25000, older:30000};
   const windows = {young:.66, middle:.46, older:.30};
   const periods = {young:3000, middle:2300, older:1750};
