@@ -73,7 +73,8 @@
     drawPicture(picture,stage,'song','song','',0);
     return song;
   }
-  function open(leave,onward,{coastEntry=false,revisit=false,entry=0,sideTrip=false}={}) {
+  // tour: 후반 원정에서 들어온 길. 마른 길은 물벽 사이(1인칭)에서 한 번만 걷고, 여기서는 바닷가·건너편·소고·일지를 잇는다.
+  function open(leave,onward,{coastEntry=false,revisit=false,entry=0,sideTrip=false,tour=null}={}) {
     let s=app.state.redSea;
     if(sideTrip){
       const visit=history.state?.redSeaStage;
@@ -111,6 +112,11 @@
       quiet();music.close();window.removeEventListener('pagehide',quiet);window.removeEventListener('blur',quiet);fn();
     }
     function turn(chapter){s.chapter=chapter;if(chapter===3)s.finished=true;saveProgress();draw(true);}
+    let tourFirst;
+    function tripLines(trip){
+      return el('section',{class:'rs-note rs-trip'},el('h2',{},'『탐험대 이야기』 세 친구가 건넌 길'),
+        el('ul',{},tour.lines(trip).map(line=>el('li',{},line))));
+    }
     function draw(focus) {
       quiet();stopAction=()=>{};
       const chapter=s.chapter, actor=friends[Math.min(chapter,2)];
@@ -128,7 +134,8 @@
       const controls=el('div',{class:'rs-controls'});
       const footer=el('div',{class:'rs-footer'});
       const status=el('p',{class:'rs-status',role:'status'});
-      const tag=chapter===3?'탐험 일지':'홍해 본편 · '+(chapter+1)+' / 3';
+      const tag=chapter===3?'탐험 일지':(tour?'후반 원정 · 홍해 ':'홍해 본편 · ')+(chapter+1)+' / 3';
+      if(tour && chapter<3)tour.note(['바닷가에서 앞바다와 뒤쪽 길 살피기','물벽 사이의 길 걷기','미리암의 소고 장단 따라 치기'][chapter]);
       function illustrate(key,scene,view='',dist=0){
         music.setCue('red-sea-'+(chapter===3?'morning':tracks[key]),.42);
         drawPicture(picture,stage,key,scene,view,dist);
@@ -150,6 +157,28 @@
           moses.hidden=s.seen!==3 || s.view==='moses';next.hidden=!revisit && s.view!=='moses';
         }
         controls.append(...knobs);footer.append(moses,next);coast();
+      }else if(chapter===1 && tour){
+        // 마른 길은 물벽 사이(1인칭)에서 직접 골라 걷는다. 여기서는 들어서기 전과 건너온 뒤만 보여 준다.
+        const walk=tour.walk(), arrived=Boolean(walk && walk.ended) || s.distance===100;
+        if(arrived && s.distance!==100){s.distance=100;saveProgress();}
+        const trip=arrived?tour.arrive(walk):null;
+        const reverse=button('건너온 바다 돌아보기',()=>{s.returned=true;saveProgress();cross();next.focus({preventScroll:true});},'rs-primary');
+        const next=button('노랫소리를 따라가기',()=>turn(2),'rs-primary');
+        const enter=button(walk && walk.started && !walk.ended?'바닷길 이어 걷기 · 건너편까지 '+walk.left+' m':'물벽 사이 길로 들어서기',
+          ()=>exit(tour.enter),'rs-primary');
+        const again=button('물벽 사이 길 다시 걷기',()=>exit(tour.enter));
+        const hint=el('p',{class:'rs-tour-hint'},'갈림길에서는 왼쪽 바위 그늘길과 오른쪽 트인 모랫길 가운데 하나를 고른다. 붉은 천이 팽팽해지면 옆바람이 온다.');
+        function cross(){
+          const i=!arrived?0:s.returned?3:2;
+          const r=passageView(picture,stage,music,i,s.distance);
+          story.replaceChildren(note(r));
+          if(!arrived)story.append(hint);
+          else if(trip && !s.returned)story.append(tripLines(trip));
+          enter.hidden=arrived;reverse.hidden=!arrived||s.returned;next.hidden=!s.returned;
+          again.hidden=!(arrived && s.finished && !s.returned);
+          if(arrived)tour.note(s.returned?'노랫소리를 따라 건너편 물가로':'건너편에서 건너온 바다 돌아보기');
+        }
+        footer.append(enter,reverse,next,again);cross();
       }else if(chapter===1){
         const slider=el('input',{type:'range',class:'rs-range',min:'0',max:'100',step:'5','aria-label':'마른 길에서 나의 위치'});
         const walking=BO.redSeaPlay.walkingButton;
@@ -203,9 +232,13 @@
       }else if(chapter===2){
         story.append(note(songView(picture,stage,music)));
         const done=button('홍해 탐험 일지 열기',()=>turn(3),'rs-primary');
-        stopAction=BO.redSeaPlay.drumGame({state:s,save:saveProgress,sound,controls,status,footer,done});
+        // 원정의 첫 방문에서는 소고를 한 번이라도 두드린 뒤에 일지가 열린다. 장단을 다 맞추지 않아도 된다.
+        const beatSave=()=>{saveProgress();if(tour)done.hidden=s.beat===0 && !s.finished;};
+        stopAction=BO.redSeaPlay.drumGame({state:s,save:beatSave,sound,controls,status,footer,done});
+        if(tour)done.hidden=s.beat===0 && !s.finished;
       }else{
         illustrate('song','song');
+        if(tour && tourFirst===undefined)tourFirst=tour.finish();
         story.append(el('h2',{},'바닷가에서 노래하기까지'));
         [views.rear,crossing[3],song].forEach((r,i)=>{
           const d=el('details',{name:'rs-memory'},el('summary',{},['무엇이 두려웠을까','백성은 어떻게 되었을까','왜 노래했을까'][i]),el('p',{},r[1]),app.refChip(r[2]));
@@ -218,11 +251,17 @@
           });
           d.open=i===2;story.append(d);
         });
-        controls.append(button('홍해 다시 목격하기',()=>{s=fresh();if(!sideTrip)app.state.redSea=s;s.finished=true;turn(0);}));
-        footer.append(button('마라로 떠나기',()=>exit(app.openWilderness),'rs-primary'),button('광야 수첩으로 이어가기',()=>exit(onward)));
+        controls.append(button('홍해 다시 목격하기',()=>{tourFirst=undefined;s=fresh();if(!sideTrip)app.state.redSea=s;s.finished=true;turn(0);}));
+        if(tour){
+          const trip=tour.trip();
+          if(trip)story.append(tripLines(trip));
+          story.append(el('p',{class:'rs-tour-reward',id:'road-reward','data-first':String(tourFirst)},
+            (tourFirst?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()));
+          footer.append(button('수르 광야로 떠나기',()=>exit(tour.next),'rs-primary'),button('원정 화면으로',()=>exit(leave)));
+        }else footer.append(button('마라로 떠나기',()=>exit(app.openWilderness),'rs-primary'),button('광야 수첩으로 이어가기',()=>exit(onward)));
       }
       if(sideTrip)footer.append(button('보던 탐험으로 돌아가기',()=>exit(app.openRedSea)));
-      app.show(el('main',{class:'screen rs-screen',on:{click:music.gesture,keydown:music.gesture,pointerup:music.gesture}},el('nav',{class:'rs-nav'},button('탐험 입구',()=>exit(leave),'rs-link'),music.button,el('span',{},tag)),
+      app.show(el('main',{class:'screen rs-screen',on:{click:music.gesture,keydown:music.gesture,pointerup:music.gesture}},el('nav',{class:'rs-nav'},button(tour?'원정 화면':'탐험 입구',()=>exit(leave),'rs-link'),music.button,el('span',{},tag)),
         el('div',{class:chapter===0?'rs-scroll rs-coast':'rs-scroll rs-journey'},el('header',{class:'rs-heading'},el('p',{},['출애굽기 14:1–14','출애굽기 14:15–31','출애굽기 15:1–21','출애굽기 14–15장'][chapter]),heading),
           picture,companion,controls,status,story,footer)));
       if(focus) heading.focus({preventScroll:true});

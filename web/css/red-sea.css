@@ -94,3 +94,8 @@
 .rs-story .rs-journal-look { color:#475b50; font-weight:bold; }
 .rs-frame[data-gaze="water"] .rs-art { transform:scale(1.65); transform-origin:12% 5%; }
 .rs-frame[data-gaze="ground"] .rs-art { transform:scale(1.65); transform-origin:86% 96%; }
+
+/* 후반 원정에서 건널 때만 보이는 줄 */
+.rs-tour-hint{margin:10px 0 0;padding:10px 12px;border-left:4px solid #c9a45c;background:#fff3d01f;border-radius:0 10px 10px 0;line-height:1.6}
+.rs-trip ul{margin:6px 0 0;padding-left:1.2em;line-height:1.6}
+.rs-tour-reward{margin:12px 0 0;font-weight:700}

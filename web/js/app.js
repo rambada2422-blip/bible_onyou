@@ -151,6 +151,58 @@
       else openPalace('campaign', campaignChapters[id]);
     } else campaign.go(id);
   }
+  /* ── 후반 원정 (홍해에서 연구실까지) ── */
+  // 홍해·광야·수첩의 저장은 기기에 한 칸뿐이다. 나이가 바뀌면 그 나이의 칸으로 바꿔 끼우고, 앞 나이의 것은 따로 간직한다.
+  var ROAD_KEYS = ['redSea', 'wilderness', 'exodusTrail'];
+  function adoptRoadTier(before) {
+    var tier = app.state.tier; if (!tier) return;
+    var held = app.state.roadTier || before || tier;
+    if (held !== tier) {
+      var stash = app.state.roadStash || (app.state.roadStash = {});
+      stash[held] = {};
+      ROAD_KEYS.forEach(function (key) { if (app.state[key] !== undefined) stash[held][key] = app.state[key]; delete app.state[key]; });
+      var mine = stash[tier];
+      if (mine) { ROAD_KEYS.forEach(function (key) { if (mine[key] !== undefined) app.state[key] = mine[key]; }); delete stash[tier]; }
+    }
+    app.state.roadTier = tier;
+    save();
+  }
+  function roadRewardText() {
+    return '후반 원정 · 여정 기록 ' + campaign.roadStatus().count + '/' + campaign.legs.length;
+  }
+  function seaTour() {
+    return {
+      walk: function () { return campaign.seaWalk(); },
+      enter: function () { campaign.roadNote('sea', '물벽 사이의 길 걷기'); location.assign(campaign.crossingUrl()); },
+      // 건너편에 처음 닿았을 때 세 친구가 걸은 길을 원정 기록에 한 줄 남긴다.
+      arrive: function (walk) {
+        if (walk && walk.ended) campaign.roadMark('sea', { route: walk.route, light: walk.light, traveler: walk.traveler, back: walk.back, slips: walk.slips });
+        return campaign.roadStatus().marks.sea || null;
+      },
+      trip: function () { return campaign.roadStatus().marks.sea || null; },
+      lines: campaign.seaLines,
+      note: function (text) { campaign.roadNote('sea', text); },
+      finish: function () { return campaign.roadComplete('sea'); },
+      progress: roadRewardText,
+      next: function () { startLeg('desert'); }
+    };
+  }
+  // fromLink: 주소로 바로 들어온 경우. 이때는 다른 화면으로 저절로 넘기지 않는다 (뒤로 가기가 막히지 않게).
+  function startLeg(id, fromLink) {
+    if (!campaign || !campaign.leg(id) || !campaign.roadStatus().open) { renderCampaign(); return; }
+    var before = app.state.tier;
+    campaign.roadEnter(id); adoptCampaignTier(); adoptRoadTier(before);
+    if (id === 'sea') {
+      var walk = campaign.seaWalk(), sea = app.state.redSea;
+      if (!fromLink && sea && sea.chapter === 1 && sea.distance !== 100 && walk && walk.started && !walk.ended) {
+        location.assign(campaign.crossingUrl()); return;
+      }
+      markScene('#road-sea');
+      app.redSea.open(renderCampaign, renderCampaign, { tour: seaTour() });
+    } else if (id === 'desert') app.openWilderness();
+    else if (id === 'sinai') app.openSinai();
+    else { markScene('#tabernacle'); app.exodusTrail.open(entrance, false, false, false, true); }
+  }
   function settle(node) {
     // 앞 화면에서 두 번 누른 손가락이 새 화면의 단추까지 누르지 않게, 잠깐 뒤에 단추를 연다.
     var buttons = Array.from(node.querySelectorAll('button'));
@@ -222,14 +274,18 @@
   function campaignButton() {
     if (!campaign) return null;
     var status = campaign.status();
+    var road = campaign.roadStatus();
     var label = !status.started ? '열 재앙 원정 · 첫째 재앙부터'
       : status.current ? '열 재앙 원정 이어 하기 · ' + status.current.ordinal + ' 재앙'
-      : '열 재앙 원정 · 탐험 기록';
+      : !road.open ? '열 재앙 원정 · 탐험 기록'
+      : road.current ? '원정 이어 하기 · ' + road.current.short
+      : '출애굽 원정 · 탐험 기록';
     return el('button', { class: 'btn wide', id: 'campaign-open', on: { click: renderCampaign } }, label);
   }
   function renderCampaign() {
     markScene('#campaign');
     var status = campaign.status(), current = status.current;
+    var road = campaign.roadStatus(), leg = road.open ? road.current : null;
     var rows = campaign.missions.map(function (m, i) {
       var done = !!status.done[m.id], now = current && current.id === m.id, open = done || now;
       var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
@@ -241,25 +297,38 @@
     });
     var lead = !status.started ? '나일강에서 시작해 유월절의 밤을 지나 애굽을 떠나는 길까지, 세 친구와 차례로 따라가요.'
       : current ? (status.note ? '하던 일 · ' + status.note : current.intro)
-      : status.departed ? '『탐험대 이야기』 세 친구도 백성을 뒤따라 애굽을 떠났어요.'
+      : status.departed ? (road.note ? '하던 일 · ' + road.note : leg ? leg.intro : '『탐험대 이야기』 세 친구가 사진 한 장을 들고 연구실로 돌아왔어요.')
       : '『탐험대 이야기』 열 재앙의 기록을 모두 남겼어요. 백성이 떠날 때 세 친구도 뒤따라요.';
     var go = current ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { startMission(current.id); } } },
       (status.started ? '이어 하기 · ' : '탐험 시작 · ') + current.ordinal + ' 재앙 · ' + current.title)
       : !status.departed ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { openTourRoom('depart'); } } }, '떠나는 길로')
       : el('div', { id: 'campaign-departed' },
-        el('button', { class: 'btn wide', on: { click: function () { app.openRedSea(); } } }, '홍해 본편으로'),
+        leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
+          (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title) : null,
         el('button', { class: 'btn plain wide', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
+    var legRows = !road.open ? null : campaign.legs.map(function (l, i) {
+      var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;
+      var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
+      var body = [el('span', { class: 'dot' }, done ? icon('check') : open ? String(i + 1) : icon('lock')),
+        el('span', { class: 'tt' }, el('b', { text: l.title }), el('span', { text: l.ref })),
+        el('span', { class: 'st', text: done ? '다시 보기' : now ? (road.note ? '이어 하기' : '탐험 시작') : '앞 구간 뒤에 열려요' })];
+      if (!open) return el('li', {}, el('div', { class: cls }, body));
+      return el('li', {}, el('button', { class: cls, 'data-road-leg': l.id, on: { click: function () { startLeg(l.id); } } }, body));
+    });
     show(el('div', { class: 'screen sky hub campaign' },
       el('div', { class: 'hub-head pad' },
-        el('div', { class: 'who' }, el('b', { text: '열 재앙 원정' }),
+        el('div', { class: 'who' }, el('b', { text: legRows ? '출애굽 원정' : '열 재앙 원정' }),
           el('span', { text: status.tier === null ? '나이는 첫째 재앙에서 골라요' : campaign.ages[status.tier] + ' 탐험대' })),
         el('div', { class: 'hub-actions' },
           el('button', { class: 'pillbtn', on: { click: function () { markScene('#home'); renderTitle(); } } }, '처음 화면'))),
       el('div', { class: 'hub-body pad' },
         el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
-          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title : status.departed ? '애굽을 떠나다' : '떠나는 길 앞에서' }),
+          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title
+            : !status.departed ? '떠나는 길 앞에서' : leg ? (road.started ? leg.title : '애굽을 떠나다') : '연구실로 돌아오다' }),
             el('p', { id: 'campaign-note', text: lead }))),
         go,
+        legRows ? el('p', { class: 'hub-note', id: 'road-rewards', text: roadRewardText() }) : null,
+        legRows ? el('ol', { class: 'tl', id: 'road-list' }, legRows) : null,
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
         el('ol', { class: 'tl', id: 'campaign-list' }, rows))));
   }
@@ -549,7 +618,7 @@
 
   // 외부의 같은 페이지 링크도 새 입구로 진입한다. 내부 이동은 replaceState라 이 이벤트를 보내지 않는다.
   window.addEventListener('hashchange', function () {
-    if (['#home','#campaign','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#covenant','#tablets','#curtains','#elim-record','#manna-record','#rock-record','#coast-record','#passage-record','#miriam-record','#sinai-record','#calf-record','#tabernacle','#nile',''].includes(location.hash)) location.reload();
+    if (['#home','#campaign','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#road-sea','#road-desert','#road-sinai','#road-tent','#road-lab','#covenant','#tablets','#curtains','#elim-record','#manna-record','#rock-record','#coast-record','#passage-record','#miriam-record','#sinai-record','#calf-record','#tabernacle','#nile',''].includes(location.hash)) location.reload();
   });
   if (location.hash === '#nile' || (!location.hash && document.body.dataset.start === 'nile')) app.openNile();
   else if (location.hash === '#brickfield') {
@@ -584,6 +653,9 @@
   else if (location.hash === '#passover') app.passover.open(entrance, '탐험 입구');
   else if (location.hash === '#home') entrance();
   else if (location.hash === '#campaign' && campaign) renderCampaign();
+  else if (campaign && campaign.legs.some(function (l) { return location.hash === '#' + l.hash; })) {
+    startLeg(campaign.legs.filter(function (l) { return location.hash === '#' + l.hash; })[0].id, true);
+  }
   else if (campaign && campaign.missions.some(function (m) { return m.page === 'home' && location.hash === '#' + m.hash && campaign.status().at === m.id; })) {
     // 원정에서 이어 온 재앙이면 고른 나이로 그 재앙을 연다. (원정 밖에서 주소로 연 왕궁 기록은 아래의 예전 길로 간다.)
     startMission(campaign.status().at);

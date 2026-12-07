@@ -10,8 +10,8 @@
   // 원본 웹은 web/ 폴더가 기준이고, 한 파일 묶음(dist)은 같은 폴더에 나란히 놓인다.
   var base = packed ? new URL('./', location.href) : new URL('../', script.src);
   var pages = packed
-    ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html' }
-    : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html' };
+    ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' }
+    : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' };
   var TIERS = ['young', 'middle', 'older'];
   var AGES = ['8~10세', '11~13세', '14~19세'];
   var missions = [
@@ -28,6 +28,17 @@
   ];
   var order = missions.map(function (m) { return m.id; });
   function mission(id) { return missions[order.indexOf(id)] || null; }
+  /* 후반 원정: 애굽을 떠난 뒤 홍해에서 연구실까지. 열 재앙의 조각·도감과 따로 센다.
+   * 길 고르기와 실수는 세 친구의 걸음에만 남는다. 바다가 갈라지고 닫히는 일은 본문대로 일어난다. */
+  var legs = [
+    { id: 'sea', short: '홍해', title: '홍해 · 물벽 사이의 길', ref: '출 14:1–15:21', hash: 'road-sea', intro: '바닷가에서 물벽 사이의 길을 골라 건너고, 건너편에서 미리암의 소고를 만나요.' },
+    { id: 'desert', short: '광야', title: '광야 · 물과 양식', ref: '출 15:22–17:7', hash: 'road-desert', intro: '그늘을 살피며 수르 광야를 지나, 마라에서 반석까지 물과 양식의 자리를 답사해요.' },
+    { id: 'sinai', short: '시내산', title: '시내산 · 산 아래의 진영', ref: '출 19–20장 · 32장', hash: 'road-sinai', intro: '산 앞 진영에서 사진 한 장을 찍고, 산 아래에서 일어난 일을 순서대로 살펴요.' },
+    { id: 'tent', short: '성막', title: '성막 · 구름이 머문 때와 떠오른 때', ref: '출 40:34–38', hash: 'road-tent', intro: '성막 위의 구름이 머문 때와 떠오른 때를 지도에 표시해요.' },
+    { id: 'lab', short: '귀환', title: '귀환 · 연구실에 건네는 사진', ref: '탐험대 이야기', hash: 'road-lab', intro: '타임머신을 고쳐 돌아가, 시내산에서 찍은 사진을 최현 박사에게 건네요.' }
+  ];
+  var legOrder = legs.map(function (l) { return l.id; });
+  function leg(id) { return legs[legOrder.indexOf(id)] || null; }
 
   function freshSlot() { return { done: {}, note: {}, at: null, departed: false }; }
   function fresh() { return { v: 1, tier: null, sound: true, slots: {} }; }
@@ -54,6 +65,14 @@
     if (!isObject(slot.done)) slot.done = {};
     if (!isObject(slot.note)) slot.note = {};
     return slot;
+  }
+  function roadOf(slot) {
+    var road = slot.road;
+    if (!isObject(road)) road = slot.road = { done: {}, note: {}, marks: {} };
+    if (!isObject(road.done)) road.done = {};
+    if (!isObject(road.note)) road.note = {};
+    if (!isObject(road.marks)) road.marks = {};
+    return road;
   }
   function tierIndex(value) {
     if ([0, 1, 2].includes(value)) return value;
@@ -93,6 +112,30 @@
     }
     return found;
   }
+
+  // 후반 원정 기록이 생기기 전에 그 나이로 본편을 끝까지 본 구간도 마친 것으로 센다.
+  function earlierRoad(tier) {
+    var found = {}, demo = stored('bo_demo_v1');
+    if (!isObject(demo)) return found;
+    var mine = demo.roadTier ? demo.roadTier === ['t1', 't2', 't3'][tier] : demo.tier === ['t1', 't2', 't3'][tier];
+    var kept = mine ? demo : isObject(demo.roadStash) && isObject(demo.roadStash[['t1', 't2', 't3'][tier]]) ? demo.roadStash[['t1', 't2', 't3'][tier]] : null;
+    if (!kept) return found;
+    if (isObject(kept.redSea) && kept.redSea.finished === true) found.sea = true;
+    var field = kept.wilderness;
+    if (isObject(field) && Array.isArray(field.earned) && Array.isArray(field.stageIds)) {
+      var got = function (id) { var i = field.stageIds.indexOf(id); return i >= 0 && field.earned[i] === true; };
+      if (['marah', 'elim', 'manna', 'sabbath', 'rock'].every(got)) found.desert = true;
+      if (['sinai', 'calf'].every(got)) found.sinai = true;
+    }
+    var tent = isObject(kept.exodusTrail) ? kept.exodusTrail.tentRecord : null;
+    if (isObject(tent)) {
+      if (tent.campMark && tent.roadMark && isObject(tent.trip)) found.tent = true;
+      if (isObject(tent.trip) && tent.trip.delivered === true) found.tent = found.lab = true;
+    }
+    return found;
+  }
+  function crossingKey(tier) { return 'onyou.crossing.campaign.v1.' + tier; }
+  function desertKey(tier) { return 'onyou.desert.campaign.v1.' + tier; }
 
   var lastNote = '';
   var api = {
@@ -166,6 +209,85 @@
         note: current ? slot.note[current.id] || '' : '', started: count > 0 || !!slot.at, at: slot.at || null,
         finished: !current, departed: slot.departed === true };
     },
+    /* ── 후반 원정 ── */
+    legs: legs,
+    leg: leg,
+    roadEnter: function (id) {
+      if (!leg(id)) return;
+      update(function (data) { if (data.tier !== null) roadOf(slotOf(data, data.tier)).at = id; });
+    },
+    roadNote: function (id, text, tier) {
+      if (!leg(id)) return;
+      var stamp = 'road|' + id + '|' + tier + '|' + (text || '');
+      if (stamp === lastNote) return;
+      lastNote = stamp;
+      update(function (data) {
+        var t = tierIndex(tier); if (t === null) t = data.tier;
+        if (t === null) return;
+        var road = roadOf(slotOf(data, t));
+        if (text && road.done[id] !== true) road.note[id] = String(text).slice(0, 80); else delete road.note[id];
+      });
+    },
+    // 구간 기록도 구간마다 한 칸뿐이다. 다시 보거나 두 번 눌러도 여정 기록은 한 장으로 남는다.
+    roadComplete: function (id, tier) {
+      if (!leg(id)) return false;
+      return update(function (data) {
+        var t = tierIndex(tier); if (t === null) t = data.tier;
+        if (t === null) return false;
+        var road = roadOf(slotOf(data, t)), first = road.done[id] !== true;
+        road.done[id] = true;
+        delete road.note[id]; lastNote = '';
+        return first;
+      });
+    },
+    // 세 친구가 고른 길처럼 다음 구간으로 가져갈 사실 한 줄. 이미 적힌 줄은 처음 것을 지킨다.
+    roadMark: function (name, value, tier) {
+      return update(function (data) {
+        var t = tierIndex(tier); if (t === null) t = data.tier;
+        if (t === null) return null;
+        var marks = roadOf(slotOf(data, t)).marks;
+        if (marks[name] === undefined && value !== undefined) marks[name] = value;
+        return marks[name];
+      });
+    },
+    roadStatus: function (tier) {
+      var data = load();
+      var t = tierIndex(tier); if (t === null) t = data.tier;
+      var slot = t === null ? freshSlot() : slotOf(data, t), road = roadOf(slot);
+      var first = api.status(t), old = t === null ? {} : earlierRoad(t);
+      var done = {};
+      legOrder.forEach(function (id) { if (road.done[id] === true || old[id] === true) done[id] = true; });
+      var current = null;
+      for (var i = 0; i < legs.length; i++) if (!done[legs[i].id]) { current = legs[i]; break; }
+      var count = Object.keys(done).length;
+      return { tier: t, open: first.finished && first.departed, done: done, count: count, current: current,
+        note: current ? road.note[current.id] || '' : '', started: count > 0 || !!road.at || Object.keys(road.note).length > 0,
+        finished: !current, marks: road.marks };
+    },
+    // 물벽 사이의 길(1인칭)은 다른 화면에 있다. 나이마다 저장 칸을 따로 둔다.
+    crossingKey: crossingKey,
+    crossingUrl: function () { var link = new URL(pages.expedition, base); link.hash = 'crossing-campaign'; return link.href; },
+    seaWalk: function (tier) {
+      var t = tierIndex(tier); if (t === null) t = load().tier;
+      var c = t === null ? null : stored(crossingKey(t));
+      if (!isObject(c) || c.v !== 1) return null;
+      return { started: c.started === true, ended: c.ended === true, left: Math.max(0, Math.ceil(128 - (Number(c.z) || 0))),
+        route: c.route === 'shelf' || c.route === 'open' ? c.route : '', light: c.light === true, traveler: c.traveler === true,
+        back: Math.max(0, Math.round(Number(c.back) || 0)), slips: Math.max(0, Math.round(Number(c.slips) || 0)) };
+    },
+    // 『탐험대 이야기』 세 친구가 바다 가운데서 어떻게 걸었는지. 본문의 사건을 바꾸지 않는다.
+    seaLines: function (trip) {
+      if (!isObject(trip)) return [];
+      var lines = [trip.route === 'shelf'
+        ? '갈림길에서 왼쪽 바위 그늘길을 골랐다. 돌아가는 길이었지만 바위가 옆바람을 막아 주었다.'
+        : '갈림길에서 오른쪽 트인 모랫길을 골랐다. 곧은 길이었지만 옆바람을 그대로 맞았다.'];
+      lines.push(trip.back > 0 ? '옆바람에 보따리가 굴러가 ' + trip.back + ' m를 되짚어 걸었다.'
+        : '옆바람이 올 때마다 몸을 낮추거나 바위 뒤에 서서, 되짚은 걸음이 없었다.');
+      if (trip.light) lines.push('등불을 든 동료의 불빛에 답했다.');
+      if (trip.traveler) lines.push('멈춰 선 나그네의 짐을 함께 들었다.');
+      return lines;
+    },
+    desertKey: desertKey,
     url: function (id, options) {
       var m = mission(id); if (!m) return null;
       options = options || {};

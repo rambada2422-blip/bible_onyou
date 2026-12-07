@@ -3,13 +3,17 @@
   'use strict';
   if (['#road', '#road-arrival', '#guided'].includes(location.hash)) return;
   const fromJourney = location.hash === '#crossing-journey';
+  // 후반 원정에서 들어온 길. 건너편에 닿으면 본편의 건너편 물가로 돌아가 소고를 만난다.
+  // 길 고르기와 되짚는 걸음은 세 친구의 일이다. 바다가 갈라지고 닫히는 일은 본문대로다.
+  const tour = location.hash === '#crossing-campaign' && window.OnyouCampaign ? window.OnyouCampaign : null;
+  const tourTier = tour ? tour.tier() : null;
   const by = (id) => document.getElementById('cx-' + id);
   const root = document.getElementById('crossing');
   root.hidden = false;
   document.body.classList.add('on-crossing');
   const stage = by('view'),
     art = createCrossingArt(stage),
-    key = 'onyou.crossing.v1';
+    key = tour ? tour.crossingKey(tourTier === null ? 'x' : tourTier) : 'onyou.crossing.v1';
   const limit = 128,
     clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const fresh = () => ({
@@ -30,7 +34,9 @@
       if (r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit)
         return { ...fresh(), ...r, x: clamp(r.x, -1, 1) };
     } catch {}
-    return fresh();
+    const first = fresh();
+    if (tour) first.sound = tour.sound();
+    return first;
   }
   let s = load(),
     mode = 'title',
@@ -60,7 +66,8 @@
     hitRock = null,
     activeGust = -1,
     wind = 0,
-    oldWind = 0;
+    oldWind = 0,
+    retreat = 0;
   let loadedArt = false,
     lastWait = -10,
     controlLabel = '';
@@ -184,6 +191,7 @@
     if (where !== lastPlace) {
       by('place').textContent = where;
       lastPlace = where;
+      tourNote();
     }
     const z = Math.floor(s.z);
     const remaining = limit - z + ' m';
@@ -199,6 +207,15 @@
     const pace = autoDash || dash ? '걷기' : '달리기';
     if (by('pace').textContent !== pace) by('pace').textContent = pace;
     if (caption && time > captionUntil) say('', 0);
+  }
+  function tourNote() {
+    if (tour && s.started && !s.ended)
+      tour.roadNote('sea', '물벽 사이 ' + place() + ' · 건너편까지 ' + Math.ceil(limit - s.z) + ' m');
+  }
+  function leaveTour(hash) {
+    save();
+    tourNote();
+    location.assign(tour.home(hash));
   }
   function panel(title, body, kicker, buttons) {
     by('eyebrow').textContent = kicker;
@@ -229,7 +246,7 @@
       lastSave = -1;
       activeGust = -1;
       hitRock = null;
-      wind = oldWind = brace = 0;
+      wind = oldWind = brace = retreat = 0;
       lastWait = -10;
     }
     clearEcho();
@@ -258,8 +275,9 @@
         }
       ],
       ['조작 보기', instructions],
-      ['일곱 현장 원정', () => road()]
+      tour ? ['원정 화면으로', () => leaveTour('campaign')] : ['일곱 현장 원정', () => road()]
     ]);
+    tourNote();
   }
   function instructions() {
     panel(
@@ -274,7 +292,7 @@
             wakeSound();
           }
         ],
-        ['원정으로', () => road()]
+        tour ? ['원정 화면으로', () => leaveTour('campaign')] : ['원정으로', () => road()]
       ]
     );
   }
@@ -340,6 +358,20 @@
     rhythm = [];
     clearEcho();
     note(330, 0.55, 0.1);
+    if (tour) {
+      // 소고는 건너편 물가(본편)에서 만난다. 여기서는 세 친구가 걸어온 길만 돌아본다.
+      tour.roadNote('sea', '건너편 물가에서 건너온 바다 돌아보기');
+      panel(
+        '건너편 물가',
+        '『탐험대 이야기』\n' + tour.seaLines(tour.seaWalk()).join('\n'),
+        '출애굽기 14:22 · 바다 가운데를 마른 땅으로',
+        [
+          ['건너편 물가로 올라서기', () => leaveTour('road-sea')],
+          ['다른 길로 다시 건너기', begin]
+        ]
+      );
+      return;
+    }
     panel(
       '건너편의 노래',
       s.light
@@ -390,7 +422,15 @@
     wind = inPass ? Math.max(0, Math.min((phase - 5.6) / 0.75, 1, (8.8 - phase) / 0.8)) : 0;
     if (inPass && phase > 4.1 && phase < 5.6 && activeGust !== Math.floor((timeline + 1.2) / 9.2)) {
       activeGust = Math.floor((timeline + 1.2) / 9.2);
-      if (!heldAction && !(s.z >= 72 && !s.traveler)) say('천이 팽팽해진다. 곧 옆바람이 온다.', 1.6);
+      if (!heldAction && !(s.z >= 72 && !s.traveler))
+        say(
+          tourTier === 0
+            ? '붉은 천이 팽팽해진다. 몸 낮추기를 길게 누르거나 바위 뒤로!'
+            : tourTier === 2
+              ? '붉은 천이 팽팽해진다.'
+              : '천이 팽팽해진다. 곧 옆바람이 온다.',
+          1.6
+        );
       note(91, 0.65, 0.08, -0.7, 'sine', 0.75);
     }
     const lee =
@@ -399,6 +439,14 @@
     if (wind > 0.6 && prevWind <= 0.6 && (lee || heldAction)) {
       s.gusts++;
       say(lee ? '바위가 바람을 막아 준다.' : '몸을 낮추자 바람이 머리 위로 지나간다.', 2.1);
+    } else if (tour && wind > 0.6 && prevWind <= 0.6 && s.z > 42 && s.z < 116 && !(s.z >= 76 && !s.traveler)) {
+      // 바람을 그대로 맞으면 보따리가 굴러가 되짚어 걷는다. 세 친구의 수고일 뿐, 바닷길은 그대로 열려 있다.
+      retreat = 5;
+      s.back = (s.back || 0) + 5;
+      s.slips = (s.slips || 0) + 1;
+      say('옆바람에 보따리가 굴러갔다. 되돌아가 주워 온다.', 3.4);
+      note(140, 0.3, 0.1, 0.5, 'triangle', 0.6);
+      save();
     }
     const target = heldAction && context() === '몸 낮추기' ? 1 : 0;
     brace += (target - brace) * Math.min(1, dt * 8);
@@ -442,6 +490,15 @@
     }
     s.x = clamp(s.x + clamp(axis, -1, 1) * dt * 1.42, -1, 1);
     squall(dt);
+    if (retreat > 0) {
+      const step = Math.min(retreat, dt * 3.4);
+      s.z = Math.max(37, s.z - step);
+      retreat -= step;
+      speed = 0;
+      if (retreat <= 0) say('보따리를 다시 멨다. 바람이 올 때는 몸을 낮추거나 바위 뒤로.', 3);
+      refresh();
+      return;
+    }
     const what = context(),
       lifting = heldAction && what === '짐 함께 들기';
     if (lifting) {
@@ -502,6 +559,11 @@
     if (old < 70 && s.z >= 70) {
       say('오른쪽에서 짐 내려놓는 소리가 났다.', 4);
       note(122, 0.24, 0.23, 0.85);
+    }
+    if (tour && !s.chariots && old < 99 && s.z >= 99) {
+      s.chariots = true;
+      say('뒤쪽 바닷길에서 병거 바퀴 소리가 울린다. 애굽 군대가 뒤따라 들어왔다. (출 14:23)', 4.6);
+      note(58, 0.9, 0.12, -0.2, 'sawtooth', 0.8);
     }
     if (old < 111 && s.z >= 111) {
       say('바람 너머로 소고 소리가 들린다.', 3.5);
@@ -684,6 +746,7 @@
   });
   addEventListener('pagehide', () => {
     if (s.started) save();
+    tourNote();
     quiet();
   });
   addEventListener('hashchange', () => {
@@ -701,9 +764,18 @@
     ' <span aria-hidden="true">→</span>';
   if (s.ended) {
     const shore = document.createElement('button');
-    shore.textContent = '건너편 다시 보기';
-    shore.onclick = ending;
+    shore.textContent = tour ? '건너편 물가로' : '건너편 다시 보기';
+    shore.onclick = tour ? () => leaveTour('road-sea') : ending;
     by('road').before(shore);
+  }
+  if (tour) {
+    by('road').textContent = '원정 화면으로';
+    by('road').href = tour.home('campaign');
+    by('quay').hidden = true;
+    root.querySelector('.cx-cover .cx-kicker').textContent = '후반 원정 · 출애굽기 14장';
+    root.querySelector('.cx-lead').textContent = s.started && !s.ended
+      ? '걸음을 멈췄던 자리에서 이어 걷는다.\n건너편까지 ' + Math.ceil(limit - s.z) + ' m.'
+      : '물벽 사이에 마른 길이 났다.\n어느 쪽으로 걸을지는 세 친구가 고른다.';
   }
   art.ready.then(() => {
     loadedArt = true;

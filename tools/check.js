@@ -94,7 +94,8 @@ if (full) {
       ['여섯째 재앙 · 작업장 뜰 촬영과 술객의 기록', ['tools/test/full/kiln-lookout.js', path.join(out, 'kiln-lookout')]],
       ['열 재앙 원정 · 세 나이 새 게임 완주와 중단·복귀', ['tools/test/full/plague-campaign.js', path.join(out, 'plague-campaign')], 30],
       ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
-      ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]]
+      ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]],
+      ['후반 원정 · 홍해 물벽 길 고르기와 소고', ['tools/test/full/road-sea.js', path.join(out, 'road-sea')]]
     ];
     for (const [name, args, timeoutMinutes = 20] of walks) {
       const t0 = Date.now();

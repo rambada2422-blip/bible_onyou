@@ -217,7 +217,7 @@ async function run(browser, origin, plan) {
     assert.equal(await p.locator('#dustContinue').count(), 1, '다시 본 가족 카드에서도 다음 재앙으로 갈 수 있어야 함');
     assert.equal(await count(), 10);
     await openApp();
-    assert.equal((await p.locator('#campaign-open').innerText()).trim(), '열 재앙 원정 · 탐험 기록');
+    assert.equal((await p.locator('#campaign-open').innerText()).trim(), '원정 이어 하기 · 홍해', '떠난 뒤에는 후반 원정으로 이어진다');
     await p.locator('#campaign-open').tap();
     await p.locator('#campaign-departed').waitFor();
     if (age === 0) {
