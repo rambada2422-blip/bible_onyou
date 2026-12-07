@@ -81,9 +81,20 @@
     if (pasture && pasture.completed === true) found.livestock = true;
     var kiln = stored('onyou.kiln-lookout.v1.' + tier);
     if (kiln && kiln.completed === true) found.boils = true;
+    // 일곱째~열째 재앙은 예전에 왕궁 이야기로 읽었다. 그 나이로 그 장을 지나갔으면 마친 것으로 센다.
+    var demo = stored('bo_demo_v1');
+    if (isObject(demo) && demo.tier === ['t1', 't2', 't3'][tier] && isObject(demo.palace)) {
+      var chapter = demo.palace.chapter, room = demo.passover;
+      var left = demo.palace.finished === true || (isObject(room) && (room.recorded === true || room.step === 12));
+      if (left || chapter > 6) found.hail = true;
+      if (left || chapter > 7) found.locusts = true;
+      if (left || chapter > 8) found.darkness = true;
+      if (left) found.passover = true;
+    }
     return found;
   }
 
+  var lastNote = '';
   var api = {
     missions: missions,
     ages: AGES,
@@ -108,11 +119,16 @@
     // 지금 찾고 있는 것을 한 줄로 남긴다. 다음 날 이어 할 때 원정 화면이 이 줄을 보여 준다.
     note: function (id, text, tier) {
       if (!mission(id)) return;
+      // 장면은 화면을 고칠 때마다 이 줄을 부른다. 같은 글이면 저장소를 다시 쓰지 않는다.
+      var stamp = id + '|' + tier + '|' + (text || '');
+      if (stamp === lastNote) return;
+      lastNote = stamp;
       update(function (data) {
         var t = tierIndex(tier); if (t === null) t = data.tier;
         if (t === null) return;
         var slot = slotOf(data, t);
-        if (text) slot.note[id] = String(text).slice(0, 80); else delete slot.note[id];
+        // 이미 마친 재앙을 다시 보는 중이면 적지 않는다. 다음에 할 재앙의 줄만 남는다.
+        if (text && slot.done[id] !== true) slot.note[id] = String(text).slice(0, 80); else delete slot.note[id];
       });
     },
     // 보상 기록은 재앙마다 한 칸뿐이다. 몇 번을 불러도 조각 하나, 도감 하나로 남는다.
@@ -123,7 +139,7 @@
         if (t === null) return false;
         var slot = slotOf(data, t), first = slot.done[id] !== true;
         slot.done[id] = true;
-        delete slot.note[id];
+        delete slot.note[id]; lastNote = '';
         var following = missions[order.indexOf(id) + 1];
         if (slot.at === id || !slot.at) slot.at = following ? following.id : id;
         return first;

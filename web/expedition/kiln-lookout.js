@@ -295,6 +295,7 @@
       section.dataset.step=section.dataset.stage=s.step;note.textContent='';hint.hidden=true;act.disabled=false;
       goal.textContent=({camp:'경계 쪽 거점으로',lookout:'작업장 바깥 전망으로',worker:'작업자의 손짓 살펴보기',
         yard:'작업자가 가리킨 뜰로',yardPhoto:'작업장 뜰 사진 찍기'})[s.step]||'모세가 날린 것 찾기';
+      window.OnyouCampaign?.note('boils',s.completed?'':goal.textContent,age);
       hud.hidden=!['camp','lookout','after','worker','yard','yardPhoto'].includes(s.step);
       camera.hidden=s.step!=='yardPhoto';
       stick.hidden=hide.hidden=['after','worker','yardPhoto'].includes(s.step);act.hidden=s.step==='yardPhoto';

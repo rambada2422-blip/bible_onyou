@@ -71,6 +71,7 @@
       lastSave=performance.now();
     }
     function progress() {
+      window.OnyouCampaign?.note('flies',run.phase==='complete'?'':objective(),saved.tier);
       meaningfulAt=run.elapsedMs;
       bagGlow=false;helpLevel=0;
     }

@@ -156,6 +156,7 @@
   function setHud(){
     const lens=Boolean(extra)||s.step.startsWith('lens');
     field.dataset.stage=extra?'high':s.step;by('pastureGoal').textContent=goal();
+    window.OnyouCampaign?.note('livestock',s.completed?'':goal(),age);
     by('pastureHud').hidden=lens;by('pastureLens').hidden=!lens;by('pastureAct').disabled=false;
   }
   function hoist(){

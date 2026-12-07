@@ -92,6 +92,7 @@
     function paint() {
       if (!saved || panel || conflict)return;
       const now=performance.now(), label=action();
+      window.OnyouCampaign?.note('blood',saved.reward?'':objective(),saved.tier);
       const patch={visible:true,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||'가까이 가기',
         actionDisabled:!label,near:!!label,hidden,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
         feedback:full?'이 기기의 저장 공간이 부족해요. 열린 탐사는 계속할 수 있어요.':now<until?feedback:'',timing:null};

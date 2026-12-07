@@ -136,6 +136,7 @@
   // 열째 재앙의 원정 순서: 해 질 무렵 준비한 집 → 그 밤과 바로의 부름, 짐 꾸리기 → 탐험 기록 → 백성을 뒤따라 출발.
   function openTourRoom(phase) {
     markScene('#palace-midnight');
+    if (phase === 'room') campaign.note('passover', '유월절을 준비한 집에서 세 가지 단서 찾기');
     app.passover.open(renderCampaign, '원정 화면', false, false, false, {
       phase: phase,
       onNight: function () { openPalace('campaign', campaignChapters.passover); },
@@ -181,6 +182,10 @@
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
         actions))));
   }
+  app.campaignNote = function (chapter, text) {
+    var id = Object.keys(campaignChapters).filter(function (key) { return campaignChapters[key] === chapter; })[0];
+    if (id) campaign.note(id, text);
+  };
   app.campaignChapterDone = function (chapter) {
     var id = Object.keys(campaignChapters).filter(function (key) { return campaignChapters[key] === chapter; })[0];
     if (id) renderReward(id); else renderCampaign();
@@ -368,7 +373,7 @@
         detours.map(function (option) {
           return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
         }),
-        prologueLink(), riverbankLink(), goshenLink(),
+        campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
         el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
         el('button', { class: 'btn wide', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
         el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),

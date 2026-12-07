@@ -181,6 +181,8 @@
         if(theme==='locust' && hero.dataset.locustSurvey)next.textContent=view==='west'?photoChapter.next:'서풍 기록으로';
         if(theme==='hail' && (view==='field'||view==='goshen'))next.textContent=view==='field'?'고센 밭으로':photoChapter.next;
         if(cattle && (view==='pen'||view==='herd'))next.textContent=view==='pen'?'이스라엘 들로 가기':photoChapter.next;
+        // 현장을 옮길 때마다 '하던 일'을 그 자리의 일로 고쳐 적는다.
+        if (tour) app.campaignNote?.(entryChapter, tourNeed() || '읽던 곳 · ' + beat.ref);
         syncScore();
       }
       if(frogs && !beat.film) {
@@ -533,6 +535,7 @@
         syncScore();
       }
       app.show(screen);
+      if (tour) app.campaignNote?.(entryChapter, tourNeed() || '읽던 곳 · ' + beat.ref);
       if (focus) heading.focus({preventScroll:true});
       watch.resume();
       if (startFilm) playFilm?.();

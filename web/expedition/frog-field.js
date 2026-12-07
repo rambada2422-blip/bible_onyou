@@ -61,6 +61,7 @@
   function sync(){
     field.dataset.stage=focus&&state.step==='search'?'photo':state.step;
     by('frogGoal').textContent=goals[field.dataset.stage]||(state.completed?'도감과 가족 카드':'현장 수첩');
+    window.OnyouCampaign?.note('frogs',state.completed?'':goals[field.dataset.stage]||'',age);
     stage?.setAftermath?.(aftermath());write();
   }
   function go(step){

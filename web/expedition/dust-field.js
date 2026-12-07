@@ -139,6 +139,7 @@
   }
   function show(){
     field.dataset.stage=s.step;by('dustGoal').textContent=stepGoal();
+    window.OnyouCampaign?.note('gnats',s.completed?'':stepGoal(),age);
     by('dustHud').hidden=s.step==='lens';by('dustLens').hidden=s.step!=='lens';
     by('dustAct').disabled=false;
     const child=age===0;

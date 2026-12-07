@@ -44,6 +44,13 @@ async function walk(page, cdp, controls, x, z, site) {
   }
 }
 
+// 같은 자리를 연달아 두 번 누른다 (완료 단추를 두 번 누르는 아이).
+async function doubleTap(page, locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const r = await locator.boundingBox();
+  await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+  await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+}
 async function tapAtSignal(page, selector, matches) {
   const control = page.locator(selector);
   await control.waitFor();
@@ -102,7 +109,7 @@ async function photoFrog(page) {
   }
   assert(await shutter.isHidden(), '눈앞 장면을 찍으면 관측틀이 닫혀야 함');
 }
-async function frogs(p, cdp, age) {
+async function frogs(p, cdp, age, { double = false } = {}) {
   const field = p.locator('#frogField'), panel = p.locator('#frogPanel');
   const next = () => panel.locator('[data-frog-next]').tap();
   const stage = goal => p.waitForFunction(s => document.querySelector('#frogField').dataset.stage === s, goal);
@@ -132,8 +139,13 @@ async function frogs(p, cdp, age) {
     await panel.locator('[data-frog-bonus="10"]').tap();
   }
   await stage('ending');
-  await next(); await stage('reward');
-  await next(); await stage('family');
+  if (double) {
+    // 결말에서 단추를 두 번 누르면 탐험 기록을 지나 가족 카드까지 갈 수 있다. 보상은 한 번만 남아야 한다.
+    await doubleTap(p, panel.locator('[data-frog-next]'));
+    await p.waitForFunction(() => ['reward', 'family'].includes(document.querySelector('#frogField').dataset.stage));
+    if (await field.getAttribute('data-stage') === 'reward') await next();
+  } else { await next(); await stage('reward'); await next(); }
+  await stage('family');
 }
 
 /* 3 이 · 티끌과 술객의 증언 */
@@ -154,13 +166,15 @@ async function dragLoupe(page, cdp) {
   return () => canvas.evaluate(el => ({ x: Number(el.dataset.targetX), y: Number(el.dataset.targetY) }));
 }
 // lamp: 8~10세가 등잔 재료를 모아 등불을 만든다. 등불은 아홉째 재앙의 장비함에서 다시 쓴다.
-async function dust(p, cdp, age, { lamp = age === 0 } = {}) {
+// stop: 'worker'에서 멈춘다(앱을 닫는 자리). resume: 그 자리에서 이어 한다.
+async function dust(p, cdp, age, { lamp = age === 0, stop = false, resume = false } = {}) {
   const field = p.locator('#dustField'), panel = p.locator('#dustPanel');
   const tap = id => p.locator('#' + id).tap();
   const next = () => panel.locator('[data-dust-next]').tap();
   const stage = s => p.waitForFunction(v => document.querySelector('#dustField').dataset.stage === v, s);
   const near = (x, z, site) => walk(p, cdp, dustControls, x, z, site);
   await field.waitFor();
+  if (!resume) {
   await next(); await stage('search');
   if (lamp) {
     await near(-3, 2.5, 'bench'); await tap('dustAct');
@@ -179,6 +193,8 @@ async function dust(p, cdp, age, { lamp = age === 0 } = {}) {
   await next(); await stage('reading');
   await next(); await stage('compare');
   await next(); await stage('worker');
+  if (stop) return;
+  } else await stage('worker');
   await near(2.8, 1.5, 'worker'); await tap('dustAct');
   await stage('stairs'); await next();
   await near(5.2, -1.4, 'stairs'); await tap('dustAct'); await stage('witness');
@@ -195,12 +211,21 @@ async function dust(p, cdp, age, { lamp = age === 0 } = {}) {
 }
 
 /* 4 파리 · 고센의 담길 */
-async function tightenStrap(p, stick) {
+async function tightenStrap(p, stick, loose) {
   await walkTo(p, stick, 0, 1.4);
   await p.locator('#gs-action').tap();
   const bar = p.locator('#gs-timing');
   await bar.waitFor({ state: 'visible' });
   const rect = await p.locator('#gs-action').boundingBox();
+  if (loose) {
+    await p.waitForFunction(() => {
+      const needle = document.querySelector('.gs-needle').getBoundingClientRect();
+      const target = document.querySelector('.gs-target').getBoundingClientRect();
+      const x = needle.x + needle.width / 2;
+      return x < target.x - 8 || x > target.x + target.width + 8;
+    }, null, { polling: 'raf', timeout: 10000 });
+    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  }
   for (let attempt = 0; attempt < 8 && await bar.isVisible(); attempt++) {
     await p.waitForFunction(() => {
       const needle = document.querySelector('.gs-needle').getBoundingClientRect();
@@ -212,17 +237,21 @@ async function tightenStrap(p, stick) {
   }
   await bar.waitFor({ state: 'hidden' });
 }
-async function goshen(p, age) {
+// stop: 짐을 든 채(carry) 멈춘다. resume: 그 자리에서 이어 한다. loose: 끈을 한 번 일찍 당긴다(세 친구의 준비만 늦어진다).
+async function goshen(p, age, { stop = false, resume = false, loose = false } = {}) {
   const tier = ['young', 'middle', 'older'][age];
   await p.waitForURL(/goshen/);
-  await p.waitForFunction(() => window.borderProbe.frame?.region === 'egypt', null, { timeout: 60000 });
+  await p.waitForFunction(() => window.borderProbe.frame, null, { timeout: 60000 });
   const stick = await joystick(p), action = p.locator('#gs-action');
   const phase = name => p.waitForFunction(v => JSON.parse(localStorage.getItem('bo_goshen_v1'))?.run?.phase === v, name);
   try {
-    await walkTo(p, stick, -4.8, 0); await action.tap();
-    await walkTo(p, stick, 4.5, 0); await action.tap();
-    await phase('load');
-    await tightenStrap(p, stick); await phase('carry');
+    if (!resume) {
+      await walkTo(p, stick, -4.8, 0); await action.tap();
+      await walkTo(p, stick, 4.5, 0); await action.tap();
+      await phase('load');
+      await tightenStrap(p, stick, loose); await phase('carry');
+      if (stop) return;
+    } else await phase('carry');
     await walkTo(p, stick, 4.5, 0); await action.tap(); await phase('read');
     if (tier === 'middle') {
       await walkTo(p, stick, 2.2, -1.8); await action.tap();
@@ -249,7 +278,8 @@ async function dragTo(cdp, from, to) {
       touchPoints: [{ x: a.x + (b.x - a.x) * i / 10, y: a.y + (b.y - a.y) * i / 10 }] });
   } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
 }
-async function pastures(p, cdp, age) {
+// wrongHoist: 밝은 칸이 아닐 때 줄을 한 번 놓는다(상자만 다시 맞춘다). stopAtReward: 탐험 기록을 받은 순간에 멈춘다.
+async function pastures(p, cdp, age, { wrongHoist = false, stopAtReward = false } = {}) {
   const field = p.locator('#pastureField'), panel = p.locator('#pasturePanel');
   const tap = id => p.locator('#' + id).tap();
   const next = () => panel.locator('[data-pasture-next]').tap();
@@ -258,6 +288,14 @@ async function pastures(p, cdp, age) {
   await field.waitFor();
   await stage('intro'); await next(); await stage('pulley');
   await approach('pulley'); await stage('hoist');
+  if (wrongHoist) {
+    const hoist = panel.locator('[data-pasture-hoist]');
+    await hoist.scrollIntoViewIfNeeded();
+    const rect = await hoist.boundingBox();
+    await p.waitForFunction(() => document.querySelector('[data-pasture-hoist]')?.dataset.ready === 'false', null, { polling: 'raf' });
+    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await p.waitForTimeout(250);
+  }
   // 상자가 밝은 칸에 들어왔을 때 줄을 놓는다. 어긋나면 상자는 그대로 있고 다시 맞춘다.
   for (let i = 0; i < 30 && await field.getAttribute('data-stage') === 'hoist'; i++) {
     const hoist = panel.locator('[data-pasture-hoist]');
@@ -294,13 +332,14 @@ async function pastures(p, cdp, age) {
   if (age === 2) { await stage('divide'); await card('fact').tap(); await card('decision').tap(); }
   await stage('ending'); await next();
   if (age === 2) { await stage('bonus'); await panel.locator('[data-pasture-bonus="4"]').tap(); }
-  await stage('reward'); await next(); await stage('family');
+  await stage('reward'); if (stopAtReward) return;
+  await next(); await stage('family');
 }
 
 /* 6 독종 · 작업장 바깥 */
 const kilnControls = { field: '#kilnField', stick: '#kilnStick' };
 const kilnSites = { camp: [-1, 2.2], lookout: [3.9, -1.9], yard: [-.15, -3.12] };
-async function kiln(p, cdp, age) {
+async function kiln(p, cdp, age, { stopAtReward = false } = {}) {
   const field = p.locator('#kilnField'), panel = p.locator('#kilnPanel');
   const tap = id => p.locator('#' + id).tap();
   const next = () => panel.locator('[data-kiln-next]').tap();
@@ -346,7 +385,8 @@ async function kiln(p, cdp, age) {
   if (age === 2) { await goal('match'); await connect('sixth', 'sixth'); await connect('third', 'third'); }
   await goal('ending'); await next();
   if (age === 2) { await goal('bonus'); await connect('sixth', 'sixth'); await connect('third', 'third'); await goal('bonusResult'); await next(); }
-  await goal('reward'); await next(); await goal('family');
+  await goal('reward'); if (stopAtReward) return;
+  await next(); await goal('family');
 }
 
 /* 7~10 왕궁 쪽 재앙. 원정에서는 현장 기록을 남겨야 다음으로 간다. */
@@ -355,14 +395,15 @@ async function chapterTitle(p, title) {
   await p.waitForFunction(t => document.querySelector('.palace-screen h1')?.innerText === t, title);
 }
 // 다음 단추를 눌러 이야기 한 칸을 넘긴다.
-async function turn(p) {
+async function turn(p, double) {
   const before = await p.locator('.palace-words').innerText();
-  await palaceNext(p).tap();
+  if (double) await doubleTap(p, palaceNext(p)); else await palaceNext(p).tap();
   await p.waitForFunction(text => document.querySelector('#campaign-reward') ||
     (document.querySelector('.palace-words') && document.querySelector('.palace-words').innerText !== text), before);
 }
 // 재앙 장면: 어떻게 될지 예상을 고르고, 현장으로 들어간다.
 async function enterScene(p, view) {
+  if (await p.locator(view).count()) return;   // 다시 볼 때는 보던 현장이 바로 뜬다
   await p.locator('.palace-panel .palace-option').first().tap();
   await palaceNext(p).tap();
   await p.locator(view).waitFor();
@@ -374,8 +415,16 @@ async function reward(p, id) {
 }
 
 /* 7 우박 · shade: 집 안 작업대에서 등불 가리개를 만든다 (아홉째 재앙의 장비함에서 다시 쓴다) */
-async function hail(p, { shade = false } = {}) {
+async function hail(p, { shade = false, stop = false, resume = false, double = false } = {}) {
   await chapterTitle(p, '들판을 때린 우박');
+  if (resume) {
+    // 앱을 닫기 전에 찍은 흔적과 보던 밭이 그대로 있어야 한다.
+    await p.locator('[data-hail-view=field]').waitFor();
+    await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
+    await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+    for (let i = 0; i < 4; i++) await turn(p);
+    return reward(p, 'hail');
+  }
   if (shade) {
     await button(p, '작업대 살피기').tap();
     await button(p, '접힌 천 집기').tap();
@@ -383,16 +432,20 @@ async function hail(p, { shade = false } = {}) {
     await button(p, '문간으로').tap();
   }
   await turn(p);
-  await enterScene(p, '[data-hail-view=field]');
+  // 다시 볼 때는 마지막으로 보던 밭이 바로 뜬다.
+  if (!(await p.locator('[data-hail-view=goshen]').count())) {
+    await enterScene(p, '[data-hail-view=field]');
+    await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+    if (stop) return null;
+    await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
+  }
   await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
-  await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
-  await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
-  for (let i = 0; i < 4; i++) await turn(p);
+  for (let i = 0; i < 4; i++) await turn(p, double && i === 3);
   return reward(p, 'hail');
 }
 
 /* 8 메뚜기 */
-async function locusts(p) {
+async function locusts(p, { double = false } = {}) {
   await chapterTitle(p, '해를 가린 메뚜기 떼');
   for (let i = 0; i < 3; i++) await turn(p);
   await enterScene(p, '[data-locust-view=field]');
@@ -402,7 +455,7 @@ async function locusts(p) {
   await button(p, '잎이 사라진 줄기').tap(); await button(p, '빈 수확 바구니').tap();
   await palaceNext(p).tap(); await p.locator('[data-locust-view=west]').waitFor();
   for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
-  await turn(p); await turn(p);
+  await turn(p); await turn(p, double);
   return reward(p, 'locusts');
 }
 
@@ -426,11 +479,11 @@ async function darkness(p) {
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
-async function passoverRoom(p) {
+async function passoverRoom(p, { stop = false, resume = false } = {}) {
   await p.locator('.po-meal').waitFor();
   const pins = p.locator('.po-pin');
-  for (let i = 0; i < 3; i++) await pins.nth(i).tap();
-  await button(p, '그 밤의 기록으로').tap();
+  for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) await pins.nth(i).tap();
+  if (!stop) await button(p, '그 밤의 기록으로').tap();
 }
 async function pack(p, { late = false } = {}) {
   await button(p, '세 친구 짐 꾸리기').tap();
@@ -472,4 +525,4 @@ async function depart(p) {
 }
 
 module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, pastures, kiln,
-  hail, locusts, darkness, passoverRoom, midnight, depart, reward, palaceNext };
+  hail, locusts, darkness, passoverRoom, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };

@@ -97,8 +97,9 @@
     speak(details,key);
   }
   function keepSound(value){game.sound=value;store();}
+  function atScene(hash){try{history.replaceState(null,'',location.pathname+location.search+hash);}catch(_){/* 주소를 쓸 수 없는 환경 */}}
   function openPastures(){
-    home();
+    home();atScene('#pasture9');
     window.OnyouCampaign?.enter('livestock',{tier:age,sound:game.sound});
     world.hidden=true;
     window.PastureField.open(age,{sound:game.sound,soundChanged:keepSound,onExit:()=>{
@@ -106,7 +107,7 @@
     }});
   }
   function openDust(){
-    home();
+    home();atScene('#dust8');
     world.hidden=true;
     window.OnyouCampaign?.enter('gnats',{tier:age,sound:game.sound});
     const toGoshen=window.OnyouCampaign?()=>window.OnyouCampaign.go('flies',{tier:age,sound:game.sound}):null;
@@ -116,7 +117,7 @@
     }});
   }
   function openFrogs(){
-    home();
+    home();atScene('#frogs');
     window.OnyouCampaign?.enter('frogs',{tier:age,sound:game.sound});
     window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:keepSound, nextMission:openDust});
   }
