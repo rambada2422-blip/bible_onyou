@@ -56,7 +56,8 @@
     else if (location.hash === '#passover') { from = 'room'; markScene('#palace'); }
     else if (entryChapter===undefined && ['#home','#pillar','#horeb','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) markScene('#palace');
     app.palace.open(from, function () {
-      if (from === 'room') { markScene('#passover'); app.passover.open(entrance, '탐험 입구'); }
+      if (from === 'campaign' && campaign) renderCampaign();
+      else if (from === 'room') { markScene('#passover'); app.passover.open(entrance, '탐험 입구'); }
       else if (from === 'roomVisit') app.openPassoverRoom(true);
       else if (from === 'passover') openPassoverFromHub();
       else if (['#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight'].includes(location.hash)) entrance();
@@ -115,12 +116,102 @@
     if (!app.state.char) app.state.char = tier.char;
     save();
   }
+  // 일곱째~열째 재앙과 유월절 방의 저장은 기기에 한 칸뿐이다. 다른 나이가 원정을 이어 가면 장비와 표식을 새로 모은다.
+  // (그 나이가 이미 마친 재앙의 조각과 도감은 원정 기록에 나이별로 남아 있다.)
+  function keepOneTravelerKit() {
+    var tier = app.state.tier;
+    if (app.state.campaignTier && app.state.campaignTier !== tier) {
+      var palace = app.state.palace;
+      if (palace) ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks',
+        'darknessMarks', 'midnightMarks', 'midnightPack'].forEach(function (key) { delete palace[key]; });
+      if (app.state.passover) delete app.state.passover.tourRoom;
+    }
+    app.state.campaignTier = tier;
+    save();
+  }
+  function passoverRoomSeen() {
+    var room = app.state.passover && app.state.passover.tourRoom;
+    return !!(room && room.roomDone === true);
+  }
+  // 열째 재앙의 원정 순서: 해 질 무렵 준비한 집 → 그 밤과 바로의 부름, 짐 꾸리기 → 탐험 기록 → 백성을 뒤따라 출발.
+  function openTourRoom(phase) {
+    markScene('#palace-midnight');
+    app.passover.open(renderCampaign, '원정 화면', false, false, false, {
+      phase: phase,
+      onNight: function () { openPalace('campaign', campaignChapters.passover); },
+      onDepart: function () { campaign.depart(); renderCampaign(); }
+    });
+  }
   function startMission(id) {
     if (Object.prototype.hasOwnProperty.call(campaignChapters, id)) {
-      campaign.enter(id); adoptCampaignTier();
+      campaign.enter(id); adoptCampaignTier(); keepOneTravelerKit();
       markScene('#' + campaign.mission(id).hash);
-      openPalace('campaign', campaignChapters[id]);
+      if (id === 'passover' && !campaign.status().done.passover && !passoverRoomSeen()) openTourRoom('room');
+      else openPalace('campaign', campaignChapters[id]);
     } else campaign.go(id);
+  }
+  function settle(node) {
+    // 앞 화면에서 두 번 누른 손가락이 새 화면의 단추까지 누르지 않게, 잠깐 뒤에 단추를 연다.
+    var buttons = Array.from(node.querySelectorAll('button'));
+    buttons.forEach(function (b) { b.disabled = true; });
+    setTimeout(function () { buttons.forEach(function (b) { b.disabled = false; }); }, 450);
+    return node;
+  }
+  function onwardButton(id) {
+    var following = campaign.next(id);
+    if (following) return el('button', { class: 'btn wide', id: 'campaign-next', on: { click: function () { startMission(following.id); } } },
+      following.ordinal + ' 재앙으로 · ' + following.title);
+    return el('button', { class: 'btn wide', id: 'campaign-next', on: { click: function () { openTourRoom('depart'); } } }, '떠나는 길로');
+  }
+  // 재앙 하나를 끝까지 본 뒤의 탐험 기록. 기록(조각 1·도감 1)은 화면을 그리기 전에 남긴다.
+  function renderReward(id) {
+    var first = campaign.complete(id);
+    var m = campaign.mission(id), status = campaign.status();
+    markScene('#campaign');
+    var actions = id === 'darkness' && BO.darknessFamily
+      ? [el('button', { class: 'btn wide', id: 'campaign-family', on: { click: function () { renderDarknessFamily(false); } } }, '1분 가족 카드')]
+      : [onwardButton(id)];
+    actions.push(el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로'));
+    show(settle(el('div', { class: 'screen sky hub campaign' },
+      el('div', { class: 'hub-body pad campaign-card', id: 'campaign-reward', 'data-mission': id, 'data-first': String(first) },
+        el('p', { class: 'campaign-eyebrow', text: m.ordinal + ' 재앙 · 탐험 기록' }),
+        el('h2', { tabindex: '-1', text: m.title }), el('div', {}, app.refChip(m.ref)),
+        el('div', { class: 'campaign-part' }, pic('timemachine', '', '')),
+        el('p', { text: first ? '타임머신 부속 조각 1개와 도감 기록 1개를 얻었어요.' : '이 재앙의 조각과 도감 기록은 이미 받았어요.' }),
+        el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
+        actions))));
+  }
+  app.campaignChapterDone = function (chapter) {
+    var id = Object.keys(campaignChapters).filter(function (key) { return campaignChapters[key] === chapter; })[0];
+    if (id) renderReward(id); else renderCampaign();
+  };
+  // 아홉째 재앙의 1분 가족 카드. 결말과 탐험 기록 뒤에만 열린다 (원고 13).
+  function renderDarknessFamily(parent) {
+    var card = BO.darknessFamily, young = app.state.tier === 't1';
+    var index = Math.max(0, ['t1', 't2', 't3'].indexOf(app.state.tier));
+    var picture = app.palaceDarkness.familyPicture();
+    var body = [el('p', { class: 'campaign-eyebrow', text: (parent ? '보호자·교사와 읽기' : '1분 가족 카드') + ' · ' + card.reference }),
+      el('h2', { tabindex: '-1', text: card.question }),
+      el('figure', { class: 'campaign-photo' }, picture.node,
+        el('figcaption', { text: picture.own ? '『탐험대 이야기』 휴가 두 거처에서 남긴 사진첩' : card.photoFallbackLabel }))];
+    if (parent) {
+      body.push(el('p', { text: card.adultReading }), el('p', { class: 'campaign-ask', text: card.discussion[index] }));
+      // 11~14세의 물음은 사흘(10:22)까지 묻는다. 보호자가 그 절을 함께 볼 수 있게 한다.
+      if (index === 1) body.push(el('blockquote', { text: app.palaceDarkness.verses['10:22'] }),
+        el('p', { class: 'campaign-source', text: '출 10:22 · ' + card.source }));
+      body.push(el('blockquote', { text: card.scripture }), el('p', { class: 'campaign-source', text: card.reference + ' · ' + card.source }));
+    } else if (young) {
+      body.push(el('p', { text: card.youngReading }), el('p', { text: card.youngGloss }),
+        el('p', { class: 'campaign-source', text: card.reference + ' · 어린이 풀이' }));
+    } else {
+      body.push(el('blockquote', { text: card.scripture }), el('p', { class: 'campaign-source', text: card.reference + ' · ' + card.source }));
+    }
+    body.push(onwardButton('darkness'),
+      el('button', { class: 'btn plain wide', id: 'campaign-family-turn', on: { click: function () { renderDarknessFamily(!parent); } } },
+        parent ? '아이의 가족 카드' : '보호자와 읽기'),
+      el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로'));
+    show(settle(el('div', { class: 'screen sky hub campaign' },
+      el('div', { class: 'hub-body pad campaign-card', id: 'campaign-family-card', 'data-view': parent ? 'parent' : 'child' }, body))));
   }
   function campaignButton() {
     if (!campaign) return null;
@@ -144,9 +235,14 @@
     });
     var lead = !status.started ? '나일강에서 시작해 유월절의 밤을 지나 애굽을 떠나는 길까지, 세 친구와 차례로 따라가요.'
       : current ? (status.note ? '하던 일 · ' + status.note : current.intro)
-      : '열 가지 재앙과 유월절의 밤을 모두 따라갔어요.';
+      : status.departed ? '열 가지 재앙과 유월절의 밤을 지나, 세 친구도 백성을 뒤따라 애굽을 떠났어요.'
+      : '열 가지 재앙과 유월절의 밤을 모두 따라갔어요. 이제 떠나는 백성을 뒤따라요.';
     var go = current ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { startMission(current.id); } } },
-      (status.started ? '이어 하기 · ' : '출발 · ') + current.ordinal + ' 재앙 · ' + current.title) : null;
+      (status.started ? '이어 하기 · ' : '출발 · ') + current.ordinal + ' 재앙 · ' + current.title)
+      : !status.departed ? el('button', { class: 'btn wide', id: 'campaign-continue', on: { click: function () { openTourRoom('depart'); } } }, '떠나는 길로')
+      : el('div', { id: 'campaign-departed' },
+        el('button', { class: 'btn wide', on: { click: function () { app.openRedSea(); } } }, '홍해 본편으로'),
+        el('button', { class: 'btn plain wide', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     show(el('div', { class: 'screen sky hub campaign' },
       el('div', { class: 'hub-head pad' },
         el('div', { class: 'who' }, el('b', { text: '열 재앙 원정' }),
@@ -155,7 +251,7 @@
           el('button', { class: 'pillbtn', on: { click: function () { markScene('#home'); renderTitle(); } } }, '처음 화면'))),
       el('div', { class: 'hub-body pad' },
         el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
-          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title : '원정 기록' }),
+          el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title : status.departed ? '애굽을 떠나다' : '유월절의 밤이 지나고' }),
             el('p', { id: 'campaign-note', text: lead }))),
         go,
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
@@ -482,9 +578,9 @@
   else if (location.hash === '#passover') app.passover.open(entrance, '탐험 입구');
   else if (location.hash === '#home') entrance();
   else if (location.hash === '#campaign' && campaign) renderCampaign();
-  else if (campaign && campaign.missions.some(function (m) { return m.page === 'home' && location.hash === '#' + m.hash && campaign.status().current && campaign.status().current.id === m.id; })) {
-    // 원정에서 이어 온 재앙이면 고른 나이로 그 재앙을 연다.
-    startMission(campaign.status().current.id);
+  else if (campaign && campaign.missions.some(function (m) { return m.page === 'home' && location.hash === '#' + m.hash && campaign.status().at === m.id; })) {
+    // 원정에서 이어 온 재앙이면 고른 나이로 그 재앙을 연다. (원정 밖에서 주소로 연 왕궁 기록은 아래의 예전 길로 간다.)
+    startMission(campaign.status().at);
   }
   else if (location.hash === '#palace-first') openPalace('hub',0);
   else if (location.hash === '#palace-frogs') openPalace('hub',1);

@@ -26,7 +26,8 @@
   ];
   function control(label,onClick){return el('button',{type:'button',class:'pf-action',on:{click:onClick}},label);}
   function scroll(ref,closed){app.openFieldScroll('12:3–13, 21–39',verses,ref,closed);}
-  function lens(start,observe,openBook,closed,gesture){
+  // known(i): 아이가 이미 살핀 단서인지. 아직 살피지 않은 단서의 설명 글은 아이가 그 자리를 고른 뒤에만 보인다.
+  function lens(start,observe,openBook,closed,gesture,known){
     const trigger=document.activeElement;
     const dialog=el('dialog',{class:'po-lens','aria-label':'휴의 관찰경',on:{pointerdown:gesture,click:gesture,keydown:gesture}});
     const image=app.pic('ex07-room','',''),frame=el('div',{class:'po-lens-frame'},image);
@@ -40,7 +41,7 @@
       image.style.width=10000/w+'%';image.style.height=10000/h+'%';
       image.style.left=-100*x/w+'%';image.style.top=-100*y/h+'%';image.alt=clue.alt;
       Array.from(choices.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-      subject.textContent=clue.alt;book.textContent='이 단서의 말씀 · 출 '+clue.ref;
+      subject.textContent=clue.alt;book.hidden=false;book.textContent='이 단서의 말씀 · 출 '+clue.ref;
       observe(i, manual);
     }
     clues.forEach((clue,i)=>{
@@ -61,18 +62,25 @@
     frame.addEventListener('pointerup',e=>{
       if(touch?.id!==e.pointerId)return;
       const dx=e.clientX-touch.x;touch=null;
-      if(Math.abs(dx)>24)aim(Math.max(0,Math.min(2,index+(dx<0?1:-1))),true);
+      if(Math.abs(dx)>24)aim(Math.max(0,Math.min(2,index<0?(dx<0?0:2):index+(dx<0?1:-1))),true);
     });
     dialog.addEventListener('keydown',e=>{
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-        e.preventDefault();aim(Math.max(0,Math.min(2,index+(e.key==='ArrowLeft'?-1:1))),true);
+        e.preventDefault();aim(Math.max(0,Math.min(2,index<0?0:index+(e.key==='ArrowLeft'?-1:1))),true);
         choices.children[index].focus({preventScroll:true});
       }
     });
+    function wholeRoom(){
+      frame.style.setProperty('--ratio',1.5);
+      image.style.width='100%';image.style.height='100%';image.style.left='0';image.style.top='0';image.alt='';
+      subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;
+    }
     dialog.append(el('header',{},el('h2',{},'휴의 관찰경'),control('방 전체 보기',()=>dialog.close())),
       el('div',{class:'po-lens-mat'},frame),subject,choices,book);
     dialog.addEventListener('close',()=>{dialog.remove();closed();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
-    document.body.append(dialog);dialog.showModal();aim(start);choices.children[start].focus({preventScroll:true});
+    document.body.append(dialog);dialog.showModal();
+    if(!known || known(start))aim(start);else wholeRoom();
+    choices.children[start].focus({preventScroll:true});
   }
   function photo(key,alt){
     return el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});

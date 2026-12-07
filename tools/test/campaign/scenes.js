@@ -349,4 +349,127 @@ async function kiln(p, cdp, age) {
   await goal('reward'); await next(); await goal('family');
 }
 
-module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, pastures, kiln };
+/* 7~10 왕궁 쪽 재앙. 원정에서는 현장 기록을 남겨야 다음으로 간다. */
+const palaceNext = p => p.locator('.palace-foot .onpaper');
+async function chapterTitle(p, title) {
+  await p.waitForFunction(t => document.querySelector('.palace-screen h1')?.innerText === t, title);
+}
+// 다음 단추를 눌러 이야기 한 칸을 넘긴다.
+async function turn(p) {
+  const before = await p.locator('.palace-words').innerText();
+  await palaceNext(p).tap();
+  await p.waitForFunction(text => document.querySelector('#campaign-reward') ||
+    (document.querySelector('.palace-words') && document.querySelector('.palace-words').innerText !== text), before);
+}
+// 재앙 장면: 어떻게 될지 예상을 고르고, 현장으로 들어간다.
+async function enterScene(p, view) {
+  await p.locator('.palace-panel .palace-option').first().tap();
+  await palaceNext(p).tap();
+  await p.locator(view).waitFor();
+}
+async function reward(p, id) {
+  const card = p.locator('#campaign-reward[data-mission="' + id + '"]');
+  await card.waitFor();
+  return { first: await card.getAttribute('data-first'), total: await p.locator('#campaign-rewards').innerText() };
+}
+
+/* 7 우박 · shade: 집 안 작업대에서 등불 가리개를 만든다 (아홉째 재앙의 장비함에서 다시 쓴다) */
+async function hail(p, { shade = false } = {}) {
+  await chapterTitle(p, '들판을 때린 우박');
+  if (shade) {
+    await button(p, '작업대 살피기').tap();
+    await button(p, '접힌 천 집기').tap();
+    await button(p, '등불 둘레에 천 두르기').tap();
+    await button(p, '문간으로').tap();
+  }
+  await turn(p);
+  await enterScene(p, '[data-hail-view=field]');
+  await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+  await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
+  await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+  for (let i = 0; i < 4; i++) await turn(p);
+  return reward(p, 'hail');
+}
+
+/* 8 메뚜기 */
+async function locusts(p) {
+  await chapterTitle(p, '해를 가린 메뚜기 떼');
+  for (let i = 0; i < 3; i++) await turn(p);
+  await enterScene(p, '[data-locust-view=field]');
+  await button(p, '날아온 떼').tap(); await p.locator('[data-locust-view=east]').waitFor();
+  for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
+  await button(p, '지나간 밭').tap(); await p.locator('[data-locust-view=field]').waitFor();
+  await button(p, '잎이 사라진 줄기').tap(); await button(p, '빈 수확 바구니').tap();
+  await palaceNext(p).tap(); await p.locator('[data-locust-view=west]').waitFor();
+  for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
+  await turn(p); await turn(p);
+  return reward(p, 'locusts');
+}
+
+/* 9 흑암 · 밝은 집 옆에서 장비함(등불·가리개)을 만난다 */
+async function darkness(p) {
+  await chapterTitle(p, '사흘 동안의 어둠');
+  await enterScene(p, '[data-darkness-view=room]');
+  await p.locator('.palace-picture .pf-pin').first().tap(); await button(p, '사진 남기기').tap();
+  await palaceNext(p).tap(); await p.locator('[data-darkness-view=light]').waitFor();
+  await button(p, '아이를 바라보는 여인').tap(); await button(p, '사진 남기기').tap();
+  await p.locator('[data-mark-bright-home]').tap();
+  // 밝은 집 옆에서 여는 장비함. 앞 재앙에서 만든 등불과 가리개가 있으면 차례로 맞대어 본다.
+  const box = p.locator('.darkness-bright-case');
+  for (const name of [/기름 등불 맞대기/, /가리개 맞추기/]) {
+    const tool = box.getByRole('button', { name });
+    if (await tool.count() && await tool.isEnabled()) await tool.tap();
+  }
+  const kit = await box.innerText();
+  for (let i = 0; i < 4; i++) await turn(p);
+  return { ...await reward(p, 'darkness'), kit };
+}
+
+/* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
+async function passoverRoom(p) {
+  await p.locator('.po-meal').waitFor();
+  const pins = p.locator('.po-pin');
+  for (let i = 0; i < 3; i++) await pins.nth(i).tap();
+  await button(p, '그 밤의 기록으로').tap();
+}
+async function pack(p, { late = false } = {}) {
+  await button(p, '세 친구 짐 꾸리기').tap();
+  await p.locator('[data-pack-start]').tap();
+  const tie = p.locator('[data-pack-tie]');
+  if (late) await tie.tap();   // 신호 전에 서둘러 묶는다. 세 친구의 길만 길어진다.
+  else { await p.locator('[data-pack-tie][data-pack-window="open"]').waitFor({ timeout: 20000 }); await tie.tap(); }
+  const box = p.locator('[data-pack-route]');
+  for (let i = 0; i < 6 && !(await box.count()); i++) {
+    await p.locator('[data-pack-tie][data-pack-window="open"]').waitFor({ timeout: 20000 }).catch(() => {});
+    if (!(await box.count()) && await tie.isEnabled()) await tie.tap();
+    await p.waitForTimeout(300);
+  }
+  return box.first().getAttribute('data-pack-route');
+}
+async function midnight(p, options) {
+  await chapterTitle(p, '떠나라고 한 밤');
+  for (const name of ['왼쪽 문설주의 표식', '문 위의 표식', '오른쪽 문설주의 표식']) await button(p, name).tap();
+  await turn(p);
+  await enterScene(p, '[data-midnight-view=mourn]');
+  await palaceNext(p).tap(); await p.locator('[data-midnight-view=sheltered]').waitFor();
+  await turn(p); await turn(p);
+  await p.locator('.palace-panel .palace-option').first().tap();
+  await p.locator('[data-midnight-view=family]').waitFor();
+  const route = await pack(p, options);
+  await turn(p);
+  await p.locator('[data-midnight-view=road]').waitFor();
+  await button(p, '사람들 곁의 가축').tap();
+  // 행렬 그림을 오른쪽 끝까지 살핀 뒤 아이들을 짚는다.
+  const right = button(p, '오른쪽 살피기');
+  for (let i = 0; i < 6 && await right.isEnabled(); i++) await right.tap();
+  await button(p, '어른과 함께 걷는 아이들').tap();
+  await turn(p);
+  return { ...await reward(p, 'passover'), route };
+}
+async function depart(p) {
+  await button(p, '백성을 뒤따라 출발하기').tap();
+  await p.locator('#campaign-departed').waitFor();
+}
+
+module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, pastures, kiln,
+  hail, locusts, darkness, passoverRoom, midnight, depart, reward, palaceNext };

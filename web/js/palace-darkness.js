@@ -184,5 +184,11 @@
     if(marks.homes && marks.decision)entry.append(button('말씀 인장 · 출 10:23, 27',()=>openBook('10:27')));
     return entry;
   }
-  app.palaceDarkness={field,journal,verses,page};
+  // 가족 카드의 사진. 아이가 빛이 있는 거처에서 남긴 사진이 있으면 그 사진첩을, 없으면 대표 관찰 그림을 쓴다.
+  function familyPicture(){
+    const marks=app.state.palace?.darknessMarks;
+    if(marks && Array.isArray(marks.light) && marks.light.length)return {node:album(marks),own:true};
+    return {node:photo(places.light.image,places.light.alt),own:false};
+  }
+  app.palaceDarkness={field,journal,verses,page,familyPicture};
 })();

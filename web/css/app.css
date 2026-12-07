@@ -706,3 +706,21 @@ button.openbible { font:inherit; }
 .reset-dialog .reset-note { font-size: .92rem; opacity: .85; }
 .reset-actions { display: grid; gap: 10px; margin-top: 14px; }
 .reset-actions .reset-wipe { background: transparent; color: #8a2a1d; border: 2px solid #8a2a1d; box-shadow: none; }
+
+/* 열 재앙 원정 · 탐험 기록과 가족 카드 */
+.campaign-card { display:flex; flex-direction:column; gap:12px; padding-top:28px; color:#F3EBDD; }
+.campaign-card h2 { font-size:22px; line-height:1.35; outline:none; }
+.campaign-card p { line-height:1.6; font-size:16px; }
+.campaign-eyebrow { font-size:13px; font-weight:700; color:#E9C980; }
+.campaign-card blockquote { margin:0; padding:10px 14px; border-left:4px solid #C9A45C; background:rgba(255,248,232,.1); border-radius:0 10px 10px 0; line-height:1.65; }
+.campaign-source { font-size:13px !important; color:#C9D2EA; }
+.campaign-ask { font-weight:700; }
+.campaign-photo { margin:0; }
+.campaign-photo > img { width:100%; border-radius:12px; display:block; }
+.campaign-photo figcaption { margin-top:6px; font-size:13px; color:#C9D2EA; }
+.campaign-card .btn.plain { color:#F3EBDD; box-shadow:inset 0 0 0 2px rgba(243,235,221,.45); }
+#campaign-departed { display:flex; flex-direction:column; gap:10px; }
+.palace-tour-need { flex:0 0 100%; margin:0 0 6px; padding:8px 12px; border-radius:10px; background:#FFF3D0; color:#4A3410; font-size:15px; line-height:1.45; font-weight:700; }
+.palace-foot { flex-wrap:wrap; }
+.campaign-part { width:132px; align-self:center; }
+.campaign-part img, .campaign-part svg { width:100%; height:auto; display:block; }

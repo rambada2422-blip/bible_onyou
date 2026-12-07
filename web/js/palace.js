@@ -22,7 +22,9 @@
     let s = app.state.palace;
     if (!valid(s)) s = app.state.palace = {chapter:entryChapter ?? 0, beat:0};
     const main = s;
-    const revisit = entryChapter!==undefined && main.chapter!==entryChapter;
+    // 열 재앙 원정에서 들어오면 그 재앙 한 장만 본다. 읽던 자리는 재앙마다 따로 남기고, 끝에서 탐험 기록으로 간다.
+    const tour = from==='campaign' && entryChapter!==undefined && typeof app.campaignChapterDone==='function';
+    const revisit = tour || (entryChapter!==undefined && main.chapter!==entryChapter);
     if (revisit) {
       const key=['firstVisit','frogVisit','dustVisit','fliesVisit','cattleVisit','kilnVisit','hailVisit','locustVisit','darknessVisit','midnightVisit'][entryChapter];
       if (!valid(main[key]) || main[key].chapter!==entryChapter) main[key] = {chapter:entryChapter,beat:0};
@@ -227,7 +229,11 @@
       panel.append(sources, readStatus);
 
       function advance() {
-        if (final && revisit) { detach(); app.openPalace(main.from || 'hub'); }
+        if (tour && (final || s.beat + 1 >= chapter.beats.length)) {
+          // 기록을 먼저 남긴 뒤 화면을 바꾼다. 이 순간 앱이 닫혀도 조각과 도감은 한 번만 남는다.
+          detach(); s.active = false; s.beat = 0; app.save(); app.campaignChapterDone(entryChapter);
+        }
+        else if (final && revisit) { detach(); app.openPalace(main.from || 'hub'); }
         else if (final) { s.finished = true; exit(); }
         else if (s.beat + 1 < chapter.beats.length) go(s.chapter, s.beat + 1);
         else if (revisit) { detach(); app.openPalace(main.from || 'hub'); }
@@ -266,12 +272,49 @@
       const filmIndex = chapter.beats.findIndex(b => b.film);
       const quizBeforeFilm = beat.options && upcoming?.film;
       const watchLabel = '영상 보기 · ' + chapter.seconds + '초';
-      const nextLabel = final ? (revisit ? '하던 재앙으로 돌아가기' : '이야기 마치기') : nextChapter ? (revisit ? '하던 재앙으로 돌아가기' : '다음 재앙으로') :
+      const nextLabel = tour && (final || nextChapter) ? '탐험 기록 받기' :
+        final ? (revisit ? '하던 재앙으로 돌아가기' : '이야기 마치기') : nextChapter ? (revisit ? '하던 재앙으로 돌아가기' : '다음 재앙으로') :
         upcoming.film ? (theme==='midnight'?'그날 밤 현장으로':'현장으로 · ' + scene.place) : upcoming.options ? '단서 맞추기' :
         theme==='midnight' && beat.options ? '출발 행렬 살펴보기' :
         upcoming.who ? upcoming.who + '의 말 읽기' : '그 뒤의 기록 읽기';
+      // 원정에서는 현장에서 직접 남긴 기록이 있어야 다음으로 간다. 재앙과 구별은 본문대로 이미 일어났고,
+      // 이 확인은 세 친구가 그 자리를 살폈는지만 본다.
+      const tourNote = el('p', {class:'palace-tour-need', role:'status', hidden:true});
+      let openAfterField;
+      function tourNeed() {
+        if (!tour) return '';
+        const p = app.state.palace, view = hero.dataset[theme + 'View'];
+        if (theme === 'hail') {
+          const m = p.hailMarks || {}, struck = m.barley || m.ice;
+          if (view === 'field' && !struck) return '확대경으로 우박 맞은 밭의 흔적을 찾아 찍어요.';
+          if (view === 'goshen') return !m.crop ? '확대경을 옮겨 고센의 보리밭을 찍어요.' : !struck ? '우박 맞은 밭도 확대경으로 살펴봐요.' : '';
+        }
+        if (theme === 'locust' && hero.dataset.locustSurvey) {
+          const m = p.locustMarks || {}, bare = m.twig || m.basket;
+          if (view === 'east' && !m.east) return '손잡이를 옮겨 동풍이 분 쪽을 기록해요.';
+          if (view === 'field' && !bare) return '지나간 밭에서 줄기와 바구니를 짚어 봐요.';
+          if (view === 'west') return !m.west ? '손잡이를 옮겨 서풍이 분 쪽을 기록해요.' : !m.east ? '날아온 떼의 동풍도 기록해요.' : !bare ? '지나간 밭도 살펴봐요.' : '';
+        }
+        if (theme === 'darkness') {
+          const m = p.darknessMarks || {}, dark = m.room && m.room.length, bright = m.light && m.light.length;
+          if (view === 'room' && !dark) return '어두운 방에서 사진을 한 장 남겨요.';
+          if (view === 'light') return !bright ? '빛이 있는 거처에서 사진을 한 장 남겨요.' : !m.brightHomeMarked ? '밝은 집에 표식을 놓아요.' : !dark ? '어두운 방에서도 사진을 한 장 남겨요.' : '';
+        }
+        if (theme === 'midnight') {
+          const m = p.midnightMarks || {};
+          if (view === 'door' && !(m.left && m.top && m.right)) return '문에서 표식이 있는 세 곳을 모두 짚어요.';
+          if (view === 'family' && !(p.midnightPack && ['near', 'long'].includes(p.midnightPack.route))) return '세 친구의 짐을 꾸려요.';
+          if (view === 'road' && !(m.herd && m.children)) return '행렬에서 아이들과 가축을 찾아 짚어요.';
+        }
+        return '';
+      }
       const next = el('button', {class:'btn onpaper', on:{click:() => {
         const wind=hero.dataset.kilnView==='reel' && fieldSlot.querySelector('[data-wind-forward]:enabled');
+        const need = tourNeed();
+        tourNote.hidden = !need; tourNote.textContent = need ? '『탐험대 이야기』 ' + need : '';
+        if (need) { fieldSlot.scrollIntoView({block:'nearest'}); return; }
+        // 재앙 장면은 현장을 건너뛰지 않는다. 영상이나 사진으로 그 자리를 본 뒤에 이어 간다.
+        if (tour && beat.film && photoChapter && !s[theme+'AfterFilm'] && openAfterField) { openAfterField(); return; }
         if(hero.dataset.midnightView==='mourn'){
           fieldSlot.querySelector('[data-midnight-place=sheltered]').click();
         }else if(hero.dataset.darknessView==='room'){
@@ -334,6 +377,7 @@
           if(!frogs && s[theme+'FilmSeen'])playButton.textContent='다시 보기';
           if(!cattle && theme!=='kiln' && theme!=='hail' && theme!=='locust' && theme!=='darkness' && theme!=='midnight')next.textContent=photoChapter.next;
         }
+        if(photoChapter)openAfterField=afterFilmPhoto;
         function shore(view) {
           if(video){const old=video;video=null;old.pause();old.removeAttribute('src');old.load();}
           s.firstShore=view;
@@ -464,9 +508,9 @@
         else go(s.chapter - 1, chapters[s.chapter - 1].beats.length - 1);
       }}}, '이전');
       previous.disabled = (revisit || s.chapter===0) && s.beat===0;
-      const footer = el('div', {class:'sheet-foot pad palace-foot'}, previous, next, filmFooter);
+      const footer = el('div', {class:'sheet-foot pad palace-foot'}, tourNote, previous, next, filmFooter);
       if(filmFooter)footer.classList.add('palace-cinema-foot');
-      if (final) {
+      if (final && !tour) {
         panel.append(el('button', {class:'btn onpaper', on:{click:function () {
           detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom(revisit);
         }}}, '유월절을 준비한 집 살펴보기'));
@@ -478,7 +522,7 @@
         fieldChapter ? el('div',{class:'pf-header-tools'},watch.bar,score.button) : watch.bar,
         (!fieldChapter && s.beat === 0 || beat.film && !photoChapter) ? el('p', {class:'watch-intro'}, '『탐험대 이야기』 최온 · ' + BO.palaceWatchScenes[s.chapter].call) : null), fieldChapter ? el('div',{class:'pf-scene'},hero,fieldSlot) : hero, panel);
       const nav = el('div', {class:'palace-nav pad'}, el('button', {class:'pillbtn', on:{click:exit}},
-        from === 'passover' ? '← 탐험으로' : '← 돌아가기'), el('span', {}, '모세와 바로의 대화'),
+        from === 'passover' ? '← 탐험으로' : tour ? '← 원정 화면' : '← 돌아가기'), el('span', {}, '모세와 바로의 대화'),
         el('button', {class:'pillbtn palace-river-link', on:{click:function () {
           detach(); app.openNile();
         }}}, '나일강 물길 탐험'));

@@ -147,7 +147,7 @@
       for (var i = 0; i < missions.length; i++) if (!done[missions[i].id]) { current = missions[i]; break; }
       var count = Object.keys(done).length;
       return { tier: t, done: done, count: count, parts: count, entries: count, current: current,
-        note: current ? slot.note[current.id] || '' : '', started: count > 0 || !!slot.at,
+        note: current ? slot.note[current.id] || '' : '', started: count > 0 || !!slot.at, at: slot.at || null,
         finished: !current, departed: slot.departed === true };
     },
     url: function (id, options) {

@@ -152,7 +152,7 @@
       s.roomLens = true; app.save();
       field.lens(Number.isInteger(s.mealLook) && field.clues[s.mealLook] ? s.mealLook : 0, observe, openBook, function () {
         delete s.roomLens; app.save();
-      }, gesture);
+      }, gesture, function (i) { return Boolean(s.seen & (1 << i)); });
     }
     preparation.forEach(function (_, i) {
       var pin = button('✦', function () { observe(i, true); }, 'po-pin');
@@ -186,14 +186,21 @@
     }
     reveal(last);
   }
-  function open(back, returnTo, readOnly, fromPalace, revisit) {
+  // tour: 열 재앙 원정에서 들어온 방. {phase:'room'|'depart', onNight, onDepart}
+  //  room   해 질 무렵 준비한 집의 세 단서를 살피고, 그 밤(열째 재앙)으로 간다.
+  //  depart 떠나는 길을 살피고, 백성을 뒤따라 출발한다.
+  function open(back, returnTo, readOnly, fromPalace, revisit, tour) {
     returnTo = returnTo || '시간표';
     var primary = app.state.passover;
     if (!valid(primary)) primary = app.state.passover = {step:fromPalace ? 9 : 0, seen:0};
-    var side = revisit && (primary.step < 9 || primary.step === end);
+    var side = !tour && revisit && (primary.step < 9 || primary.step === end);
     if (fromPalace && !side && primary.step < 9) primary.step = 9;
     if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook};
-    var s = side ? primary.roomVisit : primary;
+    if (tour) {
+      if (!valid(primary.tourRoom)) primary.tourRoom = {step:9, seen:0};
+      primary.tourRoom.step = tour.phase === 'depart' ? 11 : 9;
+    }
+    var s = tour ? primary.tourRoom : side ? primary.roomVisit : primary;
     var score, currentCue, sound;
     function shutter() {
       if (document.hidden || score.button.dataset.muted === 'true') return;
@@ -315,7 +322,9 @@
         }
         if (app.state.tier !== 't1' || ![0, 2, 3, 5].includes(step)) body.append(finding);
       } else if (meal) {
-        exploreRoom(s, land, body, advance, setCue, openBook, gesture, shutter);
+        exploreRoom(s, land, body, tour ? function () {
+          s.roomDone = true; s.active = false; closeScore(); app.save(); tour.onNight();
+        } : advance, setCue, openBook, gesture, shutter);
       } else if (step === 10) {
         body.append(el('h3', {}, night[0]), app.refChip(nightRef), el('p', {}, nightfall));
         if (s.summons === true) {
@@ -335,8 +344,14 @@
       } else if (step === 11) {
         body.append(el('h3', {}, departure[0]), el('p', {}, departure[2]), app.refChip(departure[1]));
         field.compare(s, step, picture, body, setCue, openBook);
-        body.append(button('구름 기둥과 불 기둥 따라가기', wilderness), button('길 잇기 수첩 바로 열기', onward));
-        foot.push(button('홍해 본편으로', coast), button('탐험 기록 다시 읽기', advance));
+        if (tour) {
+          foot.push(button('백성을 뒤따라 출발하기', function () {
+            s.departed = true; s.active = false; closeScore(); app.save(); tour.onDepart();
+          }));
+        } else {
+          body.append(button('구름 기둥과 불 기둥 따라가기', wilderness), button('길 잇기 수첩 바로 열기', onward));
+          foot.push(button('홍해 본편으로', coast), button('탐험 기록 다시 읽기', advance));
+        }
       } else {
         body.append(el('h3', {}, '열 가지 재앙과 유월절'), el('p', {}, '이름을 눌러 그때의 기록과 장절을 다시 읽어 보세요.'));
         plagues.concat(preparation, [night, departure]).forEach(function (row) { body.append(record(row)); });
