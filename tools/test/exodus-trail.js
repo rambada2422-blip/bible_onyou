@@ -30,6 +30,11 @@ async function walk(page, origin, output) {
   await page.reload();
   assert.equal((await save()).passover.seen, 1);
   for (const i of [1, 2]) await page.locator('.po-pin').nth(i).click();
+  // 오른쪽 핀(떠날 차림)은 그림이 크게 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다 (대표 승인 2026-12-08).
+  await page.locator('dialog.po-lens[open] .po-attire img').waitFor();
+  await page.getByRole('button', {name:'왼발 살펴보기', exact:true}).focus(); await page.keyboard.press('Enter');
+  await page.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+  await tap('방 전체 보기');
   await tap('그 밤의 기록으로'); await tap('바로의 소식 읽기'); await tap('떠나는 길 살펴보기');
   await tap('길 잇기 수첩 바로 열기');
   assert.equal((await save()).passover.recorded, true);

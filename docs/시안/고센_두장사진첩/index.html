@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6f0df" />
+    <title>휴의 두 장 사진첩 · 바이블 온유</title>
+    <link rel="stylesheet" href="album.css" />
+    <script defer src="album.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="brand"><b>✦</b> 바이블 온유</span
+        ><button id="options" aria-label="시연 설정" aria-haspopup="dialog">
+          ⚙
+        </button>
+      </header>
+      <div class="eyebrow">탐험대 이야기 <i></i> 넷째 재앙</div>
+      <h1>휴의 두 장 사진첩</h1>
+      <div id="play"></div>
+      <p id="warning" role="alert" hidden></p>
+      <dialog id="settings">
+        <h2>시연 설정</h2>
+        <fieldset>
+          <legend>탐험 단계</legend>
+          <button data-tier="young">8~10세</button
+          ><button data-tier="middle">11~14세</button
+          ><button data-tier="older">15~17세</button>
+        </fieldset>
+        <p>각 물건의 사진 두 장이 수첩에 남아요.</p>
+        <button id="sound"></button
+        ><button class="primary" id="close">사진첩으로</button>
+        <div id="shelf"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

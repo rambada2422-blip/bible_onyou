@@ -164,6 +164,8 @@ for (const key of ['arrival','witness']) {
   const image=fs.readFileSync(path.join(web,'assets/sinai',key+'.webp'));
   sinaiImages[key]='data:image/webp;base64,'+image.toString('base64');
 }
+// 유월절 방 '떠날 차림' 세로 그림 (GPT 시안 2026-12-06, 대표 승인 2026-12-08). 관찰경에서 아이가 그림을 직접 짚는다.
+const passoverAttire = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(web, 'assets/passover/attire.jpg')).toString('base64');
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
@@ -173,7 +175,7 @@ const page = [
   '<style>\n' + read('css/app.css') + '\n' + read('css/nile.css') + '\n' + read('css/palace-watch.css') + '\n' + read('css/exodus-trail.css') + '\n' + read('css/red-sea.css') + '\n' + read('css/wilderness.css') + '\n' + read('css/sinai.css') + '\n' + read('css/rephidim.css') + '\n' + read('css/calf.css') + '\n' + read('css/bondage.css') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
-  '<script>window.BO = window.BO || {}; BO.palaceAudio = ' + JSON.stringify(palaceAudio) + '; BO.palaceWatchImages = ' + JSON.stringify(watchImages) + '; BO.redSeaImages = ' + JSON.stringify(redSeaImages) + '; BO.bondageImages = ' + JSON.stringify(bondageImages) + '; BO.horebImages = ' + JSON.stringify(horebImages) + '; BO.calfImages = ' + JSON.stringify(calfImages) + '; BO.rephidimImages = ' + JSON.stringify(rephidimImages) + '; BO.sinaiImages = ' + JSON.stringify(sinaiImages) + '; BO.sceneAudio = ' + JSON.stringify(sceneAudio) + ';</script>',
+  '<script>window.BO = window.BO || {}; BO.palaceAudio = ' + JSON.stringify(palaceAudio) + '; BO.palaceWatchImages = ' + JSON.stringify(watchImages) + '; BO.redSeaImages = ' + JSON.stringify(redSeaImages) + '; BO.bondageImages = ' + JSON.stringify(bondageImages) + '; BO.horebImages = ' + JSON.stringify(horebImages) + '; BO.calfImages = ' + JSON.stringify(calfImages) + '; BO.rephidimImages = ' + JSON.stringify(rephidimImages) + '; BO.sinaiImages = ' + JSON.stringify(sinaiImages) + '; BO.sceneAudio = ' + JSON.stringify(sceneAudio) + '; BO.passoverAttire = ' + JSON.stringify(passoverAttire) + ';</script>',
   ...scripts.map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',
   '</body></html>'

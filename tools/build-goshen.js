@@ -9,9 +9,12 @@ function buildGoshen() {
   const audio = fs.readFileSync(path.join(root, 'web/assets/audio/palace/04-02.mp3')).toString('base64');
   const riverReading = fs.readFileSync(path.join(root, 'web/assets/audio/palace/01-06.mp3')).toString('base64');
   const photo = fs.readFileSync(path.join(root, 'web/assets/bg/plague-goshen.jpg')).toString('base64');
+  const album = {};
+  for (const key of ['egypt', 'goshen']) album[key] = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(root, 'web/assets/goshen-album', key + '.jpg')).toString('base64');
   const environment = script([
     `window.RiverClips = {reading:'data:audio/mpeg;base64,${riverReading}'};`,
     `window.GoshenLegacyImage = 'data:image/jpeg;base64,${photo}';`,
+    `window.GoshenAlbumImages = ${JSON.stringify(album)};`,
     'window.GoshenPacked = true;',
     `window.GoshenYoungAudio = 'data:audio/mpeg;base64,${audio}';`
   ].join('\n'));
