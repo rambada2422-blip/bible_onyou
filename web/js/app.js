@@ -257,7 +257,10 @@
         lines.length ? el('ul', { class: 'campaign-trip' }, lines.map(function (line) { return el('li', { text: line }); })) : null,
         el('p', { class: 'hub-note', id: 'road-reward', text: roadRewardText() }),
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + first.parts + '/10 · 도감 기록 ' + first.entries + '/10' }),
-        el('button', { class: 'btn wide', id: 'road-book', on: { click: function () { app.openExodusTrail(); } } }, '출애굽기 수첩 열기'),
+        el('button', { class: 'btn wide', id: 'road-book', on: { click: function () {
+          // 수첩도 원정을 하던 나이의 화면으로 연다.
+          var before = app.state.tier; adoptCampaignTier(); adoptRoadTier(before); app.openExodusTrail();
+        } } }, '출애굽기 수첩 열기'),
         el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
   }
   // 수르 광야의 그늘 지도로 들어가는 문. 지도는 다른 화면(원정)에 있다.
@@ -409,7 +412,7 @@
           (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
           : el('button', { class: 'btn wide', id: 'road-album', on: { click: renderRoadEnd } }, '수첩에 남은 사진 보기'),
         el('button', { class: 'btn plain wide', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
-    var legRows = !road.open ? null : campaign.legs.map(function (l, i) {
+    var legRows = !road.open ? null : campaign.legsFor().map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;
       var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
       var body = [el('span', { class: 'dot' }, done ? icon('check') : open ? String(i + 1) : icon('lock')),

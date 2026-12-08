@@ -64,6 +64,10 @@ async function secondHalf(h, plan) {
   await R.button(p, '건너편 물가로 올라서기').tap();
   await p.waitForURL(/#road-sea$/);
   await p.getByRole('heading', { name: '건너편 물가' }).waitFor();
+  // 8~10세에게는 쉬운 말('되돌아가'), 다른 나이에게는 원래 말('되짚어')로 보인다.
+  const tripLines = await p.locator('.rs-trip li').allInnerTexts();
+  assert(tripLines[1].includes((far.back || 0) > 0 ? R.words(age).back(far.back) : R.words(age).still), tripLines.join(' / '));
+  await R.plainWords(p, age);
   await R.farBank(p);
   const sea = await R.drum(p);
   assert.equal(sea.first, 'true');
@@ -136,7 +140,7 @@ async function secondHalf(h, plan) {
   const picture = { age, free: way.free, pick: way.pick, waver: way.waver, ...(film ? { pace: 1300, log } : {}) };
   const { chosen } = await sinaiToLab(p, picture, name => h.shot('후반-' + name));
   if (way.closeLab) {
-    await reopen('원정 이어 하기 · 귀환');
+    await reopen('원정 이어 하기 · ' + R.words(age).lab);
     assert.equal((await p.locator('#campaign-note').innerText()).trim(), '하던 일 · 연구실에서 최현 박사에게 사진 건네기');
     await p.locator('#road-continue').tap();
     h.mark('사진을 건네기 직전에 닫았다 열고 이어 함');

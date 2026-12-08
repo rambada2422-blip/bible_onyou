@@ -111,7 +111,7 @@ async function run(browser, origin, plan) {
     assert.equal(result.summary[1], '만나를 거둔 날과 쉰 날 · 거둔 뒤에 잰 양(출 16:18) → 두 배를 거둔 날(출 16:22) → 백성이 쉰 날(출 16:30)');
     await shot('기록-견주기');
     // 견주기를 닫았다 다시 열어도 기록은 한 장이다.
-    await p.getByRole('dialog', { name: '광야 기록 견주기' }).getByRole('button', { name: '닫기', exact: true }).tap();
+    await p.getByRole('dialog', { name: R.words(plan.age).compare }).getByRole('button', { name: '닫기', exact: true }).tap();
     const again = await R.compare(p);
     assert.equal(again.first, 'false');
     assert.equal(again.text, '이 구간의 여정 기록은 이미 받았어요. 후반 원정 · 여정 기록 2/5');

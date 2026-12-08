@@ -86,7 +86,9 @@ async function run(browser, origin, plan) {
     await p.getByRole('heading', { name: '건너편 물가' }).waitFor();
     const lines = await p.locator('.rs-trip li').allInnerTexts();
     assert(lines[0].includes(plan.route === 'shelf' ? '바위 그늘길' : '트인 모랫길'), lines.join(' / '));
-    assert(lines[1].includes(plan.brace ? '되짚은 걸음이 없었다' : far.back + ' m를 되짚어'), lines.join(' / '));
+    // 이 시험은 두 화면 모두 8~10세로 걷는다. 8~10세에게는 '되짚어' 대신 '되돌아가'로 보인다.
+    assert(lines[1].includes(plan.brace ? R.words(0).still : R.words(0).back(far.back)), lines.join(' / '));
+    await R.plainWords(p, 0);
 
     // 건너편에서 닫았다 열어도 바다를 다시 건너지 않는다.
     await p.reload();

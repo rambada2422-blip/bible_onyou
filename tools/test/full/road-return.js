@@ -49,11 +49,12 @@ async function sinaiToLab(p, plan, shot = async () => {}) {
   await p.locator('#road-next').tap();
 
   await p.getByRole('heading', { name: '구름이 떠오르면', level: 1 }).waitFor();
-  assert.equal(await R.button(p, '타임머신 귀환 준비').isVisible(), false, '두 표식을 찍기 전에는 귀환하지 않는다');
+  assert.equal(await R.button(p, R.words(plan.age).ready).isVisible(), false, '두 표식을 찍기 전에는 귀환하지 않는다');
   await R.tabernacle(p);
   assert.equal((await p.locator('#road-tent-reward').innerText()).trim(), '여정 기록 한 장을 얻었어요. 후반 원정 · 여정 기록 4/5');
   await shot('성막-두-표식');
-  await R.button(p, '타임머신 귀환 준비').tap();
+  await R.plainWords(p, plan.age);
+  await R.button(p, R.words(plan.age).ready).tap();
   await R.assemble(p);
   await p.getByRole('heading', { name: '가져갈 사진 한 장', level: 1 }).waitFor();
   assert.equal(await p.locator('.rv-use').count(), plan.free ? 3 : 2, '시내산에서 직접 찍은 사진만 고를 수 있다');
@@ -138,7 +139,7 @@ async function run(browser, origin, plan) {
 
     // 사진을 건네기 직전에 앱을 닫는다. 처음 화면의 '이어 하기'로 같은 자리, 같은 사진으로 돌아온다.
     await openApp();
-    assert.equal((await p.locator('#campaign-open').innerText()).trim(), '원정 이어 하기 · 귀환');
+    assert.equal((await p.locator('#campaign-open').innerText()).trim(), '원정 이어 하기 · ' + R.words(plan.age).lab);
     await p.locator('#campaign-open').tap();
     assert.equal((await p.locator('#campaign-note').innerText()).trim(), '하던 일 · 연구실에서 최현 박사에게 사진 건네기');
     assert.equal((await p.locator('#road-rewards').innerText()).trim(), '후반 원정 · 여정 기록 4/5');

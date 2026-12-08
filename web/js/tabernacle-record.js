@@ -130,7 +130,10 @@
     }
     const campPrint=record('머문 진영','40:37',left,165,118,'camp');
     const roadPrint=record('떠난 행렬','40:36',right,425,160,'road');
-    const voyage=select('타임머신 귀환 준비',startVoyage,'xt-primary');
+    // 8~10세 화면에서는 '귀환'을 '돌아가기'로 보여 준다 (대표 결정 2026-12-08).
+    const young=app.state.tier==='t1';
+    const voyageReady=young?'타임머신 타고 돌아갈 준비':'타임머신 귀환 준비', voyageAgain=young?'연구실 다시 가 보기':'귀환한 연구실 다시 열기';
+    const voyage=select(voyageReady,startVoyage,'xt-primary');
     const tourLine=el('p',{class:'tent-caption',id:'road-tent-reward'});tourLine.hidden=true;
     let tentFirst;
     function tourMarks() {
@@ -139,7 +142,7 @@
       if (tentFirst===undefined) tentFirst=tour.tentDone();
       tourLine.hidden=false; tourLine.dataset.first=String(tentFirst);
       tourLine.textContent=(tentFirst?'여정 기록 한 장을 얻었어요. ':'')+tour.progress();
-      if (!saved.trip?.delivered) tour.note('lab','타임머신 귀환 준비');
+      if (!saved.trip?.delivered) tour.note('lab',voyageReady);
     }
     function startVoyage() {
       if (!saved.campMark || !saved.roadMark) return;
@@ -153,7 +156,7 @@
     function showStamps() {
       campPrint.hidden=!saved.campMark; roadPrint.hidden=!saved.roadMark;
       voyage.hidden=!saved.campMark || !saved.roadMark;
-      voyage.textContent=saved.trip?.arrived?'귀환한 연구실 다시 열기':'타임머신 귀환 준비';
+      voyage.textContent=saved.trip?.arrived?voyageAgain:voyageReady;
       stamps.hidden=!saved.campMark && !saved.roadMark;
       tourMarks();
     }

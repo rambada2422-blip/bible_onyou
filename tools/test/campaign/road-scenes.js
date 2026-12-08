@@ -3,6 +3,21 @@
 'use strict';
 const assert = require('node:assert/strict');
 const button = (p, name) => p.getByRole('button', { name, exact: true });
+// 8~10세(age 0) 화면은 '되짚어·견주기·귀환'을 쉬운 말로 보여 준다 (대표 결정 2026-12-08). 다른 나이는 원래 낱말이다.
+// 단추 이름을 정확히 맞춰 누르므로, 나이에 맞지 않는 낱말이 뜨면 시험이 멈춘다.
+const words = age => age === 0
+  ? { compare: '광야 기록 비교하기', ready: '타임머신 타고 돌아갈 준비', again: '연구실 다시 가 보기', carry: '이 사진을 들고 연구실로 돌아가기',
+      lab: '돌아가는 길', back: m => m + ' m를 되돌아가 다시 걸었다', still: '한 번도 되돌아가지 않았다' }
+  : { compare: '광야 기록 견주기', ready: '타임머신 귀환 준비', again: '귀환한 연구실 다시 열기', carry: '이 사진을 들고 귀환하기',
+      lab: '귀환', back: m => m + ' m를 되짚어 걸었다', still: '되짚은 걸음이 없었다' };
+// 지금 화면이 쓰는 나이를 읽기만 한다 (저장을 고치지 않는다).
+const ageOf = p => p.evaluate(() => ['t1', 't2', 't3'].indexOf(BO.app2d.state.tier));
+// 8~10세 화면에는 어려운 낱말 셋이 보이지 않아야 한다.
+async function plainWords(p, age) {
+  if (age !== 0) return;
+  const hard = (await p.evaluate(() => document.body.innerText)).match(/[^\n]*(되짚|견주|귀환)[^\n]*/);
+  assert.equal(hard, null, '8~10세 화면에 어려운 낱말이 남아 있다: ' + (hard && hard[0]));
+}
 
 /* ── 홍해 ── */
 async function coast(p) {
@@ -172,9 +187,11 @@ async function rock(p) {
 }
 // 광야 기록 견주기: 다섯 카드를 물의 기록과 양식의 기록으로 나눈다. slip: 한 번은 다른 쪽에 놓아 본다.
 async function compare(p, { slip = false } = {}) {
-  await button(p, '광야 기록 견주기').tap();
-  const dialog = p.getByRole('dialog', { name: '광야 기록 견주기' });
+  const age = await ageOf(p), label = words(age).compare;
+  await button(p, label).tap();
+  const dialog = p.getByRole('dialog', { name: label });
   await dialog.waitFor();
+  await plainWords(p, age);
   const kinds = { marah: '물을 본 기록', elim: '물을 본 기록', manna: '백성이 양식을 거둔 기록', sabbath: '백성이 양식을 거둔 기록', rock: '물을 본 기록' };
   let hint = '';
   for (const [id, kind] of Object.entries(kinds)) {
@@ -279,7 +296,9 @@ async function choosePhoto(p, label, { waver } = {}) {
   await card.tap();
   assert.equal(await card.getAttribute('aria-pressed'), 'true');
   const picture = await cropOf(card);
-  await button(p, '이 사진을 들고 귀환하기').tap();
+  const age = await ageOf(p);
+  await plainWords(p, age);
+  await button(p, words(age).carry).tap();
   return picture;
 }
 async function labCell(p, { slip } = {}) {
@@ -296,5 +315,5 @@ async function labCell(p, { slip } = {}) {
   return name(row, column);
 }
 
-module.exports = { button, coast, crossing, farBank, drum, SUN_PATH, SHADE_PATH, desertSteps, desertArrive, fieldStop, nextStop, rock, compare, stopState,
+module.exports = { button, words, ageOf, plainWords, coast, crossing, farBank, drum, SUN_PATH, SHADE_PATH, desertSteps, desertArrive, fieldStop, nextStop, rock, compare, stopState,
   sinai, calf, tabernacle, assemble, cropOf, choosePhoto, labCell };

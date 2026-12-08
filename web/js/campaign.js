@@ -35,10 +35,24 @@
     { id: 'desert', short: '광야', title: '광야 · 물과 양식', ref: '출 15:22–17:7', hash: 'road-desert', intro: '그늘을 살피며 수르 광야를 지나, 마라에서 반석까지 물과 양식의 자리를 답사해요.' },
     { id: 'sinai', short: '시내산', title: '시내산 · 산 아래의 진영', ref: '출 19–20장 · 32장', hash: 'road-sinai', intro: '산 앞 진영에서 사진 한 장을 찍고, 산 아래에서 일어난 일을 순서대로 살펴요.' },
     { id: 'tent', short: '성막', title: '성막 · 구름이 머문 때와 떠오른 때', ref: '출 40:34–38', hash: 'road-tent', intro: '성막 위의 구름이 머문 때와 떠오른 때를 지도에 표시해요.' },
-    { id: 'lab', short: '귀환', title: '귀환 · 연구실에 건네는 사진', ref: '탐험대 이야기', hash: 'road-lab', intro: '타임머신을 고쳐 돌아가, 시내산에서 찍은 사진을 최현 박사에게 건네요.' }
+    { id: 'lab', short: '귀환', title: '귀환 · 연구실에 건네는 사진', ref: '탐험대 이야기', hash: 'road-lab', intro: '타임머신을 고쳐 돌아가, 시내산에서 찍은 사진을 최현 박사에게 건네요.',
+      easy: { short: '돌아가는 길', title: '돌아가는 길 · 연구실에 건네는 사진' } }
   ];
   var legOrder = legs.map(function (l) { return l.id; });
   function leg(id) { return legs[legOrder.indexOf(id)] || null; }
+  /* 8~10세 화면에서는 어려운 낱말 '되짚어·견주기·귀환'을 쉬운 말로 보여 준다 (대표 결정 2026-12-08).
+   * 저장과 구간 이름표(id)는 그대로다. 화면에 보이는 글만 바뀐다. */
+  function young(tier) { var t = tierIndex(tier); if (t === null) t = load().tier; return t === 0; }
+  function shown(l, tier) {
+    if (!l || !l.easy || !young(tier)) return l;
+    var copy = {}; Object.keys(l).forEach(function (k) { copy[k] = l[k]; });
+    copy.short = l.easy.short; copy.title = l.easy.title; return copy;
+  }
+  // 낱말을 바꾸기 전에 저장된 '하던 일' 글도 8~10세에게는 새 낱말로 보여 준다.
+  function plainNote(text, tier) {
+    if (!text || !young(tier)) return text;
+    return text.replace('광야 기록 견주기', '광야 기록 비교하기').replace('타임머신 귀환 준비', '타임머신 타고 돌아갈 준비');
+  }
 
   function freshSlot() { return { done: {}, note: {}, at: null, departed: false }; }
   function fresh() { return { v: 1, tier: null, sound: true, slots: {} }; }
@@ -211,6 +225,9 @@
     },
     /* ── 후반 원정 ── */
     legs: legs,
+    young: young,
+    // 화면에 보여 줄 구간 목록 (나이에 맞춘 이름).
+    legsFor: function (tier) { return legs.map(function (l) { return shown(l, tier); }); },
     leg: leg,
     roadEnter: function (id) {
       if (!leg(id)) return;
@@ -258,10 +275,10 @@
       var done = {};
       legOrder.forEach(function (id) { if (road.done[id] === true || old[id] === true) done[id] = true; });
       var current = null;
-      for (var i = 0; i < legs.length; i++) if (!done[legs[i].id]) { current = legs[i]; break; }
+      for (var i = 0; i < legs.length; i++) if (!done[legs[i].id]) { current = shown(legs[i], t); break; }
       var count = Object.keys(done).length;
       return { tier: t, open: first.finished && first.departed, done: done, count: count, current: current,
-        note: current ? road.note[current.id] || '' : '', started: count > 0 || !!road.at || Object.keys(road.note).length > 0,
+        note: current ? plainNote(road.note[current.id] || '', t) : '', started: count > 0 || !!road.at || Object.keys(road.note).length > 0,
         finished: !current, marks: road.marks };
     },
     // 물벽 사이의 길(1인칭)은 다른 화면에 있다. 나이마다 저장 칸을 따로 둔다.
@@ -276,13 +293,14 @@
         back: Math.max(0, Math.round(Number(c.back) || 0)), slips: Math.max(0, Math.round(Number(c.slips) || 0)) };
     },
     // 『탐험대 이야기』 세 친구가 바다 가운데서 어떻게 걸었는지. 본문의 사건을 바꾸지 않는다.
-    seaLines: function (trip) {
+    seaLines: function (trip, tier) {
       if (!isObject(trip)) return [];
+      var easy = young(tier);
       var lines = [trip.route === 'shelf'
-        ? '갈림길에서 왼쪽 바위 그늘길을 골랐다. 돌아가는 길이었지만 바위가 옆바람을 막아 주었다.'
+        ? '갈림길에서 왼쪽 바위 그늘길을 골랐다. ' + (easy ? '멀리 도는 길이었지만' : '돌아가는 길이었지만') + ' 바위가 옆바람을 막아 주었다.'
         : '갈림길에서 오른쪽 트인 모랫길을 골랐다. 곧은 길이었지만 옆바람을 그대로 맞았다.'];
-      lines.push(trip.back > 0 ? '옆바람에 보따리가 굴러가 ' + trip.back + ' m를 되짚어 걸었다.'
-        : '옆바람이 올 때마다 몸을 낮추거나 바위 뒤에 서서, 되짚은 걸음이 없었다.');
+      lines.push(trip.back > 0 ? '옆바람에 보따리가 굴러가 ' + trip.back + (easy ? ' m를 되돌아가 다시 걸었다.' : ' m를 되짚어 걸었다.')
+        : '옆바람이 올 때마다 몸을 낮추거나 바위 뒤에 서서, ' + (easy ? '한 번도 되돌아가지 않았다.' : '되짚은 걸음이 없었다.'));
       if (trip.light) lines.push('등불을 든 동료의 불빛에 답했다.');
       if (trip.traveler) lines.push('멈춰 선 나그네의 짐을 함께 들었다.');
       return lines;

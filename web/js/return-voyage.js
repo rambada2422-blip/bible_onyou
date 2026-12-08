@@ -127,6 +127,8 @@
     }
     function camera() {
       const own=tour?ownPhotos():[];
+      // 8~10세 화면에서는 '귀환하기'를 '돌아가기'로 보여 준다 (대표 결정 2026-12-08).
+      const young=app.state.tier==='t1', goHome=young?'연구실로 돌아가기':'귀환하기';
       function keep(photo) {
         trip.photo={scene:photo.scene,xy:[...photo.xy]}; trip.arrived=true; delete trip.filed; delete trip.delivered;
         fx('shutter'); next(()=>lab(true));
@@ -142,7 +144,7 @@
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
         mark();
-        content.append(list,button('이 사진을 들고 귀환하기',()=>keep(own[chosen]),'rv-primary'));
+        content.append(list,button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary'));
         return;
       }
       head('가져갈 사진 한 장','풍경에서 담고 싶은 자리를 짚고 셔터를 눌러요.','wild-clockwork');
@@ -168,10 +170,10 @@
         aim(target);
       }
       for(const k of ['camp','road'])switches.append(button(views[k],()=>compose(k),'rv-choice'));
-      content.append(switches,frame,sample,button('사진 찍고 귀환하기',()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
+      content.append(switches,frame,sample,button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
       if (previous) {
         const use=button('',()=>keep(previous),'rv-use');
-        use.append(photoCard(previous,'시내산에서 찍은 내 사진으로 귀환하기'));content.append(use);
+        use.append(photoCard(previous,young?'시내산에서 찍은 내 사진을 들고 연구실로 돌아가기':'시내산에서 찍은 내 사진으로 귀환하기'));content.append(use);
       }
       compose(scene);
     }

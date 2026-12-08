@@ -501,11 +501,13 @@
       });
     }
     // 광야 다섯 곳의 관찰 카드를 물의 기록과 양식의 기록으로 견주어 본 뒤 시내산으로 떠난다. 카드의 두 줄은 현장에서 남긴 기록 그대로다.
+    // 8~10세 화면에서는 '견주기'를 '비교하기'로 보여 준다 (대표 결정 2026-12-08). 창 안의 글과 같은 기준(연령 모드)으로 고른다.
+    const compareLabel=()=>s.mode===0?'광야 기록 비교하기':'광야 기록 견주기';
     function compare(){
       if(!s.sorted||typeof s.sorted!=='object')s.sorted={};
       const cards=stages.slice(start,end+1);
       let first;
-      openDialog('광야 기록 견주기',box=>{
+      openDialog(compareLabel(),box=>{
         const list=el('div',{class:'wf-compare'}),status=el('p',{class:'wf-status',role:'status'}),done=el('div',{class:'wf-compare-done'});
         const name=kind=>kind==='water'?'물을 본 기록':'백성이 양식을 거둔 기록';
         function pick(st,kind){
@@ -556,7 +558,7 @@
         updateScore();
       }else if(music){music.close();music=null;}
       if(tour){
-        tour.note(complete?(s.index<end?'다음 장소 · '+stages[s.index+1].title:mountain?'성막으로 떠나기':'광야 기록 견주기'):stage.title+' 답사');
+        tour.note(complete?(s.index<end?'다음 장소 · '+stages[s.index+1].title:mountain?'성막으로 떠나기':compareLabel()):stage.title+' 답사');
         if(tour.effort&&stage.id==='marah'&&p.phase===0&&!p.placed){
           p.placed=true;p.steps=0;
           if(!tour.effort.tired)p.pos=stage.spots[0]-1;
@@ -573,7 +575,7 @@
           progress:()=>{resetHints();showHint();schedule();},
           restart:()=>{s.stops[s.index]=freshStop();resetHints();draw(true);app.save();},
           next:()=>route(app.openSinai),journal:()=>route(trail),
-          recordExit:tour?compare:undefined,exitLabel:'광야 기록 견주기'});
+          recordExit:tour?compare:undefined,exitLabel:compareLabel()});
         const gesture=e=>music?.gesture(e);
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen',on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
