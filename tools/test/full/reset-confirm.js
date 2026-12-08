@@ -58,7 +58,14 @@ async function openDialog(page) {
 
 async function kept(page, label) {
   await page.locator('dialog.reset-dialog').waitFor({ state: 'detached' });
-  assert.deepEqual(await readSave(page), seed, label + ' 뒤에 저장이 바뀌었습니다.');
+  // 뒤로가기가 문서를 다시 여는 동안 저장을 읽으면 읽는 곳이 사라진다. 문서가 다 열린 뒤 다시 읽는다 (시험 쪽 타이밍).
+  let save;
+  for (let i = 0; ; i++) {
+    await page.waitForLoadState();
+    try { save = await readSave(page); break; }
+    catch (error) { if (i >= 3 || !/Execution context was destroyed/.test(error.message)) throw error; }
+  }
+  assert.deepEqual(save, seed, label + ' 뒤에 저장이 바뀌었습니다.');
 }
 
 async function checkCase(browser, label, viewport, run) {
