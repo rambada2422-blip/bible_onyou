@@ -26,6 +26,13 @@ async function walk(browser,url,output,fromRoom) {
     await page.goto(url+(fromRoom ? '#passover-room' : '#pillar'));
     if (fromRoom) {
       for (const dir of ['왼쪽','가운데','오른쪽']) await tap(dir+' 단서 살펴보기');
+      // 오른쪽(떠날 차림)은 그림이 크게 열린다 (대표 승인 2026-12-08). 그림 속 신 한 짝을 짚고 방으로 돌아온다.
+      const attire = page.locator('dialog.po-lens[open] .po-attire img');
+      await page.waitForFunction(() => { const i = document.querySelector('dialog.po-lens[open] .po-attire img'); return i && i.complete && i.naturalWidth > 0; });
+      const box = await attire.boundingBox();
+      await page.touchscreen.tap(box.x+box.width*.32, box.y+box.height*.87);
+      await page.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+      await tap('방 전체 보기');
       for (const step of ['그 밤의 기록으로','바로의 소식 읽기','떠나는 길 살펴보기','구름 기둥과 불 기둥 따라가기']) await tap(step);
     }
     await page.locator('.tier').first().tap();await tap('출발 준비 완료');
