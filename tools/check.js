@@ -93,6 +93,7 @@ if (full) {
       ['다섯째 재앙 · 두 목장의 기록', ['tools/test/full/quay-pastures.js', path.join(out, 'quay-pastures')]],
       ['여섯째 재앙 · 작업장 뜰 촬영과 술객의 기록', ['tools/test/full/kiln-lookout.js', path.join(out, 'kiln-lookout')]],
       ['열 재앙 원정 · 세 나이 새 게임 완주와 중단·복귀', ['tools/test/full/plague-campaign.js', path.join(out, 'plague-campaign')], 30],
+      ['열 재앙 원정 · 한 기기의 세 나이, 나이별 저장과 유월절 방 단서', ['tools/test/full/palace-age-saves.js', path.join(out, 'palace-age-saves')]],
       ['나일강 부두 3D', ['tools/test/full/nile-quay.js', path.join(out, 'nile-quay')]],
       ['홍해 물벽 사이로', ['tools/test/full/exodus-crossing.js', path.join(out, 'crossing')]],
       ['후반 원정 · 홍해 물벽 길 고르기와 소고', ['tools/test/full/road-sea.js', path.join(out, 'road-sea')]],

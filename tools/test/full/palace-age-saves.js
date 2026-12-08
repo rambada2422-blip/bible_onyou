@@ -10,16 +10,25 @@ const S = require('../campaign/scenes');
 
 const out = path.resolve(process.argv[2] || 'dist/check/palace-age-saves');
 const AGES = ['8~10세', '11~13세', '14~19세'];
-const ORDINAL = { hail: '일곱째', locusts: '여덟째', darkness: '아홉째', passover: '열째' };
 const SIX = ['blood', 'frogs', 'gnats', 'flies', 'livestock', 'boils'];
 const CLUES = ['문', '식탁', '떠날 차림'];
+const KIT_KEYS = ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks', 'darknessMarks',
+  'midnightMarks', 'midnightPack'];
+const TEN = '타임머신 부속 조각 10/10 · 도감 기록 10/10';
 const tablet = { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
 
-// 앞선 여섯 재앙까지 마친 원정 기록 (나이마다). 일곱째 재앙부터는 아무것도 심지 않는다.
+// 앞선 여섯 재앙까지 마친 저장 (나이마다): 원정 기록과, 셋째 재앙에서 만든 기름 등불. 일곱째 재앙부터는 아무것도 심지 않는다.
 function sixDone(ages) {
   const slots = {};
   for (const age of ages) slots[age] = { done: Object.fromEntries(SIX.map(id => [id, true])), note: {}, at: 'hail', departed: false };
   return { v: 1, tier: ages[0], sound: false, slots };
+}
+async function seed(page, ages) {
+  await page.evaluate(([ledger, list]) => {
+    localStorage.setItem('onyou.campaign.v1', JSON.stringify(ledger));
+    for (const age of list) localStorage.setItem('onyou.dust-yard.v1.' + age,
+      JSON.stringify({ started: true, completed: true, step: 'family', wick: true, lamp: true }));
+  }, [sixDone(ages), ages]);
 }
 
 function device(context, origin, label) {
@@ -89,8 +98,34 @@ function device(context, origin, label) {
     mark(AGES[age] + ' · 일곱째~아홉째 재앙을 마치고 유월절 방에 들어섬');
     return card;
   }
-  return { errors, log, mark, shot, saved, status, openApp, openCampaign, switchAge, openMission, roomClues, findClue, leaveRoom, throughDarkness,
+  // 지금 끼워져 있는 장비 칸 (하던 자리·장비·관찰 기록·방의 단서). 열려 있는지와 들어온 길은 화면을 열 때마다 바뀌므로 뺀다.
+  async function kit() {
+    const state = await saved(), palace = state.palace || {};
+    const pick = { owner: state.campaignTier };
+    for (const key of KIT_KEYS) if (palace[key] !== undefined) pick[key] = palace[key];
+    if (state.passover && state.passover.tourRoom !== undefined) pick.tourRoom = state.passover.tourRoom;
+    return JSON.parse(JSON.stringify(pick, (key, value) => key === 'active' || key === 'from' ? undefined : value));
+  }
+  return { errors, log, mark, shot, saved, status, kit, openApp, openCampaign, switchAge, openMission, roomClues, findClue, leaveRoom, throughDarkness,
     page: () => p };
+}
+
+// 이미 마친 재앙을 다시 본다. 찍어 둔 표식과 꾸린 짐이 남아 있으므로, 물음에만 다시 답하며 다음 단추로 끝까지 간다.
+async function replay(p, id, title) {
+  await S.chapterTitle(p, title);
+  const reward = p.locator('#campaign-reward[data-mission="' + id + '"]');
+  for (let i = 0; i < 40 && !(await reward.count()); i++) {
+    const before = await p.locator('.palace-screen').innerText();
+    const need = p.locator('.palace-tour-need:not([hidden])');
+    assert.equal(await need.count(), 0, '다시 볼 때 표식을 또 찾으라고 하지 않아야 함: ' + (await need.allInnerTexts()).join(' '));
+    // 물음은 다시 답해야 다음으로 간다.
+    const options = p.locator('.palace-panel .palace-option:visible');
+    for (let j = 0; j < await options.count() && !(await S.palaceNext(p).isEnabled()); j++) await options.nth(j).tap();
+    await S.palaceNext(p).tap();
+    await p.waitForFunction(text => document.querySelector('#campaign-reward') ||
+      document.querySelector('.palace-screen')?.innerText !== text, before);
+  }
+  return S.reward(p, id);
 }
 
 /* 합격 조건: 8~10세가 문과 식탁을 보고, 11~13세가 다른 단서를 찾고 앱을 닫는다. 다시 열면 저마다 자기 단서만 남아 있다. */
@@ -99,11 +134,12 @@ async function roomRoundTrip(browser, origin) {
   const d = device(context, origin, '왕복');
   try {
     await d.openApp();
-    await d.page().evaluate(data => localStorage.setItem('onyou.campaign.v1', JSON.stringify(data)), sixDone([0, 1, 2]));
+    await seed(d.page(), [0, 1, 2]);
     await d.openApp(); await d.openCampaign();
 
     // 8~10세: 등불 가리개를 만들고, 유월절 방에서 문과 식탁을 살핀다.
-    await d.throughDarkness(0, { shade: true });
+    let dark = await d.throughDarkness(0, { shade: true });
+    assert.match(dark.kit, /가리개 맞추기/, '직접 만든 가리개를 아홉째 재앙의 장비함에서 쓴다');
     assert.deepEqual(await d.roomClues(), []);
     await d.findClue('문'); await d.findClue('식탁');
     assert.deepEqual(await d.roomClues(), ['문', '식탁']);
@@ -115,7 +151,8 @@ async function roomRoundTrip(browser, origin) {
     // 11~13세로 바꾼다. 이 아이는 아직 일곱째 재앙부터다.
     await d.switchAge(1);
     assert.equal((await d.status(1)).current.id, 'hail');
-    await d.throughDarkness(1);
+    dark = await d.throughDarkness(1);
+    assert.equal(dark.kit, '', '가리개를 만들지 않은 11~13세에게는 다른 아이의 가리개가 든 장비함이 열리지 않는다');
     assert.deepEqual(await d.roomClues(), [], '11~13세의 방에는 다른 아이가 찾은 단서가 보이지 않아야 함');
     await d.findClue('떠날 차림');
     assert.deepEqual(await d.roomClues(), ['떠날 차림']);
@@ -150,25 +187,293 @@ async function roomRoundTrip(browser, origin) {
     assert.equal((await d.status(1)).count, 10);
     assert.equal((await d.status(0)).count, 9, '다른 나이의 기록은 늘지 않는다');
     await d.shot('05-11~13세-완료');
-    return { context, d };
+
+    // 완료 직후 다시 보기: 탐험 기록에서 원정 화면으로 나와 열째 재앙을 곧바로 다시 연다. 보상은 늘지 않는다.
+    const p = () => d.page();
+    await S.button(p(), '원정 화면으로').tap();
+    await p().locator('#campaign-list').waitFor();
+    await d.openMission('passover');
+    card = await replay(p(), 'passover', '떠나라고 한 밤');
+    assert.equal(card.first, 'false', '다시 본 열째 재앙은 보상을 또 주지 않는다');
+    assert.equal(card.total, TEN);
+    // 앱을 닫았다 열어 한 번 더 본다.
+    await d.openApp(); await d.openCampaign();
+    await d.openMission('passover');
+    card = await replay(p(), 'passover', '떠나라고 한 밤');
+    assert.equal(card.first, 'false'); assert.equal(card.total, TEN);
+    assert.equal((await d.status(1)).count, 10);
+    // 떠나는 길: 방에서 찾은 세 단서는 그대로다.
+    await p().locator('#campaign-next').tap();
+    await p().locator('.po-journey').waitFor();
+    await S.depart(p());
+    assert.equal((await d.status(1)).departed, true);
+    assert.equal((await d.status(0)).departed, false, '다른 나이는 아직 떠나지 않았다');
+    d.mark('11~13세 · 보상 한 번, 다시 보기 두 번 뒤에도 조각 10 · 도감 10');
+
+    // 첫 나이가 돌아와 자기 방에서 마지막 단서를 찾는다. 이 아이의 보상도 한 번이다.
+    await d.switchAge(0);
+    assert.equal((await d.status(0)).count, 9);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['문', '식탁'], '다른 나이가 원정을 마친 뒤에도 8~10세의 단서는 그대로');
+    await d.findClue('떠날 차림');
+    await S.button(p(), '그 밤의 기록으로').tap();
+    card = await S.midnight(p());
+    assert.equal(card.first, 'true', '8~10세도 자기 보상을 한 번 받는다');
+    assert.equal(card.total, TEN);
+    await S.button(p(), '원정 화면으로').tap();
+    await d.openMission('passover');
+    card = await replay(p(), 'passover', '떠나라고 한 밤');
+    assert.equal(card.first, 'false'); assert.equal(card.total, TEN);
+    assert.equal((await d.status(0)).count, 10); assert.equal((await d.status(1)).count, 10);
+    assert.equal((await d.status(2)).count, 6, '원정을 하지 않은 나이의 기록은 그대로');
+    d.mark('8~10세 · 자기 단서로 마치고 보상 한 번');
+    assert.deepEqual(d.errors, []);
   } catch (error) {
     await d.shot('실패').catch(() => {});
     error.message = '유월절 방 왕복: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
-    await context.close();
     throw error;
-  }
+  } finally { await context.close(); }
 }
 
-module.exports = { device, sixDone, tablet, AGES, CLUES, ORDINAL };
+/* 세 나이가 번갈아 쓴다. 재앙 한가운데서 멈춘 자리, 만든 장비, 찍은 흔적이 앱을 닫았다 열어도 나이마다 그대로다. */
+async function threeAges(browser, origin) {
+  const context = await browser.newContext(tablet);
+  const d = device(context, origin, '세나이');
+  const p = () => d.page();
+  try {
+    await d.openApp();
+    await seed(p(), [2, 0, 1]);
+    await d.openApp(); await d.openCampaign();
+
+    // 14~19세: 일곱째 재앙의 우박 맞은 밭에서 흔적을 찍다가 앱을 닫는다.
+    await d.openMission('hail');
+    assert.equal(await S.hail(p(), { stop: true }), null);
+    const olderLeft = await d.kit();
+    assert.equal(olderLeft.owner, 't3'); assert(olderLeft.hailVisit && olderLeft.hailMarks, '14~19세의 하던 자리와 흔적');
+    d.mark('14~19세 · 우박 맞은 밭에서 멈춤');
+
+    // 8~10세: 등불 가리개를 만들고 일곱째를 마친 뒤, 여덟째 재앙의 동풍을 두 칸 따라가다 멈춘다.
+    await d.switchAge(0);
+    await d.openMission('hail');
+    let card = await S.hail(p(), { shade: true });
+    assert.equal(card.first, 'true');
+    await p().locator('#campaign-next').tap();
+    await S.chapterTitle(p(), '해를 가린 메뚜기 떼');
+    for (let i = 0; i < 3; i++) await S.turn(p());
+    await p().locator('.palace-panel .palace-option').first().tap();
+    await S.palaceNext(p()).tap();
+    await p().locator('[data-locust-view=field]').waitFor();
+    await S.button(p(), '날아온 떼').tap(); await p().locator('[data-locust-view=east]').waitFor();
+    for (let i = 0; i < 2; i++) await S.button(p(), '한 칸 따라가기').tap();
+    const youngLeft = await d.kit();
+    assert.equal(youngLeft.owner, 't1'); assert.equal(youngLeft.hailShade, 'crafted');
+    assert.equal(youngLeft.locustVisit.locustEastDial, 2, '동풍을 두 칸 따라간 자리');
+    await d.shot('01-8~10세-동풍두칸');
+    d.mark('8~10세 · 가리개를 만들고 동풍 두 칸에서 멈춤');
+
+    // 11~13세: 일곱째~아홉째를 마치고 유월절 방에서 식탁만 본다.
+    await d.switchAge(1);
+    await d.throughDarkness(1);
+    await d.findClue('식탁');
+    await d.leaveRoom();
+    const middleLeft = await d.kit();
+    assert.equal(middleLeft.owner, 't2'); assert.equal(middleLeft.tourRoom.seen, 2);
+    assert.equal(middleLeft.hailShade, undefined, '11~13세는 가리개를 만들지 않았다');
+
+    // 두 바퀴 돈다. 돌아올 때마다 저마다 멈춘 자리에서 열린다.
+    for (let round = 1; round <= 2; round++) {
+      await d.switchAge(2);
+      assert.match(await p().locator('#campaign-note').innerText(), /^하던 일 · \S/);
+      await d.openMission('hail');
+      await S.chapterTitle(p(), '들판을 때린 우박');
+      await p().locator('[data-hail-view=field]').waitFor();
+      assert.deepEqual(await d.kit(), olderLeft, round + '바퀴 · 14~19세의 자리와 흔적');
+      if (round === 1) await d.shot('02-14~19세-우박밭-돌아옴');
+
+      await d.switchAge(0);
+      await d.openMission('locusts');
+      await S.chapterTitle(p(), '해를 가린 메뚜기 떼');
+      await p().locator('[data-locust-view=east]').waitFor();
+      assert.deepEqual(await d.kit(), youngLeft, round + '바퀴 · 8~10세의 자리와 장비');
+      if (round === 1) await d.shot('03-8~10세-동풍-돌아옴');
+
+      await d.switchAge(1);
+      await d.openMission('passover');
+      assert.deepEqual(await d.roomClues(), ['식탁'], round + '바퀴 · 11~13세의 단서');
+      await d.leaveRoom();
+      assert.deepEqual(await d.kit(), middleLeft, round + '바퀴 · 11~13세의 기록');
+      d.mark(round + '바퀴 · 세 나이가 저마다 멈춘 자리에서 다시 열림');
+    }
+
+    // 멈춘 자리에서 이어서 끝낼 수 있다.
+    await d.switchAge(2);
+    await d.openMission('hail');
+    card = await S.hail(p(), { resume: true });
+    assert.equal(card.first, 'true'); assert.equal((await d.status(2)).count, 7);
+    await d.switchAge(0);
+    await d.openMission('locusts');
+    await p().locator('[data-locust-view=east]').waitFor();
+    for (let i = 0; i < 2; i++) await S.button(p(), '한 칸 따라가기').tap();
+    await S.button(p(), '지나간 밭').tap(); await p().locator('[data-locust-view=field]').waitFor();
+    await S.button(p(), '잎이 사라진 줄기').tap(); await S.button(p(), '빈 수확 바구니').tap();
+    await S.palaceNext(p()).tap(); await p().locator('[data-locust-view=west]').waitFor();
+    for (let i = 0; i < 4; i++) await S.button(p(), '한 칸 따라가기').tap();
+    await S.turn(p()); await S.turn(p());
+    card = await S.reward(p(), 'locusts');
+    assert.equal(card.first, 'true'); assert.equal((await d.status(0)).count, 8);
+    // 8~10세가 만든 가리개는 아홉째 재앙의 장비함까지 간다.
+    await p().locator('#campaign-next').tap();
+    card = await S.darkness(p());
+    assert.match(card.kit, /가리개 맞추기/, '8~10세의 등불 가리개가 장비함에 있어야 함');
+    assert.equal((await d.status(1)).count, 9); assert.equal((await d.status(2)).count, 7);
+    d.mark('멈춘 자리에서 이어서 마침 · 가리개가 아홉째 재앙까지 감');
+    assert.deepEqual(d.errors, []);
+  } catch (error) {
+    await d.shot('실패').catch(() => {});
+    error.message = '세 나이 전환: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
+    throw error;
+  } finally { await context.close(); }
+}
+
+/* 예전 저장. 예전 판(나이가 바뀌면 지우던 때)의 화면을 손가락으로 조작해 저장을 만들고, 지금 판으로 두 번 연다.
+ * oldKit: 예전 판에서 이 자리에 있던 함수. 지금 판의 app.js에서 adoptKitTier만 이것으로 바꿔 끼워 예전 판을 되살린다. */
+const WIPING = `function adoptKitTier() {
+    var tier = app.state.tier;
+    if (app.state.campaignTier && app.state.campaignTier !== tier) {
+      var palace = app.state.palace;
+      if (palace) ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks',
+        'darknessMarks', 'midnightMarks', 'midnightPack'].forEach(function (key) { delete palace[key]; });
+      if (app.state.passover) delete app.state.passover.tourRoom;
+    }
+    app.state.campaignTier = tier;
+    save();
+  }
+`;
+// 그보다 앞선 판: 장비의 주인을 적지 않았다.
+const OWNERLESS = 'function adoptKitTier() {}\n';
+async function oldBuild(context, body) {
+  const source = await fs.readFile(path.join(__dirname, '../../../web/js/app.js'), 'utf8');
+  const from = source.indexOf('  function adoptKitTier(before) {'), to = source.indexOf('  function passoverRoomSeen() {');
+  assert(from > 0 && to > from, 'app.js에서 adoptKitTier를 찾지 못했습니다. 예전 판을 되살리는 자리를 고쳐 주세요');
+  const old = source.slice(0, from) + '  ' + body + source.slice(to);
+  await context.route('**/js/app.js', route => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: old }));
+  return () => context.unroute('**/js/app.js');
+}
+
+async function oldSave(browser, origin) {
+  const context = await browser.newContext(tablet);
+  const d = device(context, origin, '예전저장');
+  const p = () => d.page();
+  try {
+    const newBuild = await oldBuild(context, WIPING);
+    await d.openApp();
+    await seed(p(), [1, 0, 2]);
+    await d.openApp(); await d.openCampaign();
+    // 예전 판: 11~13세가 방에서 떠날 차림을 찾았다. 그 뒤 8~10세가 원정을 이어 가자 그 기록은 지워졌다.
+    await d.throughDarkness(1);
+    await d.findClue('떠날 차림');
+    await d.switchAge(0);
+    await d.throughDarkness(0, { shade: true });
+    assert.deepEqual(await d.roomClues(), []);
+    await d.findClue('문'); await d.findClue('식탁');
+    await d.leaveRoom();
+    const old = await d.saved();
+    assert.equal(old.campaignTier, 't1'); assert.equal(old.kitStash, undefined, '예전 저장에는 간직한 칸이 없다');
+    assert.equal(old.passover.tourRoom.seen, 3);
+    const oldKit = await d.kit();
+    d.mark('예전 판으로 저장을 만듦 · 8~10세의 문과 식탁, 11~13세의 기록은 지워진 상태');
+
+    // 지금 판으로 두 번 연다. 원래 나이(8~10세)에서 그대로 이어진다.
+    await newBuild();
+    for (let time = 1; time <= 2; time++) {
+      await d.openApp(); await d.openCampaign();
+      assert.equal((await d.status(0)).current.id, 'passover');
+      await d.openMission('passover');
+      assert.deepEqual(await d.roomClues(), ['문', '식탁'], time + '번째로 연 예전 저장 · 8~10세의 단서');
+      await d.leaveRoom();
+      assert.deepEqual(await d.kit(), oldKit, time + '번째로 연 예전 저장 · 장비와 관찰 기록이 그대로');
+      assert.equal((await d.saved()).kitStash, undefined, '같은 나이로 열기만 하면 저장 모양이 바뀌지 않는다');
+      if (time === 1) await d.shot('01-처음열기-8~10세');
+    }
+    // 예전에 지워진 11~13세의 발견은 지어내지 않는다. 그 아이의 방은 빈 채로 열리고, 마친 재앙의 수는 그대로다.
+    await d.switchAge(1);
+    assert.equal((await d.status(1)).count, 9);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), [], '지워진 발견을 채워 넣지 않는다');
+    const blank = await d.kit();
+    assert.deepEqual(Object.keys(blank).sort(), ['owner', 'tourRoom']);
+    assert.equal(blank.tourRoom.seen, 0);
+    await d.shot('02-11~13세-빈방');
+    await d.findClue('식탁');
+    // 다시 8~10세. 이제는 나이마다 남는다.
+    await d.switchAge(0);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['문', '식탁']);
+    await d.leaveRoom();
+    assert.deepEqual(await d.kit(), oldKit);
+    await d.switchAge(1);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['식탁']);
+    d.mark('예전 저장을 두 번 열고, 나이를 오가도 원래 나이의 기록이 그대로');
+    assert.deepEqual(d.errors, []);
+  } catch (error) {
+    await d.shot('실패').catch(() => {});
+    error.message = '예전 저장: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
+    throw error;
+  } finally { await context.close(); }
+}
+
+/* 주인이 적히지 않은 예전 저장: 장비는 그때 이 화면이 쓰던 나이의 것이다. 다른 나이가 원정을 이어도 섞이지 않는다. */
+async function ownerlessSave(browser, origin) {
+  const context = await browser.newContext(tablet);
+  const d = device(context, origin, '주인없는저장');
+  const p = () => d.page();
+  try {
+    const newBuild = await oldBuild(context, OWNERLESS);
+    await d.openApp();
+    await seed(p(), [1, 0, 2]);
+    await d.openApp(); await d.openCampaign();
+    await d.throughDarkness(1);
+    await d.findClue('문');
+    await d.leaveRoom();
+    const old = await d.saved();
+    assert.equal(old.campaignTier, undefined); assert.equal(old.tier, 't2');
+    const oldKit = { ...await d.kit(), owner: 't2' };
+    // 그 뒤 원정의 나이만 8~10세로 바뀌었다.
+    await d.switchAge(0);
+    await newBuild();
+    await d.openApp(); await d.openCampaign();
+    assert.equal((await d.status(0)).current.id, 'hail');
+    await d.openMission('hail');
+    await S.chapterTitle(p(), '들판을 때린 우박');
+    const young = await d.kit();
+    assert.equal(young.owner, 't1'); assert.equal(young.hailMarks, undefined, '8~10세는 다른 나이의 흔적을 물려받지 않는다');
+    assert.equal(young.tourRoom, undefined);
+    // 원래 나이로 돌아오면 그대로 이어진다.
+    await d.switchAge(1);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['문'], '원래 나이에서 이어져야 함');
+    await d.leaveRoom();
+    assert.deepEqual(await d.kit(), oldKit);
+    d.mark('주인이 적히지 않은 예전 저장도 원래 나이에서 이어짐');
+    assert.deepEqual(d.errors, []);
+  } catch (error) {
+    await d.shot('실패').catch(() => {});
+    error.message = '주인 없는 예전 저장: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
+    throw error;
+  } finally { await context.close(); }
+}
+
+module.exports = { device, sixDone, tablet, AGES, CLUES };
 
 if (require.main === module) (async () => {
   await fs.mkdir(out, { recursive: true });
   const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });
   try {
     const origin = await gameOrigin(browser);
-    const { context, d } = await roomRoundTrip(browser, origin);
-    assert.deepEqual(d.errors, []);
-    await context.close();
-    console.log('나이별 저장 · 유월절 방 왕복 · no errors');
+    const only = process.env.AGE_SAVES;
+    const parts = { room: roomRoundTrip, ages: threeAges, old: oldSave, ownerless: ownerlessSave };
+    for (const [name, part] of Object.entries(parts)) if (!only || only === name) await part(browser, origin);
+    console.log('나이별 저장 · 유월절 방 왕복과 보상 한 번, 세 나이 전환, 앱 재실행, 예전 저장 두 번 열기 · no errors');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
