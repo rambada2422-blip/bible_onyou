@@ -5,7 +5,7 @@
 //  1 첫째 재앙 강기슭: 구덩이 중심의 화면 좌표를 먼저 적고, 빈 모래를 한 번 잘못 짚은 뒤, 적어 둔 좌표를 그대로 다시 짚는다.
 //  2 넷째 재앙 고센 담길: 두 번째 장소에서 다른 물건을 짚었다가 그 자리에서 다시 고르고, 도장까지 찍은 뒤 앱을 닫았다 연다.
 //  3 유월절 방: 설명을 열기 전에 휴의 관찰경 '떠날 차림'에서 발을 짚고, 방을 나갔다가 원정 화면에서 이어 하기로 돌아온다.
-// 떠날 차림 그림은 아직 본편 묶음에 없다(대표 그림 승인 전). 이 시연에서만 브라우저에 BO.passoverAttire로 넣는다.
+// 떠날 차림 그림은 본편 묶음(tools/build.js)에 들어 있다 (대표 승인 2026-12-08). 시연에서 따로 넣지 않는다.
 // 실행: node tools/test/full/three-scenes-demo.js <출력 폴더>   (먼저 node tools/build.js && node tools/build-goshen.js)
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -18,7 +18,6 @@ const S = require('../campaign/scenes');
 
 const root = path.join(__dirname, '../../..');
 const out = path.resolve(process.argv[2] || path.join(root, 'dist/check/three-scenes-demo'));
-const attireFile = path.join(root, 'docs/시안/2026-12-06_유월절과_탐험안내/passover-ready.jpg');
 const ORDER = ['blood', 'frogs', 'gnats', 'flies', 'livestock', 'boils', 'hail', 'locusts', 'darkness', 'passover'];
 const ORDINAL = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째', '아홉째', '열째'];
 const AGE = 0;
@@ -116,7 +115,6 @@ let scene = '0 처음 화면';
 
 async function main() {
   await fs.mkdir(out, {recursive:true});
-  const attire = 'data:image/jpeg;base64,' + (await fs.readFile(attireFile)).toString('base64');
   const browser = await chromium.launch({proxy, args:['--enable-unsafe-swiftshader']});
   const started = Date.now();
   let p, cdp;
@@ -142,7 +140,6 @@ async function main() {
     });
     await context.addInitScript(soundProbe);
     // 대표 승인 전 그림: 이 시연의 브라우저에만 넣는다. 묶음은 window.BO = window.BO || {}로 시작해 이 값이 남는다.
-    await context.addInitScript(src => { window.BO = window.BO || {}; window.BO.passoverAttire = src; }, attire);
     await S.watchGoshenFrames(context);
 
     const status = () => p.evaluate(a => window.OnyouCampaign.status(a), AGE);
@@ -489,7 +486,8 @@ async function main() {
     await p.locator('.po-meal').waitFor();
     const tour = () => p.evaluate(() => JSON.parse(localStorage.getItem('bo_demo_v1')).passover.tourRoom);
     const chipsFound = () => p.locator('.po-chips li.found').allInnerTexts();
-    check('유월절 방에 떠날 차림 그림이 들어 있음 (BO.passoverAttire)', await p.evaluate(() => /^data:image\/jpeg;base64,/.test(window.BO && window.BO.passoverAttire || '')));
+    // 묶지 않은 web/ 실행(이 시연의 index.html)은 그림 파일 경로, 한 파일 묶음은 data URL이다. 그림이 실제로 열리는지는 아래에서 본다.
+    check('유월절 방에 떠날 차림 그림이 들어 있음 (BO.passoverAttire)', await p.evaluate(() => /^data:image\/jpeg;base64,|^assets\/passover\/attire\.jpg$/.test(window.BO && window.BO.passoverAttire || '')));
     check('처음 들어온 방: 찾은 단서 0', (await tour()).seen === 0 && (await chipsFound()).length === 0);
     // 핀(✦)이나 말씀 단추를 먼저 누르지 않고, 휴의 관찰경부터 연다.
     await S.button(p, '휴의 관찰경').tap();

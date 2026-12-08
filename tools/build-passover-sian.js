@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 유월절 방 '떠날 차림' 휴대폰 비교 시안: dist/preview.html에서 유월절 방에 필요한 자료만 남기고
-   GPT 시안 그림(BO.passoverAttire)과 시작 화면을 더해 dist/passover-sian.html 한 파일로 만든다.
-   대표가 그림을 승인하기 전까지 본편 묶음(tools/build.js)에는 그림이 들어가지 않는다.
+   시작 화면을 더해 dist/passover-sian.html 한 파일로 만든다. 떠날 차림 그림(BO.passoverAttire)은 대표 승인(2026-12-08) 뒤
+   본편 묶음(tools/build.js)에 들어 있으므로 그대로 옮긴다. '예전 방식' 단추는 승인 전 관찰경과 견주어 보는 데 쓴다.
    쓰는 법: node tools/build-passover-sian.js  (dist/preview.html이 없으면 tools/build.js를 먼저 돌린다) */
 'use strict';
 const fs = require('fs');
@@ -12,7 +12,6 @@ const {execFileSync} = require('child_process');
 const root = path.join(__dirname, '..');
 const source = path.join(root, 'dist', 'preview.html');
 const target = path.join(root, 'dist', 'passover-sian.html');
-const attire = path.join(root, 'docs', '시안', '2026-12-06_유월절과_탐험안내', 'passover-ready.jpg');
 
 if (!fs.existsSync(source)) execFileSync(process.execPath, [path.join(root, 'tools', 'build.js')], {stdio:'inherit'});
 const lines = fs.readFileSync(source, 'utf8').split('\n');
@@ -30,6 +29,7 @@ const keep = {
 };
 const parts = ['window.BO = window.BO || {};'];
 for (const name of Object.keys(box.BO)) {
+  if (typeof box.BO[name] === 'string') { parts.push('BO.' + name + ' = ' + JSON.stringify(box.BO[name]) + ';'); continue; }
   const wanted = keep[name], table = {};
   if (wanted) for (const key of wanted) {
     if (!box.BO[name][key]) throw new Error('BO.' + name + '에 ' + key + '가 없습니다.');
@@ -37,10 +37,10 @@ for (const name of Object.keys(box.BO)) {
   }
   parts.push('BO.' + name + ' = ' + JSON.stringify(table) + ';');
 }
-parts.push('BO.passoverAttire = ' + JSON.stringify('data:image/jpeg;base64,' + fs.readFileSync(attire).toString('base64')) + ';');
+if (!/^data:image\/jpeg;base64,/.test(box.BO.passoverAttire || '')) throw new Error('preview.html에 떠날 차림 그림(BO.passoverAttire)이 없습니다.');
 lines[at] = '<script>' + parts.join(' ') + '</script>';
 
-// 시작 화면: 무음/소리, 처음부터/이어서, 지금 본편 방식, 예전 저장을 고른다. 방에서 '← 시안 메뉴'로 돌아온다.
+// 시작 화면: 무음/소리, 처음부터/이어서, 예전 방식, 예전 저장을 고른다. 방에서 '← 시안 메뉴'로 돌아온다.
 const launcher = `
 <style>
 #sian-start { position:fixed; inset:0; z-index:2147483000; overflow:auto; background:#1d2a28; color:#f6eedc; font:16px/1.5 system-ui, sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
@@ -57,7 +57,7 @@ const launcher = `
 </style>
 <div id="sian-start" role="dialog" aria-modal="true" aria-labelledby="sian-title">
   <div class="sian-card">
-    <p class="sian-tag">휴대폰 비교 시안 · 대표 그림 승인 전 · 본편에는 아직 들어가지 않음</p>
+    <p class="sian-tag">휴대폰 시연 · 대표 그림 승인 (2026-12-08) · 본편과 같은 방식</p>
     <h1 id="sian-title">유월절 방 → 휴의 관찰경 → 떠날 차림</h1>
     <p>새 방식에서는 ‘떠날 차림’을 누르면 그림이 크게 열립니다. 아이가 그림에서 허리띠·지팡이를 쥔 손·신 가운데 한 곳을 처음 짚을 때 방의 단서 한 칸이 기록됩니다.</p>
     <h2>새 방식</h2>
@@ -65,7 +65,7 @@ const launcher = `
     <button type="button" data-mode="new" data-sound="on" data-save="fresh">소리와 함께 열기<small>유월절 방 처음부터</small></button>
     <button type="button" data-mode="new" data-sound="keep" data-save="keep" id="sian-resume" hidden>이어서 열기<small>지난번 짚은 곳과 단서 그대로</small></button>
     <h2>비교</h2>
-    <button type="button" data-mode="old" data-sound="off" data-save="fresh">지금 본편 방식 (무음)<small>이름 단추만 눌러도 1/3이 되는 예전 관찰경</small></button>
+    <button type="button" data-mode="old" data-sound="off" data-save="fresh">예전 방식 (무음)<small>승인 전 관찰경: 이름 단추만 눌러도 1/3이 되었다</small></button>
     <button type="button" data-mode="new" data-sound="off" data-save="legacy">예전 저장으로 새 방식 열기 (무음)<small>예전 방식으로 ‘떠날 차림’을 이미 찾은 아이</small></button>
   </div>
 </div>

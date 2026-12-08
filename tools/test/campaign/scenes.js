@@ -549,10 +549,24 @@ async function darkness(p) {
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
+// 오른쪽 핀(떠날 차림)을 아직 찾지 않았으면 관찰경에 세로 그림이 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다.
+async function attireFoot(p) {
+  const picture = p.locator('dialog.po-lens[open] .po-attire img');
+  await picture.waitFor();
+  const box = await picture.boundingBox();
+  await p.touchscreen.tap(box.x + box.width * .32, box.y + box.height * .87);
+  await p.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+  await button(p, '방 전체 보기').tap();
+  await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
+}
 async function passoverRoom(p, { stop = false, resume = false } = {}) {
   await p.locator('.po-meal').waitFor();
   const pins = p.locator('.po-pin');
-  for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) await pins.nth(i).tap();
+  for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) {
+    const attire = i === 2 && !(await p.locator('.po-chips .found', { hasText: '떠날 차림' }).count());
+    await pins.nth(i).tap();
+    if (attire) await attireFoot(p);
+  }
   if (!stop) await button(p, '그 밤의 기록으로').tap();
 }
 async function pack(p, { late = false } = {}) {
@@ -595,4 +609,4 @@ async function depart(p) {
 }
 
 module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, goshenAlbum, pastures, kiln,
-  hail, locusts, darkness, passoverRoom, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
+  hail, locusts, darkness, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };

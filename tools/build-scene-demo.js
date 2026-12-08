@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 세 장면 휴대폰 시연 작업본: 첫째 재앙 강기슭, 넷째 재앙 고센 담길(두 장 사진첩), 유월절 떠날 차림(비교 시안)을
+/* 세 장면 휴대폰 시연 작업본: 첫째 재앙 강기슭, 넷째 재앙 고센 담길(두 장 사진첩), 유월절 떠날 차림(시연 시작 화면)을
    한 링크에서 차례로 열도록 dist/scene-demo/에 모은다. 전체 원정(3D 부두·가마 등)은 한 파일이 40~70MB라 담지 않는다.
    쓰는 법: node tools/build.js && node tools/build-goshen.js && node tools/build-scene-demo.js */
 'use strict';
@@ -37,7 +37,7 @@ a.scene { display:block; padding:.7rem .9rem; border-radius:.8rem; background:#f
 a.scene small { display:block; font-weight:400; color:#4c5a57; font-size:.88rem; margin-top:.15rem; }
 button { min-height:44px; border-radius:.7rem; border:1px solid #c9b68d; background:transparent; color:#f6eedc; font:600 .95rem system-ui, sans-serif; }
 </style></head><body><main>
-<p class="tag">작업본 · 대표 그림 승인 전 '떠날 차림' 포함 · 본편 전체 원정이 아님</p>
+<p class="tag">작업본 · '떠날 차림' 그림 대표 승인 (2026-12-08) · 본편 전체 원정이 아님</p>
 <h1>세 장면 휴대폰 시연</h1>
 <p>아이가 만나는 순서대로 놓았습니다. 각 장면에서 8~10세를 고르고, 소리를 끄고 시작하면 됩니다.</p>
 <a class="scene" href="riverbank.html">1 · 첫째 재앙 강기슭 사진<small>빈 모래를 한 번 짚은 뒤, 봐 둔 구덩이를 그대로 다시 짚기</small></a>

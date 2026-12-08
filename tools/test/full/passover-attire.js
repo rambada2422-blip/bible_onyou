@@ -262,18 +262,18 @@ async function inView(page, locator, label) {
     assert.equal((await room(page)).seen, 0, '핀만으로는 기록하지 않는다');
     await page.context().close();
 
-    // ── 5. 비교: '지금 본편 방식'은 예전처럼 이름 단추로 기록된다 (본편 묶음은 그대로) ──
+    // ── 5. 비교: '예전 방식'(승인 전 관찰경)은 이름 단추로 기록된다 ──
     page = await open(browser, origin);
-    await launch(page, '지금 본편 방식');
+    await launch(page, '예전 방식');
     lens = await lensOpen(page);
     await button(page, '떠날 차림').tap();
     await page.waitForTimeout(300);
     assert.equal(await lens.locator('.po-attire').count(), 0);
     assert.equal((await room(page)).seen, 4);
-    await page.screenshot({path:path.join(out, '12-current-main.png')});
+    await page.screenshot({path:path.join(out, '12-old-way.png')});
     await page.context().close();
 
-    console.log('유월절 떠날 차림 시안: 무음 빈 곳·신 한 짝·닫았다 열기 한 칸, 양발 같은 발견, 세 단서 → 그 밤, 320 한 번 터치, 예전 저장, 핀, 본편 비교 통과 · no errors');
+    console.log('유월절 떠날 차림 시안: 무음 빈 곳·신 한 짝·닫았다 열기 한 칸, 양발 같은 발견, 세 단서 → 그 밤, 320 한 번 터치, 예전 저장, 핀, 예전 방식 비교 통과 · no errors');
   } finally {
     await browser.close();
   }

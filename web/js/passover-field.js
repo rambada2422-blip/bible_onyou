@@ -26,7 +26,9 @@
   ];
   function control(label,onClick){return el('button',{type:'button',class:'pf-action',on:{click:onClick}},label);}
   function scroll(ref,closed){app.openFieldScroll('12:3–13, 21–39',verses,ref,closed);}
-  // 떠날 차림 세로 그림(GPT 시안 2026-12-06). 대표 승인 전에는 비교 시안 묶음에만 BO.passoverAttire로 들어간다.
+  // 떠날 차림 세로 그림(GPT 시안 2026-12-06, 대표 승인 2026-12-08). 한 파일 묶음은 tools/build.js가 BO.passoverAttire에 넣고,
+  // 묶지 않은 web/ 실행은 그림 파일을 바로 읽는다. 비교 시안의 '예전 방식'은 이 값을 지워 이름 고르기 관찰경으로 연다.
+  if(!BO.passoverAttire)BO.passoverAttire='assets/passover/attire.jpg';
   // 영역은 그림의 [왼쪽, 위, 오른쪽, 아래] 비율. 앞의 것부터 판정하므로 발이 지팡이 끝보다 앞선다.
   const attireParts={
     waist:'허리에 띠를 맸어요.',
