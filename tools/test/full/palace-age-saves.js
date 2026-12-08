@@ -98,15 +98,35 @@ function device(context, origin, label) {
     mark(AGES[age] + ' · 일곱째~아홉째 재앙을 마치고 유월절 방에 들어섬');
     return card;
   }
+  // '함께 관찰하기' 수첩: 사진에서 흔적 하나를 고르고, 예상을 고르고, 앞뒤 기록을 읽어 일지에 잇는다.
+  const watchLabel = async () => (await p.locator('.watch-launch').innerText()).replace(/\s+/g, ' ').trim();
+  async function watchTogether(pick) {
+    const dialog = p.locator('.watch-dialog');
+    await p.locator('.watch-launch').tap();
+    await dialog.locator('.watch-photo img').evaluate(image => image.decode());
+    await dialog.locator('.watch-spot').nth(pick).tap();
+    await dialog.getByRole('button', { name: '다음 일 예상하기', exact: true }).tap();
+    await dialog.locator('.watch-guess').nth(1 - pick).tap();
+    await dialog.getByRole('button', { name: '그 뒤의 기록', exact: true }).tap();
+    await dialog.getByRole('button', { name: '두 장면을 일지에 잇기', exact: true }).tap();
+    const page = await dialog.locator('.watch-entry').innerText();
+    await dialog.getByRole('button', { name: '왕궁으로', exact: true }).tap();
+    // 수첩이 닫힌 뒤에 단추의 글이 바뀐다.
+    await p.waitForFunction(() => !document.querySelector('.watch-dialog[open]') &&
+      /발견 다시 보기/.test(document.querySelector('.watch-launch').textContent));
+    return page;
+  }
   // 지금 끼워져 있는 장비 칸 (하던 자리·장비·관찰 기록·방의 단서). 열려 있는지와 들어온 길은 화면을 열 때마다 바뀌므로 뺀다.
   async function kit() {
     const state = await saved(), palace = state.palace || {};
     const pick = { owner: state.campaignTier };
     for (const key of KIT_KEYS) if (palace[key] !== undefined) pick[key] = palace[key];
     if (state.passover && state.passover.tourRoom !== undefined) pick.tourRoom = state.passover.tourRoom;
+    const watch = (palace.watchNotes || []).slice(6, 10);
+    if (watch.some(Boolean)) pick.watch = watch.map(note => note || null);
     return JSON.parse(JSON.stringify(pick, (key, value) => key === 'active' || key === 'from' ? undefined : value));
   }
-  return { errors, log, mark, shot, saved, status, kit, openApp, openCampaign, switchAge, openMission, roomClues, findClue, leaveRoom, throughDarkness,
+  return { errors, log, mark, shot, saved, status, kit, watchLabel, watchTogether, openApp, openCampaign, switchAge, openMission, roomClues, findClue, leaveRoom, throughDarkness,
     page: () => p };
 }
 
@@ -248,13 +268,22 @@ async function threeAges(browser, origin) {
     // 14~19세: 일곱째 재앙의 우박 맞은 밭에서 흔적을 찍다가 앱을 닫는다.
     await d.openMission('hail');
     assert.equal(await S.hail(p(), { stop: true }), null);
+    // 세 친구와 '함께 관찰하기'로 사진 속 흔적 하나와 예상을 일지에 남긴다.
+    assert.match(await d.watchLabel(), /함께 관찰하기/);
+    const olderPage = await d.watchTogether(1);
+    assert.match(await d.watchLabel(), /발견 다시 보기/);
     const olderLeft = await d.kit();
     assert.equal(olderLeft.owner, 't3'); assert(olderLeft.hailVisit && olderLeft.hailMarks, '14~19세의 하던 자리와 흔적');
+    assert.deepEqual(olderLeft.watch[0] && [olderLeft.watch[0].pick, olderLeft.watch[0].guess, olderLeft.watch[0].done], [1, 0, true]);
     d.mark('14~19세 · 우박 맞은 밭에서 멈춤');
 
     // 8~10세: 등불 가리개를 만들고 일곱째를 마친 뒤, 여덟째 재앙의 동풍을 두 칸 따라가다 멈춘다.
     await d.switchAge(0);
     await d.openMission('hail');
+    await S.chapterTitle(p(), '들판을 때린 우박');
+    assert.match(await d.watchLabel(), /함께 관찰하기/, '8~10세의 수첩에는 다른 나이가 남긴 관찰이 보이지 않아야 함');
+    const youngPage = await d.watchTogether(0);
+    assert.notEqual(youngPage, olderPage, '두 아이는 서로 다른 흔적을 골랐다');
     let card = await S.hail(p(), { shade: true });
     assert.equal(card.first, 'true');
     await p().locator('#campaign-next').tap();
@@ -274,6 +303,7 @@ async function threeAges(browser, origin) {
     // 11~13세: 일곱째~아홉째를 마치고 유월절 방에서 식탁만 본다.
     await d.switchAge(1);
     await d.throughDarkness(1);
+    assert.equal((await d.kit()).watch, undefined, '11~13세는 함께 관찰하기를 하지 않았다');
     await d.findClue('식탁');
     await d.leaveRoom();
     const middleLeft = await d.kit();
@@ -288,6 +318,7 @@ async function threeAges(browser, origin) {
       await S.chapterTitle(p(), '들판을 때린 우박');
       await p().locator('[data-hail-view=field]').waitFor();
       assert.deepEqual(await d.kit(), olderLeft, round + '바퀴 · 14~19세의 자리와 흔적');
+      assert.match(await d.watchLabel(), /발견 다시 보기/, round + '바퀴 · 14~19세가 일지에 이은 관찰');
       if (round === 1) await d.shot('02-14~19세-우박밭-돌아옴');
 
       await d.switchAge(0);

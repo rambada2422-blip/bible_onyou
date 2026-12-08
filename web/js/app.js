@@ -117,10 +117,12 @@
     save();
   }
   // 일곱째~열째 재앙과 유월절 방의 저장은 기기에 한 칸뿐이다. 나이가 바뀌면 그 나이의 칸으로 바꿔 끼우고, 앞 나이의 것은 따로 간직한다.
-  // 간직하는 것: 재앙마다 하던 자리(…Visit), 장비(등불 가리개·짐), 관찰 기록(…Marks), 유월절 방에서 찾은 단서(tourRoom).
+  // 간직하는 것: 재앙마다 하던 자리(…Visit), 장비(등불 가리개·짐), 관찰 기록(…Marks와 '함께 관찰하기' 수첩), 유월절 방에서 찾은 단서(tourRoom).
   // 예전 저장에는 간직한 칸이 없다. 그때 지워진 발견은 다시 만들지 않고, 그 나이는 빈 칸에서 새로 찾는다.
   var KIT_KEYS = ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks',
     'darknessMarks', 'midnightMarks', 'midnightPack'];
+  // '함께 관찰하기' 수첩(palace.watchNotes)은 장마다 한 칸이다. 일곱째~열째 재앙의 칸만 나이를 따라간다.
+  var KIT_WATCH = [6, 7, 8, 9];
   function isKept(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
   // before: 원정의 나이를 받아들이기 전에 이 화면이 쓰던 나이. 주인이 적히지 않은 예전 저장의 장비는 그 나이의 것이다.
   function adoptKitTier(before) {
@@ -131,14 +133,27 @@
       var palace = isKept(app.state.palace) ? app.state.palace : null, room = isKept(app.state.passover) ? app.state.passover : null;
       var kept = { palace: {} };
       if (palace) KIT_KEYS.forEach(function (key) { if (palace[key] !== undefined) kept.palace[key] = palace[key]; delete palace[key]; });
+      if (palace && Array.isArray(palace.watchNotes)) KIT_WATCH.forEach(function (chapter) {
+        if (!isKept(palace.watchNotes[chapter])) return;
+        (kept.watch || (kept.watch = {}))[chapter] = palace.watchNotes[chapter];
+        palace.watchNotes[chapter] = null;
+      });
       if (room && room.tourRoom !== undefined) { kept.tourRoom = room.tourRoom; delete room.tourRoom; }
       stash[held] = kept;
       var mine = stash[tier];
       if (isKept(mine)) {
-        if (isKept(mine.palace) && Object.keys(mine.palace).length) {
+        var gear = isKept(mine.palace) ? mine.palace : {}, watch = isKept(mine.watch) ? mine.watch : {};
+        if (Object.keys(gear).length || Object.keys(watch).length) {
           // 왕궁 저장이 통째로 없으면 장비를 놓을 자리부터 만든다 (첫 장 첫 칸은 아무것도 읽지 않은 상태와 같다).
           if (!palace) palace = app.state.palace = { chapter: 0, beat: 0 };
-          KIT_KEYS.forEach(function (key) { if (mine.palace[key] !== undefined) palace[key] = mine.palace[key]; });
+          KIT_KEYS.forEach(function (key) { if (gear[key] !== undefined) palace[key] = gear[key]; });
+          KIT_WATCH.forEach(function (chapter) {
+            if (!isKept(watch[chapter])) return;
+            if (!Array.isArray(palace.watchNotes)) palace.watchNotes = [];
+            // 앞 장의 빈 칸은 저장할 때와 같은 null로 채운다.
+            while (palace.watchNotes.length < chapter) palace.watchNotes.push(null);
+            palace.watchNotes[chapter] = watch[chapter];
+          });
         }
         if (mine.tourRoom !== undefined) {
           // 유월절 저장이 없으면 방이 스스로 만드는 첫 상태와 같은 것을 둔다.
