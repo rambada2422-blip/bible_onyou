@@ -14,6 +14,33 @@ async function watchGoshenFrames(page) {
         return api.create(canvas, { ...options, onFrame(frame) { borderProbe.frame = frame; options.onFrame(frame); } });
       } } });
     } });
+    // 끈 당기기(넷째 재앙): 바늘을 그린 시각과 값, 손가락이 닿은 시각을 읽기만 한다. 판정은 게임이 한다.
+    // 화면이 느리면 누름이 몇 장면 늦게 도착한다. 그래도 닿은 때 보인 눈금으로 판정하는지 tightenStrap이 견준다.
+    window.strapWatch = { taps: [] };
+    document.addEventListener('DOMContentLoaded', () => {
+      const press = document.querySelector('#gs-action'), bar = document.querySelector('#gs-timing');
+      if (!press || !bar) return;
+      const needle = bar.querySelector('.gs-needle'), target = bar.querySelector('.gs-target'), drawn = [];
+      new MutationObserver(() => {
+        drawn.push([performance.now(), parseFloat(needle.style.left) / 100]);
+        if (drawn.length > 900) drawn.shift();
+      }).observe(needle, { attributes: true, attributeFilter: ['style'] });
+      let touched = null;
+      press.addEventListener('pointerdown', event => { touched = event.timeStamp; }, true);
+      press.addEventListener('click', event => {
+        if (bar.hidden) return;
+        const at = touched ?? event.timeStamp; touched = null;
+        const left = parseFloat(target.style.left) / 100, width = parseFloat(target.style.width) / 100;
+        const bright = value => value >= left && value <= left + width;
+        let shown = null, next = null;
+        for (const [time, value] of drawn) { if (time > at) { if (time - at <= 3) next = value; break; } shown = value; }
+        if (shown === null) return;
+        // 닿은 시각과 그린 시각이 3ms 안으로 붙어 있으면 어느 눈금이 보였는지 가릴 수 없다. 둘의 답이 같을 때만 견준다.
+        const tap = { shown, left, width, late: Math.round(performance.now() - at), bright: bright(shown), sure: next === null || bright(next) === bright(shown) };
+        strapWatch.taps.push(tap);
+        setTimeout(() => { tap.tied = bar.hidden; }, 0);
+      }, true);
+    });
   });
 }
 
@@ -236,6 +263,10 @@ async function tightenStrap(p, stick, loose) {
     await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
   }
   await bar.waitFor({ state: 'hidden' });
+  // 누름마다, 손가락이 닿은 때 밝은 칸에 보였으면 묶이고 아니면 느슨해져야 한다 (우연히 통과한 것을 합격으로 치지 않는다).
+  const taps = await p.evaluate(() => window.strapWatch?.taps || []);
+  assert(taps.length >= (loose ? 2 : 1), '끈 당기기 누름이 기록되어야 함: ' + JSON.stringify(taps));
+  for (const tap of taps) if (tap.sure) assert.equal(tap.tied, tap.bright, '끈 당기기는 손가락이 닿은 때 보인 눈금으로 판정해야 함: ' + JSON.stringify(taps));
 }
 // stop: 짐을 든 채(carry) 멈춘다. resume: 그 자리에서 이어 한다. loose: 끈을 한 번 일찍 당긴다(세 친구의 준비만 늦어진다).
 async function goshen(p, age, { stop = false, resume = false, loose = false } = {}) {

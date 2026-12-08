@@ -292,19 +292,26 @@
     function gameButton(node,run) {
       // The second finger on a touchscreen often generates no click while the stick is held.
       // Handle that control on touchstart, and consume its compatibility click.
-      let multiTouch=false;
+      let multiTouch=false, pressedAt=null;
+      // 화면이 느린 기기에서는 누름이 몇 장면 늦게 도착한다. 손가락이 닿은 시각을 함께 넘겨,
+      // 박자 판정이 도착한 때가 아니라 닿은 때 화면에 보인 눈금을 쓰게 한다.
+      listen(node,'pointerdown',event=>{pressedAt=event.timeStamp;});
+      listen(node,'pointercancel',()=>{pressedAt=null;});
       node.addEventListener('touchstart',event=>{
         multiTouch=event.touches.length>1 && canMove() && !node.disabled;
         if (!multiTouch) return;
         event.preventDefault();
-        run();
+        run(event.timeStamp);
       },{passive:false,signal});
       listen(node,'click',event=>{
+        // 키보드로 누른 때(detail 0)는 닿은 손가락이 없으니 누른 그때를 쓴다.
+        const at=event.detail && pressedAt!==null ? pressedAt : event.timeStamp;
+        pressedAt=null;
         if(multiTouch && event.detail){multiTouch=false;return;}
-        if(canMove() && !node.disabled) run();
+        if(canMove() && !node.disabled) run(at);
       });
     }
-    gameButton(action,()=>handlers.act?.());
+    gameButton(action,at=>handlers.act?.(at));
     gameButton(hide,toggleHide);
     listen(help,'click',()=>{if(canMove()) handlers.hint?.();});
     listen(byId('gs-notes'),'click',()=>{if(canMove()) handlers.notes?.();});

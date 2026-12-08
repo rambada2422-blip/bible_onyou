@@ -50,6 +50,8 @@
     let lastClock=performance.now(), lastSave=lastClock, lastAction=-Infinity, meaningfulAt=run.elapsedMs, helpLevel=0, bagGlow=false;
     let feedback='',feedbackUntil=0,hidden=false,tensionStart=null,displayedNeedle=0,graceUntil=0;
     let samplesSinceStop=0, stoppedAt=null, lastRegion=null, hudKey='', hiddenRestore=null;
+    // 눈금을 그릴 때마다 [그린 시각, 바늘 값]을 3초 치 남긴다. 손가락이 닿은 때 보이던 눈금을 찾는 데 쓴다.
+    const shownNeedles=[];
     function log(name, once) {
       if (once && run.events.some(e=>e.key===name)) return;
       // 측정하는 것은 방문·정지·촬영 조작 시각이다. 아이가 무엇을 이해했는지는 시연 기록에 둔다.
@@ -173,11 +175,23 @@
       return 1-Math.abs((cycle%1)*2-1);
     }
     function tolerance() { return run.misses>=2 ? Math.max(.66,windows[saved.tier]) : windows[saved.tier]; }
+    // 화면이 느리면 누름이 몇 장면 뒤에야 도착하고, 그 사이에도 바늘은 움직인다.
+    // 손가락이 닿은 시각까지 그려진 마지막 눈금으로 판정한다. 그 시각을 알 수 없으면 지금 보이는 눈금을 쓴다.
+    function needleWhenPressed(at,now) {
+      if(!Number.isFinite(at) || at>now || !shownNeedles.length) return displayedNeedle;
+      let seen=shownNeedles[0][1];
+      for(const [time,value] of shownNeedles) { if(time>at) break; seen=value; }
+      return seen;
+    }
     function paint() {
       if(panel || !saved.tier || disposed) return;
       const now=performance.now(), act=action();
       const timing=tensionStart===null?null:pulse(now);
-      if(timing!==null) displayedNeedle=timing;
+      if(timing!==null) {
+        displayedNeedle=timing;
+        shownNeedles.push([now,timing]);
+        while(shownNeedles.length>1 && now-shownNeedles[0][0]>3000) shownNeedles.shift();
+      }
       const status=now<feedbackUntil?feedback:'';
       const hud={tier:saved.tier,visible:true,objective:objective(),action:act||'살펴보기',actionDisabled:!act,
         near:Boolean(act),feedback:storageWarning?'기기에 기록을 저장할 공간이 부족해요.':status,
@@ -364,12 +378,12 @@
       show('hint',{eyebrow:'『탐험대 이야기』 · 가방 속 샤론',title:'샤론의 길 안내',body:text,choices});
       if(saved.tier==='young' && !sound.muted && voice.canSay(text))voice.say(text);
     }
-    function act() {
+    function act(pressedAt) {
       if(panel||!info||!action())return;
       const now=performance.now(),near=info.near;lastAction=now;
       if(tensionStart!==null) {
-        // 느린 휴대폰에서도 마지막으로 보인 눈금에서 입력을 판정한다.
-        if(Math.abs(displayedNeedle-.5)>tolerance()/2) {
+        // 느린 기기에서도 손가락이 닿은 때 보인 눈금에서 입력을 판정한다.
+        if(Math.abs(needleWhenPressed(pressedAt,now)-.5)>tolerance()/2) {
           run.misses=(run.misses||0)+1;log('looseStrap');tensionStart=now;
           sound.effect('pack');message('가방끈이 느슨해졌어요. 밝은 칸에서 다시 당겨요.');store();
         } else {
@@ -382,7 +396,7 @@
         saved.gear.lookout=true;progress();log('lookout',true);sound.effect('find');message('담 너머를 바라보는 전망을 기록했어요.');store();
       } else if(run.phase==='load' && near==='pack') {
         if(saved.gear.material && !saved.gear.cloak) {saved.gear.cloak=true;log('cloak',true);}
-        world.move(0,0);tensionStart=now;progress();message('표식이 밝은 칸에 들어올 때 끈을 당겨요.');
+        world.move(0,0);tensionStart=now;shownNeedles.length=0;progress();message('표식이 밝은 칸에 들어올 때 끈을 당겨요.');
       } else if(run.phase==='carry' && near==='field') {
         run.phase='read';tensionStart=null;progress();log('delivered');message('탐험대 짐이 밭 곁에 도착했어요.');store();
       } else if(run.phase==='read') {
