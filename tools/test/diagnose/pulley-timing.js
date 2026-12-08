@@ -9,7 +9,7 @@ const { gameOrigin, proxy } = require(path.join(repo, 'tools/test/game-server'))
 const S = require(path.join(repo, 'tools/test/campaign/scenes'));
 const RUNS = Number(process.env.RUNS || 5), THROTTLE = Number(process.env.THROTTLE || 1);
 const AGE = Number(process.env.AGE || 1), W = Number(process.env.W || 820), H = Number(process.env.H || 1180);
-const MODE = process.env.MODE || 'old';
+const MODE = process.env.MODE || 'now';
 const controls = { field: '#pastureField', stick: '#pastureStick' };
 
 async function once(browser, origin, index) {

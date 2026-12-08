@@ -13,7 +13,7 @@ const S = require(path.join(repo, 'tools/test/campaign/scenes'));
 
 const RUNS = Number(process.env.RUNS || 5), THROTTLE = Number(process.env.THROTTLE || 1);
 const TIER = process.env.TIER || 'middle', W = Number(process.env.W || 820), H = Number(process.env.H || 1180);
-const MODE = process.env.MODE || 'old';
+const MODE = process.env.MODE || 'now';
 const outFile = process.env.OUT || path.join(repo, 'dist/check', 'strap-' + MODE + '-' + TIER + '-x' + THROTTLE + '.json');
 
 async function probe(context) {
