@@ -52,6 +52,7 @@
   let age=1,s=load(1),opts={},stage,active=false,frame=0,time=0,last=0,lastSave=0;
   let audio=null,stickId=null,dx=0,dz=0,crouch=false,heading=0,near='',hintUntil=0,noticeUntil=0,idle=0,hintIndex=0,beckon=false;
   let back=null,extra=null,clock=0,hoistTime=0,witnessTime=0,waterTime=0,failedSave=false;
+  const hoistShown=[];
   const stick=by('pastureStick');
   function save(){
     const slot=key(age);
@@ -165,7 +166,16 @@
     strip.style.setProperty('--zone-end',(100*(.56+w/2))+'%');
     b.dataset.pastureHoist='';b.dataset.ready='false';strip.append(pointer);msg.setAttribute('role','status');
     let pressedReady=null;
-    b.onpointerdown=e=>{if(e.isPrimary)pressedReady=b.dataset.ready==='true';};
+    // 화면이 느리면 누름이 몇 장면 늦게 도착한다. 손가락이 닿은 시각까지 그려진 마지막 칸으로 판정한다.
+    hoistShown.length=0;
+    function readyWhenPressed(at){
+      const now=performance.now();
+      if(!Number.isFinite(at)||at>now||!hoistShown.length)return b.dataset.ready==='true';
+      let seen=hoistShown[0][1];
+      for(const [time,ready] of hoistShown){if(time>at)break;seen=ready;}
+      return seen;
+    }
+    b.onpointerdown=e=>{if(e.isPrimary)pressedReady=readyWhenPressed(e.timeStamp);};
     b.onpointercancel=()=>{pressedReady=null;};
     function attempt(event){
       const ready=event.detail===0||pressedReady===null?b.dataset.ready==='true':pressedReady;
@@ -180,7 +190,11 @@
     const mark=by('pastureBody').querySelector('.pasture-clock span'),b=panel.querySelector('[data-pasture-hoist]');
     if(!b||!mark)return;
     const phase=(1-Math.cos(hoistTime*[1.3,1.4,1.5][age]))/2;
-    mark.style.left=(100*phase)+'%';b.dataset.ready=String(Math.abs(phase-.56)<=levels[age].band/2);
+    const ready=Math.abs(phase-.56)<=levels[age].band/2,now=performance.now();
+    mark.style.left=(100*phase)+'%';b.dataset.ready=String(ready);
+    // 상자를 그릴 때마다 [그린 시각, 밝은 칸인지]를 3초 치 남긴다.
+    hoistShown.push([now,ready]);
+    while(hoistShown.length>1&&now-hoistShown[0][0]>3000)hoistShown.shift();
     clock=phase;
   }
   function map(){
