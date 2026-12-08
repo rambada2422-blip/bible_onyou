@@ -116,15 +116,37 @@
     if (!app.state.char) app.state.char = tier.char;
     save();
   }
-  // 일곱째~열째 재앙과 유월절 방의 저장은 기기에 한 칸뿐이다. 다른 나이가 원정을 이어 가면 장비와 표식을 새로 모은다.
-  // (그 나이가 이미 마친 재앙의 조각과 도감은 원정 기록에 나이별로 남아 있다.)
-  function keepOneTravelerKit() {
-    var tier = app.state.tier;
-    if (app.state.campaignTier && app.state.campaignTier !== tier) {
-      var palace = app.state.palace;
-      if (palace) ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks',
-        'darknessMarks', 'midnightMarks', 'midnightPack'].forEach(function (key) { delete palace[key]; });
-      if (app.state.passover) delete app.state.passover.tourRoom;
+  // 일곱째~열째 재앙과 유월절 방의 저장은 기기에 한 칸뿐이다. 나이가 바뀌면 그 나이의 칸으로 바꿔 끼우고, 앞 나이의 것은 따로 간직한다.
+  // 간직하는 것: 재앙마다 하던 자리(…Visit), 장비(등불 가리개·짐), 관찰 기록(…Marks), 유월절 방에서 찾은 단서(tourRoom).
+  // 예전 저장에는 간직한 칸이 없다. 그때 지워진 발견은 다시 만들지 않고, 그 나이는 빈 칸에서 새로 찾는다.
+  var KIT_KEYS = ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks',
+    'darknessMarks', 'midnightMarks', 'midnightPack'];
+  function isKept(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+  // before: 원정의 나이를 받아들이기 전에 이 화면이 쓰던 나이. 주인이 적히지 않은 예전 저장의 장비는 그 나이의 것이다.
+  function adoptKitTier(before) {
+    var tier = app.state.tier; if (!tier) return;
+    var held = app.state.campaignTier || before || tier;
+    if (held !== tier) {
+      var stash = isKept(app.state.kitStash) ? app.state.kitStash : (app.state.kitStash = {});
+      var palace = isKept(app.state.palace) ? app.state.palace : null, room = isKept(app.state.passover) ? app.state.passover : null;
+      var kept = { palace: {} };
+      if (palace) KIT_KEYS.forEach(function (key) { if (palace[key] !== undefined) kept.palace[key] = palace[key]; delete palace[key]; });
+      if (room && room.tourRoom !== undefined) { kept.tourRoom = room.tourRoom; delete room.tourRoom; }
+      stash[held] = kept;
+      var mine = stash[tier];
+      if (isKept(mine)) {
+        if (isKept(mine.palace) && Object.keys(mine.palace).length) {
+          // 왕궁 저장이 통째로 없으면 장비를 놓을 자리부터 만든다 (첫 장 첫 칸은 아무것도 읽지 않은 상태와 같다).
+          if (!palace) palace = app.state.palace = { chapter: 0, beat: 0 };
+          KIT_KEYS.forEach(function (key) { if (mine.palace[key] !== undefined) palace[key] = mine.palace[key]; });
+        }
+        if (mine.tourRoom !== undefined) {
+          // 유월절 저장이 없으면 방이 스스로 만드는 첫 상태와 같은 것을 둔다.
+          if (!room) room = app.state.passover = { step: 0, seen: 0 };
+          room.tourRoom = mine.tourRoom;
+        }
+      }
+      delete stash[tier];
     }
     app.state.campaignTier = tier;
     save();
@@ -135,6 +157,8 @@
   }
   // 열째 재앙의 원정 순서: 해 질 무렵 준비한 집 → 그 밤과 바로의 부름, 짐 꾸리기 → 탐험 기록 → 백성을 뒤따라 출발.
   function openTourRoom(phase) {
+    // 원정 화면의 '떠나는 길로'처럼 재앙을 거치지 않고 들어와도, 방은 지금 원정을 하는 나이의 것을 연다.
+    var before = app.state.tier; adoptCampaignTier(); adoptKitTier(before);
     markScene('#palace-midnight');
     if (phase === 'room') campaign.note('passover', '유월절을 준비한 집에서 세 가지 단서 찾기');
     app.passover.open(renderCampaign, '원정 화면', false, false, false, {
@@ -145,7 +169,8 @@
   }
   function startMission(id) {
     if (Object.prototype.hasOwnProperty.call(campaignChapters, id)) {
-      campaign.enter(id); adoptCampaignTier(); keepOneTravelerKit();
+      var before = app.state.tier;
+      campaign.enter(id); adoptCampaignTier(); adoptKitTier(before);
       markScene('#' + campaign.mission(id).hash);
       if (id === 'passover' && !campaign.status().done.passover && !passoverRoomSeen()) openTourRoom('room');
       else openPalace('campaign', campaignChapters[id]);
