@@ -226,7 +226,8 @@ async function tightenStrap(p, stick, loose) {
     }, null, { polling: 'raf', timeout: 10000 });
     await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
   }
-  for (let attempt = 0; attempt < 8 && await bar.isVisible(); attempt++) {
+  // 느린 기기에서는 바늘이 가운데 온 걸 보고 누르는 사이에 바늘이 지나갈 수 있다. 아이처럼 될 때까지 다시 당긴다.
+  for (let attempt = 0; attempt < 24 && await bar.isVisible(); attempt++) {
     await p.waitForFunction(() => {
       const needle = document.querySelector('.gs-needle').getBoundingClientRect();
       const target = document.querySelector('.gs-target').getBoundingClientRect();
