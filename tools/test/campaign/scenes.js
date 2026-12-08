@@ -354,7 +354,15 @@ async function pastures(p, cdp, age, { wrongHoist = false, stopAtReward = false 
   const tap = id => p.locator('#' + id).tap();
   const next = () => panel.locator('[data-pasture-next]').tap();
   const stage = s => p.waitForFunction(v => document.querySelector('#pastureField').dataset.stage === v, s);
-  const approach = async site => { await walk(p, cdp, pastureControls, ...pastureSites[site], site); await tap('pastureAct'); };
+  // 손을 뗀 뒤 인물이 조금 더 미끄러져 범위를 벗어날 수 있다. 멈춘 뒤에도 그 자리에 있을 때 행동 단추를 누른다.
+  const approach = async site => {
+    for (let i = 0; i < 3; i++) {
+      await walk(p, cdp, pastureControls, ...pastureSites[site], site);
+      await p.waitForTimeout(200);
+      if (await field.getAttribute('data-near') === site) break;
+    }
+    await tap('pastureAct');
+  };
   await field.waitFor();
   await stage('intro'); await next(); await stage('pulley');
   await approach('pulley'); await stage('hoist');
