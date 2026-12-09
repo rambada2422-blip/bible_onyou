@@ -1,6 +1,6 @@
 // 8~10세 검증 고칠 곳 2 (GPT 조건부 채택): 3D 호렙 '타임머신 수리 기록' (동시10-04).
 // - 부품 신호를 따라 걷는 시간만 잰다. 겹창(도감)이 열린 시간과 물음 화면의 시간은 빠진다.
-// - 한 번 마친 저장에는 비교가 없고, 같은 나이 단계로 두 번 마치면 아지트 부품 칸 아래에 내 기록 두 개가 보인다.
+// - 한 번 마친 저장에는 비교가 없고, 같은 나이 단계로 두 번 마치면 아지트 부품 칸 아래 접힌 칸을 펴서 내 기록 두 개를 본다.
 // - 기록 비교가 있든 없든 아지트의 다른 내용과 '다음 시대로 출발'은 같다 (빠르기로 보상을 다르게 주지 않는다).
 // - 다시 열어도 재던 시간이 이어진다. 예전 저장(시간 없음)과 망가진 기록으로도 열린다.
 // node tools/build3d.js && node tools/test/full/repair-record3d.js dist/check/repair-record3d
@@ -66,7 +66,7 @@ const denText = page => page.evaluate(() => {
   const copy = o.cloneNode(true); copy.querySelectorAll('[data-repair-record]').forEach(n => n.remove());
   return copy.innerText;
 });
-const clock = sec => { const m = Math.floor(sec / 60), s = sec % 60; return m ? m + '분 ' + (s < 10 ? '0' : '') + s + '초' : s + '초'; };
+const clock = sec => { const m = Math.floor(sec / 60), s = sec % 60; return m ? m + '분' + (s ? ' ' + s + '초' : '') : s + '초'; };
 
 (async () => {
   await fs.mkdir(output, { recursive: true });
@@ -141,8 +141,14 @@ const clock = sec => { const m = Math.floor(sec / 60), s = sec % 60; return m ? 
     await openDen(page, url);
     const block = page.locator('[data-repair-record]');
     await block.waitFor();
+    // 기록 비교는 접혀 있어, 열지 않아도 아지트의 나머지와 출발은 같다. 눌러서 펴면 두 판의 시간이 숫자로 보인다 (막대 없음).
+    assert.equal(await block.evaluate(d => d.tagName === 'DETAILS' && !d.open), true, '기록 비교는 접힌 채 시작한다');
+    assert.equal(await block.locator('.repair-row').first().isVisible(), false);
+    await block.locator('summary').tap();
+    await block.locator('.repair-row').first().waitFor();
     const rows = await block.locator('.repair-row').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
-    assert.deepEqual(rows, ['지난번 ' + clock(two[0].sec), '최근 ' + clock(two[1].sec)]);
+    assert.deepEqual(rows, ['먼저 마친 판 ' + clock(two[0].sec), '나중에 마친 판 ' + clock(two[1].sec)]);
+    assert.equal(await block.locator('.bar, [style*="width"]').count(), 0, '빠르기를 막대로 견주지 않는다');
     assert.equal(await denText(page), denOnce, '기록 비교 말고는 아지트 내용이 같아야 한다 (보상이 같다)');
     assert.equal(await page.getByRole('button', { name: '다음 시대로 출발', exact: true }).isEnabled(), goOnce);
     await block.scrollIntoViewIfNeeded();

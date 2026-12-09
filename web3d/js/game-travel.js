@@ -29,22 +29,22 @@ BO3D.gameModules.travel = function (G) {
     if (G.hat && G.player && G.hat.parent === G.player.group) G.hat.visible = on;
     else if (on) G.wearHat();
   }
-  /* 타임머신 수리 기록: 같은 나이 단계에서 부품 셋을 두 번 찾았을 때만 두 시간을 나란히 보인다 (빠르기로 상을 다르게 주지 않는다) */
+  /* 타임머신 수리 기록: 같은 나이 단계에서 부품 셋을 두 번 찾았을 때만, 눌러서 펴 보는 칸에 두 시간을 보인다.
+     숫자와 모래시계 기호만 쓰고 막대·순위·칭찬은 두지 않는다 (빠르기로 상을 다르게 주지 않는다. 동시10-04 별도 검증) */
   var HOURGLASS = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12M6 21h12M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 19.2c.9-1.6 4.7-1.6 5.6 0z" fill="currentColor"/></svg>';
   function clock(sec) {
     var m = Math.floor(sec / 60), s = sec % 60;
-    return m ? m + '분 ' + (s < 10 ? '0' : '') + s + '초' : s + '초';
+    return m ? m + '분' + (s ? ' ' + s + '초' : '') : s + '초';
   }
   function repairBlock() {
     var two = G.repairRecords && G.repairRecords();
     if (!two) return null;
-    var most = Math.max(two[0].sec, two[1].sec);
-    var rows = [['지난번', two[0]], ['최근', two[1]]].map(function (row) {
-      var glass = G.el('span', { class: 'glass' }); glass.innerHTML = HOURGLASS;
-      var bar = G.el('span', { class: 'bar' }, G.el('i', { style: 'width:' + Math.max(8, Math.round(row[1].sec / most * 100)) + '%' }));
-      return G.el('div', { class: 'repair-row', 'aria-label': row[0] + ' ' + clock(row[1].sec) }, glass, G.el('b', { text: row[0] }), bar, G.el('span', { class: 'time', text: clock(row[1].sec) }));
+    var glass = G.el('span', { class: 'glass' }); glass.innerHTML = HOURGLASS;
+    var rows = [['먼저 마친 판', two[0]], ['나중에 마친 판', two[1]]].map(function (row) {
+      return G.el('div', { class: 'repair-row', 'aria-label': row[0] + ' ' + clock(row[1].sec) },
+        G.el('b', { text: row[0] }), G.el('span', { class: 'time', text: clock(row[1].sec) }));
     });
-    return G.el('div', { class: 'repair3', 'data-repair-record': '' }, G.el('p', { class: 'repair-title', text: '부품 셋을 찾는 데 걸린 시간' }), rows);
+    return G.el('details', { class: 'repair3', 'data-repair-record': '' }, G.el('summary', {}, glass, G.el('span', { text: '부품을 찾아 걸은 시간 (두 판)' })), rows);
   }
   function openDen() {
     var prev = G.state; G.state = 'den'; G.releaseControls();
@@ -101,8 +101,8 @@ BO3D.gameModules.travel = function (G) {
     G.departGlow.material.opacity = Math.min(0.6, G.departT * 0.3); G.departGlow.scale.setScalar(5 + u * 5);
     if (G.departT > 4.3) endCard();
   }
-  /* 2D 게임의 열 재앙 원정 화면. 원본(web3d/)에서는 ../web/index.html, 한 파일 실행본(dist/)에서는 같은 폴더의 preview.html */
-  function openExpedition() {
+  /* 2D 게임의 '열 재앙 원정' 화면(#campaign, 출 7:14부터). 원본(web3d/)에서는 ../web/index.html, 한 파일 실행본(dist/)에서는 같은 폴더의 preview.html */
+  function openCampaign() {
     location.assign((location.pathname.indexOf('/web3d/') >= 0 ? '../web/index.html' : 'preview.html') + '#campaign');
   }
   function endCard() {
@@ -117,9 +117,9 @@ BO3D.gameModules.travel = function (G) {
         G.el('div', { class: 'slot on' }, G.icon('camera'), G.el('b', { text: '탐험 도감' }), G.el('span', { text: G.dexCount() + ' / ' + G.DEX.length })),
         G.el('div', { class: 'slot on' }, G.icon('gear'), G.el('b', { text: '찾은 부품' }), G.el('span', { text: G.partsFound + ' / ' + G.PARTS.length }))),
       /* 아이 화면에 감수 업무를 말하지 않고, 열릴 날을 약속하지 않는다. 지금 갈 수 있는 곳을 알려 준다 (8~10세 검증 고칠 곳 8, GPT 검토) */
-      G.el('p', { class: 'den-msg', text: '다음 장면(하나님의 이름과 세 가지 표징, 출 3:13-4:17)은 준비 중이에요. 지금은 출애굽기 원정에서 탐험을 이어 갈 수 있어요.' }),
+      G.el('p', { class: 'den-msg', text: "다음 장면 '하나님의 이름과 세 가지 표징'(출 3:13-4:17)은 준비 중이에요. 지금은 열 재앙 원정(출애굽기 7장부터)에서 탐험할 수 있어요." }),
       G.el('div', { class: 'den-foot' }, G.btn('처음부터 다시', G.restart, 'quiet'), G.btn('다른 이름으로 가 보기', function () { if (G.C3 && BO3D.jordan) route(); else G.menu(); }, 'wide')),
-      G.el('div', { class: 'den-foot' }, G.btn('출애굽기 원정으로', openExpedition, 'wide')));
+      G.el('div', { class: 'den-foot' }, G.btn('열 재앙 원정으로', openCampaign, 'wide')));
     if (G.horebNote.trim()) {
       var journal = G.el('details', { class: 'journal-note' },
         G.el('summary', { text: '내 탐험 기록' }), G.el('p', { text: G.horebNote }));
