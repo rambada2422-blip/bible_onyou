@@ -466,6 +466,8 @@
         el('div', { class: 'who' }, el('b', { text: legRows ? '출애굽 원정' : '열 재앙 원정' }),
           el('span', { text: status.tier === null ? '나이는 첫째 재앙에서 골라요' : campaign.ages[status.tier] + ' 탐험대' })),
         el('div', { class: 'hub-actions' },
+          // 나이를 아직 고르지 않았으면 첫째 재앙에서 고른다. 고른 뒤에는 여기서 다른 나이로 바꿀 수 있다.
+          status.tier === null ? null : el('button', { class: 'pillbtn', id: 'campaign-age', on: { click: chooseCampaignAge } }, '나이 바꾸기'),
           el('button', { class: 'pillbtn', on: { click: function () { markScene('#home'); renderTitle(); } } }, '처음 화면'))),
       el('div', { class: 'hub-body pad' },
         el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
@@ -477,6 +479,41 @@
         legRows ? el('ol', { class: 'tl', id: 'road-list' }, legRows) : null,
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
         el('ol', { class: 'tl', id: 'campaign-list' }, rows))));
+  }
+  /* 한 기기를 여러 나이가 함께 쓸 때, 원정 화면에서 나이를 바꾼다. 기록은 나이마다 따로 남아 있으므로 지우는 것이 없다.
+     바꾼 나이의 장비와 방의 단서는 그 나이가 재앙이나 방을 열 때 끼워진다 (adoptKitTier). */
+  function chooseCampaignAge() {
+    var trigger = document.activeElement, now = campaign.tier(), dialog, picked = null;
+    var ages = campaign.ages.map(function (age, index) {
+      var mine = campaign.status(index), road = campaign.roadStatus(index);
+      var where = !mine.started ? '아직 시작하지 않았어요'
+        : mine.current ? '열 재앙 ' + mine.count + '/10 · 다음은 ' + mine.current.ordinal + ' 재앙'
+        : !mine.departed ? '열 재앙 10/10 · 떠나는 길 앞'
+        : road.current ? '열 재앙 10/10 · 다음은 ' + road.current.short : '연구실까지 다녀왔어요';
+      return el('button', { type: 'button', class: 'btn wide age-pick', 'data-age': String(index), 'aria-pressed': String(index === now),
+        on: { click: function () { picked = index; dialog.close(); } } },
+        el('b', { text: age + (index === now ? ' · 지금' : '') }), el('span', { text: where }));
+    });
+    var keep = el('button', { type: 'button', class: 'btn plain wide', id: 'campaign-age-keep', on: { click: function () { dialog.close(); } } }, '그대로 두기');
+    dialog = el('dialog', { class: 'reset-dialog age-dialog', id: 'campaign-age-dialog', 'aria-labelledby': 'age-title', 'aria-describedby': 'age-what' },
+      el('h2', { id: 'age-title', text: '몇 살 탐험대가 할까요?' }),
+      el('p', { id: 'age-what', text: '나이마다 탐험 기록이 따로 남아 있어요. 나이를 바꿔도 지워지는 것은 없어요.' }),
+      el('div', { class: 'reset-actions' }, ages, keep));
+    function closeOnBack() { if (dialog.open) dialog.close(); }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('popstate', closeOnBack);
+      dialog.remove();
+      if (picked !== null && picked !== now) {
+        campaign.enter(null, { tier: picked });   // 재앙을 고르지 않고 나이만 바꾼다
+        renderCampaign();
+        var again = document.getElementById('campaign-age');
+        if (again) again.focus({ preventScroll: true });
+      } else if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    window.addEventListener('popstate', closeOnBack);
+    document.body.append(dialog);
+    dialog.showModal();
+    (ages[now] || keep).focus();
   }
   app.openCampaign = renderCampaign;
   function renderTitle() {

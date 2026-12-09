@@ -64,6 +64,15 @@ function device(context, origin, label) {
     assert.match(await p.locator('.hub-head .who').innerText(), new RegExp(AGES[age] + ' 탐험대'));
     mark(AGES[age] + '로 바꿈');
   }
+  // 원정 화면의 '나이 바꾸기' 단추로 바꾼다. 다른 화면으로 가지 않고 그 자리에서 바뀐다.
+  async function pickAge(age) {
+    await p.locator('#campaign-age').tap();
+    await p.locator('#campaign-age-dialog').waitFor();
+    await p.locator('.age-pick[data-age="' + age + '"]').tap();
+    await p.waitForFunction(a => !document.querySelector('#campaign-age-dialog') && window.OnyouCampaign.tier() === a, age);
+    assert.match(await p.locator('.hub-head .who').innerText(), new RegExp(AGES[age] + ' 탐험대'));
+    mark(AGES[age] + '로 바꿈 (원정 화면의 단추)');
+  }
   // 원정 화면에서 그 재앙을 연다 (하던 재앙이면 이어 하기, 마친 재앙이면 다시 보기).
   async function openMission(id) {
     await p.locator('[data-campaign-mission="' + id + '"]').tap();
@@ -126,7 +135,7 @@ function device(context, origin, label) {
     if (watch.some(Boolean)) pick.watch = watch.map(note => note || null);
     return JSON.parse(JSON.stringify(pick, (key, value) => key === 'active' || key === 'from' ? undefined : value));
   }
-  return { errors, log, mark, shot, saved, status, kit, watchLabel, watchTogether, openApp, openCampaign, switchAge, openMission, roomClues, findClue, leaveRoom, throughDarkness,
+  return { errors, log, mark, shot, saved, status, kit, watchLabel, watchTogether, pickAge, openApp, openCampaign, switchAge, openMission, roomClues, findClue, leaveRoom, throughDarkness,
     page: () => p };
 }
 
@@ -366,6 +375,94 @@ async function threeAges(browser, origin) {
   } finally { await context.close(); }
 }
 
+/* 원정 화면의 '나이 바꾸기' 단추. 화면을 떠나지 않고 나이를 바꾸고, 그 나이의 방과 장비가 열린다. */
+async function ageButton(browser, origin) {
+  const context = await browser.newContext(tablet);
+  const d = device(context, origin, '나이단추');
+  const p = () => d.page();
+  try {
+    await d.openApp();
+    // 나이를 아직 고르지 않은 새 기기에는 단추가 없다 (나이는 첫째 재앙에서 고른다).
+    await d.openCampaign();
+    assert.equal(await p().locator('#campaign-age').count(), 0);
+    await seed(p(), [0, 1, 2]);
+    await d.openApp(); await d.openCampaign();
+
+    await d.throughDarkness(0, { shade: true });
+    await d.findClue('문'); await d.findClue('식탁');
+    await d.leaveRoom();
+    const youngLeft = await d.kit();
+
+    // 창: 세 나이와 저마다 어디까지 했는지가 보이고, 지금 나이가 눌려 있다. 단추는 손가락으로 누를 만큼 크다.
+    const age = p().locator('#campaign-age');
+    assert.equal((await age.innerText()).trim(), '나이 바꾸기');
+    const size = await age.boundingBox();
+    assert(size.width >= 44 && size.height >= 44, '나이 바꾸기 단추의 크기');
+    await age.tap();
+    const dialog = p().locator('#campaign-age-dialog');
+    await dialog.waitFor();
+    const picks = dialog.locator('.age-pick');
+    assert.deepEqual((await picks.allInnerTexts()).map(text => text.replace(/\s*\n\s*/g, ' | ')), [
+      '8~10세 · 지금 | 열 재앙 9/10 · 다음은 열째 재앙',
+      '11~13세 | 열 재앙 6/10 · 다음은 일곱째 재앙',
+      '14~19세 | 열 재앙 6/10 · 다음은 일곱째 재앙']);
+    assert.deepEqual(await picks.evaluateAll(list => list.map(b => b.getAttribute('aria-pressed'))), ['true', 'false', 'false']);
+    for (const box of await picks.evaluateAll(list => list.map(b => b.getBoundingClientRect().height))) assert(box >= 44);
+    const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; });
+    assert(fits, '창이 화면 안에 들어와야 함');
+    await d.shot('01-나이바꾸기-창');
+    // 그대로 두기: 아무것도 바뀌지 않는다.
+    await S.button(p(), '그대로 두기').tap();
+    await p().waitForFunction(() => !document.querySelector('#campaign-age-dialog'));
+    assert.equal(await p().evaluate(() => window.OnyouCampaign.tier()), 0);
+    assert.equal(await p().evaluate(() => document.activeElement && document.activeElement.id), 'campaign-age', '창을 닫으면 누른 단추로 돌아온다');
+    // 지금 나이를 다시 골라도 그대로다.
+    await d.pickAge(0);
+    assert.deepEqual(await d.kit(), youngLeft);
+
+    // 11~13세로 바꾼다. 화면은 원정 화면 그대로이고, 이 아이의 다음 재앙이 보인다.
+    await d.pickAge(1);
+    assert.match(p().url(), /index\.html#campaign$/);
+    assert.equal((await p().locator('#campaign-continue').innerText()).trim(), '이어 하기 · 일곱째 재앙 · 우박과 두 밭');
+    assert.equal((await p().locator('#campaign-rewards').innerText()).trim(), '타임머신 부속 조각 6/10 · 도감 기록 6/10');
+    const dark = await d.throughDarkness(1);
+    assert.equal(dark.kit, '', '가리개를 만들지 않은 11~13세에게는 장비함이 열리지 않는다');
+    assert.deepEqual(await d.roomClues(), [], '11~13세의 방에는 다른 아이의 단서가 보이지 않아야 함');
+    await d.findClue('떠날 차림');
+    await d.leaveRoom();
+
+    // 앱을 닫지 않고 단추만으로 오간다.
+    await d.pickAge(0);
+    assert.equal((await p().locator('#campaign-continue').innerText()).trim(), '이어 하기 · 열째 재앙 · 유월절의 밤과 출발');
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['문', '식탁'], '단추로 돌아온 8~10세의 단서');
+    await d.shot('02-8~10세-단추로-돌아옴');
+    await d.leaveRoom();
+    assert.deepEqual(await d.kit(), youngLeft, '8~10세의 장비와 관찰 기록이 그대로');
+    await d.pickAge(1);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['떠날 차림'], '단추로 돌아온 11~13세의 단서');
+    // 앱을 닫았다 열어도 고른 나이와 그 방이 그대로다.
+    await d.openApp(); await d.openCampaign();
+    assert.match(await p().locator('.hub-head .who').innerText(), /11~13세 탐험대/);
+    await d.openMission('passover');
+    assert.deepEqual(await d.roomClues(), ['떠날 차림']);
+    await d.leaveRoom();
+    // 창을 뒤로 가기 글쇠(Esc)로 닫아도 바뀌지 않는다.
+    await p().locator('#campaign-age').tap();
+    await p().locator('#campaign-age-dialog').waitFor();
+    await p().keyboard.press('Escape');
+    await p().waitForFunction(() => !document.querySelector('#campaign-age-dialog'));
+    assert.equal(await p().evaluate(() => window.OnyouCampaign.tier()), 1);
+    d.mark('나이 바꾸기 단추 · 화면을 떠나지 않고 오가도 나이마다 자기 방과 장비');
+    assert.deepEqual(d.errors, []);
+  } catch (error) {
+    await d.shot('실패').catch(() => {});
+    error.message = '나이 바꾸기 단추: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
+    throw error;
+  } finally { await context.close(); }
+}
+
 /* 예전 저장. 예전 판(나이가 바뀌면 지우던 때)의 화면을 손가락으로 조작해 저장을 만들고, 지금 판으로 두 번 연다.
  * oldKit: 예전 판에서 이 자리에 있던 함수. 지금 판의 app.js에서 adoptKitTier만 이것으로 바꿔 끼워 예전 판을 되살린다. */
 const WIPING = `function adoptKitTier() {
@@ -503,8 +600,8 @@ if (require.main === module) (async () => {
   try {
     const origin = await gameOrigin(browser);
     const only = process.env.AGE_SAVES;
-    const parts = { room: roomRoundTrip, ages: threeAges, old: oldSave, ownerless: ownerlessSave };
+    const parts = { room: roomRoundTrip, ages: threeAges, button: ageButton, old: oldSave, ownerless: ownerlessSave };
     for (const [name, part] of Object.entries(parts)) if (!only || only === name) await part(browser, origin);
-    console.log('나이별 저장 · 유월절 방 왕복과 보상 한 번, 세 나이 전환, 앱 재실행, 예전 저장 두 번 열기 · no errors');
+    console.log('나이별 저장 · 유월절 방 왕복과 보상 한 번, 세 나이 전환, 나이 바꾸기 단추, 앱 재실행, 예전 저장 두 번 열기 · no errors');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

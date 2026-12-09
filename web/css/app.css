@@ -706,6 +706,12 @@ button.openbible { font:inherit; }
 .reset-dialog .reset-note { font-size: .92rem; opacity: .85; }
 .reset-actions { display: grid; gap: 10px; margin-top: 14px; }
 .reset-actions .reset-wipe { background: transparent; color: #8a2a1d; border: 2px solid #8a2a1d; box-shadow: none; }
+/* 원정 화면의 나이 바꾸기: 나이마다 어디까지 했는지 함께 보여 준다 */
+.age-dialog .age-pick { display: grid; grid-template-columns: 1fr; gap: 2px; justify-items: start; text-align: left; height: auto; min-height: 60px; padding: 10px 18px; line-height: 1.35; }
+.age-dialog .age-pick b { font-size: 1.08rem; }
+.age-dialog .age-pick span { font-size: .9rem; font-weight: 400; opacity: .9; word-break: keep-all; }
+.age-dialog .age-pick[aria-pressed="true"] { box-shadow: 0 4px 0 var(--brass-deep), inset 0 0 0 3px var(--ink); }
+.age-dialog .btn.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px rgba(14, 23, 48, .35); }
 
 /* 열 재앙 원정 · 탐험 기록과 가족 카드 */
 .campaign-card { display:flex; flex-direction:column; gap:12px; padding-top:28px; color:#F3EBDD; }
