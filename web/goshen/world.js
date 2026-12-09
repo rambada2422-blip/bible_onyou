@@ -342,6 +342,51 @@
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
+    let pushing=null,cueSmell=-1,edgePulse=-1;
+    // 물가 표시: 강물 선을 따라 발 앞에 놓이는 흰 점선과, 강 쪽으로 밀 때 발 앞에서 번지는 고리. 글 없이 '여기까지'를 알린다.
+    const waterline=field?.shore ? (()=>{
+      const dashes=10,pos=new Float32Array(dashes*18),geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
+      const dash=new T.Mesh(geo,new T.MeshBasicMaterial({color:'#fff3d2',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      dash.frustumCulled=false;dash.renderOrder=2;scene.add(dash);
+      const ring=new T.Mesh(new T.RingGeometry(.2,.3,28),new T.MeshBasicMaterial({color:'#fff6dc',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      ring.rotation.x=-Math.PI/2;ring.renderOrder=2;ring.visible=false;scene.add(ring);
+      return {parts:[dash,ring],update(){
+        const near=clamp((.95-field.edge(p.x,p.z))/.6,0,1);
+        dash.visible=near>0;
+        if(dash.visible){
+          let k=0;const w=.05;
+          for(let i=0;i<dashes;i++){
+            const x0=p.x-1.55+i*.32,x1=x0+.2,z0=field.shore(x0)+.17,z1=field.shore(x1)+.17;
+            for(const [x,z] of [[x0,z0-w],[x1,z1-w],[x1,z1+w],[x0,z0-w],[x1,z1+w],[x0,z0+w]]){pos[k++]=x;pos[k++]=.034;pos[k++]=z;}
+          }
+          geo.attributes.position.needsUpdate=true;
+          dash.material.opacity=near*(edgePulse>time?1:.75);
+        }
+        ring.visible=edgePulse>time;
+        if(ring.visible){
+          const age=1-(edgePulse-time)/.7;
+          ring.position.set(p.x,.036,p.z-.04);ring.scale.setScalar(1.1+.8*age);ring.material.opacity=.95*(1-age);
+        }
+      }};
+    })() : null;
+    // 냄새 표시: 강물에서 피어오르는 세 줄 물결. 최온이 돌아서는 동안만 보인다.
+    const smell=(()=>{
+      const c=document.createElement('canvas');c.width=c.height=96;
+      const g=c.getContext('2d');g.lineCap='round';
+      for(const [ink,width] of [['#fff8e6',9],['#66724a',4.2]]){
+        g.strokeStyle=ink;g.lineWidth=width;
+        for(let k=0;k<3;k++){
+          g.beginPath();
+          for(let j=0;j<=16;j++){const y=86-j*4.6,x=22+k*26+6*Math.sin(j*.75+k);j?g.lineTo(x,y):g.moveTo(x,y);}
+          g.stroke();
+        }
+      }
+      const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+      const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0}));
+      sprite.scale.set(.78,.78,1);sprite.visible=false;sprite.renderOrder=3;scene.add(sprite);
+      return sprite;
+    })();
     let insideBowl=false, angleOffset=0;
     function frameBowl() {
       const target=field.target;
@@ -361,22 +406,32 @@
       camera.updateProjectionMatrix();renderer.setSize(w,h,false);atmosphere.setSize(w,span);
       return true;
     }
+    function onLand(x,z) {
+      // 따라오는 두 인물도 앞장선 인물과 같은 물가 선에서 멈춘다. 막히면 뭍 쪽(+z)으로 물러선 자리에 선다.
+      if(!field || terrainAllows(x,z))return [x,z];
+      for(let k=1;k<=16;k++)if(terrainAllows(x,z+k*.1))return [x,z+k*.1];
+      return [p.x,p.z];
+    }
     function placeParty(instant,dt,moving,dx,dz) {
       const companions=[[-.54,.55],[.53,.80]];
+      const flinch=cueSmell>time?Math.min(1,(cueSmell-time)/.35,(time-(cueSmell-2.6))/.3):0;
       party.forEach((member,i)=>{
         const pos=member.group.position;
         const offset=i?companions[i-1]:[0,0],gap=hidden?.38:1;
-        const x=p.x+offset[0]*gap,z=p.z+offset[1]*gap;
+        let [x,z]=i?onLand(p.x+offset[0]*gap,p.z+offset[1]*gap):[p.x,p.z];
+        if(i===1 && flinch>0)z+=.32*flinch;
         const settled=Math.hypot(x-pos.x,z-pos.z)<.055;
         const blend=instant||i===0?1:1-Math.exp(-dt*8);
         pos.x+=(x-pos.x)*blend;pos.z+=(z-pos.z)*blend;
         const targetY=hidden?.74:1.12;member.group.scale.x=1.12;member.group.scale.z=1.12;
         member.group.scale.y+= (targetY-member.group.scale.y)*(instant?1:1-Math.exp(-dt*16));
-        if(moving) {
-          const head=Math.atan2(dx,dz);
-          const diff=Math.atan2(Math.sin(head-member.group.rotation.y),Math.cos(head-member.group.rotation.y));
+        const facing=i===1&&flinch>0?0:moving?Math.atan2(dx,dz):i===0&&pushing?Math.atan2(pushing.x,pushing.z):null;
+        if(facing!==null) {
+          const diff=Math.atan2(Math.sin(facing-member.group.rotation.y),Math.cos(facing-member.group.rotation.y));
           member.group.rotation.y+=diff*(instant?1:1-Math.exp(-dt*10));
         }
+        // 최온은 냄새가 나는 강물에서 돌아서며 몸을 뒤로 젖힌다. 소리를 꺼도 보이는 몸짓이다.
+        if(i===1)member.group.rotation.x+=((flinch>0?-.16*flinch:0)-member.group.rotation.x)*(instant?1:1-Math.exp(-dt*12));
         member.shadow.position.x=pos.x;member.shadow.position.z=pos.z;
         member.update(dt,moving||(!instant&&!settled)?(hidden?.8:2.2):0);
       });
@@ -395,6 +450,7 @@
         const d=Math.hypot(place.x-p.x,place.z-p.z);
         if(d<place.range && d<best){near=place.id;best=d;}
       }
+      if(!near && field?.edge && field.edge(p.x,p.z)<(field.edgeRange||.8))near='water';
       return near;
     }
     function animate(now) {
@@ -409,6 +465,8 @@
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
       const oldX=p.x,oldZ=p.z,nx=clamp(p.x+dx*dt,-7.55,7.85),nz=clamp(p.z+dz*dt,-3.7,3.35);
       if(terrainAllows(nx,p.z))p.x=nx;if(terrainAllows(p.x,nz))p.z=nz;
+      pushing=field?.edge && mag>.03 && dz<0 && p.z===oldZ && field.edge(p.x,p.z)<.12 ? {x:dx,z:dz} : null;
+      if(pushing && edgePulse<time)edgePulse=time+.7;
       const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=mag>.03&&travelled>.0001;
       placeParty(false,dt,moving,dx,dz);
       step+=travelled;
@@ -439,8 +497,17 @@
         camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
       }
       atmosphere.update(time*(reduced?.6:1));
+      waterline?.update();
+      smell.visible=cueSmell>time;
+      if(smell.visible){
+        const age=1-(cueSmell-time)/2.6,kid=party[1].group.position;
+        smell.position.set(kid.x+.12,1.2+.55*age,kid.z-.6);
+        smell.material.opacity=Math.min(1,age/.15,(1-age)/.25);
+      }
       renderer.render(scene,camera);
-      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed});
+      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,
+        edge:field?.edge?field.edge(p.x,p.z):null,pushing:Boolean(pushing),
+        party:party.map(m=>[m.group.position.x,m.group.position.z])});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
@@ -475,8 +542,27 @@
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
         return shot.toDataURL('image/jpeg',.83);
       },
-      captureEvidence(target,recordSubjects=false) {
+      captureEvidence(target,recordSubjects=false,{zoom=1,hideParty=false}={}) {
         // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.
+        // zoom: 관찰경처럼 표적을 가운데 두고 당겨 찍는다. hideParty: 찍는 사람 앞의 세 아이를 사진에서 뺀다.
+        const keep={zoom:camera.zoom,position:camera.position.clone()};
+        const marks=[...(waterline?.parts||[]),smell].map(m=>[m,m.visible]);
+        if(hideParty)party.forEach(m=>{m.group.visible=false;m.shadow.visible=false;});
+        marks.forEach(([m])=>{m.visible=false;});
+        if(zoom!==1){
+          const t=target||field.target,at=point(t.x,t.y,t.z);
+          camera.zoom=zoom;camera.position.copy(at).add(point(2.8,9.8,14.2));camera.lookAt(at);camera.updateProjectionMatrix();
+        }
+        try {
+          return this.shoot(target,recordSubjects);
+        } finally {
+          party.forEach(m=>{m.group.visible=true;m.shadow.visible=true;});
+          marks.forEach(([m,visible])=>{m.visible=visible;});
+          if(zoom!==1){camera.zoom=keep.zoom;camera.position.copy(keep.position);camera.lookAt(look);camera.updateProjectionMatrix();}
+          renderer.render(scene,camera);
+        }
+      },
+      shoot(target,recordSubjects) {
         size();renderer.render(scene,camera);
         const polygon=this.photoTarget(target);
         const w=canvas.width,h=canvas.height;
@@ -527,6 +613,7 @@
         return outline;
       },
       setPaused(value){paused=Boolean(value);input.x=0;input.y=0;last=0;},
+      cue(kind){if(kind==='smell')cueSmell=time+2.6;},
       setTier(value){tier=['young','middle','older'].includes(value)?value:'young';},
       dispose(){
         halt=true;cancelAnimationFrame(frame);

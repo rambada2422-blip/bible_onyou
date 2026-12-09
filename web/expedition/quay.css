@@ -34,3 +34,32 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
   #landing .episode-actions {max-width:min(88vw,680px);column-gap:6px;row-gap:4px}
   #landing .episode-actions button {min-width:0;white-space:normal;word-break:keep-all}
 }
+
+/* 첫째 재앙 물가 기록 (동시10-01): 관찰경 사진, 수첩 색 견본, 물가 세 칸. 새 그림 없이 모양과 색만 쓴다. */
+dialog .edge-pick{display:block;position:relative;width:fit-content;max-width:100%;margin:.4rem auto 0;padding:0;border:2px solid #b98a45;border-radius:10px;background:#31261d;line-height:0;overflow:hidden;touch-action:manipulation}
+.edge-pick img,.edge-tint-photo img,.edge-shot img{display:block;max-width:100%;max-height:34dvh;width:auto;height:auto}
+.edge-pick i,.edge-shot i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff7d6;border-radius:50%;box-shadow:0 0 0 2px #3b322d}
+#content .edge-hint{min-height:2.8em;margin:.35rem 0 0;text-align:center;font-weight:650;color:#674720}
+#content .edge-status{font-weight:700;color:#3d5a49}
+#content .edge-note{margin:.1rem 0 .45rem;font-weight:750;color:#244739}
+.edge-tint-photo{position:relative;width:fit-content;max-width:100%;margin:auto;line-height:0;border-radius:8px;overflow:hidden;background:#31261d}
+.edge-tint-card{position:absolute;left:8%;top:12%;min-width:4.6rem;padding:.55rem .6rem;border:3px solid #fff8e9;border-radius:6px;box-shadow:0 2px 8px #0007;color:#fff;font-size:.85rem;font-weight:800;line-height:1.2;text-shadow:0 1px 2px #000a;transform:rotate(-4deg)}
+.edge-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin:.6rem 0 .2rem}
+dialog .edge-chips button{min-height:58px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;border:1px solid #9ba698;border-radius:10px;background:#fbf6e9;color:#223c31;font-size:.86rem;padding:.3rem .2rem;touch-action:manipulation}
+.edge-chips i{width:30px;height:22px;border-radius:5px;background:var(--swatch);box-shadow:inset 0 0 0 2px #fff8,0 0 0 1px #3b322d55}
+.edge-shot{position:relative;width:fit-content;max-width:100%;margin:.2rem auto .5rem;line-height:0;border-radius:8px;overflow:hidden}
+.edge-shot img{max-height:28dvh}
+.edge-slots{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.edge-slots li{display:grid;grid-template-columns:2.4rem 3.3rem 1fr auto;align-items:center;gap:.45rem;padding:.45rem .55rem;border:2px dashed #b9a982;border-radius:10px;background:#fffdf4}
+.edge-slots li[data-filled=true]{border-style:solid;border-color:#7d9a7e;background:#f2f4e4}
+.edge-slots li[data-linked=true]{border-color:#2c5847}
+.edge-slots b{font-size:.95rem}
+.edge-text{font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
+.edge-slots em{font-style:normal;font-weight:800;color:#6b4a22;font-size:.85rem;white-space:nowrap}
+.edge-icon{width:2.2rem;height:2.2rem;border-radius:8px;background:#e6dcc3 center/80% no-repeat}
+.edge-icon[data-icon=fish]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cellipse cx='18' cy='20' rx='12' ry='6' fill='%23f3ecd8' stroke='%233b322d' stroke-width='2'/%3E%3Cpath d='M29 20l8-6v12z' fill='%23f3ecd8' stroke='%233b322d' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='11' cy='19' r='1.8' fill='%233b322d'/%3E%3C/svg%3E")}
+.edge-icon[data-icon=tint]{box-shadow:inset 0 0 0 3px #fff8e9,0 0 0 1px #3b322d55}
+.edge-icon[data-icon=smell]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M11 34c-4-5 4-8 0-13s4-8 0-13M20 34c-4-5 4-8 0-13s4-8 0-13M29 34c-4-5 4-8 0-13s4-8 0-13' fill='none' stroke='%2366724a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
+.edge-slots li[data-filled=false] .edge-icon{opacity:.4}
+@media (max-width:360px){.edge-slots li{grid-template-columns:2rem 2.8rem 1fr}.edge-slots em{grid-column:2/-1}}
+@media (max-height:430px){.edge-pick img,.edge-tint-photo img{max-height:44dvh}.edge-shot img{max-height:36dvh}}

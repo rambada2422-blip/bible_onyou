@@ -20,8 +20,24 @@
   function shore(x) {
     return -2.78 + .50*Math.sin(-x*.53-.72) + .29*Math.cos(x*.89+2);
   }
+  // 물가에서 멈추는 선. 강물 선(shore)보다 한 걸음 뭍 쪽이라 인물의 몸이 강물 위로 넘어가 보이지 않는다.
+  const margin=.42;
+  // 죽은 물고기 무리. 붉은 강 가장자리 어디에 서도 가까운 무리가 하나 있다 (출 7:21). 첫 무리는 처음부터 있던 세 마리다.
+  const fish=[
+    {x:-4.2,z:-3.4,members:[[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]]},
+    ...[-6.7,-2.0,1.3,3.6,6.2].map((cx,i)=>{
+      const cz=shore(cx)-.95, flip=i%2?-1:1;
+      return {x:cx,z:cz,members:[[cx+.12*flip,cz+.28,.92],[cx-.62*flip,cz-.14,.78]]};
+    })
+  ];
+  function edge(x,z) {return z-(shore(x)+margin);}
+  function nearestFish(x) {
+    let best=fish[0];
+    for (const group of fish) if (Math.abs(group.x-x)<Math.abs(best.x-x)) best=group;
+    return {x:best.x,y:.08,z:best.z,rx:1.05,rz:.62};
+  }
   function allows(x,z) {
-    if (z < shore(x) + .30) return false;
+    if (z < shore(x) + margin) return false;
     if (Math.hypot((x-target.x)/1.25,(z-target.z)/.87)<1) return false;
     return !(x<-6.40 && z>2.35 || x>7.05 && z>3.05);
   }
@@ -273,7 +289,7 @@
       }
     }
     // Pale, still fish lying at the surface can be seen from the water stop.
-    for (const [x,z,s] of [[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]]){
+    for (const [x,z,s] of fish.flatMap(group=>group.members)){
       orb(b,'#c8bd9d',x,.076,z,.23*s,.065*s,.091*s);
       tri(b,'#a89b81',point(x-.17*s,.082,z),point(x-.38*s,.07,z-.12*s),point(x-.35*s,.12,z+.08*s));
       orb(b,'#615e54',x+.15*s,.127,z+.038*s,.018,.012,.016);
@@ -333,5 +349,6 @@
       for(const motion of motions)motion(t);
     }};
   }
-  window.RiverScenery={build,terrain,animate,places,start,allows,shadows,target,patrolOrigin};
+  window.RiverScenery={build,terrain,animate,places,start,allows,shadows,target,patrolOrigin,
+    shore,margin,edge,edgeRange:.8,fish,nearestFish};
 })();
