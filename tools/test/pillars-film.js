@@ -24,6 +24,8 @@ async function checkWidth(page, report, label) {
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth,
+    panelOverflow: Math.max(0, ...[...document.querySelectorAll('.pillars-body, .pillars-stage, .pillars-sheet')]
+      .map(el => el.scrollWidth - el.clientWidth)),
     outside: [...document.querySelectorAll('#app button, #app video')].filter(el => {
       const rect = el.getBoundingClientRect();
       return rect.width && (rect.left < -1 || rect.right > document.documentElement.clientWidth + 1);
@@ -32,6 +34,7 @@ async function checkWidth(page, report, label) {
   report.widths[label] = widths;
   assert.equal(widths.viewport, page.viewportSize().width, label + ' 뷰포트');
   assert.ok(widths.page <= widths.viewport + 1, label + ' 가로 넘침 ' + JSON.stringify(widths));
+  assert.ok(widths.panelOverflow <= 1, label + ' 영상 화면 안쪽 가로 넘침 ' + widths.panelOverflow + 'px');
   assert.deepEqual(widths.outside, [], label + ' 화면 밖 조작 항목');
 }
 
@@ -107,8 +110,12 @@ async function resume(page, from) {
 async function compare(page, name, time, index, key, report) {
   report.step = name + ' · ' + time + '초에서 정지 후 이어 재생';
   const control = button(page, name);
-  await tabTo(page, control);
-  await page.keyboard.press(key);
+  if (page.viewportSize().width > page.viewportSize().height) {
+    await tabTo(page, control);
+    await page.keyboard.press(key);
+  } else {
+    await control.tap();
+  }
   await page.waitForFunction(() => {
     const v = document.querySelector('video');
     return v.paused && !v.seeking && v.readyState >= 2;
@@ -120,6 +127,14 @@ async function compare(page, name, time, index, key, report) {
   assert.match(status, /일시정지/);
   assert.match(status, new RegExp('0:' + time + '(?![0-9])'));
   await captionAt(page, index);
+  const sample = await page.locator('video').evaluate(v => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 36;
+    canvas.height = 24;
+    canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL();
+  });
+  report.comparisonFrames[name] = createHash('sha256').update(sample).digest('hex');
   await checkWidth(page, report, name);
   if (report.label === 'offline-844x390') {
     await page.screenshot({ path: path.join(output, report.label + '-' + time + 's.png') });
@@ -195,6 +210,7 @@ async function scenario(page, report) {
   await resume(page, 0);
   await compare(page, '낮의 길', 15, 2, 'Enter', report);
   await compare(page, '밤의 길', 21, 3, 'Space', report);
+  assert.notEqual(report.comparisonFrames['낮의 길'], report.comparisonFrames['밤의 길'], '15초와 21초의 영상 프레임이 동일함');
   const previous = await closePlayingFilm(page, film, true);
   report.step = '밤 복귀 및 낮에 다시 열기';
   await button(page, '낮 풍경 보기').waitFor();
@@ -220,7 +236,7 @@ async function scenario(page, report) {
 
 async function runCase(browser, origin, html, viewport, offline) {
   const label = (offline ? 'offline-' : 'web-') + viewport.width + 'x' + viewport.height;
-  const report = { label, step: '시작 → 시간표 → EX-09', errors: [], widths: {} };
+  const report = { label, step: '시작 → 시간표 → EX-09', errors: [], widths: {}, comparisonFrames: {} };
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true,
     reducedMotion: 'reduce', serviceWorkers: 'block', offline });
   const page = await context.newPage();
