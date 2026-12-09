@@ -558,6 +558,11 @@ async function darkness(p) {
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
+// 관찰경이 닫히면 'open' 표시는 바로 사라지지만, 관찰경을 닫았다는 저장은 뒤따르는 close 이벤트에서 한다.
+// 그 사이에 앱을 닫으면 다시 열 때 관찰경이 열린 채로 돌아온다. 관찰경이 문서에서 빠질 때까지(= 저장 뒤) 기다린다.
+async function lensClosed(p) {
+  await p.locator('dialog.po-lens').waitFor({ state: 'detached' });
+}
 // 오른쪽 핀(떠날 차림)을 아직 찾지 않았으면 관찰경에 세로 그림이 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다.
 async function attireFoot(p) {
   const picture = p.locator('dialog.po-lens[open] .po-attire img');
@@ -566,7 +571,7 @@ async function attireFoot(p) {
   await p.touchscreen.tap(box.x + box.width * .32, box.y + box.height * .87);
   await p.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
   await button(p, '방 전체 보기').tap();
-  await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
+  await lensClosed(p);
 }
 // 문·식탁도 아직 찾지 않았으면 핀이 관찰경에서 그 부분을 크게 연다 (동시10-09). 위쪽 가로대의 자국, 무교병을 짚고 방으로 돌아온다.
 const roomSpots = [{ name: '문', at: [.52, .27], part: 'lintel' }, { name: '식탁', at: [.30, .60], part: 'bread' }];
@@ -578,7 +583,7 @@ async function roomSpot(p, i) {
   await p.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
   await p.locator('dialog.po-lens[open] .po-hunt:not([hidden]) .po-mark[data-part="' + part + '"]').waitFor();
   await button(p, '방 전체 보기').tap();
-  await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
+  await lensClosed(p);
 }
 async function passoverRoom(p, { stop = false, resume = false } = {}) {
   await p.locator('.po-meal').waitFor();

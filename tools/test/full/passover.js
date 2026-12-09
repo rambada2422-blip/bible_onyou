@@ -31,7 +31,8 @@ async function findInLens(page, clue, keyboard) {
   }
   await layer.locator('.po-mark[data-part="' + spot.part + '"]').waitFor();
   await page.getByRole('button', {name:'방 전체 보기', exact:true}).click();
-  await lens.waitFor({state:'detached'});
+  // 닫았다는 저장은 close 이벤트에서 한다. 관찰경이 문서에서 빠질 때까지 기다린다 (바로 앱을 다시 열어도 닫힌 채로).
+  await page.locator('dialog.po-lens').waitFor({state:'detached'});
 }
 
 async function play(browser, url, age) {
