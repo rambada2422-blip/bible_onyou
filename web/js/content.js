@@ -38,7 +38,7 @@ BO.content = {
     { id: 'EX-05', title: '아론의 지팡이', ref: '출 7:1-13' },
     { id: 'EX-06', title: '아홉 가지 재앙', ref: '출 7:14-10:29' },
     { id: 'EX-07', title: '유월절을 준비하다', ref: '출 11:1-12:28' },
-    { id: 'EX-08', title: '그 밤, 애굽에서 나오다', ref: '출 12:29-42' },
+    { id: 'EX-08', title: '그 밤, 애굽에서 나오다', ref: '출 12:29-42', film: true, filmTitle: '애굽을 떠나는 행렬' },
     { id: 'EX-09', title: '구름 기둥과 불 기둥', ref: '출 13:17-22', playable: true },
     { id: 'EX-10', title: '백성을 뒤쫓는 바로의 병거', ref: '출 14:1-14', film: true },
     { id: 'EX-11', title: '홍해를 건너다', ref: '출 14:15-31', film: true },
