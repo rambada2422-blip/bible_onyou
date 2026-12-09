@@ -59,6 +59,7 @@ if (full) {
       ['2D 시범판', ['tools/test/walk2d.js', '1', '모세', path.join(out, '2d')]],
       ['홍해 연속 영상', ['tools/test/red-sea.js']],
       ['모세와 미리암의 노래', ['tools/test/shore-song.js']],
+      ['애굽을 떠나는 행렬', ['tools/test/departure.js']],
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
       // 각 연령대의 전체 탐험에 같은 제한 시간을 준다.
       ...[1, 0, 2].map(i => ['3D 호렙 산 ' + (i + 1) + '단계',
