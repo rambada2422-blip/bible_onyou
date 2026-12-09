@@ -1,0 +1,96 @@
+/* 출애굽기 12장 · 애굽을 떠나는 행렬 */
+.departure-screen {
+  background: var(--paper);
+  color: var(--text);
+}
+.departure-header { padding-block: 8px; }
+.departure-header h1 {
+  flex: 1;
+  font: 22px/1.25 var(--f-display);
+}
+.departure-header small {
+  color: #e3cfaa;
+  font: 13px/1.4 var(--f-body);
+}
+.departure-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.departure-film {
+  flex: none;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: var(--ink-3);
+}
+.departure-times {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px max(20px, var(--gutter-r)) 6px max(20px, var(--gutter-l));
+  background: var(--ink);
+}
+.departure-times button {
+  min-height: 44px;
+  color: #d2d8e4;
+  font: 14px/1.4 var(--f-body);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.departure-times button::before {
+  content: '';
+  display: block;
+  height: 3px;
+  margin-bottom: 5px;
+  border-radius: 2px;
+  background: #536079;
+}
+.departure-times [aria-current] { color: var(--brass); font-weight: bold; }
+.departure-times [aria-current]::before { background: var(--brass); }
+.departure-caption, .departure-actions {
+  padding-inline: max(24px, var(--gutter-l)) max(24px, var(--gutter-r));
+}
+.departure-caption {
+  flex: 1;
+  padding-top: clamp(18px, 3.8vh, 32px);
+  padding-bottom: 20px;
+}
+.departure-citation {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #80541a;
+  font: 700 15px/1.4 var(--f-verse);
+}
+.departure-citation svg { width: 19px; height: 19px; }
+.departure-chapter {
+  margin: 8px 0;
+  font: clamp(25px, 6.8vw, 31px)/1.25 var(--f-display);
+}
+.departure-line { font: 18px/1.6 var(--f-body); }
+.departure-actions {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+.departure-observe { width: 100%; }
+.departure-observe svg { width: 24px; height: 24px; }
+.departure-replay {
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--ink-2);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.departure-replay:disabled { opacity: .5; }
+.departure-error { background: var(--warm-bg); }
+.departure-error .linkbtn { min-height: 44px; color: var(--ink-2); }
+.departure-actions :focus-visible { outline-color: #22736d; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .departure-film { max-height: 62vh; }
+}
