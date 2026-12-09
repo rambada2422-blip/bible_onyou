@@ -85,7 +85,7 @@ async function check(browser, origin, width, height) {
     assert.equal(await page.locator('#journey-list button').count(), timeline.length, '모든 칸이 눌려야 합니다 (동작 없는 칸이 없게).');
     assert.equal(await page.locator('#journey-list .node.play').count(), timeline.filter((n) => n.playable).length);
     const before = await saved();
-    const lockedCase = { 'EX-02': '지금 갈 수 있는 곳 · 애굽의 종살이와 부르짖음', 'EX-07': '열 재앙 원정으로 가기', 'EX-11': '홍해 본편으로 가기' };
+    const lockedCase = { 'EX-02': '지금 갈 수 있는 곳: 애굽의 종살이와 부르짖음', 'EX-07': '열 재앙 원정으로 가기', 'EX-11': '홍해 바닷가로 가기' };
     for (const [id, go] of Object.entries(lockedCase)) {
       const cell = page.locator('[data-node="' + id + '"]');
       const scene = timeline.find((n) => n.id === id);
@@ -135,7 +135,7 @@ async function check(browser, origin, width, height) {
     await page.goto(url);
     await button('이어서 탐험하기').click();
     await page.locator('[data-node="EX-02"]').click();
-    await button('지금 갈 수 있는 곳 · 애굽의 종살이와 부르짖음').click();
+    await button('지금 갈 수 있는 곳: 애굽의 종살이와 부르짖음').click();
     await page.locator('.screen.scene').waitFor({ timeout: 15000 });
     assert.equal(await page.evaluate(() => BO.app2d.state.journey && BO.app2d.state.journey.id), 'EX-00');
     await seed(base({}));
@@ -153,7 +153,12 @@ async function check(browser, origin, width, height) {
     await seed(base({ done: { 'EX-00': true }, cards: [CARD_EX00] }));
     assert.equal(await nextText(), '다음 탐험 / 불붙은 떨기나무와 부르심 / 출 3:1-12 / 출발');
     if (width === 390) await shot('04-첫장뒤-시간표');
+    // 감수가 필요 없다고 분류한 2D 세 장면을 먼저 권하고, 그다음 열 재앙 원정 (재앙과 심판은 규칙서 3.5 감수 필수 주제).
     await seed(base({ done: { 'EX-00': true, 'EX-01': true }, routed: true }));
+    assert.equal(await nextText(), '다음 탐험 / 구름 기둥과 불 기둥 / 출 13:17-22 / 출발');
+    await openJournal();
+    assert.equal(await page.locator('.vslot.next').getAttribute('data-scene'), 'EX-09', '일지의 다음 빈자리가 시간표의 다음 탐험과 같아야 합니다.');
+    await seed(base({ done: { 'EX-00': true, 'EX-01': true, 'EX-09': true }, routed: true }));
     assert.match(await nextText(), /^다음 탐험 · 열 재앙 원정 \/ 첫째 재앙 · 강물과 강기슭 \/ 출 7:14–25 \/ 출발$/);
     assert.equal(await page.locator('.node.next').getAttribute('data-node'), 'EX-06');
     await page.locator('#hub-next').click();
@@ -216,7 +221,7 @@ async function check(browser, origin, width, height) {
     assert.equal(data.notes['EX-00'], note);
 
     assert.deepEqual(errors, []);
-    console.log(size, '· 첫 행동, 잠긴 칸 셋, 어른 길 둘, 다음 탐험 넷, 일지 빈 자리와 나이 바꾸기 통과');
+    console.log(size, '· 첫 행동, 잠긴 칸 셋, 어른 길 둘, 다음 탐험 다섯, 일지 빈자리와 나이 바꾸기 통과');
   } finally {
     await context.close();
   }
