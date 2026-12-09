@@ -94,7 +94,18 @@
 
 ## 4. 바뀐 파일 (`git diff --stat 5897ba8..HEAD`)
 
-(끝낼 때 적음. `origin/main...HEAD`로 보면 총괄의 지시서 커밋 `5897ba8`도 함께 보인다.)
+| 파일 | 바뀐 줄 | 내용 |
+|---|---|---|
+| `web3d/js/content3d.js` | +33 −5 | 요단 `evidence[0]` 물음·`miss`·정답 안내, 단서별 `look`, `lookTitle`·`lookAsk`·`signalAfter`·`signalOn`·`track`·`trackHere` (요단 자료만) |
+| `web3d/js/game-jordan.js` | +88 −17 | 수첩 빈 칸 단추와 방향 단서, 신호(`updateSignal`), 추리 오답 한 줄, '수첩 글 보기', 추리 창 `deduce3`, 사진 크기 기준(2-3) |
+| `web3d/js/jordan.js` | +6 −5 | 단서별 찍을 자리 `spot` |
+| `web3d/css/game.css` | +29 −2 | 추리 사진 세 칸, 맨 끝 `/* 동시10-02 */` 묶음 |
+| `tools/test/full/jordan-fifth-clue.js` | 새 파일 182줄 | 세 나이 시험 |
+| `tools/check.d/02_요단단서.json` | 새 파일 | 위 시험 등록 (20분) |
+| `tools/test/walkJ.js` | +3 −2 | 일부러 틀리게 고르는 사진을 찍어 둔 사진 중에서 고름 |
+| `docs/인계/동시10-02_요단단서_Claude.md`, `docs/인계/사진/동시10-02_*.png` 5장 | | 이 인계와 사진 |
+
+시작 커밋 `5897ba8` 기준 13개 파일, +499 −31. `origin/main...HEAD`로 보면 총괄의 지시서 커밋 `5897ba8`도 함께 보인다. 담당표의 파일(`game-jordan.js`, `jordan.js`, `content3d.js` 요단 자료, `game.css` 맨 끝 묶음, 새 시험) 밖은 `walkJ.js` 다섯 줄뿐이다 (02의 바뀐 추리 1에 맞추느라 고침, 기존 시험이 통과해야 한다는 완료 기준).
 
 ## 5. 별도 검증 (공통 4절)
 
@@ -131,7 +142,13 @@
 
 ## 7. 점검 결과 (`node tools/check.js --full`, 마지막 두 줄)
 
-(끝낼 때 적음)
+```
+점검 종류: 전체 · 통과 51/52 · 확인 필요 1
+점검 결과: 합격 (확인 필요 1건)
+```
+
+- 확인 필요 1건은 `⚠️ 내용 파일이 바뀜 · web3d/js/content3d.js`이다. 5절의 별도 검증으로 다룬다.
+- 걸린 시간 약 62분 (새 시험 249초 포함). 커밋 `f89c979`에서 돌렸고, 그 뒤로는 이 인계 파일만 바뀌었다.
 
 ## 8. ⚠️ 확인하지 못한 것과 남은 일
 
