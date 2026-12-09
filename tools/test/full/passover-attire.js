@@ -60,7 +60,13 @@ async function touch(page, x, y) {
   await page.touchscreen.tap(r.x + r.width * x, r.y + r.height * y);
 }
 const subject = page => page.locator('.po-lens .po-lens-name').innerText();
-const marks = page => page.locator('.po-lens .po-mark').evaluateAll(list => list.map(g => g.dataset.part));
+const marks = page => page.locator('.po-lens .po-attire .po-mark').evaluateAll(list => list.map(g => g.dataset.part));
+// 문·식탁은 관찰경의 확대 그림에서 자리를 짚어야 기록된다 (동시10-09). 문은 위쪽 가로대, 식탁은 무교병.
+async function roomSpot(page, part, x, y) {
+  await page.locator('dialog.po-lens[open] .po-hunt:not([hidden])').waitFor();
+  await touch(page, x, y);
+  await page.locator('dialog.po-lens[open] .po-hunt:not([hidden]) .po-mark[data-part="' + part + '"]').waitFor();
+}
 const openDialogs = page => page.locator('dialog[open]').count();
 
 async function inView(page, locator, label) {
@@ -177,7 +183,7 @@ async function inView(page, locator, label) {
     // 지팡이 아래쪽도 지팡이를 쥔 손의 발견
     await touch(page, .75, .60);
     assert.equal(await subject(page), '손에 지팡이를 잡았어요.');
-    assert.equal((await page.locator('.po-lens .po-mark').count()), 3);
+    assert.equal((await page.locator('.po-lens .po-attire .po-mark').count()), 3);
     await page.screenshot({path:path.join(out, '09-three-parts.png')});
     // 말씀 단추는 직접 눌러야 출 12:11을 연다
     await page.locator('dialog.po-lens[open] > button.pf-action').last().tap();
@@ -191,10 +197,14 @@ async function inView(page, locator, label) {
     if (await openDialogs(page) === 0) lens = await lensOpen(page);
     await button(page, '문').tap();
     await page.waitForTimeout(300);
+    assert.equal((await room(page)).seen, 4, '문 이름만으로는 기록하지 않는다');
+    await roomSpot(page, 'lintel', .52, .27);
     await button(page, '식탁').tap();
     await page.waitForTimeout(300);
+    assert.equal((await room(page)).seen, 5, '식탁 이름만으로는 기록하지 않는다');
+    await roomSpot(page, 'bread', .30, .60);
     assert.equal((await room(page)).seen, 7);
-    assert.equal(await openDialogs(page), 1, '문·식탁을 한 번씩 눌러도 말씀이 저절로 열리지 않는다');
+    assert.equal(await openDialogs(page), 1, '문·식탁을 한 번씩 짚어도 말씀이 저절로 열리지 않는다');
     await button(page, '방 전체 보기').tap();
     await page.locator('dialog.po-lens').waitFor({state:'detached'});
     assert.deepEqual(await foundChips(page), ['✓ 문', '✓ 식탁', '✓ 떠날 차림']);
@@ -211,6 +221,9 @@ async function inView(page, locator, label) {
     await button(page, '식탁').tap();
     await page.waitForTimeout(400);
     assert.equal(await openDialogs(page), 1, '320: 식탁 한 번에 두루마리가 열리지 않는다');
+    assert.equal((await room(page)).seen, 0, '320: 식탁 이름만으로는 기록하지 않는다');
+    await roomSpot(page, 'bread', .30, .60);
+    assert.equal(await openDialogs(page), 1, '320: 무교병을 짚어도 두루마리가 열리지 않는다');
     assert.equal((await room(page)).seen, 2);
     await button(page, '떠날 차림').tap();
     await page.waitForTimeout(400);

@@ -10,10 +10,10 @@ const {gameOrigin, proxy} = require('../game-server');
 
 const out = path.resolve(process.argv[2] || 'dist/check/passover-door-table');
 const KEY = 'bo_demo_v1';
-const DOOR = {prompt:'그림에서 문에 표시가 된 곳을 짚어 보세요.', hint:'기둥과 가로대를 살펴보세요.',
-  lintel:'문 위쪽 가로대에 피를 발랐어요.', post:'문 양옆 기둥에 피를 발랐어요.'};
+const DOOR = {prompt:'그림에서 문에 표시가 된 곳을 짚어 보세요.', hint:'문 기둥과 위쪽 가로대를 살펴보세요.',
+  lintel:'문 위쪽 가로대에 어린 양의 피를 발랐어요.', post:'문 양옆 기둥에 어린 양의 피를 발랐어요.'};
 const TABLE = {prompt:'그림에서 식탁에 차린 음식을 짚어 보세요.', hint:'접시와 그릇을 살펴보세요.',
-  lamb:'불에 구운 어린 양이에요.', bread:'누룩을 넣지 않은 빵, 무교병이에요.', herbs:'고기와 함께 먹는 쓴 나물이에요.'};
+  lamb:'불에 구운 어린 양이에요.', bread:'누룩을 넣지 않은 빵, 무교병이에요.', herbs:'구운 고기와 함께 먹는 쓴 나물이에요.'};
 // 짚기 전에 화면 어디에도 보이면 안 되는 답의 낱말 (자리 단추 이름 포함)
 const ANSWERS = /피를|붉은 자국|무교병|어린 양|쓴 나물|누룩/;
 

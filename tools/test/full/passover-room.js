@@ -20,10 +20,17 @@ async function play(browser, url, output, sideVisit) {
   async function attireFoot(keyboard) {
     const picture = page.locator('dialog.po-lens[open] .po-attire img');
     await page.waitForFunction(() => { const i = document.querySelector('dialog.po-lens[open] .po-attire img'); return i && i.complete && i.naturalWidth > 0; });
-    assert.equal(await page.locator('.po-mark').count(),0);
+    assert.equal(await page.locator('.po-attire .po-mark').count(),0);
     if (keyboard) { await button('왼발 살펴보기').focus(); await page.keyboard.press('Enter'); }
     else { const box = await picture.boundingBox(); await page.touchscreen.tap(box.x+box.width*.32, box.y+box.height*.87); }
     await page.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+  }
+  // 문·식탁도 이름이나 핀만으로는 기록되지 않는다 (동시10-09). 관찰경의 확대 그림에서 자리를 짚는다.
+  async function roomSpot(keyboard, name, part, x, y) {
+    await page.locator('dialog.po-lens[open] .po-hunt:not([hidden])').waitFor();
+    if (keyboard) { await button(name).focus(); await page.keyboard.press('Enter'); }
+    else { const box = await page.locator('dialog.po-lens[open] .po-lens-frame').boundingBox(); await page.touchscreen.tap(box.x+box.width*x, box.y+box.height*y); }
+    await page.locator('dialog.po-lens[open] .po-hunt:not([hidden]) .po-mark[data-part="'+part+'"]').waitFor();
   }
   async function verse(name, id) {
     await tap(name); await quiet();
@@ -43,11 +50,16 @@ async function play(browser, url, output, sideVisit) {
     assert.deepEqual(await page.evaluate(() => readScore()),[]);
     const start = Date.now();
     await tap('왼쪽 단서 살펴보기');
+    assert.equal(await page.locator('.po-chips .found').count(),0);
+    await roomSpot(false, null, 'lintel', .52, .27);
+    await tap('방 전체 보기');
     assert.equal(await page.locator('.po-chips .found').count(),1);
     assert(Date.now()-start<30000); await hear(21.12);
     await tap('휴의 관찰경');
     const lens = page.getByRole('dialog',{name:'휴의 관찰경'});
-    await button('식탁').focus(); await page.keyboard.press('Enter'); await hear(17.28);
+    await button('식탁').focus(); await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.po-chips .found').count(),1);
+    await roomSpot(true, '왼쪽 접시 살펴보기', 'bread'); await hear(17.28);
     await verse('이 단서의 말씀 · 출 12:8','12:8'); await hear(17.28);
     if (output) await page.screenshot({path:path.join(output,'table.png')});
     await page.reload(); await lens.waitFor();

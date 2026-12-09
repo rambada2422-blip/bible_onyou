@@ -568,13 +568,27 @@ async function attireFoot(p) {
   await button(p, '방 전체 보기').tap();
   await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
 }
+// 문·식탁도 아직 찾지 않았으면 핀이 관찰경에서 그 부분을 크게 연다 (동시10-09). 위쪽 가로대의 자국, 무교병을 짚고 방으로 돌아온다.
+const roomSpots = [{ name: '문', at: [.52, .27], part: 'lintel' }, { name: '식탁', at: [.30, .60], part: 'bread' }];
+async function roomSpot(p, i) {
+  const { at: [x, y], part } = roomSpots[i];
+  const frame = p.locator('dialog.po-lens[open] .po-lens-frame');
+  await p.locator('dialog.po-lens[open] .po-hunt:not([hidden])').waitFor();
+  const box = await frame.boundingBox();
+  await p.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
+  await p.locator('dialog.po-lens[open] .po-hunt:not([hidden]) .po-mark[data-part="' + part + '"]').waitFor();
+  await button(p, '방 전체 보기').tap();
+  await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
+}
 async function passoverRoom(p, { stop = false, resume = false } = {}) {
   await p.locator('.po-meal').waitFor();
   const pins = p.locator('.po-pin');
   for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) {
-    const attire = i === 2 && !(await p.locator('.po-chips .found', { hasText: '떠날 차림' }).count());
+    const label = ['문', '식탁', '떠날 차림'][i];
+    const found = await p.locator('.po-chips .found', { hasText: label }).count();
     await pins.nth(i).tap();
-    if (attire) await attireFoot(p);
+    if (found) continue;
+    if (i === 2) await attireFoot(p); else await roomSpot(p, i);
   }
   if (!stop) await button(p, '그 밤의 기록으로').tap();
 }
@@ -618,4 +632,4 @@ async function depart(p) {
 }
 
 module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, goshenAlbum, pastures, kiln,
-  hail, locusts, darkness, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
+  hail, locusts, darkness, passoverRoom, attireFoot, roomSpot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };

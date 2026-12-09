@@ -26,10 +26,20 @@ async function walk(page, origin, output) {
   await page.locator('.palace-foot .onpaper').click();
   await tap('유월절을 준비한 집 살펴보기');
   assert.equal((await save()).passover.step, 9);
-  await page.locator('.po-pin').first().click();
+  // 문·식탁의 핀도 아직 찾지 않았으면 관찰경에서 그 부분을 연다. 자리 단추로 짚고 방으로 돌아온다 (동시10-09).
+  async function roomSpot(pin, name, part) {
+    await page.locator('.po-pin').nth(pin).click();
+    await page.locator('dialog.po-lens[open] .po-hunt:not([hidden])').waitFor();
+    await page.getByRole('button', {name, exact:true}).focus(); await page.keyboard.press('Enter');
+    await page.locator('dialog.po-lens[open] .po-hunt:not([hidden]) .po-mark[data-part="' + part + '"]').waitFor();
+    await tap('방 전체 보기');
+    await page.locator('dialog.po-lens').waitFor({state:'detached'});
+  }
+  await roomSpot(0, '위쪽 가로대 살펴보기', 'lintel');
   await page.reload();
   assert.equal((await save()).passover.seen, 1);
-  for (const i of [1, 2]) await page.locator('.po-pin').nth(i).click();
+  await roomSpot(1, '왼쪽 접시 살펴보기', 'bread');
+  await page.locator('.po-pin').nth(2).click();
   // 오른쪽 핀(떠날 차림)은 그림이 크게 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다 (대표 승인 2026-12-08).
   await page.locator('dialog.po-lens[open] .po-attire img').waitFor();
   await page.getByRole('button', {name:'왼발 살펴보기', exact:true}).focus(); await page.keyboard.press('Enter');
