@@ -1,4 +1,4 @@
-상태: 하는 중 (코드·시험·사진·별도 검증은 끝. 전체 점검만 도는 중)
+상태: 끝
 
 # 동시10-07 · 2D 시간표·일지·첫 화면 (8~10세 고칠 곳 4, 8, 17)
 
@@ -69,7 +69,7 @@
   - `tools/test/exodus-trail.js`: 미리보기를 누르기 전에 `await tap('구성 안내');` 한 줄. ⚠️ 카드의 '건드릴 파일' 밖이다 (아래 총괄에게).
   - `tools/test/full/palace-story.js`: 같은 한 줄. ⚠️ 카드 밖이다.
 - 따로 돌려 합격: hub-timeline2d, walk2d, reset-confirm, layout2d, save2d, journal-clues, a11y2d (대비 4.5 이상), nofont2d, detour-clues, pillar-preview, red-sea, exodus-trail, palace-story.
-- plague-campaign은 아래 전체 점검에서 돈다.
+- plague-campaign은 아래 전체 점검에서 합격했다.
 
 ## 별도 검증 (아이에게 보이는 새 글과 장면 짝, 작성을 보지 않은 에이전트)
 
@@ -119,8 +119,11 @@ web/js/app.js                          | 182 ++++++++++++----
 ## 점검 (`node tools/check.js --full`, 마지막 두 줄)
 
 ```
-(점검 끝나면 채움)
+점검 종류: 전체 · 통과 51/51
+점검 결과: 합격
 ```
+
+카드가 요구한 기존 시험도 이 안에서 합격했다: '2D 시범판'(walk2d), '2D 처음부터 다시 확인창'(reset-confirm), '출애굽기 원정 아홉 현장'(exodus-trail), '열 재앙 원정 · 세 나이 새 게임 완주와 중단·복귀'(plague-campaign), 그리고 새 시험 '2D 시간표·일지 …(360·390)'.
 
 ## ⚠️ 확인하지 못한 것
 
