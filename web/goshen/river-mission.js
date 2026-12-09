@@ -113,8 +113,9 @@
       return '물가 기록 보기';
     }
     function objective() {
+      // 물가에 서 있는 동안에는 위쪽 목표도 물가에서 할 일을 알려 준다.
+      if((info?.near==='water' || saved.seen.includes('river')) && !edgeDone())return edgeTask();
       if(!saved.seen.length)return '물항아리와 돌계단 사이를 걸어 보세요';
-      if(saved.seen.includes('river') && !edgeDone())return edgeTask();
       if(saved.seen.length===1)return saved.seen.includes('bank')?'왼쪽 물항아리 너머 강물 살피기':'오른쪽 돌계단 너머 강기슭 살피기';
       if(saved.tier==='middle'&&!saved.translated)return '골목의 토기장이에게 돌계단 위치 묻기';
       return '오른쪽 강기슭에서 애굽 사람들이 판 땅 찍기';

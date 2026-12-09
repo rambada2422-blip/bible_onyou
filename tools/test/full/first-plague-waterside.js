@@ -108,7 +108,7 @@ async function riverbank(browser,origin,age){
     assert(shot.image.startsWith('data:image/jpeg;')&&shot.outline.length>4,'물가 사진이 저장되어야 함');
     const photo=button('내 물가 사진에서 물고기 짚기');
     await photo.tap({position:{x:4,y:4}});
-    assert.match(await p.locator('.gs-pick-hint').innerText(),/하얀 물고기/);
+    assert.match(await p.locator('.gs-pick-hint').innerText(),/물고기가 떠 있어요/);
     const [cx,cy]=centre(shot.outline),r=await photo.boundingBox();
     await photo.tap({position:{x:r.width*cx,y:r.height*cy}});
     const done=await fillRecord(p,age,{
@@ -189,7 +189,7 @@ async function quay(browser,age){
     const photo=p.getByRole('button',{name:'내 물가 사진에서 물고기 짚기'});
     const r=await photo.locator('img').boundingBox();
     await p.touchscreen.tap(r.x+4,r.y+4);
-    assert.match(await p.locator('.edge-hint').innerText(),/하얀 물고기/);
+    assert.match(await p.locator('.edge-hint').innerText(),/물고기가 떠 있어요/);
     await p.touchscreen.tap(r.x+r.width*edge.spots[0][0],r.y+r.height*edge.spots[0][1]);
     const done=await fillRecord(p,age,{choose,swatch:id=>p.locator('[data-swatch="'+id+'"]').tap(),hint:()=>p.locator('#content').innerText()});
     assert.equal(await p.locator('#panel-name').innerText(),'붉은 강 물가에서');
