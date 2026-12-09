@@ -59,7 +59,9 @@ if (full) {
       ['2D 시범판', ['tools/test/walk2d.js', '1', '모세', path.join(out, '2d')]],
       ['홍해 연속 영상', ['tools/test/red-sea.js']],
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
-      ['3D 호렙 산', ['tools/test/walk3d.js', '1', path.join(out, 'horeb')]],
+      // 각 연령대의 전체 탐험에 같은 제한 시간을 준다.
+      ...[1, 0, 2].map(i => ['3D 호렙 산 ' + (i + 1) + '단계',
+        ['tools/test/walk3d.js', '1', path.join(out, 'horeb'), '--only-tier=' + i]]),
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]]
     ];
     for (const [name, args] of walks) {

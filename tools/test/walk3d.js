@@ -1,12 +1,16 @@
 // 3D 전체 자동 점검. 첫 tierIndex부터 나이 단계 셋을 모두 실행한다.
-// 사용: node tools/test/walk3d.js <firstTierIndex 0-2> <outDir> [dsf] [low]
+// 사용: node tools/test/walk3d.js <firstTierIndex 0-2> <outDir> [dsf] [low] [--only-tier=0|1|2]
 const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('./game-server');
 const path = require('path');
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert/strict');
-const ti = Number(process.argv[2] || '1'), out = process.argv[3], dsf = Number(process.argv[4] || '1');
+const args = process.argv.slice(2);
+const tierArg = args.find(arg => arg.startsWith('--only-tier='));
+if (tierArg) assert(/^--only-tier=[012]$/.test(tierArg), 'only tier must be 0, 1 or 2');
+const [first = '1', out, scale = '1', quality] = args.filter(arg => arg !== tierArg);
+const ti = Number(first), dsf = Number(scale);
 assert([0, 1, 2].includes(ti), 'tier index must be 0, 1 or 2');
 fs.mkdirSync(out, { recursive: true });
 const design = fs.readFileSync(path.resolve(__dirname, '../../docs/07_호렙_퀴즈와_동선.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -599,8 +603,9 @@ async function runTier(browser, tierIndex, url) {
   try {
     const url = (await gameOrigin(browser)) + '/preview3d.html';
     // 첫 연령은 명시적인 낮은 품질에서 끝까지, 나머지는 기본 주소로 자동 조정까지 조작한다.
-    for (const index of [ti].concat([0, 1, 2].filter(i => i !== ti))) {
-      const low = index === ti || process.argv[5] === 'low';
+    const indices = tierArg ? [Number(tierArg.split('=')[1])] : [ti, ...[0, 1, 2].filter(i => i !== ti)];
+    for (const index of indices) {
+      const low = index === ti || quality === 'low';
       await runTier(browser, index, url + (low ? '?q=low' : ''));
     }
   }
