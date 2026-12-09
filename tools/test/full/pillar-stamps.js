@@ -75,9 +75,11 @@ async function dayFirst(browser, origin) {
 
     // 기둥이 아닌 곳은 무엇을 짚었는지만 알려 주고 도장을 찍지 않는다.
     await tapRegion(page, 'people', .5, .6);
-    assert.match(await report(page), /^길을 걷는 백성이에요\. 백성 앞에 있는 것을 찾아 짚어 보세요\.$/);
+    assert.equal(await report(page), '길을 걷는 백성이에요. 하나님이 무엇으로 길을 인도하셨는지 짚어 보세요.');
     await tapAt(page, 200, 250);
-    assert.equal(await report(page), '그곳에는 찾는 것이 없어요. 백성 앞에 있는 것을 찾아 짚어 보세요.');
+    assert.equal(await report(page), '그곳에는 찾는 것이 없어요. 하나님이 무엇으로 길을 인도하셨는지 짚어 보세요.');
+    // 8~10세 일지 글은 두 문장을 넘지 않고, 읽어 주기 단추가 지금 알림을 읽는다.
+    if (await page.evaluate(() => BO.app2d.canReadAloud)) assert(await log(page).getByRole('button', {name: '읽어 줘'}).isVisible());
     assert.deepEqual(await stamps(page), [false, false]);
 
     // 같은 곳을 다섯 번 연타해도 낮 칸 하나만 찬다.
@@ -85,7 +87,7 @@ async function dayFirst(browser, origin) {
     assert.deepEqual(await stamps(page), [true, false]);
     assert.equal(await slotLabel(page, 0), '낮 칸 · 구름 기둥 도장');
     assert.equal(await slotLabel(page, 1), '밤 칸 · 비어 있음');
-    assert.match(await report(page), /^낮 칸에는 이미 구름 기둥 도장이 있어요\. 이제 밤 칸을 눌러/);
+    assert.equal(await report(page), '낮 칸에는 이미 도장이 있어요. 이제 밤 칸을 눌러 보세요.');
     assert.equal(await pageSource(page), dayBefore, '도장은 그림을 바꾸지 않는다');
     await page.screenshot({path: path.join(output, 'repeat-one-slot.png')});
 
@@ -95,11 +97,13 @@ async function dayFirst(browser, origin) {
     assert.equal(await pressed(page, 1), 'true');
     assert.equal(await pageSource(page), nightBefore);
     await tapRegion(page, 'tents', .3, .5);
-    assert.match(await report(page), /^백성이 친 장막이에요\./);
+    assert.equal(await report(page), '백성이 친 장막이에요. 하나님이 무엇으로 빛을 비추셨는지 짚어 보세요.');
     await tapRegion(page, 'pillar');
     assert.deepEqual(await stamps(page), [true, true]);
     assert.equal(await slotLabel(page, 1), '밤 칸 · 불 기둥 도장');
-    assert.match(await report(page), /두 칸이 다 찼어요\. 두루마리 출 13:21과 견주어 보세요\.$/);
+    assert.equal(await report(page), '두 칸이 다 찼어요. 두루마리에서 출애굽기 13장 21절을 읽어 보세요.');
+    await tapRegion(page, 'tents', .3, .5);
+    assert.equal(await report(page), '백성이 친 장막이에요.', '찍은 칸에서는 찾으라는 말을 되풀이하지 않는다');
     assert.equal(await pageSource(page), nightBefore, '도장은 그림을 바꾸지 않는다');
     await page.screenshot({path: path.join(output, 'day-night-stamps.png')});
 
@@ -146,10 +150,10 @@ async function dayFirst(browser, origin) {
     assert.deepEqual(await page.evaluate(layoutIssues, '#app > .screen'), []);
     await page.screenshot({path: path.join(output, 'gate-road.png')});
     await button(page, '다음 관문').tap();
-    assert.equal(await page.locator('.q-prompt').innerText(), '백성 앞에 기둥이 있던 때는 언제인가요?');
+    assert.equal(await page.locator('.q-prompt').innerText(), '백성 앞에 구름 기둥이나 불 기둥이 있던 때는 언제인가요?');
     await button(page, '낮에만').tap();
     assert(await onward.isDisabled());
-    await button(page, '낮에도 밤에도').tap();
+    await button(page, '낮에도 밤에도 늘').tap();
     await button(page, '관문 통과').tap();
     await page.locator('.vcard').first().waitFor();
     assert.deepEqual(errors, []);
@@ -166,7 +170,7 @@ async function nightFirst(browser, origin) {
     assert.equal(await pressed(page, 1), 'true', '밤 풍경에서 열면 밤 기록부터 보인다');
     await tapRegion(page, 'pillar', .5, .4);
     assert.deepEqual(await stamps(page), [false, true]);
-    assert.match(await report(page), /^밤 칸에 불 기둥 도장을 찍었어요\. 이제 낮 칸을 눌러 낮의 기록을 보세요\.$/);
+    assert.equal(await report(page), '밤 칸에 불 기둥 도장을 찍었어요. 이제 낮 칸을 눌러 보세요.');
     await button(page, '낮 칸 · 비어 있음').tap();
     await tapRegion(page, 'pillar', .5, .4);
     assert.deepEqual(await stamps(page), [true, true]);

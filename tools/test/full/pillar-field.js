@@ -79,7 +79,7 @@ async function walk(browser,url,output,fromRoom) {
     await tap('이전');await hear(20);await tap('다음');await hear(19.46);
     await tap('다음');await read('두루마리 · 출 13:22','13:22');await tap('다음으로 가는 관문');await quiet();
     // 8~10세 관문은 낮 구름·밤 불을 다시 묻지 않고 길(13:17–18)과 떠나지 않음(13:22)을 묻는다 (동시10-06).
-    await tap('홍해 쪽 광야 길');await tap('다음 관문');await tap('낮에도 밤에도');await tap('관문 통과');
+    await tap('홍해 쪽 광야 길');await tap('다음 관문');await tap('낮에도 밤에도 늘');await tap('관문 통과');
     await read('말씀 인장 열기 · 출 13:21-22','13:21');await tap('다음');
     await tap('홍해 본편으로');await page.waitForURL('**#redsea');
     assert(await page.evaluate(()=>BO.app2d.state.done['EX-09']));await quiet();

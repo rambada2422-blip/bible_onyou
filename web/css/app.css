@@ -768,7 +768,9 @@ button.openbible { font:inherit; }
 .pillar-log-chip.todo .pillar-stamp:not(.on) { animation:pillar-log-wait 2.4s ease-in-out infinite; }
 @keyframes pillar-log-wait { 50% { opacity:.35; } }
 @media (prefers-reduced-motion: reduce) { .pillar-log-chip.todo .pillar-stamp:not(.on) { animation:none; } }
-.pillar-log-ask { margin:0; font-size:1rem; line-height:1.4; }
+.pillar-log-read:empty { display:none; }
+.pillar-log .readbtn { min-height:44px; }
+.pillar-log .read-status { margin:0; color:#f4d9a0; }
 .pillar-log-slots { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
 .pillar-log-slot { display:flex; align-items:center; justify-content:center; gap:.55rem; min-height:56px; padding:.3rem .5rem; border:1px solid #a3b2a6; border-radius:.55rem; background:#365650; color:#fff3ce; font:600 1rem/1.2 var(--f-body); touch-action:manipulation; }
 .pillar-log-slot[aria-pressed="true"] { background:#f7cf82; color:#292b28; border-color:#f7cf82; }

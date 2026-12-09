@@ -43,7 +43,8 @@
     people: ['길을 걷는 백성이에요.', '장막 곁의 백성이에요.'],
     road: ['백성이 걸어가는 광야 길이에요.', '밤의 광야 길이에요.']
   };
-  const seek = '백성 앞에 있는 것을 찾아 짚어 보세요.';
+  // 찾을 것은 13:21의 말로 묻는다: 낮에는 길을 인도하시고, 밤에는 빛을 비추셨다. [낮, 밤]
+  const seek = ['하나님이 무엇으로 길을 인도하셨는지 짚어 보세요.', '하나님이 무엇으로 빛을 비추셨는지 짚어 보세요.'];
   function storedStamps() {
     const saved = app.state.pillarStamps;
     return [0,1].map(i => Array.isArray(saved) && saved[i] === true);
@@ -105,6 +106,16 @@
       const ring = el('i', {class:'pillar-log-ring', 'aria-hidden':'true'});
       const picture = el('button', {type:'button', class:'pillar-log-page'}, page, ring);
       const report = el('p', {class:'pillar-report', role:'status'});
+      // 8~10세는 한 화면 1~2문장과 읽어 주기 (규칙서 5절). 알림이 바뀔 때마다 그 글을 읽는 단추로 바꾼다.
+      const readBox = app.state.tier === 't1' && app.canReadAloud ? el('div', {class:'pillar-log-read'}) : null;
+      const readStatus = el('p', {class:'read-status', hidden:''});
+      function say(text) {
+        report.textContent = text;
+        if (!readBox) return;
+        app.stopReading();
+        readStatus.hidden = true;
+        readBox.replaceChildren(app.readButton(text, readStatus, setReading));
+      }
       const slots = times.map((t, i) => {
         const face = el('span', {class:'pillar-stamp'});
         const button = app.tapAfterDrag(el('button', {type:'button', class:'pillar-log-slot', on:{click:() => turn(Boolean(i))}},
@@ -121,7 +132,7 @@
       function paint() {
         const i = night ? 1 : 0;
         page.src = landscape(night, true);
-        page.alt = night ? '밤의 광야와 장막' : '낮의 광야 길과 걸어가는 백성';
+        page.alt = night ? '밤의 광야, 장막과 백성 앞의 불 기둥' : '낮의 광야 길을 걷는 백성과 그 앞의 구름 기둥';
         picture.setAttribute('aria-label', times[i].name + ' 기록 그림');
         ring.hidden = !stamps[i];
         slots.forEach(({button, face}, k) => {
@@ -135,13 +146,9 @@
         night = toNight;
         paint();
         const i = night ? 1 : 0;
-        report.textContent = times[i].name + '의 기록이에요. ' + (stamps[i] ? times[i].mark + ' 도장이 찍혀 있어요.' : seek);
+        say(times[i].name + '의 기록이에요. ' + (stamps[i] ? times[i].mark + ' 도장이 찍혀 있어요.' : seek[i]));
       }
-      function next(i) {
-        const other = 1 - i;
-        if (!stamps[other]) return ' 이제 ' + times[other].name + ' 칸을 눌러 ' + times[other].name + '의 기록을 보세요.';
-        return ' 두 칸이 다 찼어요. 두루마리 출 13:21과 견주어 보세요.';
-      }
+      const onward = i => '이제 ' + times[1 - i].name + ' 칸을 눌러 보세요.';
       function pressAt(clientX, clientY) {
         const box = page.getBoundingClientRect();
         if (!box.width || !box.height) return;
@@ -149,18 +156,20 @@
         const spot = spotAt((clientX - box.left) / box.width * 900, (clientY - box.top) / box.height * 1200, night);
         const i = night ? 1 : 0;
         if (spot !== 'pillar') {
-          report.textContent = (spot ? aside[spot][i] + ' ' : '그곳에는 찾는 것이 없어요. ') + seek;
+          say((spot ? aside[spot][i] : '그곳에는 찾는 것이 없어요.') + (stamps[i] ? '' : ' ' + seek[i]));
           return;
         }
         if (stamps[i]) {
-          report.textContent = times[i].name + ' 칸에는 이미 ' + times[i].mark + ' 도장이 있어요.' + (stamps.includes(false) ? next(i) : '');
+          say(stamps.includes(false) ? times[i].name + ' 칸에는 이미 도장이 있어요. ' + onward(i)
+            : times[i].name + ' 칸에는 이미 ' + times[i].mark + ' 도장이 있어요.');
           return;
         }
         stamps[i] = true;
         app.state.pillarStamps = stamps.slice();
         app.save();
         paint();
-        report.textContent = times[i].name + ' 칸에 ' + times[i].mark + ' 도장을 찍었어요.' + next(i);
+        say(stamps.includes(false) ? times[i].name + ' 칸에 ' + times[i].mark + ' 도장을 찍었어요. ' + onward(i)
+          : '두 칸이 다 찼어요. 두루마리에서 출애굽기 13장 21절을 읽어 보세요.');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) slots[i].face.animate?.([{transform:'scale(1.6) rotate(-8deg)'},{transform:'scale(1) rotate(-8deg)'}], {duration:220});
       }
       // 손가락을 가볍게 뗀 곳을 짚은 곳으로 본다. 끌어서 일지를 움직인 것은 짚기가 아니다.
@@ -173,13 +182,13 @@
         down = null;
         if (moved <= 12) pressAt(e.clientX, e.clientY);
       });
-      picture.addEventListener('click', e => { if (e.detail === 0) report.textContent = '손가락으로 그림 속 한 곳을 짚어 보세요.'; });
+      picture.addEventListener('click', e => { if (e.detail === 0) say('손가락으로 그림 속 한 곳을 짚어 보세요.'); });
       const closeButton = action('일지 덮기', () => log.close());
       log.append(el('header', {}, el('h2', {}, '휴의 관찰 일지'), closeButton),
-        el('p', {class:'pillar-log-ask'}, '낮과 밤, 백성 앞에 있는 것을 찾아 칸에 도장을 찍어요.'),
         el('div', {class:'pillar-log-slots', role:'group', 'aria-label':'보는 때'}, slots.map(s => s.button)),
-        picture, report, book);
+        picture, report, readBox, readStatus, book);
       log.addEventListener('close', () => {
+        app.stopReading();
         log.remove(); log = null;
         if (trigger?.isConnected) trigger.focus({preventScroll:true});
       }, {once:true});
