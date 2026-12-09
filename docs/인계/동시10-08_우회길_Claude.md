@@ -1,4 +1,4 @@
-상태: 하는 중
+상태: 끝
 
 # 동시10-08 · 2D 요셉·여호수아 길 (8~10세 고칠 곳 6, 7, 16, 18) · Claude
 
@@ -42,7 +42,7 @@ web/css/app.css                            13 +   (끝에 /* 동시10-08: … */
 web/js/app-questions.js                    78 ++-- (heldNote, choiceBlock·multiBlock 오답 고정, pairBlock 새로)
 web/js/app-scene.js                        31 +-  (우회 길 부분만: journalItems, pairs 저장, stepBack 단서 펼침)
 web/js/app.js                              11 +-  (renderRoute만)
-web/js/content.js                          약 60 ±  (route, ALT-02, ALT-03만)
+web/js/content.js                          63 ±-  (route, ALT-02, ALT-03만)
 ```
 
 ## 성경 문구 별도 검증 (작성 과정을 보지 않은 에이전트 두 번)
@@ -98,8 +98,11 @@ web/js/content.js                          약 60 ±  (route, ALT-02, ALT-03만)
 `node tools/check.js --full` 마지막 두 줄:
 
 ```
-(돌리는 중)
+점검 종류: 전체 · 통과 51/52 · 확인 필요 1
+점검 결과: 합격 (확인 필요 1건)
 ```
+
+확인 필요 1건은 예상한 '⚠️ 내용 파일이 바뀜 · web/js/content.js'다. 위의 별도 검증 두 차례가 그 검증이다. 새로 등록한 시험도 전체 점검 안에서 통과했다 ("✅ 자동 조작 2D 요셉·여호수아 길 … · 55초").
 
 ## ⚠️ 확인하지 못한 것
 
