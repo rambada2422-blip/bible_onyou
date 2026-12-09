@@ -140,7 +140,14 @@ async function runTier(browser, url, tier, from) {
     assert(Math.abs(after.y - box.y) < 1, tier + ' · 오답 뒤 보기가 움직였다 ' + c.id + ' ' + box.y + '→' + after.y);
     if (tier === 't1' && c.id === 'jericho') await shot('deduce1-miss');
   }
-  await page.locator('.evi', { hasText: bed.name }).tap(); await page.waitForTimeout(300);
+  // 고를 근거인 사진 글을 추리 화면에서 펼쳐 읽을 수 있다 (펼쳐도 사진 단추는 움직이지 않는다)
+  const bedBtn = page.locator('.evi', { hasText: bed.name });
+  await bedBtn.scrollIntoViewIfNeeded(); const bedBox = await bedBtn.boundingBox();
+  await page.locator('.evi-read summary').tap(); await page.waitForTimeout(300);
+  assert((await page.locator('.evi-card[data-clue="bed"]').innerText()).includes(bed.text[tier]), tier + ' · 수첩 글 보기에 강바닥 카드 글이 없다');
+  assert(Math.abs((await bedBtn.boundingBox()).y - bedBox.y) < 1, tier + ' · 수첩 글을 펼치자 사진 단추가 움직였다');
+  if (tier === 't1') await shot('deduce1-cards');
+  await bedBtn.tap(); await page.waitForTimeout(300);
   assert(await next.isEnabled(), tier + ' · 추리 1에서 강바닥을 골랐는데 넘어가지 않는다');
   const good = await page.locator('.overlay3 .note.good').innerText();
   assert(good.includes(ev1.note.text[tier]) && good.includes(ev1.note.ref), tier + ' · 추리 1 정답 안내가 다르다: ' + good);

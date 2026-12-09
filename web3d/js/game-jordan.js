@@ -244,7 +244,13 @@ BO3D.gameModules.jordan = function (G) {
       } } }, G.clue[c.id] ? G.el('img', { src: G.clue[c.id], alt: '' }) : G.el('div', { class: 'ph' }), G.el('span', { text: c.name }));
       return b;
     });
-    return [G.el('p', { class: 'q-prompt', text: G.tx(ev.q) }), G.el('div', { class: 'evigrid' }, btns), noteBox];
+    /* 고를 때의 근거가 되는 사진 글(수첩 카드)을 이 화면에서도 펼쳐 읽게 한다. 8~10세는 수첩을 열지 않고 추리에 올 수 있다.
+     * 사진 아래에 두어 펼쳐도 사진 단추가 움직이지 않는다 (동시10-02, 별도 검증 지적) */
+    var cards = G.el('details', { class: 'evi-read' }, G.el('summary', { text: '수첩 글 보기' }),
+      G.el('div', { class: 'evi-cards' }, have.map(function (c) {
+        return G.el('div', { class: 'evi-card', 'data-clue': c.id }, G.el('b', { text: c.name }), G.el('span', { text: G.tx(c.text) }), G.refChip(c.ref));
+      })));
+    return [G.el('p', { class: 'q-prompt', text: G.tx(ev.q) }), G.el('div', { class: 'evigrid' }, btns), noteBox, cards];
   }
   function prepareDeduction() {
     G.state = 'deduce';
