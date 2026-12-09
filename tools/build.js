@@ -127,13 +127,24 @@ if (hasDeparture) {
 }
 const filmStyles = hasDeparture ? [observeCss, departureCss].filter(exists) : [];
 const filmScripts = hasDeparture ? departureScripts : [];
+const pillarsScript = 'js/pillars-film.js';
+const pillarsCss = 'css/pillars-film.css';
+const pillarsFilm = 'assets/film/pillars.mp4';
+const missingPillars = [pillarsScript, pillarsCss, pillarsFilm].filter((p) => !exists(p));
+const hasPillars = missingPillars.length === 0;
+if (hasPillars) {
+  filmStyles.push(pillarsCss);
+  filmScripts.push(pillarsScript);
+} else {
+  console.warn('광야 행렬 영상 준비 중 · 기다리는 파일:', missingPillars.join(', '));
+}
 // 일반 웹도 같은 파일 목록을 쓴다. 아직 도착하지 않은 파일을 요청하지 않는다.
 const index = read('index.html');
 function register(html, kind, tags) {
-  const start = '<!-- EX-08 ' + kind + ': tools/build.js -->';
-  const end = '<!-- /EX-08 ' + kind + ' -->';
+  const start = '<!-- films ' + kind + ': tools/build.js -->';
+  const end = '<!-- /films ' + kind + ' -->';
   const from = html.indexOf(start), to = html.indexOf(end);
-  if (from < 0 || to < from) throw new Error('web/index.html에 EX-08 ' + kind + ' 등록 위치가 없습니다.');
+  if (from < 0 || to < from) throw new Error('web/index.html에 영상 ' + kind + ' 등록 위치가 없습니다.');
   return html.slice(0, from) + [start, ...tags, end].join('\n') + html.slice(to + end.length);
 }
 let webIndex = register(index, 'styles', filmStyles.map((p) => '<link rel="stylesheet" href="' + p + '">'));
@@ -160,6 +171,7 @@ const page = [
     redSeaFilm: mediaUri('assets/film/red-sea.mp4', 'video/mp4'),
     shoreSongFilm: mediaUri('assets/film/shore-song.mp4', 'video/mp4'),
     shoreSongTimbrel: mediaUri('assets/song/timbrel.jpg', 'image/jpeg'),
+    ...(hasPillars ? { pillarsFilm: mediaUri(pillarsFilm, 'video/mp4') } : {}),
     ...(hasDeparture ? {
       departureFilm: mediaUri(departureFilm, 'video/mp4'),
       departureObjects: mediaUri(departureObjects, 'image/jpeg'),

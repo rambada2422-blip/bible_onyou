@@ -251,7 +251,8 @@
       dots, hots);
     var body = el('div', { class: 'sheet-body pad' });
     var foot = el('div', { class: 'sheet-foot pad' });
-    show(el('div', { class: 'screen scene' }, stage, el('div', { class: 'sheet' }, body, foot)));
+    var scene = el('div', { class: 'screen scene' }, stage, el('div', { class: 'sheet' }, body, foot));
+    show(scene);
 
     function setState(name) {
       if (!svg || !name) return;
@@ -331,6 +332,7 @@
       add(body, kids); add(foot, footKids);
       body.scrollTop = 0;
       body.classList.remove('arrive');
+      body.style.justifyContent = '';
     }
     function nextBtn(label, disabled) {
       var b = el('button', { class: 'btn onpaper', on: { click: next } }, label || '다음');
@@ -397,14 +399,27 @@
         }
       }
       controls.push(nextBtn(startLabel));
+      var reference = refChip(sc.ref);
+      if (id === 'EX-09') {
+        var filmButton = el('button', { class: 'btn plain', disabled: !app.pillarsFilm,
+          title: app.pillarsFilm ? null : '영상 준비 중', on: { click: function () {
+            app.pillarsFilm.open(function () {
+              show(scene);
+              if (focusSize) focusSize.observe(stage);
+              filmButton.focus();
+            });
+          } } }, '광야 행렬 영상 보기');
+        reference = el('div', { class: 'narr-meta', style: 'justify-content:center' }, reference, filmButton);
+      }
       fill([
         el('div', { class: 'kicker', text: sc.alt ? '타임머신이 멈춘 곳' : '도착했어요' }),
         el('h2', { text: sc.place }),
         sc.alt && hint ? null : el('p', { text: sc.alt ? '어? 가려던 곳과 조금 달라 보여요. 먼저 둘러봐요.' : sc.title }),
         hint,
-        refChip(sc.ref)
+        reference
       ], controls);
       body.classList.add('arrive');
+      if (id === 'EX-09') body.style.justifyContent = 'safe center';
     }
 
     function stepBeat(b, i, justFound) {
