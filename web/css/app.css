@@ -754,3 +754,29 @@ button.openbible { font:inherit; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
+
+/* 동시10-06: 구름 기둥과 불 기둥 · 휴의 관찰 일지 (낮 칸·밤 칸 도장) */
+.pillar-hud { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.pillar-log-chip { display:inline-flex; align-items:center; gap:3px; min-width:44px; min-height:44px; padding:4px 5px; border:1px solid #cdbb94; border-radius:12px; background:#203447; color:#fff2dd; touch-action:manipulation; }
+.pillar-log-chip > svg { width:18px; height:18px; }
+.pillar-log-chip .pillar-stamp { width:24px; font-size:.68rem; }
+.pillar-stamp { box-sizing:border-box; display:inline-grid; place-items:center; width:2.75rem; aspect-ratio:1; border:2px dashed currentColor; border-radius:50%; font-weight:700; line-height:1; opacity:.8; }
+.pillar-stamp svg { width:78%; height:78%; }
+.pillar-stamp.on { border:2px solid #b8432e; opacity:1; transform:rotate(-8deg); }
+.pillar-stamp.on.day { background:#6f9fc4; }
+.pillar-stamp.on.night { background:#27304d; }
+.pillar-log-chip.todo .pillar-stamp:not(.on) { animation:pillar-log-wait 2.4s ease-in-out infinite; }
+@keyframes pillar-log-wait { 50% { opacity:.35; } }
+@media (prefers-reduced-motion: reduce) { .pillar-log-chip.todo .pillar-stamp:not(.on) { animation:none; } }
+.pillar-log-ask { margin:0; font-size:1rem; line-height:1.4; }
+.pillar-log-slots { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+.pillar-log-slot { display:flex; align-items:center; justify-content:center; gap:.55rem; min-height:56px; padding:.3rem .5rem; border:1px solid #a3b2a6; border-radius:.55rem; background:#365650; color:#fff3ce; font:600 1rem/1.2 var(--f-body); touch-action:manipulation; }
+.pillar-log-slot[aria-pressed="true"] { background:#f7cf82; color:#292b28; border-color:#f7cf82; }
+.pillar-log-page { position:relative; display:block; width:min(100%,calc(44dvh * .8)); aspect-ratio:4/5; overflow:hidden; align-self:center; padding:0; border:0; border-radius:.45rem; background:#28363a; cursor:crosshair; touch-action:manipulation; }
+.pillar-log-page:focus-visible { outline:3px solid #ffe6a3; outline-offset:2px; }
+.pillar-log-ring { position:absolute; box-sizing:border-box; border:3px solid #ffe6a3; border-radius:45%; box-shadow:0 0 0 2px #223a; pointer-events:none; }
+.pillar-log-ring[hidden] { display:none; }
+@media (orientation:landscape) and (max-height:510px) {
+  .pillar-log[open] { grid-template-columns:auto minmax(0,1fr); }
+  .pillar-log-page { grid-column:1; grid-row:2 / span 4; width:calc(66dvh * .8); }
+}

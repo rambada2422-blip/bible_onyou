@@ -337,20 +337,22 @@ BO.content = {
       ],
       gates: {
         t1: [
+          /* 낮 구름·밤 불은 휴의 관찰 일지 도장(13:21)에서 직접 짚는다. 관문은 같은 답을 다시 묻지 않고,
+             13:17–18의 '길'과 13:22의 '떠나지 않음'을 묻는다 (8~10세 검증 1·13번, 동시10-06). */
           {
-            type: 'choice', prompt: '낮에 하나님은 무엇으로 길을 인도하셨나요?', ref: '출 13:21',
+            type: 'choice', prompt: '하나님은 백성을 어느 길로 이끄셨나요?', ref: '출 13:17-18',
             options: [
-              { label: '구름 기둥', icon: 'cloud', ok: true },
-              { label: '불 기둥', icon: 'fire' },
-              { label: '큰 별', icon: 'star' }
+              { label: '가까운 블레셋 땅의 길' },
+              { label: '홍해 쪽 광야 길', ok: true },
+              { label: '애굽으로 돌아가는 길' }
             ]
           },
           {
-            type: 'choice', prompt: '밤에 하나님은 무엇으로 비춰 주셨나요?', ref: '출 13:21',
+            type: 'choice', prompt: '백성 앞에 기둥이 있던 때는 언제인가요?', ref: '출 13:22',
             options: [
-              { label: '달', icon: 'moon' },
-              { label: '불 기둥', icon: 'fire', ok: true },
-              { label: '구름 기둥', icon: 'cloud' }
+              { label: '낮에만' },
+              { label: '밤에만' },
+              { label: '낮에도 밤에도', ok: true }
             ]
           }
         ],
