@@ -71,6 +71,7 @@ BO3D.gameModules.loop = function (G) {
       G.scraps.forEach(function (s) { if (s.group.visible && s.update) s.update(G.now); });
     } else G.JL.update(dt, G.now);
     if (G.player) {
+      G.keepCameraFinite();
       if (G.canMove()) {
         G.movePlayer(dt); G.moveFollowers(dt);
         if (horeb) {
@@ -85,6 +86,8 @@ BO3D.gameModules.loop = function (G) {
           }
         }
       } else { G.pspeed = 0; G.followers.forEach(function (f) { f.spd = 0; }); }
+      /* 타임머신 수리 기록: 부품 신호를 따라 걷는 시간만 잰다 (겹창·물음이 열린 시간은 빠진다) */
+      if (horeb && G.repairTick) G.repairTick(dt);
       if (horeb) G.moveMoses(dt);
       if (G.player.update) G.player.update(dt, G.pspeed);
       G.followers.forEach(function (f) { if (f.update) f.update(dt, f.spd || 0); });

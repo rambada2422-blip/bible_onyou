@@ -41,8 +41,54 @@ BO3D.gameModules.save = function (G) {
     } catch (e) { return null; }
   };
 
+  /* ── 타임머신 수리 기록 (8~10세 검증 고칠 곳 2, GPT 조건부 채택) ──
+   * 호렙에서 부품 셋을 찾는 데 걸린 시간을 잰다. 부품 신호를 따라 걷는 동안(겹창·물음·성경 읽기가 닫혀 있을 때)만 센다.
+   * 세 부품을 처음부터 끝까지 이 기기에서 잰 판만 기록한다. 같은 나이 단계에서 두 번 마쳤을 때만 아지트에서 둘을 견준다.
+   * 빠르기로 보상을 다르게 주지 않는다. 기록은 이 기기 안에만 두고 개인 정보는 적지 않는다 (규칙서 6절).
+   * '처음부터 다시'로 탐험 저장을 지워도 이 기록은 남는다 (두 번째 판과 견주려고). */
+  var repairKey = 'bo3d.repair.v1', run = null;
+  function repairRun(seconds) {
+    var ok = Array.isArray(seconds) && seconds.length === G.PARTS.length &&
+      seconds.every(function (v) { return v === null || (typeof v === 'number' && v >= 0 && v < 36000); });
+    return { tier: G.S.tier, s: ok ? seconds.slice() : G.PARTS.map(function () { return 0; }), done: false };
+  }
+  function readRepairs() {
+    try {
+      var list = JSON.parse(localStorage.getItem(repairKey) || '[]');
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (r) {
+        return r && G.C.tiers.some(function (t) { return t.id === r.tier; }) && Number.isInteger(r.sec) && r.sec > 0 && r.sec < 36000;
+      }).slice(-6);
+    } catch (e) { return []; }
+  }
+  G.repairTick = function (dt) {
+    if (!run || run.done || G.cur !== 'horeb' || !G.canMove() || G.detectorPart < 0 || !(dt > 0)) return;
+    var i = G.detectorPart;
+    if (G.partObjs[i].taken || run.s[i] === null) return;
+    run.s[i] += dt;
+  };
+  function finishRepair() {
+    if (!run || run.done || G.partsFound !== G.PARTS.length) return;
+    run.done = true;
+    if (run.s.some(function (v) { return v === null || !(v > 0); })) return;
+    var list = readRepairs();
+    list.push({ tier: run.tier, sec: Math.max(1, Math.round(run.s.reduce(function (a, b) { return a + b; }, 0))) });
+    try { localStorage.setItem(repairKey, JSON.stringify(list.slice(-6))); } catch (e) { /* 저장할 수 없어도 탐험은 이어진다. */ }
+  }
+  /* 아지트에 보일 두 기록: 같은 나이 단계에서 마친 마지막 두 판 (지난번, 이번). 둘이 안 되면 null */
+  G.repairRecords = function () {
+    var mine = readRepairs().filter(function (r) { return r.tier === G.S.tier; });
+    return mine.length >= 2 ? mine.slice(-2) : null;
+  };
+
+  /* 시험용: 지금 재고 있는 판과 이 기기의 기록 */
+  G.repairState = function () {
+    return { run: run && { tier: run.tier, s: run.s.slice(), done: run.done }, records: readRepairs() };
+  };
+
   G.chooseRoute = function (destination) {
     chosen = destination; G.clue = {};
+    if (chosen !== 'ALT-02') run = repairRun();
     G.checkpoint(chosen === 'ALT-02' ? 'jordan' : 'horeb');
   };
 
@@ -58,6 +104,7 @@ BO3D.gameModules.save = function (G) {
       signal = null;
     }
     if (!stage) return;
+    if (G.cur === 'horeb' && G.partsFound === G.PARTS.length) finishRepair();
     if (stage === 'route') chosen = null;
     else if (!chosen) chosen = 'EX-01';
     var data = { stage: stage, route: chosen, tier: G.S.tier, ch: G.S.ch,
@@ -67,6 +114,7 @@ BO3D.gameModules.save = function (G) {
     if (stage === 'gates' || stage === 'deduce') data.question = question;
     if (stage === 'horeb' && signal && signal.part === data.parts) data.signal = signal;
     if (G.horebNote) data.horebNote = G.horebNote;
+    if (stage === 'horeb' && run && !run.done) data.repair = run.s.map(function (v) { return v === null ? null : Math.round(v * 10) / 10; });
     if (G.dex.sheep && G.flockMarks.length && stage === 'horeb' && data.parts === 0) data.flockMarks = G.flockMarks;
     try {
       // 다른 탭에서 새로 시작했거나 더 진행했다면 이전 화면이 그 저장을 덮지 않는다.
@@ -101,11 +149,16 @@ BO3D.gameModules.save = function (G) {
 
   G.restart = function () {
     G.flockMarks = [];
-    stage = null; question = 0; signal = null; chosen = null; previous = null; G.horebNote = ''; G.dex = {}; G.clue = {};
+    stage = null; question = 0; signal = null; chosen = null; previous = null; G.horebNote = ''; G.dex = {}; G.clue = {}; run = null;
     G.setFlag(null); G.setHat(false);
     try { localStorage.removeItem(key); } catch (e) { /* 기기 저장이 꺼져 있다. */ }
     G.menu(true);
   };
+
+  /* 탭을 숨기거나 떠날 때 지금까지 잰 수리 시간을 저장해 둔다 */
+  function keepRepair() { if (run && !run.done && stage === 'horeb' && G.cur === 'horeb') G.checkpoint(); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) keepRepair(); });
+  window.addEventListener('pagehide', keepRepair);
 
   G.resume = function () {
     var s = G.readProgress();
@@ -115,6 +168,12 @@ BO3D.gameModules.save = function (G) {
     G.flockMarks = s.flockMarks;
     signal = s.signal || null;
     G.horebNote = typeof s.horebNote === 'string' ? s.horebNote : '';
+    /* 수리 기록: 저장된 시간이 있으면 이어서 잰다. 예전 저장(시간 없음)은 이미 찾은 부품의 시간을 모르므로 그 판은 기록하지 않는다 */
+    run = null;
+    if (stage === 'horeb' && chosen === 'EX-01') {
+      run = repairRun(s.repair);
+      if (!Array.isArray(s.repair)) for (var i = 0; i < s.parts; i++) run.s[i] = null;
+    }
     G.root.className = 'g3 app ' + G.S.tier;
     G.setFlag(s.flagColor);
     G.setMuted(s.muted === true);

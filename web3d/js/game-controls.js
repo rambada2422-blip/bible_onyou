@@ -18,6 +18,21 @@ BO3D.gameModules.controls = function (G) {
   }
 
   /* ── 매 프레임 ── */
+  /* 카메라 값 하나가 수가 아니게 되면(NaN) 화면에는 하늘색(베이지)만 남고, 걷는 방향도 계산되지 않는다.
+     부드럽게 따라가는 카메라는 한 번 망가진 값에서 스스로 돌아오지 못하므로, 매 프레임 확인해 마지막 좋은 값으로 되돌린다.
+     (8~10세 검증 사진 08. 재현: 카메라 방향을 NaN으로 만들면 같은 화면이 된다. 동시10-04 인계) */
+  var goodYaw = Math.PI;
+  function finite3(v) { return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z); }
+  function keepCameraFinite() {
+    var fixed = false;
+    if (!Number.isFinite(G.camYaw)) { G.camYaw = goodYaw; fixed = true; }
+    goodYaw = G.camYaw;
+    if (!finite3(G.camPos) || !finite3(G.camLook) || !finite3(G.camLookT)) {
+      if (G.player && finite3(G.player.group.position)) { snapCamera(); fixed = true; }
+    }
+    if (!G.camera.projectionMatrix.elements.every(Number.isFinite)) { G.resize(); fixed = true; }
+    if (fixed) G.cameraRecovered = (G.cameraRecovered || 0) + 1;
+  }
   function snapCamera() {
     var p = G.player ? G.player.group.position : new G.T.Vector3(G.P.start[0], G.H(G.P.start[0], G.P.start[1]), G.P.start[1]);
     var fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
@@ -134,6 +149,7 @@ BO3D.gameModules.controls = function (G) {
   G.canMove = canMove;
   G.releaseControls = releaseControls;
   G.snapCamera = snapCamera;
+  G.keepCameraFinite = keepCameraFinite;
   G.movePlayer = movePlayer;
   G.moveFollowers = moveFollowers;
   G.moveMoses = moveMoses;

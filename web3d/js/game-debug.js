@@ -33,7 +33,17 @@ BO3D.gameModules.debug = function (G) {
       view: function () { return G.camYaw; },
       jordanShots: function () { return G.jordanShots ? G.jordanShots() : null; },
       yaw: function (v) { G.camYaw = v; G.lastDrag = G.now + 999; },
-      goto: function (x, z) { G.player.group.position.set(x, G.H(x, z), z); G.trail.push([x, z]); }
+      goto: function (x, z) { G.player.group.position.set(x, G.H(x, z), z); G.trail.push([x, z]); },
+      repair: function () { return G.repairState ? G.repairState() : null; },
+      /* 베이지 화면 재현용: 카메라 값이 모두 수(NaN·무한 아님)인지, 그림 맥락을 잃었는지 */
+      camera: function () {
+        var c = G.camera, gl = G.renderer.getContext();
+        var nums = [].concat(c.projectionMatrix.elements, c.matrixWorld.elements,
+          [G.camPos.x, G.camPos.y, G.camPos.z, G.camLook.x, G.camLook.y, G.camLook.z, G.camYaw, G.now, c.fov, c.aspect]);
+        return { x: c.position.x, y: c.position.y, z: c.position.z, fov: c.fov, aspect: c.aspect, yaw: G.camYaw, now: G.now,
+          finite: nums.every(Number.isFinite), recovered: G.cameraRecovered || 0, lost: !!(gl && gl.isContextLost()), quality: G.lowQuality ? 'low' : 'normal',
+          size: [G.root.clientWidth, G.root.clientHeight] };
+      }
     };
   };
 };
