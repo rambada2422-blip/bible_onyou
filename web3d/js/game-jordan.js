@@ -249,7 +249,7 @@ BO3D.gameModules.jordan = function (G) {
       return b;
     });
     /* 고를 때의 근거가 되는 사진 글(수첩 카드)을 이 화면에서도 펼쳐 읽게 한다. 8~10세는 수첩을 열지 않고 추리에 올 수 있다.
-     * 사진 아래에 두어 펼쳐도 사진 단추가 움직이지 않는다 (동시10-02, 별도 검증 지적) */
+     * 추리 창은 높이를 고정해(deduce3) 펼친 글은 창 안에서 내려 읽고, 사진 단추는 움직이지 않는다 (동시10-02, 별도 검증 지적) */
     var cards = G.el('details', { class: 'evi-read' }, G.el('summary', { text: '수첩 글 보기' }),
       G.el('div', { class: 'evi-cards' }, have.map(function (c) {
         return G.el('div', { class: 'evi-card', 'data-clue': c.id }, G.el('b', { text: c.name }), G.el('span', { text: G.tx(c.text) }), G.refChip(c.ref));
@@ -275,7 +275,7 @@ BO3D.gameModules.jordan = function (G) {
       G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '추리 ' + (i + 1) + ' / ' + steps.length + ' · ' + st.k }), st.make(function () {
         nb.disabled = false;
         G.checkpoint(last ? 'return' : 'deduce', i + 1);
-      })], nb);
+      })], nb, 'deduce3');
     })();
   }
   function conclude() {
