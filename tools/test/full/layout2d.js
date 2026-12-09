@@ -137,13 +137,10 @@ async function checkSize(browser, width, height) {
     await page.locator('.tier').first().click();
     await capture('02-setup');
     await click('출발 준비 완료');
+    // 동시10-07: 잠긴 칸도 처음부터 보이고 눌린다 (누르면 준비 상태와 지금 갈 수 있는 곳). 열린 칸은 그대로 셋이다.
     const rows = page.locator('#journey-list li:visible');
-    const playable = await page.locator('#journey-list .node.play').count();
-    assert.equal(await rows.count(), playable);
-    await page.getByRole('button', { name: '전체 여정 보기' }).click();
     assert.equal(await rows.count(), await page.evaluate(() => BO.content.timeline.length));
-    await page.getByRole('button', { name: '갈 수 있는 장면만 보기' }).click();
-    assert.equal(await rows.count(), playable);
+    assert.equal(await page.locator('#journey-list .node.play').count(), await page.evaluate(() => BO.content.timeline.filter((n) => n.playable).length));
     await capture('03-timeline');
     await page.locator('.node.play').first().click();
     await page.getByRole('button', { name: '짓고 있는 성 살펴보기' }).waitFor();

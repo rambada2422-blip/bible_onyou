@@ -459,7 +459,7 @@
         app.state.redSea ? el('button', {class:'btn wide quiet', on:{click:app.openRedSea}}, '홍해 본편 이어 보기') : null,
         app.state.exodusTrail ? el('button', {class:'btn wide quiet', on:{click:app.openExodusTrail}}, '세 친구의 길 잇기 계속하기') : null,
         el('button', { class: 'btn wide quiet', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'),
-        el('p', { class: 'fine', text: '감수 전 시범 화면입니다. 광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
+        el('p', { class: 'fine', text: '광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
   }
 
   /* ════════════ 단계·주인공 고르기 ════════════ */
@@ -503,37 +503,105 @@
   }
 
   /* ════════════ 시간표 ════════════ */
+  /* 8~10세 검증 고칠 곳 4·8 (동시10-07): 아이 시간표에서 먼저 보이는 행동은 '다음 탐험' 단추 하나다.
+     감수용 미리보기는 어른의 구성 안내로 옮겼다. 잠긴 칸도 눌리며, 준비 상태와 지금 갈 수 있는 곳을 알려 준다. */
+  // 2D 장면은 아직 없지만 같은 때의 일을 이 게임의 다른 탐험에서 따라갈 수 있는 칸.
+  // 근거: 열 재앙 원정은 출 7:14–12:42 (campaign.js의 열 재앙), 홍해 본편은 출 14:2–15:21 (red-sea.js).
+  var elsewhere = { 'EX-06': 'campaign', 'EX-07': 'campaign', 'EX-08': 'campaign', 'EX-10': 'redSea', 'EX-11': 'redSea', 'EX-12': 'redSea' };
+  var elsewhereWays = {
+    campaign: { st: '원정에서', say: '이때의 일은 ‘열 재앙 원정’에서 첫째 재앙부터 차례로 따라가요.', go: '열 재앙 원정으로 가기',
+      open: function () { renderCampaign(); } },
+    redSea: { st: '홍해 본편에서', say: '이때의 일은 ‘홍해 본편’에서 따라가요.', go: '홍해 본편으로 가기',
+      open: function () { app.openRedSea(); } }
+  };
+  function wayFor(id) { var key = elsewhere[id]; return key === 'campaign' && !campaign ? null : key ? elsewhereWays[key] : null; }
+  // 다음에 실제로 걸어 들어갈 곳 하나. 하던 탐험이 먼저이고, 없으면 시간표 순서(성경의 때 순서)에서 아직 안 한 첫 곳이다.
+  function nextStop() {
+    var plague = campaign ? campaign.status() : null, road = campaign ? campaign.roadStatus() : null;
+    function scene(n, going) {
+      return { node: n.id, kicker: going ? '하던 탐험' : '다음 탐험', title: n.title, ref: n.ref,
+        go: going ? '이어서 탐험하기' : '출발', open: function () { depart(n.id); } };
+    }
+    function plagues() {
+      var now = plague.current;
+      return { node: 'EX-06', kicker: (plague.started ? '하던 탐험' : '다음 탐험') + ' · 열 재앙 원정',
+        title: now ? now.ordinal + ' 재앙 · ' + now.title : '떠나는 길 앞에서', ref: now ? now.ref : '',
+        go: plague.started ? '이어 하기' : '출발', open: renderCampaign };
+    }
+    function roadLeg() {
+      var now = road.current;
+      return { node: now.id === 'sea' ? 'EX-10' : null, kicker: (road.started ? '하던 탐험' : '다음 탐험') + ' · 출애굽 원정',
+        title: now.title, ref: now.ref, go: road.started ? '이어 하기' : '출발', open: renderCampaign };
+    }
+    var playable = C.timeline.filter(function (n) { return n.playable; });
+    var going = playable.filter(function (n) { return !!app.savedJourney(n.id); })[0];
+    if (going) return scene(going, true);
+    if (plague && plague.started && !plague.departed) return plagues();
+    if (road && road.open && road.started && !road.finished) return roadLeg();
+    for (var i = 0; i < C.timeline.length; i++) {
+      var n = C.timeline[i];
+      if (n.playable && !app.state.done[n.id]) return scene(n, false);
+      if (elsewhere[n.id] === 'campaign' && plague && !plague.departed) return plagues();
+      if (elsewhere[n.id] === 'redSea' && road && road.open && !road.finished) return roadLeg();
+    }
+    return null;
+  }
+  function nextCard(stop) {
+    if (!stop) return el('p', { class: 'hub-next-done', id: 'hub-next-done', text: '지금 갈 수 있는 곳을 모두 탐험했어요. 다시 보고 싶은 곳을 골라 보세요.' });
+    return el('button', { class: 'hub-next', id: 'hub-next', on: { click: stop.open } },
+      el('span', { class: 'kick', text: stop.kicker }),
+      el('b', { text: stop.title }),
+      stop.ref ? el('span', { class: 'where', text: stop.ref }) : null,
+      el('span', { class: 'go', text: stop.go }));
+  }
+  // 잠긴 칸을 누르면: 준비 상태와 지금 갈 수 있는 곳을 보여 준다. 닫으면 시간표 그대로 돌아온다 (기록은 건드리지 않는다).
+  function lockedInfo(n) {
+    var trigger = document.activeElement, dialog, then = null;
+    var way = wayFor(n.id), stop = way ? null : nextStop();
+    var go = way ? el('button', { type: 'button', class: 'btn wide', on: { click: function () { then = way.open; dialog.close(); } } }, way.go)
+      : stop ? el('button', { type: 'button', class: 'btn wide', on: { click: function () { then = stop.open; dialog.close(); } } }, '지금 갈 수 있는 곳 · ' + stop.title)
+      : null;
+    var back = el('button', { type: 'button', class: 'btn wide tl-back', on: { click: function () { dialog.close(); } } }, '시간표로 돌아가기');
+    dialog = el('dialog', { class: 'tl-dialog', 'aria-labelledby': 'tl-dialog-title', 'aria-describedby': 'tl-dialog-say' },
+      el('h2', { id: 'tl-dialog-title', text: n.title }),
+      el('p', { class: 'tl-dialog-ref' }, el('span', { class: 'ref', text: n.ref })),
+      el('p', { id: 'tl-dialog-say', text: way ? way.say : '이 장면은 아직 준비하고 있어요.' + (stop ? ' 지금은 이곳으로 갈 수 있어요.' : '') }),
+      el('div', { class: 'tl-dialog-actions' }, go, back));
+    function closeOnBack() { if (dialog.open) dialog.close(); }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('popstate', closeOnBack);
+      dialog.remove();
+      if (then) then();
+      else if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    window.addEventListener('popstate', closeOnBack);
+    document.body.append(dialog);
+    dialog.showModal();
+    (go || back).focus();
+  }
   function renderHub() {
     if (['#pillar','#brickfield','#horeb'].includes(location.hash)) markScene('#home');
-    var nextId = null;
     var detours = C.route.options.filter(function (option) {
       return C.scenes[option.to].alt && app.savedJourney(option.to);
     });
-    C.timeline.forEach(function (n) { if (!nextId && n.playable && !app.state.done[n.id]) nextId = n.id; });
+    var stop = nextStop();
     var items = C.timeline.map(function (n, i) {
-      var done = !!app.state.done[n.id];
-      var cls = 'node ' + (n.playable ? 'play' : 'locked') + (done ? ' done' : '') + (n.id === nextId ? ' next' : '');
-      var dot = el('span', { class: 'dot' }, done ? icon('check') : (n.playable ? String(i + 1) : icon('lock')));
-      var status = n.playable ? (done ? '다시 보기' : '출발') : '감수 후 열림';
+      var done = !!app.state.done[n.id], way = n.playable ? null : wayFor(n.id);
+      var cls = 'node ' + (n.playable ? 'play' : way ? 'link' : 'locked') + (done ? ' done' : '') + (stop && n.id === stop.node ? ' next' : '');
+      var dot = el('span', { class: 'dot' }, done ? icon('check') : (n.playable || way ? String(i + 1) : icon('lock')));
+      var status = n.playable ? (done ? '다시 보기' : '출발') : way ? way.st : '준비 중';
       if (n.playable && app.savedJourney(n.id)) status = '이어서 탐험하기';
       var body = [dot,
         el('span', { class: 'tt' }, el('b', { text: n.title }), el('span', { text: n.ref })),
         el('span', { class: 'st', text: status })];
-      if (!n.playable) return el('li', { hidden: true }, el('div', { class: cls }, body));
-      return el('li', {}, el('button', { class: cls, on: { click: function () { depart(n.id); } } }, body));
+      if (!n.playable) return el('li', {}, el('button', { class: cls, 'data-node': n.id, 'aria-haspopup': 'dialog', on: { click: function () { lockedInfo(n); } } }, body));
+      return el('li', {}, el('button', { class: cls, 'data-node': n.id, on: { click: function () { depart(n.id); } } }, body));
     });
-    var locked = items.filter(function (_, i) { return !C.timeline[i].playable; });
-    var toggle = el('button', { class: 'pillbtn', 'aria-expanded': 'false', 'aria-controls': 'journey-list',
-      on: { click: function () {
-        var expand = toggle.getAttribute('aria-expanded') === 'false';
-        locked.forEach(function (row) { row.hidden = !expand; });
-        toggle.setAttribute('aria-expanded', String(expand));
-        toggle.textContent = expand ? '갈 수 있는 장면만 보기' : '전체 여정 보기';
-      } } }, '전체 여정 보기');
     var c = C.chars[app.state.char], t = tierInfo();
-    var entryCount = (app.state.wilderness?.earned?.filter?.(v => v === true).length || 0) + (app.state.redSea && app.state.redSea.finished ? 1 : 0) + app.state.cards.length + writtenNotes().length + (app.passover.completed() ? 1 : 0);
+    // 8~10세 일지는 14~19세의 서술란을 보여 주지 않으므로 그 수도 세지 않는다 (기록은 저장에 그대로 남는다).
+    var entryCount = (app.state.wilderness?.earned?.filter?.(v => v === true).length || 0) + (app.state.redSea && app.state.redSea.finished ? 1 : 0) + app.state.cards.length + (app.state.tier === 't1' ? 0 : writtenNotes().length) + (app.passover.completed() ? 1 : 0);
     C.route.options.forEach(function (option) { entryCount += app.journalClues(option.to).length; });
-    show(el('div', { class: 'screen sky hub' },
+    show(el('div', { class: 'screen sky hub timeline' },
       el('div', { class: 'hub-head pad' },
         pic(app.state.char + '-avatar', 'avatar', ''),
         el('div', { class: 'who' }, el('b', { text: c.name + ' 탐험대원' }), el('span', { text: t.label + ' · ' + t.name })),
@@ -549,17 +617,17 @@
         detours.map(function (option) {
           return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
         }),
-        campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
-        el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
-        el('button', { class: 'btn wide', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
-        el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),
-        el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 · 산 앞의 진영과 금송아지'),
-        el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 · 마라에서 반석까지'),
-        el('button', {class:'btn wide', on:{click:app.openExodusTrail}}, '홍해에서 성막까지 · 세 친구의 길 잇기'),
-        locked.length ? toggle : null,
+        nextCard(stop),
         el('ol', { class: 'tl', id: 'journey-list' }, items),
-        el('p', { class: 'hub-note', text: '본편 세 장면을 탐험할 수 있어요. 재앙과 유월절은 감수용 미리보기에서 살펴보세요.' }),
-        el('div', {},
+        el('section', { class: 'hub-more', 'aria-labelledby': 'hub-more-title' },
+          el('h3', { id: 'hub-more-title', text: '다른 탐험' }),
+          campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
+          el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
+          el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),
+          el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 · 산 앞의 진영과 금송아지'),
+          el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 · 마라에서 반석까지'),
+          el('button', {class:'btn wide', on:{click:app.openExodusTrail}}, '홍해에서 성막까지 · 세 친구의 길 잇기')),
+        el('div', { class: 'hub-links' },
           el('button', { class: 'linkbtn', on: { click: function () { app.state.routed = false; save(); renderRoute(); } } }, '목적지 다시 고르기'), ' · ',
           el('button', { class: 'linkbtn', on: { click: renderGuide } }, '구성 안내'), ' · ',
           el('button', { class: 'linkbtn', on: { click: confirmReset } }, '처음부터 다시')))));
@@ -647,7 +715,7 @@
     return Object.keys(app.state.notes).filter(function (k) { return app.state.notes[k].trim(); });
   }
   function renderJournal(back, sceneId) {
-    var notes = writtenNotes(), selected;
+    var notes = writtenNotes(), selected, young = app.state.tier === 't1';
     var groups = C.route.options.map(function (option) {
       var items = app.journalClues(option.to);
       if (!items.length) return null;
@@ -662,13 +730,41 @@
         app.state.redSea && app.state.redSea.finished ? el('details', {class:'po-record'}, el('summary', {}, '홍해 · 건너편에서 부른 노래'), app.refChip('출 14:30–31, 15:1, 15:20–21'), el('p', {}, '그날 하나님이 이스라엘을 애굽 사람의 손에서 구원하셨다. 모세와 이스라엘 자손이 하나님께 노래했다.')) : null,
         app.passover.completed() ? el('button', { class: 'btn wide onpaper', on: { click: function () { app.passover.open(function () { renderJournal(back, sceneId); }, '일지', true); } } }, '열 가지 재앙과 유월절 · 탐험 기록') : null,
         groups.length ? el('section', { class: 'journal-clues' }, el('h3', { text: '내가 찾은 단서' }), groups) : null,
-        el('section', {}, el('h3', { text: '말씀 카드 ' + app.state.cards.length + '장' }),
-          app.state.cards.length ? el('div', { class: 'vcards' }, app.state.cards.map(function (c) { return cardNode(c, null, false); }))
-            : el('p', { class: 'empty', text: '장면을 탐험하면 직접 찾은 말씀이 여기에 모여요.' })),
-        el('section', { class: 'notes' }, el('h3', { text: '내가 적은 기록' }),
+        young ? cardSlots()
+          : el('section', {}, el('h3', { text: '말씀 카드 ' + app.state.cards.length + '장' }),
+            app.state.cards.length ? el('div', { class: 'vcards' }, app.state.cards.map(function (c) { return cardNode(c, null, false); }))
+              : el('p', { class: 'empty', text: '장면을 탐험하면 직접 찾은 말씀이 여기에 모여요.' })),
+        // 14~19세가 장면 끝에 쓰는 서술란이다. 8~10세 일지에서는 숨긴다 (적어 둔 글은 저장에 그대로 남는다).
+        young ? null : el('section', { class: 'notes' }, el('h3', { text: '내가 적은 기록' }),
           notes.length ? notes.map(function (k) { return el('div', { class: 'n' }, el('small', { text: C.scenes[k].ref }), el('p', { text: app.state.notes[k] })); })
             : el('p', { class: 'empty', text: '14~19세 단계에서 장면을 마치며 적은 글이 여기에 남아요.' })))));
     if (selected) selected.querySelector('summary').focus();
+  }
+  /* 8~10세 검증 고칠 곳 17 (동시10-07): 지금 탐험에서 얻을 수 있는 말씀 카드의 자리를 시간표 순서로 보여 준다.
+     얻은 카드는 장절과 함께, 아직 얻지 않은 자리는 빈 칸으로 (3D 아지트의 빈 액자처럼). 첫 빈 칸에 '다음'을 붙인다. */
+  function cardSlots() {
+    var owned = function (ref) { return app.state.cards.filter(function (x) { return x.ref === ref; })[0]; };
+    var slots = [], refs = [], nextMarked = false, got = 0;
+    C.timeline.forEach(function (n) {
+      if (!n.playable) return;
+      C.scenes[n.id].cards.forEach(function (c) {
+        refs.push(c.ref);
+        var have = owned(c.ref);
+        if (have) { got++; slots.push(cardNode(have, null, false)); return; }
+        var next = !nextMarked; nextMarked = true;
+        slots.push(el('div', { class: 'vslot' + (next ? ' next' : ''), 'data-scene': n.id },
+          el('span', { class: 'q', 'aria-hidden': 'true', text: '?' }),
+          el('span', { class: 'tx' },
+            el('b', { text: next ? '다음에 찾을 말씀' : '아직 빈 자리' }),
+            el('span', { text: n.title + '에서 찾아요' }))));
+      });
+    });
+    // 목적지를 다르게 골랐을 때 돌아오는 길에 찾은 말씀은 빈 칸 없이, 얻었을 때만 뒤에 붙인다.
+    var extra = app.state.cards.filter(function (c) { return refs.indexOf(c.ref) < 0; });
+    return el('section', { class: 'card-slots' },
+      el('h3', { text: '말씀 카드 ' + app.state.cards.length + '장' }),
+      el('p', { class: 'slot-count', text: '빈 자리 ' + (refs.length - got) + '곳' }),
+      el('div', { class: 'vcards' }, slots, extra.map(function (c) { return cardNode(c, null, false); })));
   }
 
   /* ════════════ 구성 안내 (어른용) ════════════ */
@@ -685,6 +781,10 @@
         sec('이 시범 화면에서 볼 수 있는 것',
           el('p', { text: '세 아이(최온 10세, 휴 13세, 온우 16세)가 타임머신을 타고 성경의 장소에 가서 사건을 지켜봅니다. 목회자 감수가 필요 없다고 분류한 세 장면과, 목적지를 잘못 골랐을 때 가는 두 장면을 실제로 해 볼 수 있습니다.' }),
           el('p', { text: '시간표 화면의 “단계” 버튼으로 나이 단계를 바꾸면 같은 장면이 어떻게 달라지는지 비교할 수 있습니다.' })),
+        // 8~10세 검증 고칠 곳 4 (동시10-07): 감수용 미리보기는 아이 시간표에서 빼고 어른이 여기서 연다.
+        sec('감수용 미리보기 (선생님·부모님용)',
+          el('p', { text: '열 가지 재앙과 유월절의 2D 원고를 목회자 감수 전에 살펴보는 화면입니다. 재앙과 심판, 맏아들의 죽음, 바로의 마음을 다루므로 아이의 시간표에는 보이지 않습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' }),
+          el('button', { class: 'btn wide onpaper', id: 'guide-review-preview', on: { click: openReviewPreview } }, '열 가지 재앙과 유월절 · 감수용 미리보기')),
         sec('한 장면의 흐름',
           el('ol', { class: 'steps' },
             el('li', {}, el('span', {}, el('b', { text: '도착 ' }), '타임머신이 장소와 시대에 도착합니다.')),
@@ -719,7 +819,11 @@
           table(['장면', '본문', '상태'], C.timeline.map(function (n) {
             return [n.title, n.ref, el('span', { class: 'badge ' + (n.playable ? 'go' : 'hold'), text: n.playable ? '시범 화면 있음' : '감수 대기' })];
           })),
-          el('p', { text: '재앙과 유월절의 세 장면은 시간표의 감수용 미리보기에서 살펴볼 수 있습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' })))));
+          el('p', { text: '아이의 시간표에서 감수 대기 장면은 “준비 중”으로 보입니다. 누르면 지금 갈 수 있는 곳을 알려 주고, 같은 때의 일이 열 재앙 원정이나 홍해 본편에 있으면 그곳으로 안내합니다.' })))));
+  }
+  function openReviewPreview() {
+    markScene('#passover');
+    app.passover.open(function () { markScene('#home'); renderGuide(); }, '구성 안내');
   }
 
   // 외부의 같은 페이지 링크도 새 입구로 진입한다. 내부 이동은 replaceState라 이 이벤트를 보내지 않는다.

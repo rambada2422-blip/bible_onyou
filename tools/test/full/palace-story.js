@@ -20,7 +20,8 @@ async function check(browser, origin, entry, width, height) {
   await page.goto(origin + entry);
   if (fromHub) {
     await tap('탐험 시작'); await page.locator('.tier').first().click(); await tap('출발 준비 완료');
-    await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    // 동시10-07: 감수용 미리보기는 시간표가 아니라 어른의 구성 안내에서 연다.
+    await tap('구성 안내'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
     await tap('강물');
     await tap('모세와 바로의 대화 · 열 재앙 영상');
   }
