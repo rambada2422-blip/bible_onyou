@@ -111,10 +111,41 @@ const read = (p) => fs.readFileSync(path.join(web, p), 'utf8');
 const mediaUri = (p, mime) => 'data:' + mime + ';base64,' + fs.readFileSync(path.join(web, p)).toString('base64');
 const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
 const fontCss = require('./font-css');
+const exists = (p) => fs.existsSync(path.join(web, p));
+const departureScripts = ['js/departure-observe.js', 'js/departure-player.js'];
+const departureCss = 'css/departure.css';
+const observeCss = 'assets/departure/observe/observe.css'; // 05 카드에서 필요할 때만 제공한다.
+const departureFilm = 'assets/film/departure.mp4';
+const departureObjects = 'assets/departure/observe/luggage.jpg';
+const departureFiles = [...departureScripts, departureCss, departureFilm, departureObjects];
+const hasDeparture = departureFiles.some(exists);
+if (hasDeparture) {
+  const missing = departureFiles.filter((p) => !exists(p));
+  if (missing.length) throw new Error('애굽을 떠나는 행렬 빌드에 필요한 파일: ' + missing.join(', '));
+} else {
+  console.warn('애굽을 떠나는 행렬 파일을 기다리는 중입니다. 기존 장면만 묶습니다.');
+}
+const filmStyles = hasDeparture ? [observeCss, departureCss].filter(exists) : [];
+const filmScripts = hasDeparture ? departureScripts : [];
+// 일반 웹도 같은 파일 목록을 쓴다. 아직 도착하지 않은 파일을 요청하지 않는다.
+const index = read('index.html');
+function register(html, kind, tags) {
+  const start = '<!-- EX-08 ' + kind + ': tools/build.js -->';
+  const end = '<!-- /EX-08 ' + kind + ' -->';
+  const from = html.indexOf(start), to = html.indexOf(end);
+  if (from < 0 || to < from) throw new Error('web/index.html에 EX-08 ' + kind + ' 등록 위치가 없습니다.');
+  return html.slice(0, from) + [start, ...tags, end].join('\n') + html.slice(to + end.length);
+}
+let webIndex = register(index, 'styles', filmStyles.map((p) => '<link rel="stylesheet" href="' + p + '">'));
+webIndex = register(webIndex, 'scripts', filmScripts.map((p) => '<script src="' + p + '"></script>'));
+if (webIndex !== index) fs.writeFileSync(path.join(web, 'index.html'), webIndex);
+
+const styles = ['css/app.css', 'css/shore-song.css', ...filmStyles];
 const scripts = [
   'js/content.js', 'js/icons.js', 'js/order-question.js', 'js/reference-input.js', 'js/art.js',
   'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/passover.js', 'js/red-sea.js',
-  'js/shore-song-text.js', 'js/shore-song-activity.js', 'js/shore-song.js', 'js/app.js',
+  'js/shore-song-text.js', 'js/shore-song-activity.js', 'js/shore-song.js',
+  ...filmScripts, 'js/app.js',
 ];
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
@@ -122,13 +153,17 @@ const page = [
   '<title>성경 탐험대</title>',
   '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + Buffer.from(read('assets/char/timemachine.svg')).toString('base64') + '">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
-  '<style>\n' + read('css/app.css') + '\n' + read('css/shore-song.css') + '\n</style>',
+  '<style>\n' + styles.map(read).join('\n') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
   '<script>window.BO = window.BO || {}; Object.assign(window.BO, ' + JSON.stringify({
     redSeaFilm: mediaUri('assets/film/red-sea.mp4', 'video/mp4'),
     shoreSongFilm: mediaUri('assets/film/shore-song.mp4', 'video/mp4'),
     shoreSongTimbrel: mediaUri('assets/song/timbrel.jpg', 'image/jpeg'),
+    ...(hasDeparture ? {
+      departureFilm: mediaUri(departureFilm, 'video/mp4'),
+      departureObjects: mediaUri(departureObjects, 'image/jpeg'),
+    } : {}),
   }) + ');</script>',
   ...scripts.map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',

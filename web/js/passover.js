@@ -278,7 +278,9 @@
           }));
         }
       } else if (step === 11) {
-        body.append(el('h3', {}, departure[0]), el('p', {}, departure[2]), app.refChip(departure[1]));
+        var film = button('애굽을 떠나는 행렬', app.openDeparture);
+        film.disabled = !app.departure;
+        body.append(el('h3', {}, departure[0]), el('p', {}, departure[2]), app.refChip(departure[1]), film);
         foot.push(button('탐험 기록 다시 읽기', advance));
       } else {
         body.append(el('h3', {}, '열 가지 재앙과 유월절'), el('p', {}, '이름을 눌러 그때의 기록과 장절을 다시 읽어 보세요.'));

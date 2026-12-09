@@ -71,6 +71,17 @@
   }
 
   /* ════════════ 시간표 ════════════ */
+  app.openDeparture = function (event) {
+    var entry = event.currentTarget;
+    var screen = entry.closest('.screen');
+    var scroller = entry.closest('.hub-body, .po-scroll');
+    var position = scroller.scrollTop;
+    app.departure.open(function () {
+      show(screen);
+      scroller.scrollTop = position;
+      entry.focus({ preventScroll: true });
+    });
+  };
   function renderHub() {
     var nextId = null;
     var detours = C.route.options.filter(function (option) {
@@ -79,7 +90,9 @@
     C.timeline.forEach(function (n) { if (!nextId && n.playable && !app.state.done[n.id]) nextId = n.id; });
     var items = C.timeline.map(function (n, i) {
       if (n.film) {
-        return el('li', {}, el('button', { class: 'node sea-node', 'data-film': n.id, on: { click: function () {
+        var isDeparture = n.id === 'EX-08', pending = isDeparture && !app.departure;
+        return el('li', {}, el('button', { class: 'node sea-node', 'data-film': n.id,
+          'aria-label': n.filmTitle, disabled: pending, on: { click: isDeparture ? app.openDeparture : function () {
           function back() {
             renderHub();
             document.querySelector('[data-film="' + n.id + '"]').focus();
@@ -88,8 +101,8 @@
           else app.redSea.open(n.id, back);
         } } },
           el('span', { class: 'dot', 'aria-hidden': 'true', text: '▶' }),
-          el('span', { class: 'tt' }, el('b', { text: n.title }), el('span', { text: n.ref })),
-          el('span', { class: 'st', text: '영상 보기' })));
+          el('span', { class: 'tt' }, el('b', { text: n.filmTitle || n.title }), el('span', { text: n.ref })),
+          el('span', { class: 'st', text: pending ? '영상 준비 중' : '영상 보기' })));
       }
       var done = !!app.state.done[n.id];
       var cls = 'node ' + (n.playable ? 'play' : 'locked') + (done ? ' done' : '') + (n.id === nextId ? ' next' : '');
@@ -130,7 +143,7 @@
         el('button', { class: 'btn wide', on: { click: function () { app.passover.open(renderHub); } } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
         locked.length ? toggle : null,
         el('ol', { class: 'tl', id: 'journey-list' }, items),
-        el('p', { class: 'hub-note', text: '홍해와 모세·미리암의 노래 영상, ‘열 가지 재앙과 유월절’은 감수용 미리보기예요.' }),
+        el('p', { class: 'hub-note', text: '시간표의 영상과 ‘열 가지 재앙과 유월절’은 감수용 미리보기예요.' }),
         el('div', {},
           el('button', { class: 'linkbtn', on: { click: function () { app.state.routed = false; save(); renderRoute(); } } }, '목적지 다시 고르기'), ' · ',
           el('button', { class: 'linkbtn', on: { click: renderGuide } }, '구성 안내'), ' · ',
