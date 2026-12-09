@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EX08-01 · 문턱</title>
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; background: #252b30 }
+  body { display: grid; place-items: center }
+  svg { display: block; width: min(100vw, 150vh); height: auto }
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 512" role="img" aria-label="한 사람이 반죽 그릇을 옷으로 싸서 어깨에 메고 햇빛이 드는 문턱을 건넌다.">
+<defs>
+  <linearGradient id="wall" x2=".95" y2=".36" gradientUnits="objectBoundingBox"><stop stop-color="#343c46"/><stop offset=".45" stop-color="#535051"/><stop offset=".82" stop-color="#876957"/><stop offset="1" stop-color="#b38865"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2=".9" y2=".85"><stop stop-color="#665951"/><stop offset=".45" stop-color="#766c67"/><stop offset="1" stop-color="#484c54"/></linearGradient>
+  <linearGradient id="light" x1="0" y1=".7" x2=".94" y2=".25"><stop stop-color="#ad8369"/><stop offset=".5" stop-color="#d5aa79"/><stop offset="1" stop-color="#f5ce90"/></linearGradient>
+  <linearGradient id="sill"><stop stop-color="#ad7f5b"/><stop offset=".33" stop-color="#e0b580"/><stop offset=".82" stop-color="#f5d69c"/><stop offset="1" stop-color="#d9a875"/></linearGradient>
+  <linearGradient id="pot"><stop stop-color="#393d47"/><stop offset=".24" stop-color="#625052"/><stop offset=".62" stop-color="#9e6c54"/><stop offset=".88" stop-color="#bc8461"/><stop offset="1" stop-color="#65514e"/></linearGradient>
+  <linearGradient id="linen" x1="0" y1=".7" x2="1" y2=".2"><stop stop-color="#605853"/><stop offset=".29" stop-color="#aaa08c"/><stop offset=".62" stop-color="#d6c7a8"/><stop offset="1" stop-color="#f2deaf"/></linearGradient>
+  <linearGradient id="skirt" x1=".1" y1=".96" x2=".85" y2=".12"><stop stop-color="#6a6967"/><stop offset=".37" stop-color="#a59c8b"/><stop offset=".75" stop-color="#d4c6a6"/><stop offset="1" stop-color="#f3d7a6"/></linearGradient>
+  <linearGradient id="skin" x1=".06" y1=".88" x2=".89" y2=".12"><stop stop-color="#754938"/><stop offset=".52" stop-color="#b57852"/><stop offset="1" stop-color="#ecaa73"/></linearGradient>
+  <linearGradient id="clay" x1="0" y1=".75" x2=".8" y2=".1"><stop stop-color="#6a3733"/><stop offset=".42" stop-color="#9f5340"/><stop offset=".84" stop-color="#c77d55"/><stop offset="1" stop-color="#e7a373"/></linearGradient>
+  <linearGradient id="ochre" x1=".02" y1=".83" x2=".9" y2=".13"><stop stop-color="#815031"/><stop offset=".46" stop-color="#b87738"/><stop offset=".78" stop-color="#d89a49"/><stop offset="1" stop-color="#f1bc68"/></linearGradient>
+  <linearGradient id="dough" x1=".3" y1="1" x2=".67" y2="0"><stop stop-color="#c9ac81"/><stop offset=".5" stop-color="#f0dcaa"/><stop offset="1" stop-color="#fff0ca"/></linearGradient>
+  <linearGradient id="kerchief" x1="0" y1=".8" x2=".85" y2=".13"><stop stop-color="#404d55"/><stop offset=".5" stop-color="#707f84"/><stop offset=".85" stop-color="#a3a9a0"/><stop offset="1" stop-color="#d1c7ac"/></linearGradient>
+  <radialGradient id="footShade"><stop stop-color="#312d32" stop-opacity=".58"/><stop offset="1" stop-color="#34343e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="edges" cx=".53" cy=".4" r=".8"><stop offset=".48" stop-color="#232a36" stop-opacity="0"/><stop offset="1" stop-color="#232a36" stop-opacity=".24"/></radialGradient>
+  <pattern id="weave" width="6" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M0 1h4m0 2h2M2 0v4" stroke="#523d32" opacity=".2" stroke-width=".65" fill="none"/></pattern>
+  <pattern id="hatch" width="5" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(21)"><path d="M1 1v4" fill="none" stroke="#31303a" stroke-width="1" opacity=".44"/></pattern>
+  <clipPath id="room"><path d="M0 0H413L399 335 0 418Z"/></clipPath>
+  <clipPath id="wrapClip"><path id="wrapMask"/></clipPath>
+  <g id="sandal">
+    <path d="M-10 -23Q-12 -10 -17 -6L-17 -.5Q-2 3 21 1L29 -.6Q31 -4 24 -6L13 -8 4 -14 2 -24Z" fill="url(#skin)" stroke="#61483a" stroke-width="1.4"/>
+    <path d="M-18 -4Q-2 0 13 -1L29 -3 31 -.4 28 2Q0 6 -18 1Z" fill="#4a3932"/>
+    <path d="M-16 0Q7 4 29 -.5" fill="none" stroke="#c18e5f" stroke-width="1.7"/>
+    <path d="m-11 -18 15 2 1 4 -17 -3zM-8 -11l3 -3L9 -3 5 -2zM9 -5l7 -4 3 1 -5 6z" fill="#644938"/>
+    <path d="m-11 -17 14 2m-8 2 12 9" fill="none" stroke="#c79669" stroke-width="1.3"/>
+  </g>
+  <g id="face">
+    <!-- Profile, neck and tied blue-grey linen. Pivot at the base of the neck. -->
+    <path d="M-8 -48Q-24 -43 -24 -15L-9 7 16 0 14 -22 26 -36Z" fill="#85553e"/>
+    <path d="M-14 -41Q-9 -25 9 -24L11 -6 -1 1 -12 -7Z" fill="#bd815a"/>
+    <path d="M-23 -65Q-18 -89 3 -90 25 -91 30 -67L28 -57 33 -47 38 -41Q39 -38 32 -36L32 -28 29 -19Q22 -10 5 -16L-6 -25 -19 -36Z" fill="url(#skin)" stroke="#684837" stroke-width="1.6"/>
+    <path d="M15 -71Q28 -71 28 -64L24 -56 28 -52 31 -47 35 -42 30 -41 27 -44 20 -49 16 -47 8 -49Z" fill="#efb178"/>
+    <path d="M25 -56Q21 -60 13 -56L10 -53Q18 -56 25 -53Z" fill="#4f3930"/>
+    <path d="M14 -50Q20 -54 25 -50L21 -49Z" fill="#513d33"/><path d="M20 -52l2 1 -1 3 -2 -1z" fill="#2f3030"/>
+    <path d="M28 -39l4 -2m-12 12q5 2 10 -1" fill="none" stroke="#80503b" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M-17 -64Q-4 -67 2 -60L1 -47 4 -46 7 -36Q12 -28 20 -31L23 -34 31 -34 32 -30 27 -27 30 -26 30 -21Q26 -11 14 -10L5 -14 2 -13 -5 -20 -10 -22 -13 -32 -21 -38Z" fill="#493c35"/>
+    <path d="M2 -39Q9 -23 19 -25L26 -27 22 -23 25 -23Q13 -15 6 -25Z" fill="#6c5541"/>
+    <path d="m-5 -34 3 7m4 0 3 5m5 -2 4 3m5 -2 4 -2m-15 7 5 3" stroke="#a07753" stroke-width="1.3" fill="none"/>
+    <path d="M-6 -53Q-15 -61 -17 -50 -17 -42 -9 -39L-5 -40Z" fill="#bd815b"/><path d="M-13 -50q3 -5 7 3l-4 3" fill="none" stroke="#795441" stroke-width="1.6"/>
+    <path d="M-27 -55Q-32 -77 -14 -90 6 -103 23 -85L30 -72 28 -64Q18 -72 8 -68L-7 -58 -17 -61 -21 -51Z" fill="url(#kerchief)" stroke="#4c5050" stroke-width="1.6"/>
+    <path d="M-27 -66Q-12 -83 10 -88L18 -83Q-8 -79 -26 -59ZM-23 -57Q1 -75 23 -76L28 -69Q10 -72 -8 -59L-17 -55Z" fill="#b6b5a5"/>
+    <path d="M-26 -65Q-7 -82 14 -85M-17 -60Q8 -76 26 -73" fill="none" stroke="#e4d3ad" stroke-width="1.6"/>
+    <path d="M-21 -60Q-35 -65 -34 -52L-29 -46 -19 -50 -16 -56Z" fill="#667980"/>
+    <path id="scarfTail" d="M-30 -51Q-29 -33 -39 -14L-31 -14 -29 -10Q-16 -32 -21 -54Z" fill="url(#kerchief)" stroke="#536166" stroke-width="1.2"/>
+  </g>
+</defs>
+<!-- The original street painting continues beyond the near doorpost. -->
+<rect width="768" height="512" fill="#a88973"/>
+<image href="../../../../web/assets/bg/ex08-door.jpg" x="381" y="-71" width="457" height="609"/>
+<path d="M381 0H768V512H381Z" fill="#e6ba83" opacity=".13"/>
+<path d="M0 0H412L400 336 0 427Z" fill="url(#wall)"/>
+<g clip-path="url(#room)">
+  <g id="plasterMarks"></g>
+  <path d="M0 364L402 286 400 340 0 430Z" fill="#494849" opacity=".64"/>
+  <path d="M0 366Q198 333 400 289" fill="none" stroke="#d8aa78" opacity=".32" stroke-width="2"/>
+  <path d="M0 49L405 4V0H0Z" fill="#303740" opacity=".62"/>
+  <path d="M45 206L49 137Q52 116 75 112L101 110 103 198Z" fill="#ad8b6d"/>
+  <path d="M45 201L48 136Q52 117 76 114L96 113 94 195Z" fill="#383e46"/>
+  <path d="M47 202L101 194 106 199 44 208Z" fill="#bc9674"/>
+  <path d="M60 195Q53 185 63 177L68 172 67 167 78 166 78 172Q91 183 84 193Z" fill="url(#pot)"/>
+  <path d="M65 167l15 -2m-21 20 26 -4" fill="none" stroke="#b18a6b" stroke-width="2"/>
+  <path d="M131 104l8 12 -4 10 9 14 -2 12m-4 -34 8 3M337 33l-8 18 7 10 -8 11m-3 201 12 -11 1 -8" fill="none" stroke="#514a48" stroke-width="1.6" opacity=".55"/>
+  <path d="M0 298L360 146 359 169 0 329Z" fill="#cca073" opacity=".12"/>
+</g>
+<path d="M0 413L398 332 532 512H0Z" fill="url(#floor)"/>
+<path d="M0 412Q192 381 397 332L397 336Q166 392 0 416Z" fill="#393b42" opacity=".7"/>
+<path d="M0 492L395 341 494 475 294 512H0Z" fill="url(#light)" opacity=".88"/>
+<path d="M0 480L396 340 400 344 0 497Z" fill="#d1a778" opacity=".27"/>
+<g id="floorMarks"></g>
+<!-- Wide worn stone crosses the direction of travel. -->
+<path d="M384 335L406 329 530 512H486Z" fill="#845f4b"/>
+<path d="M390 333L407 330 533 512H504Z" fill="url(#sill)"/>
+<path d="M407 330L534 511M392 335L507 512" fill="none" stroke="#f0d3a1" stroke-width="2"/>
+<path d="M436 402l12 -3m-3 17 5 -3 8 -2m23 47 9 -5m-7 8 11 -5" fill="none" stroke="#956e55" stroke-width="1.6"/>
+<!-- Deep reveal and carpentry, lit along the outward edge. -->
+<path d="M354 0H415L404 331 385 337 361 330Z" fill="#77553f"/>
+<path d="M356 0H390L383 330 363 332Z" fill="#525052"/>
+<path d="M392 0H412L402 330 385 335Z" fill="#c79461"/>
+<path d="M406 0h7l-9 331 -6 2z" fill="#eec085"/>
+<path d="M359 80l4 234 5 10m9 -264 -5 125 1 70m25 -178 -5 155m-33 -182 5 112" fill="none" stroke="#362f32" opacity=".55" stroke-width="2"/>
+<path d="M364 8L768 0V20L409 52 361 51Z" fill="#55453d"/>
+<path d="M408 44L768 15v7L409 55Z" fill="#d8a574"/>
+<path d="M417 34Q550 27 741 8m-284 29 104 -10m46 -4 99 -9" fill="none" stroke="#a67c56" stroke-width="1.5"/>
+<!-- A household storage jar anchors the shaded foreground. -->
+<g transform="translate(37 382) rotate(-5)">
+  <ellipse cx="-1" cy="9" rx="45" ry="9" fill="#303541" opacity=".48"/>
+  <path d="M-16 -69Q-34 -69 -34 -48 -34 -35 -24 -32l4 -8q-12 -4 -10 -15 0 -10 13 -9m35 -5q20 -5 18 13 -2 11 -13 16l-3 -6q10 -5 10 -12 1 -7 -10 -4" fill="#775d50" stroke="#494449" stroke-width="2"/>
+  <path d="M-18 -83l35 -2 -2 10q-2 9 4 14 20 14 13 44L24 2q-6 10 -28 9Q-27 11 -31 -7q-12 -35 3 -49l11 -12Z" fill="url(#pot)" stroke="#52454a" stroke-width="2"/>
+  <ellipse cx="0" cy="-83" rx="20" ry="5.5" fill="#ad7f61"/><ellipse cx="0" cy="-84" rx="15" ry="2.6" fill="#484047"/>
+  <path d="M-27 -47q30 7 55 -4m-58 11q32 7 61 -4m-58 41q24 6 49 -2" stroke="#c5966d" opacity=".56" stroke-width="2.1" fill="none"/>
+</g>
+<g id="dust"></g>
+<ellipse id="cast" fill="url(#footShade)"/>
+<g id="feetShadows" fill="url(#footShade)"><ellipse id="farShade"/><ellipse id="nearShade"/></g>
+<g id="actor" stroke-linejoin="round" stroke-linecap="round">
+  <g id="farLeg"></g><g id="nearLeg"></g>
+  <g id="farPanel"></g><g id="robe"></g><g id="chest"></g>
+  <use id="head" href="#face"/>
+  <g id="farArm"></g>
+  <g id="bundle"></g>
+  <g id="farHand"></g>
+  <g id="nearArm"></g><g id="nearHand"></g>
+</g>
+<rect width="768" height="512" fill="url(#edges)" pointer-events="none"/>
+<image id="grain" width="768" height="512" pointer-events="none" opacity=".095"/>
+</svg>
+<script src="motion.js"></script>
+</html>
