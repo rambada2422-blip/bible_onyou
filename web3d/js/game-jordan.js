@@ -52,6 +52,10 @@ BO3D.gameModules.jordan = function (G) {
   function subjectsSeen(t, n) {
     if (!t.subjects) return { count: 1, size: 1 };
     var cw = G.canvas.width, ch = G.canvas.height, c = cropAt(n, t.crop), V = G.T.Vector3, list = t.subjects();
+    /* 크기는 390×844 세로 화면을 기준으로 잰다. 세로 시야각이 같아 더 짧은 세로 화면(390×664, 375×667 등)에서는
+     * 같은 자리에서도 대상이 작게 그려져, 둑 끝에서도 궤와 백성이 단서가 되지 못했다 (동시10-02). 가로 화면과
+     * 390×844보다 긴 세로 화면은 예전과 같다. */
+    var ref = (t.crop || 0.5) * (cw <= ch ? Math.min(cw, ch * 390 / 844) : ch);
     var seen = 0, biggest = 0, box = new G.T.Box3(), mid = new V();
     ray = ray || new G.T.Raycaster();
     list.forEach(function (obj) {
@@ -62,7 +66,7 @@ BO3D.gameModules.jordan = function (G) {
       var px = (p.x * 0.5 + 0.5) * cw, py = (1 - (p.y * 0.5 + 0.5)) * ch;
       if (px < c.x || px > c.x + c.size || py < c.y || py > c.y + c.size) return;
       var lo = new V(mid.x, box.min.y, mid.z).project(G.camera), hi = new V(mid.x, box.max.y, mid.z).project(G.camera);
-      var tall = Math.abs(hi.y - lo.y) * ch / 2 / c.size;
+      var tall = Math.abs(hi.y - lo.y) * ch / 2 / ref;
       biggest = Math.max(biggest, tall);
       if (tall < t.size) return;
       ray.setFromCamera(p, G.camera);
@@ -182,7 +186,7 @@ BO3D.gameModules.jordan = function (G) {
       if (waited >= G.JD.signalAfter[G.S.tier]) { signalOn = true; G.toast(G.JD.signalOn, G.S.ch === 'onwoo' ? 'hyu' : 'onwoo'); }
     }
     if (!id || !signalOn || !exploring) { if (!G.track.hidden) G.track.hidden = true; G.track.classList.remove('jordan-signal'); return; }
-    var tg = G.JL.targets[id], p = G.player.group.position, d = G.dist2(p.x, p.z, tg.spot[0], tg.spot[1]), here = d < 2.5;
+    var tg = G.JL.targets[id], p = G.player.group.position, d = G.dist2(p.x, p.z, tg.spot[0], tg.spot[1]), here = d < 1.5;
     var aim = here ? tg.pos() : null, rel = here ? relTo(aim.x, aim.z) : relTo(tg.spot[0], tg.spot[1]);
     G.track.hidden = false; G.track.classList.add('jordan-signal');
     G.trackArrow.style.transform = 'rotate(' + (-rel).toFixed(3) + 'rad)';

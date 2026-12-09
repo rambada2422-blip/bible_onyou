@@ -89,8 +89,9 @@ fs.mkdirSync(out, { recursive: true });
   let ei = 0;
   for (const e of evs) {
     ei++;
-    if (ei === 1) { // 일부러 맞지 않는 사진을 먼저 골라 본다
-      const wrong = JD.clues.find((c) => !e.ok.includes(c.id));
+    if (ei === 1) { // 일부러 맞지 않는 사진을 먼저 골라 본다 (찍어 둔 사진 가운데서)
+      const have = await p.evaluate(() => BO3D.debug.clues());
+      const wrong = JD.clues.find((c) => !e.ok.includes(c.id) && have.includes(c.id));
       if (wrong) { await p.click('.evi:has-text("' + wrong.name + '")'); await p.waitForTimeout(300); await shot('evidence-look'); }
     }
     const okc = ei === 3 ? JD.clues.find((c) => c.id === 'ark') : JD.clues.find((c) => e.ok.includes(c.id));
