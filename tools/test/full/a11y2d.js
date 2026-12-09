@@ -188,11 +188,22 @@ async function checkScreen(browser, { width, height, age, destination }) {
     await audit('11-route');
     if (destination) {
       await click(destination);
-      await click('이야기 읽기');
-      await advanceTo('.found-list');
+      // 요셉 길은 도착 그림에서 세 곳을 살펴보고, 8~10세 어긋난 단서 찾기는 두 왕 비교다 (동시10-08).
+      const joseph = destination === '요셉';
+      if (!joseph) {
+        await click('이야기 읽기');
+        await advanceTo('.found-list');
+      }
       await page.locator('.hot').last().waitFor();
       await audit('12-clues');
       for (const clue of await page.getByRole('button', { name: /^단서 [1-3]$/ }).all()) await clue.click();
+      if (joseph) {
+        await click('이야기 읽기');
+        await advanceTo('.pair-row');
+        await audit('13-two-kings');
+        const rows = await page.evaluate(() => BO.content.scenes['ALT-03'].spot.t1.rows.map(row => row.options.find(o => o.ok).label));
+        for (const [k, label] of rows.entries()) await page.locator('.pair-row').nth(k).getByRole('button', { name: label, exact: true }).click();
+      }
       assert(await next.isEnabled(), '단서를 모두 눌렀으나 다음 화면이 열리지 않았습니다.');
     }
   } catch (error) {

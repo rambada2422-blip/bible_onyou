@@ -621,20 +621,27 @@
   }
 
   /* ════════════ 다음 목적지 정하기 ════════════ */
+  /* 8~10세는 두 문장 글과 '읽어 줘'(8~10세 검증 고칠 곳 16). 읽어 주기는 글과 세 이름을 화면 순서대로 똑같이 읽고,
+   * 어느 이름도 강조하거나 저절로 고르지 않는다. 고르거나 돌아가면 읽기를 멈춘다. */
   function renderRoute() {
     if (location.hash === '#brickfield') markScene('#home');
+    var prompt = tx(C.route.prompt), young = app.state.tier === 't1';
     var opts = C.route.options.map(function (o) {
       return el('button', { class: 'btn wide', on: { click: function () {
+        app.stopReading();
         if (o.to === 'EX-01') app.state.routed = true;
         travelTo(o.to, o.label + '의 시대로', '타임머신이 이름을 따라 시대를 찾고 있어요.');
       } } }, o.label);
     });
+    var status = young && app.canReadAloud ? el('p', { class: 'read-status route-read-status', hidden: '', role: 'status' }) : null;
+    var names = C.route.options.map(function (o) { return o.label; }).join(', ') + '.';
     show(el('div', { class: 'screen sky setup pad' },
       el('div', { style: 'display:flex;justify-content:center' }, pic('timemachine', 'tm-hero', '')),
       el('h2', { text: '다음 목적지' }),
-      el('p', { class: 'lead', style: 'font-size:16.5px;line-height:1.6;color:#E6ECFA', text: tx(C.route.prompt) }),
+      el('p', { class: 'lead', style: 'font-size:' + (young ? '19px' : '16.5px') + ';line-height:1.6;color:#E6ECFA', text: prompt }),
+      status ? el('div', { class: 'route-read' }, app.readButton(prompt + ' ' + names, status), status) : null,
       el('div', { class: 'tier-list' }, opts),
-      el('button', { class: 'btn wide quiet', on: { click: renderHub } }, '시간표로 돌아가기')));
+      el('button', { class: 'btn wide quiet', on: { click: function () { app.stopReading(); renderHub(); } } }, '시간표로 돌아가기')));
   }
 
   /* ════════════ 탐험 일지 ════════════ */

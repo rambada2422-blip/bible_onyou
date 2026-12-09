@@ -12,21 +12,30 @@
     return el('div', { class: 'note look fadein' }, el('b', { text: '성경에서 확인해 볼까요?' }),
       el('span', { text: text || '성경책을 펴서 읽은 뒤 다시 골라 보세요.' }), ref ? refChip(ref) : null);
   }
+  /* 오답 안내가 나타날 자리를 처음부터 잡아 둔다 (보이지 않게). 안내가 생겨도 글 상자가 길어지지 않아
+     다음에 누르려던 보기가 손가락 밑에서 움직이지 않는다 (8~10세 검증 고칠 곳 18, 3D는 c5ad599). */
+  function heldNote(note) {
+    note.classList.add('note-held');
+    note.setAttribute('aria-hidden', 'true');
+    return note;
+  }
+  /* q.look·q.good이 있으면 오답·정답 안내 글로 쓴다 (우회 길의 타임머신 다시 맞추기). */
   function choiceBlock(q, ref, onOk) {
     var pics = q.options.some(function (o) { return o.icon; });
-    var noteBox = el('div', {});
+    var noteBox = el('div', {}, heldNote(lookNote(ref, q.look)));
     var btns = q.options.map(function (o) {
       var b = el('button', { class: 'opt', on: { click: function () {
         if (o.ok) {
           btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); });
           b.classList.add('ok');
-          noteBox.replaceChildren(goodNote(ref));
+          noteBox.replaceChildren(goodNote(ref, q.good));
           onOk();
+          noteBox.scrollIntoView({ block: 'nearest' });
         } else {
+          // 오답에서는 글 상자를 움직이지 않는다. 남은 보기가 그 자리에 있어야 이어 누를 수 있다.
           b.classList.add('rest'); b.disabled = true;
-          noteBox.replaceChildren(lookNote(ref));
+          noteBox.replaceChildren(lookNote(ref, q.look));
         }
-        noteBox.scrollIntoView({ block: 'nearest' });
       } } }, o.icon ? icon(o.icon) : null, el('span', { text: o.label }));
       return b;
     });
@@ -46,8 +55,12 @@
       el('div', {}, el('div', { class: 'big', text: bookName(q.ref) }), el('p', { text: tx(q.prompt) }))),
       readBtn, after];
   }
+  function multiLook() {
+    return el('div', { class: 'note look fadein' }, el('b', { text: '다시 살펴볼까요?' }),
+      el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' }));
+  }
   function multiBlock(q, onOk) {
-    var noteBox = el('div', {});
+    var noteBox = el('div', {}, heldNote(multiLook()));
     var btns = q.options.map(function (o) {
       var b = el('button', { class: 'opt', 'aria-pressed': 'false', on: { click: function () {
         b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
@@ -62,11 +75,8 @@
         noteBox.replaceChildren(el('div', { class: 'note good fadein' }, el('b', { text: '다른 점을 모두 찾았어요.' }),
           el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, q.options.filter(function (o) { return o.ref; }).map(function (o) { return refChip(o.ref); }))));
         onOk();
-      } else {
-        noteBox.replaceChildren(el('div', { class: 'note look fadein' }, el('b', { text: '다시 살펴볼까요?' }),
-          el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' })));
-      }
-      noteBox.scrollIntoView({ block: 'nearest' });
+        noteBox.scrollIntoView({ block: 'nearest' });
+      } else noteBox.replaceChildren(multiLook()); // 오답에서는 움직이지 않는다 (고칠 곳 18)
     } } }, '확인');
     return [el('p', { class: 'q-prompt', text: q.prompt }), el('div', { class: 'opts' }, btns), check, noteBox];
   }
@@ -113,7 +123,55 @@
     if (onOk && found.length === q.items.length) onOk();
     return [prompt, list];
   }
+  /* 두 왕 견주기 (content.js의 pair). 줄마다 보기를 하나 골라 두 때를 구분한다.
+   * 도착 때 누른 고리로는 풀리지 않는다. 맞힌 줄은 scene.pairs로 되살리고, scene.onPair로 저장한다.
+   * 안내 자리는 두 줄 아래에 하나만 미리 잡아 두어 어느 줄의 보기도 움직이지 않는다 (고칠 곳 18). */
+  function pairBlock(q, onOk, scene) {
+    var solved = q.rows.map(function (_, k) { return !!(scene.pairs && scene.pairs[k]); });
+    var noteBox = el('div', { class: 'pair-note' }, heldNote(lookNote(q.rows[0].ref, q.rows[0].look)));
+    function doneNote() {
+      return el('div', { class: 'note good fadein' }, el('b', { text: q.done }),
+        el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, q.rows.map(function (row) { return refChip(row.ref); })));
+    }
+    var rows = q.rows.map(function (row, k) {
+      var head = el('div', { class: 'pair-head' }, el('b', { text: row.label }), el('span', { class: 'pair-book' }, icon('bookline'), row.book));
+      var btns = row.options.map(function (o) {
+        var b = el('button', { class: 'opt', on: { click: function () {
+          if (o.ok) {
+            settle(k, b);
+            if (solved.every(Boolean)) {
+              noteBox.replaceChildren(doneNote());
+              scene.onPair(k, true);
+              onOk();
+              noteBox.scrollIntoView({ block: 'nearest' });
+            } else {
+              noteBox.replaceChildren(goodNote(row.ref));
+              scene.onPair(k, false);
+            }
+          } else {
+            b.classList.add('rest'); b.disabled = true;
+            noteBox.replaceChildren(lookNote(row.ref, row.look));
+          }
+        } } }, el('span', { text: o.label }));
+        return b;
+      });
+      return { node: el('div', { class: 'pair-row', role: 'group', 'aria-label': row.label }, head, el('div', { class: 'opts' }, btns)), btns: btns, head: head };
+    });
+    function settle(k, okBtn) {
+      solved[k] = true;
+      rows[k].btns.forEach(function (x) { x.disabled = true; if (x !== okBtn) x.classList.add('rest'); });
+      okBtn.classList.add('ok');
+      rows[k].node.classList.add('done');
+      rows[k].head.querySelector('.pair-book').replaceWith(refChip(q.rows[k].ref));
+    }
+    q.rows.forEach(function (row, k) {
+      if (solved[k]) settle(k, rows[k].btns[row.options.findIndex(function (o) { return o.ok; })]);
+    });
+    if (solved.every(Boolean)) { noteBox.replaceChildren(doneNote()); onOk(); }
+    return [el('p', { class: 'q-prompt', text: q.prompt }), el('div', { class: 'pair' }, rows.map(function (r) { return r.node; })), noteBox];
+  }
   function blockFor(q, onOk, scene) {
+    if (q.type === 'pair') return pairBlock(q, onOk, scene);
     if (q.type === 'choice') return choiceBlock(q, q.ref, onOk);
     if (q.type === 'find') return findBlock(q, onOk);
     if (q.type === 'findref') return findrefBlock(q, onOk, scene.inputSuffix);

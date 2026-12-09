@@ -106,13 +106,21 @@
     return journey;
   }
 
+  /* 우회 길의 도착 그림에서 둘러보는 곳. 따로 적은 clues가 없으면 8~10세 '어긋난 단서 찾기'의 고리를 쓴다. */
   function pictureClues(sc) {
-    return sc.alt && sc.spot.t1.type === 'hotspots' ? sc.spot.t1.items : [];
+    if (!sc.alt) return [];
+    return sc.clues || (sc.spot.t1.type === 'hotspots' ? sc.spot.t1.items : []);
   }
+  /* 두 왕 견주기(pair)를 마치면 그 기록도 일지의 단서 자리에 남긴다 (region 'compare'). */
+  function compareRecord(sc) {
+    var q = sc.alt && sc.spot.t1;
+    return q && q.type === 'pair' && q.record ? [{ region: 'compare', text: q.record.text, ref: q.record.ref }] : [];
+  }
+  function journalItems(sc) { return pictureClues(sc).concat(compareRecord(sc)); }
   function recordJournalClues(id, regions) {
     if (!Array.isArray(regions) || !regions.length) return;
     var journal = app.state.clueJournal || {}, previous = journal[id] || [];
-    var collected = pictureClues(C.scenes[id]).map(function (item) { return item.region; })
+    var collected = journalItems(C.scenes[id]).map(function (item) { return item.region; })
       .filter(function (region) { return previous.includes(region) || regions.includes(region); });
     if (collected.length) {
       journal[id] = collected;
@@ -130,7 +138,7 @@
   }
   function journalClues(id) {
     var collected = app.state.clueJournal && app.state.clueJournal[id];
-    return collected ? pictureClues(C.scenes[id]).filter(function (item) { return collected.includes(item.region); }) : [];
+    return collected ? journalItems(C.scenes[id]).filter(function (item) { return collected.includes(item.region); }) : [];
   }
 
   /* ── 글에서 찾기 (content.js 머리말의 find) ── */
@@ -234,6 +242,9 @@
     var found = clueItems.map(function (item) { return item.region; }).filter(function (region) {
       return journey && Array.isArray(journey.found) && journey.found.includes(region);
     });
+    /* 우회 길 두 왕 견주기(pair)에서 맞힌 줄. 새로고침해도 끝낸 줄은 남는다. */
+    var pairRows = sc.alt && sc.spot.t1.type === 'pair' ? sc.spot.t1.rows : [];
+    var pairs = pairRows.map(function (_, k) { return !!(journey && Array.isArray(journey.pair) && journey.pair[k] === true); });
     /* 글에서 찾기를 마친 대목 번호. 이전·다음으로 오가거나 이어서 할 때 다시 찾게 하지 않는다. */
     var wordMarks = (journey && Array.isArray(journey.marks) ? journey.marks : []).filter(function (n, k, all) {
       return typeof n === 'number' && all.indexOf(n) === k && !!findFor(sc.beats[n]);
@@ -258,6 +269,7 @@
       if (wordMarks.length) progress.marks = wordMarks.slice();
       if (Object.keys(partialWords).length) progress.partialWords = Object.assign({}, partialWords);
       if (found.length) progress.found = found.slice();
+      if (pairs.some(Boolean)) progress.pair = pairs.slice();
       if (id === 'EX-09' && st.k === 'arrive' && lensPosition !== null) progress.pillarLens = lensPosition;
       if (st.k === 'arrive' && nightOnArrival) progress.nightOnArrival = true;
       rememberJourney(progress);
@@ -532,8 +544,19 @@
           found = regions.slice();
           recordJournalClues(id, found);
           remember(steps[idx]);
+        },
+        pairs: pairs,
+        onPair: function (k, all) {
+          pairs[k] = true;
+          if (all) recordJournalClues(id, ['compare']);
+          remember(steps[idx]);
         }
       });
+    }
+    /* 이번 탐험에서 먼저 찾은 단서와 두 왕 견주기 기록. 뒤의 추리와 타임머신 다시 맞추기에서 다시 펼쳐 본다. */
+    function earlierClues() {
+      return clueItems.filter(function (item) { return found.includes(item.region); })
+        .concat(pairs.length && pairs.every(Boolean) ? compareRecord(sc) : []);
     }
 
     function stepGate(q, i, n) {
@@ -552,7 +575,7 @@
     function stepBack() {
       compact(true); setDots(0, 0);
       var nb = nextBtn('다음', true);
-      fill([el('div', { class: 'q-kicker', text: '타임머신 다시 맞추기' }),
+      fill([el('div', { class: 'q-kicker', text: '타임머신 다시 맞추기' }), questions.clueNotes(earlierClues()),
         questions.findBlock({ ref: sc.back.ref, prompt: sc.back.prompt, confirm: sc.back.confirm }, function () { solved(nb); })], nb);
     }
     function stepCards() {

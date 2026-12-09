@@ -30,7 +30,12 @@ async function play(browser, url, width, height) {
     async function returnToHoreb(name, count) {
       await button('성경에서 확인하기').tap();
       await button('찾아서 읽었어요').tap();
-      await button('모세').tap();
+      // 타임머신 다시 맞추기는 길마다 다른 물음이다 (동시10-08). 그 길의 정답을 고른다.
+      const right = await p.evaluate(name => {
+        const id = BO.content.route.options.find(o => o.label === name).to;
+        return BO.content.scenes[id].back.confirm.options.find(o => o.ok).label;
+      }, name);
+      await button(right).tap();
       await next.tap();
       await button('단서 일지 보기').tap();
       assert.equal(await group(name).locator('.it:visible').count(),count);

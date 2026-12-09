@@ -24,7 +24,7 @@ async function play(browser, url, name, age, width, height, picks) {
     assert.equal(await page.locator('.hot').count(), 3, '네 대목을 넘기기 전에도 그림에서 단서를 찾을 수 있어야 한다');
     const data = await page.evaluate(name => {
       const sc = BO.content.scenes[BO.content.route.options.find(o => o.label === name).to];
-      return { items: sc.spot.t1.items, question: sc.spot[BO.app2d.state.tier], art: sc.art };
+      return { items: sc.clues || sc.spot.t1.items, question: sc.spot[BO.app2d.state.tier], art: sc.art };
     }, name);
     for (const k of picks) {
       const point = await page.locator('.art > svg').evaluate((svg, [art, id]) => {
@@ -53,7 +53,15 @@ async function play(browser, url, name, age, width, height, picks) {
     await button('이어서 탐험하기').tap();
     assert.equal(await page.locator('.narr').innerText(), text);
     while (await page.locator('.narr').count()) await next.tap();
-    if (age === 0) {
+    if (age === 0 && data.question.type === 'pair') {
+      // 요셉 길 8~10세: 도착 때 살펴본 곳은 기억으로만 남고, 두 왕 비교는 몇 곳을 찾았든 풀리지 않은 채로 시작한다 (동시10-08).
+      assert.equal(await page.locator('.hot').count(), 0);
+      assert(await next.isDisabled(), '도착 때 고리를 눌러도 두 왕 비교는 풀리지 않는다');
+      assert.equal(await page.locator('details.clue-notes').count(), picks.length ? 1 : 0);
+      for (const [k, row] of data.question.rows.entries()) {
+        await page.locator('.pair-row').nth(k).getByRole('button', {name: row.options.find(o => o.ok).label, exact: true}).tap();
+      }
+    } else if (age === 0) {
       assert.equal(await page.locator('.hot:disabled').count(), picks.length);
       assert.equal(await next.isEnabled(), picks.length === 3);
       for (const b of await page.locator('.hot').all()) {

@@ -754,3 +754,16 @@ button.openbible { font:inherit; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
+
+/* 동시10-08: 우회 길 (두 왕 비교, 오답 뒤 보기 고정, 목적지 읽어 주기) */
+/* 오답 안내 자리만 잡아 두고 보이지 않게 한다 (app-questions.js heldNote, 고칠 곳 18) */
+.note-held { visibility: hidden; animation: none; }
+.pair { display: flex; flex-direction: column; gap: 12px; }
+.pair-row { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--paper-2); box-shadow: inset 0 0 0 2px var(--paper-line); }
+.pair-row.done { background: var(--ok-bg); box-shadow: inset 0 0 0 2px var(--ok); }
+.pair-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pair-head > b { font-family: var(--f-display); font-weight: 400; font-size: 17px; line-height: 1.35; color: var(--ink); }
+.pair-book { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; color: var(--ink-2); }
+.pair-book svg { width: 16px; height: 16px; flex: none; }
+.route-read { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.setup .route-read-status { color: #E6ECFA; }

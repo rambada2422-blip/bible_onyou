@@ -88,6 +88,12 @@ fs.mkdirSync(out, { recursive: true });
       await shot('multi');
       for (const o of q.options.filter((x) => x.ok)) await p.click('.opt:has-text("' + o.label + '")');
       await p.click('.sheet-body .btn.plain');
+    } else if (q.type === 'pair') {
+      // 우회 길 두 왕 비교: 줄마다 맞는 보기를 누른다.
+      await shot('pair');
+      for (let k = 0; k < q.rows.length; k++) {
+        await p.locator('.pair-row').nth(k).locator('.opt', { hasText: q.rows[k].options.find((o) => o.ok).label }).click();
+      }
     } else if (q.type === 'hotspots') {
       await p.waitForTimeout(900);
       await shot('hotspots');

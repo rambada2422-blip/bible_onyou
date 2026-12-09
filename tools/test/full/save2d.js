@@ -131,6 +131,11 @@ const readSave = (page) => page.evaluate((storageKey) => localStorage.getItem(st
       await button(page, '요셉').click();
       await page.locator('.warp').waitFor();
       await resume();
+      // 도착 그림에서 금 사슬을 살펴본다. 8~10세 요셉 길의 어긋난 단서 찾기는 두 왕 비교다 (동시10-08).
+      await button(page, '단서 2').click();
+      await resume();
+      assert(await button(page, '단서 2').isDisabled());
+      assert(await button(page, '단서 1').isEnabled());
       await button(page, '이야기 읽기').click();
       await button(page, '다음').click();
       const narration = await page.locator('.sheet .narr').innerText();
@@ -138,17 +143,22 @@ const readSave = (page) => page.evaluate((storageKey) => localStorage.getItem(st
       assert.equal(await page.locator('.sheet .narr').innerText(), narration);
       const next = page.locator('.sheet-foot .btn.onpaper');
       while (await page.locator('.sheet .narr').count()) await next.click();
-      await button(page, '단서 2').click();
-      await resume();
-      assert(await button(page, '단서 2').isDisabled());
-      assert(await button(page, '단서 1').isEnabled());
       assert(await next.isDisabled());
+      const rows = await page.evaluate(() => BO.content.scenes['ALT-03'].spot.t1.rows.map(row => row.options.find(o => o.ok).label));
+      const row = k => page.locator('.pair-row').nth(k).getByRole('button', { name: rows[k], exact: true });
+      await row(0).click();
+      await resume();
+      assert(await row(0).isDisabled());
+      assert(await row(1).isEnabled());
+      assert(await next.isDisabled());
+      await page.locator('details.clue-notes summary').click();
+      assert.match(await page.locator('details.clue-notes').innerText(), /금 사슬/);
       await shot(page, 'resume-joseph-clue');
       await button(page, '시간표로 돌아가기').click();
       await page.locator('.hub').waitFor();
       await button(page, '요셉 · 이어서 탐험하기').click();
-      assert(await button(page, '단서 2').isDisabled());
-      await button(page, '단서 1').click(); await button(page, '단서 3').click();
+      assert(await row(0).isDisabled());
+      await row(1).click();
       assert(await next.isEnabled());
       await resume();
       assert.match(await page.locator('.q-kicker').innerText(), /타임머신 다시 맞추기/);
@@ -159,10 +169,8 @@ const readSave = (page) => page.evaluate((storageKey) => localStorage.getItem(st
       await startNew(page, 0);
       await button(page, '목적지 다시 고르기').click();
       await button(page, '요셉').click();
-      await button(page, '이야기 읽기').click();
       const next = page.locator('.sheet-foot .btn.onpaper');
-      while (await page.locator('.sheet .narr').count()) await next.click();
-      await button(page, '단서 2').click();
+      await button(page, '단서 2').click(); // 도착 그림에서 살펴본다 (동시10-08)
       await button(page, '시간표로 돌아가기').click();
       const cloud = page.locator('.node.play').filter({ hasText: '구름 기둥과 불 기둥' });
       await cloud.click();
