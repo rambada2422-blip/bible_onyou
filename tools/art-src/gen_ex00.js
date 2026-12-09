@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 let s = 4107;
 function rnd() { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const R = (a, b) => a + (b - a) * rnd();
@@ -333,5 +334,5 @@ o.push(`</g>`);
 o.push(`</svg>`);
 
 const out = o.join('\n');
-fs.writeFileSync('/home/user/bible_onyou/web/assets/bg/ex00.svg', out);
+fs.writeFileSync(path.join(__dirname, '../../web/assets/bg/ex00.svg'), out);
 console.log('ex00.svg', Buffer.byteLength(out), 'bytes');

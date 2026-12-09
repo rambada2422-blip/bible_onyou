@@ -2,8 +2,9 @@
 # ex09 구름 기둥과 불 기둥 배경 생성기 (임시 도구)
 import math, random, json, sys
 
-OUT = '/home/user/bible_onyou/web/assets/bg/ex09.svg'
-META = '/home/user/bible_onyou/web/assets/bg/ex09.meta.json'
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parents[2] / 'web/assets/bg/ex09.svg'
 PX, PY = 540, 618  # 기둥 밑동
 
 

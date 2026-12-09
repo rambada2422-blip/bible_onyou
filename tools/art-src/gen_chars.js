@@ -1,6 +1,6 @@
 // Generator for the three explorers + time machine. Output: web/assets/char/*.svg
 const fs = require('fs'), path = require('path');
-const OUT = '/home/user/bible_onyou/web/assets/char';
+const OUT = path.join(__dirname, '../../web/assets/char');
 
 const C = {
   skin: '#F6CFAB', skinSh: '#E8B28B', blush: '#F0907C', eye: '#2B2530', mouth: '#B8574B',
