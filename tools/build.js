@@ -112,7 +112,7 @@ const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
 const fontCss = require('./font-css');
 const scripts = [
   'js/content.js', 'js/icons.js', 'js/order-question.js', 'js/reference-input.js', 'js/art.js',
-  'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/passover.js', 'js/app.js',
+  'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/passover.js', 'js/red-sea.js', 'js/app.js',
 ];
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
@@ -123,6 +123,8 @@ const page = [
   '<style>\n' + read('css/app.css') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
+  '<script>window.BO = { redSeaFilm: "data:video/mp4;base64,' +
+    fs.readFileSync(path.join(web, 'assets/film/red-sea.mp4')).toString('base64') + '" };</script>',
   ...scripts.map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',
   '</body></html>'

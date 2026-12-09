@@ -40,8 +40,8 @@ BO.content = {
     { id: 'EX-07', title: '유월절을 준비하다', ref: '출 11:1-12:28' },
     { id: 'EX-08', title: '그 밤, 애굽에서 나오다', ref: '출 12:29-42' },
     { id: 'EX-09', title: '구름 기둥과 불 기둥', ref: '출 13:17-22', playable: true },
-    { id: 'EX-10', title: '바다 앞에 갇히다', ref: '출 14:1-14' },
-    { id: 'EX-11', title: '바다가 갈라지다', ref: '출 14:15-31' },
+    { id: 'EX-10', title: '백성을 뒤쫓는 바로의 병거', ref: '출 14:1-14', film: true },
+    { id: 'EX-11', title: '홍해를 건너다', ref: '출 14:15-31', film: true },
     { id: 'EX-12', title: '모세와 미리암의 노래', ref: '출 15:1-21' }
   ],
 

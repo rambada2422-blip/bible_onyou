@@ -78,6 +78,17 @@
     });
     C.timeline.forEach(function (n) { if (!nextId && n.playable && !app.state.done[n.id]) nextId = n.id; });
     var items = C.timeline.map(function (n, i) {
+      if (n.film) {
+        return el('li', {}, el('button', { class: 'node sea-node', 'data-film': n.id, on: { click: function () {
+          app.redSea.open(n.id, function () {
+            renderHub();
+            document.querySelector('[data-film="' + n.id + '"]').focus();
+          });
+        } } },
+          el('span', { class: 'dot', 'aria-hidden': 'true', text: '▶' }),
+          el('span', { class: 'tt' }, el('b', { text: n.title }), el('span', { text: n.ref })),
+          el('span', { class: 'st', text: '영상 보기' })));
+      }
       var done = !!app.state.done[n.id];
       var cls = 'node ' + (n.playable ? 'play' : 'locked') + (done ? ' done' : '') + (n.id === nextId ? ' next' : '');
       var dot = el('span', { class: 'dot' }, done ? icon('check') : (n.playable ? String(i + 1) : icon('lock')));
@@ -89,7 +100,7 @@
       if (!n.playable) return el('li', { hidden: true }, el('div', { class: cls }, body));
       return el('li', {}, el('button', { class: cls, on: { click: function () { depart(n.id); } } }, body));
     });
-    var locked = items.filter(function (_, i) { return !C.timeline[i].playable; });
+    var locked = items.filter(function (_, i) { return !C.timeline[i].playable && !C.timeline[i].film; });
     var toggle = el('button', { class: 'pillbtn', 'aria-expanded': 'false', 'aria-controls': 'journey-list',
       on: { click: function () {
         var expand = toggle.getAttribute('aria-expanded') === 'false';
@@ -117,7 +128,7 @@
         el('button', { class: 'btn wide', on: { click: function () { app.passover.open(renderHub); } } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
         locked.length ? toggle : null,
         el('ol', { class: 'tl', id: 'journey-list' }, items),
-        el('p', { class: 'hub-note', text: '본편 세 장면을 탐험할 수 있어요. 재앙과 유월절은 감수용 미리보기에서 살펴보세요.' }),
+        el('p', { class: 'hub-note', text: '홍해 영상과 ‘열 가지 재앙과 유월절’은 감수용 미리보기예요.' }),
         el('div', {},
           el('button', { class: 'linkbtn', on: { click: function () { app.state.routed = false; save(); renderRoute(); } } }, '목적지 다시 고르기'), ' · ',
           el('button', { class: 'linkbtn', on: { click: renderGuide } }, '구성 안내'), ' · ',
@@ -239,7 +250,7 @@
             el('li', { text: '뜻과 적용을 묻는 질문은 감수 전이라 비워 두었습니다.' }))),
         sec('장면 목록과 상태',
           table(['장면', '본문', '상태'], C.timeline.map(function (n) {
-            return [n.title, n.ref, el('span', { class: 'badge ' + (n.playable ? 'go' : 'hold'), text: n.playable ? '시범 화면 있음' : '감수 대기' })];
+            return [n.title, n.ref, el('span', { class: 'badge ' + (n.playable ? 'go' : 'hold'), text: n.film ? '연속 영상 · 감수용' : (n.playable ? '시범 화면 있음' : '감수 대기') })];
           })),
           el('p', { text: '재앙과 유월절의 세 장면은 시간표의 감수용 미리보기에서 살펴볼 수 있습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' })))));
   }

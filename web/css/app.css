@@ -563,3 +563,30 @@ th { font-family: var(--f-display); font-weight: 400; color: var(--ink-2); backg
 @media (orientation: landscape) and (max-height: 500px) {
   .po-land[data-view="plague-midnight"] .po-picture { height: clamp(104px, 35vh, 150px); }
 }
+
+/* 홍해 연속 영상과 본문 장절 */
+.sea-node .dot { color: var(--teal); box-shadow: inset 0 0 0 2px #548a94; }
+.sea-node .st { color: #c3efea; }
+.sea-screen { background: var(--paper); }
+.sea-screen .page-head { background: var(--ink); color: var(--paper); }
+.sea-screen .page-head h1 { font: 22px/1.25 var(--f-display); }
+.sea-body { overflow-y: auto; min-height: 0; }
+.sea-film { display: block; width: 100%; aspect-ratio: 3 / 2; background: var(--ink-3); }
+.sea-page { padding-top: 18px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.sea-locator, .sea-menu button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sea-locator { color: #405866; font-family: var(--f-verse); font-size: 14px; }
+.sea-count { font: 13px/1.5 var(--f-body); font-variant-numeric: tabular-nums; }
+.sea-caption { margin: 8px 0 18px; min-height: 8.2em; }
+.sea-caption h2 { margin-bottom: 7px; font: 28px/1.35 var(--f-display); }
+.sea-line { font: 18px/1.65 var(--f-body); color: var(--ink); }
+.sea-actions { display: flex; gap: 10px; }
+.sea-actions button { flex: 1; padding: 6px 10px; }
+.sea-actions .quiet { background: var(--paper-2); color: var(--ink); }
+.sea-actions :disabled { opacity: .45; }
+.sea-menu { margin-top: 17px; border-top: 1px solid var(--paper-line); }
+.sea-menu summary { min-height: 44px; align-content: center; cursor: pointer; padding: 2px 0; }
+.sea-menu button { width: 100%; text-align: left; min-height: 44px; padding: 8px 10px; border-bottom: 1px solid var(--paper-line); }
+.sea-menu button[aria-current] { background: var(--paper-2); font-weight: bold; }
+.sea-menu small { white-space: nowrap; color: var(--text-soft); }
+.sea-error { padding: 10px 16px; }
+.sea-error .linkbtn { color: var(--ink); }
