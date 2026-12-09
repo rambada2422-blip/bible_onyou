@@ -21,16 +21,18 @@ SIZE = RATE * DURATION
 TAU = 2 * np.pi
 
 # 각 줄의 시각은 영상 처음부터 센 프레임. 둘씩 짚는 발굽은 굽이에서 멀어진다.
-HOOF_FRAMES = [6, 13, 22, 29, 43, 50, 60, 68, 82, 89, 99, 108, 123, 130]
-FIRST_STEPS = [15, 30, 47, 63, 80, 97, 115, 132]
+HOOF_FRAMES = [6, 12, 21, 28, 37, 43, 52, 58, 67, 74, 83, 89, 98, 104, 113, 120, 129, 135]
+FIRST_STEPS = [10, 24, 38, 52, 65, 79, 93, 107, 121, 134]
 # 천을 들어 올림, 펼침, 주름이 넘어감, 밧줄이 멎을 때 자락이 팽팽해짐.
-CANVAS = [(147, .64, .23), (161, .96, .31), (184, .52, .17),
-          (216, .43, .13), (260, .46, .18)]
+CANVAS = [(147, .45, .21), (158, .96, .31), (184, .52, .16),
+          (218, .90, .22), (248, .42, .14), (260, .28, .15)]
+# 02의 손은 두 번 당기고, 각 당김보다 약 0.20초 늦게 자락이 따라온다.
 # 시작 프레임, 손이 미끄러지는 시간, 힘
-ROPE = [(198, .79, .29), (224, .49, .21), (246, .68, .32)]
+ROPE = [(153, 50 / FPS, .30), (213, 47 / FPS, .34)]
 DAY_GUST = 288
-NIGHT_STEPS = [435, 451, 467, 482, 499, 516, 532, 550, 566,
-               582, 598, 615, 632, 648, 666, 683, 701, 716]
+# 03과 04는 같은 걸음의 같은 자세를 비교한다. 숫자는 컷 안의 접지 프레임.
+MATCHED_STEPS = [13, 28, 43, 59, 74, 89, 104, 119, 135]
+WIDE_STEPS = [586, 600, 614, 628, 642, 656, 671, 685, 699, 713]
 FAR_FEET = 576
 FAR_VOICES = 588
 
@@ -91,15 +93,19 @@ def road(tracks):
     for i, frame in enumerate(FIRST_STEPS):
         place(tracks["near_steps"], frame, foley.foot(), .23 - i * .010, -.22 + i * .04)
     # 화폭 뒤의 도착 행렬, 낮바람 아래 이어지는 일행.
-    for frame in [151, 173, 193, 216, 239, 263, 306, 323, 339, 356, 374, 393, 410, 428]:
+    arrival_frames = [151, 173, 193, 216, 239, 263]
+    for frame in arrival_frames + [DAY_GUST + f for f in MATCHED_STEPS]:
         place(tracks["middle_steps"], frame, foley.distant_foot(True), .087, .34)
-    for i, frame in enumerate(NIGHT_STEPS):
+    for i, frame in enumerate([432 + f for f in MATCHED_STEPS] + WIDE_STEPS):
         # 밤에는 샌들의 뒤꿈치와 흙을 미는 앞꿈치가 드러난다. 마지막 컷에서도 보폭을 잇는다.
-        level = np.interp(frame, [435, 550, 582, 716], [.40, .46, .48, .34])
+        level = np.interp(frame, [435, 550, 586, 666, 719], [.40, .46, .48, .32, .30])
         place(tracks["near_steps"], frame, foley.foot(), level * (1 - .12 * (i % 2)),
               -.29 + .10 * (i % 2))
-    for frame in [459, 471, 484, 515, 528, 541, 588, 602, 617, 651, 665, 680, 694]:
-        place(tracks["near_steps"], frame, foley.foot(light=True), .14, .28)
+    child_frames = [435, 446, 457, 479, 490, 511, 522, 544, 555, 566,
+                    580, 591, 602, 623, 634, 655, 666, 687, 698, 708]
+    for frame in child_frames:
+        level = np.interp(frame, [435, 580, 666], [.22, .20, .13])
+        place(tracks["near_steps"], frame, foley.foot(light=True), level, .28)
 
 
 def procession(tracks, rng):
