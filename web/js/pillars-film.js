@@ -88,10 +88,10 @@
         caption.textContent = scenes[i].text;
       }
       var state = film.ended ? '재생 완료' : film.paused ? '일시정지' : '재생 중';
-      status.textContent = clock(time) + ' · ' + state;
+      status.textContent = state + ' · ' + clock(time);
       var action = '일시정지';
       if (film.ended) action = '처음부터 다시 보기';
-      else if (film.paused) action = time > 0 ? '이어 보기' : '재생';
+      else if (film.paused) action = time > 0 ? '이어서 재생' : '재생';
       playback.textContent = action;
       playback.classList.toggle('is-playing', !film.paused && !film.ended);
       var atDay = film.paused && time === 15, atNight = film.paused && time === 21;
