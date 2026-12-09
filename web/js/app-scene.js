@@ -263,7 +263,6 @@
   /* EX-00 관찰경(bondage-field.js)도 같은 글에서 찾기를 쓴다. */
   app.findText = findText;
   app.foundText = foundText;
-  app.findAsk = findAsk;
   app.findFor = findFor;
 
   function runScene(id, renderHub, renderRoute, journey, openClueJournal) {
