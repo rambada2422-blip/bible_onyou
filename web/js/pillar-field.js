@@ -145,7 +145,7 @@
       function pressAt(clientX, clientY) {
         const box = page.getBoundingClientRect();
         if (!box.width || !box.height) return;
-        // 그림 한 장은 900×1200 좌표다. 일지 쪽은 그 가운데 위쪽을 잘라 보여 준다.
+        // 잘린 쪽이 아니라 그림 한 장(900×1200 좌표) 전체의 상자에서 짚은 곳을 잰다.
         const spot = spotAt((clientX - box.left) / box.width * 900, (clientY - box.top) / box.height * 1200, night);
         const i = night ? 1 : 0;
         if (spot !== 'pillar') {
