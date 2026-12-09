@@ -142,6 +142,7 @@
       '@keyframes fw-ripple{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}',
       '@media (prefers-reduced-motion:reduce){.fw-photo .fw-ripple{animation-duration:.01ms}}',
       '.fw-status{min-height:2.9em;margin:.45rem 0 .2rem;text-align:center;font-weight:600}',
+      '.fw-lens[data-tier=young] .fw-status{font-size:1.18rem;line-height:1.4}',
       '.fw-lens .fw-listen{display:block;margin:0 auto .3rem;min-height:40px;padding:4px 16px;border:1px solid #8f7c58;border-radius:999px;background:#fffaf0;color:#2d3428;font-weight:650}',
       '.fw-chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:.2rem 0 .4rem}',
       '.fw-lens .fw-chips button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:76px;min-height:64px;padding:6px 8px;border:2px solid #9b8a66;border-radius:10px;background:#fffaf0;color:#2d3428;font-weight:650;font-size:.88rem;touch-action:none;cursor:grab}',
