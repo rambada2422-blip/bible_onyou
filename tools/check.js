@@ -104,6 +104,28 @@ if (full) {
       ['후반 원정 · 시내산 사진이 성막과 연구실, 수첩까지', ['tools/test/full/road-return.js', path.join(out, 'road-return')]],
       ['후반 원정 · 세 나이 새 게임에서 연구실까지 한 저장으로 완주', ['tools/test/full/road-complete.js', path.join(out, 'road-complete')], 40]
     ];
+    /* 여러 세션이 동시에 시험을 더할 때: 이 파일을 고치지 않고 tools/check.d/ 에 자기 파일 하나를 둔다 (부딪히지 않게).
+     * 꼴: {"name": "시험 이름", "script": "tools/test/full/새시험.js", "minutes": 20}. 자세한 것은 tools/check.d/README.md */
+    const extraDir = path.join(root, 'tools/check.d');
+    if (fs.existsSync(extraDir)) {
+      for (const f of fs.readdirSync(extraDir).filter((f) => f.endsWith('.json')).sort()) {
+        let item = null;
+        try { item = JSON.parse(fs.readFileSync(path.join(extraDir, f), 'utf8')); } catch (e) { /* 아래에서 알린다 */ }
+        const script = item && typeof item.script === 'string' ? item.script : '';
+        if (!item || typeof item.name !== 'string' || !script || !fs.existsSync(path.join(root, script))) {
+          add('시험 등록 tools/check.d/' + f, '❌', 'name·script를 읽지 못했거나 script 파일이 없다');
+          continue;
+        }
+        walks.push([item.name, [script, path.join(out, path.basename(script, '.js'))], Number(item.minutes) > 0 ? Number(item.minutes) : 20]);
+      }
+    }
+    // 개발 중 빠른 확인: --only=낱말 → 이름에 그 낱말이 든 시험만 돈다. 넘기기 전 마지막 점검에는 쓰지 않는다.
+    const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
+    if (only) {
+      const picked = walks.filter(([name]) => name.includes(only));
+      add('일부만 돌림 (--only=' + only + ')', '⚠️', picked.length + '/' + walks.length + '개. 넘기기 전에는 --only 없이 다시 돌린다');
+      walks.splice(0, walks.length, ...picked);
+    }
     for (const [name, args, timeoutMinutes = 20] of walks) {
       const t0 = Date.now();
       const r = run(args, timeoutMinutes * 60 * 1000);
