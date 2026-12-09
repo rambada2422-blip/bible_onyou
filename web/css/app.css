@@ -677,11 +677,6 @@ button.openbible { font:inherit; }
 @keyframes po-fade { from { opacity:.9; } to { opacity:0; } }
 .po-attire-spot { position:absolute; min-width:44px; min-height:44px; padding:0; border:0; background:none; border-radius:.5rem; pointer-events:none; }
 .po-attire-spot:focus-visible { outline:3px solid #fff0b8; outline-offset:-3px; }
-/* 문·식탁: 확대한 방 그림 위의 동그라미 층과 키보드용 자리 (동시10-09). 글이 바뀌어도 그림이 움직이지 않게 위 이름 줄은 두 줄 높이를 지킨다. */
-.po-hunt { position:absolute; inset:0; pointer-events:none; }
-.po-hunt[hidden] { display:none; }
-/* 말씀 단추는 찾기 전에도 자리를 지킨다(보이지 않을 뿐). 처음 찾을 때 그림이 위로 밀리지 않는다. */
-.po-lens > .pf-action[hidden] { display:block; visibility:hidden; }
 @media (prefers-reduced-motion:reduce) {
   .po-mark.fresh path, .po-mark.again { animation:none; }
   .po-ripple { animation:po-fade .6s linear forwards; }
@@ -759,3 +754,11 @@ button.openbible { font:inherit; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
+
+/* 동시10-09: 유월절 관찰경에서 문·식탁을 그림에서 짚기 */
+/* 확대한 방 그림 위의 동그라미 층. 키보드용 자리 단추는 떠날 차림의 .po-attire-spot을 함께 쓴다. */
+.po-hunt { position:absolute; inset:0; pointer-events:none; }
+.po-hunt[hidden] { display:none; }
+/* 말씀 단추는 찾기 전에도 자리를 지킨다(보이지 않을 뿐). 처음 찾을 때 그림이 위로 밀리지 않는다.
+   위 .po-lens-name의 두 줄 높이와 함께, 글이 바뀌어도 그림이 움직이지 않게 한다. */
+.po-lens > .pf-action[hidden] { display:block; visibility:hidden; }
