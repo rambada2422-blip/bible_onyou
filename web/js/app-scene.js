@@ -154,20 +154,36 @@
     if (pos < text.length) parts.push({ t: text.slice(pos) });
     return parts;
   }
-  function plainWords(node, t) {
-    t.split(/(\s+)/).forEach(function (piece) {
-      if (!piece) return;
-      if (/^\s+$/.test(piece)) node.appendChild(document.createTextNode(piece));
-      else node.appendChild(el('span', { class: 'w', text: piece }));
-    });
+  /* 문장이 시작하는 자리. 틀린 말을 고르면 찾을 말이 든 문장(읽을 구간)부터 알려 준다. */
+  function lineStarts(text) {
+    var starts = [0], re = /[.?!]+\s+/g, m;
+    while ((m = re.exec(text))) if (m.index + m[0].length < text.length) starts.push(m.index + m[0].length);
+    return starts;
   }
   function count(n) { return ['', '하나', '둘', '셋', '넷', '다섯'][n] || n + '개'; }
+  /* 단서를 청한 뒤 반짝 힌트를 주기 전에 표시한 문장을 읽을 짧은 틈 (동시10-05, 8~10세 고칠 곳 15). */
+  var READ_MS = 5000;
   function findText(text, fw, savedWords, onWord, onAll) {
     var node = el('p', { class: 'narr findtext' });
     var note = el('p', { class: 'find-note', role: 'status', 'aria-live': 'polite' });
-    var words = [], hints = 0, total = fw.words.length, got = 0;
+    var words = [], total = fw.words.length, got = 0, shown = -1, shownAt = 0;
+    var starts = lineStarts(text), lines = starts.map(function () { return el('span', { class: 'find-line' }); });
+    lines.forEach(function (line) { node.appendChild(line); });
+    function lineOf(at) { var s = 0; while (s + 1 < starts.length && starts[s + 1] <= at) s++; return s; }
+    var pos = 0;
     findParts(text, fw.words).forEach(function (part) {
-      if (part.k === undefined) { plainWords(node, part.t); return; }
+      var at = pos;
+      pos += part.t.length;
+      if (part.k === undefined) {
+        part.t.split(/(\s+)/).forEach(function (piece) {
+          if (!piece) return;
+          var line = lines[lineOf(at)];
+          at += piece.length;
+          if (/^\s+$/.test(piece)) line.appendChild(document.createTextNode(piece));
+          else line.appendChild(el('span', { class: 'w', text: piece }));
+        });
+        return;
+      }
       var w = el('button', { class: 'w find-word', type: 'button', text: part.t });
       if (savedWords.includes(part.k)) {
         w.classList.add('found');
@@ -175,23 +191,37 @@
         got++;
       }
       w.dataset.word = part.k;
+      w.dataset.line = lineOf(at);
       words.push(w);
-      node.appendChild(w);
+      lines[lineOf(at)].appendChild(w);
     });
     if (got) note.textContent = count(got) + ' 찾았어요. ' + count(total - got) + ' 남았어요.';
     function left() { return words.filter(function (w) { return !w.classList.contains('found'); }); }
-    function shine() {
-      left().forEach(function (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
-      /* 작은 화면에서 글이 아래로 잘려 있어도 찾을 말이 보이게 한다. */
-      var first = left()[0];
-      if (first && first.scrollIntoView) first.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    function scrollTo(target) {
+      if (target && target.scrollIntoView) target.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     }
-    /* 처음에는 글을 다시 읽어 보게 하고, 두 번째부터 찾을 말을 반짝이게 한다. 다른 말을 누른 것과 아래 단추를 누른 것을 함께 센다. */
-    function hint() {
-      hints++;
-      note.textContent = hints === 1 ? '글을 천천히 다시 읽어 볼까요?' : '반짝이는 말을 눌러 보세요.';
-      if (hints > 1) shine();
-      else node.scrollIntoView && node.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    function mark(s) {
+      lines.forEach(function (line, k) { line.classList.toggle('read-here', k === s); });
+      if (shown !== s) { shown = s; shownAt = Date.now(); }
+    }
+    /* 읽을 구간: 남은 말이 든 문장에 바탕색을 깐다. 답은 반짝이지 않는다. */
+    function section() {
+      var first = left()[0];
+      if (!first) return;
+      mark(Number(first.dataset.line));
+      note.textContent = lines.length > 1 ? '표시한 문장을 천천히 다시 읽어 볼까요?' : '글을 천천히 다시 읽어 볼까요?';
+      scrollTo(lines[shown]);
+    }
+    /* 아이가 단서를 청할 때만 반짝인다. 먼저 읽을 구간을 보여 주고, 그 문장을 읽을 틈이 지난 뒤에 청하면 남은 말이 반짝인다. */
+    function clue() {
+      var first = left()[0];
+      if (!first) return;
+      if (shown !== Number(first.dataset.line)) { section(); return; }
+      if (Date.now() - shownAt < READ_MS) { note.textContent = '표시한 문장을 먼저 끝까지 읽어 볼까요?'; return; }
+      left().forEach(function (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
+      note.textContent = '반짝이는 말을 눌러 보세요.';
+      scrollTo(first);
+      first.focus({ preventScroll: true });
     }
     node.addEventListener('click', function (e) {
       var w = e.target.closest('.find-word');
@@ -202,19 +232,24 @@
         w.setAttribute('aria-pressed', 'true');
         got++;
         note.textContent = got === total ? '찾았어요!' : count(got) + ' 찾았어요. ' + count(total - got) + ' 남았어요.';
+        var next = left()[0];
+        if (!next || Number(next.dataset.line) !== shown) { mark(-1); shown = -1; }
         onWord(Number(w.dataset.word), got === total);
         if (got === total) setTimeout(onAll, calm() ? 0 : 450);
-        else if (document.activeElement === w && left()[0]) left()[0].focus({ preventScroll: true });
+        else if (document.activeElement === w && next) next.focus({ preventScroll: true });
         return;
       }
-      /* 글 사이의 빈 곳은 세지 않는다. */
-      if (e.target.closest('.w')) hint();
+      /* 글 사이의 빈 곳은 세지 않는다. 다른 말을 고르면 읽을 구간부터 알려 준다. */
+      if (e.target.closest('.w')) section();
     });
-    return { node: node, note: note, help: function () {
-      hint();
-      var first = left()[0];
-      if (first) first.focus({ preventScroll: true });
-    } };
+    return { node: node, note: note, help: clue };
+  }
+  /* 찾을 말 안내는 누르는 단추가 아니라 동료가 묻는 말풍선이다. 눌러도 답이나 다음 화면이 열리지 않는다. */
+  function findAsk(who, prompt) {
+    return el('div', { class: 'find-ask' }, pic(who + '-avatar', 'avatar', ''), el('p', { class: 'bubble', text: prompt }));
+  }
+  function clueButton(finder) {
+    return el('button', { type: 'button', class: 'readbtn find-clue', on: { click: finder.help } }, icon('lens'), el('span', { text: '단서 보기' }));
   }
   /* 찾은 뒤에는 찾은 말을 표시해 둔다. 다시 누를 것은 없다. */
   function foundText(text, fw) {
@@ -225,6 +260,11 @@
     });
     return node;
   }
+  /* EX-00 관찰경(bondage-field.js)도 같은 글에서 찾기를 쓴다. */
+  app.findText = findText;
+  app.foundText = foundText;
+  app.findAsk = findAsk;
+  app.findFor = findFor;
 
   function runScene(id, renderHub, renderRoute, journey, openClueJournal) {
     var sc = C.scenes[id], steps = sceneSteps(sc);
@@ -247,6 +287,13 @@
         else if (picked.length) partialWords[i] = picked;
       }
     });
+    function wordFound(i, k, complete) {
+      if (complete) {
+        if (wordMarks.indexOf(i) < 0) wordMarks.push(i);
+        delete partialWords[i];
+      } else partialWords[i] = (partialWords[i] || []).concat(k);
+      remember(steps[idx]);
+    }
     var field = null, witness = null, pillar = null;
     var lensPosition = Number.isInteger(journey?.pillarLens) && journey.pillarLens >= 0 && journey.pillarLens <= 100 ? journey.pillarLens : null;
     var marks = journey && Number.isInteger(journey.brickMarks) ? journey.brickMarks & 3 : 0;
@@ -389,6 +436,9 @@
         if (!field) field = BO.bondageField.create(sc, {
           next: next, prev: prev, leave: function () { field.close(); renderHub(); },
           mark: function (value) { marks = value; remember(steps[idx]); },
+          /* 8~10세 글에서 찾기: 찾은 말 번호를 이어하기에 남긴다. 다 찾았으면 true, 아니면 찾은 번호들. */
+          words: function (i) { return wordMarks.indexOf(i) >= 0 ? true : (partialWords[i] || []).slice(); },
+          found: wordFound,
           review: function (value) { yardReview = value; remember(steps[idx]); }
         });
         if (st.k !== 'beat' || st.i !== 3) yardReview = false;
@@ -477,22 +527,16 @@
       var verse = b.ref.slice(2).split('-')[0];
       var book = witness ? el('button', { type:'button', class:'ref horeb-verse',
         on:{ click:function () { witness.openBook(verse); } } }, icon('bookline'), '두루마리 · ' + b.ref) : refChip(b.ref);
+      var finder = finding ? findText(text, fw, partialWords[i] || [], function (k, complete) { wordFound(i, k, complete); }, function () {
+        if (!normalScene.isConnected || steps[idx].k !== 'beat' || steps[idx].i !== i || !finder.node.isConnected) return;
+        stepBeat(b, i, true);
+      }) : null;
       var meta = el('div', { class: 'narr-meta' }, book,
         status ? readButton(finding ? text + ' ' + fw.prompt : spot ? text + ' ' + tx(ahead.look) : text, status, witness && witness.setReading) : null);
       if (finding) {
-        /* 아래 단추 자리에 찾을 말을 적는다. 누르면 글의 그 말이 반짝이고 초점이 그리로 간다. */
-        var finder = findText(text, fw, partialWords[i] || [], function (k, complete) {
-          if (complete) {
-            wordMarks.push(i);
-            delete partialWords[i];
-          } else partialWords[i] = (partialWords[i] || []).concat(k);
-          remember(steps[idx]);
-        }, function () {
-          if (!normalScene.isConnected || steps[idx].k !== 'beat' || steps[idx].i !== i || !finder.node.isConnected) return;
-          stepBeat(b, i, true);
-        });
-        fill([meta, status, finder.node, finder.note], [back,
-          el('button', { class: 'btn find-help', on: { click: finder.help } }, icon('lens'), el('span', { text: fw.prompt }))]);
+        /* 아래 단추 자리에는 동료가 묻는 말풍선을 둔다 (누르는 것이 아님). 도움은 글 바로 아래 '단서 보기'로 아이가 청한다. */
+        fill([meta, status, finder.node, el('div', { class: 'find-tools' }, finder.note, clueButton(finder))],
+          [back, findAsk(who ? b.say.who : C.tiers[0].char, fw.prompt)]);
         return;
       }
       if (spot) {
@@ -579,7 +623,7 @@
         ta.value = app.state.notes[id] || '';
         ta.addEventListener('input', function () { app.state.notes[id] = ta.value; save(); });
         kids.push(el('div', { class: 'closebox' }, el('h3', { text: '탐험 기록' }), el('p', { text: c.prompt }), ta));
-        kids.push(el('p', { class: 'pending', text: '뜻과 삶의 적용을 묻는 질문은 목사님 감수를 마친 뒤 이 자리에 열립니다.' }));
+        /* 감수 업무 안내와 날짜 없는 '곧 열려요' 약속은 아이 화면에 두지 않는다 (동시10-05, 8~10세 고칠 곳 8). */
       }
       if (id === 'EX-09') kids.push(el('button', {class:'btn wide onpaper', on:{click:function () { finish(app.openRedSea); }}}, '홍해 본편으로'));
       if (id === 'EX-01' || id === 'EX-09') {

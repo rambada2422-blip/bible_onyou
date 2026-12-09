@@ -1,8 +1,17 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
+// 8~10세 1:13-14는 글에서 두 가지 일을 먼저 찾아야 그림의 두 자리가 나타난다 (content.js EX-00 find, 동시10-05).
+async function findBrickWords(page){
+  const caption=page.locator('.by-caption.findtext');
+  if(!await caption.count())return false;
+  for(let guard=0;guard<4&&await caption.locator('.find-word:not(.found)').count();guard++)await caption.locator('.find-word:not(.found)').first().click();
+  await caption.waitFor({state:'detached'});
+  return true;
+}
 async function collectBrickPair(page){
   if(!await page.locator('.by-prints').count())return;
+  await findBrickWords(page);
   await button(page,'짚 섞인 흙과 나무틀 살펴보기').click();
   await button(page,'말리는 벽돌 살펴보기').click();
 }
@@ -22,6 +31,7 @@ async function playBrickField(page,out){
   await btn('운반 중인 벽돌 바구니 살펴보기').click();
   await btn('성으로 오르는 운반길 살펴보기').click();
   assert(await btn('부르짖음의 기록으로').isDisabled());
+  if(await findBrickWords(page))assert(await btn('부르짖음의 기록으로').isDisabled(),'찾은 뒤에도 그림의 두 자리를 담아야 열린다');
   await btn('짚 섞인 흙과 나무틀 살펴보기').focus();await page.keyboard.press('Enter');
   await resumeField(page);assert.equal(await btn('짚 섞인 흙과 나무틀 살펴보기').getAttribute('aria-pressed'),'true');
   await btn('말리는 벽돌 살펴보기').click();await picture.evaluate(img=>img.decode());
@@ -38,4 +48,4 @@ async function playBrickField(page,out){
   if(out)await page.screenshot({path:path.join(out,'ex00-cry.png')});
   await btn('다음으로 가는 관문').click();await page.locator('.q-prompt,.findref').first().waitFor();
 }
-module.exports={collectBrickPair,playBrickField};
+module.exports={collectBrickPair,playBrickField,findBrickWords};

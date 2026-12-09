@@ -42,3 +42,21 @@
 @media(min-width:830px){ .by-area { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr); gap:18px; align-content:start; } .by-desk { margin:0; } }
 @media(prefers-reduced-motion:no-preference){ .by-picture>img { animation:sf-develop .35s ease-out; } .by-pin:not([aria-pressed=true])::after { animation:by-search 2s ease-in-out infinite; } @keyframes by-search { 50% {transform:scale(1.55);} } }
 .by-last-photo { width:100%; height:100%; display:block; object-fit:cover; object-position:50% 45%; }
+/* 8~10세 1:13-14 글에서 찾기 (동시10-05): 어두운 현장 칸에서도 밑줄·찾은 말·읽을 구간이 보이게 하고, 찾을 말 단추는 44px 넘게 누를 수 있게 한다. */
+.by-caption.narr.findtext { font-size:1.2rem; line-height:1.9; }
+.by-caption.narr.findtext .w { text-decoration-color:#fff2dd8c; }
+/* 이 대목은 찾을 두 말이 이웃해 있어 옆으로 넓히는 여백을 줄여 누르는 영역이 겹치지 않게 한다 (높이는 44px 그대로). */
+.by-caption.narr.findtext .find-word { padding:4px 1px; margin:-4px -1px; }
+.by-caption.narr.findtext .find-word:focus-visible { outline-color:#ffdb68; }
+.by-caption .find-word.found,.by-caption mark.found-word { color:#2a2116; background:#ffe07a; border-radius:4px; }
+.by-caption.narr.findtext .find-line.read-here { background:#5a4a2e; box-shadow:0 0 0 3px #5a4a2e; }
+.by-scene>.find-note { margin:-6px 12px 8px; color:#f4dea9; }
+.by-scene>.find-note:empty { display:none; }
+.by-ask { position:relative; margin:10px 0 2px; padding:9px 13px; border-radius:4px 16px 16px 16px; background:#f3e6cb; color:#2c2620; font:500 1.02rem/1.5 var(--f-body); cursor:default; }
+.by-ask::before { content:''; position:absolute; left:10px; top:-12px; border:6px solid transparent; border-bottom-color:#f3e6cb; border-left-color:#f3e6cb; }
+.by-pin-word { position:absolute; transform:translate(-50%,calc(-100% - 27px)); padding:2px 8px; border-radius:999px; background:#ffe07a; color:#2a2116; font:700 .86rem/1.4 var(--f-body); white-space:nowrap; pointer-events:none; box-shadow:0 1px 3px #0006; }
+.by-print small { display:block; padding:4px 5px 0; font-size:.82rem; font-weight:700; color:#7a4f12; }
+.by-print small:empty { display:none; }
+.by-print:disabled { cursor:default; opacity:1; background:#d9cdb1; }
+.by-print:disabled .by-sample { background:#b9a987 !important; }
+.by-caption.narr:has(mark.found-word) { font-size:1.2rem; }

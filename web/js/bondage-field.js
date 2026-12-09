@@ -102,6 +102,11 @@
       const stage=i+1, comparing=i===2, past=i===3&&review;
       const key=past||comparing?'clay':i===3?'cry':'yard';
       const beat=sc.beats[past?2:i], actor=BO.content.chars[actors[stage]];
+      /* 8~10세 1:13-14: 글에서 두 가지 일을 찾아야 그 말과 같은 그림 자리가 나타난다 (content.js EX-00 find, 동시10-05). */
+      const fw=beat&&app.findFor(beat), saved=comparing&&fw?actions.words(i):true, finding=saved!==true;
+      const got=new Set(saved===true?(fw?fw.words.map((_,k)=>k):[]):saved);
+      const allFound=()=>!fw||got.size===fw.words.length;
+      let finder=null,sayNode=null,refresh=null,ask=null;
       music.setCue(key==='cry'?'bondage-cry':'bondage-yard',.12);
       const picture=el('img',{src:image(key),alt:views[key][1],draggable:'false'});
       const board=el('div',{class:'by-picture'},picture);
@@ -113,18 +118,33 @@
       thought=el('p',{class:'by-thought',role:'status',hidden:true});
       desk.append(crew,head,thought);
       const log=el('div',{class:'by-account'});
+      const verse=button('말씀 두루마리 · 출 '+refs[past?3:stage],()=>openBook(refs[past?3:stage]),'by-verse');
       if(beat){
         const text=app.tx(beat.text),status=el('p',{role:'status',hidden:true});
-        scene.append(el('p',{class:'narr by-caption'},text));
-        if(app.state.tier==='t1'&&app.canReadAloud){
-          log.append(app.readButton(text,status,speaking=>music.setPaused(bookOpen||speaking)),status);
-        }
         if(beat.say){
           const who=BO.content.chars[beat.say.who];
-          log.append(el('p',{class:'by-say'},el('b',{},'『탐험대 이야기』 '+who.name+' '),beat.say.text));
+          sayNode=el('p',{class:'by-say'},el('b',{},'『탐험대 이야기』 '+who.name+' '),beat.say.text);
         }
+        if(finding){
+          /* 휴가 묻는 말은 읽는 말풍선이다. 눌러도 아무것도 열리지 않는다. 찾은 말마다 그림의 같은 자리가 나타난다. */
+          ask=el('p',{class:'by-ask'},fw.prompt);crew.after(ask);
+          finder=app.findText(text,fw,[...got],(k)=>{got.add(k);actions.found(i,k,allFound());refresh?.();},()=>{
+            if(!finder.node.isConnected)return;
+            const marked=app.foundText(text,fw);marked.classList.add('by-caption');
+            finder.node.replaceWith(marked);ask.remove();verse.before(sayNode||'');refresh?.();
+          });
+          finder.node.classList.add('by-caption');
+          scene.append(finder.node,finder.note);
+        }else{
+          const caption=fw?app.foundText(text,fw):el('p',{class:'narr'},text);
+          caption.classList.add('by-caption');scene.append(caption);
+        }
+        if(app.state.tier==='t1'&&app.canReadAloud){
+          log.append(app.readButton(finding?text+' '+fw.prompt:text,status,speaking=>music.setPaused(bookOpen||speaking)),status);
+        }
+        if(sayNode&&!finding)log.append(sayNode);
       }
-      log.append(button('말씀 두루마리 · 출 '+refs[past?3:stage],()=>openBook(refs[past?3:stage]),'by-verse'));
+      log.append(verse);
       const commands=el('div',{class:'sheet-foot by-commands'});
       const status=el('p',{class:'by-status',role:'status'});
       const primary=(name,fn)=>button(name,fn,'btn onpaper by-primary');
@@ -148,26 +168,43 @@
         const keys=['mold','bricks'];
         const notes=el('div',{class:'by-prints','aria-label':'휴의 비교 관찰지'});
         const advance=primary('부르짖음의 기록으로',action);
-        const cells=[], pins=[];
+        const cells=[], pins=[], tags=[];
+        /* 글에서 찾기가 있으면 찾은 말의 자리만 열린다. 찾지 않은 자리의 지난 기록은 쓰지 않는다. */
+        const wordOf=k=>fw?fw.spots.indexOf(keys[k]):-1;
+        const open=k=>wordOf(k)<0||got.has(wordOf(k));
+        keys.forEach((_,k)=>{if(!open(k))mask&=~(1<<k);});
         function pick(k){
+          if(!open(k))return;
           if(!(mask&(1<<k))){mask|=1<<k;actions.mark(mask);sound.play(mask===3?'found':'shutter','yard');}
           status.textContent=mask===3?'두 자리를 나란히 기록했어요.':spots[keys[k]].name+' 기록을 남겼어요.';
           sync();resetHint();
         }
         function sync(){
           keys.forEach((key,k)=>{
-            const on=!!(mask&(1<<k));cells[k].setAttribute('aria-pressed',String(on));pins[k].setAttribute('aria-pressed',String(on));
-            cells[k].querySelector('b').textContent=(on?'기록함 · ':'')+spots[key].name;
+            const on=!!(mask&(1<<k)),shown=open(k),w=wordOf(k);
+            cells[k].setAttribute('aria-pressed',String(on));pins[k].setAttribute('aria-pressed',String(on));
+            pins[k].hidden=!shown;if(tags[k])tags[k].hidden=!shown;
+            cells[k].disabled=!shown;
+            cells[k].querySelector('small').textContent=w>=0&&shown?fw.words[w]:'';
+            cells[k].querySelector('b').textContent=shown?(on?'기록함 · ':'')+spots[key].name:'글에서 찾으면 열려요';
           });
-          advance.disabled=mask!==3;target=mask===3?advance:pins[mask===1?1:0];
-          tip=mask===3?'두 기록 아래의 단추로 다음 현장을 열어 보세요.':spots[keys[mask===1?1:0]].name+'를 그림에서 찾거나 해당 관찰창을 눌러 보세요.';
+          const todo=keys.findIndex((_,k)=>open(k)&&!(mask&(1<<k)));
+          advance.disabled=mask!==3||!allFound();
+          if(todo>=0){target=pins[todo];tip=spots[keys[todo]].name+'을 그림에서 찾거나 해당 관찰창을 눌러 보세요.';}
+          else if(!allFound()){target=null;tip='휴가 묻는 일을 글에서 찾아 눌러 보세요.';}
+          else{target=advance;tip='두 기록 아래의 단추로 다음 현장을 열어 보세요.';}
         }
+        refresh=()=>{sync();resetHint();};
         keys.forEach((id,k)=>{
           pins.push(pin(id,()=>pick(k)));
+          if(wordOf(k)>=0){
+            const tag=el('span',{class:'by-pin-word','aria-hidden':'true'},fw.words[wordOf(k)]);
+            tag.style.left=spots[id].x+'%';tag.style.top=spots[id].y+'%';board.append(tag);tags[k]=tag;
+          }
           const sample=el('span',{class:'by-sample','aria-hidden':'true'});
           sample.style.backgroundImage='url("'+image(key)+'")';
           sample.style.backgroundPosition=spots[id].x+'% '+spots[id].y+'%';
-          const cell=button('',()=>pick(k),'by-print');cell.append(sample,el('b'));
+          const cell=button('',()=>pick(k),'by-print');cell.append(sample,el('small'),el('b'));
           cells.push(cell);notes.append(cell);
         });
         let start=null;
@@ -195,7 +232,8 @@
         tip='기록의 인장을 눌러 장절을 펼쳐 보세요.';
       }
       desk.append(status,commands);
-      const aides=el('div',{class:'by-aides'},button('동료에게 묻기',manual));
+      /* 글에서 찾는 동안 '동료에게 묻기'는 단서를 청하는 단추다: 읽을 문장을 먼저 보여 주고, 읽을 틈이 지난 뒤 다시 청하면 말이 반짝인다. */
+      const aides=el('div',{class:'by-aides'},button('동료에게 묻기',()=>finder&&!allFound()?finder.help():manual()));
       if(i>=0)aides.append(button('이전',actions.prev));
       desk.append(aides,log);area.replaceChildren(scene,desk);
       if(!root.isConnected)app.show(root);
