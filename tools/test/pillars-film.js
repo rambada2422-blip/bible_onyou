@@ -47,7 +47,7 @@ async function tabTo(page, control) {
 
 async function openFilm(page) {
   await entry(page).tap();
-  const film = page.locator('video:visible');
+  const film = page.locator('video.pillars-film:visible');
   await film.waitFor();
   await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
   const media = await film.evaluate(v => [v.videoWidth, v.videoHeight, v.duration, v.paused, v.currentTime]);
@@ -69,48 +69,62 @@ async function verifySource(film) {
   return actual;
 }
 
-// 단추에 항상 쓰인 장면 이름과 숨겨진 자막은 현재 자막으로 세지 않는다.
-async function captionAt(page, index) {
-  const lines = await page.locator('#app').evaluate(app => {
-    const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
-    const result = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const el = node.parentElement;
-      if (el.closest('button, [role="button"], svg, [hidden]') ||
-          !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-      const text = node.textContent.trim();
-      if (text) result.push(text);
-    }
-    return result;
-  });
+// 시각, 표시 문구와 큐를 같은 프레임에서 읽어 장면 경계를 사이에 두고 대조하지 않는다.
+async function captionAt(page, index, earliest = 0) {
+  const handle = await page.waitForFunction(time => {
+    const v = document.querySelector('video');
+    if (v.currentTime < time) return false;
+    const text = selector => {
+      const el = document.querySelector(selector);
+      return el?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? el.innerText.trim() : '';
+    };
+    const track = [...v.textTracks].find(t => t.kind === 'captions' && t.language === 'ko');
+    return { time: v.currentTime, ref: text('.pillars-ref'), title: text('.pillars-sheet h2'),
+      caption: text('.pillars-caption'), cues: Array.from(track?.activeCues || [], c => [c.startTime, c.endTime, c.text]) };
+  }, earliest, { timeout: 12000 });
+  const { time, ref, title, caption, cues } = await handle.jsonValue();
+  await handle.dispose();
   const { verse, scene } = chapters[index];
-  const refs = lines.join(' ').replace(/\s/g, '').replace(/[–—~]/g, '-').match(/출(?:애굽기)?13:\d+(?:-\d+)?/g) || [];
-  assert.ok(refs.some(ref => ref.endsWith(':' + verse)), '장면 ' + (index + 1) + ' 기대 장절 출 13:' + verse + ' · 실제 ' + refs.join(', '));
-  const descriptions = lines.filter(text => scene.test(text));
-  assert.ok(descriptions.length, '장면 ' + (index + 1) + ' 자막 누락 · ' + lines.join(' / '));
-  return { verse, descriptions, lines };
+  assert.equal(Math.floor(time / 6), index, '검사 구간을 건너뜀 · 실제 ' + time);
+  assert.equal(ref.replace(/[–—~]/g, '-'), '출 13:' + verse);
+  assert.match(title, scene, '현재 장면 제목');
+  assert.match(caption, scene, '현재 장면 자막');
+  assert.equal(cues.length, 1, '현재 한국어 자막 큐');
+  assert.equal(cues[0][0], index * 6);
+  assert.ok(Math.abs(cues[0][1] - (index + 1) * 6) < 0.06, '자막 종료 시각 ' + cues[0][1]);
+  assert.equal(cues[0][2], caption, '영상 자막과 화면에 보이는 설명');
+  return { verse, title, caption };
 }
 
-async function resume(page, film, from) {
-  const play = button(page, /^(?:(?:영상|동영상|이어서|계속)\s*)?재생(?:하기)?$/);
-  if (await play.isVisible()) await play.tap();
-  else await film.press('Space'); // 기본 video controls의 재생 단추
+async function resume(page, from) {
+  await button(page, from ? /^이어(?:서)?\s*(?:보기|재생)$/ : '재생').tap();
   await page.waitForFunction(t => {
     const v = document.querySelector('video');
     return !v.paused && v.currentTime > t + 0.1 && v.currentTime < t + 2;
   }, from);
 }
 
-async function compare(page, film, name, time, index, key) {
+async function compare(page, name, time, index, key, report) {
+  report.step = name + ' · ' + time + '초에서 정지 후 이어 재생';
   const control = button(page, name);
   await tabTo(page, control);
   await page.keyboard.press(key);
-  await page.waitForFunction(t => {
+  await page.waitForFunction(() => {
     const v = document.querySelector('video');
-    return v.paused && !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - t) < 0.06;
-  }, time);
+    return v.paused && !v.seeking && v.readyState >= 2;
+  });
+  const actual = await page.locator('video').evaluate(v => v.currentTime);
+  assert.ok(Math.abs(actual - time) < 0.06, name + ' 기대 ' + time + '초 · 실제 ' + actual + '초');
+  assert.equal(await control.getAttribute('aria-pressed'), 'true');
+  const status = await page.locator('.pillars-status').innerText();
+  assert.match(status, /일시정지/);
+  assert.match(status, new RegExp('0:' + time + '(?![0-9])'));
   await captionAt(page, index);
-  await resume(page, film, time);
+  await checkWidth(page, report, name);
+  if (report.label === 'offline-844x390') {
+    await page.screenshot({ path: path.join(output, report.label + '-' + time + 's.png') });
+  }
+  await resume(page, time);
 }
 
 async function closePlayingFilm(page, film, night) {
@@ -118,10 +132,11 @@ async function closePlayingFilm(page, film, night) {
   assert.equal(await previous.evaluate(v => v.paused), false, '재생 중에 닫기');
   assert.equal(await page.locator('video, audio').evaluateAll(media =>
     media.filter(el => !el.paused && !el.ended).length), 1, '재생 중 겹치는 미디어');
-  await button(page, /돌아가|복귀|탐험으로|영상 닫기/).tap();
+  await button(page, '탐험으로 돌아가기').tap();
   await entry(page).waitFor();
   assert.ok(await entry(page).evaluate(el => el === document.activeElement), '영상 단추 초점 복구');
-  assert.ok(await page.locator(night ? '#ex09-fire' : '#ex09-cloud').isVisible(), '기존 도착 풍경 복원');
+  assert.equal(await page.locator('#ex09-fire').isVisible(), night, '기존 밤 풍경 복원');
+  assert.equal(await page.locator('#ex09-cloud').isVisible(), !night, '기존 낮 풍경 복원');
   assert.ok(await previous.evaluate(v => v.paused), '닫은 영상의 소리가 계속 재생됨');
   return previous;
 }
@@ -136,30 +151,27 @@ async function playToEnd(page, film, report) {
     }
     v.requestVideoFrameCallback(count);
   });
-  await resume(page, film, 0);
-  const captions = [];
+  await resume(page, 0);
+  report.captions = [];
   for (const [i, chapter] of chapters.entries()) {
     report.step = '연속 재생 · ' + i * 6 + '초 출 13:' + chapter.verse;
-    for (const offset of [0.5, 5.4]) {
-      const time = i * 6 + offset;
-      await page.waitForFunction(t => document.querySelector('video').currentTime >= t, time, { timeout: 12000 });
-      const current = await film.evaluate(v => v.currentTime);
-      assert.ok(current < time + 0.6, '검사 시각 ' + time + '초를 건너뜀 · 실제 ' + current);
-      const caption = await captionAt(page, i);
-      if (offset === 0.5) captions.push(caption);
-      else assert.deepEqual(caption.descriptions, captions[i].descriptions, '장면 끝까지 같은 자막');
-    }
+    const start = i * 6;
+    const caption = await captionAt(page, i, start + 0.6);
+    report.captions.push(caption);
+    assert.deepEqual(await captionAt(page, i, start + 5), caption, '장면 끝까지 같은 자막');
     await checkWidth(page, report, (i + 1) + '번째 자막');
   }
   await page.waitForFunction(() => document.querySelector('video').ended);
+  const played = await film.evaluate(v => Array.from({ length: v.played.length }, (_, i) =>
+    [v.played.start(i), v.played.end(i)]));
+  assert.ok(played.length === 1 && played[0][0] < 0.1 && played[0][1] >= 29.95,
+    '처음부터 끝까지 연속 재생한 범위 ' + JSON.stringify(played));
   report.frames = await film.evaluate(v => v.pillarFrames);
   assert.ok(report.frames.every(count => count > 1), '구간별 표시 프레임 ' + report.frames);
-  report.captions = captions.map((caption, i) => {
-    const current = caption.descriptions.filter(line => captions.every((other, j) => i === j || !other.lines.includes(line)));
-    assert.ok(current.length, (i + 1) + '번째 장면의 고유 자막 누락');
-    return { verse: caption.verse, text: current };
-  });
-  await button(page, /(?:다시|처음부터).*(?:보기|재생|시작)/).tap();
+  assert.equal(new Set(report.captions.map(c => c.caption)).size, 5, '서로 다른 다섯 자막');
+  assert.equal(new Set(report.captions.map(c => c.title)).size, 5, '서로 다른 다섯 제목');
+  report.step = '종료 후 처음부터 다시 보기';
+  await button(page, '처음부터 다시 보기').tap();
   await page.waitForFunction(() => {
     const v = document.querySelector('video');
     return !v.paused && v.currentTime > 0.1 && v.currentTime < 2;
@@ -180,10 +192,9 @@ async function scenario(page, report) {
   const film = await openFilm(page);
   report.step = 'MP4 대조 및 낮·밤 비교';
   report.sha256 = await verifySource(film);
-  await resume(page, film, 0);
-  await compare(page, film, '낮의 길', 15, 2, 'Enter');
-  await compare(page, film, '밤의 길', 21, 3, 'Space');
-  await checkWidth(page, report, '비교');
+  await resume(page, 0);
+  await compare(page, '낮의 길', 15, 2, 'Enter', report);
+  await compare(page, '밤의 길', 21, 3, 'Space', report);
   const previous = await closePlayingFilm(page, film, true);
   report.step = '밤 복귀 및 낮에 다시 열기';
   await button(page, '낮 풍경 보기').waitFor();
@@ -216,10 +227,6 @@ async function runCase(browser, origin, html, viewport, offline) {
   page.setDefaultTimeout(6000);
   const url = offline ? pathToFileURL(html).href : origin + '/web/index.html';
   let documentURL = url;
-  page.on('request', req => {
-    if (offline && /^(https?|file):/.test(req.url()) && req.url() !== documentURL)
-      report.errors.push('외부 요청 ' + req.url().slice(0, 160));
-  });
   page.on('pageerror', error => report.errors.push(error.message));
   page.on('console', msg => { if (msg.type() === 'error') report.errors.push(msg.text().slice(0, 300)); });
   try {
@@ -229,6 +236,10 @@ async function runCase(browser, origin, html, viewport, offline) {
       try { await assert.rejects(probe.goto(origin + '/favicon.ico'), /ERR_INTERNET_DISCONNECTED/); }
       finally { await probe.close(); }
       report.networkProbe = 'ERR_INTERNET_DISCONNECTED';
+      context.on('request', req => {
+        if (/^(https?|file):/.test(req.url()) && !(req.isNavigationRequest() && req.url() === documentURL))
+          report.errors.push('단일 HTML 외 요청 ' + req.url().slice(0, 160));
+      });
     }
     try { await page.goto(url, { timeout: 30000 }); }
     catch (err) {
