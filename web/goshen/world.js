@@ -339,6 +339,12 @@
       m.rotation.x=-Math.PI/2;m.scale.set(.67,1.4,1);m.visible=false;scene.add(m);
       return {m,born:-10};
     });
+    // 강 장면: 물가 끝에서 막히면 발밑 물가에 작은 점들이 떠오르고, 앞장선 아이가 멈칫한다.
+    const edgeDots=field?.edge ? Array.from({length:9},()=>{
+      const m=new T.Mesh(new T.CircleGeometry(.1,12),new T.MeshBasicMaterial({color:'#fff3d2',transparent:true,opacity:0,depthWrite:false}));
+      m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m;
+    }) : [];
+    let pushEdge=0,smell=0,smellOn=false;
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
@@ -366,7 +372,9 @@
       party.forEach((member,i)=>{
         const pos=member.group.position;
         const offset=i?companions[i-1]:[0,0],gap=hidden?.38:1;
-        const x=p.x+offset[0]*gap,z=p.z+offset[1]*gap;
+        const x=p.x+offset[0]*gap;
+        // 따라오는 두 아이도 물가 끝을 넘지 않는다.
+        const z=field?.edge ? Math.max(p.z+offset[1]*gap,field.edge(x)) : p.z+offset[1]*gap;
         const settled=Math.hypot(x-pos.x,z-pos.z)<.055;
         const blend=instant||i===0?1:1-Math.exp(-dt*8);
         pos.x+=(x-pos.x)*blend;pos.z+=(z-pos.z)*blend;
@@ -379,6 +387,12 @@
         }
         member.shadow.position.x=pos.x;member.shadow.position.z=pos.z;
         member.update(dt,moving||(!instant&&!settled)?(hidden?.8:2.2):0);
+        if(field?.edge){
+          // 물가 끝에서 몸을 뒤로 젖혀 멈춘다. 최온은 냄새에 코를 막는다 (출 7:21).
+          const lean=i===0?.16*Math.min(1,pushEdge/.35):0;
+          member.group.rotation.x+=(lean-member.group.rotation.x)*(instant?1:1-Math.exp(-dt*12));
+          if(i===1)window.FirstPlagueWaterside?.coverNose(member.group,smell);
+        }
       });
     }
     function terrainAllows(x,z) {
@@ -392,7 +406,7 @@
     function nearest() {
       let near=null,best=Infinity;
       for(const place of stops) {
-        const d=Math.hypot(place.x-p.x,place.z-p.z);
+        const d=typeof place.distance==='function' ? place.distance(p.x,p.z) : Math.hypot(place.x-p.x,place.z-p.z);
         if(d<place.range && d<best){near=place.id;best=d;}
       }
       return near;
@@ -409,6 +423,22 @@
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
       const oldX=p.x,oldZ=p.z,nx=clamp(p.x+dx*dt,-7.55,7.85),nz=clamp(p.z+dz*dt,-3.7,3.35);
       if(terrainAllows(nx,p.z))p.x=nx;if(terrainAllows(p.x,nz))p.z=nz;
+      if(field?.edge){
+        // 물가 끝에 막힌 걸음은 끝선에 붙여 세운다 (느린 기기에서도 같은 자리에 멈춘다).
+        const line=field.edge(p.x);
+        const atEdge=mag>.03 && dz<0 && nz<line && p.z-line<.4;
+        if(atEdge && p.z>line+.001 && terrainAllows(p.x,line+.001))p.z=line+.001;
+        pushEdge=atEdge?Math.min(1.2,pushEdge+dt):Math.max(0,pushEdge-dt*1.6);
+        smell=clamp(smell+(smellOn?dt*2.2:-dt*1.4),0,1);
+        edgeDots.forEach((dot,i)=>{
+          const fade=Math.min(1,pushEdge/.25);
+          dot.visible=fade>0;
+          if(!dot.visible)return;
+          const x=p.x+(i-4)*.3;
+          dot.position.set(x,.03,field.edge(x)-.12);
+          dot.material.opacity=.85*fade*(.75+.25*Math.sin(time*6+i));
+        });
+      }
       const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=mag>.03&&travelled>.0001;
       placeParty(false,dt,moving,dx,dz);
       step+=travelled;
@@ -440,7 +470,8 @@
       }
       atmosphere.update(time*(reduced?.6:1));
       renderer.render(scene,camera);
-      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed});
+      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,
+        edge:field?.edge ? +(p.z-field.edge(p.x)).toFixed(3) : undefined,pushingEdge:pushEdge>.2});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
@@ -526,6 +557,32 @@
         }
         return outline;
       },
+      // 관찰경 사진: 아이들과 경비를 잠시 감추고 물 위를 가까이 본다. 짚을 곳과 물의 외곽도 같은 구도로 돌려준다.
+      captureLens(view,targets=[],water=[]) {
+        size();
+        const keep={look:look.clone(),zoom:camera.zoom};
+        const hide=[...party.map(k=>k.group),...party.map(k=>k.shadow),guard,guardShadow,vision,...tracks.map(t=>t.m),...edgeDots];
+        const shown=hide.map(o=>o.visible);hide.forEach(o=>{o.visible=false;});
+        look.set(view.x,.05,view.z);camera.zoom=view.zoom||2.8;camera.updateProjectionMatrix();
+        camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
+        renderer.render(scene,camera);
+        const w=canvas.width,h=canvas.height,cw=Math.min(w,h*1.4),ch=Math.min(h,cw*.75);
+        const left=(w-cw)/2,top=(h-ch)/2;
+        const shot=document.createElement('canvas');
+        shot.width=Math.round(Math.min(cw,720));shot.height=Math.round(shot.width*ch/cw);
+        shot.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,shot.width,shot.height);
+        const project=(x,y,z)=>{const v=point(x,y,z).project(camera);return [((v.x+1)/2*w-left)/cw,((1-v.y)/2*h-top)/ch];};
+        const result={image:shot.toDataURL('image/jpeg',.84),
+          fish:targets.map(({x,y,z,rx,rz})=>Array.from({length:16},(_,i)=>{const a=i*tau/16;return project(x+rx*Math.cos(a),y,z+rz*Math.sin(a));})),
+          water:water.map(([x,z])=>project(x,.03,z))};
+        hide.forEach((o,i)=>{o.visible=shown[i];});
+        look.copy(keep.look);camera.zoom=keep.zoom;camera.updateProjectionMatrix();
+        camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
+        renderer.render(scene,camera);
+        return result;
+      },
+      smell(value){smellOn=Boolean(value);},
+      partyPositions(){return party.map(k=>({x:k.group.position.x,z:k.group.position.z}));},
       setPaused(value){paused=Boolean(value);input.x=0;input.y=0;last=0;},
       setTier(value){tier=['young','middle','older'].includes(value)?value:'young';},
       dispose(){

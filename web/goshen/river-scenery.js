@@ -7,12 +7,19 @@
   // 경비는 오른쪽 샛길을 돈다. 토기장이와 이야기하는 골목이 안전하다.
   const patrolOrigin={x:5.85,z:2.95};
   const target = {x:4.35, y:.075, z:-1.15, rx:1.02, rz:.67};
+  // 물고기는 두 물가 앞에 세 마리씩 떠 있다. 관찰경은 아이와 가까운 쪽을 본다.
+  const fishSchools = [
+    {view:{x:-4.25,z:-3.35}, fish:[[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]]},
+    {view:{x:1.8,z:-4.3}, fish:[[1.35,-4.25,.82],[1.95,-4.55,.72],[2.15,-4.05,.76]]}
+  ];
   const places = [
     {id:'river',x:-4,z:.5,range:1.65},
     {id:'bank',x:4,z:.5,range:1.65},
     {id:'potter',x:0,z:-1.3,range:1.28},
     {id:'cord',x:-5,z:2.7,range:1.15},
-    {id:'lookout',x:6.5,z:2.6,range:1.15}
+    {id:'lookout',x:6.5,z:2.6,range:1.15},
+    // 강물 쪽 끝(걸을 수 있는 마지막 줄) 전체가 하나의 관찰 자리다.
+    {id:'water',range:.62,distance:(x,z)=>Math.max(0,z-edge(x))}
   ];
   const shadows = [[-5.6,-.16,1.25,.95],[-.72,-1.85,.85,.56],
     [3.49,-1.78,1.0,.64],[5.65,-1.72,1.0,.63],[-5.27,2.83,.86,.55],[7.65,-2,1.7,1.3]];
@@ -20,8 +27,12 @@
   function shore(x) {
     return -2.78 + .50*Math.sin(-x*.53-.72) + .29*Math.cos(x*.89+2);
   }
+  // 세 아이가 설 수 있는 물가의 끝. 그 앞은 젖은 흙과 붉은 물이다.
+  function edge(x) {
+    return shore(x) + .30;
+  }
   function allows(x,z) {
-    if (z < shore(x) + .30) return false;
+    if (z < edge(x)) return false;
     if (Math.hypot((x-target.x)/1.25,(z-target.z)/.87)<1) return false;
     return !(x<-6.40 && z>2.35 || x>7.05 && z>3.05);
   }
@@ -273,7 +284,7 @@
       }
     }
     // Pale, still fish lying at the surface can be seen from the water stop.
-    for (const [x,z,s] of [[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]]){
+    for (const [x,z,s] of fishSchools.flatMap(school=>school.fish)){
       orb(b,'#c8bd9d',x,.076,z,.23*s,.065*s,.091*s);
       tri(b,'#a89b81',point(x-.17*s,.082,z),point(x-.38*s,.07,z-.12*s),point(x-.35*s,.12,z+.08*s));
       orb(b,'#615e54',x+.15*s,.127,z+.038*s,.018,.012,.016);
@@ -333,5 +344,14 @@
       for(const motion of motions)motion(t);
     }};
   }
-  window.RiverScenery={build,terrain,animate,places,start,allows,shadows,target,patrolOrigin};
+  // 관찰경: 아이와 가까운 물고기 무리, 사진에서 짚을 물고기 외곽, 견본을 댈 물의 외곽.
+  function lens(x) {
+    const school=fishSchools.reduce((best,s)=>Math.abs(s.view.x-x)<Math.abs(best.view.x-x)?s:best);
+    const fish=school.fish.map(([fx,fz,s])=>({x:fx-.07*s,y:.08,z:fz,rx:.36*s,rz:.24*s}));
+    const water=[];
+    for(let wx=school.view.x-7;wx<=school.view.x+7.001;wx+=.25)water.push([wx,shore(wx)-.04]);
+    water.push([school.view.x+7,-14],[school.view.x-7,-14]);
+    return {view:school.view,fish,water};
+  }
+  window.RiverScenery={build,terrain,animate,places,start,allows,edge,lens,shadows,target,patrolOrigin};
 })();

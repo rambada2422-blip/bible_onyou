@@ -8,6 +8,7 @@
   const familyQuestion='사람들은 왜 강 옆의 땅을 팠나요?';
   const credit='성경전서 개역한글판 © 대한성서공회 1961';
   const verses=BO.palaceFirstVerses;
+  const Waterside=window.FirstPlagueWaterside;
   const choose=(label,run)=>({label,run});
   const page=hash=>(window.GoshenPacked?'./':'../')+'index.html'+hash;
   function matchesGround(polygon,x,y) {
@@ -23,7 +24,7 @@
       shot.outline.length>=3 && shot.outline.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
   }
   function fresh(tier) {
-    return {tier,seen:[],pos:{...RiverScenery.start},phase:'field',translated:false,pouch:false,lookout:false,photo:null,reward:null};
+    return {tier,seen:[],pos:{...RiverScenery.start},phase:'field',translated:false,pouch:false,lookout:false,photo:null,reward:null,water:Waterside.blank()};
   }
   function start({world,ui,sound}) {
     let raw=null, saved=null, conflict=false, full=false, disposed=false;
@@ -31,6 +32,8 @@
     if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
     if (saved && !validShot(saved.photo)) {saved.photo=null;saved.phase='field';saved.reward=null;}
     if(saved?.photo && !Array.isArray(saved.photo.refs))saved.photo.refs=[];
+    // 물가 관찰경 기록. 예전 저장에는 없으므로 빈 기록으로 채운다.
+    if(saved)saved.water=Waterside.normalize(saved.water);
     let info=null, panel='', hidden=false, idle=performance.now(), lastSave=0;
     let feedback='', until=0, lastHud='', grace=0, checkpoint={...RiverScenery.start};
     function save() {
@@ -87,6 +90,7 @@
       if(info.near==='potter')return '토기장이의 손짓 보기';
       if(info.near==='cord')return saved.pouch?'삼실 주머니 살피기':'삼실 주머니 묶기';
       if(info.near==='lookout')return '샛길에서 물결 보기';
+      if(info.near==='water')return '물가 관찰경';
       return '';
     }
     function paint() {
@@ -106,13 +110,14 @@
       if(!save())return;
       const river=place==='river';
       const ref=river?'7:21':'7:24';
-      const body=river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.';
+      const body=river?['최온이 물 위에 떠 있는 물고기를 봤어요.',...(Waterside.finished(saved.water,saved.tier)?[]:['붉은 물가 끝까지 가면 관찰경으로 물 위를 볼 수 있어요.'])]:'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.';
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
       show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
         choices:[choose('다시 걷기',back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
     }
     function hints() {
-      show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:objective()+'. 왼손 조이스틱을 놓으면 그 자리에 멈춰요.',
+      show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:[objective()+'. 왼손 조이스틱을 놓으면 그 자리에 멈춰요.',
+        ...(Waterside.finished(saved.water,saved.tier)?[]:['붉은 물가 끝에 서면 관찰경을 쓸 수 있어요.'])],
         choices:[choose('현장으로',back)],onClose:back});
     }
     function journal() {
@@ -120,8 +125,25 @@
       try {prior=JSON.parse(localStorage.getItem('bo_demo_v1'))?.palace?.firstMarks || [];} catch (_) {}
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
       const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
-      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',
-        choices:[choose('탐사 계속',back),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
+      const water=Waterside.lines(saved.water,saved.tier);
+      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...water.map(line=>'· '+line)],
+        choices:[choose('탐사 계속',back),...(saved.water.photo?[choose('물가 관찰경 기록',()=>lens(journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
+    }
+    // 물가 끝의 관찰경. 처음 쓸 때 물 위를 찍어 수첩에 붙이고, 그 사진에서 물고기를 짚고 물빛 견본을 대 본다.
+    function lens(closed=back) {
+      if(!saved.water.photo){
+        const view=RiverScenery.lens(saved.pos.x);
+        const shot=world.captureLens(view.view,view.fish,view.water);
+        saved.water.photo={image:shot.image,fish:shot.fish,water:shot.water};
+        if(!Waterside.validPhoto(saved.water.photo)){saved.water.photo=null;say('관찰경 사진을 만들지 못했어요. 조금 옮겨 다시 써 봐요.');return;}
+        sound.effect('shutter');
+        if(!save())return;
+      }
+      show('lens',{eyebrow:'『탐험대 이야기』 · 휴의 관찰경 · 출 7:20–21',title:'붉은 물가',
+        mount:box=>box.append(Waterside.lens({tier:saved.tier,record:saved.water,verses,save:()=>save(),
+          sound:kind=>sound.effect(kind==='miss'?'knock':kind==='done'?'done':'find'),speak:text=>sound.voice.say(text),
+          onDone:()=>{if(!saved.seen.includes('bank'))say('사람들은 이 물을 마실 수 없었어요. 강기슭에서 사람들이 물을 찾은 자리를 살펴봐요.');}})),
+        choices:[choose(closed===back?'다시 걷기':'수첩으로',closed)],onClose:closed});
     }
     function askPhoto() {
       const young=saved.tier==='young';
@@ -198,12 +220,20 @@
           break;
         case 'lookout':
           saved.lookout=true;sound.effect('find');if(save())say('샛길에서 바라본 물결을 수첩에 표시했어요.');break;
+        case 'water':lens();break;
       }
     }
     function frame(next) {
       info=next;if(!saved || panel || document.hidden || disposed)return;
       sound.frame(next);
       if(next.moving){idle=performance.now();saved.pos={x:next.x,z:next.z};}
+      const atWater=next.near==='water';
+      world.smell?.(atWater);
+      if(atWater && !saved.water.smell){
+        // 소리를 꺼도 알 수 있게 몸짓과 글로 남긴다.
+        saved.water.smell=true;
+        if(save())say('최온이 코를 막았어요. 강물에서 나쁜 냄새가 나요 · 출 7:21');
+      }
       if(next.seenByGuard && performance.now()>grace) {
         world.restore(checkpoint);saved.pos={...checkpoint};hidden=false;world.hide(false);grace=performance.now()+3000;
         sound.effect('knock');say('앗, 꿀밤! 가까운 엄폐점에서 다시 걸어요.');save();
