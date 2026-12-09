@@ -359,6 +359,13 @@ async function runTier(browser, tierIndex, url) {
       }
       await walkTo(H.quiz[i].at[0], H.quiz[i].at[1], 'part' + (i + 1));
       assert.equal((await parts()).found, i + 1, 'part was not collected');
+      if (i === 1) {
+        // 동시10-03 (고칠 곳 9): 부품 2를 주워도 떨기나무가 화면에 없으면 말씀 조각 2가 먼저 뜨지 않는다.
+        assert.equal((await st()).state, 'explore', 'fragment 2 must wait until the burning bush is on screen');
+        assert.equal(await p.locator('.hud3 .obj span').innerText(), '언덕 위를 바라보자');
+        await aim(P.bush[0], P.bush[1]);
+        await waitState('caption');
+      }
       assert.equal((await st()).state, 'caption');
       await noSharon();
       assert.equal(await p.locator('.toast3 img.avatar').count(), 1, 'part toast uses the player portrait');
@@ -562,6 +569,8 @@ async function runTier(browser, tierIndex, url) {
         await panelButton('계속 탐험하기');
         await waitState('explore');
         await p.evaluate(([x, z]) => BO3D.debug.goto(x, z), item.at);
+        // 동시10-03 (고칠 곳 9): 말씀 조각 2는 떨기나무를 화면에 둘 때 열린다.
+        if (index === 1) { await p.waitForFunction(() => BO3D.debug.parts().found === 2); await aim(P.bush[0], P.bush[1]); }
         await waitState('caption');
         if (index === 2) {
           await noSharon();

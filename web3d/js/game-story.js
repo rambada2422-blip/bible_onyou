@@ -121,6 +121,8 @@ BO3D.gameModules.story = function (G) {
   /* ── 말씀 조각 줍기 ── */
   function collect(i) {
     if (G.cur !== 'horeb' || i !== G.step || G.scraps[i].taken || !G.partObjs[i].taken) return;
+    // 말씀 조각 2 (출 3:2-3)는 떨기나무의 불과 잎이 화면에 보일 때만 연다 (game-exploration.js watchBush, 고칠 곳 9).
+    if (i === 1 && !G.bushReady) return;
     var item = G.C3.horeb.quiz[i];
     G.scraps[i].taken = true; G.scraps[i].group.visible = false;
     if (G.FX) G.FX.audio.chime();
@@ -308,7 +310,7 @@ BO3D.gameModules.story = function (G) {
       note.value = G.horebNote;
       note.addEventListener('input', function () { G.horebNote = note.value; G.checkpoint(); });
       kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 기록' }), G.el('p', { text: c.prompt }), note));
-      kids_.push(G.el('p', { class: 'pending', text: '뜻과 삶의 적용을 묻는 질문은 목사님 감수를 마친 뒤 이 자리에 열립니다.' }));
+      // 감수 일정 안내는 아이 화면에 두지 않는다. 어른은 첫 화면의 '감수 전 샘플' 안내로 안다 (8~10세 검증 고칠 곳 8).
     }
     kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + G.dexCount() + ' / ' + G.DEX.length + '장을 담았어요. 더 둘러보며 남은 사진을 찍을 수 있어요.' })));
     kids_.push(G.el('div', { class: 'closebox reward3' }, G.el('h3', { text: '탐험대 이야기' }), G.el('p', { text: (G.partsFound < G.PARTS.length ? '남은 부품 ' + (G.PARTS.length - G.partsFound) + '개를 찾아 타임머신으로 돌아가요. ' : '부품을 다 찾았으니 타임머신으로 돌아가요. ') + '아지트에서 탐험 모자를 쓸 수 있게 됐어요. 믿음의 점수가 아니라, 다녀온 곳을 기념하는 물건이에요.' })));
