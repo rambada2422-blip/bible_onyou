@@ -42,7 +42,7 @@ BO.content = {
     { id: 'EX-09', title: '구름 기둥과 불 기둥', ref: '출 13:17-22', playable: true },
     { id: 'EX-10', title: '백성을 뒤쫓는 바로의 병거', ref: '출 14:1-14', film: true },
     { id: 'EX-11', title: '홍해를 건너다', ref: '출 14:15-31', film: true },
-    { id: 'EX-12', title: '모세와 미리암의 노래', ref: '출 15:1-21' }
+    { id: 'EX-12', title: '모세와 미리암의 노래', ref: '출 15:1-21', film: true }
   ],
 
   /* EX-00을 마친 뒤 타임머신의 다음 목적지를 정하는 관문.

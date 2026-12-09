@@ -108,11 +108,13 @@ const artJs = '/* tools/build.js가 만든 파일. 직접 고치지 말 것. */\
 fs.writeFileSync(path.join(web, 'js/art.js'), artJs);
 
 const read = (p) => fs.readFileSync(path.join(web, p), 'utf8');
+const mediaUri = (p, mime) => 'data:' + mime + ';base64,' + fs.readFileSync(path.join(web, p)).toString('base64');
 const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
 const fontCss = require('./font-css');
 const scripts = [
   'js/content.js', 'js/icons.js', 'js/order-question.js', 'js/reference-input.js', 'js/art.js',
-  'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/passover.js', 'js/red-sea.js', 'js/app.js',
+  'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/passover.js', 'js/red-sea.js',
+  'js/shore-song-text.js', 'js/shore-song-activity.js', 'js/shore-song.js', 'js/app.js',
 ];
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
@@ -120,11 +122,14 @@ const page = [
   '<title>성경 탐험대</title>',
   '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + Buffer.from(read('assets/char/timemachine.svg')).toString('base64') + '">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
-  '<style>\n' + read('css/app.css') + '\n</style>',
+  '<style>\n' + read('css/app.css') + '\n' + read('css/shore-song.css') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
-  '<script>window.BO = { redSeaFilm: "data:video/mp4;base64,' +
-    fs.readFileSync(path.join(web, 'assets/film/red-sea.mp4')).toString('base64') + '" };</script>',
+  '<script>window.BO = window.BO || {}; Object.assign(window.BO, ' + JSON.stringify({
+    redSeaFilm: mediaUri('assets/film/red-sea.mp4', 'video/mp4'),
+    shoreSongFilm: mediaUri('assets/film/shore-song.mp4', 'video/mp4'),
+    shoreSongTimbrel: mediaUri('assets/song/timbrel.jpg', 'image/jpeg'),
+  }) + ');</script>',
   ...scripts.map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',
   '</body></html>'

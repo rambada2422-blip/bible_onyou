@@ -27,6 +27,11 @@
     var count = el('span', { class: 'sea-count' });
     var previous = el('button', { class: 'btn quiet', on: { click: function () { seek(current - 1); } } }, '이전 장면');
     var next = el('button', { class: 'btn', on: { click: function () { seek(current + 1 < chapters.length ? current + 1 : 0); } } });
+    var continuation = el('div', { hidden: true },
+      el('button', { class: 'btn wide', on: { click: function () {
+        closeFilm();
+        app.shoreSong.open(back);
+      } } }, '모세와 미리암의 노래'));
     var error = el('p', { class: 'sea-error', hidden: true, role: 'alert' }, '영상을 불러오지 못했어요. ',
       el('button', { class: 'linkbtn', on: { click: function () { loadFilm(true); } } }, '다시 불러오기'));
     var summary = el('summary', {}, '장면 고르기');
@@ -61,6 +66,14 @@
         if (!closed) error.hidden = false;
       }
     }
+    function closeFilm() {
+      closed = true;
+      controller.abort();
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
     function display(index) {
       if (index === current) return;
       current = index;
@@ -71,6 +84,7 @@
       count.textContent = (index + 1) + ' / ' + chapters.length;
       previous.disabled = index === 0;
       next.textContent = index + 1 === chapters.length ? '처음부터 다시 보기' : '다음 장면';
+      continuation.hidden = index !== chapters.length - 1;
       choices.forEach(function (choice, i) {
         if (i === index) choice.setAttribute('aria-current', 'step');
         else choice.removeAttribute('aria-current');
@@ -105,12 +119,7 @@
     app.show(el('section', { class: 'screen sea-screen' },
       el('div', { class: 'page-head pad' },
         el('button', { class: 'iconbtn', 'aria-label': '출애굽기 시간표로 돌아가기', on: { click: function () {
-          closed = true;
-          controller.abort();
-          video.pause();
-          video.removeAttribute('src');
-          video.load();
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          closeFilm();
           back();
         } } }, app.icon('back')),
         heading),
@@ -119,7 +128,7 @@
         el('div', { class: 'sea-page pad' },
           el('div', { class: 'sea-locator' }, ref, count),
           el('div', { class: 'sea-caption', 'aria-live': 'polite', 'aria-atomic': 'true' }, title, line),
-          el('div', { class: 'sea-actions' }, previous, next), menu))));
+          el('div', { class: 'sea-actions' }, previous, next), continuation, menu))));
     heading.focus();
     loadFilm(autoplay);
   }

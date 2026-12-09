@@ -80,10 +80,12 @@
     var items = C.timeline.map(function (n, i) {
       if (n.film) {
         return el('li', {}, el('button', { class: 'node sea-node', 'data-film': n.id, on: { click: function () {
-          app.redSea.open(n.id, function () {
+          function back() {
             renderHub();
             document.querySelector('[data-film="' + n.id + '"]').focus();
-          });
+          }
+          if (n.id === 'EX-12') app.shoreSong.open(back);
+          else app.redSea.open(n.id, back);
         } } },
           el('span', { class: 'dot', 'aria-hidden': 'true', text: '▶' }),
           el('span', { class: 'tt' }, el('b', { text: n.title }), el('span', { text: n.ref })),
@@ -128,7 +130,7 @@
         el('button', { class: 'btn wide', on: { click: function () { app.passover.open(renderHub); } } }, '열 가지 재앙과 유월절 · 감수용 미리보기'),
         locked.length ? toggle : null,
         el('ol', { class: 'tl', id: 'journey-list' }, items),
-        el('p', { class: 'hub-note', text: '홍해 영상과 ‘열 가지 재앙과 유월절’은 감수용 미리보기예요.' }),
+        el('p', { class: 'hub-note', text: '홍해와 모세·미리암의 노래 영상, ‘열 가지 재앙과 유월절’은 감수용 미리보기예요.' }),
         el('div', {},
           el('button', { class: 'linkbtn', on: { click: function () { app.state.routed = false; save(); renderRoute(); } } }, '목적지 다시 고르기'), ' · ',
           el('button', { class: 'linkbtn', on: { click: renderGuide } }, '구성 안내'), ' · ',
@@ -252,7 +254,7 @@
           table(['장면', '본문', '상태'], C.timeline.map(function (n) {
             return [n.title, n.ref, el('span', { class: 'badge ' + (n.playable ? 'go' : 'hold'), text: n.film ? '연속 영상 · 감수용' : (n.playable ? '시범 화면 있음' : '감수 대기') })];
           })),
-          el('p', { text: '재앙과 유월절의 세 장면은 시간표의 감수용 미리보기에서 살펴볼 수 있습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' })))));
+          el('p', { text: '시간표에서 재앙과 유월절, 홍해 횡단, 모세와 미리암의 노래를 미리 살펴볼 수 있습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' })))));
   }
 
   renderTitle();

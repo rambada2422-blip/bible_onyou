@@ -1,0 +1,95 @@
+/* 출애굽기 15장 영상과 소고 관찰 화면 */
+.song-screen {
+  background: var(--paper);
+  color: var(--text);
+}
+.song-header h1 {
+  font: 22px/1.3 var(--f-display);
+}
+.song-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  overscroll-behavior-y: contain;
+}
+.song-film {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: var(--ink-3);
+}
+.song-object {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(180px, 40vh, 350px);
+  height: clamp(180px, 40svh, 350px);
+  object-fit: contain;
+  margin: 16px auto 0;
+}
+.song-caption { padding-top: 18px; }
+.song-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.song-ref {
+  color: var(--ink-2);
+  font: 700 15px/1.55 var(--f-verse);
+}
+.song-review {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+.song-caption h2 {
+  margin: 8px 0;
+  font: clamp(23px, 6vw, 29px)/1.35 var(--f-display);
+}
+.song-line, .song-caption [role="status"] {
+  font-size: 18px;
+  line-height: 1.65;
+}
+.song-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  margin-top: 18px;
+}
+.song-actions .btn {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 8px 12px;
+}
+.song-actions .btn.quiet {
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--paper-line);
+}
+.song-caption .song-actions .btn { flex: 1 1 70px; }
+.song-caption [role="status"]:not(:empty) {
+  margin-top: 16px;
+  border-inline-start: 3px solid var(--brass-deep);
+  padding-inline-start: 12px;
+}
+.song-caption > .btn {
+  width: 100%;
+  margin-top: 20px;
+}
+.song-body :focus-visible {
+  outline: 3px solid #25646c;
+  outline-offset: 3px;
+}
+.song-error { padding: 8px var(--gutter-r) 0 var(--gutter-l); }
+.song-error .linkbtn {
+  min-height: 44px;
+  color: var(--ink-2);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .song-header { padding-block: 5px; }
+  .song-film { max-height: 62vh; }
+  .song-object { margin-top: 10px; }
+}
