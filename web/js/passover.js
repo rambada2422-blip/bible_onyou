@@ -148,12 +148,24 @@
       if (manual) shutter();
       s.seen |= 1 << i; s.mealLook = i; app.save(); reveal(i);
     }
-    // 떠날 차림 그림(BO.passoverAttire)이 있으면 그 단서는 이름을 고르는 것만으로 기록하지 않는다.
-    // 아이가 그림에서 처음 한 곳을 짚을 때 방의 '떠날 차림' 한 칸을 적고, 짚은 자리는 s.attire에 남긴다.
+    // 떠날 차림 그림(BO.passoverAttire)이 있으면 세 단서 모두 이름을 고르는 것만으로 기록하지 않는다.
+    // 아이가 그림에서 처음 한 곳을 짚을 때 그 단서 한 칸을 적고, 짚은 자리는 s.door·s.table·s.attire에 남긴다.
+    // 문·식탁은 방 그림을 확대한 부분에서 짚는다 (동시10-09). '예전 방식' 비교 시안은 이름을 고르면 기록한다.
     var attireOn = Boolean(BO.passoverAttire);
+    var markKeys = ['door', 'table', 'attire'];
     function lensStart() {
       if (attireOn && [0, 1, 2].indexOf(s.lensView) >= 0) return s.lensView;
-      return Number.isInteger(s.mealLook) && field.clues[s.mealLook] ? s.mealLook : 0;
+      if (Number.isInteger(s.mealLook) && field.clues[s.mealLook]) return s.mealLook;
+      return attireOn ? -1 : 0;
+    }
+    // 그 단서에서 처음 짚은 자리만 남긴다. 단서의 첫 자리면 방의 한 칸을 적고, 이미 찾은 단서면 칸을 늘리지 않는다.
+    function spotFound(i, part, point, first) {
+      if (!first) return;
+      var key = markKeys[i];
+      if (!s[key] || typeof s[key] !== 'object') s[key] = {};
+      s[key][part] = point;
+      if (!(s.seen & (1 << i))) { observe(i, true); return; }
+      shutter(); s.mealLook = i; app.save(); reveal(i);
     }
     function openLens(start) {
       s.roomLens = true; app.save();
@@ -161,20 +173,17 @@
         delete s.roomLens; app.save();
       }, gesture, function (i) { return Boolean(s.seen & (1 << i)); }, attireOn ? {
         marks: s.attire,
-        found: function (part, point, first) {
-          if (!first) return;
-          if (!s.attire || typeof s.attire !== 'object') s.attire = {};
-          s.attire[part] = point;
-          if (!(s.seen & 4)) { observe(2, true); return; }
-          shutter(); s.mealLook = 2; app.save(); reveal(2);
-        },
+        found: function (part, point, first) { spotFound(2, part, point, first); },
         view: function (i) { s.lensView = i; app.save(); }
+      } : null, attireOn ? {
+        marks: function (i) { return s[markKeys[i]]; },
+        found: spotFound
       } : null);
     }
     preparation.forEach(function (_, i) {
       var pin = button('✦', function () {
-        // 아직 찾지 않은 떠날 차림 핀은 기록 대신 그림을 크게 연다.
-        if (attireOn && i === 2 && !(s.seen & 4)) openLens(2); else observe(i, true);
+        // 아직 찾지 않은 단서의 핀은 기록 대신 관찰경에서 그 부분을 크게 연다. 이미 찾았으면 설명을 다시 보여 준다.
+        if (attireOn && !(s.seen & (1 << i))) openLens(i); else observe(i, true);
       }, 'po-pin');
       pins.append(pin);
       chips.append(el('li'));
@@ -215,7 +224,7 @@
     if (!valid(primary)) primary = app.state.passover = {step:fromPalace ? 9 : 0, seen:0};
     var side = !tour && revisit && (primary.step < 9 || primary.step === end);
     if (fromPalace && !side && primary.step < 9) primary.step = 9;
-    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook, attire:primary.attire};
+    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook, door:primary.door, table:primary.table, attire:primary.attire};
     if (tour) {
       if (!valid(primary.tourRoom)) primary.tourRoom = {step:9, seen:0};
       primary.tourRoom.step = tour.phase === 'depart' ? 11 : 9;
