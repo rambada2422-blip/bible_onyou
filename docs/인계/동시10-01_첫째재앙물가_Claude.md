@@ -1,9 +1,30 @@
-상태: 하는 중
+상태: 끝
 
 # 동시10-01 · 첫째 재앙 · 물가에서 걷기만 하는 문제 (Claude)
 
-- 브랜치: `claude/confident-carson-ceun5f` (환경이 정해 준 이름)
+- 브랜치: `claude/confident-carson-ceun5f` (환경이 정해 준 이름). main에 합치지 않았다.
 - 지시서: `docs/일감/동시10/01_첫째재앙_물가놀이.md`
+- 마지막 커밋: 이 인계를 '끝'으로 바꾼 커밋 (코드 마지막 커밋은 `f6fb577`)
+- 점검 마지막 두 줄 (`node tools/check.js --full`, 2026-12-09):
+
+```
+점검 종류: 전체 · 통과 51/51
+점검 결과: 합격
+```
+
+- `git diff --stat origin/main...HEAD` 마지막 줄: `35 files changed, 1742 insertions(+), 32 deletions(-)`. 여기에는 이 브랜치가 시작점으로 받은 총괄 커밋 `5897ba8`(동시10 지시서·check.d 칸)이 들어 있다. 이 세션이 바꾼 것만 보면 (`git diff --stat 5897ba8..HEAD`, 인계 마지막 커밋 전):
+
+| 파일 | 바뀐 줄 |
+|---|---|
+| `web/expedition/quay.js` | +288 (첫째 재앙 물가 부분만) |
+| `tools/test/full/first-plague-waterside.js` (새) | +227 |
+| `web/goshen/river-mission.js` | +223 |
+| `web/goshen/world.js` | +99 (강 장면 `field` 분기만) |
+| `web/expedition/quay.css` · `web/goshen/style.css` | +29 · +27 |
+| `web/goshen/river-scenery.js` · `web/goshen/ui.js` | +23 · +6 |
+| `tools/check.d/01_첫째재앙물가.json` (새) | +1 |
+| `docs/인계/` 인계 1개 + 사진 9장 (재현 3 · 고친 뒤 6) | — |
+| 합계 | 19 files changed, 1071 insertions(+), 29 deletions(-) |
 
 ## 1단계 · 재현 (고치기 전, 2026-12-09)
 
@@ -151,7 +172,7 @@
 | 새 시험 `first-plague-waterside.js` (두 입구 × 세 나이) | ✅ 통과 | 실행함. 세 인물 위치값(강기슭은 `RiverScenery.shore`, 부두는 z>-3.5), 단추 켜짐, 손으로 한 일 3~6가지, 수첩·사진 저장, 새로고침 뒤 남음, 틀린 답 안내 |
 | riverbank · riverbank-retap · goshen-border · goshen-album · nile-quay · plague-campaign · three-scenes-demo | ✅ 7개 모두 통과 | 하나씩 실행함 (검증 문구 9건을 반영하기 전 코드). 반영 뒤에는 아래 전체 점검으로 다시 확인 |
 | 부두 평면 지도 모드 (3D를 끈 브라우저) | ✅ 물가 멈춤 → 사진 → 짚기 → 잇기 → 수첩까지 됨 | 따로 실행함 (자동 점검 목록에는 없음) |
-| `node tools/check.js --full` | ⟪점검 결과⟫ | 실행함 |
+| `node tools/check.js --full` | ✅ 합격 · 통과 51/51 (새 시험 93초 포함) | 실행함 (검증 반영·목표 글 수정 뒤 최종 코드) |
 
 ### ⚠️ 확인하지 못한 것 · 알려 둘 것
 
