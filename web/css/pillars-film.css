@@ -1,0 +1,96 @@
+/* 출애굽기 13장 · 광야 행렬 영상 */
+.pillars-screen { color: var(--text); background: var(--paper); }
+.pillars-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: max(6px, env(safe-area-inset-top)) 6px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.pillars-header button, .pillars-ref { display: inline-flex; align-items: center; gap: 6px; }
+.pillars-header button { min-height: 44px; color: #e0dccc; font-size: 14px; }
+.pillars-header svg, .pillars-ref svg { width: 18px; height: 18px; }
+.pillars-header h1 { font: 20px/1.2 var(--f-display); }
+.pillars-body { overflow-y: auto; overscroll-behavior: contain; }
+.pillars-stage { background: var(--ink-3); color: var(--paper); }
+.pillars-film { width: 100%; aspect-ratio: 3 / 2; display: block; object-fit: contain; }
+.pillars-times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pillars-times button {
+  min-height: 48px;
+  text-align: left;
+  color: #bfcbda;
+  font: 13px/1.3 var(--f-body);
+  font-variant-numeric: tabular-nums;
+}
+.pillars-times button::before {
+  content: '';
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: #58657c;
+  margin-bottom: 4px;
+}
+.pillars-times [aria-current] { color: var(--brass); font-weight: bold; }
+.pillars-times [aria-current]::before { background: var(--brass); }
+.pillars-sheet {
+  padding: clamp(16px, 3.8vh, 30px) max(20px, var(--gutter-r))
+    max(16px, env(safe-area-inset-bottom)) max(20px, var(--gutter-l));
+}
+.pillars-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pillars-ref { font: 700 15px/1.5 var(--f-verse); color: #80541a; }
+.pillars-status { color: var(--text-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pillars-sheet h2 { margin: 8px 0; font: clamp(24px, 6.5vw, 30px)/1.3 var(--f-display); }
+.pillars-caption { font: 18px/1.6 var(--f-body); min-height: 3.2em; }
+.pillars-compare { margin: clamp(12px, 3vh, 24px) 0 12px; padding: 0; border: 0; }
+.pillars-compare legend { padding: 0 0 8px; font: 700 15px/1.4 var(--f-body); }
+.pillars-compare button {
+  width: calc(50% - 4px);
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
+  background: var(--paper-2);
+  font: 18px/1.25 var(--f-display);
+}
+.pillars-compare button + button { margin-left: 8px; }
+.pillars-compare svg { width: 26px; height: 26px; background: var(--ink-2); border-radius: 50%; }
+.pillars-compare small { margin-left: auto; font: 13px/1.3 var(--f-body); }
+.pillars-compare [aria-pressed="true"] { background: var(--ink-2); color: var(--paper); border-color: var(--ink-2); }
+.pillars-playback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  color: var(--ink-3);
+  background: var(--brass);
+  font: 19px/1.3 var(--f-display);
+}
+.pillars-playback::before { content: ''; border: 6px solid transparent; border-left: 10px solid currentColor; border-right: 0; }
+.pillars-playback.is-playing::before { border: 0; border-inline: 3px solid; width: 3px; height: 12px; }
+.pillars-sheet :focus-visible, .pillars-error :focus-visible { outline-color: #24726c; }
+.pillars-screen button:disabled { opacity: .55; }
+.pillars-error { background: var(--warm-bg); }
+.pillars-error button { min-height: 44px; color: var(--text); }
+@media (max-height: 680px) {
+  .pillars-sheet { padding-block-start: 12px; }
+  .pillars-compare { margin-block: 10px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pillars-film { max-height: 58vh; }
+}
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
+  .app:has(> .pillars-screen) { max-width: 920px; }
+  .pillars-body { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; }
+  .pillars-stage { position: sticky; top: 0; grid-row: 1 / span 2; }
+  .pillars-film { max-height: calc(100dvh - 108px); }
+  .pillars-sheet, .pillars-error { grid-column: 2; }
+}
