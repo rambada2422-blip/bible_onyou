@@ -103,7 +103,24 @@
 
 ## 6. 점검
 
-(끝날 때 채움)
+전체 점검 목록 밖의 2D 시험 (마지막 고침 `ad6146e` 뒤 한 번씩 돌림):
+
+| 시험 | 결과 |
+|---|---|
+| `text-find2d.js` (떨기나무 세 곳, 5개 크기) | ✅ no errors |
+| `layout2d.js` | ✅ no errors |
+| `a11y2d.js` (누르는 영역·읽을 이름·글 대비) | ✅ no errors |
+| `nofont2d.js` | ✅ 통과 |
+| `save2d.js` (저장 13가지) | ✅ no errors |
+| `look-beats2d.js` | ✅ no errors |
+| `read-aloud2d.js` | ✅ 통과 |
+| `journal-clues.js` | ✅ 통과 |
+| `motion2d.js` | ❌ 시작 화면에서 `.tier`를 8초 동안 못 찾음. **고치기 전 총괄 브랜치(`claude/festive-albattani-ac2d7b`)에서도 같은 자리에서 똑같이 불합격** ("움직임 점검 불합격 · waiting for locator('.tier')") → 이번 고침과 상관없음. 전체 점검 목록에는 없는 시험이다. 총괄에게 알림 |
+| `walk2d.js` 8~10세(모세)·11~13세 | ✅ no errors (검증 반영 전 코드에서 돌림. 전체 점검의 2D 시범판은 반영 뒤 코드로 합격) |
+
+전체 점검 `node tools/check.js --full` 마지막 두 줄:
+
+(끝나면 채움)
 
 ## 7. ⚠️ 확인하지 못한 것 · 남은 일
 
@@ -116,6 +133,7 @@
   - 10줄 "prompt는 아래 단추 자리에 보이는 안내다" → "prompt는 아래 칸에 동료가 묻는 말풍선이다 (누르는 단추가 아님)"
   - 12줄 끝에 덧붙임: "find에 spots가 있으면 찾은 말과 같은 그림 자리에 탐험대의 관찰 표식이 뜬다. 그림 속 사람·사건은 바뀌지 않는다 (EX-00 1:13-14)."
 - 벽돌 자리 이름: 이 장면은 '줄지어 놓인 벽돌'로 바꿨다. 같은 그림을 쓰는 `web/js/palace-first.js`(14·72줄)와 `web/assets/bg/ex00.meta.json`은 아직 '말리는 벽돌'이다. 맞출지는 총괄이 정한다 (이 세션 담당 밖).
+- `tools/test/full/motion2d.js`는 이번 일 전부터 불합격이다 (총괄 브랜치에서 그대로 돌려 같은 실패 확인, 6절). 전체 점검 목록 밖이라 점검 결과에는 안 나온다.
 - `tools/test/full/text-find2d.js`는 `tools/check.js` 전체 점검 목록에 없다 (이번 일 전부터). 떨기나무 말풍선 확인은 새 시험 `ex00-find2d.js` 끝에도 넣어 전체 점검에서 돌게 했다. 목록에 넣을지는 총괄이 정한다.
 - 이 세션은 `app-scene.js`의 '글에서 찾기' 함수들, `stepBeat`의 찾기 갈래, `runScene`의 EX-00 관찰경 연결(`words`·`found` 두 줄)과 `wordFound` 도우미, `stepClose`의 감수 문구 한 줄만 고쳤다. `app.findText`·`app.foundText`·`app.findFor`를 '글에서 찾기' 절 끝에 내보냈다 (`bondage-field.js`가 씀).
 
