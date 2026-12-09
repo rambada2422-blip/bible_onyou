@@ -21,11 +21,14 @@
     }
   };
   const chips = [
-    {id:'clear', label:'맑은 물', color:'#5b9fae'},
-    {id:'muddy', label:'흙탕물', color:'#a8865a'},
-    {id:'red', label:'붉은 물', color:'#9a3634'}
+    {id:'clear', label:'푸른빛', color:'#5b9fae'},
+    {id:'muddy', label:'황토빛', color:'#a8865a'},
+    {id:'red', label:'붉은빛', color:'#9a3634'}
   ];
   const credit = '성경전서 개역한글판 © 대한성서공회 1961';
+  // 냄새 칸에 붙는 7:21의 말. 최온이 코를 막은 일은 성경 기록이 아니므로 장절을 붙이지 않는다.
+  const smellPhrase = '그 물에서는 악취가 나니';
+  const count = n => ['', '한', '두', '세', '네', '다섯'][n] || String(n);
 
   function blank() {
     return {smell:false, fish:[], fishDone:false, fishLink:null, color:false, colorLink:null, photo:null};
@@ -65,10 +68,10 @@
   function lines(record, tier) {
     const out = [];
     const t = tierName(tier);
-    if (record.smell) out.push('냄새 · 최온이 코를 막았어요 · 출 7:21');
-    if (record.fishDone) out.push('물 위의 물고기 ' + record.fish.length + '마리 · 출 7:21' + (t !== 'young' && record.fishLink ? ' "' + steps.fish.phrase + '"' : ''));
-    else if (record.fish.length) out.push('물 위의 물고기 ' + record.fish.length + '마리 찾는 중 · 출 7:21');
-    if (record.color) out.push('물빛 견본 · 붉은 물 · 출 7:20' + (t !== 'young' && record.colorLink ? ' "' + steps.color.phrase + '"' : ''));
+    if (record.smell) out.push('냄새 · 강물에서 나쁜 냄새가 나요 · 출 7:21' + (t !== 'young' ? ' "' + smellPhrase + '"' : ''));
+    if (record.fishDone) out.push('관찰경 사진 속 물고기 ' + record.fish.length + '마리 · 출 7:21' + (t !== 'young' && record.fishLink ? ' "' + steps.fish.phrase + '"' : ''));
+    else if (record.fish.length) out.push('관찰경 사진 속 물고기 ' + record.fish.length + '마리 찾는 중 · 출 7:21');
+    if (record.color) out.push('물빛 견본 · 붉은빛 · 출 7:20' + (t !== 'young' && record.colorLink ? ' "' + steps.color.phrase + '"' : ''));
     return out;
   }
 
@@ -216,7 +219,7 @@
     status.setAttribute('role', 'status');
     const chipRow = node('div', '', 'fw-chips');
     chipRow.setAttribute('role', 'group');
-    chipRow.setAttribute('aria-label', '휴의 수첩 물빛 견본');
+    chipRow.setAttribute('aria-label', tier === 'young' ? '수첩의 색 카드' : '수첩의 물빛 견본');
     const link = node('div', '', 'fw-link');
     link.hidden = true;
     const cells = node('ul', '', 'fw-cells');
@@ -274,7 +277,7 @@
         b.type = 'button';
         b.dataset.chip = chip.id;
         b.setAttribute('aria-pressed', String(picked === chip.id));
-        b.setAttribute('aria-label', chip.label + ' 견본');
+        b.setAttribute('aria-label', chip.label + (tier === 'young' ? ' 카드' : ' 견본'));
         const swatchIcon = node('i'); swatchIcon.style.background = chip.color;
         b.append(swatchIcon, node('span', chip.label));
         drag(b, chip);
@@ -301,11 +304,11 @@
     function say(text) { status.textContent = text; }
     function guide() {
       if (finished(record, tier)) {
-        say(tier === 'young' ? '물가 기록 끝! 이 물은 마실 수 없었어요.' : '물가 기록 끝! 사람들은 이 물을 마실 수 없었어요. 물을 구하려고 어디로 갔을까요?');
+        say(tier === 'young' ? '물가 기록 끝! 애굽 사람들은 이 강물을 마시지 못했어요 · 출 7:21' : '물가 기록 끝! 애굽 사람들은 이 강물을 마시지 못했어요 (출 7:21). 마실 물을 구하려고 무엇을 했을까요?');
         return;
       }
-      if (!record.fishDone) say(tier === 'young' ? '물 위에 떠 있는 물고기를 눌러요.' : '관찰경 사진에서 물 위에 떠 있는 물고기를 모두 짚어요.');
-      else if (!record.color) say(tier === 'young' ? '색 카드 하나를 끌어 물 위에 대 봐요.' : '수첩의 물빛 견본 중 강물과 같은 색을 골라 사진 속 물에 대 봐요.');
+      if (!record.fishDone) say(tier === 'young' ? '사진 속 물 위에 떠 있는 물고기를 눌러요.' : '관찰경 사진에서 물 위에 떠 있는 물고기를 모두 짚어요.');
+      else if (!record.color) say(tier === 'young' ? '강물과 같은 색 카드를 찾아 사진 속 물에 대 봐요.' : '수첩의 물빛 견본 중 강물과 같은 색을 골라 사진 속 물에 대 봐요.');
     }
 
     function tapFish(x, y) {
@@ -324,7 +327,7 @@
       ring(index);
       sound(record.fishDone ? 'done' : 'find');
       if (record.fishDone) {
-        say(tier === 'young' ? '물고기 ' + total + '마리를 수첩에 그렸어요 · 출 7:21' : '물 위의 물고기 ' + total + '마리를 기록했어요 · 출 7:21');
+        say(tier === 'young' ? '물고기 ' + count(total) + ' 마리를 수첩에 그렸어요 · 출 7:21' : '관찰경 사진 속 물고기 ' + total + '마리를 기록했어요 · 출 7:21');
       } else say('찾았어요! ' + record.fish.length + '/' + total);
       paint();
       if (record.fishDone && tier === 'young') setTimeout(guide, 1600);
@@ -338,7 +341,7 @@
         return;
       }
       if (id !== 'red') {
-        say('사진 속 물빛과 달라요. 다른 견본을 대 봐요.');
+        say(tier === 'young' ? '사진 속 물빛과 달라요. 다른 색 카드를 대 봐요.' : '사진 속 물빛과 달라요. 다른 견본을 대 봐요.');
         sound('miss');
         ripple(x, y);
         return;
@@ -348,7 +351,7 @@
       picked = null;
       swatch(x, y);
       sound(record.fishDone ? 'done' : 'find');
-      say(tier === 'young' ? '강물 빛이 붉은 물 카드와 같아요. 수첩에 붙였어요 · 출 7:20' : '강물 빛을 붉은 물 견본과 견주어 기록했어요 · 출 7:20');
+      say(tier === 'young' ? '피로 변한 강물이 붉은빛 카드와 같아요. 수첩에 붙였어요 · 출 7:20' : '강물 빛을 붉은빛 견본과 견주어 기록했어요 · 출 7:20');
       paint();
       if (tier === 'young') setTimeout(guide, 1600);
     }
@@ -356,7 +359,7 @@
       if (picked) { placeChip(picked, x, y); return; }
       if (!record.fishDone && tapFish(x, y)) return;
       if (record.fishDone && !record.color) {
-        say('아래 물빛 견본을 하나 골라 사진 속 물에 대 봐요.');
+        say(tier === 'young' ? '아래 색 카드를 하나 골라 사진 속 물에 대 봐요.' : '아래 물빛 견본을 하나 골라 사진 속 물에 대 봐요.');
         ripple(x, y);
         return;
       }
@@ -417,7 +420,7 @@
         const r = image.getBoundingClientRect();
         const x = (event.clientX - r.left) / r.width, y = (event.clientY - r.top) / r.height;
         if (event.type === 'pointercancel') return;
-        if (x < 0 || y < 0 || x > 1 || y > 1) { say('견본을 사진 속 물 위에 놓아 봐요.'); return; }
+        if (x < 0 || y < 0 || x > 1 || y > 1) { say(tier === 'young' ? '카드를 사진 속 물 위에 놓아 봐요.' : '견본을 사진 속 물 위에 놓아 봐요.'); return; }
         placeChip(chip.id, x, y);
       }
       button.addEventListener('pointerup', end);
@@ -426,7 +429,7 @@
         if (button.dataset.dragged === 'true') { delete button.dataset.dragged; event.preventDefault(); return; }
         picked = picked === chip.id ? null : chip.id;
         chipRow.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chip === picked)));
-        say(picked ? chip.label + ' 견본을 골랐어요. 사진 속 물을 눌러 대 봐요.' : '견본을 내려놓았어요.');
+        say(picked ? chip.label + (tier === 'young' ? ' 카드를' : ' 견본을') + ' 골랐어요. 사진 속 물을 눌러 대 봐요.' : (tier === 'young' ? '카드를 내려놓았어요.' : '견본을 내려놓았어요.'));
       });
     }
 
@@ -437,9 +440,10 @@
       link.hidden = false;
       link.replaceChildren();
       const question = tier === 'middle'
-        ? (part === 'fish' ? '사진 속 물고기와 이어지는 7:21의 낱말은?' : '사진 속 물빛과 이어지는 7:20의 낱말은?')
-        : (part === 'fish' ? '물고기를 본 이 장면을 기록한 절을 찾아 넣어요.' : '물빛이 바뀐 일을 기록한 절을 찾아 넣어요.');
+        ? (part === 'fish' ? '사진 속 물고기와 이어지는 출 7:21의 구절은?' : '사진 속 물빛과 이어지는 출 7:20의 구절은?')
+        : (part === 'fish' ? '물고기가 죽은 일을 적은 절을 찾아 넣어요.' : '물이 피로 변한 일을 적은 절을 찾아 넣어요.');
       link.append(node('p', question));
+      if (tier === 'middle' && part === 'fish') link.append(node('small', '하수는 나일강을 말해요.'));
       const optionsBox = node('div', '', 'fw-options');
       link.append(optionsBox);
       const reading = node('div');
@@ -463,12 +467,12 @@
     function choosePhrase(part, value) {
       const data = steps[part];
       if (value !== data.phrase) {
-        say(part === 'fish' ? '그 낱말은 다른 장면이에요. 사진 속 물고기를 다시 보고 골라요.' : '그 낱말은 다른 장면이에요. 사진 속 물빛을 다시 보고 골라요.');
+        say(part === 'fish' ? '그 구절은 다른 장면이에요. 사진 속 물고기를 다시 보고 골라요.' : '그 구절은 다른 장면이에요. 사진 속 물빛을 다시 보고 골라요.');
         return;
       }
       record[part + 'Link'] = data.ref;
       if (!save()) { record[part + 'Link'] = null; return; }
-      say('이었어요 · 출 ' + data.ref + ' "' + data.phrase + '"');
+      say('이어 붙였어요 · 출 ' + data.ref + ' "' + data.phrase + '"');
       done(part);
     }
     function readRef(part, ref, box) {
@@ -478,7 +482,7 @@
       put.type = 'button';
       put.addEventListener('click', () => {
         if (ref !== data.ref) {
-          say(part === 'fish' ? '이 절에는 물고기 이야기가 없어요. 다른 절을 읽어 봐요.' : '이 절은 물빛이 바뀐 일을 적지 않았어요. 다른 절을 읽어 봐요.');
+          say(part === 'fish' ? '이 절에는 물고기 이야기가 없어요. 다른 절을 읽어 봐요.' : '이 절에는 물이 피로 변한 일이 없어요. 다른 절을 읽어 봐요.');
           return;
         }
         record[part + 'Link'] = data.ref;

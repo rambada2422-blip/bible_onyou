@@ -84,7 +84,7 @@ async function playLens(page, tier, readRecord) {
   assert.match(await status(page), /출 7:21/);
   if (tier === 'middle') {
     const link = page.locator('.fw-link');
-    assert.match(await link.innerText(), /7:21의 낱말/);
+    assert.match(await link.innerText(), /출 7:21의 구절/);
     await link.getByRole('button', { name: '하숫가를 두루 파서', exact: true }).tap();
     assert.match(await status(page), /다른 장면/);
     assert.equal((await readRecord()).fishLink, null);
@@ -115,7 +115,7 @@ async function playLens(page, tier, readRecord) {
   assert.match(await status(page), /출 7:20/);
   if (tier === 'middle') {
     const link = page.locator('.fw-link');
-    assert.match(await link.innerText(), /7:20의 낱말/);
+    assert.match(await link.innerText(), /출 7:20의 구절/);
     await link.getByRole('button', { name: '그 물이 다 피로 변하고', exact: true }).tap();
   } else if (tier === 'older') {
     const link = page.locator('.fw-link');
@@ -228,10 +228,10 @@ async function riverbank(browser, origin, index) {
     assert.deepEqual(await readRecord(), record);
     await page.locator('#gs-notes').tap();
     const notes = await page.locator('.gs-sheet-content').innerText();
-    assert.match(notes, /냄새 · 최온이 코를 막았어요 · 출 7:21/);
-    assert.match(notes, /물 위의 물고기 3마리 · 출 7:21/);
-    assert.match(notes, /물빛 견본 · 붉은 물 · 출 7:20/);
-    if (tier !== 'young') assert.match(notes, /"하수의 고기가 죽고"[\s\S]*"그 물이 다 피로 변하고"/);
+    assert.match(notes, /냄새 · 강물에서 나쁜 냄새가 나요 · 출 7:21/);
+    assert.match(notes, /관찰경 사진 속 물고기 3마리 · 출 7:21/);
+    assert.match(notes, /물빛 견본 · 붉은빛 · 출 7:20/);
+    if (tier !== 'young') assert.match(notes, /"그 물에서는 악취가 나니"[\s\S]*"하수의 고기가 죽고"[\s\S]*"그 물이 다 피로 변하고"/);
     await page.getByRole('button', { name: '물가 관찰경 기록', exact: true }).tap();
     assert.equal(await page.locator('.fw-photo .fw-ring').count(), 3);
     assert.equal(await page.locator('.fw-cells li[data-done="true"]').count(), 3);
@@ -329,8 +329,9 @@ async function quay(browser, index) {
     await page.locator('#enter').tap();
     await page.locator('#quest').tap();
     const notes = await page.locator('#content').innerText();
-    assert.match(notes, /물 위의 물고기 3마리 · 출 7:21/);
-    assert.match(notes, /물빛 견본 · 붉은 물 · 출 7:20/);
+    assert.match(notes, /냄새 · 강물에서 나쁜 냄새가 나요 · 출 7:21/);
+    assert.match(notes, /관찰경 사진 속 물고기 3마리 · 출 7:21/);
+    assert.match(notes, /물빛 견본 · 붉은빛 · 출 7:20/);
     await page.locator('#panel').getByRole('button', { name: '물가 관찰경 기록', exact: true }).tap();
     assert.equal(await page.locator('.fw-photo .fw-ring').count(), 3);
     assert.equal(await page.locator('.fw-cells li[data-done="true"]').count(), 3);

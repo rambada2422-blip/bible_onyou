@@ -110,14 +110,14 @@
       if(!save())return;
       const river=place==='river';
       const ref=river?'7:21':'7:24';
-      const body=river?['최온이 물 위에 떠 있는 물고기를 봤어요.',...(Waterside.finished(saved.water,saved.tier)?[]:['붉은 물가 끝까지 가면 관찰경으로 물 위를 볼 수 있어요.'])]:'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.';
+      const body=river?['최온이 물 위에 떠 있는 물고기를 봤어요.',...(Waterside.finished(saved.water,saved.tier)?[]:['붉은 강물 바로 앞까지 가면 관찰경으로 물 위를 볼 수 있어요.'])]:'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.';
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
       show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
         choices:[choose('다시 걷기',back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
     }
     function hints() {
       show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:[objective()+'. 왼손 조이스틱을 놓으면 그 자리에 멈춰요.',
-        ...(Waterside.finished(saved.water,saved.tier)?[]:['붉은 물가 끝에 서면 관찰경을 쓸 수 있어요.'])],
+        ...(Waterside.finished(saved.water,saved.tier)?[]:['붉은 강물 바로 앞에 서면 관찰경을 쓸 수 있어요.'])],
         choices:[choose('현장으로',back)],onClose:back});
     }
     function journal() {
@@ -135,14 +135,14 @@
         const view=RiverScenery.lens(saved.pos.x);
         const shot=world.captureLens(view.view,view.fish,view.water);
         saved.water.photo={image:shot.image,fish:shot.fish,water:shot.water};
-        if(!Waterside.validPhoto(saved.water.photo)){saved.water.photo=null;say('관찰경 사진을 만들지 못했어요. 조금 옮겨 다시 써 봐요.');return;}
+        if(!Waterside.validPhoto(saved.water.photo)){saved.water.photo=null;say('관찰경 사진을 찍지 못했어요. 자리를 조금 옮겨 다시 찍어 봐요.');return;}
         sound.effect('shutter');
         if(!save())return;
       }
       show('lens',{eyebrow:'『탐험대 이야기』 · 휴의 관찰경 · 출 7:20–21',title:'붉은 물가',
         mount:box=>box.append(Waterside.lens({tier:saved.tier,record:saved.water,verses,save:()=>save(),
           sound:kind=>sound.effect(kind==='miss'?'knock':kind==='done'?'done':'find'),speak:text=>sound.voice.say(text),
-          onDone:()=>{if(!saved.seen.includes('bank'))say('사람들은 이 물을 마실 수 없었어요. 강기슭에서 사람들이 물을 찾은 자리를 살펴봐요.');}})),
+          onDone:()=>{if(!saved.seen.includes('bank'))say('강기슭에서 애굽 사람들이 마실 물을 구하려고 판 자리를 살펴봐요 · 출 7:24');}})),
         choices:[choose(closed===back?'다시 걷기':'수첩으로',closed)],onClose:closed});
     }
     function askPhoto() {
@@ -232,7 +232,7 @@
       if(atWater && !saved.water.smell){
         // 소리를 꺼도 알 수 있게 몸짓과 글로 남긴다.
         saved.water.smell=true;
-        if(save())say('최온이 코를 막았어요. 강물에서 나쁜 냄새가 나요 · 출 7:21');
+        if(save()){say('최온이 코를 막았어요. 강물에서 나쁜 냄새가 나요 · 출 7:21');if(saved.tier==='young')sound.voice.say('최온이 코를 막았어요. 강물에서 나쁜 냄새가 나요.');}
       }
       if(next.seenByGuard && performance.now()>grace) {
         world.restore(checkpoint);saved.pos={...checkpoint};hidden=false;world.hide(false);grace=performance.now()+3000;

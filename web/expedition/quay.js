@@ -236,13 +236,13 @@
     stopStick();
     if(!s.water.photo){
       const photo=lensPhoto();
-      if(!Waterside.validPhoto(photo)){say('관찰경 사진을 만들지 못했다. 조금 옮겨 다시 써 보자.');return;}
+      if(!Waterside.validPhoto(photo)){say('관찰경 사진을 찍지 못했다. 자리를 조금 옮겨 다시 찍어 보자.');return;}
       s.water.photo=photo;store();
     }
     const view=Waterside.lens({tier:age,record:s.water,verses:window.BO.palaceFirstVerses,save:()=>{store();return true;},
       sound:kind=>chime(kind==='miss'?'caught':kind==='done'?'reward':'found'),speak:text=>speak(text),
       onDone:()=>{if(!s.bank)hintUntil=t+12;}});
-    show('온우의 관찰경 · 출 7:20–21','붉은 물가',[view],[button('현장으로',dismiss,true),...(s.bank?[button('물길 지도',()=>drawMap(age===2&&s.completed&&s.palace&&!s.bonus))]:[])]);
+    show('휴의 관찰경 · 출 7:20–21','붉은 물가',[view],[button('현장으로',dismiss,true),...(s.bank?[button('물길 지도',()=>drawMap(age===2&&s.completed&&s.palace&&!s.bonus))]:[])]);
   }
   function waterNotes(){
     const lines=Waterside.lines(s.water,age);
@@ -368,7 +368,7 @@
     near=activeSite();
     const atWater=active&&s.z<=waterLine;
     smell=clamp(smell+(atWater&&!panel.open?dt*2.2:-dt*1.4),0,1);
-    if(atWater&&move&&!s.water.smell){s.water.smell=true;store();say('최온이 코를 막았다. 강물에서 나쁜 냄새가 난다 · 출 7:21',5);}
+    if(atWater&&move&&!s.water.smell){s.water.smell=true;store();say('최온이 코를 막았다. 강물에서 나쁜 냄새가 난다 · 출 7:21',5);if(age===0)speak('최온이 코를 막았어요. 강물에서 나쁜 냄새가 나요.');}
     pushEdge=move&&fz<-.3&&s.z<=quayEdge+.001?Math.min(1.2,pushEdge+dt):Math.max(0,pushEdge-dt*1.6);
     el('act').textContent=({boatman:'통역',dock:s.dock?'관찰경':'관측',bank:'관측',reed:'살피기',flax:'제작',palace:'살피기',water:'관찰경'})[near]||(s.bank?'수첩':'관찰');
     el('act').classList.toggle('near-young',age===0&&!!near);world.dataset.near=near; world.dataset.x=s.x.toFixed(2);world.dataset.z=s.z.toFixed(2);world.dataset.party=companions.map(p=>p.x.toFixed(2)+','+p.z.toFixed(2)).join(' ');
