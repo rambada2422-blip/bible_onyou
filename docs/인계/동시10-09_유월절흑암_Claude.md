@@ -1,9 +1,9 @@
-상태: 하는 중 (코드·시험·인계 끝. 전체 점검 `--full` 결과를 기다림)
+상태: 끝 (전체 점검 50/52. 떨어진 둘 중 원정은 이 세션이 고쳐 다시 통과, 광야 `pillar-field`는 06번 파일이라 고침안만 적음 → '총괄에게' 8)
 
 # 동시10-09 · 유월절 문·식탁 그림에서 짚기, 흑암 가족 카드 연결 확인, 옛 유월절 시험 정리 (Claude)
 
 - 브랜치: `claude/adoring-mendel-eeyz17`
-- 마지막 커밋: 이 파일을 올린 커밋 (그 앞: `7bea57d` 새 CSS 묶음을 app.css 끝으로 옮김)
+- 마지막 커밋: 이 파일을 마무리한 커밋 (그 앞: `3c2d637` 유월절 시험 도우미가 관찰경이 닫힌 저장까지 기다리게 함)
 - 시작점: `claude/festive-albattani-ac2d7b`의 `5897ba8` (총괄의 동시10 지시서). 이 커밋이 아직 main에 없어서 `git diff --stat origin/main...HEAD`에는 지시서 파일도 함께 잡힌다. 아래 목록은 이 세션이 바꾼 것만이다.
 - 지시서 번호: 붙여 넣은 글에는 `01_첫째재앙_물가놀이.md`가 적혀 있었다. 그런데 01번은 이미 다른 세션(`작업중_동시10-01_첫째재앙물가놀이`)이 하고 있고, 이 세션의 이름이 '동시 작업 09'였다. 그래서 붙여 넣기 실수로 보고 **09번 지시서**(`09_유월절단서와흑암가족카드.md`)를 했다. 01번 파일은 건드리지 않았다.
 
@@ -69,20 +69,20 @@
 ## 바뀐 파일 (`git diff --stat 5897ba8 HEAD`, 이 파일 빼고)
 
 ```
- docs/인계/사진/동시10-09_문식탁_짚기전후.png    | Bin 0 -> 576447 bytes
- docs/인계/사진/동시10-09_흑암카드_보상뒤.png    | Bin 0 -> 166001 bytes
- tools/check.d/09_유월절옛시험.json             |   1 +
- tools/check.d/09_유월절흑암.json               |   1 +
- tools/test/campaign/scenes.js                  |  20 +-
- tools/test/exodus-trail.js                     |  14 +-
- tools/test/full/passover-attire.js             |  19 +-
- tools/test/full/passover-door-table.js         | 352 +++++++++++++++++++++
- tools/test/full/passover-room.js               |  16 +-
- tools/test/full/passover.js                    |  39 ++-
- web/css/app.css                                |  10 +-
- web/js/passover-field.js                       | 135 ++++++--
- web/js/passover.js                             |  35 +-
- 13 files changed, 592 insertions(+), 50 deletions(-)
+ docs/인계/사진/동시10-09_문식탁_짚기전후.png | Bin 0 -> 576447 bytes
+ docs/인계/사진/동시10-09_흑암카드_보상뒤.png | Bin 0 -> 166001 bytes
+ tools/check.d/09_유월절옛시험.json           |   1 +
+ tools/check.d/09_유월절흑암.json             |   1 +
+ tools/test/campaign/scenes.js                |  27 +-
+ tools/test/exodus-trail.js                   |  14 +-
+ tools/test/full/passover-attire.js           |  19 +-
+ tools/test/full/passover-door-table.js       | 352 ++++++++++++++++++++
+ tools/test/full/passover-room.js             |  16 +-
+ tools/test/full/passover.js                  |  40 ++-
+ web/css/app.css                              |  10 +-
+ web/js/passover-field.js                     | 135 ++++++--
+ web/js/passover.js                           |  35 +-
+ 13 files changed, 599 insertions(+), 51 deletions(-)
 ```
 
 ## 별도 검증 (새 문구 13가지, 작성 과정을 보지 않은 에이전트, 개역한글 출 12:5·7·8·9·13·22–23·28 대조)
@@ -115,16 +115,22 @@
 | `passover-attire` | ✅ 14초 · no errors (동그라미 수를 떠날 차림 층으로 한정) |
 | `palace-darkness` | ✅ 17초 · no errors |
 | `palace-midnight` | ✅ 20초 · no errors |
-| `plague-campaign` | ✅ 3개 나이 완주 · no errors (`scenes.js` 유월절 부분을 자리 짚기로 맞춤) |
-| `three-scenes-demo` | ✅ 48개 확인 · no errors |
-| `passover` (옛 시험) | ✅ no errors |
+| `plague-campaign` | ✅ 3개 나이 완주 · no errors (`scenes.js` 유월절 부분을 자리 짚기로 맞춤). 전체 점검 안에서 한 번 ❌ → 시험 기다림을 고친 뒤 다시 ✅ 418초 ('총괄에게' 9) |
+| `three-scenes-demo` | ✅ 48개 확인 · no errors (기다림을 고친 뒤 다시 ✅ 125초) |
+| `passover` (옛 시험) | ✅ no errors (기다림을 고친 뒤 다시 ✅ 52초) |
+| `pillar-field` (06번) | 전체 점검 ❌ (이 고침 때문). 고침안을 넣은 임시 사본은 ✅ 14초 · no errors ('총괄에게' 8) |
 | `exodus-trail` (출애굽기 수첩) | ✅ (유월절 부분만 맞춤. 아래 '총괄에게' 1) |
 
 ## 점검 마지막 두 줄 (`node tools/check.js --full`)
 
 ```
-(기다리는 중)
+점검 종류: 전체 · 통과 50/52
+점검 결과: 불합격
 ```
+
+- 떨어진 둘: `광야 낮과 밤의 관찰경`(pillar-field), `열 재앙 원정`(plague-campaign). 원인과 처리는 '총괄에게' 8·9.
+- 고친 뒤 다시 돌린 것: `plague-campaign` ✅, `three-scenes-demo` ✅, `passover` ✅, `pillar-field` 고침안 사본 ✅.
+- ⚠️ 마지막 고침(`scenes.js` 기다림) 뒤에 전체 점검을 처음부터 다시 돌리지는 않았다 (45분). 06번 고침안까지 넣은 뒤 총괄이 한 번 돌리면 52/52가 나와야 한다.
 
 ## ⚠️ 확인하지 못한 것
 
@@ -133,7 +139,8 @@
 
 ## 남은 일
 
-- 없음 (점검 결과만 채운다). 아래 질문의 답에 따라 작은 후속 카드가 생길 수 있다.
+- 06번을 합친 뒤 `pillar-field.js`에 '총괄에게' 8의 고침안 넣기 (총괄).
+- 아래 질문의 답에 따라 작은 후속 카드가 생길 수 있다.
 
 ## GPT 그림 요청
 
