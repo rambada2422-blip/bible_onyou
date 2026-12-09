@@ -5,7 +5,7 @@
   const spots={
     wall:{x:55,y:31,name:'짓고 있는 성'}, load:{x:31,y:73,name:'운반 중인 벽돌 바구니'},
     ramp:{x:77,y:56,name:'성으로 오르는 운반길'}, hands:{x:46,y:67,name:'서로 손을 잡은 백성'},
-    mold:{x:31,y:78,name:'짚 섞인 흙과 나무틀'}, bricks:{x:79,y:74,name:'말리는 벽돌'}
+    mold:{x:31,y:78,name:'짚 섞인 흙과 나무틀'}, bricks:{x:79,y:74,name:'줄지어 놓인 벽돌'}
   };
   const views={
     yard:['국고성 건설 현장','쌓이고 있는 성벽과 무거운 벽돌 바구니를 나르는 일꾼들'],
@@ -191,7 +191,7 @@
           const todo=keys.findIndex((_,k)=>open(k)&&!(mask&(1<<k)));
           advance.disabled=mask!==3||!allFound();
           if(todo>=0){target=pins[todo];tip=spots[keys[todo]].name+'을 그림에서 찾거나 해당 관찰창을 눌러 보세요.';}
-          else if(!allFound()){target=null;tip='휴가 묻는 일을 글에서 찾아 눌러 보세요.';}
+          else if(!allFound()){target=null;tip='휴의 물음에 맞는 말을 글에서 찾아 눌러 보세요.';}
           else{target=advance;tip='두 기록 아래의 단추로 다음 현장을 열어 보세요.';}
         }
         refresh=()=>{sync();resetHint();};

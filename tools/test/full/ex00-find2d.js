@@ -13,7 +13,7 @@ const layoutIssues = require('../layout-issues');
 
 const out = path.resolve(process.argv[2] || 'dist/check/ex00-find2d');
 const key = 'bo_demo_v1';
-const mold = '짚 섞인 흙과 나무틀 살펴보기', bricks = '말리는 벽돌 살펴보기', advanceName = '부르짖음의 기록으로';
+const mold = '짚 섞인 흙과 나무틀 살펴보기', bricks = '줄지어 놓인 벽돌 살펴보기', advanceName = '부르짖음의 기록으로';
 
 function fakeSpeech() {
   const voice = { current: null };

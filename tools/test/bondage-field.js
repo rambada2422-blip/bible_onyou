@@ -13,7 +13,7 @@ async function collectBrickPair(page){
   if(!await page.locator('.by-prints').count())return;
   await findBrickWords(page);
   await button(page,'짚 섞인 흙과 나무틀 살펴보기').click();
-  await button(page,'말리는 벽돌 살펴보기').click();
+  await button(page,'줄지어 놓인 벽돌 살펴보기').click();
 }
 async function resumeField(page){
   await page.reload();
@@ -34,7 +34,7 @@ async function playBrickField(page,out){
   if(await findBrickWords(page))assert(await btn('부르짖음의 기록으로').isDisabled(),'찾은 뒤에도 그림의 두 자리를 담아야 열린다');
   await btn('짚 섞인 흙과 나무틀 살펴보기').focus();await page.keyboard.press('Enter');
   await resumeField(page);assert.equal(await btn('짚 섞인 흙과 나무틀 살펴보기').getAttribute('aria-pressed'),'true');
-  await btn('말리는 벽돌 살펴보기').click();await picture.evaluate(img=>img.decode());
+  await btn('줄지어 놓인 벽돌 살펴보기').click();await picture.evaluate(img=>img.decode());
   if(out)await page.screenshot({path:path.join(out,'ex00-clay.png')});
   await btn('부르짖음의 기록으로').click();await btn('앞서 본 벽돌 일터').click();await resumeField(page);
   assert.match(await picture.getAttribute('alt'),/나무틀/);
