@@ -301,7 +301,10 @@
         else if (record.color && tier !== 'young' && !record.colorLink) openLink('color');
       }
     }
-    function say(text) { status.textContent = text; }
+    // 8~10세는 잠깐 뒤에 다음 할 일을 알려 준다. 그 사이 아이가 한 일의 알림이 나오면 늦은 안내는 취소한다.
+    let later = 0;
+    function say(text) { clearTimeout(later); status.textContent = text; }
+    function soon() { clearTimeout(later); later = setTimeout(guide, 1600); }
     function guide() {
       if (finished(record, tier)) {
         say(tier === 'young' ? '물가 기록 끝! 애굽 사람들은 이 강물을 마시지 못했어요 · 출 7:21' : '물가 기록 끝! 애굽 사람들은 이 강물을 마시지 못했어요 (출 7:21). 마실 물을 구하려고 무엇을 했을까요?');
@@ -330,7 +333,7 @@
         say(tier === 'young' ? '물고기 ' + count(total) + ' 마리를 수첩에 그렸어요 · 출 7:21' : '관찰경 사진 속 물고기 ' + total + '마리를 기록했어요 · 출 7:21');
       } else say('찾았어요! ' + record.fish.length + '/' + total);
       paint();
-      if (record.fishDone && tier === 'young') setTimeout(guide, 1600);
+      if (record.fishDone && tier === 'young') soon();
       return true;
     }
     function placeChip(id, x, y) {
@@ -353,7 +356,7 @@
       sound(record.fishDone ? 'done' : 'find');
       say(tier === 'young' ? '피로 변한 강물이 붉은빛 카드와 같아요. 수첩에 붙였어요 · 출 7:20' : '강물 빛을 붉은빛 견본과 견주어 기록했어요 · 출 7:20');
       paint();
-      if (tier === 'young') setTimeout(guide, 1600);
+      if (tier === 'young') soon();
     }
     function touchPhoto(x, y) {
       if (picked) { placeChip(picked, x, y); return; }
