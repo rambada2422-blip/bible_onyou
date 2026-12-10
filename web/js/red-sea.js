@@ -27,6 +27,8 @@
     var count = el('span', { class: 'sea-count' });
     var previous = el('button', { class: 'btn quiet', on: { click: function () { seek(current - 1); } } }, '이전 장면');
     var next = el('button', { class: 'btn', on: { click: function () { seek(current + 1 < chapters.length ? current + 1 : 0); } } });
+    var crowdButton = el('button', { class: 'btn wide', on: { click: visitCrowd } }, '건너는 행렬 자세히 보기');
+    var crowdAction = el('div', { hidden: true }, crowdButton);
     var continuation = el('div', { hidden: true },
       el('button', { class: 'btn wide', on: { click: function () {
         closeFilm();
@@ -47,6 +49,23 @@
       // A mobile browser may require its own play button after opening the screen.
       var promise = video.play();
       if (promise) promise.catch(function () {});
+    }
+    function canVisitCrowd() {
+      return video.currentTime >= 17 && video.currentTime < 26 &&
+        app.crossingCrowd && typeof app.crossingCrowd.open === 'function';
+    }
+    function visitCrowd() {
+      if (!canVisitCrowd()) return;
+      var wasPlaying = !video.paused;
+      video.pause();
+      var position = video.currentTime;
+      app.crossingCrowd.open(function () {
+        app.show(screen);
+        if (video.currentTime !== position) video.currentTime = position;
+        sync();
+        crowdButton.focus();
+        if (wasPlaying) play();
+      });
     }
     async function loadFilm(shouldPlay) {
       error.hidden = true;
@@ -97,12 +116,14 @@
       play();
     }
     function sync() {
+      crowdAction.hidden = !canVisitCrowd();
       var index = chapters.length - 1;
       while (index > 0 && video.currentTime < chapters[index].at) index--;
       display(index);
     }
     var captions = video.addTextTrack('captions', '한국어 장면 설명', 'ko');
     captions.mode = 'hidden';
+    captions.addEventListener('cuechange', sync);
     video.addEventListener('loadedmetadata', function () {
       video.currentTime = chapters[start].at;
       if (captions.cues && !captions.cues.length && window.VTTCue) {
@@ -113,10 +134,11 @@
       }
     });
     video.addEventListener('timeupdate', sync);
+    video.addEventListener('seeking', sync);
     video.addEventListener('seeked', sync);
     video.addEventListener('error', function () { error.hidden = false; });
     display(start);
-    app.show(el('section', { class: 'screen sea-screen' },
+    var screen = el('section', { class: 'screen sea-screen' },
       el('div', { class: 'page-head pad' },
         el('button', { class: 'iconbtn', 'aria-label': '출애굽기 시간표로 돌아가기', on: { click: function () {
           closeFilm();
@@ -128,7 +150,9 @@
         el('div', { class: 'sea-page pad' },
           el('div', { class: 'sea-locator' }, ref, count),
           el('div', { class: 'sea-caption', 'aria-live': 'polite', 'aria-atomic': 'true' }, title, line),
-          el('div', { class: 'sea-actions' }, previous, next), continuation, menu))));
+          el('div', { class: 'title-actions' }, crowdAction, el('div', { class: 'sea-actions' }, previous, next)),
+          continuation, menu)));
+    app.show(screen);
     heading.focus();
     loadFilm(autoplay);
   }
