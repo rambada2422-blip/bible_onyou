@@ -17,6 +17,7 @@ BO3D.gameModules.debug = function (G) {
       jordan: function () { return G.JL ? { P: G.JL.P, targets: Object.keys(G.JL.targets).map(function (k) { var v = G.JL.targets[k].pos(); return [k, v.x, v.y, v.z]; }) } : null; },
       parts: function () { return { found: G.partsFound, at: G.PARTS.map(function (p) { return p.at; }), done: G.sceneDone }; },
       dex: function () { return Object.keys(G.dex); },
+      repair: function () { return G.repairInfo(); },
       sheep: function () { return G.sheep ? G.sheep.length : 0; },
       awe: function (view, pic) { return G.showAwe ? G.showAwe(view, pic) : null; },
       aweRect: function () { return G.aweRect ? G.aweRect() : null; },
@@ -31,6 +32,13 @@ BO3D.gameModules.debug = function (G) {
       state: function () { return { state: G.state, step: G.step, x: G.player && G.player.group.position.x, z: G.player && G.player.group.position.z, mosesArrived: G.mosesArrived }; },
       stick: function (x, y) { G.stick.x = x; G.stick.y = y; },
       view: function () { return G.camYaw; },
+      /* 카메라 자리와 투영이 모두 유한한 수인지 (베이지 화면 재현용) */
+      camera: function () {
+        var c = G.camera, e = c.projectionMatrix.elements, m = c.matrixWorld.elements, ok = true, i;
+        for (i = 0; i < 16; i++) if (!isFinite(e[i]) || !isFinite(m[i])) ok = false;
+        return { finite: ok, x: c.position.x, y: c.position.y, z: c.position.z, fov: c.fov, aspect: c.aspect, shift: G.viewShift,
+          lost: !!(G.renderer.getContext().isContextLost && G.renderer.getContext().isContextLost()) };
+      },
       jordanShots: function () { return G.jordanShots ? G.jordanShots() : null; },
       yaw: function (v) { G.camYaw = v; G.lastDrag = G.now + 999; },
       goto: function (x, z) { G.player.group.position.set(x, G.H(x, z), z); G.trail.push([x, z]); }

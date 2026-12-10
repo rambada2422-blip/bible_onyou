@@ -233,3 +233,14 @@
 @media (prefers-reduced-motion:reduce) {#ui > .prologue-rift {display:none}}
 /* 오답 안내 자리만 잡아 두고 보이지 않게 한다 (game-story.js heldNote) */
 .note-held { visibility: hidden; animation: none; }
+
+/* 동시10-04: 타임머신 수리 기록 (아지트 부품 칸 아래, 두 판을 마친 뒤에만) */
+.repair-log { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(251, 247, 238, .06); box-shadow: inset 0 0 0 2px rgba(230, 184, 76, .35); }
+.repair-head { display: flex; align-items: center; gap: 6px; color: var(--paper); }
+.repair-head b { font-family: var(--f-display); font-weight: 400; font-size: 15px; }
+.repair-glass { font-size: 20px; line-height: 1; }
+.repair-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.repair-run { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 10px; background: rgba(251, 247, 238, .08); color: #B9C4E2; font-size: 12.5px; }
+.repair-run b { font-family: var(--f-display); font-weight: 400; font-size: 18px; color: var(--paper); }
+.repair-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.4; color: #B9C4E2; }
+.t1 .repair-note { display: none; }
