@@ -137,7 +137,7 @@ def listeners(crowd, feet):
     crowd *= envelope([(CROWD_TURNS[0], .64), (CROWD_TURNS[-1], 1.12), (423, 1.06),
                        (OPEN_HAND, .75), (FATHER_LISTENS, .25), (MOTHER_LISTENS, .12),
                        (WAVES_ALONE, 0)])[:, None]
-    # 마지막으로 아이가 품에 안은 옷을 풀어 쥐며 모세를 올려다본다.
+    # 마지막으로 아이가 옷을 품에 안은 채 모세를 올려다본다.
     at(feet, 432 + 70, foley.cloth((103 - 70) / FPS, .16), .071, -.24)
 
 
