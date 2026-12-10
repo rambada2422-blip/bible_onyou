@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const full = process.argv.includes('--full');
 const rows = [];
 const add = (name, state, note) => { rows.push([name, state, note || '']); console.log(state, name, note ? '· ' + note : ''); };
-const run = (args, ms) => spawnSync('node', args, { cwd: root, encoding: 'utf8', timeout: ms || 120000 });
+const run = (args, ms, env = process.env) => spawnSync('node', args, { cwd: root, encoding: 'utf8', timeout: ms || 120000, env });
 const last = (s) => (s || '').trim().split('\n').filter(Boolean).slice(-3).join(' / ').slice(0, 300);
 
 /* 1. 문법 */
@@ -62,15 +62,18 @@ if (full) {
       ['애굽을 떠나는 행렬', ['tools/test/departure.js']],
       ['광야 행렬 영상', ['tools/test/pillars-film.js']],
       ['바다 앞의 진영', ['tools/test/sea-camp.js']],
+      // 로컬 HTML을 직접 여는 검사에는 file: 재생이 가능한 Chromium을 지정할 수 있다.
+      ['홍해를 건너는 대행렬', ['tools/test/crossing-crowd.js'], process.env.CROWD_PLAYWRIGHT_BROWSERS_PATH],
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
       // 각 연령대의 전체 탐험에 같은 제한 시간을 준다.
       ...[1, 0, 2].map(i => ['3D 호렙 산 ' + (i + 1) + '단계',
         ['tools/test/walk3d.js', '1', path.join(out, 'horeb'), '--only-tier=' + i]]),
       ['3D 요단 강', ['tools/test/walkJ.js', '1', path.join(out, 'jordan')]]
     ];
-    for (const [name, args] of walks) {
+    for (const [name, args, browserPath] of walks) {
       const t0 = Date.now();
-      const r = run(args, 20 * 60 * 1000);
+      const env = browserPath ? { ...process.env, PLAYWRIGHT_BROWSERS_PATH: browserPath } : process.env;
+      const r = run(args, 20 * 60 * 1000, env);
       const text = (r.stdout || '') + (r.stderr || '');
       const ok = r.status === 0 && /no errors/.test(text) && !/\nERR |FAIL/.test(text);
       add('자동 조작 ' + name, ok ? '✅' : '❌', Math.round((Date.now() - t0) / 1000) + '초' + (ok ? '' : ' · ' + (r.error ? String(r.error.message) : last(text))));
