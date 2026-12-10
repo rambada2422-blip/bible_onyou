@@ -159,10 +159,21 @@
    *   share(수첩) → 그 수첩에 다른 나이의 몫이 섞여 있으면 { rest: 그것을 뺀 수첩, others: { 나이 이름: 그 나이의 수첩 } }
    *                 (예전 넷째 재앙 저장은 한 아이의 걸음과 다른 아이의 가족 카드가 한 칸에 있었다) */
   function shelfKey(key, name) { return key + '.' + name; }
+  // 그 나이의 수첩이 넣어져 있는가. 장면 안에서 나이를 고를 때, 새 수첩을 만들기 전에 묻는다.
+  function shelved(key, tier) {
+    var t = tierIndex(tier);
+    if (t === null) return false;
+    try { return localStorage.getItem(shelfKey(key, TIERS[t])) !== null; } catch (_) { return false; }
+  }
   function shelve(key, arrived, owner, share) {
     var t = tierIndex(arrived);
     if (t === null) return false;
-    var name = TIERS[t];
+    var name = TIERS[t], undo = [];
+    // 쓰기 전의 값을 적어 둔다. 도중에 저장 공간이 모자라면 적어 둔 대로 되돌린다.
+    function put(slot, value) {
+      undo.push([slot, localStorage.getItem(slot)]);
+      if (value === null) localStorage.removeItem(slot); else localStorage.setItem(slot, value);
+    }
     try {
       var raw = localStorage.getItem(key), book = null, stashed = false;
       try { book = JSON.parse(raw); } catch (_) { /* 깨진 수첩은 주인이 없는 것으로 본다 */ }
@@ -177,19 +188,25 @@
             return TIERS.indexOf(other) >= 0 && other !== who && localStorage.getItem(shelfKey(key, other)) === null;
           });
           if (free) {
-            names.forEach(function (other) { localStorage.setItem(shelfKey(key, other), JSON.stringify(parts.others[other])); });
+            names.forEach(function (other) { put(shelfKey(key, other), JSON.stringify(parts.others[other])); });
             keep = JSON.stringify(parts.rest);
           }
         }
-        localStorage.setItem(shelfKey(key, who), keep);
+        put(shelfKey(key, who), keep);
         stashed = true;
       }
       var mine = localStorage.getItem(shelfKey(key, name));
-      if (mine !== null) localStorage.setItem(key, mine);
-      else if (stashed) localStorage.removeItem(key);
-      localStorage.removeItem(shelfKey(key, name));
+      if (mine !== null) put(key, mine);
+      else if (stashed) put(key, null);
+      put(shelfKey(key, name), null);
       return true;
-    } catch (_) { return false; }   // 저장 공간이 모자라거나 저장을 쓸 수 없는 창
+    } catch (_) {
+      // 저장 공간이 모자라거나 저장을 쓸 수 없는 창. 쓴 것을 거꾸로 되돌린다 (줄이거나 지우는 일이라 자리가 모자라지 않는다).
+      for (var i = undo.length - 1; i >= 0; i--) {
+        try { if (undo[i][1] === null) localStorage.removeItem(undo[i][0]); else localStorage.setItem(undo[i][0], undo[i][1]); } catch (_) { /* 더 할 수 있는 것이 없다 */ }
+      }
+      return false;
+    }
   }
   function crossingKey(tier) { return 'onyou.crossing.campaign.v1.' + tier; }
   function desertKey(tier) { return 'onyou.desert.campaign.v1.' + tier; }
@@ -398,6 +415,7 @@
     label: function (id) { var m = mission(id); return m ? m.ordinal + ' 재앙 · ' + m.title : ''; },
     // 한 칸뿐인 장면 수첩을 들어선 나이의 것으로 바꿔 끼운다 (첫째·넷째 재앙이 장면을 열 때 부른다).
     shelve: shelve,
+    shelved: shelved,
     shelfKey: shelfKey,
     reset: function (tier) {
       update(function (data) { var t = tierIndex(tier); if (t !== null) delete data.slots[t]; });

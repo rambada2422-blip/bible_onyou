@@ -30,6 +30,14 @@
     // 원정에서 다른 나이가 들어서면 앞 나이의 수첩은 넣어 두고 이 나이의 수첩을 꺼낸다. 수첩은 지우지 않는다 (campaign.js shelve).
     const arrived=new URLSearchParams(location.search).get('tier');
     const mine=Object.hasOwn(tiers,arrived) && window.OnyouCampaign?.shelve ? window.OnyouCampaign.shelve(key,arrived,book=>book.tier) : false;
+    // 받은 나이는 한 번만 쓴다. 주소에 남아 있으면 뒤로 가기로 예전 주소가 되살아날 때 수첩이 다시 바뀐다.
+    if(arrived!==null) try { const url=new URL(location.href);url.searchParams.delete('tier');history.replaceState(history.state,'',url.href); } catch (_) {}
+    // 나이를 골랐는데 그 나이의 수첩이 넣어져 있으면, 새 수첩을 만들지 않고 그 수첩을 꺼내 다시 연다.
+    function reopenFor(tier) {
+      if(!window.OnyouCampaign?.shelved?.(key,tier)) return false;
+      const url=new URL(location.href);url.searchParams.set('tier',tier);location.replace(url.href);
+      return true;
+    }
     try {raw=localStorage.getItem(key); saved=JSON.parse(raw);} catch (_) {}
     if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
     if (saved && !validShot(saved.photo)) {saved.photo=null;saved.phase='field';saved.reward=null;}
@@ -68,6 +76,7 @@
     function menu() {
       // 원정에서 나이를 정하고 들어왔으면 그 나이로 시작한다. 나이를 아직 고르지 않았으면 여기서 고른다.
       const choices=Object.entries(tiers).filter(([tier])=>!mine||tier===arrived).map(([tier,label])=>choose(label,()=>{
+        if(reopenFor(tier)) return;
         saved=fresh(tier);world.setTier(tier);world.restore(saved.pos);grace=performance.now()+1300;
         window.OnyouCampaign?.enter('blood',{tier,sound:!sound.muted});
         if(save())back();

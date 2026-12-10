@@ -152,6 +152,13 @@
       show('age',{eyebrow:'『탐험대 이야기』',title:'휴와 담길을 걸어요',body:'최현 박사의 타임머신에서 휴의 관찰 수첩을 가져왔어요. 왼손으로 걷고, 오른손으로 가까운 곳을 살펴요.',choices});
     }
     function begin(tier) {
+      // 다른 나이를 골랐으면 펼쳐진 수첩을 덮지 않는다. 그 나이의 칸으로 바꿔 끼워 다시 연다 (넣어 둔 수첩이 있으면 그것이 열린다).
+      if (window.OnyouCampaign?.shelve && saved.tier!==tier && (saved.tier || window.OnyouCampaign.shelved(key,tier))) {
+        store();
+        const url=new URL(location.href);url.searchParams.set('tier',tier);url.searchParams.set('sound',sound.muted?'off':'on');
+        location.replace(url.href);
+        return;
+      }
       run=saved.run=freshRun();saved.tier=tier;
       info=null;lastRegion=null;stoppedAt=null;samplesSinceStop=0;tensionStart=null;graceUntil=performance.now()+1500;
       run.startedMuted=Boolean(sound.muted);
@@ -166,8 +173,9 @@
       if(arrival.has('sound')) sound.setMuted(arrival.get('sound')==='off');
       if(Object.hasOwn(tiers,arrived)) {
         try { const url=new URL(location.href);url.searchParams.delete('tier');url.searchParams.delete('sound');history.replaceState(history.state,'',url.href); } catch (_) {}
-        // 수첩을 바꿔 끼웠으면 빈 칸에서 이 나이로 새로 시작한다. 바꿔 끼우지 못했으면 앞 나이의 수첩을 덮지 않고 그대로 연다.
-        if(shelved===null ? saved.tier!==arrived && saved.reward?.tier!==arrived : shelved && saved.tier!==arrived) { begin(arrived);return; }
+        // 펼쳐진 수첩이 없으면 이 나이로 시작한다. 다른 나이의 수첩이 펼쳐져 있으면: 원정 없이 열린 판은 예전대로 하고,
+        // 수첩을 바꿔 끼우지 못한 때(shelved false)에는 앞 나이의 수첩을 덮지 않고 그대로 연다.
+        if(!saved.tier || (shelved===null && saved.tier!==arrived && saved.reward?.tier!==arrived)) { begin(arrived);return; }
       }
       if (!saved.tier) {
         const age=oldTier();

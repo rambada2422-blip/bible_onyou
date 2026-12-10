@@ -20,8 +20,9 @@ const shelfKeys = (p, key) => p.evaluate(k => Object.keys(localStorage).filter(n
 // 예전 판(수첩을 나이별로 나누기 전)을 되살린다. 지금의 campaign.js에서 바꿔 끼우는 기능만 빼면 두 장면은 예전대로 움직인다.
 async function oldBuild(context) {
   const source = await fs.readFile(path.join(__dirname, '../../../web/js/campaign.js'), 'utf8');
-  assert(source.includes('    shelve: shelve,\n'), 'campaign.js에서 shelve를 내보내는 줄을 찾지 못했습니다. 예전 판을 되살리는 자리를 고쳐 주세요');
-  const old = source.replace('    shelve: shelve,\n', '');
+  const lines = '    shelve: shelve,\n    shelved: shelved,\n';
+  assert(source.includes(lines), 'campaign.js에서 shelve를 내보내는 줄을 찾지 못했습니다. 예전 판을 되살리는 자리를 고쳐 주세요');
+  const old = source.replace(lines, '');
   await context.route('**/js/campaign.js', route => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: old }));
   return () => context.unroute('**/js/campaign.js');
 }
@@ -296,7 +297,10 @@ async function noRoom(browser, origin) {
   await context.addInitScript(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (this.getItem('test.full') && /_v1\.(young|middle|older)$/.test(key)) throw new DOMException('가득 참', 'QuotaExceededError');
+      const full = this.getItem('test.full');
+      if (full === 'shelf' && /_v1\.(young|middle|older)$/.test(key)) throw new DOMException('가득 참', 'QuotaExceededError');
+      // 'main': 넣어 두는 데까지는 되고, 꺼낸 수첩을 펼치는 칸에 쓰다가 막힌다.
+      if (full === 'main' && key === 'bo_riverbank_v1') throw new DOMException('가득 참', 'QuotaExceededError');
       return write.call(this, key, value);
     };
   });
@@ -308,7 +312,7 @@ async function noRoom(browser, origin) {
     await river(p(), 0);
     const youngBook = await read(p(), RIVER);
     await d.openApp();
-    await p().evaluate(() => localStorage.setItem('test.full', '1'));
+    await p().evaluate(() => localStorage.setItem('test.full', 'shelf'));
     await d.openCampaign();
     await d.pickAge(1);
     await p().locator('#campaign-continue').tap();
@@ -319,10 +323,130 @@ async function noRoom(browser, origin) {
     assert.deepEqual(await shelfKeys(p(), RIVER), []);
     assert.equal((await d.status(0)).count, 1);
     d.mark('저장 공간이 모자라면 앞 아이의 수첩을 덮지 않고 그대로 엶');
+
+    // 바꿔 끼우다 도중에 막히면 쓴 것을 되돌린다. 11~13세가 강물만 살핀 뒤, 8~10세가 돌아올 때 펼치는 칸에 쓰지 못하게 한다.
+    await d.openApp();
+    await p().evaluate(() => localStorage.removeItem('test.full'));
+    await d.openCampaign();
+    await d.pickAge(1);
+    await p().locator('#campaign-continue').tap();
+    await river(p(), 1, { only: ['river'] });
+    const middleLeft = await read(p(), RIVER);
+    assert.deepEqual(await shelfKeys(p(), RIVER), [RIVER + '.young']);
+    await d.openApp();
+    await p().evaluate(() => localStorage.setItem('test.full', 'main'));
+    await d.openCampaign();
+    await d.pickAge(0);
+    await d.openMission('blood');
+    await p().waitForURL(/mission=riverbank/);
+    await p().waitForFunction(() => window.borderProbe.frame, null, { timeout: 60000 });
+    assert.deepEqual(await read(p(), RIVER), middleLeft, '펼쳐져 있던 11~13세의 수첩이 그대로여야 함');
+    assert.deepEqual(await shelfKeys(p(), RIVER), [RIVER + '.young'], '도중에 넣어 둔 것은 되돌려, 같은 수첩이 두 곳에 남지 않는다');
+    assert.deepEqual(await read(p(), RIVER + '.young'), youngBook, '넣어 둔 8~10세의 수첩도 그대로여야 함');
+    d.mark('바꿔 끼우다 막히면 쓴 것을 되돌림');
     assert.deepEqual(d.errors, []);
   } catch (error) {
     await d.shot('실패').catch(() => {});
     error.message = '저장 공간 모자람: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
+    throw error;
+  } finally { await context.close(); }
+}
+
+/* 장면 안의 나이 고르기 창을 거쳐도 넣어 둔 수첩이 덮이지 않는다 (별도 검토가 짚은 길). */
+// 첫째 재앙: 다른 나이가 들어와 수첩이 넣어진 뒤, 처음 화면의 단추(나이 없이 여는 길)로 들어가 나이를 고른다.
+async function riverMenu(browser, origin) {
+  const context = await browser.newContext(tablet);
+  await S.watchGoshenFrames(context);
+  const d = device(context, origin, '첫째재앙-나이창');
+  const p = () => d.page();
+  try {
+    await d.openApp(); await d.openCampaign();
+    await p().locator('#campaign-continue').tap();
+    await river(p(), 0);
+    const youngBook = await read(p(), RIVER);
+    // 11~13세가 들어왔다가 시작하지 않고 나간다. 8~10세의 수첩은 넣어 둔 칸에 있다.
+    await d.openApp(); await d.openCampaign();
+    await d.pickAge(1);
+    await p().locator('#campaign-continue').tap();
+    await p().waitForURL(/mission=riverbank/);
+    await S.button(p(), AGES[1]).waitFor({ timeout: 60000 });
+    assert.deepEqual(await shelfKeys(p(), RIVER), [RIVER + '.young']);
+    // 처음 화면의 단추로 첫째 재앙을 연다 (주소에 나이가 없다). 세 나이가 보이고, 8~10세를 고른다.
+    await d.openApp();
+    await S.button(p(), '첫째 재앙 · 강물과 강기슭 탐사').tap();
+    await p().waitForURL(/mission=riverbank/);
+    for (const age of AGES) await S.button(p(), age).waitFor({ timeout: 60000 });
+    await S.button(p(), AGES[0]).tap();
+    // 빈 수첩이 아니라 넣어 둔 8~10세의 수첩이 열려야 한다.
+    await p().getByRole('heading', { name: '강기슭에 남긴 한 장' }).waitFor({ timeout: 60000 });
+    assert.deepEqual(await read(p(), RIVER), youngBook, '넣어 둔 8~10세의 수첩이 빈 수첩으로 바뀌면 안 됨');
+    assert.deepEqual(await shelfKeys(p(), RIVER), []);
+    // 다른 나이가 다시 들어왔다 나가도 그대로다.
+    await d.openApp(); await d.openCampaign();
+    await d.pickAge(2);
+    await p().locator('#campaign-continue').tap();
+    await p().waitForURL(/mission=riverbank/);
+    await S.button(p(), AGES[2]).waitFor({ timeout: 60000 });
+    assert.deepEqual(await read(p(), RIVER + '.young'), youngBook);
+    await d.openApp(); await d.openCampaign();
+    await d.pickAge(0);
+    await d.openMission('blood');
+    await p().getByRole('heading', { name: '강기슭에 남긴 한 장' }).waitFor({ timeout: 60000 });
+    assert.deepEqual(await read(p(), RIVER), youngBook);
+    assert.equal((await d.status(0)).count, 1);
+    d.mark('첫째 재앙 · 나이 없이 열어 나이를 골라도 넣어 둔 수첩이 열림');
+    assert.deepEqual(d.errors, []);
+  } catch (error) {
+    await d.shot('실패').catch(() => {});
+    error.message = '첫째 재앙의 나이 고르기 창: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
+    throw error;
+  } finally { await context.close(); }
+}
+// 넷째 재앙: 가족 카드의 '다시 탐사하기'에서 다른 나이를 고른다.
+async function goshenMenu(browser, origin) {
+  const context = await browser.newContext(tablet);
+  await S.watchGoshenFrames(context);
+  const d = device(context, origin, '넷째재앙-나이창');
+  const p = () => d.page();
+  const steady = book => book && { tier: book.tier, phase: book.run.phase, seen: book.run.seen, misses: book.run.misses, reward: book.reward };
+  try {
+    await d.openApp();
+    await p().evaluate(ledger => localStorage.setItem('onyou.campaign.v1', JSON.stringify(ledger)), sixDone([1, 0, 2]));
+    await d.openApp(); await d.openCampaign();
+    await d.openMission('flies');
+    await S.goshen(p(), 1, { stop: true });
+    const middleLeft = await read(p(), GOSHEN);
+    await d.openApp(); await d.openCampaign();
+    await d.pickAge(0);
+    await d.openMission('flies');
+    await S.goshen(p(), 0);
+    const youngCard = (await read(p(), GOSHEN)).reward;
+    // 8~10세의 가족 카드에서 '다시 탐사하기'를 눌러 11~13세를 고른다. 11~13세가 하던 걸음이 열려야 한다.
+    await S.button(p(), '다시 탐사하기').tap();
+    await S.button(p(), AGES[1]).tap();
+    await p().waitForFunction(key => JSON.parse(localStorage.getItem(key))?.tier === 'middle', GOSHEN, { timeout: 60000 });
+    await p().waitForFunction(() => window.borderProbe.frame, null, { timeout: 60000 });
+    assert.deepEqual(steady(await read(p(), GOSHEN)), steady(middleLeft), '11~13세가 하던 걸음이 새 걸음으로 바뀌면 안 됨');
+    assert.deepEqual(await shelfKeys(p(), GOSHEN), [GOSHEN + '.young']);
+    assert.deepEqual((await read(p(), GOSHEN + '.young')).reward, youngCard, '8~10세의 가족 카드는 그 아이의 수첩에 남는다');
+    assert.equal(await tierNow(p()), 1);
+    await S.goshen(p(), 1, { resume: true });
+    assert.equal((await read(p(), GOSHEN)).reward.tier, 'middle');
+    // 같은 나이로 '다시 탐사하기'는 예전처럼 그 자리에서 새 걸음을 시작한다. 가족 카드는 남는다.
+    await S.button(p(), '다시 탐사하기').tap();
+    await S.button(p(), AGES[1]).tap();
+    await p().waitForFunction(key => JSON.parse(localStorage.getItem(key))?.run?.phase === 'scout', GOSHEN);
+    assert.equal((await read(p(), GOSHEN)).reward.tier, 'middle');
+    await d.openApp(); await d.openCampaign();
+    await d.pickAge(0);
+    await d.openMission('flies');
+    await p().getByRole('heading', { name: '두 곳에서 찍은 두 장' }).waitFor({ timeout: 60000 });
+    assert.deepEqual((await read(p(), GOSHEN)).reward, youngCard);
+    d.mark('넷째 재앙 · 다시 탐사하기에서 다른 나이를 골라도 그 나이의 수첩이 열림');
+    assert.deepEqual(d.errors, []);
+  } catch (error) {
+    await d.shot('실패').catch(() => {});
+    error.message = '넷째 재앙의 나이 고르기 창: ' + error.message + '\n지나온 길: ' + d.log.join(' → ');
     throw error;
   } finally { await context.close(); }
 }
@@ -333,8 +457,8 @@ if (require.main === module) (async () => {
   try {
     const origin = await gameOrigin(browser);
     const only = process.env.AGE_SAVES;
-    const parts = { first: firstPlague, fourth: fourthPlague, old: oldGoshen, full: noRoom };
+    const parts = { first: firstPlague, fourth: fourthPlague, menu1: riverMenu, menu4: goshenMenu, old: oldGoshen, full: noRoom };
     for (const [name, part] of Object.entries(parts)) if (!only || only === name) await part(browser, origin);
-    console.log('나이별 저장 · 첫째·넷째 재앙의 수첩, 예전 저장, 저장 공간이 모자랄 때 · no errors');
+    console.log('나이별 저장 · 첫째·넷째 재앙의 수첩, 장면 안의 나이 고르기, 예전 저장, 저장 공간이 모자랄 때 · no errors');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
