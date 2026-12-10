@@ -754,3 +754,15 @@ button.openbible { font:inherit; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
+
+/* 동시10-06: 구름 기둥과 불 기둥 · 관찰 일지의 낮 칸과 밤 칸 도장 */
+.pillar-stamps { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; width:min(100%,22rem); margin:0 auto; }
+.pillar-stamp-cell { display:flex; align-items:center; gap:.45rem; min-height:3.2rem; padding:.3rem .5rem; border:2px dashed #a59678; border-radius:.6rem; background:#faf3e4; color:#4a4031; font:600 .95rem/1.25 var(--f-body); }
+.pillar-stamp-cell.now { border-color:#7a5a24; }
+.pillar-stamp-cell.stamped { border-style:solid; color:#263f3e; }
+.pillar-stamp-cell.day.stamped { background:#e7f0f4; border-color:#7c9cab; }
+.pillar-stamp-cell.night.stamped { background:#f8e2cf; border-color:#c76a33; }
+.pillar-stamp-mark { flex:none; display:grid; place-items:center; width:2.4rem; height:2.4rem; border-radius:50%; border:2px dotted #c3b69a; }
+.pillar-stamp-cell.stamped .pillar-stamp-mark { border:2px solid currentColor; background:#fffdf6; }
+.pillar-stamp-cell.day.stamped .pillar-stamp-mark { background:#8fb0c2; }
+.pillar-stamp-mark svg { width:1.8rem; height:1.8rem; }

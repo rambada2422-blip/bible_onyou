@@ -1,4 +1,4 @@
-// 구름 기둥과 불 기둥을 실제 그림 좌표로 누르고 같은 여정에서 이어 간다.
+// 구름 기둥과 불 기둥을 실제 그림 좌표로 눌러 낮·밤 칸에 도장을 찍고, 같은 여정에서 이어 간다.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -32,17 +32,25 @@ async function play(browser, url, width, height, age) {
     await page.locator('.node.play').filter({ hasText: '구름 기둥과 불 기둥' }).tap();
     await button('광야 길 따라가기').waitFor();
     assert(await cloud.isVisible());
+    const cells = () => page.locator('.pillar-stamp-cell').allInnerTexts();
     await tapPicture(page, '#ex09-cloud', 170, 460);
     assert(await cloud.isVisible(), '빈 하늘을 눌러도 같은 모습을 유지한다');
     await tapPicture(page, '#ex09-cloud', 540, 420);
-    assert(await fire.isVisible(), '도착 화면에서 구름을 누르면 밤의 불 기둥이 보여야 한다');
+    assert(await cloud.isVisible(), '기둥을 눌러도 보는 때는 바뀌지 않는다 (동시10-06)');
+    assert.deepEqual(await cells(), ['낮 칸 · 구름 기둥', '밤 칸 · 빈 칸']);
+    await button('밤 풍경 보기').tap();
+    assert(await fire.isVisible(), '밤 풍경 보기를 누르면 밤의 불 기둥이 보여야 한다');
+    await tapPicture(page, '#ex09-fire', 540, 420);
+    assert(await fire.isVisible());
+    assert.deepEqual(await cells(), ['낮 칸 · 구름 기둥', '밤 칸 · 불 기둥']);
     assert.deepEqual(await page.evaluate(layoutIssues, '#app > .screen'), []);
     if (width === 390 && height === 844) {
       await page.screenshot({ path: path.join(output, 'night.png') });
       await page.setViewportSize({ width: height, height: width });
     }
-    await tapPicture(page, '#ex09-fire', 540, 420);
-    assert(await cloud.isVisible(), '불 기둥을 누르면 낮으로 돌아온다');
+    await button('낮 풍경 보기').tap();
+    assert(await cloud.isVisible(), '낮 풍경 보기를 누르면 낮으로 돌아온다');
+    assert.deepEqual(await page.evaluate(layoutIssues, '#app > .screen'), []);
     if (width === 390 && height === 844) {
       await page.setViewportSize({ width, height });
       await page.screenshot({ path: path.join(output, 'day.png') });
@@ -71,7 +79,7 @@ async function play(browser, url, width, height, age) {
     assert(await cloud.isVisible());
     assert.equal(await button('밤 풍경 보기').count(), 0);
     assert.deepEqual(errors, []);
-    console.log(new URL(url).pathname, width + '×' + height, '연령 단계', age + 1, '· 낮·밤 직접 조작, 장면 이동·재접속, 첫 대목 통과');
+    console.log(new URL(url).pathname, width + '×' + height, '연령 단계', age + 1, '· 낮·밤 도장과 보는 때 바꾸기, 장면 이동·재접속, 첫 대목 통과');
   } finally { await page.close(); }
 }
 

@@ -30,14 +30,76 @@
     return pictures[key];
   }
 
+  // 관찰 일지의 두 칸 (낮 칸 = 구름 기둥, 밤 칸 = 불 기둥). 출 13:21–22.
+  // 아이가 바꾸는 것은 보는 때뿐이다. 기둥은 도장과 상관없이 두 풍경에 늘 서 있다.
+  const times = ['낮','밤'], pillarNames = ['구름 기둥','불 기둥'], stampIcons = ['cloud','fire'];
+  function stamps() {
+    const saved = app.state.pillarStamps;
+    return [0,1].map(i => Array.isArray(saved) && saved[i] === true);
+  }
+
   function create(screen, stage, rememberPosition) {
     const score = BO.sceneMusic.create(), sound = BO.wildFeel.audio();
     const hasAudio = !score.button.hidden;
     const events = ['pointerdown','keydown','click'];
     let cue, reading = false, bookOpen = false;
     let lens = null;
+    let step = null, night = false, journal = null;
     stage.querySelector('.hud').append(score.button);
     for (const type of events) screen.addEventListener(type, score.gesture, true);
+
+    function guide() {
+      const got = stamps(), now = night ? 1 : 0;
+      if (got[0] && got[1]) return '두 칸이 다 찼어요. 낮에는 구름 기둥, 밤에는 불 기둥이 백성 앞에 있었어요.';
+      if (got[now]) return times[now] + ' 칸은 찼어요. ' + times[1-now] + ' 풍경으로 바꿔 보세요.';
+      return '지금은 ' + times[now] + '이에요. 백성 앞에 선 기둥을 눌러 ' + times[now] + ' 칸에 도장을 찍어요.';
+    }
+    function hint() { return screen.querySelector('.sheet-body.arrive .look-prompt'); }
+    function say(text) { const node = hint(); if (node) node.textContent = text; }
+    function paintJournal() {
+      if (!journal) return;
+      const got = stamps();
+      journal.cells.forEach(({cell,mark,label},i) => {
+        cell.classList.toggle('stamped', got[i]);
+        cell.classList.toggle('now', Boolean(i) === night);
+        mark.replaceChildren(got[i] ? app.icon(stampIcons[i]) : '');
+        label.textContent = times[i] + ' 칸 · ' + (got[i] ? pillarNames[i] : '빈 칸');
+      });
+      journal.node.classList.toggle('full', got[0] && got[1]);
+    }
+    function showJournal() {
+      const node = hint();
+      if (!node) return;
+      if (!journal) {
+        const cells = [0,1].map(i => {
+          const mark = el('span',{class:'pillar-stamp-mark','aria-hidden':'true'});
+          const label = el('span',{class:'pillar-stamp-label'});
+          return {cell:el('div',{class:'pillar-stamp-cell ' + (i ? 'night' : 'day'),role:'listitem'},mark,label),mark,label};
+        });
+        journal = {cells, node:el('div',{class:'pillar-stamps',role:'list','aria-label':'관찰 일지 · 낮 칸과 밤 칸'},cells.map(c => c.cell))};
+      }
+      if (journal.node.previousElementSibling !== node) node.after(journal.node);
+      paintJournal(); say(guide());
+    }
+    // 보고 있는 때의 칸에만 도장이 찍힌다. 같은 기둥을 여러 번 눌러도 다른 칸은 차지 않는다.
+    function stampNow() {
+      const i = night ? 1 : 0, got = stamps();
+      if (got[i]) { say(got[1-i] ? guide() : times[i] + ' 칸은 벌써 찼어요. ' + times[1-i] + ' 풍경으로 바꿔 보세요.'); return; }
+      got[i] = true; app.state.pillarStamps = got; app.save(); paintJournal();
+      const cell = journal?.cells[i].cell;
+      if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) cell.animate?.([{transform:'scale(1.12)'},{transform:'none'}], {duration:220});
+      if (score.button.dataset.muted !== 'true') sound.play('shutter');
+      say(got[0] && got[1] ? guide() : times[i] + ' 칸에 ' + pillarNames[i] + ' 도장을 찍었어요. ' + times[1-i] + ' 풍경으로 바꿔 보세요.');
+    }
+    // 도착 화면에서 기둥을 누르면 낮·밤이 바뀌지 않고 그때의 칸에 도장이 찍힌다.
+    stage.addEventListener('click', e => {
+      if (step?.k !== 'arrive' || !journal?.node.isConnected) return;
+      const art = stage.querySelector('.art svg');
+      if (!art?.contains(e.target)) return;
+      e.stopPropagation();
+      if (art.querySelector(night ? '#ex09-fire' : '#ex09-cloud')?.contains(e.target)) stampNow();
+      else say('백성 앞에 선 기둥을 찾아 눌러 보세요.');
+    }, true);
     function volume() { score.setPaused(!cue || reading || bookOpen); }
     function selectCue(key) {
       cue = key;
@@ -45,9 +107,14 @@
       score.button.hidden = !hasAudio || !key;
       volume();
     }
-    function render(step, night) {
-      if (step.k === 'arrive') selectCue(night ? 'pillar-night' : 'pillar-day');
-      else if (step.k === 'beat') selectCue(BO.content.scenes['EX-09'].beats[step.i].state === 'night' ? 'pillar-night' : 'pillar-day');
+    function render(at, isNight) {
+      step = at; night = Boolean(isNight);
+      if (at.k === 'arrive') {
+        selectCue(night ? 'pillar-night' : 'pillar-day');
+        // 도착 화면의 글은 장면 진행이 그린 뒤에 일지와 함께 바꾼다.
+        if (stage.querySelector('#ex09-cloud') && stage.querySelector('#ex09-fire')) queueMicrotask(() => { if (step === at) showJournal(); });
+      }
+      else if (at.k === 'beat') selectCue(BO.content.scenes['EX-09'].beats[at.i].state === 'night' ? 'pillar-night' : 'pillar-day');
       else selectCue(null);
     }
     function openBook(ref) {
@@ -130,7 +197,8 @@
         const night = isNight();
         recordings[night ? 1 : 0] = position;
         app.state.pillarPhotos = recordings.slice();
-        app.save(); showShots();
+        const got = stamps(); got[night ? 1 : 0] = true; app.state.pillarStamps = got;
+        app.save(); showShots(); paintJournal();
         report.textContent = (night ? '불 기둥' : '구름 기둥') + ' 사진을 기록했어요.';
         if (score.button.dataset.muted !== 'true') sound.play('shutter');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate?.([{opacity:.65},{opacity:1}], {duration:140});
@@ -159,6 +227,7 @@
           report,el('div',{class:'pillar-controls'},action('사진 찍기',shoot),when),prints,book));
       lens.addEventListener('close',() => {
         lens.remove(); lens = null; rememberPosition(null);
+        if (journal?.node.isConnected) say(guide());
         if (trigger?.isConnected) trigger.focus({preventScroll:true});
       },{once:true});
       document.body.append(lens);lens.showModal();

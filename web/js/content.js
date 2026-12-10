@@ -338,19 +338,19 @@ BO.content = {
       gates: {
         t1: [
           {
-            type: 'choice', prompt: '낮에 하나님은 무엇으로 길을 인도하셨나요?', ref: '출 13:21',
+            type: 'choice', prompt: '하나님은 백성을 어느 길로 이끄셨나요?', ref: '출 13:17-18',
             options: [
-              { label: '구름 기둥', icon: 'cloud', ok: true },
-              { label: '불 기둥', icon: 'fire' },
-              { label: '큰 별', icon: 'star' }
+              { label: '가까운 블레셋 땅의 길' },
+              { label: '홍해 쪽 광야 길', ok: true },
+              { label: '애굽으로 돌아가는 길' }
             ]
           },
           {
-            type: 'choice', prompt: '밤에 하나님은 무엇으로 비춰 주셨나요?', ref: '출 13:21',
+            type: 'choice', prompt: '두 기둥은 언제 백성 앞에 있었나요?', ref: '출 13:22',
             options: [
-              { label: '달', icon: 'moon' },
-              { label: '불 기둥', icon: 'fire', ok: true },
-              { label: '구름 기둥', icon: 'cloud' }
+              { label: '낮에만' },
+              { label: '밤에만' },
+              { label: '낮에도 밤에도', ok: true }
             ]
           }
         ],
