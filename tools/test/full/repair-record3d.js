@@ -90,10 +90,13 @@ async function openDen(page, url) {
         const before = (await repair(page)).running;
         assert(before >= 1, '부품을 찾는 동안 시간이 재지지 않았다 (' + before + '초)');
         await page.getByRole('button', { name: /도감/ }).click();
+        // 누른 뒤 겹창이 실제로 열리기까지는 걷던 시간이다. 열린 뒤부터 4초를 잰다.
+        await page.waitForFunction(() => [...document.querySelectorAll('.panel3, .overlay3')].some(e => !e.hidden));
+        const opened = (await repair(page)).running;
         await page.waitForTimeout(4000);
         const during = (await repair(page)).running;
         await page.getByRole('button', { name: '닫기', exact: true }).click();
-        assert(during - before < 0.5, '도감 겹창이 열린 4초가 수리 시간에 들어갔다 (' + (during - before).toFixed(2) + '초)');
+        assert(during - opened < 0.1, '도감 겹창이 열린 4초가 수리 시간에 들어갔다 (' + (during - opened).toFixed(2) + '초)');
       }
       if (i === 1) {
         const before = (await repair(page)).running;
