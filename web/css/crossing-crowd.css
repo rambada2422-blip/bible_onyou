@@ -1,0 +1,132 @@
+.crowd-screen {
+  background: var(--paper);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.crowd-screen > * { flex: none; }
+.crowd-head, .crowd-controls, .crowd-sheet {
+  padding-inline: max(20px, var(--gutter-l)) max(20px, var(--gutter-r));
+}
+.crowd-head {
+  padding-block: max(6px, env(safe-area-inset-top)) 18px;
+  color: var(--paper);
+  background: var(--ink-3);
+}
+.crowd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.crowd-back svg { width: 15px; height: 15px; }
+.crowd-head h1 {
+  margin-top: 2px;
+  font: bold clamp(25px, 7.5vw, 34px)/1.35 var(--f-verse);
+  letter-spacing: -.04em;
+}
+.crowd-stage { background: var(--ink-3); color: var(--paper); }
+.crowd-stage video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: #080e19;
+}
+.crowd-controls { display: flex; align-items: center; gap: 12px; min-height: 53px; }
+.crowd-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 74px;
+  font-size: 15px;
+}
+.crowd-play::before {
+  content: '';
+  border: solid transparent;
+  border-width: 6px 0 6px 10px;
+  border-left-color: var(--brass);
+}
+.crowd-play.is-playing::before {
+  box-sizing: border-box;
+  width: 10px;
+  height: 12px;
+  border: solid var(--brass);
+  border-width: 0 3px;
+}
+.crowd-controls progress {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #505d73;
+}
+.crowd-controls progress::-webkit-progress-bar { background: #505d73; }
+.crowd-controls progress::-webkit-progress-value { background: var(--brass); }
+.crowd-controls progress::-moz-progress-bar { background: var(--brass); }
+.crowd-time, .crowd-choices small { font: 13px/1.3 ui-monospace, monospace; }
+.crowd-time { white-space: nowrap; }
+.crowd-sheet { padding-block: 22px max(22px, env(safe-area-inset-bottom)); }
+.crowd-ref {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #695124;
+  font-weight: bold;
+  font-size: 15px;
+}
+.crowd-ref svg { width: 18px; height: 18px; }
+.crowd-caption h2 {
+  margin: 6px 0;
+  font: bold clamp(22px, 6vw, 28px)/1.4 var(--f-verse);
+  letter-spacing: -.04em;
+}
+.crowd-caption p { color: #3e495e; line-height: 1.6; }
+.crowd-menu { margin: 22px 0 0; border: 0; border-top: 1px solid var(--paper-line); padding: 0; min-width: 0; }
+.crowd-menu legend { padding: 0 10px 0 0; font-weight: bold; font-size: 15px; }
+.crowd-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+.crowd-choices button {
+  display: grid;
+  place-content: center;
+  gap: 3px;
+  min-height: 59px;
+  border: 1px solid var(--paper-line);
+  border-radius: 8px;
+  background: #fffdf7;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.crowd-choices small { color: var(--text-soft); font-size: 11px; }
+.crowd-choices button[aria-current] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px var(--brass);
+  font-weight: bold;
+}
+.crowd-choices button[aria-current] small { color: #f0cc84; }
+.crowd-screen button:disabled { opacity: .6; cursor: default; }
+.crowd-sheet button:focus-visible { outline-color: #276b74; }
+.crowd-error { padding: 0 20px 12px; }
+.crowd-error button { color: var(--brass); min-height: 44px; text-decoration: underline; }
+@media (orientation: portrait) and (max-height: 690px) {
+  .crowd-head { padding-block: max(2px, env(safe-area-inset-top)) 12px; }
+  .crowd-sheet { padding-block: 14px max(12px, env(safe-area-inset-bottom)); }
+  .crowd-menu { margin-top: 14px; }
+  .crowd-choices button { min-height: 52px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .app:has(.crowd-screen) { max-width: 960px; }
+  .crowd-screen { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .crowd-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding-block: 4px; }
+  .crowd-head h1 { margin: 0; font-size: 23px; }
+  .crowd-stage { align-self: start; }
+  .crowd-stage video { max-height: calc(100dvh - 105px); }
+  .crowd-sheet { padding-block: 14px; }
+}
