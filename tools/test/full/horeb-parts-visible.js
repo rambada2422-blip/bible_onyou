@@ -61,31 +61,37 @@ async function run(browser, url, tierIndex, viewport, keepPhotos) {
     assert.equal((await state()).state, 'explore');
 
     // ── 11 · 너무 가까운 곳: 양 떼 안팎을 돌며 양이 화면을 가득 채운 자리를 찾는다 (양은 움직이므로 찾아서 찍는다).
-    let close = false;
-    search: for (const d of [4, 5, 3, 6, 2]) for (const ang of [0, 1, 2, 3, 4, 5]) for (const off of [2.4, 1.8, 3.1, 1.2]) {
-      const ok = await page.evaluate(([d, ang, off]) => {
-        const [fx, fz] = BO3D.world.P.flock, x = fx + d * Math.sin(ang), z = fz + d * Math.cos(ang);
-        if (!BO3D.world.walkable(x, z)) return false;
-        BO3D.debug.goto(x, z); BO3D.debug.yaw(Math.atan2(fx - x, fz - z) + off); return true;
-      }, [d, ang, off]);
-      if (!ok) continue;
-      await page.waitForTimeout(450);
-      // 양이 움직이므로 잠깐 동안 계속 '너무 가까움'인 자리만 쓴다.
-      let steady = 0;
-      for (let k = 0; k < 4; k++) {
-        if (await page.evaluate(() => BO3D.horebCheck.flock()) === 'close') steady++;
-        await page.waitForTimeout(120);
+    // 찍은 직후 양이 걸어 들어와 화면이 '알맞음'으로 바뀌면 화살표가 꺼지는 것이 맞으므로, 그때는 자리를 다시 찾는다 (최대 3번).
+    let closeToast = '', arrow = null;
+    for (let attempt = 0; attempt < 3 && !(arrow && arrow.visible); attempt++) {
+      let close = false;
+      search: for (const d of [4, 5, 3, 6, 2]) for (const ang of [0, 1, 2, 3, 4, 5]) for (const off of [2.4, 1.8, 3.1, 1.2]) {
+        const ok = await page.evaluate(([d, ang, off]) => {
+          const [fx, fz] = BO3D.world.P.flock, x = fx + d * Math.sin(ang), z = fz + d * Math.cos(ang);
+          if (!BO3D.world.walkable(x, z)) return false;
+          BO3D.debug.goto(x, z); BO3D.debug.yaw(Math.atan2(fx - x, fz - z) + off); return true;
+        }, [d, ang, off]);
+        if (!ok) continue;
+        await page.waitForTimeout(450);
+        // 양이 움직이므로 잠깐 동안 계속 '너무 가까움'인 자리만 쓴다.
+        let steady = 0;
+        for (let k = 0; k < 4; k++) {
+          if (await page.evaluate(() => BO3D.horebCheck.flock()) === 'close') steady++;
+          await page.waitForTimeout(120);
+        }
+        if (steady === 4) { close = true; break search; }
       }
-      if (steady === 4) { close = true; break search; }
+      assert(close, 'a too-close spot near the flock must exist');
+      await snap();
+      arrow = await page.evaluate(() => ({ visible: !document.querySelector('.photo-back3').hidden, flock: BO3D.horebCheck.flock() }));
+      closeToast = await toast();
+      assert.equal((await state()).state, 'explore', 'a too-close photo must not open question 1');
+      assert(arrow.visible || arrow.flock === 'ok', 'back arrow must show unless the flock already fits: ' + JSON.stringify(arrow));
     }
-    assert(close, 'a too-close spot near the flock must exist');
-    await snap();
-    const closeToast = await toast();
-    assert.equal((await state()).state, 'explore', 'a too-close photo must not open question 1');
+    assert(arrow.visible, 'back arrow at the bottom');
     {
       assert(closeToast.endsWith(CLOSE), 'too close: step back instead of "nothing": ' + closeToast);
       assert(!closeToast.includes('양'), 'the answer of question 1 must not be told');
-      assert(await page.locator('.photo-back3').isVisible(), 'back arrow at the bottom');
       assert(!(await dex()).includes('sheep'));
       await shot('too-close');
       // ── 한 번의 위치 조정: 왼쪽 손가락을 아래로 밀어 뒤로 걷다가 흰 모서리가 뜨면 멈춘다.
