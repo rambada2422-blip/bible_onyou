@@ -22,6 +22,8 @@
     verses,
     verse:verses['8:22'],
     get legacyImage() { return window.GoshenLegacyImage || '../assets/bg/plague-goshen.jpg'; },
+    // 휴의 두 장 사진첩의 두 자리 (GPT 시안 그림). 한 파일 묶음에서는 빌드가 그림을 넣어 둔다.
+    get albumImages() { return window.GoshenAlbumImages || {egypt:'../assets/goshen-album/egypt.jpg', goshen:'../assets/goshen-album/goshen.jpg'}; },
     ref:'출애굽기 8:22',
     credit:'성경전서 개역한글판 © 대한성서공회 1961',
     verseEnd:'나는 세상 중의 여호와인 줄을 네가 알게 될 것이라',

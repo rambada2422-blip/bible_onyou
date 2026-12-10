@@ -16,6 +16,15 @@ async function play(browser, url, output, sideVisit) {
   const tap = name => button(name).tap();
   const quiet = () => page.waitForFunction(() => readScore().every(t => t.ended || t.state !== 'running'));
   const hear = seconds => waitForAudibleCue(page,seconds);
+  // 떠날 차림은 그림이 크게 열린다 (대표 승인 2026-12-08). 이름만으로는 기록되지 않고, 그림 속 신 한 짝을 짚어야 한다.
+  async function attireFoot(keyboard) {
+    const picture = page.locator('dialog.po-lens[open] .po-attire img');
+    await page.waitForFunction(() => { const i = document.querySelector('dialog.po-lens[open] .po-attire img'); return i && i.complete && i.naturalWidth > 0; });
+    assert.equal(await page.locator('.po-mark').count(),0);
+    if (keyboard) { await button('왼발 살펴보기').focus(); await page.keyboard.press('Enter'); }
+    else { const box = await picture.boundingBox(); await page.touchscreen.tap(box.x+box.width*.32, box.y+box.height*.87); }
+    await page.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+  }
   async function verse(name, id) {
     await tap(name); await quiet();
     assert.equal(await page.evaluate(() => document.activeElement.dataset.verse),id);
@@ -46,10 +55,12 @@ async function play(browser, url, output, sideVisit) {
     assert.deepEqual(await page.evaluate(() => readScore()),[]);
     if (sideVisit) {
       await page.keyboard.press('ArrowRight');
+      await attireFoot(true);
     } else {
       await page.setViewportSize({width:740,height:360});
       await tap('떠날 차림');
       assert.equal(await button('떠날 차림').getAttribute('aria-pressed'),'true');
+      await attireFoot(false);
       await page.setViewportSize({width:360,height:740});
     }
     await hear(16.08);

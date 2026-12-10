@@ -6,6 +6,7 @@ const {createHash} = require('node:crypto');
 const {chromium} = require('playwright');
 const {gameOrigin, proxy} = require('../game-server');
 const {joystick,walkTo} = require('../mobile-stick');
+const {goshenAlbum} = require('../campaign/scenes');
 
 const out = path.resolve(process.argv[2] || 'dist/check/goshen');
 const bundle = path.resolve(process.argv[3] || 'dist/goshen.html');
@@ -84,10 +85,12 @@ async function levels(page, duration = 1100) {
 }
 
 async function makePage(browser, origin, legacy) {
-  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+  const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+  const page = await context.newPage();
   page.setDefaultTimeout(18000);
   page.setDefaultNavigationTimeout(60000);
-  const errors = [];
+  const errors = context.errors = [];
+  context.origin = origin;
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/goshen.html', r => r.fulfill({path:bundle, contentType:'text/html;charset=utf-8'}));
   if (legacy) await page.addInitScript(state => {
@@ -96,6 +99,29 @@ async function makePage(browser, origin, legacy) {
   await instrument(page);
   await page.goto(origin + '/goshen.html', {waitUntil:'domcontentloaded'});
   return {page, errors};
+}
+
+// 패널의 두 장(애굽·고센 순서)을 해시로 읽는다.
+async function pairHashes(page) {
+  const pair=page.locator('#gs-panel .ga-pair').first();
+  await pair.locator('img').first().waitFor();
+  const sources=await pair.locator('img').evaluateAll(nodes=>Promise.all(nodes.map(async n=>{await n.decode();
+    if(n.naturalWidth<120||n.naturalHeight<80)throw new Error('사진이 작거나 해독되지 않음');return n.getAttribute('src');})));
+  sources.forEach(src=>assert.match(src,/^data:image\/jpeg;base64,/));
+  return sources.map(asHash);
+}
+const campaignCount=(page,tier)=>page.evaluate(t=>window.OnyouCampaign.status(t).count,tier);
+// 앱을 닫고 같은 기기(같은 저장소)에서 다시 연다.
+async function reopen(page) {
+  const context=page.context();
+  await page.close();
+  const next=await context.newPage();
+  next.setDefaultTimeout(18000);next.setDefaultNavigationTimeout(60000);
+  next.on('pageerror',e=>context.errors.push(e.message));
+  await next.route('**/goshen.html', r => r.fulfill({path:bundle, contentType:'text/html;charset=utf-8'}));
+  await instrument(next);
+  await next.goto(context.origin + '/goshen.html', {waitUntil:'domcontentloaded'});
+  return next;
 }
 
 async function photograph(page,file) {
@@ -190,20 +216,9 @@ async function adjustLoad(page, stick) {
   await bar.waitFor({state:'hidden'});
 }
 
-async function showPhoto(page) {
-  const photo=page.locator('#gs-panel img.gs-photo');
-  await photo.waitFor();
-  await photo.evaluate(n=>n.decode());
-  const pixels=await photo.evaluate(n=>[n.naturalWidth,n.naturalHeight]);
-  assert(pixels.every(n=>n>=120),'사진이 작거나 해독되지 않음 '+pixels);
-  const src=await photo.getAttribute('src');
-  assert.match(src,/^data:image\/jpeg;base64,/);
-  return asHash(src);
-}
-
 async function run(browser, origin, tier, name, muted) {
-  const {page, errors} = await makePage(browser, origin);
-  const stick = await joystick(page);
+  let {page, errors} = await makePage(browser, origin);
+  let stick = await joystick(page);
   try {
     if(muted) {
       await button(page,'소리 끄기').tap();
@@ -225,72 +240,93 @@ async function run(browser, origin, tier, name, muted) {
     await adjustLoad(page,stick);
     await walkTo(page,stick,4.5,0);
     await page.locator('#gs-action').tap();
-    if(tier==='middle') await walkTo(page,stick,2.2,-1.8);
-    await page.locator('#gs-action').tap();
     const panel=page.locator('#gs-panel');
-    await panel.waitFor();
-    if(tier==='middle') await button(page,'온우의 말씀 펼치기').tap();
+    await panel.locator('.ga-scene canvas').waitFor();
+    // 짐을 내려놓으면 휴의 카메라가 먼저 열린다. 두 곳의 차이는 아이가 사진에서 먼저 본다.
+    assert.equal((await saved(page)).run.phase,'album');
+    assert.doesNotMatch(await panel.innerText(),/파리|고센 땅/);
+    await photograph(page,tier+'-카메라');
+    const done=await goshenAlbum(page,{subject:'bowl',first:tier==='middle'?'egypt':null,wrong:tier==='young',
+      rub:tier!=='older',byButton:tier==='older',mismatch:tier==='middle'});
+    // 수첩은 찍은 순서와 상관없이 애굽, 고센 순서로 놓는다.
+    const urls=['egypt','goshen'].map(place=>asHash(done.photos.find(x=>x.place===place).url));
+    if(tier==='middle') {
+      // 11~13세는 주민의 통역 단서를 들은 뒤 말씀을 편다. 세 친구는 짐을 둔 밭 곁에 서 있다.
+      await page.locator('#gs-action').waitFor();
+      assert.equal((await saved(page)).run.phase,'read');
+      await walkTo(page,stick,2.2,-1.8);
+      await page.locator('#gs-action').tap();
+      await button(page,'온우의 말씀 펼치기').tap();
+    }
+    await panel.locator('.ga-pair').waitFor();
+    assert.deepEqual(await pairHashes(page),urls,'말씀 수첩에 방금 찍은 두 장');
     if(tier==='young') {
       await page.waitForFunction(()=>borderProbe.voice?.readyState>=2 && borderProbe.voice?.currentTime>.05);
       report.narrationPlayed=true;
-    }
-    if(tier!=='young') {
+      await button(page,'가족 카드에 담기').tap();
+    } else {
       assert.equal(await panel.locator('blockquote').innerText(),verse);
       assert.match(await panel.innerText(),/대한성서공회.*1961/);
     }
-    await button(page,'현장에서 확인하기').tap();
-    await walkTo(page,stick,4.5,0);
-    await page.locator('#gs-action').tap();
-    const picture=await showPhoto(page);
-    if(tier==='middle') await button(page,'고센').tap();
-    if(tier==='older') await button(page,'나는 세상 중의 여호와인 줄을 네가 알게 될 것이라').tap();
-    if(tier==='young') await button(page,'도감에 담기').tap();
+    if(tier==='middle') {
+      await button(page,'사진에 장소 붙이기').tap();
+      await button(page,'애굽 집 앞 사진').tap();
+      await panel.getByText('주민이 가리킨 담 너머 밭과 사진을 다시 살펴보세요.').waitFor();
+      await button(page,'고센 밭길 사진').tap();
+    }
+    if(tier==='older') {
+      await button(page,'근거를 사진에 붙이기').tap();
+      await button(page,'내 백성의 거하는 고센 땅').tap();
+      await panel.getByText(/방금 고른 부분은 장소를 가리켜요/).waitFor();
+      await button(page,'나는 세상 중의 여호와인 줄을 네가 알게 될 것이라').tap();
+    }
     await panel.getByText(question,{exact:true}).waitFor();
-    assert.equal(await showPhoto(page),picture);
+    assert.deepEqual(await pairHashes(page),urls);
+    assert.equal(await panel.locator('.ga-pair .ga-stamp').count(),1);
     assert.equal(await panel.locator('.gs-question').count(),1);
     if(tier!=='young') assert.equal(await panel.locator('blockquote').innerText(),verse);
+    assert.match(await panel.innerText(),/그릇 두 장 · 애굽 집 앞에 날갯짓 도장/);
     const finished=await saved(page);
     assert.equal(finished.reward.part,'goshen');
     assert.equal(finished.reward.entry,'goshen');
-    assert.equal(asHash(finished.reward.photo),picture);
+    assert.equal(finished.reward.active,'bowl');
+    assert.deepEqual(['egypt','goshen'].map(place=>asHash(finished.reward.pages.bowl.photos.find(x=>x.place===place).url)),urls);
+    assert.deepEqual(finished.reward.pages.bowl.stamp,done.stamp);
+    assert.equal(finished.run.album,null,'완성한 사진은 가족 카드로 옮기고 진행 중 칸을 비운다');
     assert(event(finished,'completed'));
     report.completedMs=event(finished,'completed').atMs;
     report.activeTimesMs=finished.run.timeMs;
     report.events=events(finished);
     report.gear=finished.gear;
-    report.photoDigest=picture;
+    report.photoDigest=urls;
     report.firstCrossMs=event(finished,'firstGoshenEntry').atMs;
     assert(report.completedMs<300000, '자동 첫 완주 5분 초과 '+JSON.stringify(report));
     await photograph(page,tier+'-가족카드');
-    const cardPhoto=page.locator('#gs-current-photo');
-    const folded=await cardPhoto.boundingBox();
-    await button(page,'사진 전체 보기').tap();
-    assert.equal(await button(page,'사진 접기').getAttribute('aria-expanded'),'true');
-    const imageDimensions=await cardPhoto.evaluate(n=>({width:n.clientWidth,height:n.clientHeight,
-      naturalWidth:n.naturalWidth,naturalHeight:n.naturalHeight}));
-    report.cardPhoto={foldedWidth:folded.width,foldedHeight:folded.height,expanded:imageDimensions};
-    assert(imageDimensions.height>folded.height);
-    assert(Math.abs(imageDimensions.height/imageDimensions.width-imageDimensions.naturalHeight/imageDimensions.naturalWidth)<.05);
-    await button(page,'사진 접기').tap();
-    assert.equal(await button(page,'사진 전체 보기').getAttribute('aria-expanded'),'false');
     await button(page,'보호자와 읽기').tap();
-    assert.equal(await showPhoto(page),picture);
+    assert.deepEqual(await pairHashes(page),urls);
     assert.equal(await panel.locator('.gs-question').innerText(),question);
     await button(page,'아이의 가족 카드').tap();
     await button(page,'내 도감 열기').tap();
-    assert.equal(await showPhoto(page),picture);
+    assert.deepEqual(await pairHashes(page),urls);
     assert.match(await panel.innerText(),/부속 조각 1개 · 기본 도감 기록 1개/);
     assert.equal(finished.reward.bonus,tier==='older');
     await button(page,'1분 가족 카드').tap();
-    await page.reload({waitUntil:'domcontentloaded'});
-    assert.equal(await showPhoto(page),picture);
+    // 완료 직후 앱을 닫았다 다시 연다. 두 장과 도장이 그대로 보여야 한다.
+    await stick.dispose();
+    page=await reopen(page);
+    stick=await joystick(page);
+    await page.locator('#gs-panel .ga-pair').waitFor();
+    assert.deepEqual(await pairHashes(page),urls);
+    assert.equal(await page.locator('#gs-panel .ga-pair .ga-stamp').count(),1);
     assert.deepEqual((await saved(page)).reward,finished.reward);
+    assert.equal(await campaignCount(page,tier),1,'고센 한 번 완료 = 원정 기록 1');
     await button(page,'다시 탐사하기').tap();
     await button(page,name).tap();
     await page.locator('#gs-notes').tap();
-    assert.equal(await showPhoto(page),picture);
-    assert.match(await panel.innerText(),/부속 조각 1개 · 기본 도감 기록 1개/);
+    assert.deepEqual(await pairHashes(page),urls);
+    assert.match(await page.locator('#gs-panel').innerText(),/부속 조각 1개 · 기본 도감 기록 1개/);
     if(tier==='young') {
+      // 처음부터 다시 해서 같은 물건을 또 완성하면, 바꿀지는 아이가 고른다. 고르지 않은 사진은 그대로다.
       await button(page,'탐사로 돌아가기').tap();
       await walkTo(page,stick,-4.8,0);
       await page.locator('#gs-action').tap();
@@ -299,17 +335,32 @@ async function run(browser, origin, tier, name, muted) {
       await adjustLoad(page,stick);
       await walkTo(page,stick,4.5,0);
       await page.locator('#gs-action').tap();
-      await page.locator('#gs-action').tap();
-      await button(page,'현장에서 확인하기').tap();
-      await walkTo(page,stick,6.5,-2.3);
-      await page.locator('#gs-action').tap(); // 전망 기록 뒤 그 자리에서 촬영한다.
-      await page.locator('#gs-action').tap();
-      const second=await showPhoto(page);
-      await button(page,'도감에 담기').tap();
+      await goshenAlbum(page,{subject:'bowl',rub:false,byButton:true});
+      await button(page,'가족 카드에 담기').tap();
+      await page.getByRole('heading',{name:'같은 물건을 또 찍었어요'}).waitFor();
+      assert.equal(await page.locator('#gs-panel .ga-pair').count(),2);
+      await button(page,'지난 사진').tap();
+      await page.getByRole('heading',{name:'고센 기록 완성'}).waitFor();
+      assert.match(await page.locator('#gs-panel').innerText(),/이미 받았어요/);
+      assert.deepEqual((await saved(page)).reward.pages.bowl,finished.reward.pages.bowl,'고르지 않으면 지난 사진이 남는다');
+      assert.deepEqual(await pairHashes(page),urls);
+      // 카메라만 다시 꺼내 다른 물건을 찍으면 새 펼침면이 된다. 조각과 도감은 그대로 하나씩이다.
+      await button(page,'다른 물건도 찍기').tap();
+      const cord=await goshenAlbum(page,{subject:'cord',rub:true});
+      await button(page,'가족 카드에 담기').tap();
+      await page.getByRole('heading',{name:'고센 기록 완성'}).waitFor();
+      const both=await saved(page);
+      assert.deepEqual(Object.keys(both.reward.pages).sort(),['bowl','cord']);
+      assert.deepEqual(both.reward.pages.bowl,finished.reward.pages.bowl);
+      assert.deepEqual(both.reward.pages.cord.photos.map(x=>asHash(x.url)),cord.photos.map(x=>asHash(x.url)));
+      assert.match(await page.locator('#gs-panel').innerText(),/가방끈 두 장 · 애굽 집 앞에 날갯짓 도장/);
+      await button(page,'그릇 사진 보기').tap();
+      assert.deepEqual(await pairHashes(page),urls);
       await button(page,'내 도감 열기').tap();
-      assert.equal(await showPhoto(page),second);
-      assert.match(await panel.innerText(),/부속 조각 1개 · 기본 도감 기록 1개/);
-      assert((await saved(page)).gear.lookout);
+      assert.match(await page.locator('#gs-panel').innerText(),/부속 조각 1개 · 기본 도감 기록 1개/);
+      assert.match(await page.locator('#gs-panel').innerText(),/사진첩 기록 2개 · 그릇, 가방끈/);
+      assert.equal(await campaignCount(page,tier),1,'다시 해도 원정 기록은 1');
+      report.pages=Object.keys(both.reward.pages);
     }
     assert.deepEqual(errors,[]);
     return report;
@@ -320,7 +371,7 @@ async function run(browser, origin, tier, name, muted) {
     const frame=await page.evaluate(()=>window.borderProbe.frame);
     console.error(tier, JSON.stringify({phase:state?.run?.phase,events:state?.run?.events, frame,ui,errors}));
     throw error;
-  } finally { await stick.dispose();await page.close(); }
+  } finally { await stick.dispose();await page.context().close(); }
 }
 
 // 같은 낮은 연령·집 앞 경로에서 첫 방문의 소리만 꺼서 비교한다.
@@ -348,7 +399,7 @@ async function silentFirstVisit(browser,origin) {
     assert.deepEqual(errors,[]);
     return {tier:'young',muted:true,route:'집 앞 길 · 최초 정지까지',egypt,goshen,
       firstCrossMs:event(state,'firstGoshenEntry').atMs,firstStopMs:event(state,'firstGoshenStop').atMs};
-  } finally {await stick.dispose();await page.close();}
+  } finally {await stick.dispose();await page.context().close();}
 }
 
 async function migration(browser,origin,profile,expected) {
@@ -363,7 +414,7 @@ async function migration(browser,origin,profile,expected) {
     }
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('bo_demo_v1'))),profile);
     assert.deepEqual(errors,[]);
-  } finally {await page.close();}
+  } finally {await page.context().close();}
 }
 
 (async()=>{

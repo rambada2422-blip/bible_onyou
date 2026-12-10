@@ -148,14 +148,34 @@
       if (manual) shutter();
       s.seen |= 1 << i; s.mealLook = i; app.save(); reveal(i);
     }
-    function openLens() {
+    // 떠날 차림 그림(BO.passoverAttire)이 있으면 그 단서는 이름을 고르는 것만으로 기록하지 않는다.
+    // 아이가 그림에서 처음 한 곳을 짚을 때 방의 '떠날 차림' 한 칸을 적고, 짚은 자리는 s.attire에 남긴다.
+    var attireOn = Boolean(BO.passoverAttire);
+    function lensStart() {
+      if (attireOn && [0, 1, 2].indexOf(s.lensView) >= 0) return s.lensView;
+      return Number.isInteger(s.mealLook) && field.clues[s.mealLook] ? s.mealLook : 0;
+    }
+    function openLens(start) {
       s.roomLens = true; app.save();
-      field.lens(Number.isInteger(s.mealLook) && field.clues[s.mealLook] ? s.mealLook : 0, observe, openBook, function () {
+      field.lens(Number.isInteger(start) ? start : lensStart(), observe, openBook, function () {
         delete s.roomLens; app.save();
-      }, gesture, function (i) { return Boolean(s.seen & (1 << i)); });
+      }, gesture, function (i) { return Boolean(s.seen & (1 << i)); }, attireOn ? {
+        marks: s.attire,
+        found: function (part, point, first) {
+          if (!first) return;
+          if (!s.attire || typeof s.attire !== 'object') s.attire = {};
+          s.attire[part] = point;
+          if (!(s.seen & 4)) { observe(2, true); return; }
+          shutter(); s.mealLook = 2; app.save(); reveal(2);
+        },
+        view: function (i) { s.lensView = i; app.save(); }
+      } : null);
     }
     preparation.forEach(function (_, i) {
-      var pin = button('✦', function () { observe(i, true); }, 'po-pin');
+      var pin = button('✦', function () {
+        // 아직 찾지 않은 떠날 차림 핀은 기록 대신 그림을 크게 연다.
+        if (attireOn && i === 2 && !(s.seen & 4)) openLens(2); else observe(i, true);
+      }, 'po-pin');
       pins.append(pin);
       chips.append(el('li'));
     });
@@ -177,7 +197,7 @@
     });
     land.append(pins);
     body.append(chips, detail, next, el('div', {class:'po-field-bar'},
-      field.control('휴의 관찰경', openLens),
+      field.control('휴의 관찰경', function () { openLens(); }),
       field.control('온우의 말씀 두루마리', function () { openBook((field.clues[s.mealLook] || field.clues[0]).ref); })));
     if (s.roomLens) requestAnimationFrame(function () { if (land.isConnected) openLens(); });
     var last = s.mealLook;
@@ -195,7 +215,7 @@
     if (!valid(primary)) primary = app.state.passover = {step:fromPalace ? 9 : 0, seen:0};
     var side = !tour && revisit && (primary.step < 9 || primary.step === end);
     if (fromPalace && !side && primary.step < 9) primary.step = 9;
-    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook};
+    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook, attire:primary.attire};
     if (tour) {
       if (!valid(primary.tourRoom)) primary.tourRoom = {step:9, seen:0};
       primary.tourRoom.step = tour.phase === 'depart' ? 11 : 9;
@@ -244,7 +264,7 @@
     }
     function render(focus) {
       var step = readOnly ? end : s.step, river = step < 9, meal = step === 9;
-      if (step >= 9 && step < end) score = score || BO.sceneMusic.create();
+      if (step >= 9 && step < end) score = score || BO.sceneMusic.create({campaign:Boolean(tour)});
       else closeScore();
       var spots = lookouts[step];
       var art = meal ? 'ex07-room' : step === 10 ? 'plague-midnight' : 'ex08-door';

@@ -226,7 +226,8 @@ async function tightenStrap(p, stick, loose) {
     }, null, { polling: 'raf', timeout: 10000 });
     await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
   }
-  for (let attempt = 0; attempt < 8 && await bar.isVisible(); attempt++) {
+  // 느린 기기에서는 바늘이 가운데 온 걸 보고 누르는 사이에 바늘이 지나갈 수 있다. 아이처럼 될 때까지 다시 당긴다.
+  for (let attempt = 0; attempt < 24 && await bar.isVisible(); attempt++) {
     await p.waitForFunction(() => {
       const needle = document.querySelector('.gs-needle').getBoundingClientRect();
       const target = document.querySelector('.gs-target').getBoundingClientRect();
@@ -237,6 +238,72 @@ async function tightenStrap(p, stick, loose) {
   }
   await bar.waitFor({ state: 'hidden' });
 }
+// 휴의 두 장 사진첩. 카메라 화면의 점선 물건을 짚고 찍고, 두 장을 손가락으로 문지른 뒤 도장을 찍는다.
+// subject: 'bowl'|'cord'. first: 큰 단계가 먼저 찍을 곳. wrong: 두 번째 장소에서 다른 물건을 한 번 짚는다.
+// rub: 사진을 손가락으로 민다(아니면 '반대쪽 보기' 한 번 누르기). byButton: 도장을 장소 단추로 찍는다.
+const albumSave = p => p.evaluate(() => JSON.parse(localStorage.getItem('bo_goshen_v1')));
+async function goshenAlbum(p, { subject = 'bowl', first = null, wrong = false, rub = true, byButton = false, mismatch = false } = {}) {
+  const other = subject === 'bowl' ? 'cord' : 'bowl';
+  await p.locator('.ga-scene canvas').waitFor();
+  if (first) { await p.locator('.ga-chips button[data-place="' + first + '"]').tap(); await p.locator('.ga-chips button[data-place="' + first + '"][aria-pressed="true"]').waitFor(); }
+  const startPlace = await p.locator('.ga-scene').getAttribute('data-place');
+  await p.locator('.ga-spot[data-id="' + subject + '"]').tap();
+  await p.locator('.ga-spot[data-id="' + subject + '"][aria-pressed="true"]').waitFor();
+  await p.getByRole('button', { name: '사진 찍기', exact: true }).tap();
+  await p.locator('.ga-thumb').waitFor();
+  const firstShot = (await albumSave(p)).run.album.photos[0];
+  assert.equal(firstShot.place, startPlace); assert.equal(firstShot.id, subject);
+  await p.locator('.ga-tray .primary').tap();
+  await p.locator('.ga-scene[data-place="' + (startPlace === 'egypt' ? 'goshen' : 'egypt') + '"]').waitFor();
+  if (wrong) {
+    // 두 번째 장소에서 다른 물건을 짚어도 첫 사진은 그대로이고, 같은 화면에서 다시 고른다.
+    await p.locator('.ga-spot[data-id="' + other + '"]').tap();
+    await p.locator('.ga-feedback', { hasText: '첫 사진은' }).waitFor();
+    const kept = (await albumSave(p)).run.album;
+    assert.equal(kept.photos.length, 1); assert.equal(kept.photos[0].url, firstShot.url); assert.equal(kept.focus, null);
+    assert.equal(await p.locator('.ga-thumb').getAttribute('src'), firstShot.url, '첫 인화지가 카메라에 남아야 함');
+    await p.getByRole('button', { name: '사진 찍기', exact: true }).tap();
+    await p.locator('.ga-feedback', { hasText: '먼저 톡 짚어요' }).waitFor();
+    assert.equal((await albumSave(p)).run.album.photos.length, 1);
+  }
+  await p.locator('.ga-spot[data-id="' + subject + '"]').tap();
+  await p.getByRole('button', { name: '사진 찍기', exact: true }).tap();
+  const photos = p.locator('.ga-photos');
+  await photos.waitFor();
+  if (rub) {
+    const box = await photos.boundingBox(), y = box.y + box.height / 2;
+    const cdp = await p.context().newCDPSession(p);
+    try {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * .5, y }] });
+      for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * (.5 + .38 * i / 10), y }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally { await cdp.detach(); }
+  } else await p.getByRole('button', { name: '반대쪽 보기 ↔', exact: true }).tap();
+  await p.locator('.ga-stickers').waitFor();
+  const album = (await albumSave(p)).run.album;
+  assert(album.compared, '두 장을 문질러 봐야 도장이 열린다');
+  if (mismatch) {
+    // 고센 사진에 날갯짓 도장: 남기지 않고 다시 문질러 보게 한다.
+    await p.locator('.ga-stickers button[data-mark="wing"]').tap();
+    await p.getByRole('button', { name: '고센 사진에 콕', exact: true }).tap();
+    await p.locator('.ga-feedback', { hasText: '날갯짓이 보였나요' }).waitFor();
+    assert.equal((await albumSave(p)).run.album.stamp, null);
+  }
+  await p.locator('.ga-stickers button[data-mark="wing"]').tap();
+  if (byButton) await p.getByRole('button', { name: '애굽 사진에 콕', exact: true }).tap();
+  else {
+    const split = (await albumSave(p)).run.album.split;
+    const layer = p.locator('.ga-ink'), r = await layer.boundingBox();
+    await layer.tap({ position: { x: r.width * Math.max(.05, split / 100 * .4), y: r.height * .45 } });
+  }
+  await p.getByRole('button', { name: '수첩에 끼우기', exact: true }).waitFor();
+  const done = (await albumSave(p)).run.album;
+  assert.equal(done.stamp.kind, 'wing'); assert.equal(done.stamp.place, 'egypt');
+  assert.deepEqual(done.photos.map(x => x.id), [subject, subject]);
+  await p.getByRole('button', { name: '수첩에 끼우기', exact: true }).tap();
+  return done;
+}
+
 // stop: 짐을 든 채(carry) 멈춘다. resume: 그 자리에서 이어 한다. loose: 끈을 한 번 일찍 당긴다(세 친구의 준비만 늦어진다).
 async function goshen(p, age, { stop = false, resume = false, loose = false } = {}) {
   const tier = ['young', 'middle', 'older'][age];
@@ -252,17 +319,21 @@ async function goshen(p, age, { stop = false, resume = false, loose = false } = 
       await tightenStrap(p, stick, loose); await phase('carry');
       if (stop) return;
     } else await phase('carry');
-    await walkTo(p, stick, 4.5, 0); await action.tap(); await phase('read');
+    // 짐을 내려놓으면 휴의 카메라가 열린다. 두 장과 도장 뒤에 온우의 말씀을 읽는다.
+    await walkTo(p, stick, 4.5, 0); await action.tap(); await phase('album');
+    await goshenAlbum(p, { subject: age === 1 ? 'cord' : 'bowl', first: age === 1 ? 'egypt' : null, wrong: age === 0,
+      rub: age !== 2, byButton: age === 2 });
+    await phase('read');
     if (tier === 'middle') {
       await walkTo(p, stick, 2.2, -1.8); await action.tap();
       await button(p, '온우의 말씀 펼치기').tap();
-    } else await action.tap();
-    await button(p, '현장에서 확인하기').tap(); await phase('photo');
-    await walkTo(p, stick, 4.5, 0); await action.tap();
-    if (tier === 'young') await button(p, '도감에 담기').tap();
-    if (tier === 'middle') await button(p, '고센').tap();
-    if (tier === 'older') await button(p, '나는 세상 중의 여호와인 줄을 네가 알게 될 것이라').tap();
+    }
+    if (tier === 'young') await button(p, '가족 카드에 담기').tap();
+    if (tier === 'middle') { await button(p, '사진에 장소 붙이기').tap(); await button(p, '고센 밭길 사진').tap(); }
+    if (tier === 'older') { await button(p, '근거를 사진에 붙이기').tap(); await button(p, '나는 세상 중의 여호와인 줄을 네가 알게 될 것이라').tap(); }
     await p.getByRole('heading', { name: '고센 기록 완성' }).waitFor();
+    assert.equal(await p.locator('#gs-panel .ga-pair img').count(), 2, '가족 카드에 두 사진');
+    assert.equal(await p.locator('#gs-panel .ga-pair .ga-stamp').count(), 1, '가족 카드에 도장 하나');
   } finally { await stick.dispose(); }
 }
 
@@ -284,7 +355,15 @@ async function pastures(p, cdp, age, { wrongHoist = false, stopAtReward = false 
   const tap = id => p.locator('#' + id).tap();
   const next = () => panel.locator('[data-pasture-next]').tap();
   const stage = s => p.waitForFunction(v => document.querySelector('#pastureField').dataset.stage === v, s);
-  const approach = async site => { await walk(p, cdp, pastureControls, ...pastureSites[site], site); await tap('pastureAct'); };
+  // 손을 뗀 뒤 인물이 조금 더 미끄러져 범위를 벗어날 수 있다. 멈춘 뒤에도 그 자리에 있을 때 행동 단추를 누른다.
+  const approach = async site => {
+    for (let i = 0; i < 3; i++) {
+      await walk(p, cdp, pastureControls, ...pastureSites[site], site);
+      await p.waitForTimeout(200);
+      if (await field.getAttribute('data-near') === site) break;
+    }
+    await tap('pastureAct');
+  };
   await field.waitFor();
   await stage('intro'); await next(); await stage('pulley');
   await approach('pulley'); await stage('hoist');
@@ -479,10 +558,24 @@ async function darkness(p) {
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
+// 오른쪽 핀(떠날 차림)을 아직 찾지 않았으면 관찰경에 세로 그림이 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다.
+async function attireFoot(p) {
+  const picture = p.locator('dialog.po-lens[open] .po-attire img');
+  await picture.waitFor();
+  const box = await picture.boundingBox();
+  await p.touchscreen.tap(box.x + box.width * .32, box.y + box.height * .87);
+  await p.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+  await button(p, '방 전체 보기').tap();
+  await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
+}
 async function passoverRoom(p, { stop = false, resume = false } = {}) {
   await p.locator('.po-meal').waitFor();
   const pins = p.locator('.po-pin');
-  for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) await pins.nth(i).tap();
+  for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) {
+    const attire = i === 2 && !(await p.locator('.po-chips .found', { hasText: '떠날 차림' }).count());
+    await pins.nth(i).tap();
+    if (attire) await attireFoot(p);
+  }
   if (!stop) await button(p, '그 밤의 기록으로').tap();
 }
 async function pack(p, { late = false } = {}) {
@@ -524,5 +617,5 @@ async function depart(p) {
   await p.locator('#campaign-departed').waitFor();
 }
 
-module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, pastures, kiln,
-  hail, locusts, darkness, passoverRoom, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
+module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, goshenAlbum, pastures, kiln,
+  hail, locusts, darkness, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
