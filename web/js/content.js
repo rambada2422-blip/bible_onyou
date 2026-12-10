@@ -340,20 +340,21 @@ BO.content = {
           /* 낮 구름·밤 불은 휴의 관찰 일지 도장(13:21)에서 직접 짚는다. 관문은 같은 답을 다시 묻지 않고,
              13:17–18의 '길'과 13:22의 '떠나지 않음'을 묻는다 (8~10세 검증 1·13번, 동시10-06, 별도 검증 반영). */
           {
-            /* 보기 근거: 블레셋 길은 13:17(그 길로 이끌지 않으심), 홍해 쪽 광야 길은 13:18, 숲길은 본문에 없음 */
+            /* 보기 근거: 블레셋 길은 13:17(그 길로 이끌지 않으심), 홍해 쪽 광야 길은 13:18, 숲길은 본문에 없음.
+               그림 보기: 지금은 pillar-field.js의 자리 그림, GPT 그림이 icons.js에 같은 이름으로 들어오면 그 그림 (대표 2026-12-10) */
             type: 'choice', prompt: '하나님은 백성을 어느 길로 이끄셨나요?', ref: '출 13:18',
             options: [
-              { label: '가까운 블레셋 땅의 길' },
-              { label: '홍해 쪽 광야 길', ok: true },
-              { label: '나무가 우거진 숲길' }
+              { label: '가까운 블레셋 땅의 길', icon: 'ex09-road-near' },
+              { label: '홍해 쪽 광야 길', icon: 'ex09-road-around', ok: true },
+              { label: '나무가 우거진 숲길', icon: 'ex09-road-forest' }
             ]
           },
           {
             type: 'choice', prompt: '백성 앞에 구름 기둥이나 불 기둥이 있던 때는 언제인가요?', ref: '출 13:22',
             options: [
-              { label: '낮에만' },
-              { label: '밤에만' },
-              { label: '낮에도 밤에도 늘', ok: true }
+              { label: '낮에만', icon: 'ex09-time-day' },
+              { label: '밤에만', icon: 'ex09-time-night' },
+              { label: '낮에도 밤에도 늘', icon: 'ex09-time-always', ok: true }
             ]
           }
         ],

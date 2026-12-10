@@ -2,6 +2,7 @@
 // ① 어느 기록부터 봐도 낮·밤 칸이 맞게 찬다. ② 같은 곳을 연타해 두 칸을 채울 수 없다.
 // ③ 기록 전에도 두 풍경에 각각 해당 기둥이 이미 보인다 (도장이 기둥을 나타나게 하지 않는다).
 // 8~10세 관문은 같은 답(낮 구름·밤 불)을 다시 묻지 않는다. 11~13세·14~19세 관문도 끝까지 풀린다.
+// 8~10세 관문 보기는 그림 고르기다. GPT 그림이 icons.js에 같은 이름으로 들어오면 자리 그림 대신 그 그림이 나온다.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -55,6 +56,23 @@ async function resume(page) {
   await button(page, '이어서 탐험하기').tap();
 }
 const pageSource = page => log(page).locator('.pillar-log-page img').evaluate(img => decodeURIComponent(img.src));
+// 관문 보기 셋이 모두 그림을 가진 그림 보기인지, 그림마다 자리 그림인지 GPT 그림인지를 센다.
+const optionPictures = page => page.locator('.opts .opt').evaluateAll(list => list.map(b => ({
+  pics: b.parentElement.classList.contains('pics'),
+  art: b.querySelector('svg') ? (b.querySelector('svg').dataset.final ? 'final' : b.querySelector('svg').dataset.standIn ? 'stand-in' : 'icon') : 'none'
+})));
+// 8~10세로 들어와 관문 첫 물음까지 간다.
+async function toGate(page) {
+  // 관찰경·일지의 닫힘 처리(위치 저장)가 끝난 뒤에 단계를 정해야 덮어쓰이지 않는다.
+  await page.locator('dialog[open]').waitFor({state: 'detached'});
+  await page.waitForFunction(() => !document.querySelector('dialog'));
+  await page.evaluate(() => {
+    const s = BO.app2d.state;
+    s.journey = {id: 'EX-09', tier: s.tier, step: 'beat-4'}; BO.app2d.save();
+  });
+  await resume(page);
+  await button(page, '다음으로 가는 관문').tap();
+}
 
 // ③과 ②, 그리고 낮부터 보는 순서의 ①
 async function dayFirst(browser, origin) {
@@ -134,13 +152,9 @@ async function dayFirst(browser, origin) {
     // 8~10세 관문: 낮 구름·밤 불을 다시 묻지 않는다. 길(13:17–18)과 떠나지 않음(13:22)을 묻는다.
     const gates = await page.evaluate(() => BO.content.scenes['EX-09'].gates.t1);
     assert(gates.every(g => !g.options.some(o => /구름 기둥|불 기둥/.test(o.label))), '도장과 같은 답을 묻는 관문이 남아 있지 않다');
-    await page.evaluate(() => {
-      const s = BO.app2d.state;
-      s.journey = {id: 'EX-09', tier: s.tier, step: 'beat-4'}; BO.app2d.save();
-    });
-    await resume(page);
-    await button(page, '다음으로 가는 관문').tap();
+    await toGate(page);
     assert.equal(await page.locator('.q-prompt').innerText(), '하나님은 백성을 어느 길로 이끄셨나요?');
+    assert.deepEqual(await optionPictures(page), Array(3).fill({pics: true, art: 'stand-in'}), '길 보기 셋이 그림 보기다');
     const onward = page.locator('.sheet-foot .btn.onpaper');
     await button(page, '가까운 블레셋 땅의 길').tap();
     assert(await page.getByText('성경에서 확인해 볼까요?').isVisible());
@@ -151,6 +165,9 @@ async function dayFirst(browser, origin) {
     await page.screenshot({path: path.join(output, 'gate-road.png')});
     await button(page, '다음 관문').tap();
     assert.equal(await page.locator('.q-prompt').innerText(), '백성 앞에 구름 기둥이나 불 기둥이 있던 때는 언제인가요?');
+    assert.deepEqual((await optionPictures(page)).map(o => o.pics && o.art !== 'none'), [true, true, true], '때 보기 셋이 그림 보기다');
+    assert.deepEqual(await page.evaluate(layoutIssues, '#app > .screen'), []);
+    await page.screenshot({path: path.join(output, 'gate-time.png')});
     await button(page, '낮에만').tap();
     assert(await onward.isDisabled());
     await button(page, '낮에도 밤에도 늘').tap();
@@ -232,6 +249,34 @@ async function otherAge(browser, origin, age) {
   } finally { await page.close(); }
 }
 
+// GPT 그림이 icons.js에 같은 이름으로 들어오면 자리 그림이 아니라 그 그림이 보인다 (코드는 고치지 않아도 된다).
+async function finalArt(browser, origin) {
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, reducedMotion: 'reduce'});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  const names = ['ex09-road-near', 'ex09-road-around', 'ex09-road-forest', 'ex09-time-day', 'ex09-time-night', 'ex09-time-always'];
+  await page.route('**/js/icons.js', async route => {
+    const response = await route.fetch();
+    const art = names.map(n => `BO.icons['${n}'] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-final="${n}"><rect width="64" height="64" fill="#abc"/></svg>';`).join('\n');
+    await route.fulfill({response, body: (await response.text()) + '\n' + art});
+  });
+  try {
+    await page.goto(origin + '/index.html');
+    await button(page, '탐험 시작').tap();
+    await page.locator('.tier').first().tap();
+    await button(page, '출발 준비 완료').tap();
+    await page.locator('.node.play').filter({hasText: '구름 기둥과 불 기둥'}).tap();
+    await button(page, '광야 길 따라가기').waitFor();
+    await toGate(page);
+    assert.deepEqual(await optionPictures(page), Array(3).fill({pics: true, art: 'final'}), '길 보기에 GPT 그림');
+    await button(page, '홍해 쪽 광야 길').tap();
+    await button(page, '다음 관문').tap();
+    assert.deepEqual(await optionPictures(page), Array(3).fill({pics: true, art: 'final'}), '때 보기에 GPT 그림');
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+}
+
 // 작은 화면·가로 화면·큰 글씨에서 일지의 단추와 그림이 잘리거나 가려지지 않는다.
 async function sizes(browser, origin) {
   const seen = [];
@@ -246,6 +291,11 @@ async function sizes(browser, origin) {
       await tapRegion(page, 'pillar');
       assert.deepEqual(await stamps(page), [true, false], width + '×' + height + ' 기둥 짚기');
       if (width === 568) await page.screenshot({path: path.join(output, 'landscape.png')});
+      await closeLog(page);
+      await toGate(page);
+      if (large) await page.addStyleTag({content: 'html { font-size:150% !important; }'});
+      assert.deepEqual(await page.evaluate(layoutIssues, '#app > .screen'), [], width + '×' + height + ' 그림 보기 관문');
+      if (width === 320) await page.screenshot({path: path.join(output, 'gate-320.png')});
       assert.deepEqual(errors, []);
       seen.push(width + '×' + height + (large ? ' 글자 150%' : ''));
     } finally { await page.close(); }
@@ -276,9 +326,10 @@ async function bundle(browser, origin) {
     await nightFirst(browser, origin);
     await fromStory(browser, origin);
     const tiers = [await otherAge(browser, origin, 1), await otherAge(browser, origin, 2)];
+    await finalArt(browser, origin);
     const seen = await sizes(browser, origin);
     await bundle(browser, origin);
-    console.log('관찰 일지 도장 · 낮부터·밤부터·이야기 중 · 연타 한 칸 · 도장 전 두 기둥 · 새로고침 · 8~10세 새 관문 · ' +
+    console.log('관찰 일지 도장 · 낮부터·밤부터·이야기 중 · 연타 한 칸 · 도장 전 두 기둥 · 새로고침 · 8~10세 새 관문(그림 보기, GPT 그림 교체) · ' +
       tiers.join('·') + ' 관문 완주 · ' + seen.join(', ') + ' · 단일 HTML · no errors');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
