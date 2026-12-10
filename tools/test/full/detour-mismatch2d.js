@@ -58,8 +58,15 @@ function readable() {
 async function steady(page, wrong, label) {
   const target = page.locator('.sheet-body .opt', { hasText: wrong }).first();
   await target.scrollIntoViewIfNeeded();
-  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const before = await tops(page);
+  // 글꼴이 늦게 들어와 줄바꿈이 바뀌는 중이면 재지 않는다. 자리가 두 번 연달아 같을 때 잰다 (바쁜 기계의 전체 점검에서 34px 오판).
+  await page.evaluate(() => document.fonts.ready);
+  let before = await tops(page);
+  for (let k = 0; k < 20; k++) {
+    await page.waitForTimeout(100);
+    const again = await tops(page);
+    if (JSON.stringify(again) === JSON.stringify(before)) break;
+    before = again;
+  }
   await target.tap();
   await page.locator('.sheet-body .note.look:not(.note-held)').waitFor();
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
