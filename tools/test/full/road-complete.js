@@ -123,12 +123,25 @@ async function secondHalf(h, plan) {
     await p.locator('#campaign-open').tap();
     assert.equal(await p.locator('#road-list').count(), 0);
     await p.locator('#campaign-continue').tap();
-    // 강기슭의 저장은 기기에 한 칸이라, 먼저 하던 나이의 가족 카드가 열린다. 그 카드에서 다음 재앙으로 가면 그 나이로 돌아온다.
+    // 강기슭의 수첩은 나이마다 따로다. 다른 나이에게는 새 수첩이 열리고, 먼저 하던 나이의 수첩(가족 카드)은 넣어 둔다.
     await p.waitForURL(/mission=riverbank/);
-    await S.button(p, '그 뒤 바로의 반응').tap();
-    await S.button(p, '둘째 재앙으로').tap();
-    await p.waitForURL(/river-quay/);
-    await p.waitForFunction(a => window.OnyouCampaign.tier() === a, age);
+    const mineName = ['young', 'middle', 'older'][age];
+    await p.waitForFunction(name => localStorage.getItem('bo_riverbank_v1.' + name) !== null, mineName);
+    const books = await p.evaluate(name => ({
+      open: JSON.parse(localStorage.getItem('bo_riverbank_v1')),
+      kept: JSON.parse(localStorage.getItem('bo_riverbank_v1.' + name))
+    }), mineName);
+    assert(books.open === null || books.open.tier !== mineName, '다른 나이에게 먼저 하던 나이의 수첩이 열리면 안 된다');
+    assert(books.kept.tier === mineName && books.kept.reward, '먼저 하던 나이의 수첩과 보상은 넣어 둔 칸에 그대로 있다');
+    assert.equal(await p.getByRole('heading', { name: '강기슭에 남긴 한 장' }).count(), 0, '다른 나이의 가족 카드가 열리면 안 된다');
+    assert.equal(await p.evaluate(() => window.OnyouCampaign.tier()), way.otherAge);
+    // 원정 화면의 '나이 바꾸기' 단추로 돌아온다.
+    await h.openApp(); p = h.page();
+    await p.locator('#campaign-open').tap();
+    await p.locator('#campaign-age').tap();
+    await p.locator('#campaign-age-dialog').waitFor();
+    await p.locator('.age-pick[data-age="' + age + '"]').tap();
+    await p.waitForFunction(a => !document.querySelector('#campaign-age-dialog') && window.OnyouCampaign.tier() === a, age);
     await reopen('원정 이어 하기 · 시내산');
     assert.deepEqual(await road(), mine, '나이를 바꿨다 돌아와도 후반 기록이 그대로다');
     assert.equal((await h.status()).count, 10);

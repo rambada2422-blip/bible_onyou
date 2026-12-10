@@ -177,10 +177,26 @@
 
 ### 9.4 바뀐 파일 (12-10)
 
-`web/js/campaign.js`, `web/goshen/river-mission.js`, `web/goshen/mission.js`, `web/expedition/dust-field.js`, `tools/test/full/field-age-saves.js` (새 파일), `tools/test/full/palace-age-saves.js` (떠날 차림 찾기), `tools/check.js` (점검 목록 한 줄).
+`web/js/campaign.js`, `web/goshen/river-mission.js`, `web/goshen/mission.js`, `web/expedition/dust-field.js`, `tools/test/full/field-age-saves.js` (새 파일), `tools/test/full/palace-age-saves.js` (떠날 차림 찾기), `tools/check.js` (점검 목록 한 줄), `tools/test/full/road-complete.js` (9.6절).
 
 ### 9.5 고치지 않은 것
 
 - 시간표의 '첫 왕궁' 장(`web/js/palace-first.js`)은 지금 끼워져 있는 첫째 재앙 수첩에서 살핀 곳을 읽는다. 시간표는 기기에 한 칸이라는 5절의 한계와 같다.
 - 세 장면 시연용 묶음(`tools/build-scene-demo.js`)의 '지우기' 단추는 넣어 둔 수첩까지 지우지는 않는다 (한 나이만 쓰는 시연용이다).
+
+### 9.6 전체 점검 (2026-12-10, 커밋 `0513fc1`의 코드)
+
+`node tools/check.js --full`의 마지막 두 줄:
+
+```
+점검 종류: 전체 · 통과 51/52
+점검 결과: 불합격
+```
+
+불합격 한 건은 `후반 원정 · 세 나이 새 게임에서 연구실까지 한 저장으로 완주`다. 게임의 결함이 아니라, 시험이 이번에 고친 예전 동작을 전제로 짜여 있었다.
+
+- 멈춘 자리: 14~19세가 시내산 앞에서 8~10세로 바꿨다가 돌아오는 대목. 시험은 "강기슭 저장은 기기에 한 칸이라 먼저 하던 나이의 가족 카드가 열린다"고 보고, 그 카드의 `그 뒤 바로의 반응` 단추를 기다렸다. 이제는 다른 나이에게 새 수첩이 열리므로 그 단추가 나오지 않는다.
+- 고친 것 (`tools/test/full/road-complete.js`만): 다른 나이에게 먼저 하던 나이의 수첩과 가족 카드가 열리지 않는지, 먼저 하던 나이의 수첩과 보상이 넣어 둔 칸에 남는지 확인하고, 원정 화면의 '나이 바꾸기' 단추로 돌아온다. 돌아온 뒤 후반 기록이 그대로인지는 전과 같이 확인한다.
+- 다시 돌린 것: 이 항목만 세 나이 전체로 돌려 통과했다 (8~10세 163초, 11~13세 180초, 14~19세 150초, 모두 1번째 시도, 마지막 줄 `no errors`). 빠른 점검은 `점검 종류: 빠른 · 통과 4/4` / `점검 결과: 합격`.
+- 나머지 51개 항목은 위 전체 점검에서 통과했고, 그 뒤 바뀐 것은 이 시험 파일 하나뿐이다. 52/52를 한 번에 보는 전체 점검은 이 커밋 뒤에 다시 시작했다. 결과는 아래에 덧붙인다.
 
