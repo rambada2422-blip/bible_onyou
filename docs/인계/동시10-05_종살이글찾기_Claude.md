@@ -1,4 +1,4 @@
-상태: 하는 중 (코딩·별도 검증·개별 시험 끝. `node tools/check.js --full` 전체 점검 결과를 아래 '점검'에 채우면 끝)
+상태: 끝
 
 # 동시10-05 · 2D 종살이(EX-00) 글에서 찾기 · Claude
 
@@ -61,8 +61,16 @@
 
 ## 5. 점검
 
-- 개별 시험 (이 세션에서 직접 돌림): `ex00-find2d` 통과, `text-find2d` 통과 (5가지 화면), `horeb-witness2d`, `layout2d`, `a11y2d`, `nofont2d`, `read-aloud2d`, `look-beats2d`, `reset-confirm` 통과. `save2d`·`motion2d`·`walk2d`는 다시 돌리는 중 (첫 판은 시험 도중 자리 이름을 바꿔 생긴 실패와 10개 동시 실행의 시간 초과).
-- 전체 점검 마지막 두 줄: (아래 갱신)
+- 개별 시험 (이 세션에서 직접 돌림): `ex00-find2d`(3가지 화면), `text-find2d`(5가지 화면), `walk2d`(8~10세 44화면), `save2d`, `layout2d`, `a11y2d`, `nofont2d`, `read-aloud2d`, `look-beats2d`, `horeb-witness2d`, `reset-confirm` 모두 통과.
+- `motion2d`는 떨어지지만 **고치지 않은 main에서도 똑같이** 떨어진다 (`.tier` 단추를 8초 동안 못 찾음). 이 세션의 고침과 상관없다. 전체 점검 목록에는 없는 시험이다. 총괄 확인 거리.
+- 전체 점검 `node tools/check.js --full` 마지막 두 줄:
+
+```
+점검 종류: 전체 · 통과 51/52 · 확인 필요 1
+점검 결과: 합격 (확인 필요 1건)
+```
+
+  확인 필요 1건은 '내용 파일이 바뀜 · web/js/content.js'로, content.js를 고쳤으니 나와야 맞다. 4절의 별도 검증 표가 있다.
 
 ## 6. 남은 일과 확인 못 한 것
 
