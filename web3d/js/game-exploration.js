@@ -6,7 +6,7 @@ BO3D.gameModules.exploration = function (G) {
   /* ── 사진과 탐험 도감 ──
    * 세 아이는 목격자다. 본 것을 사진으로 담아 도감을 채운다. 설명은 본문에 있는 사실만 적는다. */
   function v3(x, y, z) { return new G.T.Vector3(x, y, z); }
-  var flockEntry, peakEntry, focusFrame, focusKind = '', backCue, summit, closeSince = null, lastClose = -9;
+  var flockEntry, peakEntry, focusFrame, focusKind = '', backCue, summit, closeSince = null, lastClose = -9, backUntil = -9;
   // 사진 판정의 기준 (8~10세 검증 고칠 곳 11·21). 휴대폰에서 본 뒤 다시 정한다.
   var SHEEP_BIG = 0.14;      // 양 한 마리의 반지름이 화면 짧은 변의 14%를 넘으면 너무 가깝다
   var SHEEP_NEAR = 0.1;      // 무리를 담지 못했는데 양이 이만큼 크면 '뒤로 물러나기'를 알려 준다
@@ -88,7 +88,8 @@ BO3D.gameModules.exploration = function (G) {
     // 양이 움직여 한두 프레임만 가까워지는 것으로 화살표가 깜빡이지 않게 0.3초 이어질 때 보여 준다.
     closeSince = view && view.close ? (closeSince === null ? G.now : closeSince) : null;
     if (view && view.close) lastClose = G.now;
-    backCue.hidden = !(closeSince !== null && G.now - closeSince >= 0.3);
+    // 너무 가까운 사진을 찍은 뒤에는 흰 모서리가 뜰 때까지 2.5초 동안 화살표를 남겨 둔다.
+    backCue.hidden = !((closeSince !== null && G.now - closeSince >= 0.3) || (flock && G.now < backUntil && !(view && view.point)));
     if (view && view.point) { setFocus('flock', view.point); return; }
     var peak = !flock && G.cur === 'horeb' && !G.prologue && G.overlay.hidden && (G.state === 'explore' || G.state === 'free') &&
       !(peakEntry.id in G.dex) ? peakPoint() : null;
@@ -97,7 +98,7 @@ BO3D.gameModules.exploration = function (G) {
   function flockFarAway() {
     return flockEntry.pos().distanceTo(G.camera.position) > flockEntry.range && !!photoPoint(flockEntry, true);
   }
-  function showBackCue() { backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
+  function showBackCue() { backUntil = G.now + 2.5; backCue.hidden = false; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
   // 아이에게 보이는 새 안내 (별도 검증: docs/인계/동시10-03_호렙사진부품_Claude.md 4절)
   var WAIT_OBJECTIVE = '오른쪽 화면을 밀어 언덕 위를 바라보세요.';
   var WAIT_TRACK = '언덕 위';
