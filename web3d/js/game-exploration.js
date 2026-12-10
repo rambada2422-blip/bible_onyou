@@ -77,7 +77,8 @@ BO3D.gameModules.exploration = function (G) {
     }
     if (point) {
       focusFrame.style.left = ((1 + point.x) * 50).toFixed(2) + '%';
-      focusFrame.style.top = ((1 - Math.min(point.y, 0.8)) * 50).toFixed(2) + '%';
+      // 봉우리 모서리는 위쪽 안내 줄에 가리지 않게 산 몸통 높이까지만 올린다.
+      focusFrame.style.top = ((1 - Math.min(point.y, kind === 'peak' ? 0.5 : 0.8)) * 50).toFixed(2) + '%';
     }
   }
   function updatePhotoFocus() {
@@ -98,7 +99,7 @@ BO3D.gameModules.exploration = function (G) {
   function flockFarAway() {
     return flockEntry.pos().distanceTo(G.camera.position) > flockEntry.range && !!photoPoint(flockEntry, true);
   }
-  function showBackCue() { backUntil = G.now + 2.5; backCue.hidden = false; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
+  function showBackCue() { backUntil = G.now + 2.5; backCue.hidden = false; G.hint.hidden = true; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
   // 아이에게 보이는 새 안내 (별도 검증: docs/인계/동시10-03_호렙사진부품_Claude.md 4절)
   var WAIT_OBJECTIVE = '오른쪽 화면을 밀어 언덕 위를 바라보세요.';
   var WAIT_TRACK = '언덕 위';
