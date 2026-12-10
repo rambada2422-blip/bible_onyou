@@ -71,17 +71,36 @@
   }
 
   /* ════════════ 시간표 ════════════ */
-  app.openDeparture = function (event) {
-    var entry = event.currentTarget;
+  function returnToEntry(entry) {
     var screen = entry.closest('.screen');
-    var scroller = entry.closest('.hub-body, .po-scroll');
+    var scroller = entry.closest('.hub-body, .po-scroll, .pillars-body');
     var position = scroller.scrollTop;
-    app.departure.open(function () {
+    return function () {
       show(screen);
       scroller.scrollTop = position;
       entry.focus({ preventScroll: true });
+    };
+  }
+  app.openDeparture = function (event) {
+    app.departure.open(returnToEntry(event.currentTarget));
+  };
+  app.openSeaCamp = function (event) {
+    var entry = event.currentTarget;
+    var back = returnToEntry(entry);
+    app.seaCampFilm.open(back, function () {
+      app.redSea.open('EX-11', back);
+      if (entry.closest('.pillars-screen')) {
+        document.querySelector('.sea-screen .iconbtn').setAttribute('aria-label', '광야 행렬 영상으로 돌아가기');
+      }
     });
   };
+  function filmButton(scene, open, pending) {
+    return el('button', { class: 'node sea-node', 'data-film': scene.id, 'aria-label': scene.filmTitle,
+      disabled: pending, on: { click: open } },
+      el('span', { class: 'dot', 'aria-hidden': 'true', text: '▶' }),
+      el('span', { class: 'tt' }, el('b', { text: scene.filmTitle || scene.title }), el('span', { text: scene.ref })),
+      el('span', { class: 'st', text: pending ? '영상 준비 중' : '영상 보기' }));
+  }
   function renderHub() {
     var nextId = null;
     var detours = C.route.options.filter(function (option) {
@@ -90,19 +109,19 @@
     C.timeline.forEach(function (n) { if (!nextId && n.playable && !app.state.done[n.id]) nextId = n.id; });
     var items = C.timeline.map(function (n, i) {
       if (n.film) {
-        var isDeparture = n.id === 'EX-08', pending = isDeparture && !app.departure;
-        return el('li', {}, el('button', { class: 'node sea-node', 'data-film': n.id,
-          'aria-label': n.filmTitle, disabled: pending, on: { click: isDeparture ? app.openDeparture : function () {
+        var isDeparture = n.id === 'EX-08';
+        var openFilm = isDeparture ? app.openDeparture : function () {
           function back() {
             renderHub();
             document.querySelector('[data-film="' + n.id + '"]').focus();
           }
           if (n.id === 'EX-12') app.shoreSong.open(back);
           else app.redSea.open(n.id, back);
-        } } },
-          el('span', { class: 'dot', 'aria-hidden': 'true', text: '▶' }),
-          el('span', { class: 'tt' }, el('b', { text: n.filmTitle || n.title }), el('span', { text: n.ref })),
-          el('span', { class: 'st', text: pending ? '영상 준비 중' : '영상 보기' })));
+        };
+        return el('li', {},
+          n.id === 'EX-10' ? filmButton({ id: 'sea-camp', filmTitle: '바다 앞의 진영', ref: n.ref },
+            app.openSeaCamp, !app.seaCampFilm) : null,
+          filmButton(n, openFilm, isDeparture && !app.departure));
       }
       var done = !!app.state.done[n.id];
       var cls = 'node ' + (n.playable ? 'play' : 'locked') + (done ? ' done' : '') + (n.id === nextId ? ' next' : '');

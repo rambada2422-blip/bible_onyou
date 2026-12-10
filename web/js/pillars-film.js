@@ -59,6 +59,9 @@
       on: { click: loadFilm } });
     var error = el('div', { class: 'pillars-error pad', role: 'alert', hidden: true },
       '영상을 불러오지 못했어요. ', retry);
+    var continuation = el('div', { hidden: true, style: 'margin-top:12px' },
+      el('button', { type: 'button', class: 'btn wide onpaper', disabled: !app.seaCampFilm,
+        on: { click: app.openSeaCamp } }, app.seaCampFilm ? '바다 앞의 진영' : '바다 앞의 진영 · 영상 준비 중'));
     var screen = el('section', { class: 'screen pillars-screen' },
       el('header', { class: 'pillars-header pad' },
         el('button', { type: 'button', on: { click: leave } }, app.icon('back'), '탐험으로 돌아가기'),
@@ -73,7 +76,7 @@
           el('div', { 'aria-live': 'polite', 'aria-atomic': 'true' }, title, caption),
           el('fieldset', { class: 'pillars-compare' },
             el('legend', { text: '같은 장소 비교' }), day, night),
-          playback)));
+          playback, continuation)));
 
     function refresh() {
       var time = film.currentTime;
@@ -93,6 +96,7 @@
       if (film.ended) action = '처음부터 다시 보기';
       else if (film.paused) action = time > 0 ? '이어서 재생' : '재생';
       playback.textContent = action;
+      continuation.hidden = !film.ended;
       playback.classList.toggle('is-playing', !film.paused && !film.ended);
       var atDay = film.paused && time === 15, atNight = film.paused && time === 21;
       day.setAttribute('aria-pressed', atDay);
