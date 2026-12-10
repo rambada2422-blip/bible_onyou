@@ -91,7 +91,36 @@ BO3D.gameModules.controls = function (G) {
     G.moses.group.rotation.y = G.lerpAngle(G.moses.group.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 6));
     if (G.moses.update) G.moses.update(dt, true);
   }
+  /* 베이지 화면 대비책 (동시10-04): 카메라 값이 한 번 깨지면(NaN) 화면 전체가 하늘색(베이지)만 남고
+     장소를 옮겨도 그대로 굳는다. 원인은 아직 재현되지 않았으므로, 깨진 값을 보면 마지막 정상 값이나
+     주인공 뒤 자리로 되돌린다. 되돌린 횟수는 G.camRepairs에 센다. */
+  var goodP = null;
+  function finite3(v) { return isFinite(v.x) && isFinite(v.y) && isFinite(v.z); }
+  function guardCameraInput() {
+    var p = G.player.group.position, fixed = false;
+    if (!isFinite(G.camYaw)) { G.camYaw = 0; fixed = true; }
+    if (!isFinite(G.camDist)) { G.camDist = 7.4; fixed = true; }
+    if (!isFinite(G.camPitchH)) { G.camPitchH = 1.45; fixed = true; }
+    if (!finite3(p)) {
+      if (goodP) p.copy(goodP); else { var sx = G.P.start[0], sz = G.P.start[1]; p.set(sx, G.H(sx, sz), sz); }
+      fixed = true;
+    } else { if (!goodP) goodP = p.clone(); else goodP.copy(p); }
+    return fixed;
+  }
+  function guardCameraOutput(fixed) {
+    var c = G.camera;
+    if (!isFinite(G.viewShift) || !isFinite(c.fov) || !isFinite(c.aspect)) {
+      var w = G.root.clientWidth, h = G.root.clientHeight;
+      if (w && h) c.aspect = w / h; else if (!isFinite(c.aspect)) c.aspect = 1;
+      c.fov = isFinite(G.baseFov) ? G.baseFov : 55; G.viewShift = 0; c.clearViewOffset(); c.updateProjectionMatrix(); fixed = true;
+    }
+    if (!finite3(G.camPos) || !finite3(G.camLook) || !finite3(G.camLookT)) {
+      snapCamera(); c.position.copy(G.camPos); c.lookAt(G.camLook); fixed = true;
+    }
+    if (fixed) { c.updateMatrixWorld(); G.camRepairs = (G.camRepairs || 0) + 1; }
+  }
   function updateCamera(dt) {
+    var fixed = guardCameraInput();
     var p = G.player.group.position, k = 1 - Math.exp(-dt * 6), want = new G.T.Vector3();
     if (G.state === 'depart' || G.state === 'end2') {
       var mp = G.machine.group.position;
@@ -129,6 +158,7 @@ BO3D.gameModules.controls = function (G) {
       if (G.viewShift > 0.002) G.camera.setViewOffset(vw, vh, 0, vh * G.viewShift, vw, vh); else G.camera.clearViewOffset();
       G.camera.updateProjectionMatrix();
     }
+    guardCameraOutput(fixed);
   }
 
   G.canMove = canMove;

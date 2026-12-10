@@ -37,9 +37,15 @@ BO3D.gameModules.debug = function (G) {
         var c = G.camera, e = c.projectionMatrix.elements, m = c.matrixWorld.elements, ok = true, i;
         for (i = 0; i < 16; i++) if (!isFinite(e[i]) || !isFinite(m[i])) ok = false;
         return { finite: ok, x: c.position.x, y: c.position.y, z: c.position.z, fov: c.fov, aspect: c.aspect, shift: G.viewShift,
-          lost: !!(G.renderer.getContext().isContextLost && G.renderer.getContext().isContextLost()) };
+          repairs: G.camRepairs || 0, lost: !!(G.renderer.getContext().isContextLost && G.renderer.getContext().isContextLost()) };
       },
       jordanShots: function () { return G.jordanShots ? G.jordanShots() : null; },
+      /* 베이지 대비책 시험용: 카메라 계산에 들어가는 값 하나를 일부러 깨뜨린다 */
+      breakCamera: function (what) {
+        if (what === 'camPos') G.camPos.set(NaN, NaN, NaN);
+        else if (what === 'player') G.player.group.position.set(NaN, NaN, NaN);
+        else if (what === 'shift') G.viewShift = NaN;
+      },
       yaw: function (v) { G.camYaw = v; G.lastDrag = G.now + 999; },
       goto: function (x, z) { G.player.group.position.set(x, G.H(x, z), z); G.trail.push([x, z]); }
     };
