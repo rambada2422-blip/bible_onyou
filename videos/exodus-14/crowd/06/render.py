@@ -2,11 +2,13 @@
 
 import argparse
 import csv
+from dataclasses import dataclass
 from pathlib import Path
 from runpy import run_path
 from types import SimpleNamespace
 
 import numpy as np
+from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
 HERE = Path(__file__).resolve().parent
@@ -16,7 +18,7 @@ RATE = F.RATE
 SAMPLES = RATE * 30
 BUSES = {
     'sandal': 'sandals', 'child': 'sandals', 'hem': 'cloth',
-    'ox': 'hooves', 'sheep': 'hooves', 'basket': 'basket', 'fold': 'cloth',
+    'ox': 'hooves', 'sheep': 'hooves', 'lamb': 'hooves', 'basket': 'basket', 'fold': 'cloth',
     'bowl': 'bowls', 'bowl_muted': 'bowls', 'mid_step': 'columns',
 }
 
@@ -37,11 +39,12 @@ def gesture(kind, rng):
         return F.foot(light=kind == 'child')
     if kind == 'mid_step':
         return F.distant_foot(True)
-    if kind in ('ox', 'sheep'):
+    if kind in ('ox', 'sheep', 'lamb'):
         # 두 갈래 발굽. 소는 흙을 눌러 딛고 작은 양은 가볍게 튕긴다.
         hoof = F.hoof()
-        if kind == 'sheep':
-            return np.interp(np.arange(0, len(hoof), rng.uniform(1.27, 1.45)),
+        if kind != 'ox':
+            speed = rng.uniform(1.27, 1.45) if kind == 'sheep' else rng.uniform(1.55, 1.75)
+            return np.interp(np.arange(0, len(hoof), speed),
                              np.arange(len(hoof)), hoof)
         t = F.clock(len(hoof) / RATE)
         weight = F.noise(t, 85, 380) * F.strike(t, .004, .044)
@@ -62,8 +65,21 @@ def gesture(kind, rng):
     raise ValueError(kind)
 
 
-def foreground(tracks, score):
-    rng = np.random.default_rng(140611)
+@dataclass(frozen=True)
+class Cue:
+    shot: int
+    frame: int
+    kind: str
+    gain: float
+    pan: float
+
+    @property
+    def sample(self):
+        return ((self.shot - 1) * 144 + self.frame) * (RATE // FPS)
+
+
+def read_cues(score):
+    cues = []
     with score.open(encoding='utf-8', newline='') as source:
         for row in csv.DictReader(source):
             shot, kind = int(row['shot']), row['sound']
@@ -71,10 +87,34 @@ def foreground(tracks, score):
             if not (1 <= shot <= 5 and frames and all(0 <= f < 144 for f in frames)):
                 raise ValueError(row)
             for i, frame in enumerate(frames):
-                start = 6 * (shot - 1) + frame / FPS
                 pan = np.interp(frame, [0, 143], [float(row['pan_start']), float(row['pan_end'])])
-                weight = rng.uniform(.91, 1.08) * (.9 if i % 2 else 1)
-                place(tracks[BUSES[kind]], start, gesture(kind, rng), float(row['gain']) * weight, pan)
+                weight = .9 if i % 2 else 1
+                cues.append(Cue(shot, frame, kind, float(row['gain']) * weight, pan))
+    return cues
+
+
+def foreground(tracks, cues):
+    rng = np.random.default_rng(140611)
+    for cue in cues:
+        weight = rng.uniform(.91, 1.08)
+        sound = gesture(cue.kind, rng)
+        if cue.shot >= 4:
+            sound = lowpass(sound, 2300 if cue.shot == 4 else 1500)
+        place(tracks[BUSES[cue.kind]], cue.sample / RATE, sound, cue.gain * weight, cue.pan)
+
+
+def write_sync_report(path, cues, mix_path):
+    rate, pcm = wavfile.read(mix_path)
+    with path.open('w', newline='', encoding='utf-8') as output:
+        writer = csv.writer(output, lineterminator='\n')
+        writer.writerow(('shot', 'frame_0based', 'sound', 'video_time_s', 'cue_sample',
+                         'cue_time_s', 'mix_frame_peak_dbfs'))
+        for cue in sorted(cues, key=lambda c: c.sample):
+            block = pcm[cue.sample:cue.sample + rate // FPS].astype(float) / 32768
+            peak = 20 * np.log10(max(np.max(np.abs(block)), 1e-12))
+            time = f'{cue.sample / rate:.6f}'
+            writer.writerow((f'{cue.shot:02}', cue.frame, cue.kind, time, cue.sample,
+                             time, f'{peak:.2f}'))
 
 
 def marching_column(track, start, stop, period, pan, level, distance, rng):
@@ -116,11 +156,11 @@ def crowds(tracks):
             second += duration + rng.uniform(.27, 1.03)
 
 
-def render(score):
+def render(cues):
     tracks = {key: np.zeros((SAMPLES, 2), np.float32)
               for key in ('sandals', 'hooves', 'basket', 'cloth', 'bowls', 'columns',
                           'far_steps', 'voices', 'water')}
-    foreground(tracks, score)
+    foreground(tracks, cues)
     crowds(tracks)
     t = F.clock(30)
     for pan in (-.76, .70):
@@ -143,13 +183,17 @@ def render(score):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--score', type=Path, default=HERE / 'cues.csv')
-    parser.add_argument('--output', type=Path, default=HERE / 'mix-preview.wav')
+    parser.add_argument('--output', type=Path, default=HERE / 'mix.wav')
+    parser.add_argument('--sync-report', type=Path, help='동작별 전체 시각·샘플과 WAV 프레임 피크 CSV')
     parser.add_argument('--stems', type=Path, help='같은 시작 시각·마스터 게인의 편집용 트랙')
     args = parser.parse_args()
-    tracks = render(args.score)
+    cues = read_cues(args.score)
+    tracks = render(cues)
     mix = sum(tracks.values())
     gain = F.master_gain(mix)
     F.write_pcm(args.output, mix, gain)
+    if args.sync_report:
+        write_sync_report(args.sync_report, cues, args.output)
     if args.stems:
         args.stems.mkdir(parents=True, exist_ok=True)
         for name, track in tracks.items():
