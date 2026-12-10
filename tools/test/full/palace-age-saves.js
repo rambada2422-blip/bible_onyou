@@ -84,6 +84,8 @@ function device(context, origin, label) {
   }
   async function findClue(name) {
     await p.locator('.po-pin').nth(CLUES.indexOf(name)).tap();
+    // 떠날 차림은 관찰경에 열린 그림에서 직접 짚어 찾는다 (2026-12-08 본편).
+    if (name === '떠날 차림') await S.attireFoot(p);
     await p.waitForFunction(n => [...document.querySelectorAll('.po-chips .found')].some(c => c.textContent.includes(n)), name);
   }
   async function leaveRoom() {
