@@ -42,7 +42,7 @@
 
 ## 4. 점검
 
-- 개발 중 개별 통과: detour-mismatch2d (no errors), detour-clues, journal-clues, order-retry, verse-input, read-aloud2d, walk2d 요셉 길 세 나이 (no errors), walkJ 8~10세 (no errors).
+- 개발 중 개별 통과: detour-mismatch2d (no errors), detour-clues, journal-clues, order-retry, verse-input, read-aloud2d, walk2d 요셉 길 세 나이 (no errors), walkJ 세 나이 (no errors).
 - ⚠️ detour-mismatch2d가 walk 시험 세 개와 동시에 돌 때 한 번 떨어졌고, 혼자 다시 돌리면 두 번 다 통과했다 (기계가 바쁠 때의 시간 문제로 본다. 전체 점검 결과로 다시 확인).
 - 전체 점검 마지막 두 줄: (채울 것)
 
