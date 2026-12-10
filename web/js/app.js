@@ -514,8 +514,8 @@
       open: function () { app.openRedSea(); } }
   };
   function wayFor(id) { var key = elsewhere[id]; return key === 'campaign' && !campaign ? null : key ? elsewhereWays[key] : null; }
-  // 다음에 실제로 걸어 들어갈 곳 하나. 하던 탐험이 먼저다. 없으면 감수가 필요 없다고 분류한 2D 세 장면을 시간표 순서로,
-  // 그다음 열 재앙 원정과 후반 원정이다 (재앙과 심판·장자의 죽음은 규칙서 3.5 감수 필수 주제라 아이에게 먼저 권하지 않는다).
+  // 다음에 실제로 걸어 들어갈 곳 하나. 하던 탐험이 먼저다. 없으면 성경의 차례대로 (대표 결정 2026-12-10: 성경에 나오는 그대로,
+  // 죽음도 아이에게 보여 준다): 종살이(출 1–2장) → 떨기나무(3장) → 열 재앙 원정(7:14–12:42) → 구름 기둥(13:17-22) → 출애굽 원정(14장~).
   function nextStop() {
     var plague = campaign ? campaign.status() : null, road = campaign ? campaign.roadStatus() : null;
     function scene(n, going) {
@@ -539,9 +539,12 @@
     if (going) return scene(going, true);
     if (plague && plague.started && !plague.departed) return plagues();
     if (road && road.open && road.started && !road.finished) return roadLeg();
-    var todo = playable.filter(function (n) { return !app.state.done[n.id]; })[0];
-    if (todo) return scene(todo, false);
-    if (plague && !plague.departed) return plagues();
+    // 시간표 칸의 차례가 곧 성경의 차례다. 재앙 칸(EX-06)은 구름 기둥 칸(EX-09)보다 앞에 있다.
+    for (var i = 0; i < C.timeline.length; i++) {
+      var n = C.timeline[i];
+      if (n.playable && !app.state.done[n.id]) return scene(n, false);
+      if (elsewhere[n.id] === 'campaign' && plague && !plague.departed) return plagues();
+    }
     if (road && road.open && !road.finished) return roadLeg();
     return null;
   }
@@ -740,16 +743,13 @@
     if (selected) selected.querySelector('summary').focus();
   }
   /* 8~10세 검증 고칠 곳 17 (동시10-07): 지금 탐험에서 얻을 수 있는 말씀 카드의 자리를 시간표 순서로 보여 준다.
-     얻은 카드는 장절과 함께, 아직 얻지 않은 자리는 빈칸으로 (3D 아지트의 빈 액자처럼). 다음에 갈 장면의 빈자리에 '다음'을 붙인다. */
+     얻은 카드는 장절과 함께, 아직 얻지 않은 자리는 빈칸으로 (3D 아지트의 빈 액자처럼). 다음 탐험이 2D 장면이면 그 빈자리에 '다음'을 붙인다. */
   function cardSlots() {
     var owned = function (ref) { return app.state.cards.filter(function (x) { return x.ref === ref; })[0]; };
     var slots = [], refs = [], nextMarked = false, got = 0;
-    // '다음'은 시간표의 다음 탐험과 같은 장면에 붙인다. 그 장면에 빈자리가 없으면 시간표 순서의 첫 빈자리.
+    // '다음'은 시간표의 다음 탐험이 2D 장면일 때만, 그 장면의 첫 빈자리에 붙인다.
+    // 다음 탐험이 열 재앙 원정처럼 이 자리에 없는 곳이면 '다음'을 붙이지 않는다 (시간표와 일지가 다른 곳을 '다음'이라 하지 않게).
     var stop = nextStop(), aim = stop && stop.scene ? stop.node : null;
-    var open = function (n) { return C.scenes[n.id].cards.some(function (c) { return !owned(c.ref); }); };
-    if (!aim || !C.timeline.some(function (n) { return n.id === aim && open(n); })) {
-      aim = (C.timeline.filter(function (n) { return n.playable && open(n); })[0] || {}).id;
-    }
     C.timeline.forEach(function (n) {
       if (!n.playable) return;
       C.scenes[n.id].cards.forEach(function (c) {
@@ -788,7 +788,7 @@
           el('p', { text: '시간표 화면의 “단계” 버튼으로 나이 단계를 바꾸면 같은 장면이 어떻게 달라지는지 비교할 수 있습니다.' })),
         // 8~10세 검증 고칠 곳 4 (동시10-07): 감수용 미리보기는 아이 시간표에서 빼고 어른이 여기서 연다.
         sec('감수용 미리보기 (선생님·부모님용)',
-          el('p', { text: '열 가지 재앙과 유월절의 2D 원고를 목회자 감수 전에 살펴보는 화면입니다. 재앙과 심판, 맏아들의 죽음, 바로의 마음을 다루므로 이 입구는 아이의 시간표에서 뺐습니다. 같은 주제는 열 재앙 원정과 ‘모세와 바로의 대화 · 열 재앙 영상’에도 나옵니다.' }),
+          el('p', { text: '열 가지 재앙과 유월절의 2D 원고를 목회자 감수 전에 살펴보는 어른용 화면입니다. 물음 없이 긴 글로 이어지므로 아이의 시간표에서는 뺐습니다. 아이는 같은 일을 열 재앙 원정에서 성경의 차례대로 따라갑니다.' }),
           el('button', { class: 'btn wide onpaper', id: 'guide-review-preview', on: { click: openReviewPreview } }, '열 가지 재앙과 유월절 · 감수용 미리보기')),
         sec('한 장면의 흐름',
           el('ol', { class: 'steps' },
@@ -824,7 +824,7 @@
           table(['장면', '본문', '상태'], C.timeline.map(function (n) {
             return [n.title, n.ref, el('span', { class: 'badge ' + (n.playable ? 'go' : 'hold'), text: n.playable ? '시범 화면 있음' : '감수 대기' })];
           })),
-          el('p', { text: '아이의 시간표에서 2D 장면이 아직 없는 칸도 누를 수 있습니다. 같은 때의 일이 열 재앙 원정이나 홍해 본편에 있으면 그 이름이 보이고 그곳으로 안내합니다. 없으면 “준비 중”과 지금 갈 수 있는 곳을 보여 줍니다. 시간표의 “다음 탐험”은 감수가 필요 없다고 분류한 세 장면을 먼저 권합니다.' })))));
+          el('p', { text: '아이의 시간표에서 2D 장면이 아직 없는 칸도 누를 수 있습니다. 같은 때의 일이 열 재앙 원정이나 홍해 본편에 있으면 그 이름이 보이고 그곳으로 안내합니다. 없으면 “준비 중”과 지금 갈 수 있는 곳을 보여 줍니다. 시간표의 “다음 탐험”은 하던 탐험이 있으면 그것을, 없으면 성경의 차례대로 다음 곳을 권합니다.' })))));
   }
   // 예전 시간표 입구(openPassoverFromHub)처럼, 주소가 비어 있으면 그대로 두고 연다 (새로고침하면 처음 화면의 '이어서 탐험하기'로 돌아온다).
   function openReviewPreview() {

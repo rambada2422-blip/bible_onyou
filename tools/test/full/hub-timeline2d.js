@@ -14,6 +14,9 @@ const out = path.resolve(process.argv[2] || 'dist/check/hub-timeline2d');
 const KEY = 'bo_demo_v1';
 const PREVIEW = '열 가지 재앙과 유월절 · 감수용 미리보기';
 const CARD_EX00 = { ref: '출 2:24', title: '언약을 기억하심', scene: '애굽의 종살이와 부르짖음', bonus: false };
+// 8~10세(원정의 나이 0)가 열 재앙 열 가지를 다 마치고 떠나는 길까지 간 원정 저장.
+const PLAGUES = ['blood', 'frogs', 'gnats', 'flies', 'livestock', 'boils', 'hail', 'locusts', 'darkness', 'passover'];
+const DEPARTED = { v: 1, tier: 0, sound: false, slots: { 0: { done: Object.fromEntries(PLAGUES.map((id) => [id, true])), note: {}, at: null, departed: true } } };
 
 async function check(browser, origin, width, height) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
@@ -34,9 +37,13 @@ async function check(browser, origin, width, height) {
     assert.equal(found, null, where + '에 감수 업무 문구가 남아 있습니다: ' + (found && found[0]));
     assert.equal(await button(PREVIEW).count(), 0, where + '에 감수용 미리보기 입구가 남아 있습니다.');
   }
-  async function seed(data) {
+  // camp: 열 재앙 원정의 저장 (campaign.js의 onyou.campaign.v1). 없으면 원정은 새것이다.
+  async function seed(data, camp) {
     await page.goto(url);
-    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(v)); }, [KEY, data]);
+    await page.evaluate(([k, v, c]) => {
+      localStorage.clear(); localStorage.setItem(k, JSON.stringify(v));
+      if (c) localStorage.setItem('onyou.campaign.v1', JSON.stringify(c));
+    }, [KEY, data, camp || null]);
     // 하던 장면이 있으면 '이어서 탐험하기'는 그 장면으로 가므로, 시간표 주소(#home)로 바로 연다.
     await page.goto(url + '#home');
     await page.locator('.hub').waitFor();
@@ -153,14 +160,25 @@ async function check(browser, origin, width, height) {
     await seed(base({ done: { 'EX-00': true }, cards: [CARD_EX00] }));
     assert.equal(await nextText(), '다음 탐험 / 불붙은 떨기나무와 부르심 / 출 3:1-12 / 출발');
     if (width === 390) await shot('04-첫장뒤-시간표');
-    // 감수가 필요 없다고 분류한 2D 세 장면을 먼저 권하고, 그다음 열 재앙 원정 (재앙과 심판은 규칙서 3.5 감수 필수 주제).
+    // 성경의 차례대로 권한다 (대표 결정 2026-12-10): 떨기나무(출 3장) 다음은 열 재앙 원정(7:14–12:42),
+    // 떠나는 길까지 간 뒤에 구름 기둥(13:17-22), 그다음 출애굽 원정(14장~).
     await seed(base({ done: { 'EX-00': true, 'EX-01': true }, routed: true }));
-    assert.equal(await nextText(), '다음 탐험 / 구름 기둥과 불 기둥 / 출 13:17-22 / 출발');
+    assert.match(await nextText(), /^다음 탐험 · 열 재앙 원정 \/ 첫째 재앙 · 강물과 강기슭 \/ 출 7:14–25 \/ 출발$/, '떨기나무 다음은 열 재앙 원정이어야 합니다.');
+    assert.equal(await page.locator('.node.next').getAttribute('data-node'), 'EX-06');
+    await openJournal();
+    assert.equal(await page.locator('.vslot.next').count(), 0, '다음 탐험이 원정이면 일지의 빈자리에 다음 표시를 붙이지 않아야 합니다 (시간표와 일지가 다른 곳을 가리키지 않게).');
+    assert.equal(await page.locator('.vslot[data-scene="EX-09"] b').innerText(), '아직 빈자리');
+    await seed(base({ done: { 'EX-00': true, 'EX-01': true }, routed: true }), DEPARTED);
+    assert.equal(await nextText(), '다음 탐험 / 구름 기둥과 불 기둥 / 출 13:17-22 / 출발', '원정에서 떠난 뒤에는 구름 기둥이어야 합니다.');
+    assert.equal(await page.locator('.node.next').getAttribute('data-node'), 'EX-09');
     await openJournal();
     assert.equal(await page.locator('.vslot.next').getAttribute('data-scene'), 'EX-09', '일지의 다음 빈자리가 시간표의 다음 탐험과 같아야 합니다.');
+    await seed(base({ done: { 'EX-00': true, 'EX-01': true, 'EX-09': true }, routed: true }), DEPARTED);
+    assert.match(await nextText(), /^다음 탐험 · 출애굽 원정 \/ .+ \/ 출 14:1–15:21 \/ 출발$/, '구름 기둥 다음은 출애굽 원정의 홍해 구간이어야 합니다.');
+    assert.equal(await page.locator('.node.next').count(), 0, '원정의 구간에는 시간표 칸 표시를 붙이지 않습니다.');
+    // 구름 기둥을 먼저 걸어 본 아이도, 원정을 떠나지 않았으면 다음은 열 재앙 원정이다.
     await seed(base({ done: { 'EX-00': true, 'EX-01': true, 'EX-09': true }, routed: true }));
     assert.match(await nextText(), /^다음 탐험 · 열 재앙 원정 \/ 첫째 재앙 · 강물과 강기슭 \/ 출 7:14–25 \/ 출발$/);
-    assert.equal(await page.locator('.node.next').getAttribute('data-node'), 'EX-06');
     await page.locator('#hub-next').click();
     await page.locator('#campaign-list').waitFor();
 
@@ -221,7 +239,7 @@ async function check(browser, origin, width, height) {
     assert.equal(data.notes['EX-00'], note);
 
     assert.deepEqual(errors, []);
-    console.log(size, '· 첫 행동, 잠긴 칸 셋, 어른 길 둘, 다음 탐험 다섯, 일지 빈자리와 나이 바꾸기 통과');
+    console.log(size, '· 첫 행동, 잠긴 칸 셋, 어른 길 둘, 다음 탐험 여섯, 일지 빈자리와 나이 바꾸기 통과');
   } finally {
     await context.close();
   }
