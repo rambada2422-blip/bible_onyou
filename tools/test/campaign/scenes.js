@@ -568,7 +568,7 @@ async function lensFind(p, i) {
   await p.touchscreen.tap(box.x + box.width * LENS_TAPS[i][0], box.y + box.height * LENS_TAPS[i][1]);
   await p.locator(i === 2 ? 'dialog.po-lens[open] .po-mark[data-part="foot"]' : 'dialog.po-lens[open] .po-spot-marks .po-mark').first().waitFor();
   await button(p, '방 전체 보기').tap();
-  await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
+  await p.locator('dialog.po-lens').waitFor({ state: 'detached' });
 }
 async function attireFoot(p) { await lensFind(p, 2); }
 async function passoverRoom(p, { stop = false, resume = false } = {}) {

@@ -20,7 +20,7 @@
     const ref='12:'+n;verses[ref]=extraVerses[ref] || app.palaceMidnight.verses[ref];
   }
   const clues=[
-    {label:'문',ref:'12:7',cue:'palace-midnight-house',crop:[2,10,40,40],alt:'닫힌 문 양옆과 위 가로대의 짙은 붉은 자국'},
+    {label:'문',ref:'12:7',cue:'palace-midnight-house',crop:[2,10,40,40],alt:'문 양옆 기둥과 위 가로대의 짙은 붉은 자국'},
     {label:'식탁',ref:'12:8',cue:'passover-table',crop:[28,53,45,30],alt:'식탁의 무교병, 구운 어린 양, 쓴 나물'},
     {label:'떠날 차림',ref:'12:11',cue:'passover-ready',crop:[70,21,29,68],alt:'벽에 기댄 굽은 지팡이와 바닥에 놓인 신'}
   ];
@@ -49,7 +49,7 @@
   // areas는 앞의 것부터 판정한다.
   const clueSpots={
     0:{prompt:'문에서 표시가 있는 곳을 짚어 보세요.',hint:'문 기둥과 문 위쪽을 살펴보세요.',blank:'문틀이 보이는 그림',
-      parts:{lintel:'어린 양의 피를 문 위쪽 가로대에 발랐어요.',post:'어린 양의 피를 문 양옆 기둥에 발랐어요.'},
+      parts:{lintel:'가족들은 어린 양의 피를 문 위쪽 가로대에 발랐어요.',post:'가족들은 어린 양의 피를 문 양옆 기둥에 발랐어요.'},
       areas:[['lintel',[.345,.20,.68,.325]],['post',[.105,.65,.24,.80]],['post',[.76,.675,.88,.825]]],
       spots:[['문 위쪽',0],['왼쪽 기둥',1],['오른쪽 기둥',2]]},
     1:{prompt:'식탁에서 그 밤에 먹은 것을 짚어 보세요.',hint:'식탁 위의 접시와 그릇을 하나씩 살펴보세요.',blank:'둥근 식탁이 보이는 그림',
@@ -292,9 +292,16 @@
       image.style.width='100%';image.style.height='100%';image.style.left='0';image.style.top='0';image.alt='';
       subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;
     }
-    dialog.append(el('header',{},el('h2',{},'휴의 관찰경'),control('방 전체 보기',()=>dialog.close())),
+    // 닫을 때의 정리(저장의 '관찰경 열림' 지우기)는 단추를 누른 그 자리에서 한다. close 사건은 늦게 올 수 있어,
+    // 그 사이 앱이 닫히면 다시 열 때 관찰경이 저절로 열렸다 (동시10-09에서 원정 복귀 시험으로 찾음).
+    let finished=false;
+    function finish(){
+      if(finished)return;finished=true;
+      dialog.remove();closed();if(trigger?.isConnected)trigger.focus({preventScroll:true});
+    }
+    dialog.append(el('header',{},el('h2',{},'휴의 관찰경'),control('방 전체 보기',()=>{dialog.close();finish();})),
       el('div',{class:'po-lens-mat'},frame),subject,choices,book);
-    dialog.addEventListener('close',()=>{dialog.remove();closed();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener('close',finish,{once:true});
     document.body.append(dialog);dialog.showModal();
     if(portrait && start===2)showAttire();
     else if(!known || known(start) || (portrait && portrait.direct))aim(start);else wholeRoom();

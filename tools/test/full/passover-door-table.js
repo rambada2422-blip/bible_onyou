@@ -16,17 +16,17 @@ function probe() {
   HTMLMediaElement.prototype.play = function (...args) { heard.plays++; return play.apply(this, args); };
 }
 
-async function open(browser, origin, viewport, {tier = 't1', muted = true, hash = '#passover-room'} = {}) {
+async function open(browser, origin, viewport, {tier = 't1', muted = true, hash = '#passover-room', seed = {}} = {}) {
   const context = await browser.newContext({viewport, hasTouch:true, isMobile:true, deviceScaleFactor:1});
   const errors = [];
   await context.addInitScript(probe);
-  await context.addInitScript(([muted, tier]) => {
+  await context.addInitScript(([muted, tier, seed]) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     if (muted) localStorage.setItem('bo_scene_music_v1', 'off');
     // 나이를 고른 저장 (app-core.js validSave가 받는 꼴).
-    localStorage.setItem('bo_demo_v1', JSON.stringify({v:1, tier, char:'choeon', done:{}, cards:[], notes:{}, routed:false}));
-  }, [muted, tier]);
+    localStorage.setItem('bo_demo_v1', JSON.stringify({v:1, tier, char:'choeon', done:{}, cards:[], notes:{}, routed:false, ...seed}));
+  }, [muted, tier, seed]);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', e => errors.push(e.message));
@@ -87,7 +87,7 @@ async function fullRun(browser, origin, viewport, shots) {
 
   // 맞는 자리: 위쪽 가로대의 자국
   await touch(page, .51, .26);
-  assert.equal(await subject(page), '어린 양의 피를 문 위쪽 가로대에 발랐어요.');
+  assert.equal(await subject(page), '가족들은 어린 양의 피를 문 위쪽 가로대에 발랐어요.');
   assert.deepEqual(await marks(page), ['lintel']);
   let saved = await room(page);
   assert.equal(saved.seen, 1);
@@ -106,7 +106,7 @@ async function fullRun(browser, origin, viewport, shots) {
   // 기둥 둘은 같은 발견 (키보드·화면 읽기용 자리)
   await button(page, '오른쪽 기둥 살펴보기').focus();
   await page.keyboard.press('Enter');
-  assert.equal(await subject(page), '어린 양의 피를 문 양옆 기둥에 발랐어요.');
+  assert.equal(await subject(page), '가족들은 어린 양의 피를 문 양옆 기둥에 발랐어요.');
   await button(page, '왼쪽 기둥 살펴보기').focus();
   await page.keyboard.press('Enter');
   assert.deepEqual((await marks(page)).sort(), ['lintel', 'post']);
@@ -174,11 +174,11 @@ async function legacy(browser, origin) {
   assert.equal(await subject(page), '식탁의 무교병, 구운 어린 양, 쓴 나물');
   assert.ok(await book(page).isVisible());
   await button(page, '문').tap();
-  assert.equal(await subject(page), '닫힌 문 양옆과 위 가로대의 짙은 붉은 자국');
+  assert.equal(await subject(page), '문 양옆 기둥과 위 가로대의 짙은 붉은 자국');
   assert.equal((await room(page)).seen, 3);
   // 그림을 더 살펴볼 수 있다. 짚어도 한 칸이 더 쌓이지 않는다.
   await touch(page, .51, .26);
-  assert.equal(await subject(page), '어린 양의 피를 문 위쪽 가로대에 발랐어요.');
+  assert.equal(await subject(page), '가족들은 어린 양의 피를 문 위쪽 가로대에 발랐어요.');
   assert.equal((await room(page)).seen, 3);
   assert.deepEqual(page.errors, []);
   await page.context().close();
@@ -235,6 +235,30 @@ async function family(browser, origin) {
     await page.context().close();
   }
   assert.deepEqual(seen, {'흑암 장 읽는 중':0, '흑암 장 지나감':1, '흑암을 보지 않고 열째로':0});
+
+  // 원정 화면: 아홉째 재앙을 마친 나이 칸에만 '다시 보기' 단추가 있고, 앞으로 가는 단추 없이 원정 화면으로 돌아간다.
+  for (const [tier, palace, done] of [['t2', {chapter:9, beat:2}, true], ['t1', {chapter:3, beat:0}, false]]) {
+    // 원정 저장은 처음 열 때 예전 왕궁 진도에서 옮겨 온다 (campaign.js). 그래서 왕궁 진도를 처음부터 넣어 둔다.
+    // 원정은 나이를 따로 기억한다. 그 나이를 원정에서 고른 것으로 해 둔다.
+    const page = await open(browser, origin, {width:390, height:844}, {tier, hash:'#campaign', seed:{palace}});
+    await page.locator('#campaign-list').waitFor();
+    await page.evaluate(t => window.OnyouCampaign.enter('blood', {tier:t}), ['t1', 't2', 't3'].indexOf(tier));
+    await page.reload();
+    await page.locator('#campaign-list').waitFor();
+    const again = page.locator('#campaign-family-again');
+    assert.equal(await again.count(), done ? 1 : 0, tier + ' 원정 화면의 가족 카드 단추');
+    if (done) {
+      await again.tap();
+      await page.locator('#campaign-family-card').waitFor();
+      assert.match(await page.locator('#campaign-family-card').innerText(), /흑암이 있는 동안 어디에 빛이 있었나요\?/);
+      assert.equal(await page.locator('#campaign-next').count(), 0, '다시 연 카드에는 앞으로 가는 단추가 없다');
+      await page.screenshot({path:path.join(out, 'family-campaign-again.png')});
+      await page.getByRole('button', {name:'원정 화면으로'}).tap();
+      await page.locator('#campaign-list').waitFor();
+    }
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  }
   return seen;
 }
 

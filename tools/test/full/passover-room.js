@@ -50,7 +50,7 @@ async function play(browser, url, output, sideVisit) {
     assert.equal(await page.locator('.po-lens-name').innerText(),'문에서 표시가 있는 곳을 짚어 보세요.');
     const frame = await page.locator('dialog.po-lens[open] .po-lens-frame').boundingBox();
     await page.touchscreen.tap(frame.x+frame.width*.51, frame.y+frame.height*.26);
-    assert.equal(await page.locator('.po-lens-name').innerText(),'어린 양의 피를 문 위쪽 가로대에 발랐어요.');
+    assert.equal(await page.locator('.po-lens-name').innerText(),'가족들은 어린 양의 피를 문 위쪽 가로대에 발랐어요.');
     await tap('방 전체 보기'); await lens.waitFor({state:'detached'});
     assert.equal(await page.locator('.po-chips .found').count(),1);
     assert(Date.now()-start<30000); await hear(21.12);
