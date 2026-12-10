@@ -102,14 +102,17 @@
   }
   function earlier(tier) {
     var found = {}, name = TIERS[tier];
-    var river = stored('bo_riverbank_v1');
-    if (river && river.tier === name && river.reward) found.blood = true;
+    // 첫째·넷째 재앙의 수첩은 한 칸이다. 다른 나이가 쓰는 동안 넣어 둔 수첩(shelve)도 함께 본다.
+    if ([stored('bo_riverbank_v1'), stored(shelfKey('bo_riverbank_v1', name))].some(function (river) {
+      return isObject(river) && river.tier === name && river.reward;
+    })) found.blood = true;
     var frogs = stored('onyou.frog-court.v2.' + tier) || stored('onyou.frog-court.v1.' + tier);
     if (frogs && frogs.completed === true) found.frogs = true;
     var dust = stored('onyou.dust-yard.v1.' + tier);
     if (dust && dust.completed === true) found.gnats = true;
-    var goshen = stored('bo_goshen_v1');
-    if (goshen && goshen.reward && goshen.reward.tier === name) found.flies = true;
+    if ([stored('bo_goshen_v1'), stored(shelfKey('bo_goshen_v1', name))].some(function (goshen) {
+      return isObject(goshen) && isObject(goshen.reward) && goshen.reward.tier === name;
+    })) found.flies = true;
     var pasture = stored('onyou.two-pastures.v1.' + tier);
     if (pasture && pasture.completed === true) found.livestock = true;
     var kiln = stored('onyou.kiln-lookout.v1.' + tier);
@@ -147,6 +150,46 @@
       if (isObject(tent.trip) && tent.trip.delivered === true) found.tent = found.lab = true;
     }
     return found;
+  }
+  /* ── 한 칸뿐인 장면 수첩 (첫째·넷째 재앙)을 원정의 나이에 맞춰 바꿔 끼운다 ──
+   * 다른 나이가 그 장면에 들어서면, 앞 나이의 수첩을 지우지 않고 '<key>.<나이 이름>'에 넣어 두고
+   * 들어선 나이의 수첩이 있으면 꺼낸다. 없으면 칸을 비워 그 나이가 새로 시작하게 한다.
+   * 넣어 둘 자리가 모자라면 아무것도 바꾸지 않고 false를 돌려준다. 그때 장면은 앞 나이의 수첩을 덮지 않고 그대로 연다.
+   *   owner(수첩) → 그 수첩을 쓰던 나이 이름
+   *   share(수첩) → 그 수첩에 다른 나이의 몫이 섞여 있으면 { rest: 그것을 뺀 수첩, others: { 나이 이름: 그 나이의 수첩 } }
+   *                 (예전 넷째 재앙 저장은 한 아이의 걸음과 다른 아이의 가족 카드가 한 칸에 있었다) */
+  function shelfKey(key, name) { return key + '.' + name; }
+  function shelve(key, arrived, owner, share) {
+    var t = tierIndex(arrived);
+    if (t === null) return false;
+    var name = TIERS[t];
+    try {
+      var raw = localStorage.getItem(key), book = null, stashed = false;
+      try { book = JSON.parse(raw); } catch (_) { /* 깨진 수첩은 주인이 없는 것으로 본다 */ }
+      var who = isObject(book) ? owner(book) : null;
+      if (who === name) return true;
+      if (TIERS.indexOf(who) >= 0) {
+        var keep = raw, parts = share ? share(book) : null;
+        if (parts && isObject(parts.rest) && isObject(parts.others)) {
+          var names = Object.keys(parts.others);
+          // 그 나이가 이미 자기 수첩을 넣어 두었으면 섞인 몫은 있던 자리에 그대로 둔다.
+          var free = names.every(function (other) {
+            return TIERS.indexOf(other) >= 0 && other !== who && localStorage.getItem(shelfKey(key, other)) === null;
+          });
+          if (free) {
+            names.forEach(function (other) { localStorage.setItem(shelfKey(key, other), JSON.stringify(parts.others[other])); });
+            keep = JSON.stringify(parts.rest);
+          }
+        }
+        localStorage.setItem(shelfKey(key, who), keep);
+        stashed = true;
+      }
+      var mine = localStorage.getItem(shelfKey(key, name));
+      if (mine !== null) localStorage.setItem(key, mine);
+      else if (stashed) localStorage.removeItem(key);
+      localStorage.removeItem(shelfKey(key, name));
+      return true;
+    } catch (_) { return false; }   // 저장 공간이 모자라거나 저장을 쓸 수 없는 창
   }
   function crossingKey(tier) { return 'onyou.crossing.campaign.v1.' + tier; }
   function desertKey(tier) { return 'onyou.desert.campaign.v1.' + tier; }
@@ -353,6 +396,9 @@
       return true;
     },
     label: function (id) { var m = mission(id); return m ? m.ordinal + ' 재앙 · ' + m.title : ''; },
+    // 한 칸뿐인 장면 수첩을 들어선 나이의 것으로 바꿔 끼운다 (첫째·넷째 재앙이 장면을 열 때 부른다).
+    shelve: shelve,
+    shelfKey: shelfKey,
     reset: function (tier) {
       update(function (data) { var t = tierIndex(tier); if (t !== null) delete data.slots[t]; });
     }

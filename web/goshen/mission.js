@@ -39,7 +39,17 @@
     return {phase:'scout',pos:{...startPoint},checkpoint:{...coverPoint},seen:{house:false,field:false},
       elapsedMs:0,timeMs:{explore:0,puzzle:0,reading:0,other:0},events:[],visited:[],misses:0,translated:false,album:null};
   }
+  // 예전 저장은 한 아이의 걸음과 다른 아이의 가족 카드가 한 칸에 있었다. 수첩을 나이별로 나눌 때 가족 카드는 그 주인의 수첩으로 보낸다.
+  function share(book) {
+    const reward=book.reward;
+    if (!reward || !Object.hasOwn(tiers,reward.tier) || reward.tier===book.tier) return null;
+    return {rest:{...book,reward:null}, others:{[reward.tier]:{v:1,tier:reward.tier,run:{...freshRun(),phase:'complete'},gear:{},reward}}};
+  }
   function start({world,ui,sound,voice,content}) {
+    // 원정에서 다른 나이가 들어서면 앞 나이의 수첩은 넣어 두고 이 나이의 수첩을 꺼낸다. 수첩은 지우지 않는다 (campaign.js shelve).
+    // shelved: null 원정 없이 열림 · true 이 나이의 칸(빈 칸일 수 있음) · false 넣어 둘 자리가 모자라 바꾸지 못함
+    const arrivedTier=new URLSearchParams(location.search).get('tier');
+    const shelved=Object.hasOwn(tiers,arrivedTier) && window.OnyouCampaign?.shelve ? window.OnyouCampaign.shelve(key,arrivedTier,book=>book.tier,share) : null;
     let raw=null;
     try { raw=localStorage.getItem(key); } catch (_) {}
     let saved;
@@ -156,7 +166,8 @@
       if(arrival.has('sound')) sound.setMuted(arrival.get('sound')==='off');
       if(Object.hasOwn(tiers,arrived)) {
         try { const url=new URL(location.href);url.searchParams.delete('tier');url.searchParams.delete('sound');history.replaceState(history.state,'',url.href); } catch (_) {}
-        if(saved.tier!==arrived && saved.reward?.tier!==arrived) { begin(arrived);return; }
+        // 수첩을 바꿔 끼웠으면 빈 칸에서 이 나이로 새로 시작한다. 바꿔 끼우지 못했으면 앞 나이의 수첩을 덮지 않고 그대로 연다.
+        if(shelved===null ? saved.tier!==arrived && saved.reward?.tier!==arrived : shelved && saved.tier!==arrived) { begin(arrived);return; }
       }
       if (!saved.tier) {
         const age=oldTier();

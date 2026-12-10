@@ -175,13 +175,16 @@ async function fourthPlague(browser, origin) {
     await d.openApp(); await d.openCampaign();
     await d.pickAge(1);
     await d.openMission('flies');
-    await p().getByRole('heading', { name: '고센 기록 완성' }).waitFor({ timeout: 60000 });
+    await p().getByRole('heading', { name: '두 곳에서 찍은 두 장' }).waitFor({ timeout: 60000 });
+    assert.match(await p().locator('#gs-panel').innerText(), /가방끈 두 장/, '11~13세가 찍은 가방끈 두 장');
     assert.equal(await tierNow(p()), 1);
     assert.deepEqual(steady(await read(p(), GOSHEN)), steady(middleBook), '11~13세의 가족 카드가 그대로여야 함');
     await d.openApp(); await d.openCampaign();
     await d.pickAge(0);
     await d.openMission('flies');
-    await p().getByRole('heading', { name: '고센 기록 완성' }).waitFor({ timeout: 60000 });
+    await p().getByRole('heading', { name: '두 곳에서 찍은 두 장' }).waitFor({ timeout: 60000 });
+    assert.doesNotMatch(await p().locator('#gs-panel').innerText(), /가방끈 두 장/, '8~10세는 반죽 그릇을 찍었다');
+    assert.equal(await tierNow(p()), 0);
     assert.deepEqual(steady(await read(p(), GOSHEN)), steady(youngBook));
     d.mark('넷째 재앙 · 두 나이가 저마다 하던 자리에서 잇고, 가족 카드도 따로');
     assert.deepEqual(d.errors, []);

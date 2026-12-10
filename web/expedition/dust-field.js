@@ -96,8 +96,10 @@
       picture(window.DustLoupe.representative(),'대표 관찰 그림','대표 관찰 그림');
   }
   function comparison(){
-    const river=stored('bo_riverbank_v1');
-    const bank=river?.tier===['young','middle','older'][age]?river.photo?.image:null;
+    // 첫째 재앙의 수첩은 한 칸이다. 다른 나이가 쓰는 동안에는 이 나이의 수첩이 따로 넣어져 있다.
+    const tierName=['young','middle','older'][age];
+    const river=[stored('bo_riverbank_v1'),stored('bo_riverbank_v1.'+tierName)].find(book=>book?.tier===tierName);
+    const bank=river?.photo?.image||null;
     const recent=stored('onyou.frog-court.v2.'+age)?.photos?.bowl;
     const bowl=jpeg(recent)?recent:stored('onyou.frog-court.v1.'+age)?.photos?.bowl;
     const row=el('div','','dust-photos');
