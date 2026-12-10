@@ -17,6 +17,13 @@ async function explore(browser,url,out,continuous){
   async function verse(name,id){
     await btn(name).tap();await quiet();
     assert.equal(await p.evaluate(()=>document.activeElement.dataset.verse),id);
+    // '설주·인방' 낱말 풀이 (대표 결정 2026-12-10): 두 낱말이 있는 창에만 한 줄. 연 절에 있으면 그 절 아래, 아니면 처음 나오는 절(12:7) 아래.
+    const [words,gloss]=await p.evaluate(open=>{
+      const scroll=document.querySelector('dialog.by-scroll[open]'),gloss=scroll.querySelectorAll('.wf-gloss'),has=v=>/설주|인방/.test(v.textContent);
+      const opened=scroll.querySelector('[data-verse="'+open+'"]'),at=has(opened)?opened:[...scroll.querySelectorAll('.wf-verse')].find(has);
+      return [Boolean(at),[gloss.length,at?at.nextElementSibling===gloss[0]:true,gloss[0]?.innerText.replace(/\s+/g,' ')]];
+    },id);
+    assert.deepEqual(gloss,words?[1,true,'낱말 풀이 설주는 문 양옆 기둥이고, 인방은 문 위쪽 가로대예요.']:[0,true,undefined]);
     await btn('닫기').tap();
   }
   async function snap(name){
@@ -31,6 +38,14 @@ async function explore(browser,url,out,continuous){
     for(const name of ['왼쪽 문설주의 표식','오른쪽 문설주의 표식','문 위의 표식'])await btn(name).tap();
     assert(Date.now()-first<30000);assert.match(await p.locator('.pf-feedback').innerText(),/3\/3/);
     await cue(21.12);await verse('표식이 있는 자리 · 출 12:7','12:7');
+    // '그 밤의 집 · 출 12:23'처럼 창을 12:23에서 열어도 풀이가 그 절 바로 아래에 보인다 (별도 검증 지적 8). 그 단추가 여는 창을 직접 연다.
+    await p.evaluate(()=>BO.app2d.palaceMidnight.page('12:23'));
+    assert.deepEqual(await p.evaluate(()=>{
+      const scroll=document.querySelector('dialog.by-scroll[open]'),gloss=scroll.querySelectorAll('.wf-gloss');
+      return [document.activeElement.dataset.verse,gloss.length,scroll.querySelector('[data-verse="12:23"]').nextElementSibling===gloss[0]];
+    }),['12:23',1,true]);
+    if(out)await p.screenshot({path:path.join(out,'말씀창_12-23_낱말풀이.png')});
+    await btn('닫기').tap();
     await p.reload();assert.equal(await btn('문 위의 표식').getAttribute('aria-pressed'),'true');
     await next.tap();await p.locator('.palace-option').last().tap();await p.locator('.palace-film-play').tap();
     await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.2);await quiet();

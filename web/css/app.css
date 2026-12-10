@@ -762,3 +762,6 @@ button.openbible { font:inherit; }
 /* 말씀 단추는 찾기 전에도 자리를 지킨다(보이지 않을 뿐). 처음 찾을 때 그림이 위로 밀리지 않는다.
    위 .po-lens-name의 두 줄 높이와 함께, 글이 바뀌어도 그림이 움직이지 않게 한다. */
 .po-lens > .pf-action[hidden] { display:block; visibility:hidden; }
+/* 말씀 창 12:7 아래의 '설주·인방' 낱말 풀이 (대표 결정 2026-12-10). 절이 아닌 덧붙인 풀이로 보이게 본문 글꼴과 왼쪽 선을 쓴다. */
+.wf-gloss { display:flex; gap:10px; align-items:baseline; margin:0 6px 6px; padding:6px 10px; border-left:3px solid #c9a24a; background:#f7ecd0; border-radius:0 .4rem .4rem 0; font-size:.92rem; line-height:1.55; }
+.wf-gloss b { flex:none; font-size:.8rem; }

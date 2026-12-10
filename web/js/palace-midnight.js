@@ -35,7 +35,22 @@
     return el('button',{class:'pf-pin',type:'button','aria-label':name,on:{click},
       style:'left:clamp(23px,'+x+'%,calc(100% - 23px));top:clamp(23px,'+y+'%,calc(100% - 23px))'},el('span',{'aria-hidden':'true'}));
   }
-  function page(ref,closed){app.openFieldScroll('11:1, 12:7, 21–38',verses,ref,closed);}
+  // 말씀 창 12:7 바로 아래의 낱말 풀이 (대표 결정 2026-12-10). 화면은 '문 양옆 기둥·위쪽 가로대'라 부르고 말씀은 '설주·인방'이라 하므로 둘을 잇는다.
+  // 공용 말씀 창(bondage-field.js)은 그대로 두고, 창을 연 뒤에 한 줄을 붙인다. 유월절 방의 관찰경 말씀 창도 이 함수를 쓴다.
+  // 연 절에 두 낱말이 있으면(12:7·22·23) 그 절 아래, 아니면 두 낱말이 처음 나오는 절(12:7) 아래. 한 창에 한 번만.
+  function gloss(ref){
+    const scroll=[...document.querySelectorAll('dialog.by-scroll[open]')].pop();
+    if(!scroll || scroll.querySelector('.wf-gloss'))return;
+    const words=v=>Boolean(v) && /설주|인방/.test(v.textContent);
+    const opened=scroll.querySelector('[data-verse="'+ref+'"]');
+    const verse=words(opened) ? opened : [...scroll.querySelectorAll('.wf-verse')].find(words);
+    if(!verse)return;
+    const line=el('p',{class:'wf-gloss'},el('b',{},'낱말 풀이'),el('span',{},'설주는 문 양옆 기둥이고, 인방은 문 위쪽 가로대예요.'));
+    verse.after(line);
+    // 연 절이 창 아래쪽에 오면 풀이가 반쯤 잘린다. 풀이까지 보이게 조금만 내린다 (이미 보이면 그대로).
+    if(verse===opened)line.scrollIntoView({block:'nearest'});
+  }
+  function page(ref,closed){app.openFieldScroll('11:1, 12:7, 21–38',verses,ref,closed);gloss(ref);}
 
   function road(hero,tools,state,marks,read,shutter){
     const status=el('p',{class:'pf-feedback',role:'status'});
@@ -205,5 +220,5 @@
     if(m.order&&m.herd&&m.children)section.append(button('말씀 인장 · 출 12:31–32, 37–38',()=>openBook('12:37')));
     return section;
   }
-  app.palaceMidnight={field,journal,verses,page,cleanup};
+  app.palaceMidnight={field,journal,verses,page,gloss,cleanup};
 })();

@@ -165,6 +165,12 @@ async function quiet(page, label) {
     await page.waitForTimeout(400);
     assert.equal(await openDialogs(page), 2);
     assert.match(await page.locator('body').innerText(), /그 피로 양을 먹을 집 문 좌우 설주와 인방에 바르고/);
+    // 12:7 바로 아래 낱말 풀이 (대표 결정 2026-12-10). 절이 아니라 덧붙인 한 줄이고, 창에 한 번만 붙는다.
+    assert.deepEqual(await page.evaluate(() => {
+      const scroll = document.querySelector('dialog.by-scroll[open]'), next = scroll.querySelector('[data-verse="12:7"]').nextElementSibling;
+      return [next.className, next.innerText.replace(/\s+/g, ' '), scroll.querySelectorAll('.wf-gloss').length];
+    }), ['wf-gloss', '낱말 풀이 설주는 문 양옆 기둥이고, 인방은 문 위쪽 가로대예요.', 1]);
+    await page.screenshot({path:path.join(out, '03b-door-verse-gloss.png')});
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
 

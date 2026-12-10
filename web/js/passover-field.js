@@ -25,7 +25,7 @@
     {label:'떠날 차림',ref:'12:11',cue:'passover-ready',crop:[70,21,29,68],alt:'벽에 기댄 굽은 지팡이와 바닥에 놓인 신'}
   ];
   function control(label,onClick){return el('button',{type:'button',class:'pf-action',on:{click:onClick}},label);}
-  function scroll(ref,closed){app.openFieldScroll('12:3–13, 21–39',verses,ref,closed);}
+  function scroll(ref,closed){app.openFieldScroll('12:3–13, 21–39',verses,ref,closed);app.palaceMidnight.gloss(ref);}
   // 떠날 차림 세로 그림(GPT 시안 2026-12-06, 대표 승인 2026-12-08). 한 파일 묶음은 tools/build.js가 BO.passoverAttire에 넣고,
   // 묶지 않은 web/ 실행은 그림 파일을 바로 읽는다. 비교 시안의 '예전 방식'은 이 값을 지워 이름 고르기 관찰경으로 연다.
   if(!BO.passoverAttire)BO.passoverAttire='assets/passover/attire.jpg';
