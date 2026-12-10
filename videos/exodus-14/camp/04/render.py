@@ -31,11 +31,17 @@ def sample(img, coords):
                      borderMode=cv2.BORDER_REPLICATE)
 
 
-def painting(name):
+def painting(name, jar):
     full = cv2.imread(str(HERE / 'art' / (name + '.png')))
     if full is None:
         raise FileNotFoundError(name)
-    return cv2.resize(full, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA)
+    image = cv2.resize(full, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA)
+    # The child's hair and shoulder pass in front of the water jar from cut 03.
+    h, w = jar.shape[:2]
+    patch = image[248:248+h, 170:170+w]
+    alpha = jar[:, :, 3:] / 255
+    patch[:] = np.uint8(jar[:, :, :3]*alpha + patch*(1-alpha) + .5)
+    return image
 
 
 def pose_maps(segment):
@@ -97,10 +103,12 @@ def bell(x, y, rx, ry):
 
 class Shot:
     def __init__(self):
-        self.keys = [painting(name) for name in ('troubled', 'turning', 'listening')]
+        jars = cv2.imread(str(HERE / 'art' / 'water-jar.png'), cv2.IMREAD_UNCHANGED)
+        self.keys = [painting(name, jar) for name, jar in
+                     zip(('troubled', 'turning', 'listening'), np.hsplit(jars, 3))]
         self.maps = [correspondence(self.keys[i], self.keys[i+1], i) for i in range(2)]
         # Use one clean drawing for the open fingers for the whole gesture.
-        # Its wrist and sleeve move on the elbow arc toward the listeners.
+        # The wrist and sleeve lower together toward the listeners.
         self.arm = region([(280,173),(331,164),(355,151),(375,138),(389,164),
                            (378,210),(364,262),(342,272),(330,222),(278,218)], 3)
         self.actors = [(start, end, region(outline)) for _, start, end, outline in ACTORS]
