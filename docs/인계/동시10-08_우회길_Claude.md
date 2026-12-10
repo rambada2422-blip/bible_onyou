@@ -1,4 +1,4 @@
-상태: 하는 중
+상태: 끝
 
 # 동시10-08 · 2D 요셉·여호수아 길 (8~10세 고칠 곳 6, 7, 16, 18) · Claude
 
@@ -130,15 +130,18 @@ web/js/content.js                          63 ±-  (route, ALT-02, ALT-03만)
 | `order-retry`, `verse-input` | exit 0 |
 | 3D `walkJ` 0·1·2 | 모두 exit 0 · no errors (요단 끝 물음이 바뀐 보기로 나오고 정답으로 호렙에 감) |
 | 3D `walk3d` 0 (세 나이) | exit 0 · "all three quizzes and full journey passed; … no errors" |
+| 2026-12-10 수 1:2로 바꾼 뒤: `detour-mismatch2d` | exit 0 · 223개 · no errors |
+| 2026-12-10 수 1:2로 바꾼 뒤: 3D `walkJ` 0·1·2 | 모두 exit 0 · no errors |
+| 2026-12-10 수 1:2로 바꾼 뒤: `walk2d` 0 여호수아 / 2 여호수아 | 모두 exit 0 · no errors |
 
-`node tools/check.js --full` 마지막 두 줄:
+`node tools/check.js --full` 마지막 두 줄 (2026-12-10, 규칙서·수 1:2·8~10세 안내까지 반영한 마지막 판으로 다시 돌림):
 
 ```
 점검 종류: 전체 · 통과 51/52 · 확인 필요 1
 점검 결과: 합격 (확인 필요 1건)
 ```
 
-확인 필요 1건은 예상한 '⚠️ 내용 파일이 바뀜 · web/js/content.js'다. 위의 별도 검증 두 차례가 그 검증이다. 새로 등록한 시험도 전체 점검 안에서 통과했다 ("✅ 자동 조작 2D 요셉·여호수아 길 … · 55초").
+확인 필요 1건은 예상한 '⚠️ 내용 파일이 바뀜 · docs/00_공통규칙서.md, web/js/content.js'다. content.js의 검증은 위 별도 검증 세 차례다. 규칙서에 더한 문장은 성경 문구가 아니라 대표 지시를 옮긴 규칙이다. 3차 검증자가 이 규칙을 기준으로 글을 판정했다. 새로 등록한 시험도 전체 점검 안에서 통과했다 ("✅ 자동 조작 2D 요셉·여호수아 길 … · 55초").
 
 ## ⚠️ 확인하지 못한 것
 
