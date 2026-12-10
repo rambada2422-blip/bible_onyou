@@ -78,7 +78,7 @@ const sizes = [[360, 640], [390, 844]];
         await dialog.waitFor();
         assert(await dialog.evaluate(d => d.open && d.matches(':modal')));
         const text = await dialog.innerText();
-        assert(text.includes(n.title) && text.includes('아직 준비하고 있어요'), n.id + ': 준비 중 안내가 없다');
+        assert(text.includes(n.title) && text.includes('아직 준비 중이에요'), n.id + ': 준비 중 안내가 없다');
         assert(!/감수|곧 열려요|열릴 예정|공개/.test(text), n.id + ': 감수 업무 문구나 공개 약속이 있다: ' + text);
         assert.equal(await dialog.locator('#locked-go').count(), 1, n.id + ': 지금 갈 수 있는 곳 단추가 없다');
         if (width === 360 && n.id === 'EX-06') await shot('02-locked');
@@ -100,18 +100,18 @@ const sizes = [[360, 640], [390, 844]];
         const label = await page.locator('#locked-go').innerText();
         return label;
       };
-      assert.equal(await goLabel('EX-02'), '애굽의 종살이와 부르짖음 가기');
+      assert.equal(await goLabel('EX-02'), '애굽의 종살이와 부르짖음 탐험하기');
       await page.locator('#locked-go').click();
       await page.getByRole('button', { name: '짓고 있는 성 살펴보기' }).waitFor();
       await home();
-      assert.equal(await goLabel('EX-05'), '애굽의 종살이와 부르짖음 가기', '출 7:1-13은 원정 범위(7:14~) 밖이다');
+      assert.equal(await goLabel('EX-05'), '애굽의 종살이와 부르짖음 탐험하기', '출 7:1-13은 원정 범위(7:14~) 밖이다');
       await page.keyboard.press('Escape');
       for (const id of ['EX-06', 'EX-07', 'EX-08']) {
-        assert.equal(await goLabel(id), '열 재앙 원정 가기');
+        assert.equal(await goLabel(id), '열 재앙 원정으로 가기');
         await page.keyboard.press('Escape');
       }
       for (const id of ['EX-10', 'EX-11', 'EX-12']) {
-        assert.equal(await goLabel(id), '홍해 본편 가기');
+        assert.equal(await goLabel(id), '홍해 본편으로 가기');
         await page.keyboard.press('Escape');
       }
       await goLabel('EX-07');
@@ -161,7 +161,7 @@ const sizes = [[360, 640], [390, 844]];
       assert.match(await shelf.nth(0).getAttribute('class'), /vcard/);
       assert.equal(await shelf.nth(0).locator('.r').innerText(), '출 2:24', '얻은 카드에 장절이 남아야 한다');
       for (let i = 1; i < 4; i++) assert.match(await shelf.nth(i).getAttribute('class'), /vslot/);
-      assert.match(await page.locator('.vslot-count').innerText(), /빈 자리 3곳/);
+      assert.match(await page.locator('.vslot-count').innerText(), /빈자리 3곳/);
       await shot('04-journal-child');
       // 같은 기기에서 14~19세가 글을 쓰고 8~10세로 바꿔도, 기록은 지워지지도 덮이지도 않는다.
       const older = { ...seed, tier: 't3', char: 'onwoo', notes: { 'EX-00': '벽돌을 세어 보았다' } };

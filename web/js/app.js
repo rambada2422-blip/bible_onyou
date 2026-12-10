@@ -459,7 +459,7 @@
         app.state.redSea ? el('button', {class:'btn wide quiet', on:{click:app.openRedSea}}, '홍해 본편 이어 보기') : null,
         app.state.exodusTrail ? el('button', {class:'btn wide quiet', on:{click:app.openExodusTrail}}, '세 친구의 길 잇기 계속하기') : null,
         el('button', { class: 'btn wide quiet', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'),
-        el('p', { class: 'fine', text: '시범 화면입니다. 광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
+        el('p', { class: 'fine', text: '시범 화면이에요. 광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
   }
   // 처음 온 아이가 한 번에 찾도록, 지금 열려 있는 탐험 하나만 다른 단추보다 크게 보인다 (8~10세 놀이 검증 4번).
   function firstButton(button) {
@@ -512,8 +512,8 @@
      잠긴 칸도 처음부터 보이고, 누르면 준비 중이라는 것과 지금 갈 수 있는 곳을 알려 준다. 공개일은 약속하지 않는다 (8번). */
   // 잠긴 칸의 본문이 이미 다른 탐험에 들어 있으면 그 탐험으로 안내한다. 범위는 원정 자료(campaign.js)의 장절과 같다.
   var LOCKED_ELSEWHERE = [
-    { from: [7, 14], to: [12, 42], label: '열 재앙 원정', go: function () { renderCampaign(); }, need: function () { return !!campaign; } },
-    { from: [14, 1], to: [15, 21], label: '홍해 본편', go: function () { app.openRedSea(); } }
+    { from: [7, 14], to: [12, 42], label: '열 재앙 원정으로 가기', go: function () { renderCampaign(); }, need: function () { return !!campaign; } },
+    { from: [14, 1], to: [15, 21], label: '홍해 본편으로 가기', go: function () { app.openRedSea(); } }
   ];
   function refStart(ref) {
     var m = /(\d+):(\d+)/.exec(ref);
@@ -527,8 +527,8 @@
       return after && before && (!r.need || r.need());
     })[0];
     if (inside) return { label: inside.label, go: inside.go };
-    if (nextId) return { label: C.scenes[nextId].title, go: function () { depart(nextId); } };
-    if (campaign) return { label: '열 재앙 원정', go: function () { renderCampaign(); } };
+    if (nextId) return { label: C.scenes[nextId].title + ' 탐험하기', go: function () { depart(nextId); } };
+    if (campaign) return { label: '열 재앙 원정으로 가기', go: function () { renderCampaign(); } };
     return null;
   }
   // 잠긴 칸: 기록은 그대로 두고 작은 창만 연다. 닫으면 같은 시간표로 돌아온다.
@@ -536,12 +536,12 @@
     var trigger = document.activeElement, next = null, dialog;
     var place = nowPlace(n, nextId);
     var back = el('button', { type: 'button', class: 'btn wide quiet', on: { click: function () { dialog.close(); } } }, '시간표로 돌아가기');
-    var go = place ? el('button', { type: 'button', class: 'btn wide', id: 'locked-go', on: { click: function () { next = place.go; dialog.close(); } } }, place.label + ' 가기') : null;
+    var go = place ? el('button', { type: 'button', class: 'btn wide', id: 'locked-go', on: { click: function () { next = place.go; dialog.close(); } } }, place.label) : null;
     dialog = el('dialog', { class: 'hub-dialog', id: 'locked-dialog', 'aria-labelledby': 'locked-title', 'aria-describedby': 'locked-what' },
       el('div', { class: 'hub-dialog-lock' }, icon('lock')),
       el('h2', { id: 'locked-title', text: n.title }),
       el('p', { class: 'hub-dialog-ref', text: n.ref }),
-      el('p', { id: 'locked-what', class: 'hub-dialog-say', text: '이 장면은 아직 준비하고 있어요.' + (place ? ' 지금은 여기로 갈 수 있어요.' : '') }),
+      el('p', { id: 'locked-what', class: 'hub-dialog-say', text: '이 장면은 아직 준비 중이에요.' + (place ? ' 지금은 여기로 갈 수 있어요.' : '') }),
       el('div', { class: 'reset-actions' }, go, back));
     function closeOnBack() { if (dialog.open) dialog.close(); }
     dialog.addEventListener('close', function () {
@@ -606,7 +606,7 @@
           })),
         el('h3', { class: 'hub-kicker', text: '장면 순서' }),
         el('ol', { class: 'tl', id: 'journey-list' }, items),
-        el('p', { class: 'hub-note', text: '자물쇠 칸은 아직 준비하고 있어요. 누르면 지금 갈 수 있는 곳을 알려 줘요.' }),
+        el('p', { class: 'hub-note', text: '자물쇠 칸은 아직 준비 중이에요. 누르면 지금 갈 수 있는 곳을 알려 줘요.' }),
         el('section', { class: 'hub-more', 'aria-labelledby': 'hub-more-title' },
           el('h3', { class: 'hub-kicker', id: 'hub-more-title', text: '다른 탐험' }), others),
         el('div', { class: 'hub-links' },
@@ -734,11 +734,11 @@
         empty++;
         shelf.push(el('div', { class: 'vslot', 'data-scene': n.id },
           el('span', { class: 'vslot-mark', 'aria-hidden': 'true', text: '?' }),
-          el('span', { class: 'vslot-say' }, el('b', { text: '빈 자리' }), el('span', { text: n.title + '에서 찾아요' }))));
+          el('span', { class: 'vslot-say' }, el('b', { text: '빈자리' }), el('span', { text: n.title + '에서 찾아요' }))));
       });
     });
     got.forEach(function (c) { if (!used[c.ref]) shelf.push(cardNode(c, null, false)); });
-    return [empty ? el('p', { class: 'vslot-count', text: '빈 자리 ' + empty + '곳 · 장면을 탐험하면 채워져요.' }) : null,
+    return [empty ? el('p', { class: 'vslot-count', text: '빈자리 ' + empty + '곳 · 장면을 탐험하면 채워져요.' }) : null,
       el('div', { class: 'vcards' }, shelf)];
   }
 
