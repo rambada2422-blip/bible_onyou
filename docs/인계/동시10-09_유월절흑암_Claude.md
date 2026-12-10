@@ -29,12 +29,22 @@
 
 검증자 종합: 고칠 곳(❌) 없음.
 
+**12-10 고친 뒤 돌린 시험** (전체 점검은 다시 돌리지 않음 ⚠️)
+
+| 시험 | 결과 |
+|---|---|
+| `palace-midnight` (풀이 자리 확인 추가) | ✅ no errors |
+| `passover-door-table` (풀이 확인 추가) | ✅ no errors |
+| `passover-attire` · `passover-room` · `passover`(옛 시험) | ✅ 13초 · 12초 · 51초, no errors |
+| `plague-campaign` · `three-scenes-demo` | ✅ 417초 · 126초, no errors |
+| `exodus-trail` (출애굽기 수첩) | ✅ 69초, no errors |
+
 ---
 
 # 동시10-09 · 유월절 문·식탁 그림에서 짚기, 흑암 가족 카드 연결 확인, 옛 유월절 시험 정리 (Claude)
 
 - 브랜치: `claude/adoring-mendel-eeyz17`
-- 마지막 커밋: 이 파일을 마무리한 커밋 (그 앞: `3c2d637` 유월절 시험 도우미가 관찰경이 닫힌 저장까지 기다리게 함)
+- 마지막 커밋: 이 파일을 마무리한 커밋 (그 앞: `f2a358d` 말씀 창 '설주·인방' 낱말 풀이, 12-10)
 - 시작점: `claude/festive-albattani-ac2d7b`의 `5897ba8` (총괄의 동시10 지시서). 이 커밋이 아직 main에 없어서 `git diff --stat origin/main...HEAD`에는 지시서 파일도 함께 잡힌다. 아래 목록은 이 세션이 바꾼 것만이다.
 - 지시서 번호: 붙여 넣은 글에는 `01_첫째재앙_물가놀이.md`가 적혀 있었다. 그런데 01번은 이미 다른 세션(`작업중_동시10-01_첫째재앙물가놀이`)이 하고 있고, 이 세션의 이름이 '동시 작업 09'였다. 그래서 붙여 넣기 실수로 보고 **09번 지시서**(`09_유월절단서와흑암가족카드.md`)를 했다. 01번 파일은 건드리지 않았다.
 
@@ -100,20 +110,23 @@
 ## 바뀐 파일 (`git diff --stat 5897ba8 HEAD`, 이 파일 빼고)
 
 ```
+ docs/인계/사진/동시10-09_말씀창_낱말풀이.png | Bin 0 -> 241703 bytes
  docs/인계/사진/동시10-09_문식탁_짚기전후.png | Bin 0 -> 576447 bytes
  docs/인계/사진/동시10-09_흑암카드_보상뒤.png | Bin 0 -> 166001 bytes
  tools/check.d/09_유월절옛시험.json           |   1 +
  tools/check.d/09_유월절흑암.json             |   1 +
  tools/test/campaign/scenes.js                |  27 +-
  tools/test/exodus-trail.js                   |  14 +-
+ tools/test/full/palace-midnight.js           |  15 +
  tools/test/full/passover-attire.js           |  19 +-
- tools/test/full/passover-door-table.js       | 352 ++++++++++++++++++++
+ tools/test/full/passover-door-table.js       | 358 ++++++++++++++++++++
  tools/test/full/passover-room.js             |  16 +-
  tools/test/full/passover.js                  |  40 ++-
- web/css/app.css                              |  10 +-
- web/js/passover-field.js                     | 135 ++++++--
+ web/css/app.css                              |  13 +-
+ web/js/palace-midnight.js                    |  19 +-
+ web/js/passover-field.js                     | 137 ++++++--
  web/js/passover.js                           |  35 +-
- 13 files changed, 599 insertions(+), 51 deletions(-)
+ 16 files changed, 641 insertions(+), 54 deletions(-)
 ```
 
 ## 별도 검증 (새 문구 13가지, 작성 과정을 보지 않은 에이전트, 개역한글 출 12:5·7·8·9·13·22–23·28 대조)
