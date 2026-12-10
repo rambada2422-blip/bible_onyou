@@ -86,14 +86,10 @@ BO3D.gameModules.story = function (G) {
 
   function restoreHoreb(record) {
     var n = record.parts;
-    // 부품 2를 줍고 떨기나무를 보기 전에 멈췄으면 말씀 조각 2는 아직 보지 않은 것으로 되살린다 (고칠 곳 9).
-    // 물음 3의 진행 신호가 없으면 이 경우로 본다. 이미 읽은 아이에게는 조각 2를 한 번 더 보여 줄 수 있다.
-    var lookBush = record.stage === 'horeb' && n === 2 && !record.signal;
-    var scraps = lookBush ? 1 : n;
-    G.partsFound = n; G.step = lookBush ? 1 : Math.min(n, G.PARTS.length - 1);
-    for (var i = 0; i < n; i++) { G.partObjs[i].taken = true; G.scraps[i].taken = i < scraps; }
+    G.partsFound = n; G.step = Math.min(n, G.PARTS.length - 1);
+    for (var i = 0; i < n; i++) { G.partObjs[i].taken = true; G.scraps[i].taken = true; }
     G.partCount.textContent = '부품 ' + n + ' / ' + G.PARTS.length;
-    G.count.textContent = '말씀 조각 ' + scraps + ' / ' + G.PARTS.length;
+    G.count.textContent = '말씀 조각 ' + n + ' / ' + G.PARTS.length;
     G.updateDexBtn();
     if (n) {
       var at = G.PARTS[n - 1].at;
@@ -104,13 +100,12 @@ BO3D.gameModules.story = function (G) {
     if (n >= 2) {
       G.place_.textContent = G.SC.place;
       G.ring.material.opacity = 0.45;
-      if (n === 2) G.mosesWalking = !lookBush;
+      if (n === 2) G.mosesWalking = true;
       else { G.place(G.moses.group, G.P.mosesEnd[0], G.P.mosesEnd[1]); G.mosesArrived = true; }
     }
     G.hud.hidden = record.stage !== 'horeb'; G.hint.hidden = true;
     if (record.stage === 'horeb') {
-      if (lookBush) { G.state = 'explore'; G.hidePanel(); G.hud.hidden = false; G.hudRef.hidden = false; G.camBtn.hidden = false; G.dexBtn.hidden = false; G.waitForBush(); }
-      else if (record.signal && record.signal.step === 'search') G.startPartSearch(n);
+      if (record.signal && record.signal.step === 'search') G.startPartSearch(n);
       else G.showDetector(n, record.signal && record.signal.step);
     } else if (record.stage === 'watch') startEvent();
     else if (record.stage === 'gates') startGates(record.question);

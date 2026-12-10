@@ -148,11 +148,16 @@ async function run(browser, url, tierIndex, viewport, keepPhotos) {
         await page.waitForTimeout(2000);
         assert.equal(await found(), 2); assert.equal((await state()).state, 'explore');
         await shot('part2-picked');
-        // 다시 들어와도 부품은 2개 그대로이고 말씀 조각 2는 떨기나무를 볼 때 연다.
+        // 조각 2를 보기 전에 다시 들어오면 부품 2 찾기부터 이어 간다. 다시 주워도 부품은 2개이고 조각 2를 놓치지 않는다.
         await page.reload(); await button('이어서 탐험하기').click();
         await waitState('explore');
-        assert.equal(await found(), 2, 're-entry keeps two parts');
+        assert.equal(await found(), 1, 're-entry resumes the part 2 search');
         assert.equal(await page.locator('.hud3 .count').first().innerText(), '말씀 조각 1 / 3');
+        await page.evaluate(([x, z]) => BO3D.debug.goto(x, z), item.at);
+        await page.waitForTimeout(400);
+        await page.evaluate(([x, z]) => BO3D.debug.goto(x, z), item.at);
+        await page.waitForTimeout(600);
+        assert.equal(await found(), 2, 'picked again once');
         assert(await page.evaluate(() => BO3D.horebCheck.waitingForBush()));
         await face(P.bush[0], P.bush[1]);
         await waitState('caption');

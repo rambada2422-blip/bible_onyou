@@ -266,7 +266,9 @@ BO3D.gameModules.exploration = function (G) {
     if (G.FX) G.FX.audio.chime();
     var all = G.partsFound === G.PARTS.length;
     G.toast(all ? G.C3.horeb.lastPart : G.PARTS[i].line + ' 남은 부품은 ' + (G.PARTS.length - G.partsFound) + '개야.', G.S.ch);
-    if (i === BUSH_SCRAP) waitForBush(); else G.collect(i);
+    // 말씀 조각 2를 기다리는 동안에는 저장하지 않는다. 다시 들어오면 부품 2 찾기부터 이어 가 조각 2를 놓치지 않는다.
+    if (i === BUSH_SCRAP) { waitForBush(); return; }
+    G.collect(i);
     G.checkpoint(all ? 'watch' : 'horeb');
   }
 
@@ -343,6 +345,7 @@ BO3D.gameModules.exploration = function (G) {
     if (G.now - w.since >= 1.5 && w.look >= 0.4) {
       bushWait = null; G.track.hidden = true;
       G.collect(BUSH_SCRAP, true);
+      G.checkpoint('horeb');
       return;
     }
     if (!seen && w.idle >= 6 && !w.turning) {
