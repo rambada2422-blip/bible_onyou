@@ -133,9 +133,9 @@
     }
     function waterLines() {
       const lines=[];
-      if(saved.water.fish)lines.push('물가 · 물 위에 죽은 물고기 (출 7:21)');
+      if(saved.water.fish)lines.push('물가 · 죽은 물고기 (출 7:21)');
       if(saved.water.smell)lines.push('물가 · 나쁜 냄새, 마실 수 없는 물 (출 7:21)');
-      if(saved.water.fish&&saved.water.smell)lines.push('그래서 사람들은 마실 물을 찾아 강 둘레를 팠어요 (출 7:24).');
+      if(saved.water.fish&&saved.water.smell)lines.push('애굽 사람들은 이 물을 마실 수 없어서 강가를 두루 파서 물을 찾았어요 (출 7:24).');
       return lines;
     }
     function waterside() {
@@ -147,7 +147,7 @@
       if(young)choices.push(choose('듣기',()=>sound.voice.say('강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.')));
       choices.push(choose('다시 걷기',back));
       show('water',{eyebrow:'『탐험대 이야기』 · 물가 기록 '+count+'/2',title:'붉은 물가에서',
-        body:count===2?['물가에서 본 두 가지를 휴의 수첩에 적었어요.',waterLines()[2]]:young?'강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.':'물가 끝에 섰어요. 사진을 찍고, 냄새를 맡아 기록해요.',
+        body:count===2?['물가에서 본 두 가지를 휴의 수첩에 적었어요.',waterLines()[2]]:young?'강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.':'피로 변한 강의 물가 끝에 섰어요. 사진에서 물고기를 짚고, 냄새를 맡아 기록해요.',
         choices,onClose:back});
     }
     function fishPhoto() {
@@ -189,14 +189,14 @@
     function smelled() {
       if(panel!=='smell'||disposed)return;
       back();world.gesture();sound.effect('find');
-      say('최온이 코를 막고 강물에서 돌아섰어요. · 출 7:21');
+      say('최온이 코를 막고 강물에서 돌아섰어요. 물에서 악취가 났어요 (출 7:21).');
       if(saved.tier==='young'){saved.water.smell=true;save();}
       // 몸짓을 먼저 보여 주고 수첩을 연다.
       setTimeout(()=>{if(disposed||panel)return;saved.tier==='young'?record('smell'):saved.tier==='middle'?pickWord('smell'):pickVerse('smell');},1400);
     }
     function pickWord(kind) {
       const fish=kind==='fish',words=fish?fishWords:smellWords;
-      show('word',{eyebrow:'휴의 탐험 수첩 · 출 7:21 낱말 잇기',title:fish?'사진의 물고기와 맞는 말은?':'최온이 코를 막은 까닭은?',
+      show('word',{eyebrow:'휴의 탐험 수첩 · 출 7:21 낱말 잇기',title:fish?'사진의 물고기와 맞는 말은?':'코를 막게 한 냄새를 말하는 낱말은?',
         verse:verses['7:21'],source:credit,
         choices:words.map((word,i)=>choose(word,()=>{
           if(i===0)return record(kind);
@@ -220,8 +220,8 @@
       if(!save())return;
       sound.effect('pack');
       const fish=kind==='fish',young=saved.tier==='young';
-      const body=fish?(young?'물고기가 죽어 물 위에 떠 있어요.':'붉은 물 위에 죽은 물고기가 떠 있어요. 휴가 사진을 수첩에 끼웠어요.')
-        :(young?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 냄새 때문에 코를 막고 돌아섰어요. 사람들은 이 물을 마실 수 없었어요.');
+      const body=fish?(young?'강의 물고기가 죽었어요.':'피로 변한 강에서 물고기가 죽었어요. 휴가 그 사진을 수첩에 끼웠어요.')
+        :(young?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 악취 때문에 코를 막고 돌아섰어요. 애굽 사람들은 이 물을 마실 수 없었어요.');
       show('water-note',{eyebrow:'휴의 탐험 수첩 · 물가 기록',title:fish?'물 위의 물고기':'마실 수 없는 물',body,
         photo:fish?saved.water.shot.image:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
         verse:young?undefined:verses['7:21'],source:young?'출 7:21':'출애굽기 7:21 · '+credit,

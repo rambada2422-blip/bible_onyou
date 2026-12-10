@@ -197,15 +197,15 @@
   }
   function waterLines(){
     const lines=[];
-    if(s.waterFish)lines.push('물가 · 물 위에 죽은 물고기 (출 7:21)');
+    if(s.waterFish)lines.push('물가 · 죽은 물고기 (출 7:21)');
     if(s.waterSmell)lines.push('물가 · 나쁜 냄새, 마실 수 없는 물 (출 7:21)');
-    if(s.waterFish&&s.waterSmell)lines.push('그래서 사람들은 마실 물을 찾아 강가를 팠어요 (출 7:24).');
+    if(s.waterFish&&s.waterSmell)lines.push('애굽 사람들은 이 물을 마실 수 없어서 강가를 두루 파서 물을 찾았어요 (출 7:24).');
     return lines;
   }
   function waterside(){
     fishing=false;
     const count=Number(s.waterFish)+Number(s.waterSmell);
-    const body=count===2?['물가에서 본 두 가지를 수첩에 적었다.',waterLines()[2]]:[age===0?'강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.':'부두 끝에 섰다. 물 위를 짚고, 냄새를 맡아 기록하자.'];
+    const body=count===2?['물가에서 본 두 가지를 수첩에 적었다.',waterLines()[2]]:[age===0?'강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.':'피로 변한 강의 부두 끝에 섰다. 물 위의 물고기를 짚고, 냄새를 맡아 기록하자.'];
     show('물가 기록 '+count+'/2','붉은 물가에서',body,[button((s.waterFish?'✓ ':'')+'물고기 짚기',startFishing,!s.waterFish),button((s.waterSmell?'✓ ':'')+'코 가까이 대 보기',smell),
       ...(age===0?[button('듣기',()=>speak(body[0]))]:[]),button('현장으로',dismiss)]);
     if(age===0)speak(body[0]);
@@ -251,13 +251,13 @@
   function smelled(){
     if(!panel.open)return;
     dismiss();gestureUntil=t+2.4;chime('found');
-    say('최온이 코를 막고 강물에서 돌아섰어요. · 출 7:21',5);
+    say('최온이 코를 막고 강물에서 돌아섰어요. 물에서 악취가 났어요 (출 7:21).',5);
     if(age===0){s.waterSmell=true;progress();}
     setTimeout(()=>{if(!active||panel.open)return;age===0?waterNote('smell'):age===1?pickWord('smell'):pickVerse('smell');},1400);
   }
   function pickWord(kind){
     const fish=kind==='fish',words=fish?fishWords:smellWords;
-    show('수첩 · 출 7:21 낱말 잇기',fish?'짚은 물고기와 맞는 말은?':'최온이 코를 막은 까닭은?',[textNode('blockquote','출 7:21　'+verse('21')),textNode('p',attr,'credit')],
+    show('수첩 · 출 7:21 낱말 잇기',fish?'짚은 물고기와 맞는 말은?':'코를 막게 한 냄새를 말하는 낱말은?',[textNode('blockquote','출 7:21　'+verse('21')),textNode('p',attr,'credit')],
       words.map((w,i)=>button(w,()=>{if(i===0)return waterNote(kind);
         show('다시 살펴보기','다른 낱말 살펴보기',[fish?'물 위의 물고기가 어떻게 되었는지 말하는 낱말을 찾아요.':'코를 막게 한 것을 말하는 낱말을 찾아요.'],[button('다시 고르기',()=>pickWord(kind),true)]);})));
   }
@@ -272,8 +272,8 @@
   function waterNote(kind){
     const fish=kind==='fish';
     if(fish)s.waterFish=true;else s.waterSmell=true;progress();chime('found');
-    const text=fish?(age===0?'물고기가 죽어 물 위에 떠 있어요.':'붉은 물 위에 죽은 물고기가 떠 있다. 온우가 수첩에 그 자리를 적었다.')
-      :(age===0?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 냄새 때문에 코를 막고 돌아섰다. 사람들은 이 물을 마실 수 없었다.');
+    const text=fish?(age===0?'강의 물고기가 죽었어요.':'피로 변한 강에서 물고기가 죽었다. 온우가 수첩에 그 자리를 적었다.')
+      :(age===0?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 악취 때문에 코를 막고 돌아섰다. 애굽 사람들은 이 물을 마실 수 없었다.');
     show('수첩 · 물가 기록',fish?'물 위의 물고기':'마실 수 없는 물',[text,...verseNodes([21],'').filter(n=>n!=='')],
       [button('물가 기록으로',waterside,true),...(age===0?[button('듣기',()=>speak(text))]:[]),button('현장으로',dismiss)]);
   }
