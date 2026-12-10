@@ -52,7 +52,7 @@
       const got = stamps(), now = night ? 1 : 0;
       if (got[0] && got[1]) return '두 칸이 다 찼어요. 낮에는 구름 기둥, 밤에는 불 기둥이 백성 앞에 있었어요.';
       if (got[now]) return times[now] + ' 칸은 찼어요. ' + times[1-now] + ' 풍경으로 바꿔 보세요.';
-      return '지금은 ' + times[now] + '이에요. 백성 앞에 선 기둥을 눌러 ' + times[now] + ' 칸에 도장을 찍어요.';
+      return '지금은 ' + times[now] + '이에요. 백성 앞에 있는 기둥을 눌러 ' + times[now] + ' 칸에 도장을 찍어요.';
     }
     function hint() { return screen.querySelector('.sheet-body.arrive .look-prompt'); }
     function say(text) { const node = hint(); if (node) node.textContent = text; }
@@ -98,7 +98,7 @@
       if (!art?.contains(e.target)) return;
       e.stopPropagation();
       if (art.querySelector(night ? '#ex09-fire' : '#ex09-cloud')?.contains(e.target)) stampNow();
-      else say('백성 앞에 선 기둥을 찾아 눌러 보세요.');
+      else say('백성 앞에 있는 기둥을 찾아 눌러 보세요.');
     }, true);
     function volume() { score.setPaused(!cue || reading || bookOpen); }
     function selectCue(key) {
