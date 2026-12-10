@@ -226,7 +226,7 @@ globalThis.quayWaterside=quayWaterside;
   const browser=await chromium.launch({proxy});
   try{
     const origin=await gameOrigin(browser);
-    if(!process.env.ONLY_QUAY)for(const tier of tiers){
+    for(const tier of tiers){
       await riverbank(browser,origin,tier);
       console.log('강기슭 물가 '+tier[1]+' 통과');
     }
