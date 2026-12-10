@@ -45,7 +45,8 @@
     'plague-kiln':'둥근 화덕과 곁에 쌓인 재',
     'plague-hail':'이삭이 팬 보리와 꽃이 핀 삼 위로 떨어지는 우박',
     'plague-locusts':'밭의 작물에 앉거나 날아다니는 메뚜기들',
-    'ex07-room':'양쪽 문설주와 위 인방에 짙은 붉은 자국이 있고, 식탁에는 통째로 구운 어린 양 한 마리와 무교병·쓴 나물이 놓인 방. 오른쪽에는 지팡이와 신이 있어요.',
+    // 방 그림의 설명은 단서의 답을 미리 알려 주지 않는다. 무엇이 있는지는 관찰경에서 자리를 짚은 뒤에 알린다.
+    'ex07-room':'해 질 무렵의 방. 왼쪽에 문, 가운데에 둥근 식탁, 오른쪽 벽 곁에 놓인 것들이 있어요.',
     'plague-midnight':'한밤중 이스라엘 자손의 집. 닫힌 문 양쪽 설주와 위 인방에만 짙은 붉은 자국이 있어요.'
   };
   var acts = ['강과 땅', '사람과 가축', '하늘과 어둠'];
@@ -148,8 +149,9 @@
       if (manual) shutter();
       s.seen |= 1 << i; s.mealLook = i; app.save(); reveal(i);
     }
-    // 떠날 차림 그림(BO.passoverAttire)이 있으면 그 단서는 이름을 고르는 것만으로 기록하지 않는다.
-    // 아이가 그림에서 처음 한 곳을 짚을 때 방의 '떠날 차림' 한 칸을 적고, 짚은 자리는 s.attire에 남긴다.
+    // 떠날 차림 그림(BO.passoverAttire)이 있으면 세 단서 모두 이름을 고르는 것만으로 기록하지 않는다.
+    // 아이가 그림에서 처음 한 곳을 짚을 때 방의 그 단서 한 칸을 적는다. 짚은 자리는 떠날 차림은 s.attire,
+    // 문·식탁은 s.clueMarks[0|1]에 남긴다 (동시10-09). 예전에 이름으로 본 단서는 본 것으로 그대로 둔다.
     var attireOn = Boolean(BO.passoverAttire);
     function lensStart() {
       if (attireOn && [0, 1, 2].indexOf(s.lensView) >= 0) return s.lensView;
@@ -168,13 +170,24 @@
           if (!(s.seen & 4)) { observe(2, true); return; }
           shutter(); s.mealLook = 2; app.save(); reveal(2);
         },
-        view: function (i) { s.lensView = i; app.save(); }
+        view: function (i) { s.lensView = i; app.save(); },
+        // 핀으로 열었거나 지난번에 보던 문·식탁이면 그 그림에서 짚기를 이어 간다.
+        direct: Number.isInteger(start) || [0, 1].indexOf(s.lensView) >= 0,
+        clueMarks: s.clueMarks,
+        spotted: function (i, part, point, first) {
+          if (!first) return;
+          if (!s.clueMarks || typeof s.clueMarks !== 'object') s.clueMarks = {};
+          if (!s.clueMarks[i] || typeof s.clueMarks[i] !== 'object') s.clueMarks[i] = {};
+          s.clueMarks[i][part] = point;
+          if (!(s.seen & (1 << i))) { observe(i, true); return; }
+          shutter(); s.mealLook = i; app.save(); reveal(i);
+        }
       } : null);
     }
     preparation.forEach(function (_, i) {
       var pin = button('✦', function () {
-        // 아직 찾지 않은 떠날 차림 핀은 기록 대신 그림을 크게 연다.
-        if (attireOn && i === 2 && !(s.seen & 4)) openLens(2); else observe(i, true);
+        // 아직 찾지 않은 단서의 핀은 기록 대신 관찰경에서 그 그림을 연다. 아이가 그림에서 자리를 짚어야 기록한다.
+        if (attireOn && !(s.seen & (1 << i))) openLens(i); else observe(i, true);
       }, 'po-pin');
       pins.append(pin);
       chips.append(el('li'));
@@ -215,7 +228,7 @@
     if (!valid(primary)) primary = app.state.passover = {step:fromPalace ? 9 : 0, seen:0};
     var side = !tour && revisit && (primary.step < 9 || primary.step === end);
     if (fromPalace && !side && primary.step < 9) primary.step = 9;
-    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook, attire:primary.attire};
+    if (side && !valid(primary.roomVisit)) primary.roomVisit = {step:9, seen:primary.seen, mealLook:primary.mealLook, attire:primary.attire, clueMarks:primary.clueMarks};
     if (tour) {
       if (!valid(primary.tourRoom)) primary.tourRoom = {step:9, seen:0};
       primary.tourRoom.step = tour.phase === 'depart' ? 11 : 9;

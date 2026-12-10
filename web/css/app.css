@@ -754,3 +754,8 @@ button.openbible { font:inherit; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
+
+/* 동시10-09: 유월절 관찰경 · 문·식탁을 그림에서 짚기 */
+.po-spot-layer { position:absolute; inset:0; pointer-events:none; }
+.po-spot-layer[hidden] { display:none; }
+.po-lens-frame > .po-ripple { z-index:2; }

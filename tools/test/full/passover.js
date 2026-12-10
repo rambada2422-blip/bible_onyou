@@ -1,4 +1,6 @@
 // 재앙과 유월절의 순서, 중단 지점, 기록에서 돌아가는 길을 실제 화면에서 확인한다.
+// 동시10-09 (2026-12-10): 지금 화면에 맞게 고쳐 tools/check.d/09_옛유월절미리보기.json으로 등록했다. 다른 시험에 없는 확인:
+// 아홉 재앙 요약·목격 기록이 승인 문서(열재앙_배치재검토) 글자 그대로인지, '본 재앙 보기', 세 나이와 세 화면 크기, 첫 판 matched 저장 복원.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -6,7 +8,7 @@ const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('../game-server');
 const layoutIssues = require('../layout-issues');
 const names = ['물이 피가 됨', '개구리', '이', '파리', '가축의 돌림병', '악성 종기', '우박', '메뚜기', '흑암'];
-const output = path.resolve('dist/passover-proof');
+const output = path.resolve(process.argv[2] || 'dist/passover-proof');
 
 async function play(browser, url, age) {
   const sizes = [[390,844], [568,320], [320,568]];
@@ -27,6 +29,22 @@ async function play(browser, url, age) {
     ];
     const checkArt = () => page.locator('.po-land img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; });
     async function resume() { await page.reload(); await tap('이어서 탐험하기'); }
+    // 관찰경에서 자리를 짚고 방으로 돌아온다: 식탁은 구운 어린 양, 떠날 차림은 신 한 짝, 문은 키보드로 위쪽 자국.
+    async function lensFind(kind) {
+      const lens = page.locator('dialog.po-lens[open]');
+      await lens.waitFor();
+      if (kind === 'door-keyboard') await button('문 위쪽 살펴보기').press('Enter');
+      else {
+        const target = lens.locator(kind === 'attire' ? '.po-attire img' : '.po-lens-frame');
+        if (kind === 'attire') await page.waitForFunction(() => { const i = document.querySelector('dialog.po-lens[open] .po-attire img'); return i && i.complete && i.naturalWidth > 0; });
+        const box = await target.boundingBox();
+        const [x, y] = kind === 'attire' ? [.32, .87] : [.60, .35];
+        await page.touchscreen.tap(box.x + box.width*x, box.y + box.height*y);
+      }
+      await lens.locator(kind === 'attire' ? '.po-attire .po-mark' : '.po-spot-marks .po-mark').first().waitFor();
+      await tap('방 전체 보기');
+      await lens.waitFor({state:'detached'});
+    }
     async function reviewNotes(total, name, escape) {
       const before = await page.evaluate(() => JSON.stringify(BO.app2d.state.passover));
       await tap('본 재앙 보기');
@@ -123,7 +141,9 @@ async function play(browser, url, age) {
     assert(await checkArt());
     assert.deepEqual(await page.locator('.po-chips li').allTextContents(), ['미발견','미발견','미발견']);
     await assertArt('ex07-room');
-    assert((await page.locator('.po-picture img').getAttribute('alt')).includes('통째로 구운 어린 양'));
+    // 방 그림의 설명은 단서의 답을 미리 알리지 않는다 (동시10-09). 무엇이 있는지는 관찰경에서 짚은 뒤에 보인다.
+    const roomAlt = await page.locator('.po-picture img').getAttribute('alt');
+    assert(roomAlt.includes('둥근 식탁') && !/붉은 자국|구운 어린 양|무교병|지팡이/.test(roomAlt), roomAlt);
     assert((await page.locator('.po-clue').innerText()).includes('그 밤 한밤중이 되기 전'));
     const pins = page.locator('.po-pins button');
     for (const pin of await pins.all()) {
@@ -136,7 +156,9 @@ async function play(browser, url, age) {
     const touchPicture = (x,y) => page.touchscreen.tap(room.x + room.width*x, room.y + room.height*y);
     await touchPicture(.62,.40);
     assert.equal(await page.locator('.po-chips .found').count(), 0);
+    // 아직 찾지 않은 단서는 방 그림을 눌러도 기록하지 않고, 관찰경에서 그 그림을 연다. 그림에서 자리를 짚어야 한 칸이 된다.
     await touchPicture(.55,.63);
+    await lensFind('table');
     assert.equal(await page.locator('.po-clue b').innerText(), '식탁');
     await touchPicture(.44,.72);
     await resume();
@@ -148,10 +170,12 @@ async function play(browser, url, age) {
     await tap('식탁 단서 다시 보기');
     assert.equal(await page.locator('.po-chips .found').count(), 1);
     await touchPicture(.81,.80);
+    await lensFind('attire');
     assert.equal(await page.locator('.po-clue .ref').innerText(), '출 12:11, 28');
     assert(await button('단서 1개 더 찾아보세요 · 2/3').isDisabled());
-    await button('왼쪽 단서 살펴보기').focus();
-    await page.keyboard.press('Enter');
+    // 키보드: 핀에 초점을 두고 Enter (초점 옮기기와 누르기를 한 번에 해서 앞 창이 돌려준 초점과 엇갈리지 않게 한다).
+    await button('왼쪽 단서 살펴보기').press('Enter');
+    await lensFind('door-keyboard');
     assert.deepEqual(await page.locator('.po-chips li').allTextContents(), ['✓ 문','✓ 식탁','✓ 떠날 차림']);
     for (const [x,y] of [[.09,.39],[.22,.20],[.35,.39]]) {
       await tap('식탁 단서 다시 보기');
@@ -243,7 +267,12 @@ async function legacy(browser, url) {
     await tap('이어서 탐험하기');
     assert.deepEqual(await page.locator('.po-chips li').allTextContents(), ['✓ 문','미발견','✓ 떠날 차림']);
     assert.equal(await page.locator('.po-clue b').innerText(), '문');
+    // 아직 찾지 않은 식탁은 핀을 누르면 관찰경이 열리고, 그림에서 자리를 짚어야 기록된다 (동시10-09).
     await tap('가운데 단서 살펴보기');
+    assert.deepEqual(await page.locator('.po-chips li').allTextContents(), ['✓ 문','미발견','✓ 떠날 차림']);
+    await page.getByRole('button', {name:'뒤쪽 접시 살펴보기', exact:true}).focus();
+    await page.keyboard.press('Enter');
+    await tap('방 전체 보기');
     assert(await page.getByRole('button', {name:'그 밤의 기록으로',exact:true}).isEnabled());
   } finally { await page.close(); }
 }
@@ -257,5 +286,6 @@ async function legacy(browser, url) {
       await legacy(browser, origin + entry);
       for (let age = 0; age < 3; age++) await play(browser, origin + entry, age);
     }
+    console.log('열 가지 재앙과 유월절 감수용 미리보기 · 아홉 재앙 승인 문구·본 재앙 보기·세 나이·예전 저장·유월절 방 세 단서·그 밤과 출발·일지 · no errors');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

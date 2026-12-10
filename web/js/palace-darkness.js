@@ -182,6 +182,11 @@
     const entry=el('section',{class:'pf-entry'},el('h3',{},'사흘의 어둠 · 두 거처의 사진첩'),
       el('p',{},'『탐험대 이야기』 현장에서 찍은 사진'),album(marks));
     if(marks.homes && marks.decision)entry.append(button('말씀 인장 · 출 10:23, 27',()=>openBook('10:27')));
+    // 원정 밖에서 아홉째 재앙을 끝까지 본 뒤에만 1분 가족 카드를 연다 (원고 13 4절, 동시10-09).
+    if(app.darknessFamily?.ready()){
+      const family=button('1분 가족 카드 · 출 10:23',()=>app.darknessFamily.open(family));
+      family.dataset.darknessFamily='';entry.append(family);
+    }
     return entry;
   }
   // 가족 카드의 사진. 아이가 빛이 있는 거처에서 남긴 사진이 있으면 그 사진첩을, 없으면 대표 관찰 그림을 쓴다.

@@ -558,23 +558,26 @@ async function darkness(p) {
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
-// 오른쪽 핀(떠날 차림)을 아직 찾지 않았으면 관찰경에 세로 그림이 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다.
-async function attireFoot(p) {
-  const picture = p.locator('dialog.po-lens[open] .po-attire img');
-  await picture.waitFor();
-  const box = await picture.boundingBox();
-  await p.touchscreen.tap(box.x + box.width * .32, box.y + box.height * .87);
-  await p.locator('dialog.po-lens[open] .po-mark[data-part="foot"]').waitFor();
+// 아직 찾지 않은 단서의 핀은 관찰경에서 그 그림을 연다. 아이가 그림에서 자리를 짚어야 기록된다.
+// 떠날 차림은 세로 그림의 신 한 짝, 문은 위쪽 가로대의 자국, 식탁은 구운 어린 양을 짚고 방으로 돌아온다 (동시10-09).
+const LENS_TAPS = { 0: [.51, .26], 1: [.60, .35], 2: [.32, .87] };
+async function lensFind(p, i) {
+  const target = i === 2 ? p.locator('dialog.po-lens[open] .po-attire img') : p.locator('dialog.po-lens[open] .po-lens-frame');
+  await target.waitFor();
+  const box = await target.boundingBox();
+  await p.touchscreen.tap(box.x + box.width * LENS_TAPS[i][0], box.y + box.height * LENS_TAPS[i][1]);
+  await p.locator(i === 2 ? 'dialog.po-lens[open] .po-mark[data-part="foot"]' : 'dialog.po-lens[open] .po-spot-marks .po-mark').first().waitFor();
   await button(p, '방 전체 보기').tap();
   await p.locator('dialog.po-lens[open]').waitFor({ state: 'detached' }).catch(() => {});
 }
+async function attireFoot(p) { await lensFind(p, 2); }
 async function passoverRoom(p, { stop = false, resume = false } = {}) {
   await p.locator('.po-meal').waitFor();
   const pins = p.locator('.po-pin');
   for (let i = resume ? 1 : 0; i < (stop ? 1 : 3); i++) {
-    const attire = i === 2 && !(await p.locator('.po-chips .found', { hasText: '떠날 차림' }).count());
+    const fresh = !(await p.locator('.po-chips li').nth(i).evaluate(li => li.classList.contains('found')));
     await pins.nth(i).tap();
-    if (attire) await attireFoot(p);
+    if (fresh) await lensFind(p, i);
   }
   if (!stop) await button(p, '그 밤의 기록으로').tap();
 }

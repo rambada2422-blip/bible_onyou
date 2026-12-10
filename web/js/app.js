@@ -348,7 +348,17 @@
     if (id) renderReward(id); else renderCampaign();
   };
   // 아홉째 재앙의 1분 가족 카드. 결말과 탐험 기록 뒤에만 열린다 (원고 13).
-  function renderDarknessFamily(parent) {
+  // 카드 글에 퍼즐의 답(빛이 있던 곳)이 그대로 있으므로, 여는 길은 모두 darknessFamilyReady()를 거친다 (동시10-09).
+  //  원정: 아홉째 재앙을 마치고 부속·도감을 받은 뒤 (보상 화면, 원정 화면의 다시 보기)
+  //  원정 밖 (왕궁 기록·시간표): 흑암 현장을 살피고 그 장(10:21–29)을 끝까지 지나간 뒤 (왕궁 탐험 일지의 흑암 쪽)
+  function darknessFamilyReady() {
+    if (!BO.darknessFamily) return false;
+    if (campaign && campaign.status().done.darkness) return true;
+    var p = app.state.palace, marks = p && p.darknessMarks;
+    var looked = !!(marks && (marks.first || marks.homes || (marks.light && marks.light.length) || (marks.room && marks.room.length)));
+    return !!(p && looked && ((Number.isInteger(p.chapter) && p.chapter > 8) || p.finished === true));
+  }
+  function darknessFamilyBody(parent) {
     var card = BO.darknessFamily, young = app.state.tier === 't1';
     var index = Math.max(0, ['t1', 't2', 't3'].indexOf(app.state.tier));
     var picture = app.palaceDarkness.familyPicture();
@@ -369,13 +379,42 @@
     } else {
       body.push(el('blockquote', { text: card.scripture }), el('p', { class: 'campaign-source', text: card.reference + ' · ' + card.source }));
     }
-    body.push(onwardButton('darkness'),
-      el('button', { class: 'btn plain wide', id: 'campaign-family-turn', on: { click: function () { renderDarknessFamily(!parent); } } },
+    return body;
+  }
+  // again: 원정 화면에서 다시 연 카드. 앞으로 가는 단추 없이 원정 화면으로만 돌아간다.
+  function renderDarknessFamily(parent, again) {
+    if (!darknessFamilyReady()) { renderCampaign(); return; }
+    var body = darknessFamilyBody(parent);
+    if (!again) body.push(onwardButton('darkness'));
+    body.push(el('button', { class: 'btn plain wide', id: 'campaign-family-turn', on: { click: function () { renderDarknessFamily(!parent, again); } } },
         parent ? '아이의 가족 카드' : '보호자와 읽기'),
       el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로'));
     show(settle(el('div', { class: 'screen sky hub campaign' },
       el('div', { class: 'hub-body pad campaign-card', id: 'campaign-family-card', 'data-view': parent ? 'parent' : 'child' }, body))));
   }
+  // 원정 밖(왕궁 탐험 일지)에서 여는 가족 카드. 보던 화면을 지키려고 창으로 연다.
+  function openDarknessFamilyDialog(trigger) {
+    if (!darknessFamilyReady()) return;
+    var dialog = el('dialog', { class: 'darkness-family-dialog', 'aria-label': '1분 가족 카드' });
+    var card = el('div', { class: 'campaign-card', id: 'darkness-family-card' });
+    function fill(parent) {
+      card.dataset.view = parent ? 'parent' : 'child';
+      card.replaceChildren.apply(card, darknessFamilyBody(parent).concat([
+        el('button', { class: 'btn plain wide', id: 'darkness-family-turn', on: { click: function () { fill(!parent); card.querySelector('h2').focus({ preventScroll: true }); } } },
+          parent ? '아이의 가족 카드' : '보호자와 읽기'),
+        el('button', { class: 'btn wide', on: { click: function () { dialog.close(); } } }, '닫기')]));
+    }
+    fill(false);
+    dialog.append(card);
+    document.body.append(dialog);
+    dialog.addEventListener('close', function () {
+      dialog.remove();
+      if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    dialog.showModal();
+    card.querySelector('h2').focus({ preventScroll: true });
+  }
+  app.darknessFamily = { ready: darknessFamilyReady, open: openDarknessFamilyDialog };
   function campaignButton() {
     if (!campaign) return null;
     var status = campaign.status();
@@ -436,7 +475,10 @@
         legRows ? el('p', { class: 'hub-note', id: 'road-rewards', text: roadRewardText() }) : null,
         legRows ? el('ol', { class: 'tl', id: 'road-list' }, legRows) : null,
         el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
-        el('ol', { class: 'tl', id: 'campaign-list' }, rows))));
+        el('ol', { class: 'tl', id: 'campaign-list' }, rows),
+        // 아홉째 재앙을 마친 뒤에는 보상 화면을 지나쳤어도 가족 카드를 다시 열 수 있다 (동시10-09).
+        status.done.darkness && BO.darknessFamily ? el('button', { class: 'btn plain wide', id: 'campaign-family-again',
+          on: { click: function () { renderDarknessFamily(false, true); } } }, '아홉째 재앙 · 1분 가족 카드') : null)));
   }
   app.openCampaign = renderCampaign;
   function renderTitle() {

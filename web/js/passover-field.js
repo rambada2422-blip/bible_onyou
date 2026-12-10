@@ -43,17 +43,35 @@
   // 키보드·화면 읽기용 자리. 이름은 자리만 알리고, 무엇을 했는지는 고른 뒤에만 보인다.
   // 그림 속 사람은 이쪽을 보고 서 있다: 화면 왼쪽 발이 그 사람의 오른발이다.
   const attireSpots=[['waist','허리',.30,.13,.66,.27],['hand','손',.69,0,.93,.24],['foot','오른발',.21,.78,.43,.96],['foot','왼발',.45,.77,.70,.94]];
-  function pencil(x,y){
-    // 손으로 그린 듯 한 바퀴 조금 넘게 도는 고리. 좌표는 80×100 그림 단위.
-    const cx=x*80,cy=y*100,seed=(x*7+y*13)%1,points=[];
+  // 문과 식탁도 같은 방식으로 방 그림의 확대(clues[i].crop)에서 자리를 짚는다 (동시10-09, 2026-12-10).
+  // 영역은 확대한 틀의 [왼쪽, 위, 오른쪽, 아래] 비율. 방 그림 ex07-room(1200×800)을 열어 자국과 음식의 자리를 쟀다.
+  // 설명 글은 자리를 짚은 뒤에만 보인다. 키보드·화면 읽기용 자리(spots: [이름, areas 번호])는 자리만 알린다.
+  // areas는 앞의 것부터 판정한다.
+  const clueSpots={
+    0:{prompt:'문에서 표시가 있는 곳을 짚어 보세요.',hint:'문 기둥과 문 위쪽을 살펴보세요.',blank:'문틀이 보이는 그림',
+      parts:{lintel:'어린 양의 피를 문 위쪽 가로대에 발랐어요.',post:'어린 양의 피를 문 양옆 기둥에 발랐어요.'},
+      areas:[['lintel',[.345,.20,.68,.325]],['post',[.105,.65,.24,.80]],['post',[.76,.675,.88,.825]]],
+      spots:[['문 위쪽',0],['왼쪽 기둥',1],['오른쪽 기둥',2]]},
+    1:{prompt:'식탁에서 그 밤에 먹은 것을 짚어 보세요.',hint:'식탁 위의 접시와 그릇을 하나씩 살펴보세요.',blank:'둥근 식탁이 보이는 그림',
+      parts:{lamb:'어린 양 고기를 불에 구웠어요.',bread:'누룩을 넣지 않은 빵, 무교병이에요.',herbs:'쓴 나물도 함께 먹었어요.'},
+      areas:[['herbs',[.535,.55,.82,.83]],['lamb',[.45,.19,.75,.50]],['bread',[.115,.47,.51,.73]]],
+      spots:[['뒤쪽 접시',1],['왼쪽 접시',2],['오른쪽 그릇',0]]}
+  };
+  // 나이 단계마다 영역 둘레를 넓히는 정도(틀 비율). 8~10세는 너그럽게, 14~19세는 그림의 자리 그대로.
+  const SLACK={t1:.06,t2:.03,t3:0};
+  function pencil(x,y,width,radius){
+    // 손으로 그린 듯 한 바퀴 조금 넘게 도는 고리. 좌표는 (width)×100 그림 단위 (세로 그림은 80×100).
+    width=width||80;radius=radius||7;
+    const cx=x*width,cy=y*100,seed=(x*7+y*13)%1,points=[];
     for(let k=0;k<=40;k++){
       const a=-2.2+k/40*(Math.PI*2+.55),grow=1+k/40*.12,wobble=1+.05*Math.sin(a*3+seed*6);
-      points.push((cx+Math.cos(a)*7*grow*wobble).toFixed(2)+' '+(cy+Math.sin(a)*6.4*grow*wobble).toFixed(2));
+      points.push((cx+Math.cos(a)*radius*grow*wobble).toFixed(2)+' '+(cy+Math.sin(a)*radius*.914*grow*wobble).toFixed(2));
     }
     return 'M'+points.join(' L');
   }
   // known(i): 아이가 이미 살핀 단서인지. 아직 살피지 않은 단서의 설명 글은 아이가 그 자리를 고른 뒤에만 보인다.
-  // attire: {marks, found(part, point, first), view(i)} — 떠날 차림을 그림에서 직접 짚는 방식(BO.passoverAttire가 있을 때만).
+  // attire: {marks, found(part, point, first), view(i), clueMarks, spotted(i, part, point, first)}
+  //   — 떠날 차림(세로 그림)과 문·식탁(방 그림 확대)을 그림에서 직접 짚는 방식(BO.passoverAttire가 있을 때만).
   function lens(start,observe,openBook,closed,gesture,known,attire){
     const trigger=document.activeElement;
     const portrait=attire && BO.passoverAttire ? attire : null;
@@ -89,6 +107,78 @@
       });
       sheet.hidden=true;frame.append(sheet);
       for(const part of Object.keys(marks))draw(part,false);
+    }
+    // 문·식탁에서 짚은 자리. {0:{part:[x,y]},1:{...}}. 옛 저장의 이상한 값은 버린다.
+    const spotMarks={0:{},1:{}};let spotLayer=null,spotButtons=null,seeking=-1;
+    if(portrait){
+      const saved=portrait.clueMarks && typeof portrait.clueMarks==='object' ? portrait.clueMarks : {};
+      for(const i of [0,1]){
+        const group=saved[i] && typeof saved[i]==='object' ? saved[i] : {};
+        for(const part of Object.keys(group)){
+          const p=group[part];
+          if(clueSpots[i].parts[part] && Array.isArray(p) && p.length===2 && p.every(n=>typeof n==='number' && n>=0 && n<=1))spotMarks[i][part]=p;
+        }
+      }
+      spotLayer=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      spotLayer.setAttribute('class','po-marks po-spot-marks');spotLayer.setAttribute('aria-hidden','true');
+      spotButtons=el('div',{class:'po-spot-layer'});
+      spotLayer.style.display='none';spotButtons.hidden=true;
+      frame.append(spotLayer,spotButtons);
+    }
+    function spotWidth(i){const [,,w,h]=clues[i].crop;return 150*w/h;}
+    function drawSpot(i,part,fresh){
+      const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g'),d=pencil(spotMarks[i][part][0],spotMarks[i][part][1],spotWidth(i),9);
+      g.setAttribute('class','po-mark'+(fresh?' fresh':''));g.dataset.part=part;
+      for(const cls of ['po-mark-shade','po-mark-line']){
+        const path=document.createElementNS(NS,'path');
+        path.setAttribute('d',d);path.setAttribute('class',cls);path.setAttribute('pathLength','1');g.append(path);
+      }
+      spotLayer.append(g);
+    }
+    // 문·식탁 짚기 화면을 켠다(i=0,1) 또는 끈다(i=-1).
+    function seek(i){
+      seeking=i;if(!spotLayer)return;
+      spotLayer.replaceChildren();spotButtons.replaceChildren();
+      const on=i===0||i===1;
+      spotLayer.style.display=on?'':'none';spotButtons.hidden=!on;
+      if(!on)return;
+      spotLayer.setAttribute('viewBox','0 0 '+spotWidth(i).toFixed(2)+' 100');
+      for(const part of Object.keys(spotMarks[i]))drawSpot(i,part,false);
+      clueSpots[i].spots.forEach(([label,area])=>{
+        const [part,[l,t,r,b]]=clueSpots[i].areas[area];
+        const spot=el('button',{type:'button',class:'po-attire-spot','aria-label':label+' 살펴보기',
+          on:{click:()=>spotFound(i,part,[+((l+r)/2).toFixed(3),+((t+b)/2).toFixed(3)])}});
+        Object.assign(spot.style,{left:l*100+'%',top:t*100+'%',width:(r-l)*100+'%',height:(b-t)*100+'%'});
+        spotButtons.append(spot);
+      });
+    }
+    function spotFound(i,part,point){
+      if(seeking!==i)return;
+      const first=!spotMarks[i][part];
+      if(first){spotMarks[i][part]=point;drawSpot(i,part,true);}
+      else{
+        const g=spotLayer.querySelector('[data-part="'+part+'"]');
+        g.classList.remove('again');void g.getBoundingClientRect();g.classList.add('again');
+      }
+      subject.textContent=clueSpots[i].parts[part];image.alt=clues[i].alt;
+      book.hidden=false;book.textContent='이 단서의 말씀 · 출 '+clues[i].ref;
+      portrait.spotted(i,part,point,first);
+    }
+    function spotPoint(cx,cy){
+      const i=seeking,r=frame.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height;
+      if(!(x>=0 && x<=1 && y>=0 && y<=1))return;
+      const slack=SLACK[app.state.tier] ?? SLACK.t2;
+      // 좁은 화면에서도 자리마다 44픽셀 이상을 누를 수 있게 넓혀서 판정한다.
+      const hit=clueSpots[i].areas.find(([,[left,top,right,bottom]])=>{
+        const padX=Math.max(slack,(44/r.width-(right-left))/2),padY=Math.max(slack,(44/r.height-(bottom-top))/2);
+        return x>=left-padX && x<=right+padX && y>=top-padY && y<=bottom+padY;
+      });
+      if(hit){spotFound(i,hit[0],[+x.toFixed(3),+y.toFixed(3)]);return;}
+      // 빈 곳: 그 자리에 잠깐 원, 힌트 한 줄. 그림과 기록은 그대로다.
+      const dot=el('span',{class:'po-ripple','aria-hidden':'true'});
+      dot.style.left=x*100+'%';dot.style.top=y*100+'%';
+      frame.append(dot);setTimeout(()=>dot.remove(),700);
+      if(!Object.keys(spotMarks[i]).length && !(known && known(i)))subject.textContent=clueSpots[i].hint;
     }
     function draw(part,fresh){
       const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g'),d=pencil(...marks[part]);
@@ -127,10 +217,12 @@
     function portraitShown(){return Boolean(sheet && !sheet.hidden);}
     function press(i){Array.from(choices.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));}
     function roomPicture(){
+      seek(-1);
       if(!sheet)return;
       sheet.hidden=true;image.hidden=false;dialog.classList.remove('po-lens-portrait');
     }
     function showAttire(){
+      seek(-1);
       index=2;sheet.hidden=false;image.hidden=true;dialog.classList.add('po-lens-portrait');
       frame.style.setProperty('--ratio',.8);press(2);
       const found=known && known(2);
@@ -147,7 +239,14 @@
       image.style.left=-100*x/w+'%';image.style.top=-100*y/h+'%';image.alt=clue.alt;
       press(i);
       subject.textContent=clue.alt;book.hidden=false;book.textContent='이 단서의 말씀 · 출 '+clue.ref;
-      if(portrait)portrait.view(i);
+      if(portrait){
+        portrait.view(i);seek(i);
+        // 아직 찾지 않은 문·식탁은 이름만으로 기록하지 않고, 설명도 숨긴 채 그림에서 짚게 한다.
+        if(!(known && known(i))){
+          image.alt=clueSpots[i].blank;subject.textContent=clueSpots[i].prompt;book.hidden=true;
+          return;
+        }
+      }
       observe(i, manual);
     }
     clues.forEach((clue,i)=>{
@@ -177,6 +276,7 @@
         if(!t.moved && Math.hypot(e.clientX-t.x,e.clientY-t.y)<=12){point(t.x,t.y);ghost={target:frame,at:Date.now()};}
         return;
       }
+      if(seeking>=0 && !t.moved && Math.hypot(e.clientX-t.x,e.clientY-t.y)<=12){spotPoint(t.x,t.y);ghost={target:frame,at:Date.now()};return;}
       const dx=e.clientX-t.x;
       if(Math.abs(dx)>24)aim(Math.max(0,Math.min(2,index<0?(dx<0?0:2):index+(dx<0?1:-1))),true);
     });
@@ -197,7 +297,7 @@
     dialog.addEventListener('close',()=>{dialog.remove();closed();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
     document.body.append(dialog);dialog.showModal();
     if(portrait && start===2)showAttire();
-    else if(!known || known(start))aim(start);else wholeRoom();
+    else if(!known || known(start) || (portrait && portrait.direct))aim(start);else wholeRoom();
     choices.children[start].focus({preventScroll:true});
   }
   function photo(key,alt){
