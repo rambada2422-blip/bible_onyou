@@ -114,7 +114,7 @@ async function josephTwoKings(browser, url, entry) {
 async function backQuestion(page, id, tier, label) {
   const data = await page.evaluate(id => {
     const back = BO.content.scenes[id].back, other = BO.content.scenes[id === 'ALT-02' ? 'ALT-03' : 'ALT-02'].back;
-    return { back, other, book: id === 'ALT-02' ? '여호수아 3장' : '출애굽기 1장' };
+    return { back, other, book: id === 'ALT-02' ? '여호수아 1장' : '출애굽기 1장' };
   }, id);
   ok(/타임머신 다시 맞추기/.test(await page.locator('.q-kicker').innerText()), label + ' · 타임머신 다시 맞추기');
   await button(page, '찾아서 읽었어요').tap();
@@ -157,7 +157,7 @@ async function backAllTiers(browser, url, entry) {
     ok(!/떨기나무/.test(b.confirm.prompt), '옛 물음(떨기나무 가운데서 부르신 사람)은 쓰지 않는다');
     ok(!b.confirm.options.some(o => o.ok && o.label === '모세'), '"모세"를 외워 고르는 정답이 없다');
   }
-  ok(data[0].ref.startsWith('수 3:') && data[1].ref.startsWith('출 1:'), '여호수아 길은 수 3장, 요셉 길은 출 1장에서 확인한다');
+  ok(data[0].ref.startsWith('수 1:') && data[1].ref.startsWith('출 1:'), '여호수아 길은 수 1장, 요셉 길은 출 1장에서 확인한다');
   for (const tier of ['t1', 't2', 't3']) {
     const prompts = [];
     for (const id of ['ALT-02', 'ALT-03']) {
