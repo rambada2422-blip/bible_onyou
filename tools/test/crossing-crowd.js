@@ -11,11 +11,11 @@ const { gameOrigin, proxy } = require('./game-server');
 const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'dist/check/crossing-crowd');
 const scenes = [
-  { name: '가족', button: /가족/, at: 0 },
-  { name: '가축', button: /가축|소와 양/, at: 6 },
-  { name: '짐', button: /짐|은금/, at: 12 },
-  { name: '합류', button: /합류|모이|모여|합쳐/, at: 18 },
-  { name: '대행렬', button: /대행렬/, at: 24 }
+  { name: '가족', title: /가족/, at: 0 },
+  { name: '가축', title: /소와 양/, at: 6 },
+  { name: '짐', title: /은금/, at: 12 },
+  { name: '합류', title: /모이/, at: 18 },
+  { name: '대행렬', title: /대행렬/, at: 24 }
 ];
 const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const entry = page => button(page, '건너는 행렬 자세히 보기');
@@ -105,17 +105,20 @@ async function choose(page, video, scene, playing, report) {
     }, { once: true });
     return result;
   });
-  await button(page, scene.button).tap();
+  const choice = button(page, new RegExp('^' + scene.name + '(?:,|$)'));
+  await choice.tap();
   await page.waitForFunction(result => Number.isFinite(result.time), seek);
   const state = await seek.jsonValue();
   await seek.dispose();
   assert.equal(state.playing, playing, scene.name + ' 선택 뒤 재생 상태');
   assert.ok(state.time >= scene.at - 0.05 && state.time <= scene.at + (playing ? 0.75 : 0.05),
     scene.name + ' 기대 ' + scene.at + '초 · 실제 ' + state.time + '초');
+  assert.equal(await choice.getAttribute('aria-current'), 'time', scene.name + ' 선택 표시');
+  await page.getByRole('heading', { name: scene.title, level: 2 }).waitFor();
+  if (!playing) await button(page, '재생').tap();
   await video.scrollIntoViewIfNeeded();
-  if (!playing) await video.evaluate(v => v.play());
   const decoded = await frames(video, scene.at, scene.at + 6);
-  if (!playing) await video.evaluate(v => v.pause());
+  if (!playing) await button(page, '일시정지').tap();
   report.choices.push({ scene: scene.name, ...state, frames: decoded });
 }
 
@@ -144,7 +147,7 @@ async function roundTrip(page, playing, report) {
   assert.ok(await original.evaluate(v => v.paused), '자세히 보기 중 원래 영상 정지');
   if (!playing) report.crowd = await checkFile(detail, 'crossing-crowd.mp4', 30);
   assert.ok(await detail.evaluate(v => v.paused), '동작 줄이기에서 수동 재생');
-  if (playing) await detail.evaluate(v => v.play());
+  if (playing) await button(page, '재생').tap();
   // 마지막에서 처음으로 되감고 중간 장면도 건너뛴다. 자연 재생으로는 이 순서를 통과할 수 없다.
   for (const index of playing ? [1, 4, 0] : [1, 4, 0, 3, 2]) {
     await choose(page, detail, scenes[index], playing, report);
@@ -181,6 +184,7 @@ async function roundTrip(page, playing, report) {
   const decoded = playing ? await frames(returned, saved.time, 26) : [];
   report.returns.push({ playing, from: saved.time, to: restored, frames: decoded });
   if (!playing && report.offline) {
+    await returned.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(output, report.label + '-return.png') });
   }
 }
