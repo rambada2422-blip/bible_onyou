@@ -113,8 +113,10 @@ BO3D.gameModules.travel = function (G) {
         G.el('div', { class: 'slot on' }, G.icon('camera'), G.el('b', { text: '탐험 도감' }), G.el('span', { text: G.dexCount() + ' / ' + G.DEX.length })),
         G.el('div', { class: 'slot on' }, G.icon('gear'), G.el('b', { text: '찾은 부품' }), G.el('span', { text: G.partsFound + ' / ' + G.PARTS.length }))),
       // 아이 화면에는 감수 업무를 말하지 않고, 공개일을 약속하지 않는다. 지금 갈 수 있는 곳을 알려 준다 (GPT 검토 8).
-      G.el('p', { class: 'den-msg', 'data-next-note': '', text: '다음 장면(하나님의 이름과 세 가지 표징, 출 3:13-4:17)은 준비 중이에요. ' +
-        (G.C3 && BO3D.jordan ? '지금은 \'다른 이름으로 가 보기\'를 눌러 다른 시대를 탐험할 수 있어요.' : '지금은 처음 화면에서 다른 탐험을 고를 수 있어요.') }),
+      // 8~10세는 짧게 책과 장만 (규칙서 5절). 고를 수 있는 이름에는 방금 다녀온 모세도 있어 '다른 시대'라고 하지 않는다 (별도 검증).
+      G.el('p', { class: 'den-msg', 'data-next-note': '', text: (G.S.tier === 't1' ? '다음 장면(출애굽기 3~4장)은 아직 준비 중이에요. '
+        : '다음 장면(하나님의 이름과 세 가지 표징, 출 3:13-4:17)은 아직 준비 중이에요. ') +
+        (G.C3 && BO3D.jordan ? '\'다른 이름으로 가 보기\'를 누르면 다른 이름을 골라 다시 떠날 수 있어요.' : '\'처음부터 다시\'를 누르면 다시 탐험할 수 있어요.') }),
       G.el('div', { class: 'den-foot' }, G.btn('처음부터 다시', G.restart, 'quiet'), G.btn('다른 이름으로 가 보기', function () { if (G.C3 && BO3D.jordan) route(); else G.menu(); }, 'wide')));
     if (G.horebNote.trim()) {
       var journal = G.el('details', { class: 'journal-note' },

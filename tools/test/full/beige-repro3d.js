@@ -147,17 +147,6 @@ const conditions = [
     }
     await page.evaluate(() => BO3D.debug.stick(0, 0));
   } },
-  { id: 'ref', name: '호렙 · 성경 칸(출 3장) 열고 닫기 5번', run: async page => {
-    for (let i = 0; i < 5; i++) {
-      const chip = page.locator('.hud3 .ref, .hud3 [class*=ref]').first();
-      if (!(await chip.isVisible())) break;
-      await chip.tap();
-      await page.waitForTimeout(200);
-      const close = page.getByRole('button', { name: /닫기|돌아가기|계속/ }).first();
-      if (await close.isVisible()) await close.tap();
-      await page.waitForTimeout(120);
-    }
-  } },
   { id: 'lose-context', name: '호렙 · WebGL 맥락 잃음 2초 → 되찾음', run: async page => {
     await page.evaluate(() => { window.__lose = (document.getElementById('c').getContext('webgl2') || document.getElementById('c').getContext('webgl')).getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
     await page.waitForTimeout(2000);

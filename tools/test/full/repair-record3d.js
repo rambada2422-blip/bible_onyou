@@ -123,7 +123,7 @@ async function openDen(page, url) {
     await page.locator('[data-next-note]').waitFor();
     const note = await page.locator('[data-next-note]').innerText();
     assert(!/감수/.test(note), '끝 화면에 감수 업무 문구가 남았다: ' + note);
-    assert(/준비 중/.test(note) && /다른 이름으로 가 보기/.test(note), '끝 화면이 지금 갈 수 있는 곳을 알려 주지 않는다: ' + note);
+    assert(/준비 중/.test(note) && /다른 이름으로 가 보기/.test(note) && /출애굽기 3~4장/.test(note), '끝 화면이 지금 갈 수 있는 곳을 알려 주지 않는다: ' + note);
     assert(!/곧 열려/.test(note), '공개일을 약속하면 안 된다');
     await page.screenshot({ path: path.join(output, 'end-card.png') });
     await page.getByRole('button', { name: '처음부터 다시', exact: true }).click();
