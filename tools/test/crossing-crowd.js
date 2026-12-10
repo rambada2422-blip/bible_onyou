@@ -122,9 +122,20 @@ async function choose(page, video, scene, playing, report) {
   report.choices.push({ scene: scene.name, ...state, frames: decoded });
 }
 
+function pausedFrame(video) {
+  return video.evaluate(v => {
+    const sample = document.createElement('canvas');
+    sample.width = 48;
+    sample.height = 32;
+    sample.getContext('2d').drawImage(v, 0, 0, sample.width, sample.height);
+    return sample.toDataURL();
+  });
+}
+
 async function roundTrip(page, playing, report) {
   const original = await readyVideo(page, sea(page));
   await seekSea(page, original, 20);
+  const before = playing ? null : await pausedFrame(original);
   await entry(page).scrollIntoViewIfNeeded();
   if (playing) await original.evaluate(v => v.play());
   // 터치 좌표 계산과 스크롤에 걸린 시간을 제외하고 앱이 실제로 받은 클릭 순간을 기록한다.
@@ -179,12 +190,14 @@ async function roundTrip(page, playing, report) {
   await resume.dispose();
   assert.ok(Math.abs(restored - saved.time) < (playing ? 0.75 : 0.05),
     '복귀 시각 기대 ' + saved.time + '초 · 실제 ' + restored + '초');
+  if (!playing) assert.equal(await pausedFrame(returned), before, '정지 상태로 복귀한 홍해 20초 프레임');
   assert.ok(await entry(page).evaluate(el => el === document.activeElement), '복귀 후 입구 초점');
   assert.ok(await detail.evaluate(v => v.paused), '닫힌 행렬 영상 정지');
   const decoded = playing ? await frames(returned, saved.time, 26) : [];
   report.returns.push({ playing, from: saved.time, to: restored, frames: decoded });
   if (!playing && report.offline) {
     await returned.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: path.join(output, report.label + '-return.png') });
   }
 }
