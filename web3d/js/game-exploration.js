@@ -410,7 +410,7 @@ BO3D.gameModules.exploration = function (G) {
     }
     focusFrame = G.el('div', { class: 'photo-focus3', hidden: '', 'aria-hidden': 'true' });
     G.ui.insertBefore(focusFrame, G.hud);
-    backCue = G.el('div', { class: 'photo-back3', hidden: '', role: 'img', 'aria-label': '뒤로 한 걸음 물러나기' }, G.icon('arrow'));
+    backCue = G.el('div', { class: 'photo-back3', hidden: '', role: 'img', 'aria-label': '뒤로 한 걸음 물러나라는 화살표' }, G.icon('arrow'));
     G.ui.insertBefore(backCue, G.hud);
     partCue = G.el('button', { class: 'part-cue3', hidden: '', type: 'button', 'aria-label': '부품 줍기', on: { click: tapPartCue } });
     G.ui.insertBefore(partCue, G.hud);
