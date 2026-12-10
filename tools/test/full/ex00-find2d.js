@@ -1,6 +1,6 @@
 // 동시10-05 · 2D 애굽의 종살이 (EX-00) 벽돌 일터 대목 (출 1:13-14)의 8~10세 '글에서 찾기'를 시험한다.
 // - 아래 단추('다음' 자리)만 눌러서는 지나갈 수 없다. 물음 말풍선을 연타해도 답이나 다음 화면이 열리지 않는다.
-// - 아이가 글에서 직접 고른 말이 관찰경 그림의 같은 자리(흙과 나무틀, 줄지어 놓인 벽돌)를 연다.
+// - 아이가 글에서 직접 고른 말이 관찰경 그림의 같은 자리(흙과 나무틀, 줄지어 놓인 흙벽돌)를 연다.
 // - 틀리면 다시 읽을 문장만 표시하고, 같은 자리에서 다시 할 수 있다. 읽어 주기를 들어도 답은 표시하지 않는다.
 // - 11~13세, 14~19세 화면은 그대로다. 360×640, 390×844, 소리(읽어 주기) 없는 기기에서 본다.
 // node tools/build.js && node tools/test/full/ex00-find2d.js [화면 사진 폴더]
@@ -72,7 +72,7 @@ async function play(browser, origin, [width, height], voice, label) {
     assert.equal(await pin('mold').isVisible(), false, '글에서 찾기 전에는 그림의 자리가 열리지 않는다');
     assert.equal(await pin('bricks').isVisible(), false);
     assert.equal(await page.locator('.by-print:not([disabled])').count(), 0, '관찰창도 잠겨 있다');
-    assert.match(await page.locator('.by-desk .find-ask .ask-bubble').innerText(), /이스라엘 사람들이 한 힘든 일 두 가지를 글에서 찾아 눌러 보세요\.$/);
+    assert.match(await page.locator('.by-desk .find-ask .ask-bubble').innerText(), /글에 나온 힘든 일 두 가지를 찾아 눌러 보세요\.$/);
     assert.equal(await page.locator('.find-ask button').count(), 0, '물음 칸은 단추가 아니다');
     for (const box of await page.locator('.by-caption .find-word').evaluateAll((words) => words.map((w) => {
       const r = w.getBoundingClientRect(); return { w: r.width, h: r.height };
@@ -124,7 +124,7 @@ async function play(browser, origin, [width, height], voice, label) {
     assert.equal(await pin('mold').getAttribute('aria-pressed'), 'true');
     assert.equal(await pin('bricks').isVisible(), false);
 
-    // ⑥ '벽돌을 굽는'을 찾으면 줄지어 놓인 벽돌 자리가 열린다. 두 자리를 확인해야 다음 현장이 열린다.
+    // ⑥ '벽돌을 굽는'을 찾으면 줄지어 놓인 흙벽돌 자리가 열린다. 두 자리를 확인해야 다음 현장이 열린다.
     await page.locator('.by-caption .find-word', { hasText: fw.words[1] }).tap();
     await page.locator('.by-caption.findtext').waitFor({ state: 'detached' });
     assert.deepEqual(await page.locator('.by-caption mark.found-word').allInnerTexts(), fw.words, '찾은 말이 표시된다');

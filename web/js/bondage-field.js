@@ -5,7 +5,7 @@
   const spots={
     wall:{x:55,y:31,name:'짓고 있는 성'}, load:{x:31,y:73,name:'운반 중인 벽돌 바구니'},
     ramp:{x:77,y:56,name:'성으로 오르는 운반길'}, hands:{x:46,y:67,name:'서로 손을 잡은 백성'},
-    mold:{x:31,y:78,name:'짚 섞인 흙과 나무틀'}, bricks:{x:79,y:74,name:'말리는 벽돌'}
+    mold:{x:31,y:78,name:'짚 섞인 흙과 나무틀'}, bricks:{x:79,y:74,name:'줄지어 놓인 흙벽돌'}
   };
   const views={
     yard:['국고성 건설 현장','쌓이고 있는 성벽과 무거운 벽돌 바구니를 나르는 일꾼들'],
@@ -15,6 +15,8 @@
   const actors=['choeon','choeon','hyu','hyu','onwoo'];
   const titles=['짓고 있는 성을 찾아보세요','성 아래, 무엇을 나르고 있을까요?','벽돌이 어디서 오는지 따라가세요','휴의 관찰경에 두 자리를 담으세요','온우와 부르짖음의 기록을 펼치세요'];
   const refs=['1:8','1:8','1:11','1:14','2:24'];
+  // 받침이 있으면 '을', 없으면 '를'.
+  const withObject=w=>{const c=w.charCodeAt(w.length-1)-0xac00;return w+(c>=0&&c<11172&&c%28?'을':'를');};
   const image=key=>BO.bondageImages?.[key]||'assets/bondage/'+key+'.webp';
   function button(text,click,cls){
     return el('button',{type:'button',class:cls||'by-secondary',on:{click}},text);
@@ -190,7 +192,7 @@
           const next=keys.findIndex((_,k)=>open(k)&&!(now&(1<<k)));
           advance.disabled=now!==3;
           target=now===3?advance:next>=0?pins[next]:null;
-          tip=now===3?'두 기록 아래의 단추로 다음 현장을 열어 보세요.':next>=0?spots[keys[next]].name+'를 그림에서 찾거나 해당 관찰창을 눌러 보세요.':'그림 아래 글을 천천히 다시 읽어 보세요.';
+          tip=now===3?'두 기록 아래의 단추로 다음 현장을 열어 보세요.':next>=0?withObject(spots[keys[next]].name)+' 그림에서 찾거나 해당 관찰창을 눌러 보세요.':'그림 아래 글을 천천히 다시 읽어 보세요.';
         };
         keys.forEach((id,k)=>{
           pins.push(pin(id,()=>pick(k)));
