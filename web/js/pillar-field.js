@@ -235,6 +235,9 @@
     }
     function close() {
       if (lens?.open) lens.close();
+      // 마무리 대목에서 장면을 떠나면 일지 두 칸을 비운다. 다시 하면 빈 칸에서 시작한다.
+      // 중간에 떠났다가 이어서 하면 찍은 칸이 남는다 (대표 2026-12-10).
+      if (step?.k === 'close' && app.state.pillarStamps) { delete app.state.pillarStamps; app.save(); }
       for (const type of events) screen.removeEventListener(type, score.gesture, true);
       sound.stop();score.close();
     }

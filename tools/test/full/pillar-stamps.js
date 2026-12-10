@@ -45,7 +45,13 @@ async function play(browser, url, age, order) {
     assert.deepEqual(await cells(), ['낮 칸 · 빈 칸', '밤 칸 · 빈 칸'], '보는 때만 바꿔서는 칸이 차지 않는다');
     assert.equal(await saved(), null);
 
-    if (order === 'day') await button('낮 풍경 보기').tap();
+    if (order === 'day') {
+      await button('낮 풍경 보기').tap();
+      // 낮·밤을 바꾸지 않고 처음 낮 그대로 찍어도 이어서 하면 남는다.
+      await page.reload();
+      await button('이어서 탐험하기').tap();
+      await button('광야 길 따라가기').waitFor();
+    }
     const first = order === 'day' ? 0 : 1;
     if (order === 'lens') {
       // 손가락 대신 자판으로: 관찰경에서 밤의 기둥을 찍으면 밤 칸이 찬다.
@@ -115,6 +121,15 @@ async function play(browser, url, age, order) {
       await button(i === gates.length - 1 ? '관문 통과' : '다음 관문').tap();
     }
     assert.match(await page.locator('.q-kicker').innerText(), /말씀 카드/);
+    if (order === 'night') {
+      // 장면을 마치고 새로 시작하면 두 칸이 비어 있다 (대표 2026-12-10).
+      await page.locator('.sheet-foot .btn.onpaper').last().tap();
+      await page.locator('.sheet-foot .btn.onpaper', {hasText:'시간표로 돌아가기'}).tap();
+      await page.locator('.node.play').filter({hasText:'구름 기둥과 불 기둥'}).tap();
+      await button('광야 길 따라가기').waitFor();
+      assert.deepEqual(await cells(), ['낮 칸 · 빈 칸', '밤 칸 · 빈 칸'], '새로 시작하면 도장 칸을 비운다');
+      assert.equal(await saved(), null);
+    }
     assert.deepEqual(errors, []);
     console.log(new URL(url).pathname, tier, order === 'lens' ? '관찰경 사진(자판)부터' : order === 'day' ? '낮 칸부터' : '밤 칸부터',
       '· 기록 전 두 기둥 · 연타해도 한 칸 · 두 칸 · 관문 ' + gates.length + '개 통과');
