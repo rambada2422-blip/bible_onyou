@@ -12,25 +12,61 @@
     return el('div', { class: 'note look fadein' }, el('b', { text: '성경에서 확인해 볼까요?' }),
       el('span', { text: text || '성경책을 펴서 읽은 뒤 다시 골라 보세요.' }), ref ? refChip(ref) : null);
   }
+  /* 오답 안내가 나타날 자리를 처음부터 보이지 않게 잡아 둔다. 안내가 생겨도 남은 보기 단추가 밀리지 않는다
+     (8~10세 검증 고칠 곳 18의 2D판. 3D는 c5ad599에서 같은 방식으로 고쳤다). */
+  function heldNote(note) {
+    note.classList.add('note-held');
+    note.setAttribute('aria-hidden', 'true');
+    return note;
+  }
   function choiceBlock(q, ref, onOk) {
     var pics = q.options.some(function (o) { return o.icon; });
-    var noteBox = el('div', {});
+    var noteBox = el('div', { class: 'note-slot' }, heldNote(lookNote(ref)));
     var btns = q.options.map(function (o) {
       var b = el('button', { class: 'opt', on: { click: function () {
         if (o.ok) {
           btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); });
           b.classList.add('ok');
-          noteBox.replaceChildren(goodNote(ref));
+          noteBox.replaceChildren(goodNote(ref, q.done));
           onOk();
+          noteBox.scrollIntoView({ block: 'nearest' });
         } else {
+          // 오답에서는 창을 스크롤하지 않는다. 다음에 누를 보기가 손가락 밑에서 움직이지 않게 한다.
           b.classList.add('rest'); b.disabled = true;
           noteBox.replaceChildren(lookNote(ref));
         }
-        noteBox.scrollIntoView({ block: 'nearest' });
       } } }, o.icon ? icon(o.icon) : null, el('span', { text: o.label }));
       return b;
     });
     return [el('p', { class: 'q-prompt', text: q.prompt }), el('div', { class: 'opts' + (pics ? ' pics' : '') }, btns), noteBox];
+  }
+  /* 두 왕 견주기 (요셉 길 8~10세의 어긋난 단서 찾기). 두 쪽 모두 장절이 붙어 있고, 성경에서 확인한 쪽을 고른다. */
+  function pairBlock(q, onOk) {
+    var noteBox = el('div', { class: 'note-slot' }, heldNote(lookNote(q.ref, bookName(q.ref) + '을 읽고 다시 골라 보세요.')));
+    var btns = q.options.map(function (o) {
+      var b = el('button', { class: 'opt pair-side', on: { click: function () {
+        if (o.ok) {
+          btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); });
+          b.classList.add('ok');
+          noteBox.replaceChildren(el('div', { class: 'note good fadein' }, el('b', { text: q.done }),
+            el('div', { class: 'pair-refs' }, q.options.map(function (x) { return refChip(x.ref); }))));
+          onOk();
+          noteBox.scrollIntoView({ block: 'nearest' });
+        } else {
+          b.classList.add('rest'); b.disabled = true;
+          noteBox.replaceChildren(lookNote(q.ref, bookName(q.ref) + '을 읽고 다시 골라 보세요.'));
+        }
+      } } }, o.seen ? el('small', { class: 'pair-seen', text: o.seen }) : null, el('span', { text: o.label }), refChip(o.ref));
+      return b;
+    });
+    return [el('p', { class: 'q-prompt', text: q.prompt }), el('div', { class: 'opts pair' }, btns), noteBox];
+  }
+  /* 2D 타임머신 다시 맞추기. 물음을 처음부터 보여 준다. '찾아서 읽었어요' 누름은 읽은 증거가 아니므로 두지 않고,
+     성경에서 읽어야 고를 수 있는 물음으로 확인한다 (고칠 곳 7). 3D는 같은 자료를 findBlock으로 그린다. */
+  function backBlock(q, onOk) {
+    return [el('div', { class: 'findcard' }, icon('book'),
+      el('div', {}, el('div', { class: 'big', text: bookName(q.ref) }), el('p', { text: tx(q.prompt) })))]
+      .concat(choiceBlock(q.confirm, q.ref, onOk));
   }
   function findrefBlock(q, onOk, inputSuffix) {
     return BO.referenceInput(q, onOk, el, goodNote, 'in-ch-' + inputSuffix, 'in-vs-' + inputSuffix);
@@ -120,8 +156,9 @@
     if (q.type === 'order') return BO.orderQuestion(q, onOk, { el: el, goodNote: goodNote, lookNote: lookNote });
     if (q.type === 'multi') return multiBlock(q, onOk);
     if (q.type === 'hotspots') return hotspotBlock(q, onOk, scene);
+    if (q.type === 'pair') return pairBlock(q, onOk);
     return [];
   }
 
-  app.questions = { blockFor: blockFor, findBlock: findBlock, clueNotes: clueNotes };
+  app.questions = { blockFor: blockFor, findBlock: findBlock, backBlock: backBlock, clueNotes: clueNotes };
 })();

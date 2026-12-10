@@ -109,10 +109,15 @@
   function pictureClues(sc) {
     return sc.alt && sc.spot.t1.type === 'hotspots' ? sc.spot.t1.items : [];
   }
+  /* 일지에 남는 기록: 그림에서 찾은 단서와, 어긋난 단서 찾기에서 끝낸 견주기 (요셉 길의 두 왕). */
+  function journalItems(sc) {
+    var pair = sc.alt && sc.spot.t1.pair;
+    return pictureClues(sc).concat(pair && pair.record ? [pair.record] : []);
+  }
   function recordJournalClues(id, regions) {
     if (!Array.isArray(regions) || !regions.length) return;
     var journal = app.state.clueJournal || {}, previous = journal[id] || [];
-    var collected = pictureClues(C.scenes[id]).map(function (item) { return item.region; })
+    var collected = journalItems(C.scenes[id]).map(function (item) { return item.region; })
       .filter(function (region) { return previous.includes(region) || regions.includes(region); });
     if (collected.length) {
       journal[id] = collected;
@@ -130,7 +135,7 @@
   }
   function journalClues(id) {
     var collected = app.state.clueJournal && app.state.clueJournal[id];
-    return collected ? pictureClues(C.scenes[id]).filter(function (item) { return collected.includes(item.region); }) : [];
+    return collected ? journalItems(C.scenes[id]).filter(function (item) { return collected.includes(item.region); }) : [];
   }
 
   /* ── 글에서 찾기 (content.js 머리말의 find) ── */
@@ -543,26 +548,33 @@
     }
     function stepSpot() {
       var q = sc.spot[app.state.tier];
+      // 8~10세 요셉 길: 도착 때 찾은 단서는 둘러본 기억으로 펼쳐 볼 수 있고, 여기서는 두 왕을 견주는 물음을 새로 푼다 (고칠 곳 6).
+      if (q.pair) q = q.pair;
       var isHot = q.type === 'hotspots';
       compact(!isHot); setDots(0, 0); setFocus(null);
       var nb = nextBtn('성경에서 확인하기', true);
-      var notes = isHot ? null : questions.clueNotes(clueItems.filter(function (item) { return found.includes(item.region); }));
-      fill([el('div', { class: 'q-kicker', text: '어긋난 단서 찾기' }), notes, questionBlock(q, function () { solved(nb); })], nb);
+      var notes = isHot ? null : questions.clueNotes(clueItems.filter(function (item) { return found.includes(item.region); }),
+        q.type === 'pair' && found.length ? '도착 때 둘러본 것 ' + found.length + '개' : undefined);
+      fill([el('div', { class: 'q-kicker', text: '어긋난 단서 찾기' }), notes, questionBlock(q, function () {
+        if (q.record) recordJournalClues(id, [q.record.region]);
+        solved(nb);
+      })], nb);
     }
     function stepBack() {
       compact(true); setDots(0, 0);
       var nb = nextBtn('다음', true);
       fill([el('div', { class: 'q-kicker', text: '타임머신 다시 맞추기' }),
-        questions.findBlock({ ref: sc.back.ref, prompt: sc.back.prompt, confirm: sc.back.confirm }, function () { solved(nb); })], nb);
+        questions.backBlock({ ref: sc.back.ref, prompt: sc.back.prompt, confirm: sc.back.confirm }, function () { solved(nb); })], nb);
     }
     function stepCards() {
       compact(true); setDots(0, 0);
+      var kept = sc.alt ? journalClues(id).length : 0;
       fill([
         el('div', { class: 'q-kicker', text: sc.alt ? '돌아가는 길에 찾은 말씀' : '말씀 카드' }),
-        el('p', { class: 'q-prompt', text: found.length ? '찾은 단서 ' + found.length + '개와 말씀 카드를 탐험 일지에서 다시 볼 수 있어요.' :
+        el('p', { class: 'q-prompt', text: kept ? '찾은 단서 ' + kept + '개와 말씀 카드를 탐험 일지에서 다시 볼 수 있어요.' :
           sc.alt ? '길을 잘못 들었지만, 성경의 다른 장면을 직접 보고 왔어요.' : '탐험 일지에 말씀 카드가 들어왔어요.' }),
         el('div', { class: 'vcards' }, sc.cards.map(function (c) { return cardNode(c, sc, true); }))
-      ], [found.length ? el('button', { class: 'btn plain journal-link', on: { click: function () { openClueJournal(id); } } }, '단서 일지 보기') : null,
+      ], [kept ? el('button', { class: 'btn plain journal-link', on: { click: function () { openClueJournal(id); } } }, '단서 일지 보기') : null,
         nextBtn(sc.alt ? '모세가 있는 곳으로' : '다음')]);
       sc.cards.forEach(function (c) {
         if (!app.state.cards.some(function (x) { return x.ref === c.ref; })) app.state.cards.push({ ref: c.ref, title: c.title, scene: sc.title, bonus: !!c.bonus });
