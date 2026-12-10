@@ -15,13 +15,16 @@ foley = SimpleNamespace(**run_path(str(HERE.parents[2] / "exodus-12/departure/06
 RATE, FPS, SECONDS = foley.RATE, 24, 24
 
 # 24fps, 전체 영상의 첫 프레임 = 0. 손과 발에 맞출 동작의 시작점.
-FAMILY_STEPS = (8, 22, 37, 51)
-BAG_LANDS = 86
+ADULT_STEPS = (10, 24, 38, 52)
+CHILD_STEPS = (3, 14, 25, 36, 46, 57)
+BAG_LANDS = 97
 DISTANT_HOOVES = 152
-FIRST_WHEEL = 198
-CROWD_TURNS = (296, 322, 356)
-LISTEN = 454
-WAVES_ALONE = 487
+FIRST_WHEEL = 144 + 60
+CROWD_TURNS = (288 + 19, 288 + 48, 288 + 85)
+OPEN_HAND = 432 + 11
+FATHER_LISTENS = 432 + 60
+MOTHER_LISTENS = 432 + 78
+WAVES_ALONE = 432 + 103
 
 
 def at(track, frame, sound, gain, pan):
@@ -59,20 +62,24 @@ def shoreline(track):
                 at(track, frame + length * FPS * rng.uniform(.24, .68), bubble, level * .25, pan)
             frame += rng.uniform(1.44, 2.48) * FPS
     track *= envelope([(0, 1), (140, .91), (210, .58), (310, .49),
-                       (417, .49), (LISTEN, .60), (WAVES_ALONE, 1), (576, 1)])[:, None]
+                       (417, .49), (OPEN_HAND, .60), (FATHER_LISTENS, .96),
+                       (WAVES_ALONE, 1), (576, 1)])[:, None]
 
 
 def unloading(baggage, feet):
-    for i, frame in enumerate(FAMILY_STEPS):
-        at(feet, frame, foley.foot(), .18 + .025 * i, -.19 + .05 * i)
-    for frame in (13, 31, 48, 66, 81, 101, 116, 133):
+    for i, frame in enumerate(ADULT_STEPS):
+        at(feet, frame, foley.foot(), .18 + .025 * i, -.20 + .10 * i)
+    for i, frame in enumerate(CHILD_STEPS):
+        at(feet, frame, foley.foot(light=True), .14, .12 + .04 * i)
+    for frame in (8, 22, 36, 50, 63, 77, 91, 105, 119, 133):
         at(feet, frame, foley.distant_foot(False), .061, -.32)
-    at(baggage, BAG_LANDS - 26, foley.cloth(.88, .72), .32, -.10)
-    at(baggage, BAG_LANDS, foley.bundle(), .93, -.08)
+    at(baggage, 49, foley.cloth(.68, .48), .20, .10)
+    at(baggage, 69, foley.cloth(1.12, .72), .26, .16)
+    at(baggage, BAG_LANDS, foley.bundle(), .93, .20)
     t = foley.clock(.24)
     grit = foley.noise(t, 550, 2650) * foley.strike(t, .004, .033)
-    at(baggage, BAG_LANDS, grit, .18, -.08)
-    at(baggage, BAG_LANDS + 2, foley.cloth(.45, .20), .21, -.05)
+    at(baggage, BAG_LANDS, grit, .18, .20)
+    at(baggage, BAG_LANDS + 1, foley.cloth(.30, .20), .21, .20)
 
 
 def chariots(hooves, wheels):
@@ -83,7 +90,7 @@ def chariots(hooves, wheels):
         while frame < 435:
             for beat, weight in [(0, .83), (2.4, .62), (6.3, 1), (8.7, .78)]:
                 at(hooves, frame + beat, foley.hoof(), strength * weight * rng.uniform(.8, 1.2), pan)
-            frame += rng.uniform(13.5, 15.5)
+            frame += FPS / 1.65
     # 나무 테가 흙길에 구르는 마찰, 돌을 넘는 바퀴와 그 뒤에 흔들리는 차체.
     t = foley.clock((453 - FIRST_WHEEL) / FPS)
     gravel = foley.noise(t, 90, 430) * foley.uneven(t, .039, .15, 1.2)
@@ -111,9 +118,13 @@ def chariots(hooves, wheels):
 
 def listeners(crowd, feet):
     rng = np.random.default_rng(1410)
+    # 어깨 너머 컷에서 가족의 마지막 한 걸음. 뒤따르는 두 발은 03의 아이와 머리짐 이웃.
+    at(feet, 144 + 17, foley.foot(), .16, .48)
+    at(feet, 288 + 58, foley.foot(light=True), .19, .01)
+    at(feet, 288 + 95, foley.distant_foot(True), .14, .40)
     # 앞·중간·뒤 무리의 짧은 숨과 웅성거림이 차례로 포개진다.
-    for row, (start, pan) in enumerate(zip(CROWD_TURNS, (-.28, .08, .29))):
-        at(feet, start, foley.foot(light=(row == 1)), .26 - .045 * row, pan)
+    for row, (start, pan) in enumerate(zip(CROWD_TURNS, (-.55, -.18, .25))):
+        at(feet, start, foley.foot(), .26 - .045 * row, pan)
         at(feet, start + 3, foley.cloth(.27, .5), .14, pan)
         for person in range(4):
             onset = start + person * rng.uniform(2, 4)
@@ -123,8 +134,11 @@ def listeners(crowd, feet):
                 length = rng.uniform(.38, 1.1)
                 at(crowd, onset, foley.murmur(length, pitch), rng.uniform(.08, .13), position)
                 onset += FPS * (length + rng.uniform(.16, .72))
-    crowd *= envelope([(CROWD_TURNS[0], .64), (CROWD_TURNS[-1], 1.08), (421, 1.19),
-                       (LISTEN, .65), (WAVES_ALONE - 6, .08), (WAVES_ALONE, 0)])[:, None]
+    crowd *= envelope([(CROWD_TURNS[0], .64), (CROWD_TURNS[-1], 1.12), (423, 1.06),
+                       (OPEN_HAND, .75), (FATHER_LISTENS, .25), (MOTHER_LISTENS, .12),
+                       (WAVES_ALONE, 0)])[:, None]
+    # 마지막으로 아이가 옷을 품에 안은 채 모세를 올려다본다.
+    at(feet, 432 + 70, foley.cloth((103 - 70) / FPS, .16), .071, -.24)
 
 
 def render():
