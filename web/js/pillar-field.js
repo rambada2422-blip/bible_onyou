@@ -30,25 +30,32 @@
     return pictures[key];
   }
 
-  /* 8~10세 관문의 그림 보기 (규칙서 5절 '그림 고르기'). 아래는 선과 화살표, 동그라미로만 만든 자리 그림이다.
+  /* 8~10세 관문의 그림 보기 (규칙서 5절 '그림 고르기'). 아래는 선과 화살표, 동그라미, 네모로만 만든 자리 그림이다.
      GPT가 그린 그림을 같은 이름으로 web/js/icons.js에 넣으면 이 자리 그림 대신 그 그림이 나온다 (동시10-06, 대표 2026-12-10).
-     길: 가까운 블레셋 땅의 길(13:17) · 홍해 쪽 광야 길(13:18) · 숲길(본문에 없음). 때: 낮 · 밤 · 낮과 밤 (13:22). */
+     길: 가까운 블레셋 땅의 길(13:17) · 홍해 쪽 광야 길(13:18) · 숲길(본문에 없음). 때: 낮 · 밤 · 낮과 밤 (13:22).
+     별도 검증 반영: 세 길은 모두 왼쪽에서 오른쪽으로 나아가고 되돌아가지 않는다. 정답만 다르게 보이지 않게 땅 선과 출발점을 맞추고,
+     다른 점은 길이·굽음과 표시 하나(물결·나무)다. 때는 일지의 낮 칸·밤 칸처럼 밝은 칸과 어두운 칸으로 보인다. */
   const mark = body => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" data-stand-in="ex09">' + body + '</svg>';
   const line = (d, color, width = 5) => '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round"/>';
-  const tree = (x, y) => line('M' + x + ' ' + (y + 6) + 'v8', '#6B4424', 3) + '<circle cx="' + x + '" cy="' + y + '" r="7" fill="#6F8448"/>';
+  const tree = (x, y) => line('M' + x + ' ' + (y + 6) + 'v7', '#6B4424', 3) + '<circle cx="' + x + '" cy="' + y + '" r="6.5" fill="#6F8448"/>';
+  const ground = line('M6 56h52', '#C99A55', 3);
+  const head = (x, y) => line('M' + (x - 7) + ' ' + (y - 8) + 'l8 8-8 8', '#7A4B27');
   const sun = (x, y, r) => [0,45,90,135,180,225,270,315].map(a => {
     const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
-    return line('M' + (x + c*(r + 3)) + ' ' + (y + s*(r + 3)) + 'L' + (x + c*(r + 7)) + ' ' + (y + s*(r + 7)), '#F7B733', 3);
-  }).join('') + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#F7B733"/>';
-  const ground = line('M6 56h52', '#C99A55', 3);
+    return line('M' + (x + c*(r + 3)).toFixed(1) + ' ' + (y + s*(r + 3)).toFixed(1) + 'L' + (x + c*(r + 6)).toFixed(1) + ' ' + (y + s*(r + 6)).toFixed(1), '#C98A1B', 2.5);
+  }).join('') + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#F6CF4A" stroke="#B7791F" stroke-width="1.5"/>';
+  // 달 모양은 icons.js의 moon과 같다 (그 모양의 가운데 33.4, 30.9 · 높이 48).
+  const moon = (x, y, h) => '<path transform="translate(' + (x - 33.4*h/48).toFixed(1) + ' ' + (y - 30.9*h/48).toFixed(1) + ') scale(' + (h/48).toFixed(3) + ')" d="M42 8a24 24 0 1 0 14 34A20 20 0 0 1 42 8Z" fill="#F3E3A6"/>';
+  const panel = (x, y, w, h, night) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" fill="' + (night ? '#16233F' : '#CFE6F5') + '"/>';
   const standIns = {
-    'ex09-road-near': mark(ground + line('M14 38h28', '#7A4B27') + line('M38 30l9 8-9 8', '#7A4B27')),
-    'ex09-road-around': mark(line('M38 11c3-3 6 3 9 0s6 3 9 0M38 19c3-3 6 3 9 0s6 3 9 0', '#3E9AA6', 3) +
-      line('M10 14C10 58 48 60 48 32', '#7A4B27') + line('M40 38l8-9 8 9', '#7A4B27')),
-    'ex09-road-forest': mark(ground + tree(12, 12) + tree(32, 10) + tree(52, 12) + line('M10 42h36', '#7A4B27') + line('M42 34l9 8-9 8', '#7A4B27')),
-    'ex09-time-day': mark(ground + sun(32, 28, 11)),
-    'ex09-time-night': BO.icons.moon,
-    'ex09-time-always': mark(ground + sun(18, 26, 8) + '<g transform="translate(30 10) scale(.6)"><path d="M42 8a24 24 0 1 0 14 34A20 20 0 0 1 42 8Z" fill="#F3E3A6"/></g>')
+    'ex09-road-near': mark(ground + line('M10 34h20', '#7A4B27') + head(31, 34)),
+    'ex09-road-around': mark(ground + line('M40 8c2.5-2.5 5 2.5 7.5 0s5 2.5 7.5 0s5 2.5 7.5 0M44 15c2.5-2.5 5 2.5 7.5 0s5 2.5 7.5 0', '#3E9AA6', 3) +
+      line('M10 34C18 34 18 50 27 50S36 34 43 34H52', '#7A4B27') + head(53, 34)),
+    'ex09-road-forest': mark(ground + tree(14, 12) + tree(32, 10) + tree(50, 12) +
+      line('M10 34C18 30 22 38 30 34S42 31 48 34', '#7A4B27') + head(49, 34)),
+    'ex09-time-day': mark(panel(8, 8, 48, 44, false) + sun(32, 30, 9)),
+    'ex09-time-night': mark(panel(8, 8, 48, 44, true) + moon(32, 30, 28)),
+    'ex09-time-always': mark(panel(3, 14, 27, 34, false) + sun(16.5, 31, 5.5) + panel(34, 14, 27, 34, true) + moon(47.5, 31, 20))
   };
   for (const name in standIns) if (!BO.icons[name]) BO.icons[name] = standIns[name];
 
