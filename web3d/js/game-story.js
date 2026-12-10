@@ -64,7 +64,7 @@ BO3D.gameModules.story = function (G) {
     if (G.hat) { G.hat.parent && G.hat.parent.remove(G.hat); }
     G.hatOn = false; G.sceneDone = false; G.partsFound = 0;
     if (record && record.hatOn === true && (record.stage === 'free' || record.stage === 'end')) G.setHat(true);
-    G.detectorPart = -1; G.namesAfterQuestion = null;
+    G.detectorPart = -1; G.namesAfterQuestion = null; G.stopBushWait();
     G.partObjs.forEach(function (po) { po.taken = false; po.group.visible = false; });
     G.partCount.textContent = '부품 0 / ' + G.PARTS.length;
     for (var kk in G.kids) G.kids[kk].group.visible = true;
@@ -86,10 +86,14 @@ BO3D.gameModules.story = function (G) {
 
   function restoreHoreb(record) {
     var n = record.parts;
-    G.partsFound = n; G.step = Math.min(n, G.PARTS.length - 1);
-    for (var i = 0; i < n; i++) { G.partObjs[i].taken = true; G.scraps[i].taken = true; }
+    // 부품 2를 줍고 떨기나무를 보기 전에 멈췄으면 말씀 조각 2는 아직 보지 않은 것으로 되살린다 (고칠 곳 9).
+    // 물음 3의 진행 신호가 없으면 이 경우로 본다. 이미 읽은 아이에게는 조각 2를 한 번 더 보여 줄 수 있다.
+    var lookBush = record.stage === 'horeb' && n === 2 && !record.signal;
+    var scraps = lookBush ? 1 : n;
+    G.partsFound = n; G.step = lookBush ? 1 : Math.min(n, G.PARTS.length - 1);
+    for (var i = 0; i < n; i++) { G.partObjs[i].taken = true; G.scraps[i].taken = i < scraps; }
     G.partCount.textContent = '부품 ' + n + ' / ' + G.PARTS.length;
-    G.count.textContent = '말씀 조각 ' + n + ' / ' + G.PARTS.length;
+    G.count.textContent = '말씀 조각 ' + scraps + ' / ' + G.PARTS.length;
     G.updateDexBtn();
     if (n) {
       var at = G.PARTS[n - 1].at;
@@ -100,12 +104,13 @@ BO3D.gameModules.story = function (G) {
     if (n >= 2) {
       G.place_.textContent = G.SC.place;
       G.ring.material.opacity = 0.45;
-      if (n === 2) G.mosesWalking = true;
+      if (n === 2) G.mosesWalking = !lookBush;
       else { G.place(G.moses.group, G.P.mosesEnd[0], G.P.mosesEnd[1]); G.mosesArrived = true; }
     }
     G.hud.hidden = record.stage !== 'horeb'; G.hint.hidden = true;
     if (record.stage === 'horeb') {
-      if (record.signal && record.signal.step === 'search') G.startPartSearch(n);
+      if (lookBush) { G.state = 'explore'; G.hidePanel(); G.hud.hidden = false; G.hudRef.hidden = false; G.camBtn.hidden = false; G.dexBtn.hidden = false; G.waitForBush(); }
+      else if (record.signal && record.signal.step === 'search') G.startPartSearch(n);
       else G.showDetector(n, record.signal && record.signal.step);
     } else if (record.stage === 'watch') startEvent();
     else if (record.stage === 'gates') startGates(record.question);
@@ -119,8 +124,12 @@ BO3D.gameModules.story = function (G) {
   }
 
   /* ── 말씀 조각 줍기 ── */
-  function collect(i) {
+  function collect(i, bushInView) {
     if (G.cur !== 'horeb' || i !== G.step || G.scraps[i].taken || !G.partObjs[i].taken) return;
+    // 말씀 조각 2 (출 3:2-3)는 불붙은 떨기나무가 화면에 보일 때만 연다. 자리만 밟아서는 열리지 않는다 (고칠 곳 9).
+    if (i === 1 && !bushInView) return;
+    // 부품 알림이 화면 위쪽의 떨기나무를 가리지 않게 닫는다.
+    if (i === 1) G.root.querySelectorAll('.toast3').forEach(function (t) { t.hidden = true; });
     var item = G.C3.horeb.quiz[i];
     G.scraps[i].taken = true; G.scraps[i].group.visible = false;
     if (G.FX) G.FX.audio.chime();
@@ -308,7 +317,7 @@ BO3D.gameModules.story = function (G) {
       note.value = G.horebNote;
       note.addEventListener('input', function () { G.horebNote = note.value; G.checkpoint(); });
       kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 기록' }), G.el('p', { text: c.prompt }), note));
-      kids_.push(G.el('p', { class: 'pending', text: '뜻과 삶의 적용을 묻는 질문은 목사님 감수를 마친 뒤 이 자리에 열립니다.' }));
+      // 뜻과 삶의 적용을 묻는 질문은 목사님 감수 뒤에 이 자리에 넣는다. 감수 업무는 아이 화면에 적지 않는다 (8~10세 검증 고칠 곳 8).
     }
     kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + G.dexCount() + ' / ' + G.DEX.length + '장을 담았어요. 더 둘러보며 남은 사진을 찍을 수 있어요.' })));
     kids_.push(G.el('div', { class: 'closebox reward3' }, G.el('h3', { text: '탐험대 이야기' }), G.el('p', { text: (G.partsFound < G.PARTS.length ? '남은 부품 ' + (G.PARTS.length - G.partsFound) + '개를 찾아 타임머신으로 돌아가요. ' : '부품을 다 찾았으니 타임머신으로 돌아가요. ') + '아지트에서 탐험 모자를 쓸 수 있게 됐어요. 믿음의 점수가 아니라, 다녀온 곳을 기념하는 물건이에요.' })));
