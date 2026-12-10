@@ -1,0 +1,41 @@
+.sea-camp-screen { background: var(--paper); color: var(--text); }
+.sea-camp-screen header { padding-block: max(8px, env(safe-area-inset-top)) 8px; }
+.sea-camp-screen h1 { font: 22px/1.25 var(--f-display); }
+.sea-camp-body { flex: 1; overflow-y: auto; overscroll-behavior-y: contain; }
+.sea-camp-stage { background: var(--ink-3); }
+.sea-camp-film { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
+.sea-camp-times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sea-camp-times button {
+  min-height: 48px;
+  color: #d2d8e4;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.sea-camp-times button::before {
+  content: '';
+  display: block;
+  height: 3px;
+  margin-bottom: 3px;
+  border-radius: 2px;
+  background: #58657c;
+}
+.sea-camp-times [aria-current] { color: var(--brass); font-weight: bold; }
+.sea-camp-times [aria-current]::before { background: var(--brass); }
+.sea-camp-sheet { padding-block: clamp(14px, 3vh, 24px) max(16px, env(safe-area-inset-bottom)); }
+.sea-camp-caption h2 { margin: 8px 0; font: clamp(24px, 6vw, 30px)/1.3 var(--f-display); }
+.sea-camp-caption p { font-size: 18px; }
+.sea-camp-actions { display: grid; gap: 10px; margin-top: 16px; }
+.sea-camp-actions svg { width: 24px; height: 24px; }
+.sea-camp-screen [hidden] { display: none; }
+.sea-camp-error { background: var(--warm-bg); }
+.sea-camp-error button { min-height: 44px; }
+.sea-camp-sheet :focus-visible { outline-color: #24726c; }
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
+  .app:has(> .sea-camp-screen) { max-width: 920px; }
+  .sea-camp-body { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; }
+  .sea-camp-stage { position: sticky; top: 0; }
+  .sea-camp-film { max-height: calc(100dvh - 112px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sea-camp-actions .btn { transition: none; transform: none; }
+}

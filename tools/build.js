@@ -138,6 +138,19 @@ if (hasPillars) {
 } else {
   console.warn('광야 행렬 영상 준비 중 · 기다리는 파일:', missingPillars.join(', '));
 }
+const campScripts = ['js/sea-camp-observe.js', 'js/sea-camp-film.js'];
+const campCss = 'css/sea-camp-film.css';
+const campObserveCss = 'assets/sea-camp/observe/observe.css';
+const campFilm = 'assets/film/sea-camp.mp4';
+const campMap = 'assets/sea-camp/observe/camp.jpg';
+const missingCamp = [...campScripts, campCss, campFilm, campMap].filter((p) => !exists(p));
+const hasCamp = missingCamp.length === 0;
+if (hasCamp) {
+  filmStyles.push(...[campObserveCss, campCss].filter(exists));
+  filmScripts.push(...campScripts);
+} else {
+  console.warn('바다 앞의 진영 준비 중 · 기다리는 파일:', missingCamp.join(', '));
+}
 // 일반 웹도 같은 파일 목록을 쓴다. 아직 도착하지 않은 파일을 요청하지 않는다.
 const index = read('index.html');
 function register(html, kind, tags) {
@@ -172,6 +185,10 @@ const page = [
     shoreSongFilm: mediaUri('assets/film/shore-song.mp4', 'video/mp4'),
     shoreSongTimbrel: mediaUri('assets/song/timbrel.jpg', 'image/jpeg'),
     ...(hasPillars ? { pillarsFilm: mediaUri(pillarsFilm, 'video/mp4') } : {}),
+    ...(hasCamp ? {
+      seaCampFilm: mediaUri(campFilm, 'video/mp4'),
+      seaCampMap: mediaUri(campMap, 'image/jpeg'),
+    } : {}),
     ...(hasDeparture ? {
       departureFilm: mediaUri(departureFilm, 'video/mp4'),
       departureObjects: mediaUri(departureObjects, 'image/jpeg'),
