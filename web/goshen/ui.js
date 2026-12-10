@@ -194,8 +194,8 @@
         const pick=data.pickPhoto;
         const aim=document.createElement('button');
         aim.type='button'; aim.className='gs-pick-photo';
-        aim.setAttribute('aria-label','내 사진에서 사람들이 판 땅 짚기');
-        const image=document.createElement('img'); image.src=pick.src; image.alt='휴가 강기슭에서 찍은 사진';
+        aim.setAttribute('aria-label',pick.label||'내 사진에서 사람들이 판 땅 짚기');
+        const image=document.createElement('img'); image.src=pick.src; image.alt=pick.alt||'휴가 강기슭에서 찍은 사진';
         const marker=document.createElement('i'); marker.hidden=true; marker.setAttribute('aria-hidden','true');
         // 힌트 자리(두 줄)를 처음부터 잡아 둔다. 힌트가 떠도 사진이 움직이지 않아 방금 본 자리를 그대로 다시 짚는다.
         const message=document.createElement('p'); message.className='gs-pick-hint'; message.setAttribute('role','status');
@@ -222,7 +222,7 @@
           }else mark();
           if(pick.test(x,y))return;
           if(touched)ripple();
-          message.textContent='다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
+          message.textContent=pick.miss||'다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
         });
         aim.append(image,marker);content.append(aim,message);
       }

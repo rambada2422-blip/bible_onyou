@@ -18,7 +18,7 @@
   ];
   const cover = {x:-1,z:.4};
   const storage = 'onyou.nile-quay.v1';
-  const initial = () => ({x:-10,z:0,started:false,dock:false,talk:false,palace:false,bank:false,completed:false,bonus:false,flax:false,reed:false,checkpoint:0});
+  const initial = () => ({x:-10,z:0,started:false,dock:false,talk:false,palace:false,bank:false,completed:false,bonus:false,flax:false,reed:false,checkpoint:0,waterFish:false,waterSmell:false});
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(storage));
@@ -33,6 +33,12 @@
   let t = 0, previous = 0, idle = 0, toastUntil = 0, invincible = 0, hintUntil = 0, nextSave = 0, lastFrame = 0;
   let camX = -9, camZ=0, guard = {x:.6,z:-.8,angle:0}, fx = 0, fz = 0, stickId = null, modalClose = null, silentStore = false;
   let captureClock=0, voice=null, audioContext=null;
+  // 물가 끝 (출 7:21): 발밑 고리, 물고기 짚기, 최온의 몸짓.
+  let edgeAt=-10, gestureUntil=-10, fishing=false, edgeRing=null, fishMeshes=[];
+  const waterLine=-2.45;
+  const fishSpots=[-11.2,-5.6,-3.1,-.6,1.9,4.4,6.9,9.4,11.6].map((x,i)=>({x,z:(x>6.2?-5.25:-4.85)-(i%2)*.25}));
+  const fishWords=['하수의 고기가 죽고','그 물에서는 악취가 나니','애굽 온 땅에는 피가 있으나'];
+  const smellWords=['그 물에서는 악취가 나니','하수의 고기가 죽고','애굽 온 땅에는 피가 있으나'];
   const verse = ref => window.BO.palaceFirstVerses['7:'+ref];
   const attr='성경전서 개역한글판 © 대한성서공회 1961. Korean Revised Version © Korean Bible Society 1961.';
   const audioFiles = {boatman:'assets/audio/nile-quay/sharon-boatman.mp3',verse20:'assets/audio/nile-quay/verse20.mp3',verse21:'assets/audio/nile-quay/verse21.mp3',verse22:'assets/audio/nile-quay/verse22.mp3',verse23:'assets/audio/nile-quay/verse23.mp3',dock:'assets/audio/nile-quay/sharon-dock.mp3',bank:'assets/audio/nile-quay/sharon-bank.mp3',map:'assets/audio/nile-quay/sharon-map.mp3',verse24:'assets/audio/nile-quay/verse24.mp3'};
@@ -86,6 +92,7 @@
     const k=target(), refs=k==='dock'?[20,21]:k==='boatman'?[24]:age===2?[22,23,24]:[24];
     const child=k==='dock'?'모세와 아론이 하나님이 말씀하신 대로 했어요. 강물이 피로 변해서 마실 수 없었어요.':'사람들은 강가를 파서 마실 물을 찾았어요.';
     const nodes=verseNodes(refs,child);if(age===0)nodes.push(textNode('p',k==='dock'?'≈　붉은 물결 그림':'⛏　삽자국 그림','trail-icon'));
+    nodes.push(...waterLines().map(line=>textNode('p',line,'water-line')));
     show('퀘스트 수첩','부두에서 끊긴 물길',nodes,[button('듣기',()=>age===0?speak(k==='dock'?scriptLines.dock:scriptLines.bank,k==='dock'?'dock':'bank'):readVerses(refs)),button('현장으로',dismiss,true)]);
   }
   function bag(){
@@ -188,6 +195,88 @@
     show('아이들의 현장 수첩',royal?'바로의 발걸음':'강가의 두 흔적', [...content,map,note],[button('현장 다시 보기',dismiss)]);
     if(age===0)speak(scriptLines.map,'map');
   }
+  function waterLines(){
+    const lines=[];
+    if(s.waterFish)lines.push('물가 · 물 위에 죽은 물고기 (출 7:21)');
+    if(s.waterSmell)lines.push('물가 · 나쁜 냄새, 마실 수 없는 물 (출 7:21)');
+    if(s.waterFish&&s.waterSmell)lines.push('그래서 사람들은 마실 물을 찾아 강가를 팠어요 (출 7:24).');
+    return lines;
+  }
+  function waterside(){
+    fishing=false;
+    const count=Number(s.waterFish)+Number(s.waterSmell);
+    const body=count===2?['물가에서 본 두 가지를 수첩에 적었다.',waterLines()[2]]:[age===0?'강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.':'부두 끝에 섰다. 물 위를 짚고, 냄새를 맡아 기록하자.'];
+    show('물가 기록 '+count+'/2','붉은 물가에서',body,[button((s.waterFish?'✓ ':'')+'물고기 짚기',startFishing,!s.waterFish),button((s.waterSmell?'✓ ':'')+'코 가까이 대 보기',smell),
+      ...(age===0?[button('듣기',()=>speak(body[0]))]:[]),button('현장으로',dismiss)]);
+    if(age===0)speak(body[0]);
+  }
+  function startFishing(){
+    dismiss();fishing=true;
+    say(age===0?'물 위에 떠 있는 하얀 물고기를 눌러요.':'붉은 물 위에 떠 있는 것을 화면에서 짚어 보자.',8);
+  }
+  // 물고기 무리의 화면 좌표 (CSS 픽셀). 3D가 없으면 평면 지도의 좌표.
+  function fishScreen(){
+    const r=(renderer?canvas:planCanvas).getBoundingClientRect(),list=[];
+    for(const f of fishSpots){
+      let x,y;
+      if(renderer){const v=new window.THREE.Vector3(f.x,-.24,f.z).project(camera);x=(v.x+1)/2*r.width;y=(1-v.y)/2*r.height;}
+      else{const W=planCanvas.width,H=planCanvas.height,k=Math.min(W/14,H/8.5);x=(W/2+(f.x-camX)*k)*r.width/W;y=(H*.52+(f.z-camZ)*k*.82)*r.height/H;}
+      if(x>8&&x<r.width-8&&y>8&&y<r.height-8)list.push([x+r.left,y+r.top]);
+    }
+    return list;
+  }
+  function tapWater(e){
+    if(!fishing||!active||panel.open||focus||!e.isPrimary)return;
+    const hit=fishScreen().some(([x,y])=>Math.hypot(e.clientX-x,e.clientY-y)<(age===0?58:44));
+    if(!hit){say('다시 살펴봐요. 물 위에 하얀 물고기가 떠 있어요.',4);return;}
+    fishing=false;chime('found');
+    if(age===0)waterNote('fish');else if(age===1)pickWord('fish');else pickVerse('fish');
+  }
+  canvas.addEventListener('pointerdown',tapWater);
+  // 자동 조작 시험이 화면에 보이는 물고기 한 마리를 찾는다.
+  window.__quayFish=Object.assign(()=>fishScreen().sort((a,b)=>Math.abs(a[0]-innerWidth/2)-Math.abs(b[0]-innerWidth/2))[0]||null,{all:fishScreen});
+  world.addEventListener('pointerdown',e=>{if(e.target!==canvas&&e.target.id==='plan-view')tapWater(e);});
+  function smell(){
+    fishing=false;
+    const hold=button('꾹 누르기 · 냄새 맡기',()=>{});hold.className='hold';
+    const note=textNode('p','','map-note');note.setAttribute('role','status');
+    let timer=0;
+    const done=()=>{clearTimeout(timer);timer=0;smelled();};
+    hold.onclick=e=>{if(e.detail===0)done();};
+    hold.addEventListener('pointerdown',e=>{e.preventDefault();hold.classList.add('holding');clearTimeout(timer);timer=setTimeout(done,700);});
+    for(const name of ['pointerup','pointerleave','pointercancel'])hold.addEventListener(name,()=>{hold.classList.remove('holding');if(timer){clearTimeout(timer);timer=0;note.textContent='조금 더 길게 눌러요.';}});
+    hold.addEventListener('contextmenu',e=>e.preventDefault());
+    show('물가에서','코 가까이 대 보기',[age===0?'아래 단추를 꾹 누르고 있어요.':'아래 단추를 길게 눌러 물가의 냄새를 맡아 보자. 물은 만지지 않는다.',hold,note],[button('물가로',waterside)]);
+  }
+  function smelled(){
+    if(!panel.open)return;
+    dismiss();gestureUntil=t+2.4;chime('found');
+    say('최온이 코를 막고 강물에서 돌아섰어요. · 출 7:21',5);
+    if(age===0){s.waterSmell=true;progress();}
+    setTimeout(()=>{if(!active||panel.open)return;age===0?waterNote('smell'):age===1?pickWord('smell'):pickVerse('smell');},1400);
+  }
+  function pickWord(kind){
+    const fish=kind==='fish',words=fish?fishWords:smellWords;
+    show('수첩 · 출 7:21 낱말 잇기',fish?'짚은 물고기와 맞는 말은?':'최온이 코를 막은 까닭은?',[textNode('blockquote','출 7:21　'+verse('21')),textNode('p',attr,'credit')],
+      words.map((w,i)=>button(w,()=>{if(i===0)return waterNote(kind);
+        show('다시 살펴보기','다른 낱말 살펴보기',[fish?'물 위의 물고기가 어떻게 되었는지 말하는 낱말을 찾아요.':'코를 막게 한 것을 말하는 낱말을 찾아요.'],[button('다시 고르기',()=>pickWord(kind),true)]);})));
+  }
+  function pickVerse(kind){
+    const fish=kind==='fish',refs=fish?['17','20','21']:['19','21','24'];
+    show('수첩 · 장절 찾기',fish?'물고기의 일이 적힌 절은?':'냄새와 마시지 못한 일이 함께 적힌 절은?',['절을 펴 읽고, 맞는 절을 수첩에 붙여요.'],
+      refs.map(n=>button('출 7:'+n+' 펴기',()=>show('말씀 두루마리 · 읽기 전용','출애굽기 7:'+n,[textNode('blockquote',verse(n)),textNode('p',attr,'credit')],[
+        button('이 절을 붙이기',()=>{if(n==='21')return waterNote(kind);
+          show('다시 살펴보기','다른 절 살펴보기',[fish?'이 절에는 물고기 이야기가 없어요.':n==='24'?'이 절에는 마실 물을 구한 일이 있어요. 냄새 이야기는 다른 절에 있어요.':'이 절에는 냄새 이야기가 없어요.'],[button('다른 절 펴기',()=>pickVerse(kind),true)]);},true),
+        button('다른 절 펴기',()=>pickVerse(kind))],()=>pickVerse(kind)))));
+  }
+  function waterNote(kind){
+    const fish=kind==='fish';
+    if(fish)s.waterFish=true;else s.waterSmell=true;progress();chime('found');
+    const text=fish?(age===0?'물고기가 죽어 물 위에 떠 있어요.':'붉은 물 위에 죽은 물고기가 떠 있다. 온우가 수첩에 그 자리를 적었다.')
+      :(age===0?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 냄새 때문에 코를 막고 돌아섰다. 사람들은 이 물을 마실 수 없었다.');
+    show('수첩 · 물가 기록',fish?'물 위의 물고기':'마실 수 없는 물',[text,...verseNodes([21],'').filter(n=>n!=='')],
+      [button('물가 기록으로',waterside,true),...(age===0?[button('듣기',()=>speak(text))]:[]),button('현장으로',dismiss)]);
+  }
   function finishFocus(){
     const id=focus;focus=null;el('focus').hidden=true;el('hud').hidden=false;s[id]=true;
     if(id==='dock')s.checkpoint=1;if(id==='bank')s.checkpoint=2;progress();chime('found');
@@ -204,6 +293,7 @@
   function interact(){
     if(!active||panel.open||focus)return;
     const k=near;
+    if(k==='water'){waterside();return;}
     if(!k){if(s.bank){drawMap(age===2&&s.completed&&s.palace&&!s.bonus);return;}say('단서 곁으로 조금 더 다가가 보자.');return;}
     if(k==='dock'){if(!s.dock)focusOn(k);else quest();return;}
     if(k==='boatman'){
@@ -251,6 +341,12 @@
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(idx);
       cone=new T.Mesh(g,new T.MeshBasicMaterial({color:0xe29c46,side:T.DoubleSide,transparent:true,opacity:.39,depthWrite:false}));scene.add(cone);
       marker=new T.Mesh(new T.RingGeometry(.44,.51,38),new T.MeshBasicMaterial({color:0xffdb88,transparent:true,opacity:.9,depthWrite:false,side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;scene.add(marker);world.dataset.renderer='3d';
+      edgeRing=new T.Mesh(new T.RingGeometry(.30,.40,28),new T.MeshBasicMaterial({color:0xfbe7bd,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));edgeRing.rotation.x=-Math.PI/2;edgeRing.visible=false;scene.add(edgeRing);
+      // 물 위에 떠 있는 작고 흐린 물고기 (출 7:21). 8~10세도 볼 수 있게 피 표현 없이 단순한 몸통만 둔다.
+      const body=new T.SphereGeometry(1,10,7),fin=new T.ConeGeometry(.6,1,3),skin=new T.MeshLambertMaterial({color:0xbfb294}),tail=new T.MeshLambertMaterial({color:0x9c8f77});
+      fishMeshes=fishSpots.flatMap((f,i)=>[[-.22,.05,.95],[.27,-.12,.78]].map(([dx,dz,k])=>{
+        const g=new T.Group(),m=new T.Mesh(body,skin);m.scale.set(.19*k,.05*k,.075*k);const c=new T.Mesh(fin,tail);c.scale.set(.11*k,.15*k,.11*k);c.rotation.z=Math.PI/2;c.position.x=-.23*k;
+        g.add(m,c);g.position.set(f.x+dx,-.25,f.z+dz);g.rotation.y=.4*(i%3)-.3;scene.add(g);return g;}));
     }catch(error){
       if(renderer)renderer.dispose();renderer=null;
       planCanvas=document.createElement('canvas');planCanvas.id='plan-view';planCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:-1';canvas.replaceWith(planCanvas);mapContext=planCanvas.getContext('2d');world.dataset.renderer='map';
@@ -274,6 +370,7 @@
     let id='',best=levels[age].radius;
     for(const [k,p] of Object.entries(sites)){const d=distance(s,p);
       if(d<best){id=k;best=d;}}
+    if(!id&&s.z<waterLine)id='water';
     return id;
   }
   function blocked(x,z){return Math.hypot(x-cover.x,z-cover.z)<.72;}
@@ -294,14 +391,18 @@
       const speed=hidden?1.8:3.7;
       const dx=clamp(s.x+fx*speed*dt,-11.8,11.8),dz=clamp(s.z+fz*speed*dt,-3.1,5.4);
       if(!blocked(dx,s.z))s.x=dx;if(!blocked(s.x,dz))s.z=dz;
+      if(fz<-.3&&s.z<=-3.099)edgeAt=t;
       idle+=dt;if(!s.completed&&idle>=levels[age].idle){el('bag').classList.add('beckon');if(idle-dt<levels[age].idle){say('가방이 반짝인다. 샤론에게 다음 단서를 들을 수 있다.',5);hintUntil=t+6;}}
       if(t>=nextSave&&(fx||fz)){store();nextSave=t+1;}
     }
     patrol(dt,move);
     if(!el('knock').hidden&&invincible-t<1.15)el('knock').hidden=true;
     near=activeSite();
-    el('act').textContent=({boatman:'통역',dock:'관측',bank:'관측',reed:'살피기',flax:'제작',palace:'살피기'})[near]||(s.bank?'수첩':'관찰');
+    el('act').textContent=({boatman:'통역',dock:'관측',bank:'관측',reed:'살피기',flax:'제작',palace:'살피기',water:'물가'})[near]||(s.bank?'수첩':'관찰');
+    if(fishing&&near!=='water'){fishing=false;say('물가에서 멀어져 물고기 짚기를 접었다.',3);}
     el('act').classList.toggle('near-young',age===0&&!!near);world.dataset.near=near; world.dataset.x=s.x.toFixed(2);world.dataset.z=s.z.toFixed(2);
+    world.dataset.party=JSON.stringify([s,...companions].map(p=>[+p.x.toFixed(2),+p.z.toFixed(2)]));world.dataset.edge=String(t-edgeAt<.9);
+    world.dataset.gesture=String(t<gestureUntil);world.dataset.fishing=String(fishing);
     if(t>=toastUntil)el('message').textContent='';
     const targetId=target(),hint=el('direction');let sign=null;
     if(!s.completed&&sites[targetId]&&(age===0||hintUntil>t)){sign=sites[targetId];const dx=sign.x-s.x,dz=sign.z-s.z;hint.textContent=(Math.abs(dx)>Math.abs(dz)?dx>0?'오른쪽':'왼쪽':dz>0?'아래쪽':'위쪽')+' · '+sign.name;
@@ -314,6 +415,11 @@
     if(renderer){
       if(lead)party[0].rotation.y=Math.atan2(fx,fz);
       party.forEach((p,i)=>{const pos=i?companions[i-1]:s;p.position.set(pos.x,0,pos.z);if(i&&pos.angle!==undefined)p.rotation.y=pos.angle;p.userData.update?.(t,i?!!pos.moving:lead,hidden);});
+      // 최온(두 번째 인물)이 코를 막고 강물에서 돌아선다. 앞장선 인물은 물가 끝에서 몸을 뒤로 젖혀 멈춘다.
+      if(t<gestureUntil){party[1].rotation.y=0;party[1].rotation.x=.14;}else party[1].rotation.x=0;
+      party[0].rotation.x+=((t-edgeAt<.5?-.16:0)-party[0].rotation.x)*Math.min(1,dt*12);
+      const bump=t-edgeAt;edgeRing.visible=bump<.9;
+      if(edgeRing.visible){if(bump<dt*1.5)edgeRing.position.set(s.x,.03,-3.42);edgeRing.material.opacity=.85*(1-bump/.9);edgeRing.scale.setScalar(.8+.6*bump);}
       guardModel.position.set(guard.x,0,guard.z);guardModel.rotation.y=guard.angle;guardModel.userData.update?.(t,true,false);
       cone.position.set(guard.x,.055,guard.z);cone.rotation.y=guard.angle;
     }
@@ -325,6 +431,7 @@
     ctx.lineWidth=1;ctx.strokeStyle='#dea48d';for(let i=0;i<17;i++){const x=(i*97+t*5)%(W+40)-40,y=water-8-(i*21)%91;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+8,y+3,x+20,y);ctx.stroke();}
     ctx.textAlign='center';ctx.font='bold 15px sans-serif';for(const p of Object.values(sites)){const [x,y]=xy(p);ctx.fillStyle='#584d36';ctx.beginPath();ctx.ellipse(x,y,13,7,0,0,Math.PI*2);ctx.fill();ctx.fillText(p.icon+' '+p.name,x,y-12);}
     const [gx,gy]=xy(guard);ctx.save();ctx.translate(gx,gy);ctx.scale(1,.82);ctx.fillStyle='#b7662999';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,3.4*k,Math.PI/2-guard.angle-levels[age].angle,Math.PI/2-guard.angle+levels[age].angle);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle='#e8dcc0';for(const f of fishSpots){const [x,y]=xy(f);ctx.beginPath();ctx.ellipse(x,y,7,3,0,0,Math.PI*2);ctx.fill();}
     const [cx,cy]=xy(cover);ctx.fillStyle='#9e5a36';ctx.beginPath();ctx.ellipse(cx,cy,.75*k,.52*k,0,0,Math.PI*2);ctx.fill();
     [guard,...companions.slice().reverse(),s].forEach((p,i)=>{const [x,y]=xy(p);ctx.fillStyle=['#81542c','#f0cc79','#3a7474','#c65d47'][i];ctx.beginPath();ctx.arc(x,y,hidden&&i===3?7:10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff1ce';ctx.stroke();});
   }
