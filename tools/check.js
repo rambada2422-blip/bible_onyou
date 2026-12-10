@@ -61,6 +61,7 @@ if (full) {
       ['모세와 미리암의 노래', ['tools/test/shore-song.js']],
       ['애굽을 떠나는 행렬', ['tools/test/departure.js']],
       ['광야 행렬 영상', ['tools/test/pillars-film.js']],
+      ['바다 앞의 진영', ['tools/test/sea-camp.js']],
       ['사진형 배경', ['tools/test/bgraster.js', path.join(out, 'bgraster')]],
       // 각 연령대의 전체 탐험에 같은 제한 시간을 준다.
       ...[1, 0, 2].map(i => ['3D 호렙 산 ' + (i + 1) + '단계',
