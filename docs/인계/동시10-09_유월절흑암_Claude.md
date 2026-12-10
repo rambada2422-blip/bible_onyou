@@ -1,9 +1,9 @@
-상태: 끝 (전체 점검 결과는 아래 6절)
+상태: 끝
 
 # 동시10-09 · 유월절 문·식탁을 그림에서 짚기, 흑암 가족 카드 입구 확인, 옛 시험 정리 (Claude)
 
 - 브랜치: `claude/dongsi10-09-passover-darkness` (출발: 총괄 브랜치 `claude/festive-albattani-ac2d7b`의 `445f742`)
-- 마지막 커밋: 6절에 적는다
+- 마지막 커밋: 이 인계를 고친 커밋 (그 바로 앞 코드 커밋 `32f2c48`)
 - 지시서: `docs/일감/동시10/09_유월절단서와흑암가족카드.md`
 
 ## 1. 가 · 유월절 방 · 문과 식탁을 그림에서 짚어 찾기
@@ -69,7 +69,13 @@
 ## 6. 점검
 
 - 개발 중 통과: `passover-door-table` (새), `passover` (옛 시험, 6회), `passover-room`, `passover-attire`, `palace-darkness`, `palace-midnight`, `three-scenes-demo`, `plague-campaign` (세 나이)
-- `node tools/check.js --full` 마지막 두 줄: (아래에 덧붙임)
+- 첫 전체 점검은 50/52 불합격이었다: 유월절 방을 지나가는 다른 두 시험(`tools/test/full/pillar-field.js`, `tools/test/exodus-trail.js`)이 핀만 눌러 단서를 기록하던 것. 두 시험의 **유월절 방 부분만** 자리 단추로 짚게 고쳤다 (`32f2c48`).
+- 고친 뒤 `node tools/check.js --full` 마지막 두 줄:
+
+```
+점검 종류: 전체 · 통과 52/52
+점검 결과: 합격
+```
 
 ## 7. ⚠️ 확인하지 못한 것 · 남은 일
 
@@ -82,6 +88,7 @@
 
 - 담당표 밖 파일은 고치지 않았다. `app.js`는 `renderDarknessFamily` 근처와 `renderCampaign` 끝 한 줄만 고쳤다 (07·08과 합칠 때 그 자리만 보면 된다). `app.css`는 맨 끝 덩어리.
 - `tools/check.d/`에 09 파일이 둘이다 (새 시험, 옛 시험).
+- 담당표에 없던 시험 두 파일을 고쳤다: `tools/test/full/pillar-field.js` (06 구름 기둥 시험이 유월절 방에서 출발하는 앞부분), `tools/test/exodus-trail.js` (수첩 시험의 유월절 방 부분). 다른 장면 부분은 건드리지 않았다. 06과 합칠 때 `pillar-field.js`의 `fromRoom` 줄만 보면 된다.
 
 ## 9. 대표에게 물을 것 (예/아니오)
 
