@@ -44,6 +44,8 @@ async function play(browser,origin,tier,index){
       await button(p,place==='river'?'강물 바라보기':'파낸 땅 살피기').tap();
       await recordFocus(p,{miss:index===0&&place==='river'});
       if(place==='river')assert.equal(await p.locator('#gs-title').innerText(),'피로 변한 나일강');
+      // 손질-02: 출 7:24에 없는 '물항아리' 대신 본문대로 '강가를 두루 파 놓은 자리'.
+      if(place==='bank'){const t=await p.locator('#gs-panel').innerText();assert(t.includes('강가를 두루 파 놓은 자리'),t);assert(!t.includes('물항아리'),t);}
       assert((await saved(p)).seen.includes(place));
       await button(p,'다시 걷기').tap();
     }
@@ -99,6 +101,7 @@ async function play(browser,origin,tier,index){
     assert.equal(await p.locator('#gs-eyebrow').innerText(),'왕궁의 바로 · 출 7:22–23');
     // 2차-01: 같은 부두로 가는 단추가 둘이던 것을 하나로 ('나일강 부두 잠입 탐험'은 뺐다).
     assert.equal(await button(p,'나일강 부두 잠입 탐험').count(),0);
+    if(index===0)await p.screenshot({path:path.join(out,'ending.png')}); // 손질-02: 강기슭 끝 단추 사진
     {
       // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다. 부두를 마쳐야 둘째 재앙이 열린다.
       await button(p,'나일강 부두로').tap();

@@ -139,7 +139,7 @@
       if(!save())return;
       const river=place==='river';
       const ref=river?'7:21':'7:24';
-      const body=[river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.',focusLine(place)].filter(Boolean);
+      const body=[river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 애굽 사람들이 마실 물을 찾으려고 강가를 두루 파 놓은 자리를 보았어요.',focusLine(place)].filter(Boolean);
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
       show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
         choices:[choose('다시 걷기',back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
