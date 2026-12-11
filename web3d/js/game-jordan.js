@@ -2,13 +2,16 @@
 BO3D.gameModules = BO3D.gameModules || {};
 BO3D.gameModules.jordan = function (G) {
   'use strict';
-  var dedReady, help = null, lastT = 0;
+  var dedReady, help = null, lastT = 0, pairDone = false;
+  /* 손질-03: 8~10세 견주기. 2D 여호수아 길과 같은 자료(content.js ALT-02 spot.t1.pair)를 그대로 읽는다.
+   * 3D 저장 꼴은 늘리지 않는다. 견주기는 추리의 마지막 단계라, 저장된 단계가 'return'이면 이미 맞힌 것이다. */
+  function pairQ() { return G.S.tier === 't1' && G.ALT.spot.t1.pair || null; }
 
   function clueN() { return Object.keys(G.clue).length; }
   function enterJordan(record) {
     if (!G.JL) { G.JL = BO3D.jordan.build(); G.loadJordanGlb(); G.JL.addUpdate(updateSignal); }
     help = null; G.track.hidden = true;
-    G.cur = 'jordan'; G.overlay.hidden = true; G.clue = record ? record.clues : {}; dedReady = clueN() >= G.JD.need[G.S.tier];
+    G.cur = 'jordan'; G.overlay.hidden = true; G.clue = record ? record.clues : {}; pairDone = !!(record && record.stage === 'return' && pairQ()); dedReady = clueN() >= G.JD.need[G.S.tier];
     G.spawnKids(); G.hudMode();
     G.camYaw = Math.PI; G.snapCamera();
     G.clueCount.textContent = '단서 ' + clueN() + ' / ' + G.JD.clues.length; G.dexLabel.textContent = '추리 수첩 ' + clueN() + ' / ' + G.JD.clues.length;
@@ -191,8 +194,37 @@ BO3D.gameModules.jordan = function (G) {
   function openClues() {
     G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '추리 수첩 ' + clueN() + ' / ' + G.JD.clues.length }),
       G.el('p', { class: 'q-prompt', text: '찍은 사진이 단서예요. 장절을 성경책에서 찾아보면 더 알 수 있어요.' }),
-      G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
+      pairRecord(), G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
       G.btn('닫기', function () { G.overlay.hidden = true; }));
+  }
+  /* 견주기를 맞히면 2D 일지처럼 같은 기록(pair.record)을 추리 수첩에 남긴다. */
+  function pairRecord() {
+    var q = pairQ();
+    if (!q || !pairDone || !q.record) return null;
+    return G.el('div', { class: 'note good pair-record' }, G.el('b', { text: q.record.text }), G.refChip(q.record.ref));
+  }
+  /* 2D 견주기(web/js/app-questions.js pairBlock)와 같은 모양과 글. 두 쪽 모두 장절이 붙어 있고, 성경에서 확인한 쪽을 고른다. */
+  function pairBlock(q, onOk) {
+    var retry = G.bookName(q.ref) + '을 읽고 다시 골라 보세요.';
+    var noteBox = G.el('div', { class: 'note-slot' }, G.heldNote(G.lookNote(q.ref, retry)));
+    var btns = q.options.map(function (o) {
+      var b = G.el('button', { class: 'opt pair-side', on: { click: function () {
+        if (o.ok) {
+          btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); });
+          b.classList.add('ok');
+          pairDone = true;
+          noteBox.replaceChildren(G.el('div', { class: 'note good fadein' }, G.el('b', { text: q.done }),
+            G.el('div', { class: 'pair-refs' }, q.options.map(function (x) { return G.refChip(x.ref); }))));
+          onOk();
+          noteBox.scrollIntoView({ block: 'nearest' });
+        } else {
+          b.classList.add('rest'); b.disabled = true;
+          noteBox.replaceChildren(G.lookNote(q.ref, retry)); // 오답에서는 스크롤하지 않는다 (고칠 곳 18)
+        }
+      } } }, o.seen ? G.el('small', { class: 'pair-seen', text: o.seen }) : null, G.el('span', { text: o.label }), G.refChip(o.ref));
+      return b;
+    });
+    return [G.el('p', { class: 'q-prompt', text: q.prompt }), G.el('div', { class: 'opts pair' }, btns), noteBox];
   }
   function lookAgain() {
     return G.el('div', { class: 'note look fadein' }, G.el('b', { text: '다시 살펴볼까요?' }), G.el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' }));
@@ -265,6 +297,7 @@ BO3D.gameModules.jordan = function (G) {
     steps.push({ k: '성경에서 확인', make: function (ok) { return G.findBlock(G.JD.river, ok); } });
     if (G.S.tier === 't2') steps.push({ k: '마지막 추리', make: function (ok) { return multiBlock(G.ALT.spot.t2, ok); } });
     if (G.S.tier === 't3') steps.push({ k: '마지막 추리', make: function (ok) { return G.findrefBlock(G.ALT.spot.t3, ok, 'ded'); } });
+    if (pairQ()) steps.push({ k: '마지막 추리', make: function (ok) { return pairBlock(pairQ(), ok); } });
     var i = Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < steps.length ? savedIndex : 0;
     (function show() {
       G.checkpoint('deduce', i);
@@ -284,15 +317,20 @@ BO3D.gameModules.jordan = function (G) {
       G.el('p', { class: 'narr', text: G.tx(cc.text) }),
       G.el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, cc.refs.map(function (r) { return G.refChip(r); })),
       G.el('div', { class: 'found-list' }, cc.found.map(function (f) { return G.el('div', { class: 'it' }, G.el('span', {}, f.text + ' '), G.refChip(f.ref)); })),
+      pairRecord(),
       G.el('div', { class: 'say' }, G.avatar(cc.say.who), G.el('div', { class: 'bubble' }, G.el('b', { text: who.name, style: 'color:' + who.color }), cc.say.text))],
       G.btn('타임머신 다시 맞추기', function () {
-        var nb = G.btn('다음', function () {
+        var nb = G.btn('다음', function showCards() {
+          var notebook = pairRecord() ? G.btn('추리 수첩 보기', function () {
+            openClues();
+            G.overlay.querySelector('.sheet-foot').replaceChildren(G.btn('닫기', showCards));
+          }, 'plain') : null;
           G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '돌아가는 길에 찾은 말씀' }),
             G.el('p', { class: 'q-prompt', text: '길을 잘못 들었지만, 성경의 다른 장면을 직접 보고 왔어요.' }),
             G.el('div', { class: 'vcards' }, G.ALT.cards.map(function (cd) {
               return G.el('div', { class: 'vcard pop' }, G.el('div', { class: 'r', text: cd.ref }), G.el('div', { class: 't', text: cd.title }), G.el('div', { class: 'm', text: G.ALT.title + ' · 성경책에서 직접 읽어 보세요' }), G.el('span', { class: 'tag', text: '돌아가는 길에 찾은 말씀' }));
             }))],
-            G.btn('모세가 있는 곳으로', function () { G.warpTo(G.C3.route.warpTitle, G.begin); }));
+            [notebook, G.btn('모세가 있는 곳으로', function () { G.warpTo(G.C3.route.warpTitle, G.begin); })]);
         }); nb.disabled = true;
         G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '타임머신 다시 맞추기' }),
           G.backBlock({ ref: G.ALT.back.ref, prompt: G.ALT.back.prompt, confirm: G.ALT.back.confirm }, function () { nb.disabled = false; })], nb);
@@ -304,6 +342,6 @@ BO3D.gameModules.jordan = function (G) {
   G.openClues = openClues;
   G.startDeduce = startDeduce;
   return function initJordan() {
-    G.clue = {}, dedReady = false, help = null;
+    G.clue = {}, dedReady = false, help = null, pairDone = false;
   };
 };
