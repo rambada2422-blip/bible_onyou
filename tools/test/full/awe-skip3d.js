@@ -9,6 +9,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('../game-server');
+const { passFind3d } = require('../find-words3d');
 
 const output = path.resolve(process.argv[2] || 'dist/check/awe-skip3d');
 const SEEN = 'bo3d.awe.bush.seen';
@@ -94,7 +95,10 @@ async function watching(page) {
 
     // ④ 지켜보기 다섯 장을 넘기면 나오는 '샤론과 돌아보기'의 건너뛰기는 다른 단추다
     await page.evaluate(() => { window.BO3D_TEST = true; });
-    for (let i = 0; i < 5; i++) await page.locator('.panel3').getByRole('button', { name: '다음', exact: true }).click();
+    for (let i = 0; i < 5; i++) {
+      await passFind3d(page); // 2차-09: 8~10세 지켜보기의 글에서 찾기
+      await page.locator('.panel3').getByRole('button', { name: '다음', exact: true }).click();
+    }
     const sharonSkip = page.locator('.panel3').getByRole('button', { name: /건너뛰기/ });
     if (await sharonSkip.count()) {
       assert.equal(await skip(page).isVisible(), false, '샤론과 돌아보기에서 압도 장면 단추가 다시 보였다');

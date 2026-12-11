@@ -178,6 +178,117 @@ BO3D.gameModules.ui = function (G) {
     ];
   }
 
+  /* 2차-09: 글에서 찾기 (8~10세 검증 고칠 곳 1의 3D 몫). 2D 떨기나무(web/js/app-scene.js findText)와 같은 방식이다.
+   * - 찾을 말은 글에 글자 그대로 있어야 한다. 하나라도 없으면 null을 돌려주고, 부르는 쪽은 예전처럼 '다음'을 보인다.
+   * - 다른 말을 누르면 답을 보이지 않고, 남은 말이 든 문장을 '다시 읽을 구간'으로 표시한다.
+   * - '단서가 필요해요'는 처음에 읽을 구간을, 4초가 지나 다시 누르면 남은 말을 반짝인다. */
+  var READ_FIRST = 4000;
+  function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function findParts(text, words) {
+    var hits = [];
+    for (var k = 0; k < words.length; k++) {
+      var at = text.indexOf(words[k]);
+      if (at < 0) return null;
+      hits.push({ at: at, end: at + words[k].length, k: k });
+    }
+    hits.sort(function (a, b) { return a.at - b.at; });
+    var parts = [], pos = 0;
+    hits.forEach(function (h) {
+      if (h.at < pos) return;
+      if (h.at > pos) parts.push({ t: text.slice(pos, h.at), at: pos });
+      parts.push({ t: text.slice(h.at, h.end), k: h.k, at: h.at });
+      pos = h.end;
+    });
+    if (pos < text.length) parts.push({ t: text.slice(pos), at: pos });
+    return parts;
+  }
+  function plainWords(node, t, at) {
+    var pos = at;
+    t.split(/(\s+)/).forEach(function (piece) {
+      if (!piece) return;
+      if (/^\s+$/.test(piece)) node.appendChild(document.createTextNode(piece));
+      else node.appendChild(G.el('span', { class: 'w', 'data-at': pos, text: piece }));
+      pos += piece.length;
+    });
+  }
+  function countWord(n) { return ['', '하나', '둘', '셋', '넷', '다섯'][n] || n + '개'; }
+  function findWords(text, task, holder, done, onAll) {
+    var parts = task && findParts(text, task.words);
+    if (!parts) return null;
+    var node = G.el(holder || 'p', { class: (holder ? '' : 'narr ') + 'findtext' + (holder ? ' sharon-line' : '') });
+    var note = G.el('p', { class: 'find-note', role: 'status', 'aria-live': 'polite' });
+    var words = [], total = task.words.length, got = 0, zoneAt = 0, spans = [], re = /[^.?!]+[.?!]*\s*/g, m;
+    while ((m = re.exec(text))) spans.push([m.index, m.index + m[0].length]);
+    parts.forEach(function (part) {
+      if (part.k === undefined) { plainWords(node, part.t, part.at); return; }
+      var w = G.el('button', { class: 'w find-word', type: 'button', 'data-at': part.at, 'data-word': part.k, text: part.t });
+      if (done.indexOf(part.k) >= 0) { w.classList.add('found'); w.setAttribute('aria-pressed', 'true'); got++; }
+      words.push(w); node.appendChild(w);
+    });
+    if (got) note.textContent = countWord(got) + ' 찾았어요. ' + countWord(total - got) + ' 남았어요.';
+    function left() { return words.filter(function (w) { return !w.classList.contains('found'); }); }
+    function zone() {
+      var first = left()[0];
+      if (!first) return;
+      var at = Number(first.dataset.at), span = spans.filter(function (r) { return at >= r[0] && at < r[1]; })[0] || [0, text.length];
+      Array.prototype.forEach.call(node.querySelectorAll('.w'), function (w) {
+        var p = Number(w.dataset.at);
+        w.classList.toggle('find-zone', p >= span[0] && p < span[1]);
+      });
+      zoneAt = Date.now();
+    }
+    node.addEventListener('click', function (e) {
+      var w = e.target.closest('.find-word');
+      if (w) {
+        if (w.classList.contains('found')) return;
+        w.classList.remove('nudge'); w.classList.add('found'); w.setAttribute('aria-pressed', 'true');
+        got++; done.push(Number(w.dataset.word));
+        Array.prototype.forEach.call(node.querySelectorAll('.find-zone'), function (z) { z.classList.remove('find-zone'); });
+        zoneAt = 0;
+        note.textContent = got === total ? '찾았어요!' : countWord(got) + ' 찾았어요. ' + countWord(total - got) + ' 남았어요.';
+        if (G.FX) G.FX.audio.chime();
+        if (got === total) setTimeout(onAll, calm() ? 0 : 450);
+        return;
+      }
+      if (e.target.closest('.w')) { zone(); note.textContent = '표시한 문장을 다시 읽어 보세요.'; }
+    });
+    function help() {
+      if (!left().length) return;
+      if (!zoneAt) { zone(); note.textContent = '표시한 문장을 천천히 읽어 보세요.'; }
+      else if (Date.now() - zoneAt < READ_FIRST) note.textContent = '표시한 문장을 먼저 끝까지 읽어 보세요.';
+      else {
+        note.textContent = '반짝이는 말을 눌러 보세요.';
+        left().forEach(function (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
+        left()[0].focus({ preventScroll: true });
+      }
+    }
+    return { node: node, note: note, help: help };
+  }
+  /* 찾은 뒤에는 찾은 말을 표시만 해 둔다. 누를 것은 없다. */
+  function foundWords(text, task, holder) {
+    var parts = task && findParts(text, task.words);
+    var node = G.el(holder || 'p', { class: holder ? 'sharon-line' : 'narr' });
+    if (!parts) { node.textContent = text; return node; }
+    parts.forEach(function (part) {
+      if (part.k === undefined) node.appendChild(document.createTextNode(part.t));
+      else node.appendChild(G.el('mark', { class: 'found-word', text: part.t }));
+    });
+    return node;
+  }
+  /* 찾을 말을 묻는 말풍선. 아래 단추처럼 보이지 않는다 (고칠 곳 15). */
+  function findAsk(prompt) {
+    var who = G.C.chars[G.S.ch] ? G.S.ch : 'choeon';
+    return G.el('div', { class: 'find-ask', role: 'note' }, G.avatar(who),
+      G.el('p', { class: 'ask-bubble' }, G.el('b', { text: G.C.chars[who].name, style: 'color:' + G.C.chars[who].color }), prompt));
+  }
+  function findClue(onClick) {
+    return G.el('button', { type: 'button', class: 'btn plain find-clue', on: { click: onClick } }, G.icon('lens'), G.el('span', { text: '단서가 필요해요' }));
+  }
+  G.findWords = findWords;
+  G.foundWords = foundWords;
+  G.findAsk = findAsk;
+  G.findClue = findClue;
+
   G.setObjective = setObjective;
   G.toast = toast;
   G.showPanel = showPanel;

@@ -154,6 +154,19 @@ BO3D.gameModules.story = function (G) {
   }
 
   /* ── 사건 목격 ── */
+  /* 2차-09: 지켜보기와 샤론과 돌아보기에서 찾은 말 (대목 번호·풀이 id → 찾은 말 번호). 이전으로 돌아가도 다시 찾게 하지 않는다. */
+  var watchFound = {}, reviewFound = {};
+  /* 2차-09: 8~10세 '샤론과 돌아보기'에서 찾을 말. web3d/js/content3d.js의 sharon.gloss 글(별도 검증을 거친 문장)에
+     글자 그대로 있는 말만 고른다. 없으면 찾기를 건너뛰고 예전처럼 '다음'을 보인다. horeb 자료는 고치지 않는다.
+     지켜본 장면(출 3장)과 샤론이 이은 장면(신 33장, 수 5장, 막 12장, 수 1장)의 같은 점을 찾게 한다. */
+  var REVIEW_FIND = {
+    t1: {
+      g2: { words: ['떨기나무 가운데'], prompt: '모세가 나중에 다시 말한 분은 어디에 계시던 분인가요? 샤론의 말에서 찾아 눌러 보세요.' },
+      g5a: { words: ['예수님도'], prompt: '이 말씀을 읽어 보지 못했느냐고 사람들에게 물으신 분은 누구인가요? 샤론의 말에서 찾아 눌러 보세요.' },
+      g4: { words: ['여호수아도'], prompt: '나중에 신을 벗으라는 말을 들은 사람은 누구인가요? 샤론의 말에서 찾아 눌러 보세요.' },
+      g7: { words: ['함께 있겠다고'], prompt: '하나님은 나중에 여호수아에게도 무엇이라고 하셨나요? 샤론의 말에서 찾아 눌러 보세요.' }
+    }
+  };
   function startEvent() {
     G.checkpoint('watch');
     G.state = 'event'; G.hud.hidden = true; G.hint.hidden = true; G.root.classList.add('ev');
@@ -172,23 +185,39 @@ BO3D.gameModules.story = function (G) {
     if (G.startAwe) {
       G.startAwe(function () {
         if (G.FX) G.FX.audio.pad(true);
-        G.evIdx = 2; showBeat();
+        G.evIdx = 2; watchFound = {}; reviewFound = {}; showBeat();
       });
     } else {
       if (G.FX) G.FX.audio.pad(true);
+      watchFound = {}; reviewFound = {};
       showBeat();
     }
   }
-  function showBeat() {
+  function showBeat(justFound) {
     var b = G.SC.beats[G.evIdx], last = G.evIdx === G.SC.beats.length - 1;
     if (G.moses.setPose && b.state) G.moses.setPose(b.state);
     var bx = G.P.bush[0], bz = G.P.bush[1], mx = G.P.mosesEnd[0], mz = G.P.mosesEnd[1];
     if (b.focus === 'moses') G.camLookT.set(mx * 0.75 + bx * 0.25, G.H(mx, mz) + 1.3, mz * 0.75 + bz * 0.25);
     else G.camLookT.set(bx * 0.7 + mx * 0.3, G.H(bx, bz) + 1.2, bz * 0.7 + mz * 0.3);
     // 지켜보는 화면에는 샤론이 나오지 않는다 (단추 이름에도). 다 지켜본 뒤 '다음'은 늘 '샤론과 돌아보기'로 간다 ('건너뛰기' 있음. docs/11 4절, 7.1).
-    G.showPanel([G.el('div', { class: 'q-kicker', text: '지켜보기 ' + (G.evIdx - 1) + ' / ' + (G.SC.beats.length - 2) }), G.beatNodes(b)],
-      [G.evIdx > 2 ? G.btn('이전', function () { G.evIdx--; showBeat(); }, 'plain') : null,
-        G.btn('다음', function () { if (last) startSharonReview(); else { G.evIdx++; showBeat(); } })]);
+    var kicker = G.el('div', { class: 'q-kicker', text: '지켜보기 ' + (G.evIdx - 1) + ' / ' + (G.SC.beats.length - 2) });
+    var back = G.evIdx > 2 ? G.btn('이전', function () { G.evIdx--; showBeat(); }, 'plain') : null;
+    // 2차-09: 8~10세는 2D 떨기나무와 같은 대목(3:5 거룩한 땅, 3:6 세 이름, 3:12 함께 있겠다)에서 글 속 말을 찾아 눌러야 넘어간다.
+    // 찾을 말은 web/js/content.js 대목의 find (2D와 같은 자료)를 그대로 쓴다. 찾기 전에는 답이 든 동료의 말을 보이지 않는다.
+    var task = b.find && b.find[G.S.tier], at = G.evIdx, done = watchFound[at] || (watchFound[at] = []);
+    var finder = task && done.length < task.words.length && G.findWords(G.tx(b.text), task, null, done, function () {
+      if (G.state === 'event' && G.evIdx === at) showBeat(true);
+    });
+    if (finder) {
+      G.showPanel([kicker, G.el('div', { class: 'narr-meta' }, G.refChip(b.ref)), finder.node, G.findAsk(task.prompt), finder.note],
+        [back, G.findClue(finder.help)]);
+      return;
+    }
+    var nodes = G.beatNodes(b);
+    if (task) nodes[1] = G.foundWords(G.tx(b.text), task);
+    var next = G.btn('다음', function () { if (last) startSharonReview(); else { G.evIdx++; showBeat(); } });
+    G.showPanel([kicker, nodes], [back, next]);
+    if (justFound) next.focus({ preventScroll: true });
   }
 
   function startSharonReview() {
@@ -199,21 +228,37 @@ BO3D.gameModules.story = function (G) {
     if (!pages.length) { startGates(); return; }
 
     G.state = 'review'; G.hidePanel(); G.camBtn.hidden = true; G.dexBtn.hidden = true;
-    function show(index) {
+    function show(index, justFound) {
       var gloss = pages[index], last = index === pages.length - 1;
       var beat = watchBeats[Number(gloss.at.slice('watch'.length)) - 1];
+      // 2차-09: 8~10세는 샤론의 말에서 지켜본 장면과 이어지는 말을 찾아 눌러야 넘어간다 (REVIEW_FIND).
+      var task = (REVIEW_FIND[G.S.tier] || {})[gloss.id], text = gloss.text[G.S.tier];
+      var done = reviewFound[gloss.id] || (reviewFound[gloss.id] = []);
+      var finder = task && done.length < task.words.length && G.findWords(text, task, 'span', done, function () {
+        if (G.state === 'review' && finder.node.isConnected) show(index, true);
+      });
+      var glossNode = G.sharonGloss(gloss);
+      if (task) {
+        var line = glossNode.querySelector('.sharon-line');
+        line.replaceWith(finder ? finder.node : G.foundWords(text, task, 'span'));
+      }
+      var next = finder ? G.findClue(finder.help)
+        : G.btn(last ? '다음으로 가는 관문' : '다음', last ? startGates : function () { show(index + 1); });
       sheetOverlay([
         G.el('h2', { class: 'sharon-review-title', text: sharon.reviewTitle + ' ' + (index + 1) + ' / ' + pages.length }),
         G.el('div', { class: 'sharon-watch' },
           G.el('div', { class: 'narr-meta' }, G.refChip(beat.ref)),
           G.el('p', { class: 'narr', text: G.tx(beat.text) })),
-        G.sharonGloss(gloss),
-        last ? G.el('p', { class: 'sharon-ask-adult', text: sharon.askAdult }) : null
+        glossNode,
+        finder ? G.findAsk(task.prompt) : null,
+        finder ? finder.note : null,
+        last && !finder ? G.el('p', { class: 'sharon-ask-adult', text: sharon.askAdult }) : null
       ], [
         index > 0 ? G.btn('이전', function () { show(index - 1); }, 'plain') : null,
         G.btn(sharon.skip, startGates, 'plain'),
-        G.btn(last ? '다음으로 가는 관문' : '다음', last ? startGates : function () { show(index + 1); })
+        next
       ], 'sharon-review');
+      if (justFound) next.focus({ preventScroll: true });
     }
     show(0);
   }
@@ -234,7 +279,8 @@ BO3D.gameModules.story = function (G) {
     var pics = q.options.some(function (o) { return o.icon; }), noteBox = G.el('div', {}, heldNote(lookNote(ref)));
     var btns = q.options.map(function (o) {
       var b = G.el('button', { class: 'opt', on: { click: function () {
-        if (o.ok) { btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); }); b.classList.add('ok'); noteBox.replaceChildren(goodNote(ref)); onOk(); noteBox.scrollIntoView({ block: 'nearest' }); }
+        // 2차-09 (1차-08 남은 일): 맞힌 뒤 안내에 물음의 done 글이 있으면 2D(web/js/app-questions.js)처럼 그 글을 보인다.
+        if (o.ok) { btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); }); b.classList.add('ok'); noteBox.replaceChildren(goodNote(ref, q.done)); onOk(); noteBox.scrollIntoView({ block: 'nearest' }); }
         // 오답에서는 창을 스크롤하지 않는다. 남은 보기가 손가락 밑에서 움직이지 않게 한다 (고칠 곳 18).
         else { b.classList.add('rest'); b.disabled = true; noteBox.replaceChildren(lookNote(ref)); }
       } } }, o.icon ? G.icon(o.icon) : null, G.el('span', { text: o.label }));
@@ -246,6 +292,12 @@ BO3D.gameModules.story = function (G) {
     var after = G.el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
     var rb = G.el('button', { class: 'btn plain', on: { click: function () { rb.disabled = true; rb.textContent = '읽었어요'; G.add(after, choiceBlock(q.confirm, q.ref, onOk)); after.scrollIntoView({ block: 'nearest' }); } } }, '찾아서 읽었어요');
     return [G.el('div', { class: 'findcard' }, G.icon('book'), G.el('div', {}, G.el('div', { class: 'big', text: G.bookName(q.ref) }), G.el('p', { text: G.tx(q.prompt) }))), rb, after];
+  }
+  /* 2차-09 (8~10세 검증 고칠 곳 7의 3D 몫): 타임머신 다시 맞추기. 2D backBlock(web/js/app-questions.js)처럼 물음을 처음부터 보인다.
+     '찾아서 읽었어요' 누름은 읽은 증거가 아니므로 두지 않고, 성경에서 읽어야 고를 수 있는 물음으로 확인한다. */
+  function backBlock(q, onOk) {
+    return [G.el('div', { class: 'findcard' }, G.icon('book'), G.el('div', {}, G.el('div', { class: 'big', text: G.bookName(q.ref) }), G.el('p', { text: G.tx(q.prompt) })))]
+      .concat(choiceBlock(q.confirm, q.ref, onOk));
   }
   function findrefBlock(q, onOk, idp) {
     return BO.referenceInput(q, onOk, G.el, goodNote, 'g-ch-' + idp, 'g-vs-' + idp);
@@ -331,6 +383,7 @@ BO3D.gameModules.story = function (G) {
   G.lookNote = lookNote;
   G.heldNote = heldNote;
   G.findBlock = findBlock;
+  G.backBlock = backBlock;
   G.findrefBlock = findrefBlock;
   G.sheetOverlay = sheetOverlay;
   G.wearHat = wearHat;
