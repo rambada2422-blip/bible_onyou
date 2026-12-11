@@ -21,6 +21,7 @@ async function play(browser,origin) {
   try {
     await p.goto(origin+'/preview.html#home');
     await p.evaluate(()=>localStorage.setItem('bo3d.save.v1','{"existing":"이전 호렙 여행"}'));
+    await p.locator('#title-more > summary').tap(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
     await button(p,'프롤로그 · 휴와 호렙 첫 탐사').tap();
     await p.waitForURL('**/preview3d.html?mission=prologue');
     const start = Date.now();

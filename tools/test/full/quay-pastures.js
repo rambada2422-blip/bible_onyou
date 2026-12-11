@@ -221,7 +221,13 @@ async function play(browser,age,viewport) {
     await stage('map');
     assert.equal((await save()).waterTrips,age===0?0:1);
     const pin=id=>panel.locator('[data-pasture-pin="'+id+'"]');
-    await noAnswer();
+    if(age===2){
+      // 2차-03: 14~19세는 사진 설명 없이 출 9:4를 읽고 이스라엘 자손의 목장을 고른다.
+      assert.match(await text(),/여호와가 이스라엘의 생축과 애굽의 생축을 구별하리니/);
+      assert.match(await text(),/이스라엘 자손의 목장에 표식을/);
+      assert.doesNotMatch(await text(),/가축이 한 마리도 죽지 않은 목장|빈 여물통|풀을 뜯는|이스라엘 자손이 기르던 가축은 한 마리도|바로가 보내어 본즉|출 9:6([^0-9]|$)/);
+      assert.equal(await field.locator('video:visible').count(),0);
+    }else await noAnswer();
     for(const id of ['egypt','israel']){
       assert(await panel.locator('img').evaluateAll((ims,url)=>ims.some(im=>im.currentSrc===url||im.src===url),photographs[id]),'지도에 찍은 사진 '+id);
     }
@@ -233,7 +239,7 @@ async function play(browser,age,viewport) {
     assert.deepEqual(new Set(firstOrder),new Set(['egypt','israel']));
     const mark=id=>age===1?moveMarker(cdp,panel.locator('.pasture-token'),pin(id)):pin(id).tap();
     await mark('egypt');
-    assert.match(await text(),/우리[는가] 비어 있어요|이 목장의 우리는 비어 있어요/);
+    assert.match(await text(),age===2?/9장 4절을 다시 읽어 봐요/:/우리[는가] 비어 있어요|이 목장의 우리는 비어 있어요/);
     assert(!(await save()).marker);
     if(age===1){
       await panel.getByRole('button',{name:'둘째 전망 다시 찍기'}).tap();
@@ -249,13 +255,18 @@ async function play(browser,age,viewport) {
     if(age===0)assert.match(await text(),/이스라엘 자손이 기르던 가축은 한 마리도 죽지 않았어요/);
     await reopened('found');assert.deepEqual((await save()).photos,photographs);
     assert((await save()).marker);
-    await next();await stage('warning');assert.doesNotMatch(await text(),/바로가 보내어 본즉|그래도 바로의 마음/);
+    // 2차-03: 표식 카드에서 곧바로 현장으로 간다. 9:1–5 말씀과 9:6 장면은 '다시 보기'로 따로 본다.
+    assert.doesNotMatch(await text(),/바로가 보내어 본즉|그래도 바로의 마음/);
+    if(age>0)assert.match(await text(),/애굽의 모든 생축은 죽었으나/);
+    await panel.getByRole('button',{name:'다시 보기',exact:true}).tap();
+    assert.equal(await field.getAttribute('data-stage'),'found','다시 보기는 진행 단계를 바꾸지 않음');
+    assert.doesNotMatch(await text(),/바로가 보내어 본즉|그래도 바로의 마음/);
     assert.match(await text(),age===0?/가축을 구별하겠다고 미리/ : /이스라엘 자손에 속한 것은 하나도 죽지 아니하리라/);
-    await next();await stage('film');await checkFilm(panel);
-    await next();await stage('reading');
-    const halter=panel.getByRole('img',{name:/빈 고삐/});
-    assert(await halter.evaluate(async img=>{await img.decode();return img.naturalWidth>100;}));
-    assert.match(await text(),age===0?/들에 있던 애굽 사람들의 가축은 병으로 죽었어요/ : /애굽의 모든 생축은 죽었으나/);
+    await panel.getByRole('button',{name:'9:6 장면 보기',exact:true}).tap();await checkFilm(panel);
+    if(age===0)assert.match(await text(),/들에 있던 애굽 사람들의 가축은 병으로 죽었어요/);
+    await panel.locator('[data-frog-next]').tap();
+    await p.locator('#pastureTitle').filter({hasText:'두 목장의 기록'}).waitFor();
+    // 사진 뒤 넘김: 현장으로(1) → 계속(2).
     await next();await stage('witness');
     assert.doesNotMatch(await text(),/바로가 보내어 본즉|이스라엘 백성의 가축은|바로의 마음은 굳은/);
     assert(await p.locator('#pastureAct').isDisabled());

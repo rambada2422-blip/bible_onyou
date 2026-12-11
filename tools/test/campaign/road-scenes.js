@@ -133,13 +133,20 @@ async function fieldStop(p, id, { rest = false } = {}) {
     await p.locator('.wf-pin').tap();
     await button(p, '그늘막에서 쉬어 가기').tap();
   }
-  await p.locator('.wf-pin').tap();
-  await p.locator('.wf-role').nth(0).tap();
+  // 2차-06: 8~10세는 최온의 접사 렌즈만 직접 하고, 휴·온우의 기록은 저절로 채워진다.
+  const young = (await ageOf(p)) === 0;
+  if (await p.locator('.wf-pin').isVisible()) await p.locator('.wf-pin').tap();
+  if (!young) await p.locator('.wf-role').nth(0).tap();
   await button(p, '접사 렌즈로 살펴보기').tap();
   if (stage.groundPoint) {
     await slide(p, p.getByRole('slider', { name: '이슬 전후 사진 비교선', exact: true }), 1);
     await button(p, '알갱이 위치 기록').tap();
     await p.locator('.wf-dialog').waitFor({ state: 'detached' });
+  }
+  if (young) {
+    await p.getByText(stage.card + ' 관찰 카드', { exact: true }).first().waitFor();
+    assert.equal(await p.locator('.wf-relay li').count(), 3);
+    return stopState(p, id);
   }
   await p.locator('.wf-role').nth(1).tap();
   await slideTo(p, p.getByRole('slider'), stage.aim);
@@ -165,6 +172,7 @@ async function rock(p) {
     await button(p, '마른 물길 살피기').tap();
     await button(p, '빈 항아리 살피기').tap();
     await button(p, '기록하고 휴 부르기').tap();
+    if ((await ageOf(p)) === 0) { await p.getByText('반석 아래 물길 관찰 카드', { exact: true }).first().waitFor(); return; }
     const dial = p.getByRole('slider', { name: '집음기 방향' });
     const max = Number(await dial.getAttribute('max')), min = Number(await dial.getAttribute('min') || 0);
     await slide(p, dial, (11 - min) / (max - min));

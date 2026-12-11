@@ -5,9 +5,31 @@
   const people = BO.content.chars;
   const button = (label, action, css = '') => el('button', {type:'button', class:css, on:{click:action}}, label);
   const selected = value => value === 0 || value === 1;
-  function team() {
+  function team(faces) {
+    // faces: 8~10세 왕궁 화면 위 단추는 세 얼굴만 보인다 (이름은 수첩 안에서 보인다).
     return el('span', {class:'watch-team'}, ...Object.keys(people).map(id =>
-      el('span', {}, app.pic(id + '-avatar', '', ''), people[id].name)));
+      el('span', {}, app.pic(id + '-avatar', '', faces ? people[id].name : ''), faces ? '' : people[id].name)));
+  }
+  // 2차-04: 8~10세의 일곱째~아홉째 재앙은 한 화면에 한 가지만 보인다. 이야기 칸의 긴 글은 접어 두고,
+  // 짧은 한 줄과 '읽어 줘'(전체 낭독)만 남긴다. 현장 도구는 각 재앙 파일이 한 번에 하나씩 보여 준다.
+  function young(chapterNo) { return app.state.tier === 't1' && !!BO.palaceYoungLines?.[chapterNo]; }
+  function youngScreen(screen, chapterNo, beatNo) {
+    if (!screen || !young(chapterNo)) return;
+    const line = BO.palaceYoungLines[chapterNo][beatNo], panel = screen.querySelector('.palace-panel');
+    if (!panel || line === undefined || panel.querySelector('.young-bar')) return;
+    screen.dataset.young = 'true';
+    const kind = panel.querySelector('.palace-speaker'), words = panel.querySelector('.palace-words');
+    const sources = panel.querySelector('.palace-sources'), read = sources?.querySelector('.readbtn');
+    const status = sources?.nextElementSibling?.matches('p.palace-status') ? sources.nextElementSibling : null;
+    const bar = el('div', {class:'young-bar'}, el('p', {class:'young-line'}, line));
+    if (read) bar.append(read);
+    if (status) bar.append(status);
+    kind.after(bar);
+    // 영상 장면은 이미 '글로 장면 읽기'로 접혀 있다. 대화 칸은 같은 꼴로 접는다.
+    if (!words.closest('details')) {
+      bar.after(el('details', {class:'palace-reading young-full'}, el('summary', {}, '글 전체 보기'), words, sources));
+    }
+    panel.querySelector('.palace-question')?.nextElementSibling?.setAttribute('data-young-task', '');
   }
   function attach(chapterNo, pause, listenButton, openBook, state) {
     const chapter = BO.palaceChapters[chapterNo], scene = scenes[chapterNo];
@@ -57,7 +79,7 @@
     const launch = button('', () => open('scene'), 'watch-launch');
     const journal = button('탐험 일지', () => open('journal'), 'watch-journal-btn');
     const label = el('b', {});
-    launch.append(team(), label);
+    launch.append(team(young(chapterNo)), label);
     function updateLauncher() {
       label.textContent = note.done ? '발견 다시 보기' : selected(note.pick) ? '관찰 이어가기' : '함께 관찰하기';
     }
@@ -166,6 +188,7 @@
     }
     const bar = el('div', {class:'watch-strip'}, launch, journal);
     return {bar, dialog, open:() => open('scene'), resume() {
+      youngScreen(dialog.closest('.palace-screen'), chapterNo, state.beat);
       const view = state.watchView;
       if (view === 'journal' || view === 'field') open(view);
       else if (view === 'predict' && selected(note.pick)) open(view);
@@ -173,5 +196,5 @@
       else if (view) open('scene');
     }};
   }
-  app.palaceWatch = {attach};
+  app.palaceWatch = {attach, young};
 })();

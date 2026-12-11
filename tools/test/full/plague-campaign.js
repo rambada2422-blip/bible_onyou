@@ -61,6 +61,9 @@ async function run(browser, origin, plan, onward) {
     p.on('pageerror', error => errors.push(error.message));
     cdp = await context.newCDPSession(p);
     await p.goto(origin + '/index.html');
+    // 처음 화면의 큰 단추는 하나다 (2차-02). 원정을 시작하기 전에는 원정 단추가 '다른 탐험' 접기 안에 있다.
+    await p.locator('#title-more').waitFor({ state: 'attached' });
+    if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
     await p.locator('#campaign-open').waitFor();
   }
   // 앱을 닫았다가 다시 켜고, 원정 화면에서 이어 한다. 하던 일이 있었으면 그 한 줄이 보여야 한다.
@@ -86,25 +89,30 @@ async function run(browser, origin, plan, onward) {
   try {
     await openApp();
     assert.equal((await p.locator('#campaign-open').innerText()).trim(), '열 재앙 원정 · 첫째 재앙부터');
+    assert.equal(await p.locator('.title-actions > .btn').count(), 1, '처음 화면의 큰 단추는 하나');
     if (age === 0) await shot('00-처음화면');
     await p.locator('#campaign-open').tap();
     assert.equal(await p.locator('[data-campaign-mission]').count(), 1, '새 저장에서는 첫째 재앙만 열려 있어야 함');
     if (age === 0) await shot('01-원정화면');
     await p.locator('#campaign-continue').tap();
 
-    /* 1 피 */
-    await S.riverbank(p, age); await earned(0);
+    /* 1 피 · 강기슭 → 나일강 부두 (2차-02: 부두를 마쳐야 둘째 재앙이 열린다) */
+    await S.riverbank(p, age);
+    assert.equal(await count(), 0, '강기슭만 마치면 첫째 재앙은 아직 끝나지 않는다');
+    assert.equal((await status()).firstStage, 'quay');
     if (age === 0) {
-      // 보상을 받은 순간 앱을 닫는다.
-      await comeBack(1, false);
+      // 강기슭의 보상을 받은 순간 앱을 닫는다. 원정 화면은 부두가 남았다고 알려 준다.
+      await comeBack(0, true);
     } else {
       await S.button(p, '그 뒤 바로의 반응').tap();
-      await S.button(p, '둘째 재앙으로').tap();
+      await p.getByRole('button',{name:/^(나일강 부두로|둘째 재앙으로)$/}) /* 2차-01: 부두가 남았으면 '나일강 부두로' */.tap();
     }
-    await p.waitForURL(/river-quay/);
+    await S.quay(p, cdp, age); await earned(0);
+    if (age === 0) await shot('01b-부두가족카드');
+    await p.locator('#frogContinue').tap();
 
     /* 2 개구리 */
-    await S.frogs(p, cdp, age, { double: age === 1 }); await earned(1);
+    await S.frogs(p, cdp, age, { double: age === 1, opened: true }); await earned(1);
     assert.equal(await p.evaluate(a => JSON.parse(localStorage.getItem('onyou.frog-court.v2.' + a)).completed, age), true);
     await p.locator('#dustContinue').tap();
 
@@ -251,6 +259,7 @@ async function run(browser, origin, plan, onward) {
     assert.equal(await count(), 10);
     const saves = await p.evaluate(a => ({
       river: JSON.parse(localStorage.getItem('bo_riverbank_v1')),
+      quay: JSON.parse(localStorage.getItem('onyou.nile-quay.v1')).slots[a],
       frogs: JSON.parse(localStorage.getItem('onyou.frog-court.v2.' + a)),
       dust: JSON.parse(localStorage.getItem('onyou.dust-yard.v1.' + a)),
       goshen: JSON.parse(localStorage.getItem('bo_goshen_v1')),
@@ -259,6 +268,7 @@ async function run(browser, origin, plan, onward) {
       ledger: JSON.parse(localStorage.getItem('onyou.campaign.v1')).slots[a]
     }), age);
     assert(saves.river.reward && saves.goshen.reward, '첫째·넷째 재앙의 보상 기록');
+    assert.equal(saves.quay.completed, true, '첫째 재앙 나일강 부두의 완료 기록');
     for (const key of ['frogs', 'dust', 'pasture', 'kiln']) assert.equal(saves[key].completed, true, key + ' 장면의 완료 기록');
     if (age === 0) assert.equal(saves.dust.lamp, true, '8~10세가 만든 등불이 남아 있어야 함');
     assert.deepEqual(Object.keys(saves.ledger.done).sort(), [...ORDER].sort());
@@ -299,6 +309,7 @@ async function oldSaves(browser, origin) {
     assert.equal(status[1].current.id, 'blood', '앞의 현장을 아직 가지 않았으면 첫째 재앙부터 안내한다');
     assert.equal(status[2].count, 0);
     // 원정 기록에 나이가 아직 없으면 첫째 재앙에서 나이를 고르며 시작한다.
+    await p.locator('#title-more > summary').tap();
     await p.locator('#campaign-open').tap();
     assert.equal(await p.evaluate(() => window.OnyouCampaign.tier()), null);
     // 예전 장면의 저장은 그대로다.

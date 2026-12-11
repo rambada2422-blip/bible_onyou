@@ -2,6 +2,7 @@
 // 사용: node tools/test/walk3d.js <firstTierIndex 0-2> <outDir> [dsf] [low]
 const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('./game-server');
+const { passFind3d } = require('./find-words3d'); // 2차-09: 8~10세 지켜보기·돌아보기의 글에서 찾기
 const path = require('path');
 const fs = require('fs');
 const vm = require('vm');
@@ -201,6 +202,8 @@ async function runTier(browser, tierIndex, url) {
         await noLegacyLabel();
         assert.equal(await panel.locator('.q-kicker').innerText(), '지켜보기 ' + (beat - 1) + ' / ' + (scene.beats.length - 2));
         assert.equal(await panel.getByRole('button', { name: sharon.reviewTitle }).count(), 0, 'watching screens must not show Sharon');
+        // 2차-09: 8~10세는 2D와 같은 대목에서 글 속 말을 찾은 뒤에야 '다음'이 나온다.
+        assert.equal(await passFind3d(p), tier === 't1' && scene.beats[beat].find && scene.beats[beat].find.t1 ? 1 : 0);
         await panel.locator('.sheet-foot .btn.onpaper').click();
       }
     }
@@ -220,6 +223,8 @@ async function runTier(browser, tierIndex, url) {
         const last = index === pages.length - 1;
         const beat = scene.beats[1 + Number(gloss.at.slice('watch'.length))];
         assert.equal(await title.innerText(), sharon.reviewTitle + ' ' + (index + 1) + ' / ' + pages.length);
+        // 2차-09: 8~10세는 샤론의 말에서 찾을 말을 찾은 뒤에 '다음'이 나온다 (찾은 뒤에도 글은 그대로).
+        assert.equal(await passFind3d(p), tier === 't1' ? 1 : 0);
         assert.equal(await review.locator('.sharon-watch .ref').innerText(), beat.ref);
         assert.equal(await review.locator('.sharon-watch .narr').textContent(), beat.text[tier]);
         await assertGloss(review, gloss);

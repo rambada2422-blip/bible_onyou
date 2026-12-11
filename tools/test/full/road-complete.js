@@ -126,7 +126,7 @@ async function secondHalf(h, plan) {
     // 강기슭의 저장은 기기에 한 칸이라, 먼저 하던 나이의 가족 카드가 열린다. 그 카드에서 다음 재앙으로 가면 그 나이로 돌아온다.
     await p.waitForURL(/mission=riverbank/);
     await S.button(p, '그 뒤 바로의 반응').tap();
-    await S.button(p, '둘째 재앙으로').tap();
+    await p.getByRole('button',{name:/^(나일강 부두로|둘째 재앙으로)$/}) /* 2차-01: 부두가 남았으면 '나일강 부두로' */.tap();
     await p.waitForURL(/river-quay/);
     await p.waitForFunction(a => window.OnyouCampaign.tier() === a, age);
     await reopen('원정 이어 하기 · 시내산');

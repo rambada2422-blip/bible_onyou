@@ -14,24 +14,26 @@
     ['흑암', '출 10:21-23', '여호와께서 명령하신 대로 모세가 하늘을 향해 손을 내밀자, 사흘 동안 애굽 온 땅에 캄캄한 어둠이 있었어요. 그러나 이스라엘 자손이 사는 곳에는 빛이 있었어요.']
   ];
   // EX-06에서 자세히 관찰할 세 사건. 장소별 설명은 일지의 요약과 별개로 보여 준다.
+  // at: 두 곳을 나란히 놓은 그림(반쪽마다 가로 절반이 보임)에서 [그림을 맞추는 가로 위치 %, 반짝이 왼쪽 %, 반짝이 위 %].
+  // 반짝이는 그 곳에서 살펴볼 것(물고기, 판 구덩이, 벽의 파리, 파리 없는 집, 어두운 골목, 환한 골목) 위에 둔다 (2차-05, 8~10세 검증 14번).
   var lookouts = {
     0: [
       {place:'강물', ref:'출 7:20-21', text:'나일강 물이 피로 변했어요. 사람들은 강물을 마실 수 없었어요.',
-        art:'plague-water', alt:'검붉은 강물에 떠 있는 물고기', guide:'강물 색이 어떻게 달라졌는지, 물고기는 어떻게 되었는지 찾아보세요.'},
+        art:'plague-water', alt:'검붉은 강물에 떠 있는 물고기', at:[40, 70, 78], guide:'강물 색이 어떻게 달라졌는지, 물고기는 어떻게 되었는지 찾아보세요.'},
       {place:'강가', ref:'출 7:24', text:'애굽 사람들은 마실 물을 찾으려고 강 둘레를 팠어요.',
-        art:'plague-digging', alt:'강가에 몸을 굽히고 땅을 파는 사람들', guide:'강물을 마실 수 없게 된 사람들이 강가에서 무엇을 하는지 찾아보세요.'}
+        art:'plague-digging', alt:'강가에 몸을 굽히고 땅을 파는 사람들', at:[50, 40, 72], guide:'강물을 마실 수 없게 된 사람들이 강가에서 무엇을 하는지 찾아보세요.'}
     ],
     3: [
       {place:'애굽의 집', ref:'출 8:21, 24', text:'바로의 궁과 신하들의 집에 파리 떼가 가득했어요.',
-        art:'plague-flies', alt:'집과 그 너머 궁 둘레에 몰린 파리 떼', guide:'파리 떼가 어디에 가득한지 찾아보세요.'},
+        art:'plague-flies', alt:'집과 그 너머 궁 둘레에 몰린 파리 떼', at:[45, 56, 62], guide:'파리 떼가 어디에 가득한지 찾아보세요.'},
       {place:'고센 땅', ref:'출 8:22-24', text:'하나님은 자기 백성이 머무는 고센 땅에는 파리 떼가 없을 것이라고 하셨어요.',
-        art:'plague-goshen', alt:'파리 떼가 없는 고센의 집들과 밭', guide:'하나님이 구별하신 고센 땅에도 파리 떼가 있는지 살펴보세요.'}
+        art:'plague-goshen', alt:'파리 떼가 없는 고센의 집들과 밭', at:[100, 58, 48], guide:'하나님이 구별하신 고센 땅에도 파리 떼가 있는지 살펴보세요.'}
     ],
     8: [
       {place:'애굽 땅', ref:'출 10:22-23', text:'사흘 동안 어둠이 덮여 사람들이 서로 볼 수 없었어요.',
-        art:'plague-darkness', alt:'불빛도 사람도 보이지 않는 어두운 골목', guide:'애굽 땅에서는 사람들이 서로 볼 수 있는지 살펴보세요.'},
+        art:'plague-darkness', alt:'불빛도 사람도 보이지 않는 어두운 골목', at:[50, 50, 58], guide:'애굽 땅에서는 사람들이 서로 볼 수 있는지 살펴보세요.'},
       {place:'이스라엘 자손이 사는 곳', ref:'출 10:23', text:'같은 때에 이스라엘 자손이 사는 곳에는 빛이 있었어요.',
-        art:'plague-light', alt:'집들 사이가 환한 빈 골목', guide:'같은 때에 이스라엘 자손이 사는 곳은 어떤지 살펴보세요.'}
+        art:'plague-light', alt:'집들 사이가 환한 빈 골목', at:[50, 66, 72], guide:'같은 때에 이스라엘 자손이 사는 곳은 어떤지 살펴보세요.'}
     ]
   };
   var shortViews = [
@@ -322,29 +324,49 @@
           // 이전 판에서 이미 이름을 맞힌 기록도 다음 장면으로 곧바로 이어진다.
           var seen = s.matched === true ? 3 : (s.observed & 3);
           var evidence = el('div', {class:'po-detail', role:'status'}, app.refChip(row[1]), el('p', {}, row[2]));
-          var choices = el('div', {class:'po-spots', role:'group', 'aria-label':'관찰할 곳'});
+          // 두 곳을 한 그림 칸에 나란히 놓고, 반짝이(✦)를 그림 위에서 누르면 그곳의 글이 열린다 (유월절 준비 화면과 같은 꼴).
+          // 단추 이름은 장소 이름 그대로다 (살핀 곳은 '✓ 장소'). 8~10세는 아직 살피지 않은 곳의 할 일 한 줄을 먼저 본다.
+          var pair = el('div', {class:'po-pair', role:'group', 'aria-label':'관찰할 두 곳'});
+          var pins = [];
+          var prompt = el('p', {class:'po-spot-prompt'});
+          spots.forEach(function (spot, i) {
+            var pin = button('✦', function () {
+              seen |= 1 << i; s.observed = seen; s.lookingAt = i; app.save();
+              showSpot(i);
+            }, 'po-pin po-spot');
+            pin.style.left = spot.at[1] + '%'; pin.style.top = spot.at[2] + '%';
+            var shot = app.pic(spot.art, '', spot.alt);
+            if (shot.style) shot.style.objectPosition = spot.at[0] + '% 50%';
+            pins.push(pin);
+            pair.append(el('figure', {class:'po-half'}, shot, pin, el('figcaption', {}, spot.place)));
+          });
+          function label() {
+            pins.forEach(function (pin, j) {
+              var known = Boolean(seen & (1 << j));
+              pin.textContent = known ? '✓' : '✦';
+              pin.setAttribute('aria-label', (known ? '✓ ' : '') + spots[j].place);
+            });
+            var next = spots.findIndex(function (_, j) { return !(seen & (1 << j)); });
+            prompt.textContent = next < 0 ? '' : app.state.tier === 't1' ? spots[next].guide : '그림의 ✦ 두 곳을 눌러 그곳에서 어떤 일이 있었는지 살펴보세요.';
+            prompt.hidden = next < 0;
+          }
           function showSpot(i) {
             var spot = spots[i];
-            picture.replaceChildren(app.pic(spot.art, '', spot.alt));
             land.dataset.view = spot.art;
-            Array.from(choices.children).forEach(function (control, j) {
-              control.setAttribute('aria-pressed', String(j === i));
-              control.textContent = (seen & (1 << j) ? '✓ ' : '') + spots[j].place;
+            pins.forEach(function (pin, j) {
+              pin.setAttribute('aria-pressed', String(j === i));
+              pin.parentElement.classList.toggle('on', j === i);
             });
             evidence.replaceChildren(el('b', {}, spot.place), app.refChip(spot.ref), el('p', {}, spot.text));
-            if (app.state.tier === 't1') evidence.append(el('p', {class:'po-guide'}, spot.guide));
+            label();
             nextPlague.disabled = seen !== 3;
             markRecorded(seen === 3);
           }
-          spots.forEach(function (spot, i) {
-            var control = button(spot.place, function () {
-              seen |= 1 << i; s.observed = seen; s.lookingAt = i; app.save();
-              showSpot(i);
-            }, 'opt po-spot');
-            control.setAttribute('aria-pressed', 'false');
-            choices.append(control);
-          });
-          body.append(el('p', {}, '두 곳을 눌러 그곳에서 어떤 일이 있었는지 살펴보세요.'), choices, evidence);
+          picture.replaceChildren(pair);
+          land.classList.add('po-land-pair');
+          pins.forEach(function (pin) { pin.setAttribute('aria-pressed', 'false'); });
+          label();
+          body.append(prompt, evidence);
           nextPlague.disabled = seen !== 3;
           if (seen) {
             var lastSpot = seen === 2 || (seen === 3 && s.lookingAt === 1) ? 1 : 0;

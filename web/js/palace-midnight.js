@@ -99,6 +99,36 @@
       button('아이들과 가축의 기록 · 출 12:37–38',()=>read('roadVerse','12:37')));
   }
 
+  // 8~10세는 한 화면에 한 가지만 한다 (2차-05, 검증2-4 · 규칙서 5절 '한 화면 1~2문장'). 왕궁 화면(palace.js)의 짜임은
+  // 고치지 않는다. 이 장(열째 재앙)의 현장이 그려진 뒤 화면에 표시(.midnight-young, data-midnight-step)만 달고,
+  // 무엇을 접는지는 app.css 끝의 2차-05 덩어리가 정한다. 이야기 글은 접어 두고 '읽어 줘'와 '글 보기'로 연다.
+  // 물음의 두 보기는 둘 다 '처음에는 거절했고, '로 시작한다. 8~10세에게는 그 앞말을 '거절하다가'로 줄여 보여 준다
+  // (처음과 마지막의 달라짐은 남기고 정답은 그대로. 별도 검증 2026-12-11 권고 반영).
+  const youngOptions=['거절하다가, 마지막에는 백성과 가축이 함께 가라고 했어요.','거절하다가, 마지막에는 남자 어른들만 가라고 했어요.'];
+  const youngStory=['door','road'];
+  function young(){return app.state.tier==='t1';}
+  function simplify(hero,view){
+    if(!young())return;
+    queueMicrotask(()=>{
+      const screen=hero.closest('.palace-screen');if(!screen)return;
+      screen.classList.add('midnight-young');screen.dataset.midnightStep=view;
+      screen.classList.toggle('midnight-packing',view==='family' && !!screen.querySelector('.midnight-pack-area:not([hidden])'));
+      const panel=screen.querySelector('.palace-panel');if(!panel)return;
+      const sources=panel.querySelector(':scope > .palace-sources');
+      if(youngStory.includes(view) && sources && !sources.querySelector('.midnight-text-toggle')){
+        const toggle=el('button',{type:'button',class:'pf-scroll midnight-text-toggle','aria-expanded':'false',on:{click(){
+          const open=panel.classList.toggle('midnight-text-open');
+          toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'글 접기':'글 보기';
+        }}},'글 보기');
+        sources.append(toggle);
+      }
+      const ask=BO.palaceChapters[9].beats[3];
+      panel.querySelectorAll('.palace-options .palace-option').forEach((option,i)=>{
+        if(option.textContent===ask.options[i])option.textContent=youngOptions[i];
+      });
+    });
+  }
+
   let activePack=null;
   function cleanup(){
     if(!activePack)return;
@@ -110,12 +140,13 @@
   function field(hero,slot,view,state,openBook,switchView,shutter,_setMusic,onRoad){
     cleanup();
     const marks=app.state.palace.midnightMarks ||= {};
-    hero.dataset.midnightView=view;
+    hero.dataset.midnightView=view;simplify(hero,view);
+    const small=young();
     const title=el('b',{class:'pf-place'}),tools=el('div',{class:'pf-tools'},title);
     slot.replaceChildren(tools);
     function read(key,ref){marks[key]=true;app.save();openBook(ref);}
     if(view==='door'){
-      title.textContent='최온의 수첩 · 문에서 세 표식 찾기';
+      title.textContent=small?'문에서 세 표식 찾기':'최온의 수첩 · 문에서 세 표식 찾기';
       const status=el('p',{class:'pf-feedback',role:'status'});
       const count=()=>doorSpots.filter(([key])=>marks[key]).length;
       hero.replaceChildren(door());
@@ -146,12 +177,13 @@
       return egypt?null:'palace-midnight-house';
     }
     if(view==='road'){
-      title.textContent='휴의 관찰경 · 누가 함께 떠났을까?';
+      title.textContent=small?'누가 함께 떠났을까?':'휴의 관찰경 · 누가 함께 떠났을까?';
       road(hero,tools,state,marks,read,shutter);return 'palace-midnight-road';
     }
     if(view==='waiting'){
       title.textContent='유월절을 준비한 집';hero.replaceChildren(door());
-      tools.append(button('그 밤의 집 · 출 12:23',()=>read('waiting','12:23')));
+      // 8~10세의 이 칸은 '어떻게 될지 예상하기' 한 가지만 한다. 그 밤의 집 말씀은 다음 칸(표식이 있는 집)에서 연다.
+      if(!small)tools.append(button('그 밤의 집 · 출 12:23',()=>read('waiting','12:23')));
       return 'palace-midnight-house';
     }
     if(view==='family'){
@@ -168,6 +200,8 @@
         cleanup();
         packArea.hidden=false;
         enterBtn.setAttribute('aria-expanded','true');
+        // 8~10세: 짐을 꾸리는 동안에는 물음 칸을 접어 짐 꾸리기 한 가지만 보인다.
+        if(small)hero.closest('.palace-screen')?.classList.add('midnight-packing');
         const saved=app.state.palace.midnightPack;
         roadBtn.hidden=!(saved && (saved.route==='near' || saved.route==='long'));
         const tier=({t1:0,t2:1,t3:2})[app.state.tier] ?? 1;
@@ -188,7 +222,7 @@
       tools.append(button('짐을 꾸린 백성 · 출 12:34',()=>read('bundle','12:34')),enterBtn,packArea);
       return 'palace-midnight-road';
     }
-    title.textContent=view==='compare'?'온우의 수첩 · 처음과 마지막':'그 밤에 백성을 부른 바로';
+    title.textContent=view==='compare'?(small?'처음과 마지막':'온우의 수첩 · 처음과 마지막'):'그 밤에 백성을 부른 바로';
     hero.replaceChildren(photo('release','밤의 왕궁에서 바로가 손을 내밀고 있다'));
     if(view==='compare')tools.append(button('처음에 한 말 · 출 5:2',()=>openBook('5:2')));
     tools.append(button('마지막 밤의 명령 · 출 12:31–32',()=>read('order','12:31')));

@@ -295,7 +295,7 @@ BO3D.gameModules.jordan = function (G) {
             G.btn('모세가 있는 곳으로', function () { G.warpTo(G.C3.route.warpTitle, G.begin); }));
         }); nb.disabled = true;
         G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '타임머신 다시 맞추기' }),
-          G.findBlock({ ref: G.ALT.back.ref, prompt: G.ALT.back.prompt, confirm: G.ALT.back.confirm }, function () { nb.disabled = false; })], nb);
+          G.backBlock({ ref: G.ALT.back.ref, prompt: G.ALT.back.prompt, confirm: G.ALT.back.confirm }, function () { nb.disabled = false; })], nb);
       }));
   }
 

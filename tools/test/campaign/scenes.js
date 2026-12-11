@@ -1,6 +1,7 @@
 // 열 재앙 캠페인의 장면별 손가락 조작. 좌표와 단계는 화면에서 읽기만 하고, 진행은 터치로만 한다.
 const assert = require('node:assert/strict');
 const { joystick, walkTo } = require('../mobile-stick');
+const { recordFocus } = require('../goshen-focus');
 
 const TIERS = ['8~10세', '11~13세', '14~19세'];
 const button = (p, name) => p.getByRole('button', { name, exact: true });
@@ -74,6 +75,7 @@ async function riverbank(p, age) {
     for (const place of ['river', 'bank']) {
       await go(place);
       await button(p, place === 'river' ? '강물 바라보기' : '파낸 땅 살피기').tap();
+      await recordFocus(p);
       await button(p, '다시 걷기').tap();
     }
     if (age === 1) {
@@ -98,37 +100,90 @@ async function riverbank(p, age) {
   } finally { await stick.dispose(); }
 }
 
+/* 1 피 · 나일강 부두 (2차-02: 강기슭을 마친 뒤 첫째 재앙의 두 번째 장소)
+ * 강기슭에서 건너온 부두 첫 화면(#quay)에서 시작해, 1분 가족 카드의 '둘째 재앙으로'(#frogContinue)가 보일 때까지 간다. */
+const quayControls = { field: '#world', stick: '#stick' };
+const quaySpots = { dock: [-8, -2.6], boatman: [-4, 1.9], inlandWest: [-4, 4.6], inlandEast: [6, 4.6], eastBank: [6, -3.0], bank: [8, -2.4] };
+async function quayRing(page) {
+  const focus = page.locator('#focus');
+  await focus.waitFor();
+  for (let tries = 0; tries < 3 && await focus.isVisible(); tries++) {
+    await tapAtSignal(page, '#shutter', green => {
+      const ring = document.querySelector('.focus-target b');
+      const [red, g] = getComputedStyle(ring).borderColor.match(/[\d.]+/g).map(Number);
+      return (g > red) === green;
+    });
+  }
+  assert(await focus.isHidden(), '두 원을 겹쳐 찍은 관측을 기록해야 함');
+}
+async function quay(p, cdp, age) {
+  await p.waitForURL(/river-quay.*#quay/);
+  const choose = name => p.locator('#panel').getByRole('button', { name, exact: true }).tap();
+  const stage = goal => p.waitForFunction(s => document.querySelector('#world').dataset.stage === s, goal);
+  const go = (spot, site) => walk(p, cdp, quayControls, ...quaySpots[spot], site);
+  assert.equal(await p.locator('#age' + age).getAttribute('aria-pressed'), 'true', '강기슭에서 고른 나이로 부두에 와야 함');
+  assert.equal(await p.locator('#frogsOpen').isVisible(), false, '부두를 마치기 전에는 둘째 재앙 입구가 없어야 함');
+  await p.locator('#enter').tap();
+  await choose('현장으로');
+  await stage('dock');
+  await go('dock', 'dock'); await p.locator('#act').tap(); await quayRing(p);
+  if (age === 1) {
+    await stage('boatman');
+    await go('boatman', 'boatman'); await p.locator('#act').tap(); await choose('발자국 따라가기');
+  }
+  await stage('bank');
+  for (const spot of ['inlandWest', 'inlandEast', 'eastBank']) await go(spot);
+  await go('bank', 'bank'); await p.locator('#act').tap(); await quayRing(p);
+  await p.locator('[data-pin="dock"]').tap();
+  await p.locator('[data-pin="bank"]').tap();
+  assert.equal((await p.locator('#panel-name').innerText()).trim(), '부두에서 찾은 두 흔적');
+  await choose('1분 가족 카드');
+  await p.locator('#frogContinue').waitFor();
+}
+
 /* 2 개구리 · 개구리가 들어온 집 */
 const frogControls = { field: '#frogField', stick: '#frogStick' };
 async function photoFrog(page) {
   const shutter = page.locator('#frogShutter');
   await shutter.waitFor();
-  for (let tries = 0; tries < 3 && await shutter.isVisible(); tries++) {
-    await tapAtSignal(page, '#frogShutter', open =>
-      (document.querySelector('#frogShutter').dataset.window === 'open') === open);
+  // 먼저 아이처럼 관측틀이 열린 것을 보고 손가락으로 누른다.
+  await tapAtSignal(page, '#frogShutter', open =>
+    (document.querySelector('#frogShutter').dataset.window === 'open') === open);
+  await page.waitForTimeout(150);
+  // 느린 기기에서는 열린 것을 보고 누르는 사이에 틀이 다시 닫힌다 (전체 점검 안에서 둘째 재앙이 가끔 떨어진 까닭, 2차-10).
+  // 그때는 틀이 열린 바로 그 화면에서 페이지 안에서 단추를 누른다 (게임은 누른 순간의 화면으로 판정한다. 고센 끈 당기기와 같은 방법).
+  for (let tries = 0; tries < 6 && await shutter.isVisible(); tries++) {
+    await page.evaluate(() => new Promise((done, fail) => {
+      const until = performance.now() + 18000;
+      (function look() {
+        const button = document.querySelector('#frogShutter');
+        if (!button || button.hidden || !button.offsetParent) return done();
+        if (button.dataset.window === 'open') { button.click(); return done(); }
+        if (performance.now() > until) return fail(new Error('frog shutter window never opened'));
+        requestAnimationFrame(look);
+      })();
+    }));
+    await page.waitForTimeout(150);
   }
   assert(await shutter.isHidden(), '눈앞 장면을 찍으면 관측틀이 닫혀야 함');
 }
-async function frogs(p, cdp, age, { double = false } = {}) {
+async function frogs(p, cdp, age, { double = false, opened = false } = {}) {
   const field = p.locator('#frogField'), panel = p.locator('#frogPanel');
   const next = () => panel.locator('[data-frog-next]').tap();
   const stage = goal => p.waitForFunction(s => document.querySelector('#frogField').dataset.stage === s, goal);
   const near = (x, z, site) => walk(p, cdp, frogControls, x, z, site);
-  await p.locator('#frogsOpen').tap();
+  // opened: 부두의 가족 카드에서 '둘째 재앙으로'를 눌러 이미 열린 경우 (2차-02).
+  if (!opened) await p.locator('#frogsOpen').tap();
   await field.waitFor();
   await next(); await stage('search');
   await near(5.4, -1.5, 'bowl');
   await p.locator('#frogAct').tap(); await stage('photo');
   await photoFrog(p); await stage('photoResult');
-  await next(); await stage('warning');
-  await next(); await stage('film');
-  if (age === 0) await panel.locator('video').waitFor({ state: 'detached', timeout: 30000 });
+  // 2차-03: 사진 뒤 넘김은 왕궁으로 → 마당으로. 8:1–4와 8:5–6 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('court8');
-  await next(); await stage('court9');
   await next();
-  if (age === 1) { await stage('date'); await panel.locator('[data-frog-day="1"]').tap(); }
-  await stage('court10');
-  await next(); await stage('quiet');
+  if (age === 1) { await stage('date'); await panel.locator('[data-frog-day="1"]').tap(); await stage('court10'); await next(); }
+  await stage('quiet');
   await near(5.4, -1.5, 'bowl');
   await p.locator('#frogAct').tap(); await stage('empty');
   await next();
@@ -185,12 +240,30 @@ async function dust(p, cdp, age, { lamp = age === 0, stop = false, resume = fals
   await near(0, -0.8, 'soil');
   await tap('dustAct'); await stage('lens');
   const target = await dragLoupe(p, cdp);
-  await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
-  const point = await target();
-  await p.touchscreen.tap(point.x, point.y);
+  // 확대경 속 벌레는 움직인다. 느린 기기에서는 자리를 읽고 누르는 사이에 비켜 가서 빗나간다 (전체 점검 안에서
+  // '티끌 사진 단추'가 가끔 떨어진 까닭, 2차-10). 아이처럼 맞을 때까지 다시 짚고, 그래도 안 되면 읽은 그 화면에서 페이지 안에서 짚는다.
+  const locked = () => p.evaluate(() => document.querySelector('#dustLoupe').dataset.locked === 'true');
+  for (let tries = 0; tries < 8 && !await locked(); tries++) {
+    await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
+    const point = await target();
+    await p.touchscreen.tap(point.x, point.y);
+    await p.waitForTimeout(200);
+  }
+  for (let tries = 0; tries < 6 && !await locked(); tries++) {
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => {
+      const canvas = document.querySelector('#dustLoupe');
+      if (canvas.dataset.targetVisible !== 'true') return done();
+      const x = Number(canvas.dataset.targetX), y = Number(canvas.dataset.targetY);
+      const init = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 };
+      canvas.dispatchEvent(new PointerEvent('pointerdown', init));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
+      done();
+    })));
+    await p.waitForTimeout(200);
+  }
+  assert(await locked(), '확대경 속 벌레를 짚어야 사진 단추가 열림');
   await tap('dustShutter'); await stage('found');
-  await next(); await stage('film');
-  await next(); await stage('reading');
+  // 2차-03: 사진 뒤 넘김은 수첩 앞 장 열기 → 현장으로. 8:16–17 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('compare');
   await next(); await stage('worker');
   if (stop) return;
@@ -405,9 +478,7 @@ async function pastures(p, cdp, age, { wrongHoist = false, stopAtReward = false 
   await stage('found');
   // 표식을 끌어다 놓은 손가락이 다음 화면의 단추를 잘못 누르지 않게, 화면이 잠깐 기다린다. 아이처럼 한 박자 쉰다.
   await p.waitForTimeout(700);
-  await next(); await stage('warning');
-  await next(); await stage('film');
-  await next(); await stage('reading');
+  // 2차-03: 사진 뒤 넘김은 현장으로 → 계속. 9:1–5와 9:6 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('witness');
   await p.waitForFunction(() => !document.querySelector('#pastureAct').disabled, null, { timeout: 90000 });
   await tap('pastureAct');
@@ -482,12 +553,12 @@ const palaceNext = p => p.locator('.palace-foot .onpaper');
 async function chapterTitle(p, title) {
   await p.waitForFunction(t => document.querySelector('.palace-screen h1')?.innerText === t, title);
 }
-// 다음 단추를 눌러 이야기 한 칸을 넘긴다.
+// 다음 단추를 눌러 이야기 한 칸을 넘긴다. (2차-04: 8~10세는 긴 글이 접혀 있어 글 내용 textContent로 바뀜을 본다)
 async function turn(p, double) {
-  const before = await p.locator('.palace-words').innerText();
+  const before = await p.locator('.palace-words').evaluate(n => n.textContent);
   if (double) await doubleTap(p, palaceNext(p)); else await palaceNext(p).tap();
   await p.waitForFunction(text => document.querySelector('#campaign-reward') ||
-    (document.querySelector('.palace-words') && document.querySelector('.palace-words').innerText !== text), before);
+    (document.querySelector('.palace-words') && document.querySelector('.palace-words').textContent !== text), before);
 }
 // 재앙 장면: 어떻게 될지 예상을 고르고, 현장으로 들어간다.
 async function enterScene(p, view) {
@@ -502,18 +573,25 @@ async function reward(p, id) {
   return { first: await card.getAttribute('data-first'), total: await p.locator('#campaign-rewards').innerText() };
 }
 
+// 2차-04: 8~10세(t1)는 일곱째~아홉째 재앙에서 한 화면에 한 가지만 본다. 칸 단추가 숨고 '다음' 단추로 옮긴다.
+const tierOf = p => p.evaluate(() => BO.app2d.state.tier);
 /* 7 우박 · shade: 집 안 작업대에서 등불 가리개를 만든다 (아홉째 재앙의 장비함에서 다시 쓴다) */
 async function hail(p, { shade = false, stop = false, resume = false, double = false } = {}) {
   await chapterTitle(p, '들판을 때린 우박');
+  const young = await tierOf(p) === 't1', hint = young ? '찾아 줘' : '단서 따라가기';
   if (resume) {
     // 앱을 닫기 전에 찍은 흔적과 보던 밭이 그대로 있어야 한다.
     await p.locator('[data-hail-view=field]').waitFor();
     await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
-    await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+    await button(p, hint).tap(); await button(p, '흔적 찍기').tap();
     for (let i = 0; i < 4; i++) await turn(p);
     return reward(p, 'hail');
   }
   if (shade) {
+    if (young) {
+      // 8~10세는 문간의 소를 짚은 뒤에 작업대가 나온다.
+      await p.locator('.palace-picture .pf-pin').tap(); await button(p, '닫기').tap();
+    }
     await button(p, '작업대 살피기').tap();
     await button(p, '접힌 천 집기').tap();
     await button(p, '등불 둘레에 천 두르기').tap();
@@ -523,11 +601,11 @@ async function hail(p, { shade = false, stop = false, resume = false, double = f
   // 다시 볼 때는 마지막으로 보던 밭이 바로 뜬다.
   if (!(await p.locator('[data-hail-view=goshen]').count())) {
     await enterScene(p, '[data-hail-view=field]');
-    await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+    await button(p, hint).tap(); await button(p, '흔적 찍기').tap();
     if (stop) return null;
     await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
   }
-  await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+  await button(p, hint).tap(); await button(p, '흔적 찍기').tap();
   for (let i = 0; i < 4; i++) await turn(p, double && i === 3);
   return reward(p, 'hail');
 }
@@ -535,11 +613,19 @@ async function hail(p, { shade = false, stop = false, resume = false, double = f
 /* 8 메뚜기 */
 async function locusts(p, { double = false } = {}) {
   await chapterTitle(p, '해를 가린 메뚜기 떼');
+  const young = await tierOf(p) === 't1';
   for (let i = 0; i < 3; i++) await turn(p);
-  await enterScene(p, '[data-locust-view=field]');
-  await button(p, '날아온 떼').tap(); await p.locator('[data-locust-view=east]').waitFor();
-  for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
-  await button(p, '지나간 밭').tap(); await p.locator('[data-locust-view=field]').waitFor();
+  if (young) {
+    // 8~10세: 칸 단추 없이 '다음' 하나로 동풍 → 지나간 밭 → 서풍.
+    await enterScene(p, '[data-locust-view=east]');
+    for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
+    await palaceNext(p).tap(); await p.locator('[data-locust-view=field]').waitFor();
+  } else {
+    await enterScene(p, '[data-locust-view=field]');
+    await button(p, '날아온 떼').tap(); await p.locator('[data-locust-view=east]').waitFor();
+    for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
+    await button(p, '지나간 밭').tap(); await p.locator('[data-locust-view=field]').waitFor();
+  }
   await button(p, '잎이 사라진 줄기').tap(); await button(p, '빈 수확 바구니').tap();
   await palaceNext(p).tap(); await p.locator('[data-locust-view=west]').waitFor();
   for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
@@ -556,14 +642,36 @@ async function darkness(p) {
   await button(p, '아이를 바라보는 여인').tap(); await button(p, '사진 남기기').tap();
   await p.locator('[data-mark-bright-home]').tap();
   // 밝은 집 옆에서 여는 장비함. 앞 재앙에서 만든 등불과 가리개가 있으면 차례로 맞대어 본다.
+  // 8~10세는 장비함을 단추로 따로 연다 (2차-04).
+  const opener = p.locator('[data-case-open]:visible');
+  const boxed = await opener.count();
+  if (boxed) await opener.tap();
   const box = p.locator('.darkness-bright-case');
   for (const name of [/기름 등불 맞대기/, /가리개 맞추기/]) {
     const tool = box.getByRole('button', { name });
     if (await tool.count() && await tool.isEnabled()) await tool.tap();
   }
   const kit = await box.innerText();
-  for (let i = 0; i < 4; i++) await turn(p);
+  if (boxed) { await p.locator('.darkness-case-close').tap(); await p.locator('dialog.darkness-case-dialog').waitFor({ state: 'detached' }); }
+  const older = await tierOf(p) === 't3';
+  for (let i = 0; i < 4; i++) {
+    // 14~19세: 모세의 대답 칸에서 두 칸 수첩을 채워야 다음으로 간다 (출 10:24, 10:26).
+    if (older && i === 2) await darknessSort(p);
+    await turn(p);
+  }
   return { ...await reward(p, 'darkness'), kit };
+}
+
+// 14~19세 아홉째 재앙: 섞인 조각 하나를 틀린 칸에 먼저 놓아 본 뒤, 세 조각을 알맞은 칸에 놓는다.
+async function darknessSort(p) {
+  const piece = id => p.locator('[data-sort-piece="' + id + '"]'), col = key => p.locator('[data-sort-col="' + key + '"]');
+  await p.locator('.darkness-sort').waitFor();
+  assert(await palaceNext(p).isDisabled(), '두 칸을 채우기 전에는 다음으로 가지 않아야 함');
+  await piece('face').tap(); await col('keep').tap();
+  assert.match(await p.locator('.pf-tools .pf-feedback').innerText(), /10장 28절/);
+  for (const [id, key] of [['flock', 'keep'], ['herd', 'reply'], ['unknown', 'reply']]) { await piece(id).tap(); await col(key).tap(); }
+  await p.locator('.darkness-sort[data-sort-done="true"]').waitFor();
+  assert(await palaceNext(p).isEnabled());
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
@@ -629,5 +737,5 @@ async function depart(p) {
   await p.locator('#campaign-departed').waitFor();
 }
 
-module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, goshenAlbum, pastures, kiln,
-  hail, locusts, darkness, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
+module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, quay, frogs, dust, goshen, goshenAlbum, pastures, kiln,
+  hail, locusts, darkness, darknessSort, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };

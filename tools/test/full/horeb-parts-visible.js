@@ -73,18 +73,35 @@ async function run(browser, url, tierIndex, viewport, keepPhotos) {
         }, [d, ang, off]);
         if (!ok) continue;
         await page.waitForTimeout(450);
-        // 양이 움직이므로 잠깐 동안 계속 '너무 가까움'인 자리만 쓴다.
-        let steady = 0;
-        for (let k = 0; k < 4; k++) {
-          if (await page.evaluate(() => BO3D.horebCheck.flock()) === 'close') steady++;
-          await page.waitForTimeout(120);
-        }
-        if (steady === 4) { close = true; break search; }
+        // 양이 움직이므로, 느린 기기에서는 '너무 가까움'을 읽고 시험 도구가 단추를 누르는 사이에 양이 비켜 간다 (2차-10).
+        // 그래서 페이지 안에서 매 화면 판정을 읽다가 '너무 가까움'이 세 화면 이어지면 그 자리에서 바로 사진 단추를 누른다.
+        // 단추는 다음 화면에서 찍으므로, 판정과 찍는 순간 사이는 한 화면뿐이다.
+        close = await page.evaluate(() => new Promise(done => {
+          let streak = 0;
+          const until = performance.now() + 2500;
+          (function look() {
+            streak = BO3D.horebCheck.flock() === 'close' ? streak + 1 : 0;
+            if (streak >= 3) {
+              document.querySelectorAll('.toast3').forEach(t => { t.hidden = true; t.textContent = ''; });
+              document.querySelector('.cam3').click();
+              return done(true);
+            }
+            if (performance.now() > until) return done(false);
+            requestAnimationFrame(look);
+          })();
+        }));
+        if (close) break search;
       }
       assert(close, 'a too-close spot near the flock must exist');
-      await snap();
+      await page.waitForFunction(() => [...document.querySelectorAll('.toast3')].some(t => !t.hidden && t.textContent) ||
+        BO3D.debug.state().state !== 'explore');
       arrow = await page.evaluate(() => ({ visible: !document.querySelector('.photo-back3').hidden, flock: BO3D.horebCheck.flock() }));
       closeToast = await toast();
+      // 단추를 누른 다음 화면에서 찍는 사이에 양이 걸어 들어와 무리가 사진에 알맞게 담기면 물음 1이 열리는 것이 맞다.
+      // 그때는 판정이 틀린 것이 아니므로 화면을 새로 열어 처음부터 다시 한다 (아래 runFresh, 최대 3번).
+      // 너무 가까운 사진에 물음이 열리는 잘못이라면 세 번 모두 여기서 떨어진다.
+      if ((await state()).state !== 'explore' && (await dex()).includes('sheep'))
+        throw Object.assign(new Error('flock walked into a fitting frame between the check and the shot'), { race: true });
       assert.equal((await state()).state, 'explore', 'a too-close photo must not open question 1');
       assert(arrow.visible || arrow.flock === 'ok', 'back arrow must show unless the flock already fits: ' + JSON.stringify(arrow));
     }
@@ -101,7 +118,32 @@ async function run(browser, url, tierIndex, viewport, keepPhotos) {
       await page.locator('.photo-focus3:not(.wide)').waitFor({ state: 'visible' });
       assert.equal(await page.locator('.photo-back3').isVisible(), false);
       await shot('step-back');
-      await snap();
+      // 물러선 자리에서 찍는다. 느린 기기에서는 '알맞음'을 보고 단추를 누르는 사이에 양이 움직여 사진에 양 떼가 담기지 않는다
+      // (전체 점검 안에서 이 다음 'detector'를 30초 기다리다 떨어진 까닭, 2차-10). 그래서 페이지 안에서 '알맞음'이 세 화면
+      // 이어지는 순간 단추를 누르고, 그래도 안 찍히면 반 걸음 더 물러나 다시 찍는다 (아이도 그렇게 한다).
+      for (let tries = 0; tries < 5 && (await state()).state === 'explore'; tries++) {
+        const pressed = await page.evaluate(() => new Promise(done => {
+          let streak = 0;
+          const until = performance.now() + 3000;
+          (function look() {
+            streak = BO3D.horebCheck.flock() === 'ok' ? streak + 1 : 0;
+            if (streak >= 3) {
+              document.querySelectorAll('.toast3').forEach(t => { t.hidden = true; t.textContent = ''; });
+              document.querySelector('.cam3').click();
+              return done(true);
+            }
+            if (performance.now() > until) return done(false);
+            requestAnimationFrame(look);
+          })();
+        }));
+        if (pressed) await page.waitForFunction(() => [...document.querySelectorAll('.toast3')].some(t => !t.hidden && t.textContent) ||
+          BO3D.debug.state().state !== 'explore');
+        if ((await state()).state !== 'explore') break;
+        await page.evaluate(() => BO3D.debug.stick(0, -1));
+        await page.waitForTimeout(250);
+        await page.evaluate(() => BO3D.debug.stick(0, 0));
+        await page.waitForTimeout(300);
+      }
     }
     await waitState('detector');
     assert((await dex()).includes('sheep'), 'flock photo after stepping back');
@@ -268,9 +310,16 @@ async function peak(browser, url, tierIndex, viewport, keepPhotos) {
   const browser = await chromium.launch({ proxy, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
   try {
     const url = (await gameOrigin(browser)) + '/preview3d.html?q=low';
-    await run(browser, url, 0, { width: 390, height: 844 }, save && {
+    // 양이 움직여 생기는 찍는 순간의 엇갈림만 화면을 새로 열어 다시 한다 (2차-10).
+    const runFresh = async (...a) => {
+      for (let i = 1; ; i++) {
+        try { return await run(browser, ...a); }
+        catch (e) { if (!e.race || i >= 3) throw e; console.log('race ' + i + ': ' + e.message + ' · reopen page'); }
+      }
+    };
+    await runFresh(url, 0, { width: 390, height: 844 }, save && {
       'too-close': '동시10-03_뒤로물러나기.png', 'part1-3m': '동시10-03_부품윤곽_손표식.png', 'fragment2-bush': '동시10-03_떨기나무와_말씀조각2.png' });
-    await run(browser, url, 2, { width: 844, height: 390 });
+    await runFresh(url, 2, { width: 844, height: 390 });
     await peak(browser, url, 0, { width: 390, height: 844 }, save && '동시10-03_봉우리_모서리.png');
     await peak(browser, url, 2, { width: 844, height: 390 });
     console.log('호렙 사진과 부품 · 세로 8~10세·가로 14~19세 · no errors');

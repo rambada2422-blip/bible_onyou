@@ -190,6 +190,7 @@ async function runRoute(browser, origin, out, entry, width) {
   await click('광야 본편 답사');await click('이 장소 다시 답사');
   assert((await state()).earned.every(Boolean));
   await click('탐험 입구');
+  await page.locator('#title-more > summary').click(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
   await click('광야 본편 이어 보기');
   assert.equal(await heading(),stopNames[4]);
   assert.deepEqual(errors,[]);await page.close();
@@ -208,6 +209,7 @@ async function checkOldSaves(browser,origin){
       app.save();
     },count);
     await page.goto(origin+'/index.html#home');
+    await page.locator('#title-more > summary').click(); // 2차-02
     await page.getByRole('button',exact(count===6?'시내산 본편 이어 보기':'광야 본편 이어 보기')).click();
     assert.equal(await page.locator('.wf-heading h1').innerText(),count===6?stopNames[6]:stopNames[4]);
     const oldProgress=await page.evaluate(()=>BO.app2d.state.wilderness);
@@ -215,6 +217,8 @@ async function checkOldSaves(browser,origin){
     assert.equal(oldProgress.stops[oldProgress.index].pos,7);
     assert.equal(oldProgress.earned[3],false);
     await page.goto(origin+'/index.html#manna-rest');
+    // 주소의 # 만 바뀌면 앱이 다시 읽기를 한다. 다시 읽기가 끝나 제목이 바뀔 때까지 기다린다 (2차-06이 찾은 흔들림).
+    await page.waitForFunction(t=>document.querySelector('.wf-heading h1')?.innerText===t,stopNames[3],{timeout:15000});
     assert.equal(await page.locator('.wf-heading h1').innerText(),stopNames[3]);
     await page.reload();
     assert.equal(await page.locator('.wf-heading h1').innerText(),stopNames[3]);

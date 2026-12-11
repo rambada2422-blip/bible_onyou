@@ -162,10 +162,14 @@ async function play(browser, age, viewport) {
     await p.touchscreen.tap(loupe.miss.x,loupe.miss.y);
     assert.match(await read(), /더 가까이 들여다봐요. 아주 작은 것이 움직여요/);
     assert.equal(Boolean((await save()).photo), false);
-    await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
-    const target = await loupe.target();
-    assert(Number.isFinite(target.x) && Number.isFinite(target.y));
-    await p.touchscreen.tap(target.x,target.y);
+    // 2차-03: 기기가 바쁘면 자리를 읽고 짚는 사이에 이가 기어간다. 아이처럼 짚힐 때까지 다시 짚는다.
+    for (let i = 0; i < 6 && await p.locator('#dustLoupe').getAttribute('data-locked') !== 'true'; i++) {
+      assert(!await p.locator('#dustShutter').isEnabled(), '움직인 개체를 찾은 뒤에만 촬영');
+      await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
+      const target = await loupe.target();
+      assert(Number.isFinite(target.x) && Number.isFinite(target.y));
+      await p.touchscreen.tap(target.x,target.y);
+    }
     assert(await p.locator('#dustShutter').isEnabled(), '움직인 개체를 찾은 뒤에만 촬영');
     if (age === 2) await picture('02-확대경-촬영');
     await tap('dustShutter'); await stage('found');
@@ -176,11 +180,17 @@ async function play(browser, age, viewport) {
     await stage('found');
     assert.equal((await save()).photo, photo);
     if (age === 1) await p.setViewportSize(viewport);
-    await next(); await stage('film');
+    // 2차-03: 8:16–17 장면과 말씀은 본 흐름 밖의 '다시 보기'로 본다. 다 보면 사진 카드로 돌아온다.
+    await panel.getByRole('button',{name:'다시 보기',exact:true}).tap();
     await verifyFilm(panel);
-    await next(); await stage('reading');
+    assert.equal(await field.getAttribute('data-stage'), 'found', '다시 보기는 진행 단계를 바꾸지 않음');
+    await panel.locator('[data-frog-next]').tap();
+    await p.locator('#dustTitle').filter({hasText:'땅의 티끌'}).waitFor();
     assert.match(await read(), age===0 ? /여호와께서 명령하신 대로 아론이 지팡이로/ : /그들이 그대로 행할쌔/);
     assert.doesNotMatch(await read(), /이는 하나님의 권능이니이다|술객들이 자기 술법으로 이같이/);
+    await panel.getByRole('button',{name:'돌아가기',exact:true}).tap();
+    await p.locator('#dustTitle').filter({hasText:'확대경으로 찾은 것'}).waitFor();
+    // 사진 뒤 넘김: 수첩 앞 장 열기(1) → 현장으로(2).
     await next(); await stage('compare');
     assert.match(await read(), /앞의 두 재앙은 강과 물에서 시작했어요/);
     await next(); await stage('worker');
