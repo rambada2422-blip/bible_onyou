@@ -331,7 +331,7 @@ BO.content = {
         {
           state: 'night', focus: 'tents', ref: '출 13:22', open: '출 13:22',
           text: {
-            t1: '두 기둥은 낮에도 밤에도 백성 앞을 떠나지 않았어요.',
+            t1: '낮에는 구름 기둥, 밤에는 불 기둥이 백성 앞을 떠나지 않았어요.',
             t2: '구름 기둥과 불 기둥은 낮에도 밤에도 백성 앞을 떠나지 않았어요.',
             t3: '구름 기둥과 불 기둥은 낮에도 밤에도 백성 앞을 떠나지 않았다.'
           },
@@ -341,19 +341,19 @@ BO.content = {
       gates: {
         t1: [
           {
-            type: 'choice', prompt: '낮에 하나님은 무엇으로 길을 인도하셨나요?', ref: '출 13:21',
+            type: 'choice', prompt: '하나님은 백성을 어느 길로 이끄셨나요?', ref: '출 13:17-18',
             options: [
-              { label: '구름 기둥', icon: 'cloud', ok: true },
-              { label: '불 기둥', icon: 'fire' },
-              { label: '큰 별', icon: 'star' }
+              { label: '가까운 블레셋 땅의 길' },
+              { label: '홍해 쪽 광야 길', ok: true },
+              { label: '애굽으로 돌아가는 길' }
             ]
           },
           {
-            type: 'choice', prompt: '밤에 하나님은 무엇으로 비춰 주셨나요?', ref: '출 13:21',
+            type: 'choice', prompt: '낮에는 구름 기둥, 밤에는 불 기둥. 기둥은 백성 앞에서 어떻게 했나요?', ref: '출 13:22',
             options: [
-              { label: '달', icon: 'moon' },
-              { label: '불 기둥', icon: 'fire', ok: true },
-              { label: '구름 기둥', icon: 'cloud' }
+              { label: '잠깐 보였다가 사라졌어요' },
+              { label: '백성이 부를 때만 나타났어요' },
+              { label: '백성 앞을 떠나지 않았어요', ok: true }
             ]
           }
         ],
