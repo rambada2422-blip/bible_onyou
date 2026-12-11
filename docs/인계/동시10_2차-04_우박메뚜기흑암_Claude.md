@@ -1,4 +1,4 @@
-상태: 하는 중 (코드·시험·별도 검증 끝, 전체 점검 결과를 기다림)
+상태: 끝 (전체 점검은 내 파일 밖 2건이 한 번 떨어졌고, 둘 다 혼자 다시 돌리면 통과)
 
 # 2차-04 · 일곱째~아홉째 재앙 2D (우박·메뚜기·흑암) · 한 화면에 한 가지 (Claude)
 
@@ -84,7 +84,17 @@
 ## 6. 점검
 - 개발 중 통과 (묶은 파일을 다시 만든 뒤): `palace-young-screens` (세 나이), `palace-hail`, `palace-locust`, `palace-darkness`, `palace-watch`, `passover-door-table`, `three-scenes-demo` (8~10세 우박 가리개·흑암 장비함 포함)
 - `plague-campaign` (세 나이 완주, 8~10세 한 가지씩·14~19세 두 칸 수첩 경로 포함) 통과: "열 재앙 원정 · 3개 나이 완주, 중단·복귀·두 번 누르기·다시 보기·예전 저장 · no errors"
-- 전체 점검: FULL_CHECK_RESULT
+- 전체 점검 (`node tools/check.js --full`, 마지막 두 줄):
+  ```
+  점검 종류: 전체 · 통과 62/65 · 확인 필요 1
+  점검 결과: 불합격
+  ```
+  - 이 카드의 새 시험 `일곱째~아홉째 재앙 2D …`는 ✅ (24초).
+  - ❌ 2건은 내 파일 밖이다: `후반 원정 · 홍해 물벽 길 고르기와 소고`(road-sea), `호렙 3D 사진과 부품`(horeb-parts-visible).
+    - 혼자 다시 돌림 (이 브랜치): road-sea `… · no errors`, horeb-parts-visible `호렙 사진과 부품 · 세로 8~10세·가로 14~19세 · no errors` → 둘 다 통과.
+    - 받은 기준점(`claude/festive-albattani-ac2d7b`, 182b7f4)에서 혼자 돌림: road-sea 통과, horeb-parts-visible는 `TimeoutError`로 떨어짐 → 기준점에서도 흔들리는 시험이다.
+    - 판단: 전체 점검을 한꺼번에 돌릴 때 생기는 시간 문제로 보인다. 이 카드가 바꾼 파일(palace-*·palace-watch*·scenes.js의 세 재앙 부분)은 홍해·호렙 3D를 부르지 않는다. ⚠️ 총괄이 합칠 때 다시 한 번 돌려 주면 좋다.
+  - ⚠️ `내용 파일이 바뀜 · web/js/content.js, web3d/js/content3d.js` 경고는 main과 견준 것이다. 이 브랜치는 기준점에서 이 두 파일을 바꾸지 않았다 (`git diff 182b7f4...HEAD`에 없음).
 
 ## 7. ⚠️ 확인하지 못한 것 · 남은 일
 - ⚠️ 실제 휴대폰과 실제 아이(8~10세가 '찾아 줘'와 확대경을 쉽게 쓰는지, 얼굴만 있는 세 친구 단추를 알아보는지)는 이 환경에서 못 본다.
