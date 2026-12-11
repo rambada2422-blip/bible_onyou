@@ -227,14 +227,23 @@ async function tightenStrap(p, stick, loose) {
     await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
   }
   // 느린 기기에서는 바늘이 가운데 온 걸 보고 누르는 사이에 바늘이 지나갈 수 있다. 아이처럼 될 때까지 다시 당긴다.
+  // 이 컨테이너처럼 아주 느린 기기에서는 시험 도구가 누르는 사이에도 바늘이 지나간다.
+  // 그래서 바늘이 가운데 보이는 바로 그 화면에서 페이지 안에서 단추를 누른다 (게임은 마지막으로 보인 눈금으로 판정한다).
   for (let attempt = 0; attempt < 24 && await bar.isVisible(); attempt++) {
-    await p.waitForFunction(() => {
-      const needle = document.querySelector('.gs-needle').getBoundingClientRect();
-      const target = document.querySelector('.gs-target').getBoundingClientRect();
-      const x = needle.x + needle.width / 2;
-      return x > target.x + target.width * .30 && x < target.x + target.width * .70;
-    }, null, { polling: 'raf', timeout: 10000 });
-    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await p.evaluate(() => new Promise((done, fail) => {
+      const until = performance.now() + 10000;
+      (function look() {
+        const bar = document.querySelector('#gs-timing');
+        if (!bar || bar.hidden) return done();
+        const needle = document.querySelector('.gs-needle').getBoundingClientRect();
+        const target = document.querySelector('.gs-target').getBoundingClientRect();
+        const x = needle.x + needle.width / 2;
+        if (x > target.x + target.width * .30 && x < target.x + target.width * .70) { document.querySelector('#gs-action').click(); return done(); }
+        if (performance.now() > until) return fail(new Error('needle never reached the bright window'));
+        requestAnimationFrame(look);
+      })();
+    }));
+    await p.waitForTimeout(150);
   }
   await bar.waitFor({ state: 'hidden' });
 }
