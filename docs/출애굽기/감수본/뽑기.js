@@ -12,6 +12,9 @@
  *     - 성경 사실을 말하는 글: 하나님·모세·바로·재앙 이름처럼 성경 인물·사건 낱말이 든 글
  *     걸리지 않은 글 (단추 이름, 조작 안내 등)은 개수만 적는다.
  *  3. 장면마다 '다른 파일에서 이 장면의 장절을 단 글'을 장절로 찾아 함께 싣는다.
+ *  4. (손질-06) 잠긴 초안 파일 web/js/content-ex*.js (EX-02~EX-05)도 content.js와 함께 읽는다. 파일이 없으면 그 장면은 '아직 화면이 없다'.
+ *  5. (손질-06) 목사님이 먼저 보실 '감수 필수 줄'만 모은 요약본 00_먼저_볼_것.md를 함께 쓴다
+ *     (하나님의 이름·바로의 마음·심판·장자의 죽음·하나님 말씀을 옮긴 줄·review: true 대목).
  * 기계적으로 뽑은 것이라 같은 글이 두 번 나올 수 있고, 아이에게 실제로 보이지 않는 글(개발용 문구)이 섞일 수 있다.
  */
 'use strict';
@@ -33,10 +36,10 @@ const SCENES = [
     ranges: [['출', 3, 1, 3, 12]], content: 'EX-01', content3d: ['horeb', 'sharon', 'route'],
     files: ['web/js/horeb-field.js', 'web/js/horeb-scripture.js', 'web/js/order-question.js', 'web3d/js/game-story.js', 'web3d/js/game-prologue.js',
       'web3d/js/game-exploration.js', 'web3d/js/game-awe.js', 'web3d/js/game-travel.js', 'web3d/js/game-ui.js', 'web3d/js/world.js', 'web3d/js/fx-audio.js'] },
-  { id: 'EX-02', file: '03_EX-02_하나님의_이름과_표징.md', title: '하나님의 이름과 세 가지 표징', ref: '출 3:13-4:17', ranges: [['출', 3, 13, 4, 17]], files: [] },
-  { id: 'EX-03', file: '04_EX-03_애굽으로_돌아감.md', title: '애굽으로 돌아감, 아론을 만남', ref: '출 4:18-23, 4:27-31', ranges: [['출', 4, 18, 4, 31]], files: [] },
-  { id: 'EX-04', file: '05_EX-04_바로_앞에_처음.md', title: '바로 앞에 처음 서다', ref: '출 5:1-6:13', ranges: [['출', 5, 1, 6, 13]], files: [] },
-  { id: 'EX-05', file: '06_EX-05_아론의_지팡이.md', title: '아론의 지팡이', ref: '출 7:1-13', ranges: [['출', 7, 1, 7, 13]], files: [] },
+  { id: 'EX-02', content: 'EX-02', draftFile: 'web/js/content-ex02-03.js', file: '03_EX-02_하나님의_이름과_표징.md', title: '하나님의 이름과 세 가지 표징', ref: '출 3:13-4:17', ranges: [['출', 3, 13, 4, 17]], files: [] },
+  { id: 'EX-03', content: 'EX-03', draftFile: 'web/js/content-ex02-03.js', file: '04_EX-03_애굽으로_돌아감.md', title: '애굽으로 돌아감, 아론을 만남', ref: '출 4:18-23, 4:27-31', ranges: [['출', 4, 18, 4, 31]], files: [] },
+  { id: 'EX-04', content: 'EX-04', draftFile: 'web/js/content-ex04-05.js', file: '05_EX-04_바로_앞에_처음.md', title: '바로 앞에 처음 서다', ref: '출 5:1-6:13', ranges: [['출', 5, 1, 6, 13]], files: [] },
+  { id: 'EX-05', content: 'EX-05', draftFile: 'web/js/content-ex04-05.js', file: '06_EX-05_아론의_지팡이.md', title: '아론의 지팡이', ref: '출 7:1-13', ranges: [['출', 7, 1, 7, 13]], files: [] },
   { id: 'EX-06', file: '07_EX-06_아홉_재앙_왕궁.md', title: '아홉 가지 재앙 (2D 왕궁·관찰 일지)', ref: '출 7:14-10:29', ranges: [['출', 7, 14, 10, 29]], crossSkip: 'PLAGUE',
     files: ['web/js/palace.js', 'web/js/palace-story.js', 'web/js/palace-first.js', 'web/js/palace-first-scripture.js', 'web/js/palace-frogs.js',
       'web/js/palace-frogs-scripture.js', 'web/js/palace-dust.js', 'web/js/palace-flies.js', 'web/js/palace-cattle.js', 'web/js/palace-kiln.js',
@@ -140,14 +143,16 @@ function classify(file, text) {
 const defaultBook = (file) => /jordan/.test(file) ? '수' : '출';
 
 /* ── 자료 구조 읽기 (content.js, content3d.js) ─────────────────── */
-function loadData(file, pick) {
+function loadData(file, pick, extra) {
   const sandbox = { window: {}, console };
   sandbox.window.BO = sandbox.BO = {};
   sandbox.window.BO3D = sandbox.BO3D = {};
   vm.createContext(sandbox);
-  vm.runInContext(read(file), sandbox, { filename: file });
+  for (const f of [file].concat(extra || [])) vm.runInContext(read(f), sandbox, { filename: f });
   return pick(sandbox.BO);
 }
+// 잠긴 초안 파일 (손질-04·05가 만든다): BO.content.scenes['EX-0N'] = {...}. content.js 다음에 차례로 읽는다.
+const draftFiles = () => fs.readdirSync(path.join(root, 'web/js')).filter((f) => /^content-ex.*\.js$/.test(f)).sort().map((f) => 'web/js/' + f);
 const TIER = { t1: '8~10세', t2: '11~13세', t3: '14~19세' };
 const WHO = { choeon: '최온(10)', hyu: '휴(13)', onwoo: '온우(16)' };
 function renderTree(value, lines, counter, label, depth) {
@@ -185,16 +190,20 @@ function renderTree(value, lines, counter, label, depth) {
       return;
     }
     if (value.who && typeof value.text === 'string') { lines.push(pad + '- [ ] ' + counter() + ' 동료의 말 · ' + (WHO[value.who] || value.who) + ': ' + value.text); return; }
-    const head = [value.title, value.ref && '근거 ' + value.ref, value.type && '종류 ' + value.type, value.focus && '그림 자리 ' + value.focus].filter(Boolean);
+    const head = [value.title, value.ref && '근거 ' + value.ref, value.type && '종류 ' + value.type, value.focus && '그림 자리 ' + value.focus,
+      value.review === true && '**⚑ 감수 필수 (review)**'].filter(Boolean);
     if (depth > 0 && (label || head.length)) lines.push(pad + '- ' + (label ? '**' + label + '**' : '') + (head.length ? ' · ' + head.join(' · ') : ''));
+    const reviewFrom = value.review === true ? lines.length : -1;
     for (const k of ks) {
       if (['title', 'ref', 'type', 'focus', 'art', 'id', 'icon', 'who', 'playable', 'alt', 'state', 'book'].concat(depth === 0 ? ['place'] : []).includes(k)) continue;
       const v = value[k];
       if (TIER[k] && v && typeof v === 'object') { lines.push(pad + '  - **' + TIER[k] + '**'); renderTree(v, lines, counter, '', depth + 2); continue; }
       renderTree(v, lines, counter, TIER[k] || k, depth + 1);
     }
+    if (reviewFrom >= 0) for (let i = reviewFrom; i < lines.length; i++) REVIEW.add(lines[i]);
   }
 }
+const REVIEW = new Set(); // review: true 대목 안에서 나온 줄 (요약본이 쓴다)
 
 /* ── 쓰기 ──────────────────────────────────────────────────── */
 function gitInfo() {
@@ -204,7 +213,8 @@ function gitInfo() {
 function main() {
   const commit = gitInfo();
   const today = new Date().toISOString().slice(0, 10);
-  const content = loadData('web/js/content.js', (BO) => BO.content);
+  const drafts = draftFiles();
+  const content = loadData('web/js/content.js', (BO) => BO.content, drafts);
   const content3d = loadData('web3d/js/content3d.js', (BO) => BO.content3d);
   const sceneTable = read('docs/01_출애굽기_장면목록.md');
 
@@ -257,10 +267,16 @@ function main() {
       if (m11) { L.push('### EX-11 (장면목록)'); L.push(''); L.push(m11[1].trim()); L.push(''); }
     }
     // 2D 대본
-    if (sc.content) {
-      const data = sc.content === 'route' ? content.route : content.scenes[sc.content];
-      L.push('## ' + sec++ + '. 2D 장면 대본 (`web/js/content.js`' + (sc.content === 'route' ? ' · 목적지 고르기 `route`' : ' · `' + sc.content + '`') + ')');
+    const data = sc.content ? (sc.content === 'route' ? content.route : content.scenes[sc.content]) : null;
+    const hasScreen = Boolean(sc.files.length || (sc.content && (data || !sc.draftFile)));
+    if (sc.content && (data || !sc.draftFile)) {
+      const src = sc.draftFile && fs.existsSync(path.join(root, sc.draftFile)) ? sc.draftFile : 'web/js/content.js';
+      L.push('## ' + sec++ + '. 2D 장면 대본 (`' + src + '`' + (sc.content === 'route' ? ' · 목적지 고르기 `route`' : ' · `' + sc.content + '`') + ')');
       L.push('');
+      if (sc.draftFile) {
+        L.push('> **잠긴 초안**: 아이의 시간표에는 아직 \'준비 중\'으로 잠겨 있고, 어른용 구성 안내의 \'감수용 미리보기\'에서만 열린다. 목사님 감수 뒤에 연다. **⚑ 감수 필수 (review)** 표시는 감수 필수 주제가 걸린 대목이다.');
+        L.push('');
+      }
       L.push('대목(beats)은 화면에 차례로 나오는 글, gates는 물음, cards는 말씀 카드, close는 마무리다. **← 정답**은 게임이 맞았다고 판정하는 보기다.');
       L.push('');
       if (data) { if (data.place) L.push('- 장소: ' + data.place); renderTree(data, L, counter, '', 0); } else L.push('⚠️ content.js에서 찾지 못함');
@@ -300,21 +316,73 @@ function main() {
       L.push('## ' + sec++ + '. 다른 파일에서 이 장면의 장절을 단 글');
       L.push('');
       if (sc.crossSkip) { L.push('(`' + SCENES.find((x) => x.id === sc.crossSkip).file + '`의 파일은 거기서 보므로 여기 다시 싣지 않는다.)'); L.push(''); }
-      if (!cross.length) L.push(sc.files.length || sc.content ? '(없음)' : '이 장면은 아직 게임에 자기 화면이 없다 (시간표에 제목과 장절만 있다). 다른 장면에서 이 장절을 다는 글도 없다.');
+      if (!cross.length) L.push(hasScreen ? '(없음)' : '이 장면은 아직 게임에 자기 화면이 없다 (시간표에 제목과 장절만 있다). 다른 장면에서 이 장절을 다는 글도 없다.');
       for (const [f, it] of cross) L.push('- [ ] ' + counter() + ' **' + it.kind + '** ' + it.text + ' — `' + f + ':' + it.line + '`');
       L.push('');
     }
     const body = L.join('\n');
     fs.writeFileSync(path.join(here, sc.file), body.trimEnd() + '\n');
     summary.push([sc.file, no, body.length]);
+    pickFirst(sc, L);
   }
+  const firstSize = writeFirst(commit, today);
   // 분량 표 (00_감수_안내.md가 가리킨다)
   const S = ['# 분량 (뽑기.js가 쓴다)', '', '- 뽑은 날: ' + today + ' · 기준 커밋: `' + commit + '`', '- 쪽수는 A4 한 쪽에 한글 약 1,500자로 어림했다 (추정).', '',
     '| 파일 | 감수 줄 | 글자 수 | 쪽 (추정) |', '|---|---:|---:|---:|'];
   let tl = 0, tc = 0;
   for (const [f, n, c] of summary) { S.push('| ' + f + ' | ' + n + ' | ' + c.toLocaleString('ko-KR') + ' | ' + Math.max(1, Math.round(c / 1500)) + ' |'); tl += n; tc += c; }
   S.push('| **합계** | **' + tl + '** | **' + tc.toLocaleString('ko-KR') + '** | **' + Math.round(tc / 1500) + '** |');
+  S.push('', '## 요약본', '', '| 파일 | 감수 줄 | 글자 수 | 쪽 (추정) |', '|---|---:|---:|---:|',
+    '| ' + FIRST_FILE + ' (먼저 볼 것, 위 장면 파일의 줄을 다시 모은 것) | ' + firstSize[0] + ' | ' + firstSize[1].toLocaleString('ko-KR') + ' | ' + Math.max(1, Math.round(firstSize[1] / 1500)) + ' |');
   fs.writeFileSync(path.join(here, '99_분량.md'), S.join('\n') + '\n');
   console.log(S.slice(5).join('\n'));
+}
+/* ── 요약본: 먼저 볼 것 (손질-06) ──────────────────────────────────
+ * 장면 파일에 실린 감수 줄 가운데 감수 필수 주제에 걸리는 줄만 다시 모은다. 번호는 장면 파일과 같다.
+ * 갈래는 낱말로 고른 것이라 빠지거나 더 들어간 줄이 있을 수 있다 (안내 문서에 적는다).
+ * 성경 원문을 그대로 옮긴 줄(갈래 '인용')은 글자 대조를 이미 했으므로 review 대목이 아니면 싣지 않는다. */
+const FIRST_FILE = '00_먼저_볼_것.md';
+const THEMES = [
+  ['name', '하나님의 이름', /여호와라는 이름|스스로 있는 자|나는 여호와|하나님의 이름|여호와의 이름|내 이름|이름을 (알려|밝히|물|가르쳐)|전능의 하나님|이름이 무엇|무슨 이름/],
+  ['heart', '바로의 마음이 굳어짐 (완악·강퍅)', /완악|강퍅|마음[이을]?\s?(굳|단단|무거|모질)|굳게 하|굳은 그대로|굳어/],
+  ['firstborn', '장자의 죽음', /장자|처음 난|맏아들|처음 태어난|첫 아들|첫아들/],
+  ['judgment', '심판', /심판|벌하|벌을 내리|멸하|치시|치겠|칠 것|재앙을 내리/],
+  ['word', '하나님의 말씀을 옮긴 줄 ("~라고 하셨어요")', /(하나님|여호와|주님?)(께서는?|께서|은|는|이|가)?\s[^.!?]{0,90}(하셨어요|하셨다|하셨습니다|말씀하셨|이르셨|약속하셨|명령하셨|하신다고|하시겠다고|하겠다고 하셨|라고 하셨|이라고 하셨|하라고 하셨)/],
+];
+const FIRST = []; // [scene, theme key, line, review]
+function pickFirst(sc, L) {
+  for (const line of L) {
+    const m = line.match(/^\s*- \[ \] ([A-Z]+\d*-\d{3}) (.*)$/);
+    if (!m || /아직 준비 중/.test(m[2])) continue; // 시간표의 '준비 중' 안내는 주제 낱말(장면 제목)만 걸린 것이다
+    const review = REVIEW.has(line);
+    const quote = /^\*\*인용\*\*/.test(m[2]);
+    const theme = THEMES.find(([, , re]) => re.test(m[2]));
+    if (review) FIRST.push([sc, theme ? theme[0] : 'review', line.trim(), true]);
+    else if (theme && !quote) FIRST.push([sc, theme[0], line.trim(), false]);
+  }
+}
+function writeFirst(commit, today) {
+  const O = ['# 먼저 볼 것 · 감수 필수 줄 요약본', '',
+    '- 뽑은 날: ' + today + ' · 기준 커밋: `' + commit + '` · 만든 도구: `뽑기.js` (장면 파일의 줄을 다시 모은 것. 새로 쓴 문구가 없다)',
+    '- 목사님께서 시간이 모자라시면 **이 파일만 먼저** 보아 주세요. 줄 번호는 장면 파일과 같습니다. 여기에 표시하셔도 되고 장면 파일에 표시하셔도 됩니다 (○ 맞음 · ✎ 고칠 곳 · ? 물음).',
+    '- 고른 기준: 하나님의 이름, 바로의 마음이 굳어짐, 심판, 장자의 죽음, 하나님의 말씀을 옮겨 말한 줄, 그리고 게임 자료에 **⚑ 감수 필수 (review)**로 표시된 대목 (아직 아이에게 잠긴 초안 EX-02~EX-05).',
+    '- ⚠️ 낱말로 기계가 고른 것이라 빠진 줄이나 덜 중요한 줄이 섞일 수 있다. 성경 원문을 그대로 옮긴 줄(갈래 \'인용\')은 글자 대조를 이미 했으므로 싣지 않았다 (⚑ 대목 안의 줄은 싣는다).', ''];
+  const groups = [['review', '⚑ 감수 필수로 표시된 대목 (잠긴 초안 등, 아래 주제에 걸리지 않은 줄)']].concat(THEMES.map(([k, t]) => [k, t]));
+  let n = 0, sec = 1;
+  for (const [k, title] of groups) {
+    const rows = FIRST.filter((r) => r[1] === k);
+    if (!rows.length) continue;
+    O.push('## ' + sec++ + '. ' + title + ' (' + rows.length + '줄)', '');
+    let last = null;
+    for (const [sc, , line, review] of rows) {
+      if (sc !== last) { O.push('', '**`' + sc.file + '`** · ' + sc.title + (sc.ref ? ' (' + sc.ref + ')' : ''), ''); last = sc; }
+      O.push(line + (review ? ' ⚑' : ''));
+      n++;
+    }
+    O.push('');
+  }
+  const body = O.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  fs.writeFileSync(path.join(here, FIRST_FILE), body);
+  return [n, body.length];
 }
 main();
