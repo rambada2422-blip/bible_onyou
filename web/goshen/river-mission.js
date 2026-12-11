@@ -348,11 +348,12 @@
     }
     function ending() {
       show('end',{eyebrow:'왕궁의 바로 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
-        choices:[choose('둘째 재앙으로',()=>{
+        // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다. 부두가 남았으면 그 이름으로 부른다.
+        choices:[choose(window.OnyouCampaign?.quay?.pending(saved.tier)?'나일강 부두로':'둘째 재앙으로',()=>{
           if(window.OnyouCampaign?.go('frogs',{tier:saved.tier,sound:!sound.muted}))return;
           const next=(window.GoshenPacked?'./':'../')+'river-quay.html';
           location.assign(next+'?tier='+saved.tier+'&sound='+(sound.muted?'off':'on')+'#frogs');
-        }),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('나일강 부두 잠입 탐험',()=>location.assign((window.GoshenPacked?'./':'../')+'river-quay.html')),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
+        }),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose('두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
     }
     function act() {
       if(!saved || !info || panel)return;

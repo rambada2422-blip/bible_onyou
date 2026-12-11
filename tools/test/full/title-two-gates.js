@@ -159,7 +159,7 @@ async function newGame(browser, origin, plan, errors) {
     assert.equal(st.count, 0, '강기슭만 마치면 첫째 재앙은 아직 끝나지 않는다');
     assert.equal(st.firstStage, 'quay');
     await S.button(p, '그 뒤 바로의 반응').tap();
-    await S.button(p, '둘째 재앙으로').tap();
+    await p.getByRole('button',{name:/^(나일강 부두로|둘째 재앙으로)$/}) /* 2차-01: 부두가 남았으면 '나일강 부두로' */.tap();
     await S.quay(p, cdp, age);
     st = await status();
     assert.deepEqual(Object.keys(st.done), ['blood'], '부두를 마치면 첫째 재앙이 끝난다');
