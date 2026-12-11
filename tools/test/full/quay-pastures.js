@@ -111,7 +111,17 @@ async function play(browser,age,viewport) {
     assert.doesNotMatch(await text(),/이스라엘 자손이 기르던 가축은 한 마리도|여호와가 이스라엘의 생축과|바로가 보내어 본즉|그래도 바로의 마음은 굳은 그대로였고|출 9:6([^0-9]|$)/);
     assert.equal(await field.locator('video:visible').count(),0);
   };
-  const reopened=async step=>{await p.reload();await tap('pastureOpen');await stage(step);};
+  // 손질-06: 부하가 클 때 다시 불러온 직후의 첫 누름이 문을 열지 못한 적이 있다 (부두 첫 화면 그대로, 30초 시간 초과).
+  // 현장이 열리지 않았을 때만 다시 누른다 (최대 3번). 열렸는데 단계가 다르면 그대로 떨어진다.
+  const reopened=async step=>{
+    await p.reload();
+    for(let i=0;;i++){
+      await tap('pastureOpen');
+      try{await field.waitFor({state:'visible',timeout:10000});break;}
+      catch(e){if(i>=2)throw e;console.log('reopen: 현장이 열리지 않아 다시 누름 '+(i+1));}
+    }
+    await stage(step);
+  };
   try {
     assert.equal(new URL(p.url()).hash,hash);
     assert.equal(await p.locator('#age'+age).getAttribute('aria-pressed'),'true');
@@ -150,41 +160,54 @@ async function play(browser,age,viewport) {
     }
     await approach('pulley');await stage('hoist');
     const hoist=panel.locator('[data-pasture-hoist]');
+    // 손질-06: 부하가 큰 전체 점검에서는 '밝은 칸'이 한두 화면만 머물러, 손가락(CDP 터치)이 닿기 전에 지나가 40번 모두 빗나갔다
+    // (12-11 총괄 전체 점검, 183줄). 시험 쪽에서 화면 넘김(requestAnimationFrame)을 잠깐 붙들어, 원하는 상태가 된 바로 그 화면에서
+    // 진짜 터치가 닿게 한다. 게임 판정(손가락이 처음 닿은 화면의 상태)과 통과 조건은 그대로다. 손을 뗀 뒤 붙든 화면을 풀어 준다.
     const telemetry=await hoist.evaluateHandle(el=>{
-      const sample={ready:null};
+      const sample={ready:null,want:null,hold:false,held:[]};
+      const raf=window.requestAnimationFrame.bind(window);
+      sample.raf=raf;
+      window.requestAnimationFrame=cb=>raf(t=>{if(sample.hold)sample.held.push(cb);else cb(t);});
+      sample.release=()=>{sample.want=null;sample.hold=false;for(const cb of sample.held.splice(0))window.requestAnimationFrame(cb);};
+      new MutationObserver(()=>{if(sample.want!==null&&el.dataset.ready===sample.want)sample.hold=true;})
+        .observe(el,{attributes:true,attributeFilter:['data-ready']});
       el.addEventListener('pointerdown',()=>{sample.ready=el.dataset.ready;},true);
       return sample;
     });
     const placeCrate=async ready=>{
-      for(let i=0;i<40;i++){
-        await hoist.scrollIntoViewIfNeeded();
-        const rect=await hoist.boundingBox();
-        const contact={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
-        if(!ready || i===0){
-          await p.waitForFunction(value=>document.querySelector('[data-pasture-hoist]')?.dataset.ready===value,String(ready));
-        }else{
-          // Vary the retry interval under slow software WebGL; only the recorded contact frame can count.
-          await p.waitForTimeout(50+(i*41)%137);
+      const want=String(ready);
+      try{
+        for(let i=0;i<40;i++){
+          await hoist.scrollIntoViewIfNeeded();
+          const rect=await hoist.boundingBox();
+          const contact={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+          // 다음에 그 상태로 바뀌는 화면에서 붙든다. 이미 그 상태면 지금 화면에서 바로 붙든다.
+          await telemetry.evaluate((sample,v)=>{sample.ready=null;sample.want=v;
+            if(document.querySelector('[data-pasture-hoist]')?.dataset.ready===v)sample.hold=true;},want);
+          await p.waitForFunction(s=>s.hold,telemetry,{polling:16});
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[contact]});
+          const whenPressed=await telemetry.evaluate(sample=>sample.ready);
+          if(whenPressed!==want){
+            // 그래도 어긋나면 (붙들기 전에 화면이 넘어간 경우) 상자를 싣지 않고 손을 거둔 뒤 다시 한다.
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+            await telemetry.evaluate(sample=>sample.release());
+            continue;
+          }
+          await telemetry.evaluate(sample=>sample.release());
+          if(ready){
+            // Release outside the bright window; judgement belongs to the frame where the finger first touched.
+            await p.waitForFunction(()=>document.querySelector('[data-pasture-hoist]')?.dataset.ready!=='true');
+          }
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+          return;
         }
-        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[contact]});
-        const whenPressed=await telemetry.evaluate(sample=>sample.ready);
-        if(whenPressed!==String(ready)){
-          // The belt can move before touchStart arrives. A mismatched press must not drop the crate.
-          await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
-          continue;
-        }
-        if(ready){
-          // Release outside the bright window; judgement belongs to the frame where the finger first touched.
-          await p.waitForFunction(()=>document.querySelector('[data-pasture-hoist]')?.dataset.ready!=='true');
-        }
-        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-        return;
-      }
-      throw Error('도르래 터치 첫 프레임을 기록하지 못했습니다.');
+        throw Error('도르래 터치 첫 프레임을 기록하지 못했습니다.');
+      }finally{await telemetry.evaluate(sample=>sample.release()).catch(()=>{});}
     };
     await placeCrate(false);await stage('hoist');
     assert.match(await panel.getByRole('status').innerText(),/다시 싣기/);
     await placeCrate(true);await stage('egypt');
+    await telemetry.evaluate(sample=>{window.requestAnimationFrame=sample.raf;});
     if(age===2) await shot('01-언덕');
     const photographs={};
     const framed=p.locator('#pastureLens .pasture-frame');
