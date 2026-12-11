@@ -248,6 +248,9 @@
           nextShade: nextCellShade,
           sunSide: sunSide(),
           sunLeft: sunTurnsLeft(),
+          // 2차-07: 광야에서는 목표(물가)를 판 위에 늘 표시하고, 지금 한 걸음에 갈 수 없는 칸을 미리 흐리게 보인다.
+          goal: map.id === 'desert' && !game.finished && s.wrap === undefined ? { ...sites.E, name: map.signs.E } : null,
+          walls: map.id === 'desert' && !game.finished && s.wrap === undefined ? wallsAround() : [],
           frogs: frogPositions(),
           cloud: cloudUp(),
           paused: dialog.open
@@ -317,7 +320,38 @@
         return near('E') ? '경계에 도착' : available('XY').length ? '구름 관찰' : '하늘 살피기';
     }
   }
+  function goalWords() {
+    // 2차-07: 읽어 주기용. 화면의 물가 화살표와 같은 내용을 판의 방향 이름으로 알린다.
+    if (map.id !== 'desert' || !sites.E) return '';
+    const dx = sites.E.x - s.x,
+      dy = sites.E.y - s.y,
+      parts = [];
+    if (dy) parts.push((dy < 0 ? '북쪽' : '남쪽') + ' ' + Math.abs(dy) + '칸');
+    if (dx) parts.push((dx > 0 ? '동쪽' : '서쪽') + ' ' + Math.abs(dx) + '칸');
+    // 판에 그늘로 칠해진 옆 칸도 함께 읽어 준다.
+    const names = { n: '북쪽', e: '동쪽', s: '남쪽', w: '서쪽' },
+      shady = Object.keys(dirs).filter((d) => charCan(s.x + dirs[d][0], s.y + dirs[d][1]) && cellShade(s.x + dirs[d][0], s.y + dirs[d][1]));
+    return (
+      ' ' + map.signs.E + '까지 ' + (parts.join(', ') || '여기') + '.' +
+      (shady.length ? ' 그늘 칸: ' + shady.map((d) => names[d]).join(', ') + '.' : '')
+    );
+  }
+  function wallsAround() {
+    return Object.values(dirs)
+      .map(([dx, dy]) => ({ x: s.x + dx, y: s.y + dy }))
+      .filter((c) => !charCan(c.x, c.y));
+  }
+  function refreshPad() {
+    // 2차-07: 막힌 쪽 단추는 누르기 전에 흐리게 보인다. 눌러도 되고, 누르면 막힌 칸에 표시가 뜬다.
+    root.querySelectorAll('[data-go]').forEach((b) => {
+      const [dx, dy] = dirs[b.dataset.go];
+      const shut = !game.finished && !charCan(s.x + dx, s.y + dy);
+      b.classList.toggle('rd-shut', shut);
+      b.setAttribute('aria-label', b.dataset.name + (shut ? ' (막힘)' : ''));
+    });
+  }
   function refresh() {
+    refreshPad();
     frameButton.hidden = map.id !== 'frogs' || game.finished;
     waitButton.hidden = map.id !== 'desert' || game.finished;
     const num = String(game.i + 1).padStart(2, '0');
@@ -357,7 +391,7 @@
           : '';
     $('rd-world').setAttribute(
       'aria-label',
-      map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective()
+      map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords()
     );
   }
   function applyDesertTurn(x, y) {
@@ -542,11 +576,19 @@
         rests: Object.keys(s.used).length,
         tired: s.water <= 1
       };
+      // 2차-07: 남긴 물을 결과 화면에 크게 보이고, 이 기기에서 가장 많이 남긴 기록과 견준다.
+      const best = game.bestWater;
+      if (!(best >= mark.water)) game.bestWater = mark.water;
+      save();
+      const record =
+        '물통에 남은 물 ' + mark.water + '모금' +
+        (best === undefined ? '' : best >= mark.water ? ' · 지난 최고 ' + best + '모금' : ' · 새 기록 (지난 ' + best + '모금)');
       panel(map.ref, '마라의 물가가 보인다', map.story, [['마라의 물가로', () => {
         tour.roadMark('desert', mark);
         tour.roadNote('desert', '마라의 물가 답사');
         leaveTour('road-desert');
       }]], (box, ops) => {
+        box.insertBefore(newEl('p', record, 'rd-record'), ops);
         box.insertBefore(newEl('p', '『탐험대 이야기』', 'rd-personal'), ops);
         for (const line of tour.desertLines(mark)) box.insertBefore(newEl('p', line, 'rd-personal'), ops);
       });
@@ -1299,6 +1341,7 @@
       })
   );
   root.querySelectorAll('[data-go]').forEach((b) => {
+    b.dataset.name = b.getAttribute('aria-label');
     const arrow = newEl('i');
     arrow.setAttribute('aria-hidden', 'true');
     b.replaceChildren(arrow);

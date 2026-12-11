@@ -412,7 +412,7 @@
   }
   function actUp() {
     heldAction = false;
-    if (grip > 0 && grip < 1) say('조금만 더. 행동 단추를 길게 눌러 보자.', 2.7);
+    if (grip > 0 && grip < 1) say('조금만 더. 단추에서 손을 떼지 말고 길게 눌러 보자.', 2.7);
     grip = 0;
   }
   function squall(dt) {
@@ -530,7 +530,7 @@
     if (!s.traveler && s.z >= 80 && timeline - lastWait > 4.8) {
       say(
         what === '짐 함께 들기'
-          ? '행동 단추를 길게 눌러 짐 한쪽을 들어 주자.'
+          ? '빛나는 「짐 함께 들기」를 길게 눌러 짐 한쪽을 들어 주자.'
           : '오른쪽에 멈춘 사람이 있다. 곁으로 다가가 보자.',
         4.4
       );

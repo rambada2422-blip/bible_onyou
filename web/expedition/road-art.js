@@ -606,7 +606,17 @@ function makeRoadArt(canvas) {
       rock(seed);
       if (ch === 'V') box(-5, -6, 5, 8, 1.7, ['#dbcaad', '#baa58b', '#9c907f']);
     } else if (ch === 'E' && map.id === 'sea') drum();
-    else if (ch === 'E') {
+    else if (ch === 'E' && map.id === 'desert') {
+      // 2차-07: 물가는 판 위에서 바로 보이게, 넓은 물웅덩이와 깃발로 둔다.
+      // 마라의 물은 써서 마시지 못했다(출 15:23). 맑은 샘이 아니라 탁한 물빛으로 둔다.
+      oval(0, 1, 17, 7.5, '#5f7f63');
+      oval(-2, 0, 11, 4.4, '#8fa774');
+      oval(-5, -1, 4, 1.4, '#cbd6a8');
+      reeds(seed, time);
+      line([[9, 2], [9, -30]], '#5a4632', 1.6);
+      const wave = Math.sin(time * 3) * 1.5;
+      poly([[9, -30], [22, -26 + wave], [9, -21]], '#e7b54b', '#8a5a1e');
+    } else if (ch === 'E') {
       oval(0, 0, 12, 5, '#72a29b');
       reeds(seed, time);
     } else if (ch === 'F') reeds(seed, time);
@@ -914,6 +924,80 @@ function makeRoadArt(canvas) {
     if (map.id === 'kiln' && !s.delivered) {
       tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? '말림터' : '흙 작업대', '#ffdd99');
       if (s.turn < 2) tag(s.cart, '빈 수레', '#e8f5e9');
+    }
+    // 2차-07: 지금 서 있는 자리에서 한 걸음에 갈 수 없는 칸을 흐리게 덮고 작은 ✕를 둔다.
+    for (const c of ui.walls || []) {
+      const pt = projected(c.x, c.y),
+        q = layout.k;
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      poly(
+        [
+          [pt.x - q, pt.y],
+          [pt.x, pt.y - q * 0.5],
+          [pt.x + q, pt.y],
+          [pt.x, pt.y + q * 0.5]
+        ],
+        '#1d2a2c'
+      );
+      ctx.globalAlpha = 0.9;
+      line([[pt.x - 4, pt.y - 3], [pt.x + 4, pt.y + 3]], '#f0b49a', 2);
+      line([[pt.x + 4, pt.y - 3], [pt.x - 4, pt.y + 3]], '#f0b49a', 2);
+      ctx.restore();
+    }
+    // 2차-07: 목표 물가 이름을 늘 띄운다. 화면 밖이면 가장자리에 방향 화살표와 함께 붙인다.
+    if (ui.goal) {
+      const pt = projected(ui.goal.x, ui.goal.y),
+        words = ui.goal.name,
+        m = 14,
+        bob = Math.sin(now / 300) * 2;
+      ctx.font = 'bold ' + (w < 500 ? 12 : 14) + 'px Dodum, sans-serif';
+      const tw = ctx.measureText(words).width,
+        top = pt.y - layout.k * 1.4,
+        inside = pt.x > m && pt.x < w - m && top > 30 && pt.y < h - m;
+      const ex = Math.max(m, Math.min(w - m, pt.x)),
+        ey = Math.max(40, Math.min(h - 50, inside ? top : pt.y - layout.k * 0.5));
+      let lx = ex,
+        ly = ey;
+      if (inside) {
+        poly(
+          [
+            [pt.x, pt.y - layout.k * 0.75 + bob],
+            [pt.x - 6, pt.y - layout.k * 1.1 + bob],
+            [pt.x + 6, pt.y - layout.k * 1.1 + bob]
+          ],
+          '#8fe0e0'
+        );
+      } else {
+        const ang = Math.atan2(pt.y - ey, pt.x - ex);
+        ctx.save();
+        ctx.translate(ex - Math.cos(ang) * 4 + Math.cos(ang) * bob, ey - Math.sin(ang) * 4 + Math.sin(ang) * bob);
+        ctx.rotate(ang);
+        poly(
+          [
+            [10, 0],
+            [-6, -9],
+            [-6, 9]
+          ],
+          '#8fe0e0',
+          '#123c44'
+        );
+        ctx.restore();
+        // 이름은 화살표의 안쪽(화면 가운데 쪽)에 둔다.
+        lx = ex - Math.cos(ang) * (tw / 2 + 22);
+        ly = ey - Math.sin(ang) * 18;
+      }
+      lx = Math.max(tw / 2 + 8, Math.min(w - tw / 2 - 8, lx));
+      ly = Math.max(22, Math.min(h - 40, ly - (inside ? 4 : 0)));
+      ctx.fillStyle = '#123c44f0';
+      ctx.fillRect(lx - tw / 2 - 7, ly - 15 + bob, tw + 14, 21);
+      ctx.strokeStyle = '#8fe0e0';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(lx - tw / 2 - 7, ly - 15 + bob, tw + 14, 21);
+      ctx.fillStyle = '#d8fbf7';
+      ctx.textAlign = 'center';
+      ctx.fillText(words, lx, ly + bob);
+      ctx.textAlign = 'left';
     }
     if (ui.bump && now < ui.bump.until) {
       const pt = projected(ui.bump.x, ui.bump.y);
