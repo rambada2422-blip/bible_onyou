@@ -818,7 +818,8 @@ button.openbible { font:inherit; }
 .midnight-young.midnight-packing .palace-panel { display:none; }
 .midnight-young[data-midnight-step=compare] .palace-panel > .palace-speaker,
 .midnight-young[data-midnight-step=compare] .palace-panel > .palace-sources > .ref { display:none; }
-.midnight-young .palace-picture[data-midnight-view=compare] { aspect-ratio:16/5; }
+/* 물음 칸: 두 보기가 한 화면에 들도록 왕궁 사진은 접는다 (현장 칸의 두 말씀 단추가 단서다) */
+.midnight-young .palace-picture[data-midnight-view=compare] { display:none; }
 /* 재앙 미리보기 '두 곳': 두 그림을 나란히 놓고 그림 위 반짝이를 누른다 (8~10세 검증 14번) */
 .po-pair { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; gap:2px; background:#1d150c; }
 .po-river .po-picture .po-pair { position:absolute; }
