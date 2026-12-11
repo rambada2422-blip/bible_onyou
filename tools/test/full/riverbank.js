@@ -44,6 +44,8 @@ async function play(browser,origin,tier,index){
       await button(p,place==='river'?'강물 바라보기':'파낸 땅 살피기').tap();
       await recordFocus(p,{miss:index===0&&place==='river'});
       if(place==='river')assert.equal(await p.locator('#gs-title').innerText(),'피로 변한 나일강');
+      // 손질-02: 출 7:24에 없는 '물항아리' 대신 본문대로 '강가를 두루 파 놓은 자리'.
+      if(place==='bank'){const t=await p.locator('#gs-panel').innerText();assert(t.includes('강가를 두루 파 놓은 자리'),t);assert(!t.includes('물항아리'),t);}
       assert((await saved(p)).seen.includes(place));
       await button(p,'다시 걷기').tap();
     }

@@ -246,7 +246,7 @@
       if(latest.seenByGuard && !latest.concealed && !hidden && performance.now()>graceUntil) {
         graceUntil=performance.now()+3200;world.move(0,0);tensionStart=null;setHidden(true);
         world.restore(run.checkpoint);run.pos={...run.checkpoint};sound.effect('knock');
-        log('detected');message('앗, 꿀밤! 세 친구가 담 뒤에 다시 모였어요.',2600);
+        log('detected');message('앗, 들킬 뻔했어요! 세 친구가 담 뒤에 다시 모였어요.',2600);
         clearTimeout(hiddenRestore);
         hiddenRestore=setTimeout(()=>{if(!disposed){setHidden(false);paint();}},700);
         progress();store();

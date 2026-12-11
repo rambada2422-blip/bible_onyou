@@ -9,7 +9,8 @@ const { chromium } = require('playwright');
 const { gameOrigin } = require('./game-server');
 
 const STOPS = ['마라의 물가', '엘림의 샘', '만나를 거두는 아침', '여섯째 날과 일곱째 날', '반석에서 흐른 물'];
-const ROLES = ['최온 · 살펴보기', '휴 · 장비 맞추기', '온우 · 기록 대조'];
+// 손질-02: 8~10세에서 온우는 실제 할 일대로 '이름표 고르기' (반석은 물길 그리기라 '기록 대조' 그대로). 11~19세는 '기록 대조'.
+const ROLES = ['최온 · 살펴보기', '휴 · 장비 맞추기', '온우 · 이름표 고르기'];
 
 async function measure(p, label, log) {
   const m = await p.evaluate(() => {
@@ -142,6 +143,11 @@ async function young(browser, origin, out) {
     await btn(p, '다른 친구로 다시 하기').tap();
     await top(p);
     await measure(p, title + ' 역할 고르기', log);
+    {
+      const pick = await p.locator('.wf-pick').innerText();
+      const onwoo = st.id === 'rock' ? '온우 · 기록 대조' : '온우 · 이름표 고르기';
+      assert(pick.includes(onwoo), title + ': 8~10세 온우 단추 이름 ' + pick);
+    }
     if (i === 0) await p.screenshot({ path: path.join(out, '2-06_역할고르기.png') });
     await btn(p, ROLES[role]).tap();
     assert.equal((await stopNow(p)).role, role);
@@ -206,6 +212,7 @@ async function older(browser, origin, tier) {
     await btn(p, '장비 고정').tap();
     await p.locator('.wf-pin').tap();
     await p.locator('.wf-role').nth(2).tap();
+    assert((await p.locator('.wf-goal strong').innerText()).startsWith('기록 대조'), title + ': 11~19세 온우 역할 이름은 기록 대조');
     if (st.frames) {
       for (const f of [0, 1]) { await btn(p, st.frames[f]).tap(); await btn(p, st.trail[f][0] + ' 관찰').tap(); }
     } else for (const mark of st.trail) await btn(p, mark[0] + ' 관찰').tap();
