@@ -22,7 +22,9 @@ async function play(browser,origin,tier,index){
   });
   let stick;
   try{
-    await p.goto(origin+'/preview.html#home');await button(p,'첫째 재앙 · 강물과 강기슭 탐사').tap();
+    await p.goto(origin+'/preview.html#home');
+    await p.locator('#title-more > summary').tap(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
+    await button(p,'첫째 재앙 · 강물과 강기슭 탐사').tap();
     await p.waitForURL('**/goshen.html?mission=riverbank');
     assert.equal(await p.locator('#goshen-world').getAttribute('aria-label'),'피로 변한 나일강과 애굽 사람들이 땅을 파는 강기슭');
     if(index===1)await button(p,'소리 끄기').tap();
@@ -98,9 +100,11 @@ async function play(browser,origin,tier,index){
       await p.waitForURL('**/river-quay.html');
       await p.getByRole('heading',{name:'끊긴 물길'}).waitFor();
     }else{
+      // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다. 부두를 마쳐야 둘째 재앙이 열린다.
       await button(p,'둘째 재앙으로').tap();
-      await p.getByRole('heading',{name:'개구리가 들어온 집'}).waitFor();
-      assert.equal(new URL(p.url()).hash,'#frogs');
+      await p.getByRole('heading',{name:'끊긴 물길'}).waitFor();
+      assert.equal(new URL(p.url()).hash,'#quay');
+      assert.equal(await p.locator('#frogsOpen').isVisible(),false,'부두를 마치기 전에는 둘째 재앙 입구가 없어야 함');
       assert.equal(await p.locator('#age'+index).getAttribute('aria-pressed'),'true');
       assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('onyou.nile-quay.v1')).sound),index!==1);
     }

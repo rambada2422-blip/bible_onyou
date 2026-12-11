@@ -98,6 +98,47 @@ async function riverbank(p, age) {
   } finally { await stick.dispose(); }
 }
 
+/* 1 피 · 나일강 부두 (2차-02: 강기슭을 마친 뒤 첫째 재앙의 두 번째 장소)
+ * 강기슭에서 건너온 부두 첫 화면(#quay)에서 시작해, 1분 가족 카드의 '둘째 재앙으로'(#frogContinue)가 보일 때까지 간다. */
+const quayControls = { field: '#world', stick: '#stick' };
+const quaySpots = { dock: [-8, -2.6], boatman: [-4, 1.9], inlandWest: [-4, 4.6], inlandEast: [6, 4.6], eastBank: [6, -3.0], bank: [8, -2.4] };
+async function quayRing(page) {
+  const focus = page.locator('#focus');
+  await focus.waitFor();
+  for (let tries = 0; tries < 3 && await focus.isVisible(); tries++) {
+    await tapAtSignal(page, '#shutter', green => {
+      const ring = document.querySelector('.focus-target b');
+      const [red, g] = getComputedStyle(ring).borderColor.match(/[\d.]+/g).map(Number);
+      return (g > red) === green;
+    });
+  }
+  assert(await focus.isHidden(), '두 원을 겹쳐 찍은 관측을 기록해야 함');
+}
+async function quay(p, cdp, age) {
+  await p.waitForURL(/river-quay.*#quay/);
+  const choose = name => p.locator('#panel').getByRole('button', { name, exact: true }).tap();
+  const stage = goal => p.waitForFunction(s => document.querySelector('#world').dataset.stage === s, goal);
+  const go = (spot, site) => walk(p, cdp, quayControls, ...quaySpots[spot], site);
+  assert.equal(await p.locator('#age' + age).getAttribute('aria-pressed'), 'true', '강기슭에서 고른 나이로 부두에 와야 함');
+  assert.equal(await p.locator('#frogsOpen').isVisible(), false, '부두를 마치기 전에는 둘째 재앙 입구가 없어야 함');
+  await p.locator('#enter').tap();
+  await choose('현장으로');
+  await stage('dock');
+  await go('dock', 'dock'); await p.locator('#act').tap(); await quayRing(p);
+  if (age === 1) {
+    await stage('boatman');
+    await go('boatman', 'boatman'); await p.locator('#act').tap(); await choose('발자국 따라가기');
+  }
+  await stage('bank');
+  for (const spot of ['inlandWest', 'inlandEast', 'eastBank']) await go(spot);
+  await go('bank', 'bank'); await p.locator('#act').tap(); await quayRing(p);
+  await p.locator('[data-pin="dock"]').tap();
+  await p.locator('[data-pin="bank"]').tap();
+  assert.equal((await p.locator('#panel-name').innerText()).trim(), '부두에서 찾은 두 흔적');
+  await choose('1분 가족 카드');
+  await p.locator('#frogContinue').waitFor();
+}
+
 /* 2 개구리 · 개구리가 들어온 집 */
 const frogControls = { field: '#frogField', stick: '#frogStick' };
 async function photoFrog(page) {
@@ -109,12 +150,13 @@ async function photoFrog(page) {
   }
   assert(await shutter.isHidden(), '눈앞 장면을 찍으면 관측틀이 닫혀야 함');
 }
-async function frogs(p, cdp, age, { double = false } = {}) {
+async function frogs(p, cdp, age, { double = false, opened = false } = {}) {
   const field = p.locator('#frogField'), panel = p.locator('#frogPanel');
   const next = () => panel.locator('[data-frog-next]').tap();
   const stage = goal => p.waitForFunction(s => document.querySelector('#frogField').dataset.stage === s, goal);
   const near = (x, z, site) => walk(p, cdp, frogControls, x, z, site);
-  await p.locator('#frogsOpen').tap();
+  // opened: 부두의 가족 카드에서 '둘째 재앙으로'를 눌러 이미 열린 경우 (2차-02).
+  if (!opened) await p.locator('#frogsOpen').tap();
   await field.waitFor();
   await next(); await stage('search');
   await near(5.4, -1.5, 'bowl');
@@ -663,5 +705,5 @@ async function depart(p) {
   await p.locator('#campaign-departed').waitFor();
 }
 
-module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, goshenAlbum, pastures, kiln,
+module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, quay, frogs, dust, goshen, goshenAlbum, pastures, kiln,
   hail, locusts, darkness, darknessSort, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
