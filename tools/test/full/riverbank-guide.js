@@ -92,16 +92,25 @@ async function play(browser,origin,[tier,label]){
 
     // ③ 지켜보는 사람 쪽으로 걸어간다: 걸리기 전에 붉은 시야(danger)가 먼저 켜지고, 되돌린 뒤 '숨기'가 빛난다.
     const guardStart=Date.now();
-    await walkTo(p,stick,4.2,.7,.4);
-    let dangerAt=0,caughtAt=0;
-    const limit=Date.now()+40000;
+    await walkTo(p,stick,2.6,.3,.45); // 구덩이 둘레를 돌아 길로 나온다 (곧장 가면 구덩이 가장자리에 걸린다)
+    // 지키는 사람이 오가는 줄 위 (6.25, 2.95)에 멈춰 서서 기다린다. 사람 한가운데로 파고들면 시야를 들락날락해
+    // 0.55초를 채우지 못하므로 (일부러 그렇게 만들었다: 재빨리 스쳐 가면 걸리지 않는다) 멈춰 서 있어야 걸린다.
+    let dangerAt=0,caughtAt=0,lastPos=null,still=0;
+    const limit=Date.now()+45000,spot={x:6.25,z:2.95};
     while(!caughtAt){
       assert(Date.now()<limit,'지켜보는 사람의 시야에 들어가지 못했다 · '+JSON.stringify(await frame(p)));
       const f=await frame(p);
       if(f.danger&&!dangerAt){dangerAt=Date.now();if(tier==='older')await p.screenshot({path:path.join(out,'guard-danger-older.png')});}
       if(/들킬 뻔/.test(await p.locator('#gs-feedback').innerText())){caughtAt=Date.now();break;}
-      const g={x:5.85,z:2.95},dx=g.x-f.x,dz=g.z-f.z,len=Math.hypot(dx,dz)||1;
-      await stick.steer(dx/len,dz/len);await p.waitForTimeout(70);
+      const dx=spot.x-f.x,dz=spot.z-f.z,len=Math.hypot(dx,dz)||1;
+      if(len<=.3){await stick.release();still=0;}
+      else{
+        // 손가락이 미끄러져 조이스틱이 먹지 않으면 떼었다가 다시 누른다.
+        still=lastPos&&Math.hypot(f.x-lastPos.x,f.z-lastPos.z)<.005?still+1:0;
+        if(still>12){await stick.release();still=0;}
+        await stick.steer(dx/len,dz/len);
+      }
+      lastPos=f;await p.waitForTimeout(70);
     }
     await stick.release();
     assert(dangerAt&&caughtAt-dangerAt>=300,'걸리기 0.3초 넘게 전에 시야가 붉게 깜빡여야 한다 · '+(caughtAt-dangerAt)+'ms');
