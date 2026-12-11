@@ -252,6 +252,8 @@ button.pasture-token:active{cursor:grabbing}
 </style>
 </head>
 <body>
+<style>#quay-loading{position:fixed;inset:0;z-index:999;display:grid;place-content:center;margin:0;background:#193234;color:#fff;font:500 1rem/1.6 system-ui,sans-serif}#quay-loading~main,#quay-loading~section{visibility:hidden!important}</style>
+<p id="quay-loading" role="status">탐험 장면을 준비하고 있어요…</p>
 <main id="world" aria-label="나일강 부두 탐험">
 <canvas id="view" aria-label="세 아이와 나일강을 내려다보는 3D 현장"></canvas>
 <section id="landing">
@@ -7550,4 +7552,4 @@ window.BO.pastureManuscript = {
   });
 })();
 </script>
-</body></html>
+<script>document.getElementById("quay-loading").remove();</script></body></html>
