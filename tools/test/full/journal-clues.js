@@ -72,14 +72,18 @@ async function play(browser, url, width, height) {
     await p.locator('.tier').first().tap();
     await button('출발 준비 완료').tap();
     await enter('여호수아');
-    await readStory();
+    // 여호수아 길 8~10세: 도착 그림에서 단서 셋을 찾고, 어긋난 단서 찾기에서는 두 사람 견주기를 푼다 (2차-08).
     for (const b of await p.locator('.hot').all()) await b.tap();
-    await returnToHoreb('여호수아',3);
+    await readStory();
+    assert.equal(await p.locator('.hot').count(), 0);
+    const pairOk = await p.evaluate(() => BO.content.scenes['ALT-02'].spot.t1.pair.options.find(o => o.ok).label);
+    await p.locator('.sheet-body .opt', {hasText: pairOk}).tap();
+    await returnToHoreb('여호수아',4);
     await p.reload();
     await button('이어서 탐험하기').tap();
     await button('시간표로 돌아가기').tap();
     await journal();
-    for (const [name, count] of [['요셉',2],['여호수아',3]]) {
+    for (const [name, count] of [['요셉',2],['여호수아',4]]) {
       const details = group(name);
       await details.locator('summary').focus();
       await p.keyboard.press('Enter');
