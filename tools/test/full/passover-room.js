@@ -42,12 +42,23 @@ async function play(browser, url, output, sideVisit) {
     await button('휴의 관찰경').waitFor();
     assert.deepEqual(await page.evaluate(() => readScore()),[]);
     const start = Date.now();
+    // 아직 찾지 않은 문의 핀은 관찰경에서 문 그림을 연다. 문 위쪽의 자국을 짚어야 한 칸이 기록된다 (동시10-09).
     await tap('왼쪽 단서 살펴보기');
+    const lens = page.getByRole('dialog',{name:'휴의 관찰경'});
+    await lens.waitFor();
+    assert.equal(await page.locator('.po-chips .found').count(),0);
+    assert.equal(await page.locator('.po-lens-name').innerText(),'문에서 표시가 있는 곳을 짚어 보세요.');
+    const frame = await page.locator('dialog.po-lens[open] .po-lens-frame').boundingBox();
+    await page.touchscreen.tap(frame.x+frame.width*.51, frame.y+frame.height*.26);
+    assert.equal(await page.locator('.po-lens-name').innerText(),'가족들은 어린 양의 피를 문 위쪽 가로대에 발랐어요.');
+    await tap('방 전체 보기'); await lens.waitFor({state:'detached'});
     assert.equal(await page.locator('.po-chips .found').count(),1);
     assert(Date.now()-start<30000); await hear(21.12);
     await tap('휴의 관찰경');
-    const lens = page.getByRole('dialog',{name:'휴의 관찰경'});
-    await button('식탁').focus(); await page.keyboard.press('Enter'); await hear(17.28);
+    await button('식탁').focus(); await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.po-chips .found').count(),1,'식탁 이름만으로는 기록하지 않는다');
+    await button('뒤쪽 접시 살펴보기').focus(); await page.keyboard.press('Enter'); await hear(17.28);
+    assert.equal(await page.locator('.po-lens-name').innerText(),'어린 양 고기를 불에 구웠어요.');
     await verse('이 단서의 말씀 · 출 12:8','12:8'); await hear(17.28);
     if (output) await page.screenshot({path:path.join(output,'table.png')});
     await page.reload(); await lens.waitFor();

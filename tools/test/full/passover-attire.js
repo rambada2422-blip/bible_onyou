@@ -189,10 +189,15 @@ async function inView(page, locator, label) {
     await page.waitForTimeout(300);
     // 세 단서 → 그 밤의 기록
     if (await openDialogs(page) === 0) lens = await lensOpen(page);
+    // 문·식탁도 이름 단추만으로는 기록하지 않고, 그림에서 자리를 짚어야 한다 (동시10-09).
     await button(page, '문').tap();
     await page.waitForTimeout(300);
+    assert.equal((await room(page)).seen, 4, '문 이름만으로는 기록하지 않는다');
+    await touch(page, .51, .26);
     await button(page, '식탁').tap();
     await page.waitForTimeout(300);
+    assert.equal((await room(page)).seen, 5, '식탁 이름만으로는 기록하지 않는다');
+    await touch(page, .60, .35);
     assert.equal((await room(page)).seen, 7);
     assert.equal(await openDialogs(page), 1, '문·식탁을 한 번씩 눌러도 말씀이 저절로 열리지 않는다');
     await button(page, '방 전체 보기').tap();
@@ -211,6 +216,9 @@ async function inView(page, locator, label) {
     await button(page, '식탁').tap();
     await page.waitForTimeout(400);
     assert.equal(await openDialogs(page), 1, '320: 식탁 한 번에 두루마리가 열리지 않는다');
+    assert.equal((await room(page)).seen, 0, '320: 식탁 이름만으로는 기록하지 않는다');
+    await touch(page, .60, .35);
+    assert.equal(await openDialogs(page), 1, '320: 식탁을 짚어도 두루마리가 저절로 열리지 않는다');
     assert.equal((await room(page)).seen, 2);
     await button(page, '떠날 차림').tap();
     await page.waitForTimeout(400);

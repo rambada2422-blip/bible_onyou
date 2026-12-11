@@ -191,3 +191,8 @@
 .palace-picture .midnight-road-strip img {pointer-events:none;object-position:center 65%;}
 .palace-screen:has([data-midnight-view=mourn],[data-midnight-view=sheltered]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-midnight-view=mourn],[data-midnight-view=sheltered]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
+
+/* 동시10-09: 왕궁 탐험 일지에서 여는 아홉째 재앙 1분 가족 카드 */
+.darkness-family-dialog {box-sizing:border-box;width:34rem;max-width:calc(100vw - 1rem);max-height:92dvh;overflow:auto;margin:auto;border:0;border-radius:1rem;background:#1f2b40;padding:0 1rem 1rem;}
+.darkness-family-dialog::backdrop {background:#0b1220d9;}
+.darkness-family-dialog .campaign-card {padding-top:1rem;}
