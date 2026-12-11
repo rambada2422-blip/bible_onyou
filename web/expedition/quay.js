@@ -140,7 +140,7 @@
   if(fromRiverbank){
     document.body.classList.add('quay-cover');
     el('landing').querySelector('.eyebrow').textContent='출애굽기 7장　/　첫째 재앙 · 두 번째 장소';
-    el('landing').querySelector('.lead').textContent='강기슭 다음은 나일강 부두예요. 붉은 강물과 사람들이 물을 구한 자리를 기록해요.';
+    el('landing').querySelector('.lead').textContent='강기슭 다음은 나일강 부두예요. 피로 변한 강물과 사람들이 물을 구한 자리를 기록해요.';
     if(!s.completed)['frogsOpen','dustOpen','pastureOpen'].forEach(id=>{el(id).hidden=true;});
   }
   if(document.body.dataset.kilnLookout && !['#frogs','#dust8','#pasture9'].includes(entryHash) && !(fromRiverbank&&!s.completed)){
@@ -371,7 +371,7 @@
     companions.forEach((p,i)=>{p.x=s.x-.7-i*.45;p.z=s.z+.8;});store();startWorld();
     if(cone){const pos=cone.geometry.attributes.position;for(let i=0;i<=32;i++){const a=(-1+i/16)*levels[age].angle;pos.setXYZ(i+1,Math.sin(a)*3.4,0,Math.cos(a)*3.4);}pos.needsUpdate=true;}
     el('landing').hidden=true;el('hud').hidden=false;hud();if(game.sound&&!audioContext){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioContext=new AC();}catch(_){}}
-    const arrival=fromRiverbank?'강기슭을 살핀 세 아이가 강을 따라 나일강 부두에 닿았다. 샤론은 가방 속에 숨어 계속 통역한다. 세 아이는 이제 부두에서 귀환 부속의 신호를 따라간다.':'창세기로 향하던 타임머신이 시공간의 틈을 만나 출애굽 현장에 불시착했다. 샤론은 가방 속에 숨어 통역한다. 세 아이는 이제 부두에서 귀환 부속의 신호를 따라간다.';
+    const arrival=fromRiverbank?'강기슭을 살핀 세 아이가 강을 따라 나일강 부두에 닿았다. 샤론은 가방 속에 숨어 계속 통역한다. 이제 부두에서 귀환 부속의 신호를 따라간다.':'창세기로 향하던 타임머신이 시공간의 틈을 만나 출애굽 현장에 불시착했다. 샤론은 가방 속에 숨어 통역한다. 세 아이는 이제 부두에서 귀환 부속의 신호를 따라간다.';
     if(first){show('최현 박사의 수신 메모',fromRiverbank?'강기슭에서 부두로':'세 아이가 도착한 곳',[arrival,textNode('p','왼손 원으로 걷고, 오른손으로 관찰하거나 숨으세요. 위쪽 목표를 누르면 본문이 열립니다.','controls-tip'),...(mapContext?['이 기기에서는 평면 현장 지도로 탐험합니다.']:[])],[button('현장으로',()=>{dismiss();if(age===0)speak(scriptLines.dock,'dock');say('휴가 붉은 물결이 보이는 부두 쪽을 가리킨다.',4);},true)]);}
     else say(s.completed?'탐험 기록을 불러왔다. 숨은 장소도 둘러볼 수 있다.':'마지막으로 머문 자리에서 이어간다.',3);
     if(!lastFrame){lastFrame=requestAnimationFrame(frame);}

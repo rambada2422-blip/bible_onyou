@@ -818,3 +818,4 @@ button.openbible { font:inherit; }
 .title-more-head:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 14px; }
 .title-more-list { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 12px; }
 .title-guide { align-self: center; }
+.title-more:not([open]) > .title-more-list { display: none; }

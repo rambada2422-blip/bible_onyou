@@ -483,7 +483,7 @@
   app.openCampaign = renderCampaign;
   /* 처음 화면: 큰 단추는 하나뿐이다 (원정 놀이 검증 2차 9번, 2차-02).
      - 열 재앙 원정을 시작했으면 원정 단추(#campaign-open, '열 재앙 원정 이어 하기 · 셋째 재앙'처럼 어디까지가 적힌 단추).
-     - 2D 장면을 하던 중이거나 시간표 저장만 있으면 '이어서 탐험하기'와 그 아래 '어디까지' 한 줄.
+     - 2D 장면을 하던 중이거나 시간표 저장만 있으면 '이어서 탐험하기'와 그 아래 '지난번 · 어디' 한 줄.
        (단추 이름은 여러 시험이 찾는 이름이라 그대로 두고, 어디까지는 단추 설명 aria-describedby로 붙인다.)
      - 저장이 없으면 '탐험 시작'.
      나머지 입구는 '다른 탐험' 접기 안에 둔다. */
@@ -503,7 +503,7 @@
     var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '탐험 시작')
       : resume.campaign ? campaignButton()
       : el('button', { class: 'btn wide', id: 'title-main', 'aria-describedby': 'title-where', on: { click: function () { resume.go(); } } }, '이어서 탐험하기');
-    var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '어디까지 · ' + resume.where }) : null;
+    var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '지난번 · ' + resume.where }) : null;
     var more = [resume && resume.campaign ? null : campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
       el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
       app.wilderness.inMountain() ? el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,

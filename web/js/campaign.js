@@ -16,7 +16,7 @@
   var TIERS = ['young', 'middle', 'older'];
   var AGES = ['8~10세', '11~13세', '14~19세'];
   var missions = [
-    { id: 'blood', ordinal: '첫째', title: '강기슭과 나일강 부두', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 판 강기슭을 살피고, 나일강 부두로 가요.' },
+    { id: 'blood', ordinal: '첫째', title: '강기슭과 나일강 부두', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 물을 찾아 판 자리를 살피고, 나일강 부두로 가요.' },
     { id: 'frogs', ordinal: '둘째', title: '개구리가 들어온 집', ref: '출 8:1–15', page: 'quay', hash: 'frogs', intro: '개구리가 어디까지 들어왔는지 빵 굽는 마당에서 찾아요.' },
     { id: 'gnats', ordinal: '셋째', title: '티끌과 술객의 증언', ref: '출 8:16–19', page: 'quay', hash: 'dust8', intro: '흙마당에서 확대경으로 티끌을 들여다봐요.' },
     { id: 'flies', ordinal: '넷째', title: '고센의 담길', ref: '출 8:20–32', page: 'goshen', intro: '담길을 걸으며 애굽의 집과 고센의 밭을 견주어 봐요.' },
@@ -131,8 +131,9 @@
   /* ── 첫째 재앙의 둘째 장소, 나일강 부두 ──
    * 강기슭이 보내는 완료(complete('blood'))는 slot.done.blood에 그대로 적힌다. 이것은 '강기슭을 마쳤다'는 뜻이다.
    * 첫째 재앙 전체는 강기슭과 부두를 모두 마쳤을 때 끝난다. 부두의 완료는 부두 화면의 저장(onyou.nile-quay.v1)을 읽는다.
-   * 예전 저장이 막히지 않도록, 그 나이로 둘째 재앙 이후를 하나라도 마쳤으면 첫째 재앙도 마친 것으로 센다. */
-  var QUAY_NOTE = '나일강 부두에서 강물과 삽자국 기록하기';
+   * 예전 저장이 막히지 않도록, 강기슭을 마친 뒤 둘째 재앙 이후를 하나라도 마쳤으면 (부두가 생기기 전의 길) 첫째 재앙도 마친 것으로 센다.
+   * 강기슭을 가지 않은 저장은 예전처럼 첫째 재앙부터 안내한다. */
+  var QUAY_NOTE = '나일강 부두에서 강물과 사람들이 판 자리 기록하기';
   function quayDone(tier) {
     var quay = stored('onyou.nile-quay.v1');
     return !!(isObject(quay) && Array.isArray(quay.slots) && isObject(quay.slots[tier]) && quay.slots[tier].completed === true);
@@ -142,7 +143,7 @@
     return order.slice(1).some(function (id) { return slot.done[id] === true || old[id] === true; });
   }
   function bloodState(t, slot, old) {
-    var river = riverDone(slot, old), quay = quayDone(t), done = (river && quay) || laterDone(slot, old);
+    var river = riverDone(slot, old), quay = quayDone(t), done = river && (quay || laterDone(slot, old));
     return { river: river, quay: quay, done: done, stage: done ? 'done' : river ? 'quay' : 'riverbank' };
   }
 

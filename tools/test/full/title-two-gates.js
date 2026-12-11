@@ -57,7 +57,7 @@ async function titleStates(browser, origin, errors) {
       await p.evaluate(() => { const t = BO.content.tiers[0]; localStorage.setItem('bo_demo_v1', JSON.stringify({ v: 1, tier: t.id, char: t.char, done: {}, cards: [], notes: {}, routed: false })); });
       await p.reload();
       assert.deepEqual(await bigButtons(p), ['이어서 탐험하기']);
-      assert.equal((await p.locator('#title-where').innerText()).trim(), '어디까지 · 출애굽기 시간표');
+      assert.equal((await p.locator('#title-where').innerText()).trim(), '지난번 · 출애굽기 시간표');
       assert.equal(await p.locator('#title-main').getAttribute('aria-describedby'), 'title-where');
       await p.screenshot({ path: path.join(out, tag + '-03-시간표저장.png') });
       await p.locator('#title-main').tap();
@@ -94,7 +94,7 @@ async function oldSaves(browser, origin, errors) {
     assert.equal(st.current.id, 'blood'); assert.equal(st.firstStage, 'quay'); assert.equal(st.count, 0);
     assert.equal((await p.locator('#campaign-open').innerText()).trim(), '열 재앙 원정 이어 하기 · 첫째 재앙');
     await p.locator('#campaign-open').tap();
-    assert.equal((await p.locator('#campaign-note').innerText()).trim(), '하던 일 · 나일강 부두에서 강물과 삽자국 기록하기');
+    assert.equal((await p.locator('#campaign-note').innerText()).trim(), '하던 일 · 나일강 부두에서 강물과 사람들이 판 자리 기록하기');
     await p.locator('#campaign-continue').tap();
     await p.waitForURL(/river-quay\.html\?tier=young&sound=off#quay$|river-quay\.html#quay$/);
     await p.locator('#enter').waitFor();
