@@ -758,7 +758,7 @@ async function walk(page, origin, output) {
     const words = await freshPage.locator('.palace-words').innerText();
     await freshPage.reload();
     assert.equal(await freshPage.locator('.palace-words').innerText(), words);
-    await tap('← 돌아가기'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    await tap('← 돌아가기'); await tap('구성 안내'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
     await tap('강물'); await freshPage.reload();
     assert.equal(await freshPage.getByRole('button',{name:'✓ 강물',exact:true}).getAttribute('aria-pressed'),'true');
     console.log('왕궁 → 유월절 → 홍해 → 성막, 4판 12기록, 회전·복원·재도전: no errors');

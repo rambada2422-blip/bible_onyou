@@ -57,7 +57,7 @@ async function play(browser, url, age) {
     await tap('탐험 시작');
     await page.locator('.tier').nth(age).tap();
     await tap('출발 준비 완료');
-    await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    await tap('구성 안내'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
     assert(await checkArt());
     for (const [i, name] of names.entries()) {
       assert.equal(await page.locator('.po-body h3').innerText(), (i+1) + '번째 재앙 · ' + name);
@@ -194,7 +194,7 @@ async function play(browser, url, age) {
     await tap('일지로 돌아가기');
     assert(await page.getByText('탐험 일지', {exact:true}).isVisible());
     await page.locator('.page-head button').first().click();
-    await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    await tap('구성 안내'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
     await tap('처음부터 다시 둘러보기');
     await tap('강가');
     await tap('← 시간표');
@@ -203,7 +203,7 @@ async function play(browser, url, age) {
     assert.equal(await page.locator('.po-record').count(), 14);
     await tap('일지로 돌아가기');
     await page.locator('.page-head button').first().click();
-    await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    await tap('구성 안내'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
     assert.equal(await button('✓ 강가').getAttribute('aria-pressed'), 'true');
     assert(await button('다음 재앙 살펴보기').isDisabled());
     assert.deepEqual(errors, []);
