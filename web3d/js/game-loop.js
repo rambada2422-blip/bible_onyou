@@ -62,7 +62,8 @@ BO3D.gameModules.loop = function (G) {
   }
   function frame(t) {
     requestAnimationFrame(frame);
-    var dt = Math.min(0.05, (t - last) / 1000); last = t; G.now += dt;
+    var raw = (t - last) / 1000, dt = Math.min(0.05, raw); last = t; G.now += dt;
+    if (G.repairTick) G.repairTick(raw);
     var horeb = G.cur === 'horeb' || !G.JL;
     if (horeb) {
       if (G.bush.update) G.bush.update(G.now);

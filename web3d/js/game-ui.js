@@ -43,6 +43,7 @@ BO3D.gameModules.ui = function (G) {
     G.releaseControls();
   }
   function hidePanel() { panel.hidden = true; }
+  G.panelOpen = function () { return !!panel && !panel.hidden; };
   function btn(label, fn, cls) { return G.el('button', { class: 'btn ' + (cls || 'onpaper'), on: { click: fn } }, label); }
 
   function sharonSay(face, line) {

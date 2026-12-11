@@ -29,6 +29,23 @@ BO3D.gameModules.travel = function (G) {
     if (G.hat && G.player && G.hat.parent === G.player.group) G.hat.visible = on;
     else if (on) G.wearHat();
   }
+  /* 초를 '5분 39초'처럼 읽기 쉽게 쓴다 */
+  function minSec(sec) {
+    var m = Math.floor(sec / 60), r = sec % 60;
+    return (m ? m + '분 ' : '') + (r || !m ? r + '초' : '');
+  }
+  /* 같은 나이 단계로 부품 찾기를 두 번 마친 뒤에만 자기 기록 두 개를 나란히 보여 준다.
+   * 빠르든 느리든 같은 모양이다. 보상은 빠르기와 상관없다 (GPT 검토 2, 조건부 채택). */
+  function repairLog() {
+    var pair = G.repairPair ? G.repairPair() : [];
+    if (pair.length < 2) return null;
+    return G.el('div', { class: 'repair-log', 'data-repair-log': '' },
+      G.el('div', { class: 'repair-head' }, G.el('span', { class: 'repair-glass', 'aria-hidden': 'true', text: '⏳' }), G.el('b', { text: '내 수리 기록' })),
+      G.el('div', { class: 'repair-pair' },
+        G.el('div', { class: 'repair-run' }, G.el('span', { text: '전에' }), G.el('b', { text: minSec(pair[0]) })),
+        G.el('div', { class: 'repair-run' }, G.el('span', { text: '최근' }), G.el('b', { text: minSec(pair[1]) }))),
+      G.el('p', { class: 'repair-note', text: '부품을 찾아 걸은 시간만 쟀어요. 물음과 성경 읽는 시간은 빼요.' }));
+  }
   function openDen() {
     var prev = G.state; G.state = 'den'; G.releaseControls();
     var ready = G.partsFound === G.PARTS.length && G.sceneDone;
@@ -62,7 +79,7 @@ BO3D.gameModules.travel = function (G) {
       G.el('div', { class: 'eyebrow', text: '탐험대 이야기' }),
       G.el('h1', { class: 'den-title', text: '타임머신 아지트' }),
       G.el('p', { class: 'den-lead', text: '과거에는 아무것도 남기지 않고, 가져오는 것은 사진과 기록뿐이에요.' }),
-      G.el('h2', { text: '시간 나침반 수리' }), G.el('div', { class: 'slots' }, slots), G.el('p', { class: 'den-msg', text: msg }),
+      G.el('h2', { text: '시간 나침반 수리' }), G.el('div', { class: 'slots' }, slots), repairLog(), G.el('p', { class: 'den-msg', text: msg }),
       G.el('h2', { text: '사진 벽' }), G.el('div', { class: 'frames' }, frames),
       G.el('h2', { text: '꾸미기' }),
       G.el('div', { class: 'deco' }, G.el('span', { text: '타임머신 깃발' }), G.el('div', { class: 'sws' }, sw)),
@@ -95,7 +112,11 @@ BO3D.gameModules.travel = function (G) {
         G.el('div', { class: 'slot on' }, G.icon('book'), G.el('b', { text: '말씀 카드' }), G.el('span', { text: G.SC.cards.length + '장' })),
         G.el('div', { class: 'slot on' }, G.icon('camera'), G.el('b', { text: '탐험 도감' }), G.el('span', { text: G.dexCount() + ' / ' + G.DEX.length })),
         G.el('div', { class: 'slot on' }, G.icon('gear'), G.el('b', { text: '찾은 부품' }), G.el('span', { text: G.partsFound + ' / ' + G.PARTS.length }))),
-      G.el('p', { class: 'den-msg', text: '다음 장면(하나님의 이름과 세 가지 표징, 출 3:13-4:17)은 목사님 감수를 마친 뒤 열립니다.' }),
+      // 아이 화면에는 감수 업무를 말하지 않고, 공개일을 약속하지 않는다. 지금 갈 수 있는 곳을 알려 준다 (GPT 검토 8).
+      // 8~10세는 짧게 책과 장만 (규칙서 5절). 고를 수 있는 이름에는 방금 다녀온 모세도 있어 '다른 시대'라고 하지 않는다 (별도 검증).
+      G.el('p', { class: 'den-msg', 'data-next-note': '', text: (G.S.tier === 't1' ? '다음 장면(출애굽기 3~4장)은 아직 준비 중이에요. '
+        : '다음 장면(하나님의 이름과 세 가지 표징, 출 3:13-4:17)은 아직 준비 중이에요. ') +
+        (G.C3 && BO3D.jordan ? '\'다른 이름으로 가 보기\'를 누르면 다른 이름을 골라 다시 떠날 수 있어요.' : '\'처음부터 다시\'를 누르면 다시 탐험할 수 있어요.') }),
       G.el('div', { class: 'den-foot' }, G.btn('처음부터 다시', G.restart, 'quiet'), G.btn('다른 이름으로 가 보기', function () { if (G.C3 && BO3D.jordan) route(); else G.menu(); }, 'wide')));
     if (G.horebNote.trim()) {
       var journal = G.el('details', { class: 'journal-note' },
