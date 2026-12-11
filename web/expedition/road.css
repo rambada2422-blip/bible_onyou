@@ -506,3 +506,18 @@ body.on-road {
   grid-template-columns: repeat(2, minmax(44px, 50px));
   grid-template-rows: repeat(2, minmax(44px, 46px));
 }
+/* 2차-07: 막힌 쪽 방향 단추는 흐리게, 광야 결과의 남은 물은 크게 */
+.rd-pad button {
+  -webkit-tap-highlight-color: transparent;
+}
+.rd-pad button.rd-shut {
+  opacity: 0.32;
+  border-style: dashed;
+  filter: none;
+}
+#rd-dialog .rd-record {
+  font-size: 22px;
+  font-weight: 700;
+  color: #9fe3df;
+  margin: 6px 0;
+}
