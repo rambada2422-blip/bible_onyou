@@ -144,9 +144,24 @@ const frogControls = { field: '#frogField', stick: '#frogStick' };
 async function photoFrog(page) {
   const shutter = page.locator('#frogShutter');
   await shutter.waitFor();
-  for (let tries = 0; tries < 3 && await shutter.isVisible(); tries++) {
-    await tapAtSignal(page, '#frogShutter', open =>
-      (document.querySelector('#frogShutter').dataset.window === 'open') === open);
+  // 먼저 아이처럼 관측틀이 열린 것을 보고 손가락으로 누른다.
+  await tapAtSignal(page, '#frogShutter', open =>
+    (document.querySelector('#frogShutter').dataset.window === 'open') === open);
+  await page.waitForTimeout(150);
+  // 느린 기기에서는 열린 것을 보고 누르는 사이에 틀이 다시 닫힌다 (전체 점검 안에서 둘째 재앙이 가끔 떨어진 까닭, 2차-10).
+  // 그때는 틀이 열린 바로 그 화면에서 페이지 안에서 단추를 누른다 (게임은 누른 순간의 화면으로 판정한다. 고센 끈 당기기와 같은 방법).
+  for (let tries = 0; tries < 6 && await shutter.isVisible(); tries++) {
+    await page.evaluate(() => new Promise((done, fail) => {
+      const until = performance.now() + 18000;
+      (function look() {
+        const button = document.querySelector('#frogShutter');
+        if (!button || button.hidden || !button.offsetParent) return done();
+        if (button.dataset.window === 'open') { button.click(); return done(); }
+        if (performance.now() > until) return fail(new Error('frog shutter window never opened'));
+        requestAnimationFrame(look);
+      })();
+    }));
+    await page.waitForTimeout(150);
   }
   assert(await shutter.isHidden(), '눈앞 장면을 찍으면 관측틀이 닫혀야 함');
 }
@@ -223,13 +238,28 @@ async function dust(p, cdp, age, { lamp = age === 0, stop = false, resume = fals
   await near(0, -0.8, 'soil');
   await tap('dustAct'); await stage('lens');
   const target = await dragLoupe(p, cdp);
-  // 2차-03: 컨테이너가 바쁘면 자리를 읽고 짚는 사이 이가 기어가 '사진 찍기'가 꺼진 채 남았다 (1차-04 인계).
-  // 아이처럼 짚힐 때까지 다시 짚는다.
-  for (let i = 0; i < 6 && await p.locator('#dustLoupe').getAttribute('data-locked') !== 'true'; i++) {
+  // 확대경 속 벌레는 움직인다. 느린 기기에서는 자리를 읽고 누르는 사이에 비켜 가서 빗나간다 (전체 점검 안에서
+  // '티끌 사진 단추'가 가끔 떨어진 까닭, 2차-10). 아이처럼 맞을 때까지 다시 짚고, 그래도 안 되면 읽은 그 화면에서 페이지 안에서 짚는다.
+  const locked = () => p.evaluate(() => document.querySelector('#dustLoupe').dataset.locked === 'true');
+  for (let tries = 0; tries < 8 && !await locked(); tries++) {
     await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
     const point = await target();
     await p.touchscreen.tap(point.x, point.y);
+    await p.waitForTimeout(200);
   }
+  for (let tries = 0; tries < 6 && !await locked(); tries++) {
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => {
+      const canvas = document.querySelector('#dustLoupe');
+      if (canvas.dataset.targetVisible !== 'true') return done();
+      const x = Number(canvas.dataset.targetX), y = Number(canvas.dataset.targetY);
+      const init = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 };
+      canvas.dispatchEvent(new PointerEvent('pointerdown', init));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
+      done();
+    })));
+    await p.waitForTimeout(200);
+  }
+  assert(await locked(), '확대경 속 벌레를 짚어야 사진 단추가 열림');
   await tap('dustShutter'); await stage('found');
   // 2차-03: 사진 뒤 넘김은 수첩 앞 장 열기 → 현장으로. 8:16–17 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('compare');
