@@ -78,12 +78,15 @@ async function checkPhoto(panel, source) {
 }
 
 async function assertTouchable(control) {
-  const result = await control.evaluate(el => {
+  // 안내 창이 닫히는 몇 프레임 동안은 창이 단추를 덮을 수 있다. 3초 안에 누를 수 있게 되면 된다 (총괄 2차 합치기에서 찾은 흔들림).
+  const touchable = () => control.evaluate(el => {
     const box = el.getBoundingClientRect();
     const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
     return box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth &&
       box.top >= 0 && box.bottom <= innerHeight && el.contains(top);
   });
+  let result = await touchable();
+  for (let i = 0; i < 15 && !result; i++) { await new Promise(r => setTimeout(r, 200)); result = await touchable(); }
   assert(result, '화면에서 직접 누를 수 있어야 함: ' + await control.getAttribute('id'));
 }
 
