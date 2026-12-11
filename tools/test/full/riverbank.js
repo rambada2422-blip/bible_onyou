@@ -5,6 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {gameOrigin,proxy}=require('../game-server');
 const {joystick,walkTo}=require('../mobile-stick');
+const {recordFocus}=require('../goshen-focus');
 const out=path.resolve(process.argv[2] || 'dist/check/riverbank');
 const button=(p,name)=>p.getByRole('button',{name,exact:true});
 const key='bo_riverbank_v1';
@@ -39,6 +40,7 @@ async function play(browser,origin,tier,index){
       await go(place);
       if(index===0)await p.screenshot({path:path.join(out,place+'.png')});
       await button(p,place==='river'?'강물 바라보기':'파낸 땅 살피기').tap();
+      await recordFocus(p,{miss:index===0&&place==='river'});
       if(place==='river')assert.equal(await p.locator('#gs-title').innerText(),'피로 변한 나일강');
       assert((await saved(p)).seen.includes(place));
       await button(p,'다시 걷기').tap();

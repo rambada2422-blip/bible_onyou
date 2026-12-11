@@ -477,6 +477,7 @@ async function auditRiverbankIndependent(browser, origin) {
     const t0 = Date.now();
     await walkTo(page, stick, 4, 0.5, 0.4, 'bank');
     await button(page, '파낸 땅 살피기').tap();
+    await require('../goshen-focus').recordFocus(page);
     await button(page, '다시 걷기').tap();
     assert.deepEqual((await saved(page, 'bo_riverbank_v1')).seen, ['bank']);
 
@@ -485,6 +486,7 @@ async function auditRiverbankIndependent(browser, origin) {
 
     await walkTo(page, stick, -4, 0.5, 0.4, 'river');
     await button(page, '강물 바라보기').tap();
+    await require('../goshen-focus').recordFocus(page);
     await button(page, '다시 걷기').tap();
     assert.deepEqual((await saved(page, 'bo_riverbank_v1')).seen, ['bank', 'river']);
 

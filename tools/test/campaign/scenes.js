@@ -1,6 +1,7 @@
 // 열 재앙 캠페인의 장면별 손가락 조작. 좌표와 단계는 화면에서 읽기만 하고, 진행은 터치로만 한다.
 const assert = require('node:assert/strict');
 const { joystick, walkTo } = require('../mobile-stick');
+const { recordFocus } = require('../goshen-focus');
 
 const TIERS = ['8~10세', '11~13세', '14~19세'];
 const button = (p, name) => p.getByRole('button', { name, exact: true });
@@ -74,6 +75,7 @@ async function riverbank(p, age) {
     for (const place of ['river', 'bank']) {
       await go(place);
       await button(p, place === 'river' ? '강물 바라보기' : '파낸 땅 살피기').tap();
+      await recordFocus(p);
       await button(p, '다시 걷기').tap();
     }
     if (age === 1) {

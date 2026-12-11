@@ -39,6 +39,7 @@
     if(saved && saved.water.shot && !validShot(saved.water.shot))saved.water.shot=null;
     let info=null, panel='', hidden=false, idle=performance.now(), lastSave=0;
     let feedback='', until=0, lastHud='', grace=0, checkpoint={...RiverScenery.start};
+    let hideGlowUntil=0, nextNudge=0, goalKey='', spottedAt=0;
     function save() {
       if (!saved || conflict || disposed) return false;
       try {
@@ -83,6 +84,27 @@
       if(saved.tier==='middle'&&!saved.translated)return '골목의 토기장이에게 돌계단 위치 묻기';
       return '오른쪽 강기슭에서 애굽 사람들이 판 땅 찍기';
     }
+    // 2차-01: 지금 가야 할 곳. 바닥의 금빛 고리와 '어디로?' 화살표가 이 목록을 따른다.
+    function goals() {
+      if(!saved)return [];
+      const spot=RiverScenery.goalSpots,seen=saved.seen;
+      if(saved.phase==='revisit')return [spot.river,spot.bank];
+      if(!seen.includes('river')&&!seen.includes('bank'))return [spot.river,spot.bank];
+      if(!seen.includes('river'))return [spot.river];
+      if(!seen.includes('bank'))return [spot.bank];
+      if(saved.tier==='middle'&&!saved.translated)return [spot.potter];
+      return [spot.bank];
+    }
+    function closestGoal() {
+      const at=info||saved.pos;
+      return goals().reduce((best,g)=>!best||Math.hypot(g.x-at.x,g.z-at.z)<Math.hypot(best.x-at.x,best.z-at.z)?g:best,null);
+    }
+    function showWay(seconds) {
+      const goal=closestGoal();
+      if(!goal)return false;
+      world.pointTo(goal,seconds);nextNudge=performance.now()+9000;
+      return true;
+    }
     function action() {
       if(!info)return '';
       if(info.near==='river')return '강물 바라보기';
@@ -100,8 +122,12 @@
       if (!saved || panel || conflict)return;
       const now=performance.now(), label=action();
       window.OnyouCampaign?.note('blood',saved.reward?'':objective(),saved.tier);
-      const patch={visible:true,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||'가까이 가기',
-        actionDisabled:!label,near:!!label,hidden,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
+      const list=goals(),key=JSON.stringify(list);
+      if(key!==goalKey){goalKey=key;world.setGoals(list);}
+      // 화면 밖에 있는 금빛 고리는 화면 가장자리 화살표로 알려 준다.
+      const edges=list.map(g=>world.project(g.x,g.z)).filter(v=>v.x<.05||v.x>.95||v.y<.14||v.y>.86).map(v=>({x:+v.x.toFixed(2),y:+v.y.toFixed(2)}));
+      const patch={visible:true,edges,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||(list.length?'어디로?':'가까이 가기'),
+        actionDisabled:!label&&!list.length,near:!!label,hidden,hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
         feedback:full?'이 기기의 저장 공간이 부족해요. 열린 탐사는 계속할 수 있어요.':now<until?feedback:'',timing:null};
       const signature=JSON.stringify(patch);
       if(signature!==lastHud){ui.hud(patch);lastHud=signature;}
@@ -113,21 +139,68 @@
       if(!save())return;
       const river=place==='river';
       const ref=river?'7:21':'7:24';
-      const body=river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.';
+      const body=[river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 사람들이 판 구덩이 옆에서 물항아리를 발견했어요.',focusLine(place)].filter(Boolean);
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
       show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
         choices:[choose('다시 걷기',back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
     }
+    // 2차-01: 관측틀 기록. 움직이는 금빛 원이 흰 원과 겹칠 때 '기록하기'를 누른다 (나일강 부두의 기록 놀이와 같은 꼴).
+    const focusWindow={young:1.5,middle:.9,older:.6};
+    function focusRecord(place,done) {
+      const river=place==='river',young=saved.tier==='young';
+      if(!saved.focus||typeof saved.focus!=='object')saved.focus={};
+      const best=saved.focus[place];
+      let tries=0;
+      show('focus',{eyebrow:'『탐험대 이야기』 · 휴의 관측틀',title:river?'강물을 관측틀에 담기':'파낸 땅을 관측틀에 담기',
+        body:young?'금빛 원이 흰 원과 겹칠 때 눌러요.':'움직이는 금빛 원이 흰 원과 겹칠 때 기록해요.'+(Number.isFinite(best)?' 지난 기록은 '+best+'번 만이에요.':''),
+        mount(box){
+          box.classList.add('gs-focus');
+          const ring=document.createElement('div');ring.className='gs-focus-target';ring.setAttribute('aria-hidden','true');
+          const still=document.createElement('i'),moving=document.createElement('b');ring.append(still,moving);
+          const shutter=document.createElement('button');shutter.type='button';shutter.className='gs-focus-shutter primary';shutter.textContent='기록하기';
+          const note=document.createElement('p');note.className='gs-pick-hint';note.setAttribute('role','status');
+          const started=performance.now();let frame=0,finished=false;
+          const clock=()=>(performance.now()-started)/1000;
+          const aligned=()=>Math.abs(clock()%2.6-1.3)<=focusWindow[saved.tier]/2;
+          function draw(){
+            if(!box.isConnected||finished)return;
+            const w=Math.cos(clock()*Math.PI/2.6),ok=aligned();
+            moving.style.transform='scale('+(1+.49*w)+')';
+            if(box.dataset.aligned!==String(ok)){box.dataset.aligned=String(ok);shutter.dataset.ready=String(ok);}
+            frame=requestAnimationFrame(draw);
+          }
+          function capture(){
+            if(finished||!box.isConnected)return;
+            tries++;
+            if(!aligned()){
+              note.textContent=young?'두 원이 같은 크기일 때 눌러요.':'두 원의 크기가 맞고 테두리가 연둣빛이 될 때 눌러 봐요.';
+              sound.effect('knock');return;
+            }
+            finished=true;cancelAnimationFrame(frame);
+            saved.focus[place]=Number.isFinite(best)?Math.min(best,tries):tries;
+            done(tries);
+          }
+          shutter.addEventListener('pointerdown',e=>{if(e.isPrimary){e.preventDefault();capture();}});
+          // 키보드는 한 번 누르면 된다 (손가락은 pointerdown에서 이미 처리).
+          shutter.addEventListener('click',e=>{if(e.detail===0)capture();});
+          box.append(ring,shutter,note);frame=requestAnimationFrame(draw);
+        },
+        choices:[choose('다시 걷기',back)],onClose:back});
+    }
+    function focusLine(place) {
+      const n=saved.focus?.[place];
+      return Number.isFinite(n)?'관측틀 기록 · '+n+'번 만에 맞췄어요.':'';
+    }
     function hints() {
-      show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:objective()+'. 왼손 조이스틱을 놓으면 그 자리에 멈춰요.',
-        choices:[choose('현장으로',back)],onClose:back});
+      show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:objective()+'. 바닥의 금빛 고리로 가요. 왼손 조이스틱을 놓으면 그 자리에 멈춰요.',
+        choices:[choose('화살표 보며 현장으로',()=>{back();showWay(3);}),choose('현장으로',back)],onClose:back});
     }
     function journal() {
       let prior=[];
       try {prior=JSON.parse(localStorage.getItem('bo_demo_v1'))?.palace?.firstMarks || [];} catch (_) {}
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
       const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
-      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...waterLines()],
+      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...['river','bank'].map(focusLine).filter(Boolean),...waterLines()],
         photo:saved.water.fish?saved.water.shot?.image:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
         choices:[choose('탐사 계속',back),...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
     }
@@ -284,17 +357,27 @@
     function act() {
       if(!saved || !info || panel)return;
       idle=performance.now();
+      if(!info.near){
+        // 꺼진 '가까이 가기' 대신: 누르면 다음 장소 쪽으로 화살표를 2초 보여 준다.
+        if(showWay(2.2))say(saved.tier==='young'?'화살표 쪽 금빛 고리로 걸어가요.':'화살표가 가리키는 금빛 고리까지 걸어가요.');
+        return;
+      }
       switch(info.near){
-        case 'river':notePlace('river');break;
+        case 'river':
+          if(!saved.seen.includes('river')&&saved.phase!=='revisit'){focusRecord('river',()=>notePlace('river'));break;}
+          notePlace('river');break;
         case 'bank':
-          if(action()!=='강기슭 사진 찍기'){notePlace('bank');break;}
+          if(action()!=='강기슭 사진 찍기'){
+            if(!saved.seen.includes('bank')&&saved.phase!=='revisit'){focusRecord('bank',()=>notePlace('bank'));break;}
+            notePlace('bank');break;
+          }
           sound.effect('shutter');
           saved.photo={...world.captureEvidence(),refs:[]};
           saved.phase='photo';if(save())askPhoto();break;
         case 'potter':
           saved.translated=true;if(!save())return;
           show('resident',{eyebrow:'『탐험대 이야기』 · 가방 속 샤론의 통역',title:'토기장이가 가리키는 계단',body:'돌계단 아래, 흙더미 곁으로 가요.',
-            choices:[choose('손짓을 따라가기',back)],onClose:back});break;
+            choices:[choose('손짓을 따라가기',()=>{back();world.pointTo(RiverScenery.goalSpots.bank,3);nextNudge=performance.now()+9000;})],onClose:back});break;
         case 'cord':
           saved.pouch=true;sound.effect('pack');
           if(save())show('pouch',{eyebrow:'『탐험대 이야기』 · 여행 장비',title:'삼실 허리 주머니',body:'휴가 묶은 끈에 관찰 쪽지를 끼웠어요. 수첩에서 두 장소의 기록을 꺼낼 수 있어요.',
@@ -309,10 +392,18 @@
       info=next;if(!saved || panel || document.hidden || disposed)return;
       sound.frame(next);
       if(next.moving){idle=performance.now();saved.pos={x:next.x,z:next.z};}
-      if(next.seenByGuard && performance.now()>grace) {
+      // 걸리기 직전: 시야에 들어서면 0.55초 동안 부채꼴이 붉게 빛난다. 그 사이에 숨거나 벗어나면 걸리지 않는다.
+      if(!next.seenByGuard || performance.now()<=grace)spottedAt=0;
+      else if(!spottedAt){spottedAt=performance.now();world.alarm(.6);}
+      if(spottedAt && performance.now()-spottedAt>=550) {
+        spottedAt=0;
         world.restore(checkpoint);saved.pos={...checkpoint};hidden=false;world.hide(false);grace=performance.now()+3000;
-        sound.effect('knock');say('앗, 꿀밤! 가까운 엄폐점에서 다시 걸어요.');save();
+        // 되돌린 뒤 '숨기' 단추를 빛내 다음에는 몸을 낮추면 된다는 것을 보여 준다.
+        hideGlowUntil=performance.now()+1000;setTimeout(()=>{lastHud='';paint();},1050);
+        sound.effect('knock');say('앗, 꿀밤! 붉은 시야에 들어갔어요. 숨기를 누르고 지나가요.');save();
       }
+      // 한동안 장소에 닿지 못하고 서 있으면 화살표로 한 번 알려 준다.
+      if(!next.near && !next.moving && performance.now()-idle>9000 && performance.now()>nextNudge)showWay(2.2);
       if(performance.now()-lastSave>1800)save();
       paint();
     }

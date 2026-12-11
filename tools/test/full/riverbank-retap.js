@@ -7,6 +7,7 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const {gameOrigin, proxy} = require('../game-server');
 const {joystick, walkTo} = require('../mobile-stick');
+const {recordFocus} = require('../goshen-focus');
 
 const out = path.resolve(process.argv[2] || 'dist/check/riverbank-retap');
 const key = 'bo_riverbank_v1';
@@ -56,6 +57,7 @@ async function takePhoto(browser, origin) {
     for (const place of ['river', 'bank']) {
       await go(place); await go(place);
       await button(p, place === 'river' ? '강물 바라보기' : '파낸 땅 살피기').tap();
+      await recordFocus(p);
       await button(p, '다시 걷기').tap();
     }
     await go('bank');
