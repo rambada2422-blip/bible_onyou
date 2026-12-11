@@ -215,6 +215,8 @@ async function checkOldSaves(browser,origin){
     assert.equal(oldProgress.stops[oldProgress.index].pos,7);
     assert.equal(oldProgress.earned[3],false);
     await page.goto(origin+'/index.html#manna-rest');
+    // 주소의 # 만 바뀌면 앱이 다시 읽기를 한다. 다시 읽기가 끝나 제목이 바뀔 때까지 기다린다 (2차-06이 찾은 흔들림).
+    await page.waitForFunction(t=>document.querySelector('.wf-heading h1')?.innerText===t,stopNames[3],{timeout:15000});
     assert.equal(await page.locator('.wf-heading h1').innerText(),stopNames[3]);
     await page.reload();
     assert.equal(await page.locator('.wf-heading h1').innerText(),stopNames[3]);
