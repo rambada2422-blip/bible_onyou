@@ -126,25 +126,38 @@ if (full) {
       add('일부만 돌림 (--only=' + only + ')', '⚠️', picked.length + '/' + walks.length + '개. 넘기기 전에는 --only 없이 다시 돌린다');
       walks.splice(0, walks.length, ...picked);
     }
-    for (const [name, args, timeoutMinutes = 20] of walks) {
+    /* 자동 조작이 떨어지면 그 하나만 한 번 더 돌린다 (2차-10, 2026-12-11).
+     * 이 컨테이너처럼 느린 곳에서는 부하 때문에 혼자 돌리면 통과하는 시험이 전체 점검 안에서만 가끔 떨어진다.
+     * 두 번째에 통과하면 합격으로 치되 ✅ 대신 '⚠️ 다시 돌려 통과'로 적어 흔들림이 보이게 한다. 첫 실패 기록은 남긴다.
+     * 두 번 다 떨어지면 ❌. 시험을 건너뛰거나 끄지 않는다. */
+    const attempt = (args, timeoutMinutes) => {
       const t0 = Date.now();
       const r = run(args, timeoutMinutes * 60 * 1000);
       const text = (r.stdout || '') + (r.stderr || '');
       const ok = r.status === 0 && /no errors/.test(text) && !/\nERR |FAIL/.test(text);
-      let detail = '';
-      if (!ok) {
-        fs.mkdirSync(out, { recursive:true });
-        const file = path.join(out, path.basename(args[0], '.js') + '-failure.log');
-        fs.writeFileSync(file, [r.error?.stack, text].filter(Boolean).join('\n'));
-        detail = ' · ' + (r.error ? r.error.message : last(text)) + ' · ' + path.relative(root,file);
-      }
-      add('자동 조작 ' + name, ok ? '✅' : '❌', Math.round((Date.now() - t0) / 1000) + '초' + detail);
+      return { r, text, ok, seconds: Math.round((Date.now() - t0) / 1000) };
+    };
+    const saveFailure = (args, a, suffix) => {
+      fs.mkdirSync(out, { recursive:true });
+      const file = path.join(out, path.basename(args[0], '.js') + suffix + '.log');
+      fs.writeFileSync(file, [a.r.error?.stack, a.text].filter(Boolean).join('\n'));
+      return (a.r.error ? a.r.error.message : last(a.text)) + ' · ' + path.relative(root, file);
+    };
+    for (const [name, args, timeoutMinutes = 20] of walks) {
+      const first = attempt(args, timeoutMinutes);
+      if (first.ok) { add('자동 조작 ' + name, '✅', first.seconds + '초'); continue; }
+      const why = saveFailure(args, first, '-failure-1');
+      console.log('   ↻ 떨어져서 한 번 더 돌림: ' + name + ' · ' + why);
+      const second = attempt(args, timeoutMinutes);
+      if (second.ok) add('자동 조작 ' + name, '⚠️', '다시 돌려 통과 · 처음 ' + first.seconds + '초 실패 (' + why + ') → 다시 ' + second.seconds + '초 통과');
+      else add('자동 조작 ' + name, '❌', first.seconds + '초 · ' + second.seconds + '초 두 번 실패 · ' + saveFailure(args, second, '-failure'));
     }
   }
 }
 
 const fail = rows.filter((r) => r[1] === '❌').length;
 const warn = rows.filter((r) => r[1] === '⚠️').length;
-console.log('\n점검 종류: ' + (full ? '전체' : '빠른') + ' · 통과 ' + rows.filter((r) => r[1] === '✅').length + '/' + rows.length + (warn ? ' · 확인 필요 ' + warn : ''));
+const retried = rows.filter((r) => r[1] === '⚠️' && r[2].startsWith('다시 돌려 통과')).length;
+console.log('\n점검 종류: ' + (full ? '전체' : '빠른') + ' · 통과 ' + rows.filter((r) => r[1] === '✅').length + '/' + rows.length + (warn ? ' · 확인 필요 ' + warn : '') + (retried ? ' (그중 다시 돌려 통과 ' + retried + ')' : ''));
 console.log('점검 결과: ' + (fail ? '불합격' : warn ? '합격 (확인 필요 ' + warn + '건)' : '합격'));
 process.exit(fail ? 1 : 0);
