@@ -24,3 +24,8 @@
 .frog-dates:not(.marked){margin-top:24px}
 .frog-dates:not(.marked) button:first-child{position:relative;border-bottom:1px solid #9f885d}
 .frog-dates:not(.marked) button:first-child::before{content:'☟';position:absolute;bottom:88%;left:50%;transform:translateX(-50%);font-size:25px;color:#74513b;line-height:1;pointer-events:none}
+/* 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱·큰 단추를 감춘다 (모달 뒤라 눌러도 아무 일이 없다) */
+#frogField[data-panel] :is(#frogStick,#frogHud .actions){visibility:hidden}
+/* 2차-03: 세 칸은 조각을 놓아도 높이가 그대로다 */
+.frog-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;
+  height:calc(4.05em + 16px);line-height:1.35;overflow-wrap:anywhere}

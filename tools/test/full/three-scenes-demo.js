@@ -35,8 +35,7 @@ function inside(poly, x, y) {
 }
 
 // 둘째 재앙 개구리 (scenes.js의 frogs와 같은 손가락 조작, 8~10세).
-// 다른 점 하나: 소리를 끈 8~10세는 8:5–6 영상이 끝나면 쉬운 풀이 낭독 없이 곧바로 왕궁(court8)으로 간다(frog-field.js의 film 단계).
-// scenes.js는 소리 켠 8~10세를 전제로 영상 뒤에 '다음'을 한 번 더 누르므로, 영상이 끝난 뒤 아직 film일 때만 누른다.
+// 2차-03: 사진 카드에서 곧바로 왕궁(court8)으로 가고, 8:1–4 말씀과 8:5–6 영상은 '다시 보기'로 빠졌다.
 async function frogsMuted(p, cdp) {
   const panel = p.locator('#frogPanel');
   const next = () => panel.locator('[data-frog-next]').tap();
@@ -56,13 +55,7 @@ async function frogsMuted(p, cdp) {
   await near(5.4, -1.5, 'bowl');
   await p.locator('#frogAct').tap(); await stage('photo');
   await photoFrog(); await stage('photoResult');
-  await next(); await stage('warning');
-  await next(); await stage('film');
-  await panel.locator('video').waitFor({state:'detached', timeout:30000});
-  if (await p.locator('#frogField').getAttribute('data-stage') === 'film') await next();
-  await stage('court8');
-  await next(); await stage('court9');
-  await next(); await stage('court10');
+  await next(); await stage('court8');
   await next(); await stage('quiet');
   await near(5.4, -1.5, 'bowl');
   await p.locator('#frogAct').tap(); await stage('empty');
