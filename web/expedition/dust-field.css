@@ -98,3 +98,8 @@
   #landing{justify-content:center;padding-top:max(52px,env(safe-area-inset-top));padding-bottom:max(68px,env(safe-area-inset-bottom))}
   #landing .brand{top:max(10px,env(safe-area-inset-top))}
 }
+/* 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱·큰 단추를 감춘다 (모달 뒤라 눌러도 아무 일이 없다) */
+#dustField[data-panel] :is(#dustStick,#dustHud .actions){visibility:hidden}
+/* 2차-03: 두 칸은 조각을 놓아도 높이가 그대로다 */
+#dustBody .dust-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+  height:calc(2.84em + 14px);line-height:1.42;overflow-wrap:anywhere}

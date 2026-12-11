@@ -63,8 +63,10 @@
     stopPanel();release();by('dustTag').textContent=tag;by('dustTitle').textContent=title;
     by('dustBody').replaceChildren(...body.map(n=>typeof n==='string'?el('p',n):n));
     by('dustChoices').replaceChildren(...buttons);modalBack=back;
-    if(!panel.open)panel.showModal();panel.scrollTop=0;
+    // 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱과 큰 단추는 눌러도 아무 일이 없으므로 감춘다.
+    field.dataset.panel='open';if(!panel.open)panel.showModal();panel.scrollTop=0;
   }
+  panel.addEventListener('close',()=>{if(!panel.open)delete field.dataset.panel;});
   panel.addEventListener('cancel',e=>{e.preventDefault();(modalBack||pause)();});
   function note(text){by('dustNote').textContent=text;noticeUntil=time+4;}
   function caption(refs){return [...refs.map(n=>el('blockquote','출 8:'+n+'　'+c.verses['8:'+n])),el('p',credit,'credit')];}
@@ -151,17 +153,13 @@
       case 'lens':
         dismiss();gesture=null;locked=false;u=.33;v=.55;by('dustCue').textContent=c.question;
         by('dustShutter').disabled=true;loupe.resize();drawLoupe();break;
-      case 'found':
-        dialog('현장 사진 · 출 8:17','확대경으로 찾은 것',[photograph(),...(child?[c.found]:[])],[advance('film','앞서 있었던 일 다시 보기')]);
+      case 'found':case 'film':case 'reading':
+        // 2차-03: 사진 뒤 넘김을 줄인다. 8:16–17 장면과 말씀은 '다시 보기'로 따로 본다.
+        if(s.step!=='found'){go('found');break;}
+        // 2차-03 (별도 검증 E·F): 본 흐름에서도 이가 어디서 왔는지(출 8:17) 한 문장으로 남긴다.
+        dialog('현장 사진 · 출 8:17','확대경으로 찾은 것',[photograph(),...(child?[c.found,c.arise[0]]:caption([17]))],
+          [advance('compare','수첩 앞 장 열기'),btn('다시 보기',replayArise)]);
         if(child)voice(clips.found);break;
-      case 'film':{
-        const movie=window.BO.plagueEvidenceFilm.show(8,{onContinue:()=>{if(active&&s.step==='film')go('reading');}});
-        const b=movie.querySelector('[data-frog-next]');if(b)b.dataset.dustNext='';
-        dialog('앞서 있었던 일 다시 보기 · 출 8:16–17','땅의 티끌',[movie],[]);break;
-      }
-      case 'reading':
-        dialog('앞서 있었던 일 다시 보기 · 출 8:16–17','땅의 티끌',child?c.arise:[...caption([16,17]),words([16,17])],[advance('compare','수첩 앞 장 열기')]);
-        if(child)voice(clips.arise);break;
       case 'compare':
         dialog('수첩 앞 장 · 출 7:20, 8:6, 8:17','첫째·둘째 재앙',[comparison(),c.compare],[advance('worker','현장으로')]);
         if(child)voice(clips.compare);break;
@@ -208,6 +206,17 @@
     }
     dialog('수첩 · 출 8:7, 8:18–19','해석 보너스',[photograph(),c.bonus,row,el('p',credit,'credit'),feedback],[advance('reward','건너뛰기')]);
   }
+  // 2차-03: 본 흐름 밖의 다시 보기. 8:16–17 장면 → 말씀 → 사진 카드로 돌아온다.
+  function backToFound(){if(active&&s.step==='found')show();}
+  function replayArise(){
+    const child=age===0;
+    const words1617=()=>{
+      dialog('다시 보기 · 출 8:16–17','땅의 티끌',child?c.arise:[...caption([16,17]),words([16,17])],[btn('돌아가기',backToFound,true)],backToFound);
+      if(child)voice(clips.arise);
+    };
+    const movie=window.BO.plagueEvidenceFilm.show(8,{onContinue:()=>{if(active&&s.step==='found')words1617();}});
+    dialog('다시 보기 · 출 8:16–17','땅의 티끌',[movie],[],backToFound);
+  }
   function replay(){
     if(!s.completed)return;
     const movie=window.BO.plagueEvidenceFilm.replay(8,{completed:true,muted:!opts.sound,onContinue:()=>go('family')});
@@ -233,7 +242,8 @@
   canvas.addEventListener('pointerdown',e=>{
     if(!active||s.step!=='lens'||locked||gesture||!e.isPrimary)return;
     e.preventDefault();canvas.setPointerCapture(e.pointerId);
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false};renew();
+    // 2차-03: 손가락이 닿은 순간에 이를 짚었으면, 떼는 사이 이가 기어가도 짚은 것으로 친다 (느린 기기).
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,hit:loupe.hit(e.clientX,e.clientY)};renew();
   });
   function drag(e){
     if(!gesture||gesture.id!==e.pointerId)return;
@@ -245,9 +255,9 @@
   canvas.addEventListener('pointermove',drag);
   canvas.addEventListener('pointerup',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
-    drag(e);const wasDrag=gesture.drag;gesture=null;
+    drag(e);const wasDrag=gesture.drag,touched=gesture.hit;gesture=null;
     if(wasDrag)return;
-    if(!loupe.hit(e.clientX,e.clientY)){by('dustCue').textContent=c.miss;return;}
+    if(!touched&&!loupe.hit(e.clientX,e.clientY)){by('dustCue').textContent=c.miss;return;}
     locked=true;stillTime=time;by('dustCue').textContent='사진 찍기';by('dustShutter').disabled=false;drawLoupe();
   });
   for(const ev of ['pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>{gesture=null;});

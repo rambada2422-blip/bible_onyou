@@ -120,15 +120,11 @@ async function frogs(p, cdp, age, { double = false } = {}) {
   await near(5.4, -1.5, 'bowl');
   await p.locator('#frogAct').tap(); await stage('photo');
   await photoFrog(p); await stage('photoResult');
-  await next(); await stage('warning');
-  await next(); await stage('film');
-  if (age === 0) await panel.locator('video').waitFor({ state: 'detached', timeout: 30000 });
+  // 2차-03: 사진 뒤 넘김은 왕궁으로 → 마당으로. 8:1–4와 8:5–6 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('court8');
-  await next(); await stage('court9');
   await next();
-  if (age === 1) { await stage('date'); await panel.locator('[data-frog-day="1"]').tap(); }
-  await stage('court10');
-  await next(); await stage('quiet');
+  if (age === 1) { await stage('date'); await panel.locator('[data-frog-day="1"]').tap(); await stage('court10'); await next(); }
+  await stage('quiet');
   await near(5.4, -1.5, 'bowl');
   await p.locator('#frogAct').tap(); await stage('empty');
   await next();
@@ -185,12 +181,15 @@ async function dust(p, cdp, age, { lamp = age === 0, stop = false, resume = fals
   await near(0, -0.8, 'soil');
   await tap('dustAct'); await stage('lens');
   const target = await dragLoupe(p, cdp);
-  await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
-  const point = await target();
-  await p.touchscreen.tap(point.x, point.y);
+  // 2차-03: 컨테이너가 바쁘면 자리를 읽고 짚는 사이 이가 기어가 '사진 찍기'가 꺼진 채 남았다 (1차-04 인계).
+  // 아이처럼 짚힐 때까지 다시 짚는다.
+  for (let i = 0; i < 6 && await p.locator('#dustLoupe').getAttribute('data-locked') !== 'true'; i++) {
+    await p.waitForFunction(() => document.querySelector('#dustLoupe').dataset.targetVisible === 'true');
+    const point = await target();
+    await p.touchscreen.tap(point.x, point.y);
+  }
   await tap('dustShutter'); await stage('found');
-  await next(); await stage('film');
-  await next(); await stage('reading');
+  // 2차-03: 사진 뒤 넘김은 수첩 앞 장 열기 → 현장으로. 8:16–17 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('compare');
   await next(); await stage('worker');
   if (stop) return;
@@ -405,9 +404,7 @@ async function pastures(p, cdp, age, { wrongHoist = false, stopAtReward = false 
   await stage('found');
   // 표식을 끌어다 놓은 손가락이 다음 화면의 단추를 잘못 누르지 않게, 화면이 잠깐 기다린다. 아이처럼 한 박자 쉰다.
   await p.waitForTimeout(700);
-  await next(); await stage('warning');
-  await next(); await stage('film');
-  await next(); await stage('reading');
+  // 2차-03: 사진 뒤 넘김은 현장으로 → 계속. 9:1–5와 9:6 장면은 '다시 보기'로 빠졌다.
   await next(); await stage('witness');
   await p.waitForFunction(() => !document.querySelector('#pastureAct').disabled, null, { timeout: 90000 });
   await tap('pastureAct');

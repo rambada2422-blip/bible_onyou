@@ -221,22 +221,26 @@ async function play(browser, age, viewport, preRead = false) {
       await tap('frogQuest');
       assert.equal((await saved()).oven, true);
     }
-    await next(); await stage('warning');
+    // 2차-03: 8:1–4 말씀과 8:5–6 장면은 본 흐름 밖의 '다시 보기'로 본다. 다 보면 사진 카드로 돌아온다.
+    await panel.getByRole('button', { name:'다시 보기', exact:true }).tap();
     assert.match(await text(), age === 0 ? /하나님은 개구리가 화덕과 반죽 그릇에까지/ : /떡반죽 그릇에 들어갈찌며/);
-    await next(); await stage('film');
+    await panel.getByRole('button', { name:'8:5–6 장면 보기', exact:true }).tap();
     await checkFilm(page);
+    assert.equal(await field.getAttribute('data-stage'), 'photoResult', '다시 보기는 진행 단계를 바꾸지 않음');
     // Young explorers hear the reading after the silent film; older explorers can skip the clip.
     if (age === 0) {
       await panel.locator('video').waitFor({ state:'detached', timeout:20000 });
-      await panel.getByText('여호와께서 명령하신 대로 아론이 물 위로 팔을 펴자, 개구리 떼가 올라와 애굽 땅을 뒤덮었어요.', { exact:true }).waitFor();
+      await page.locator('#frogTitle').filter({ hasText:'그릇 안을 사진으로 찍기' }).waitFor({ timeout:30000 });
+    } else {
+      await panel.locator('[data-frog-next]').tap();
+      await page.locator('#frogTitle').filter({ hasText:'그릇 안을 사진으로 찍기' }).waitFor();
     }
+    // 사진 뒤 넘김: 왕궁으로(1) → 마당으로(2). 11~13세는 그 사이에 눈금을 놓는다.
     await next();
     await stage('court8');
-    assert.match(await text(), /8:8/);
-    assert.doesNotMatch(await text(), /내일이니라|내일이다|내일이었/);
-    await next(); await stage('court9');
-    assert.match(await text(), /8:9/);
-    assert.doesNotMatch(await text(), /내일이니라|내일이다|내일이었/);
+    assert.match(await text(), age === 1 ? /출 8:8–9/ : /출 8:8–10/);
+    if (age === 1) assert.doesNotMatch(await text(), /내일이니라|내일이다|내일이었/);
+    else assert.match(await text(), age === 0 ? /내일이다/ : /내일이니라/);
     await next();
     if (age === 1) {
       await stage('date');
@@ -268,13 +272,14 @@ async function play(browser, age, viewport, preRead = false) {
         await page.keyboard.press('Enter');
       } else await day(1).tap();
     }
-    await stage('court10');
-    assert.match(await text(), /내일/);
     if (age === 1) {
+      await stage('court10');
+      assert.match(await text(), /내일/);
       assert.equal((await saved()).dayMarked, true);
       assert.equal(await panel.locator('.marked').innerText().then(line => line.replace(/\s/g, '').indexOf('◆')), 1);
+      await next();
     }
-    await next(); await stage('quiet');
+    await stage('quiet');
     assert(!await panel.isVisible(), '같은 그릇을 다시 찾아야 빈 그릇 문구가 열림');
     assert.doesNotMatch(await text(), /그릇 안이 비었어요|모세가 여호와께 간구하자/);
     await near(5.4, -1.5, 'bowl');

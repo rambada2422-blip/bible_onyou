@@ -168,10 +168,12 @@
     function dialog(key,head,nodes,buttons,back=pause,style=''){
       stopMedia();release();panel.dataset.view=style;tag.textContent=key;title.textContent=head;
       body.replaceChildren(...nodes.map(n=>typeof n==='string'?text('p',n):n));choices.replaceChildren(...buttons);
-      cancel=back;if(!panel.open)panel.showModal();panel.scrollTop=0;
+      // 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱과 큰 단추는 눌러도 아무 일이 없으므로 감춘다.
+      cancel=back;section.dataset.panel='open';if(!panel.open)panel.showModal();panel.scrollTop=0;
       title.focus({preventScroll:true});
     }
     panel.addEventListener('cancel',e=>{e.preventDefault();(cancel||pause)();},{signal:events.signal});
+    panel.addEventListener('close',()=>{if(!panel.open)delete section.dataset.panel;},{signal:events.signal});
     function feedback(line){note.textContent=line;noticeTime=t+4;}
     function go(step){
       if(step==='reward')s.completed=true;
@@ -535,7 +537,7 @@
     },{signal:events.signal});
     function dispose(){
       if(!running)return;running=false;cancelAnimationFrame(raf);save();dismiss();
-      events.abort();observer?.disconnect();stage.close();section.replaceChildren();section.hidden=true;
+      events.abort();observer?.disconnect();stage.close();section.replaceChildren();section.hidden=true;delete section.dataset.panel;
       if(current===api)current=null;
     }
     function exit(){dispose();options.onExit?.();}

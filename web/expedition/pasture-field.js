@@ -36,6 +36,8 @@
     if(d.retake==='map'||d.retake==='done')s.retake=d.retake;
     for(const p of ['egypt','israel'])if(jpeg(d.photos?.[p]))s.photos[p]=d.photos[p];
     s.step=steps.includes(d.step)?d.step:s.completed?'family':'intro';
+    // 2차-03: 다시 보기 장면은 본 흐름에서 빠졌다. 그 자리에 저장된 기록은 표식 카드에서 잇는다.
+    if(['warning','film','reading'].includes(s.step))s.step='found';
     if(d.leftPhoto==='israel'||d.leftPhoto==='egypt')s.leftPhoto=d.leftPhoto;
     // Earlier versions always put the first lookout on the left. Keep an
     // existing notebook intact if both photographs had already been inserted.
@@ -80,8 +82,10 @@
     stopPanel();release();by('pastureTag').textContent=tag;by('pastureTitle').textContent=title;
     by('pastureBody').replaceChildren(...items.map(v=>typeof v==='string'?el('p',v):v));
     by('pastureChoices').replaceChildren(...buttons);back=cancel;
-    if(!panel.open)panel.showModal();panel.scrollTop=0;
+    // 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱과 큰 단추는 눌러도 아무 일이 없으므로 감춘다.
+    field.dataset.panel='open';if(!panel.open)panel.showModal();panel.scrollTop=0;
   }
+  panel.addEventListener('close',()=>{if(!panel.open)delete field.dataset.panel;});
   panel.addEventListener('cancel',e=>{e.preventDefault();(back||pause)();});
   function note(text){by('pastureNote').textContent=text;noticeUntil=time+4;}
   function passage(refs){return [...refs.map(ref=>el('blockquote','출 '+ref+'　'+c.verses[ref])),el('p',credit,'credit')];}
@@ -144,7 +148,7 @@
     if(s.step==='shepherd'||s.step==='fact')return c.goals[1];
     if(s.step==='divide')return c.goals[2];
     if(s.step==='pulley'||s.step==='hoist')return '도르래에 장비 상자 싣기';
-    return ['egypt','israel','lensEgypt','lensIsrael','map'].includes(s.step)?c.goals[0]:'현장 수첩';
+    return ['egypt','israel','lensEgypt','lensIsrael','map'].includes(s.step)?(age===2?c.olderGoal:c.goals[0]):'현장 수첩';
   }
   function go(step){
     extra=null;if(step!==s.step){renew();hintIndex=0;noticeUntil=0;by('pastureNote').textContent='';}
@@ -187,7 +191,7 @@
     const board=el('div','','pasture-map'),feedback=el('p');
     feedback.setAttribute('role','status');
     function place(k){
-      if(k==='egypt'){feedback.textContent=c.empty;return;}
+      if(k==='egypt'){feedback.textContent=age===2?c.olderWrong:c.empty;renew();return;}
       s.marker='israel';go('found');
     }
     function protectNextScreen(e){
@@ -251,7 +255,9 @@
       if(target.dataset.pasturePin==='israel')protectNextScreen(e);
       place(target.dataset.pasturePin);
     };
-    dialog('휴의 수첩',c.goals[0],[c.question,token,board,feedback],['egypt','israel'].map(k=>
+    // 2차-03: 14~19세는 사진 설명 없이 출 9:4를 읽고 '이스라엘 자손의 목장'을 고른다.
+    const ask=age===2?[...passage(['9:4']),words(['9:4']),c.olderQuestion]:[c.question];
+    dialog(age===2?'휴의 수첩 · 출 9:4':'휴의 수첩',age===2?c.olderGoal:c.goals[0],[...ask,token,board,feedback],['egypt','israel'].map(k=>
       mapButton(places[k].label+' 다시 찍기',()=>{s.retake='map';go(k);},true)));
   }
   function puzzle(){
@@ -282,6 +288,18 @@
     }
     dialog('사진 수첩 · 출 9:4–6','해석 보너스',[picture('israel'),c.bonus,row,el('p',credit,'credit'),feedback],[advance('reward','건너뛰기')]);
   }
+  // 2차-03: 본 흐름 밖의 다시 보기. 미리 들려주신 말씀(9:1–5) → 9:6 장면 → 표식 카드로 돌아온다.
+  function replayWarning(){
+    const refs=['9:1','9:2','9:3','9:4','9:5'],back=()=>{if(active&&s.step==='found')show();};
+    dialog('다시 보기 · 출 9:1–5','미리 들려주신 말씀',young()?[c.prediction]:[...passage(refs),words(refs)],
+      [button('9:6 장면 보기',replayFilm,true),button('돌아가기',back)],back);
+  }
+  function replayFilm(){
+    const back=()=>{if(active&&s.step==='found')show();};
+    const movie=window.BO.plagueEvidenceFilm.show(9,{onContinue:back});
+    dialog('다시 보기 · 출 9:6','빈 우리와 여물통',[movie,...(young()?[c.outcome]:[])],[],back);
+  }
+  function young(){return age===0;}
   function safeReplay(){
     const movie=window.BO.plagueEvidenceFilm.show(9,{onContinue:()=>{if(active&&s.step==='family')show();}});
     dialog('출 9:6','둘째 날의 목장',[movie],[],show);
@@ -298,24 +316,12 @@
       case 'lensEgypt':case 'lensIsrael':
         dismiss();by('pastureCue').textContent=places[camera()].label;by('pastureShutter').textContent='사진 찍기';render(0);break;
       case 'map':map();break;
-      case 'found':
-        dialog('목장 표식 · 출 9:6','두 목장의 기록',[picture('israel'),...(young?[c.found]:[])],[advance('warning','앞서 있었던 일 다시 보기')]);
+      case 'found':case 'warning':case 'film':case 'reading':
+        // 2차-03: 사진 뒤 넘김을 줄인다. 9:1–5와 9:6 장면은 '다시 보기'로 따로 본다.
+        if(s.step!=='found'){go('found');break;}
+        dialog('목장 표식 · 출 9:6','두 목장의 기록',[picture('israel'),...(young?[c.outcome]:[...passage(['9:6']),words(['9:6'])])],
+          [advance('witness','현장으로'),button('다시 보기',replayWarning)]);
         if(young)voice(clips.found);break;
-      case 'warning':{
-        const refs=['9:1','9:2','9:3','9:4','9:5'];
-        dialog('앞서 있었던 일 다시 보기 · 출 9:1–5','미리 들려주신 말씀',young?[c.prediction]:[...passage(refs),words(refs)],
-          [advance('film','9:6 장면 보기')]);break;
-      }
-      case 'film':{
-        const movie=window.BO.plagueEvidenceFilm.show(9,{onContinue:()=>{if(active&&s.step==='film')go('reading');}});
-        const b=movie.querySelector('[data-frog-next]');if(b)b.dataset.pastureNext='';
-        dialog('앞서 있었던 일 다시 보기 · 출 9:6','빈 우리와 여물통',[movie],[]);break;
-      }
-      case 'reading':{
-        const still=el('img','','panel-photo');still.src='assets/palace-watch/halter.jpg';still.alt='빈 우리와 빈 고삐';
-        dialog('출 9:3–6','이튿날의 두 목장',[still,...(young?[c.prediction,c.outcome]:[...passage(['9:6']),words(['9:6'])])],
-          [advance('witness','현장으로')]);if(young)voice(clips.explanation);break;
-      }
       case 'witness':
         dismiss();witnessTime=0;by('pastureAct').textContent='계속';by('pastureAct').disabled=true;by('pastureHint').hidden=true;
         by('pastureNote').textContent='';render(0);break;
@@ -386,7 +392,7 @@
   function quest(){
     if(s.step==='witness')return;
     if(s.completed){go('family');return;}
-    const body=s.step==='shepherd'?[c.goals[1]]:[c.question,el('p','🐑','trail-icon')];
+    const body=s.step==='shepherd'?[c.goals[1]]:age===2?[c.olderSearch]:[c.question,el('p','🐑','trail-icon')];
     dialog('휴의 수첩',goal(),body,[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
   }
   function pause(){

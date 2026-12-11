@@ -103,8 +103,10 @@
     stopPanel();release();by('frogTag').textContent=tag;by('frogTitle').textContent=title;
     by('frogBody').replaceChildren(...body.map(x=>typeof x==='string'?node('p',x):x));
     by('frogChoices').replaceChildren(...buttons);modalBack=back;
-    if(!panel.open)panel.showModal();panel.scrollTop=0;
+    // 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱과 큰 단추는 눌러도 아무 일이 없으므로 감춘다.
+    field.dataset.panel='open';if(!panel.open)panel.showModal();panel.scrollTop=0;
   }
+  panel.addEventListener('close',()=>{if(!panel.open)delete field.dataset.panel;});
   panel.addEventListener('cancel',e=>{e.preventDefault();(modalBack||pause)();});
   function passage(refs){return [...refs.map(n=>node('blockquote','출 8:'+n+'　'+verse(n))),node('p',credit,'credit')];}
   function glossary(refs){
@@ -193,6 +195,25 @@
     closeLens();state.x=3.55;state.z=1.35;by('frogNote').textContent='';toastTime=0;
     stage.reset(state.x,state.z);go('quiet');
   }
+  // 2차-03: 본 흐름 밖의 다시 보기. 미리 들려주신 말씀(8:1–4) → 8:5–6 장면 → 사진 카드로 돌아온다.
+  function backToPhoto(){if(active&&state.step==='photoResult')showStep();}
+  function replayWarning(){
+    const child=age===0;
+    dialog('다시 보기 · 출 8:1–4','미리 들려주신 말씀',child?[copy.warning]:[...passage([1,2,3,4]),glossary([1,2,3,4])],
+      [button('8:5–6 장면 보기',replayArise,true),button('돌아가기',backToPhoto)],backToPhoto);
+    if(child)listen(readings.warning);
+  }
+  function replayArise(){
+    const child=age===0;
+    const clip=window.BO.plagueEvidenceFilm.show(7,{onContinue:reason=>{
+      if(!active||state.step!=='photoResult')return;
+      if(reason!=='ended'||!child||!options.sound){backToPhoto();return;}
+      // The six-second observation stays silent. Let the reading finish after the film.
+      dialog('다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[copy.arise],[button('돌아가기',backToPhoto,true)],backToPhoto);
+      listen(readings.arise,backToPhoto);
+    }});
+    dialog('다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[clip,...(child?[copy.arise]:[...passage([5,6]),glossary([5,6])])],[],backToPhoto);
+  }
   function replay(){
     if(!state.completed)return;
     const clip=window.BO.plagueEvidenceFilm.replay(7,{completed:true,muted:!options.sound,onContinue:()=>go('family')});
@@ -231,27 +252,22 @@
         dialog('둘째 재앙 · 출 8:1–15','개구리가 들어온 집',[child?copy.arrival:copy.arrivalOlder],[advance('search','현장으로')]);
         if(child)listen(readings.arrive);break;
       case 'search':case 'quiet':case 'done':dismiss();break;
-      case 'photoResult':
-        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[photo(),...(child?[copy.photo]:[])],[advance('warning','앞서 있었던 일 다시 보기'),button('마당 둘러보기',dismiss)]);
+      case 'photoResult':case 'warning':case 'film':
+        // 2차-03: 사진 뒤 넘김을 줄인다. 8:1–4 말씀과 8:5–6 장면은 '다시 보기'로 따로 본다.
+        if(state.step!=='photoResult'){go('photoResult');break;}
+        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[photo(),...(child?[copy.photo]:[])],
+          [advance('court8','왕궁으로'),button('다시 보기',replayWarning),button('마당 둘러보기',dismiss)]);
         if(child)listen(readings.snap);break;
-      case 'warning':
-        dialog('앞서 있었던 일 다시 보기 · 출 8:1–4','미리 들려주신 말씀',child?[copy.warning]:[...passage([1,2,3,4]),glossary([1,2,3,4])],[advance('film','8:5–6 장면 보기')]);
-        if(child)listen(readings.warning);break;
-      case 'film':
-        clip=window.BO.plagueEvidenceFilm.show(7,{onContinue:reason=>{
-          if(!active||state.step!=='film')return;
-          if(reason!=='ended'||!child||!options.sound){go('court8');return;}
-          // The six-second observation stays silent. Let the reading finish
-          // after the film instead of cutting it off at the end of the shot.
-          dialog('앞서 있었던 일 다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[copy.arise],[advance('court8')]);
-          listen(readings.arise,()=>{if(active&&state.step==='film')go('court8');});
-        }});
-        dialog('앞서 있었던 일 다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[clip,...(child?[copy.arise]:[...passage([5,6]),glossary([5,6])])],[]);
-        break;
-      case 'court8':
-        dialog('왕궁 · 출 8:8','바로',child?['여호와께 기도해서 개구리를 떠나게 해 다오. 그러면 백성이 가서 제사를 드리게 하겠다.']:[...passage([8]),glossary([8])],[advance('court9')]);break;
-      case 'court9':
-        dialog('왕궁 · 출 8:9','모세',child?['언제 개구리가 떠나도록 기도해 드릴까요?']:[...passage([9]),glossary([9])],[advance(age===1?'date':'court10')]);break;
+      case 'court8':case 'court9':{
+        // 2차-03: 바로와 모세의 말을 한 카드에 모은다. 11~13세는 8:10을 눈금에서 직접 찾는다.
+        const refs=age===1?[8,9]:[8,9,10];
+        const lines=[['바로','여호와께 기도해서 개구리를 떠나게 해 다오. 그러면 백성이 가서 제사를 드리게 하겠다.'],
+          ['모세','언제 개구리가 떠나도록 기도해 드릴까요?'],['바로','내일이다.']].slice(0,refs.length);
+        const body=child?lines.map(([who,line])=>{const p=node('p','','frog-speech');p.append(node('strong',who),'　'+line);return p;})
+          :[...passage(refs),glossary(refs)];
+        dialog('왕궁 · 출 8:'+refs[0]+'–'+refs[refs.length-1],'바로와 모세',body,
+          [age===1?advance('date','때를 눈금에 놓기'):next('마당으로',enterQuiet)]);break;
+      }
       case 'date':dateBoard();break;
       case 'court10':{
         const body=child?['내일이다.']:[...passage([10]),glossary([10])];

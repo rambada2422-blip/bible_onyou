@@ -74,3 +74,8 @@ button.pasture-token {
   color:#26392e;background:#f9ebc6
 }
 button.pasture-token:active{cursor:grabbing}
+/* 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱·큰 단추를 감춘다 (모달 뒤라 눌러도 아무 일이 없다) */
+#pastureField[data-panel] :is(#pastureStick,#pastureHud .actions){visibility:hidden}
+/* 2차-03: 사실·결정 칸은 조각을 놓아도 높이가 그대로다. 긴 말씀은 두 줄에서 줄임표로 끊는다 */
+.pasture-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+  height:calc(2.84em + 16px);line-height:1.42;overflow-wrap:anywhere}
