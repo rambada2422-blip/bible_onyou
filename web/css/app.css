@@ -808,3 +808,27 @@ button.openbible { font:inherit; }
 .po-spot-layer { position:absolute; inset:0; pointer-events:none; }
 .po-spot-layer[hidden] { display:none; }
 .po-lens-frame > .po-ripple { z-index:2; }
+/* 2차-05: 열째 재앙과 유월절 · 8~10세는 한 화면에 한 가지 (palace-midnight.js가 .midnight-young과 data-midnight-step을 단다) */
+.midnight-young .palace-sources > .pf-scroll:not(.midnight-text-toggle) { display:none; }
+.midnight-young:is([data-midnight-step=door],[data-midnight-step=road]) .palace-panel:not(.midnight-text-open) > :is(.palace-speaker,.palace-words),
+.midnight-young:is([data-midnight-step=door],[data-midnight-step=road]) .palace-panel:not(.midnight-text-open) > .palace-sources > .ref { display:none; }
+.midnight-young:is([data-midnight-step=mourn],[data-midnight-step=sheltered]) .palace-panel .palace-status > :is(strong,p,.ref) { display:none; }
+/* 맞힌 뒤: 물음과 보기는 접고, 풀이와 그 장절 칩, '풀이 듣기'만 남긴다 */
+.midnight-young[data-midnight-step=family] .palace-panel > :is(.palace-speaker,.palace-words,.palace-options),
+.midnight-young[data-midnight-step=family] .palace-panel > .palace-sources > :not(.ref),
+.midnight-young[data-midnight-step=family] .palace-panel :is(.palace-invite,.palace-film-play) { display:none; }
+.midnight-young.midnight-packing .palace-panel { display:none; }
+.midnight-young[data-midnight-step=compare] .palace-panel > .palace-speaker,
+.midnight-young[data-midnight-step=compare] .palace-panel > .palace-sources > .ref { display:none; }
+/* 물음 칸: 두 보기가 한 화면에 들도록 왕궁 사진은 접는다 (현장 칸의 두 말씀 단추가 단서다) */
+.midnight-young .palace-picture[data-midnight-view=compare] { display:none; }
+/* 재앙 미리보기 '두 곳': 두 그림을 나란히 놓고 그림 위 반짝이를 누른다 (8~10세 검증 14번) */
+.po-pair { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; gap:2px; background:#1d150c; }
+.po-river .po-picture .po-pair { position:absolute; }
+.po-half { position:relative; margin:0; min-width:0; overflow:hidden; }
+.po-half > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.po-half figcaption { position:absolute; left:0; right:0; bottom:0; padding:14px 6px 5px; font-size:13px; font-weight:700; line-height:1.25; text-align:center; color:#fff; background:linear-gradient(transparent,#0009); word-break:keep-all; }
+.po-half.on { box-shadow:inset 0 0 0 3px #ffdf96; }
+.po-half .po-pin { z-index:1; }
+.po-spot-prompt { font-weight:700; }
+.po-spot-prompt[hidden] { display:none; }

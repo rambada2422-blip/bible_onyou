@@ -19,15 +19,21 @@ async function play(browser, url, age) {
     page.on('pageerror', e => errors.push(e.message));
     const button = name => page.getByRole('button', { name, exact: true });
     const tap = name => button(name).tap();
-    async function assertArt(key) {
-      assert(await page.locator('.po-land img').evaluate((img, name) => decodeURIComponent(img.src).includes(name + '-state-main'), key), key);
+    // 두 곳을 살피는 재앙은 두 그림을 나란히 보여 준다 (2차-05). 그림 칸에 그 그림이 있고, 누른 곳이면 data-view도 그 그림이다.
+    async function assertArt(key, pressed) {
+      assert(await page.locator('.po-land').evaluate((land, name) => [...land.querySelectorAll('img')].some(img =>
+        decodeURIComponent(img.src).includes(name + '-state-main')), key), key);
+      if (pressed) assert.equal(await page.locator('.po-land').getAttribute('data-view'), key);
     }
     const views = [
       ['plague-water','plague-digging'], ['plague-frogs'], ['plague-dust'],
       ['plague-flies','plague-goshen'], ['plague-yard'], ['plague-kiln'],
       ['plague-hail'], ['plague-locusts'], ['plague-darkness','plague-light']
     ];
-    const checkArt = () => page.locator('.po-land img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; });
+    const checkArt = () => page.locator('.po-land').evaluate(async land => {
+      const images = [...land.querySelectorAll('img')]; await Promise.all(images.map(img => img.decode()));
+      return images.length > 0 && images.every(img => img.naturalWidth > 0);
+    });
     async function resume() { await page.reload(); await tap('이어서 탐험하기'); }
     // 관찰경에서 자리를 짚고 방으로 돌아온다: 식탁은 구운 어린 양, 떠날 차림은 신 한 짝, 문은 키보드로 위쪽 자국.
     async function lensFind(kind) {
@@ -92,9 +98,14 @@ async function play(browser, url, age) {
         assert(await next.isDisabled());
         if (i === 0) assert.equal(await button('본 재앙 보기').count(), 0);
         const [first, second] = age % 2 ? places.slice().reverse() : places;
+        // 반짝이 두 개는 그림 위에 있다. 8~10세는 아직 살피지 않은 곳의 할 일 한 줄을 먼저 본다 (그 곳의 반짝이가 그림에 있다).
+        assert.equal(await page.locator('.po-pair .po-pin').count(), 2);
+        assert.equal(await page.locator('.po-spots').count(), 0);
         await tap(first);
-        await assertArt(views[i][places.indexOf(first)]);
-        assert.equal(await page.locator('.po-guide').count(), age === 0 ? 1 : 0);
+        await assertArt(views[i][places.indexOf(first)], true);
+        const prompt = await page.locator('.po-spot-prompt').innerText();
+        if (age === 0) assert(prompt.endsWith('세요.') && prompt !== '', prompt);
+        else assert.match(prompt, /그림의 ✦ 두 곳을 눌러/);
         if (i === 3) await reviewNotes(3, '1번째 · 물이 피가 됨', true);
         const firstView = await page.locator('.po-land').getAttribute('data-view');
         assert(await next.isDisabled());
@@ -105,13 +116,11 @@ async function play(browser, url, age) {
         await tap('✓ '+first);
         assert(await next.isDisabled());
         await tap(second);
-        await assertArt(views[i][places.indexOf(second)]);
+        await assertArt(views[i][places.indexOf(second)], true);
+        assert(await page.locator('.po-spot-prompt').isHidden());
         assert.notEqual(await page.locator('.po-land').getAttribute('data-view'), firstView);
         assert(await checkArt());
-        if (age === 0) {
-          assert((await page.locator('.po-guide').innerText()).endsWith('세요.'));
-          if (i === 0) await page.screenshot({path:path.join(output,'digging.png')});
-        }
+        if (age === 0 && i === 0) await page.screenshot({path:path.join(output,'digging.png')});
         assert.deepEqual(await page.evaluate(layoutIssues, '.po-screen'), []);
         if (age === 0 && i === 8) {
           await tap('✓ 애굽 땅');
