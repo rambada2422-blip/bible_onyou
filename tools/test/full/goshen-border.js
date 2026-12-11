@@ -179,6 +179,9 @@ async function exploreBorder(page, stick, tier, muted) {
     await walkTo(page,stick,-2.7,-1.65,.32);
     await page.locator('#gs-hide').tap();
     await waitForEvent(page,'detected');
+    // 손질-02: 들켰을 때 '꿀밤' 대신 강기슭과 같은 말 '들킬 뻔했어요'.
+    await page.waitForFunction(()=>document.body.innerText.includes('앗, 들킬 뻔했어요!'));
+    assert(!(await page.evaluate(()=>document.body.innerText)).includes('꿀밤'));
     await page.waitForFunction(() => borderProbe.frame && Math.hypot(borderProbe.frame.x+3.9,borderProbe.frame.z-1.45)<1.1);
     assert((await saved(page)).run.seen.house);
   }

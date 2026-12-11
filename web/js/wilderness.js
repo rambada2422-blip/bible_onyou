@@ -181,6 +181,8 @@
     // 2차-06: 8~10세 판은 한 친구의 역할 하나만 직접 한다. 첫 판은 최온, 다시 할 때는 고른 친구. 나이를 고르지 않은 미리보기·직접 주소는 예전 판 그대로다.
     function young(){return s.mode===0&&!!app.state.tier&&!mountain;}
     function role(){return inRange(p.role,0,2)?p.role:0;}
+    // 손질-02: 8~10세 판에서는 온우의 할 일(이름표 고르기)대로 부른다. 11~19세와 반석(물길 그리기)은 예전 이름 '기록 대조' 그대로다.
+    function label(i){return i===2&&young()&&!rock()?'이름표 고르기':labels[i];}
     // 직접 하지 않은 친구의 일을 대신 채운다. 걸음은 걸은 것으로 센다 (원정의 '마라에서 걸은 칸').
     function fill(phase){
       if(rock()){[()=>{p.campSpot=0;},()=>{p.bearing=11;},()=>{p.mapped=3;}][phase]();return;}
@@ -204,7 +206,7 @@
     function relay(){
       const lines=relayLines();
       return el('ol',{class:'wf-relay','aria-label':'세 친구의 기록'},crew.map((a,i)=>
-        el('li',{class:i===role()?'wf-relay-mine':'',title:lines[i]},el('b',{},a.name),el('span',{},labels[i]))));
+        el('li',{class:i===role()?'wf-relay-mine':'',title:lines[i]},el('b',{},a.name),el('span',{},label(i)))));
     }
     function readAloud(text){
       const st=el('p',{class:'wf-read-status',role:'status',hidden:true});
@@ -212,10 +214,10 @@
     }
     function picker(){
       return el('section',{class:'wf-pick','aria-label':'역할 고르기'},el('strong',{},'이번에는 누구 역할을 할까?'),
-        el('div',{class:'wf-row'},crew.map((a,i)=>button(a.name+' · '+labels[i],()=>{
+        el('div',{class:'wf-row'},crew.map((a,i)=>button(a.name+' · '+label(i),()=>{
           delete p.pick;p.role=i;resetHints();app.save();play('talk');draw(true);
         },'wf-role'))),
-        readAloud('이번에는 누구 역할을 할까? '+crew.map((a,i)=>a.name+', '+labels[i]+'.').join(' ')));
+        readAloud('이번에는 누구 역할을 할까? '+crew.map((a,i)=>a.name+', '+label(i)+'.').join(' ')));
     }
     function replayYoung(){
       s.stops[s.index]=freshStop();
@@ -496,7 +498,7 @@
       ui.sprite.replaceChildren(app.pic(crew[i].id+'-full','',''));
       const right=i===p.phase,near=p.pos===target();
       showFace(i,right&&near?'smile':'surprised');
-      ui.status.textContent=!near?'먼저 '+spotName()+'에 가 보세요.':right?'도구를 쓸 준비가 됐어요.':crew[p.phase].name+'의 '+labels[p.phase]+'가 필요해요.';
+      ui.status.textContent=!near?'먼저 '+spotName()+'에 가 보세요.':right?'도구를 쓸 준비가 됐어요.':crew[p.phase].name+'의 '+label(p.phase)+'가 필요해요.';
       position();
       if(right&&near&&ui.frames&&p.phase===2)ui.frames[p.frame].focus();
     }
@@ -758,7 +760,7 @@
           ui.frameBar=el('div',{class:'wf-daybook'},el('div',{class:'wf-days',role:'group','aria-label':'두 날의 관찰창'},ui.frames),dayPhotos());
         }
         const ask=button('동료에게 묻기',()=>{hint=Math.min(3,hint+1);showHint();schedule();});
-        ui.goal=el('strong',{},labels[p.phase]+' · '+crew[p.phase].name);
+        ui.goal=el('strong',{},label(p.phase)+' · '+crew[p.phase].name);
         const goal=el('div',{class:'wf-goal'},ui.goal,ui.track);
         const moves=el('div',{class:'wf-row'},ui.left,ui.right,ask);
         const team=el('div',{class:'wf-team','aria-label':'동료 호출'},ui.roles);

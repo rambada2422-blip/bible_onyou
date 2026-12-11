@@ -43,7 +43,8 @@ try {
   git(['status', '--porcelain']).forEach((l) => set.add(l.slice(3).replace(/^"|"$/g, '')));
   changed = [...set];
   add('바뀐 파일 ' + changed.length + '개', '✅', changed.slice(0, 12).join(', ') + (changed.length > 12 ? ' …' : ''));
-  const hit = changed.filter((f) => guarded.includes(f));
+  // 손질-06: 잠긴 초안 장면 파일 (web/js/content-ex02-03.js 같은 content-ex*.js)도 대본이므로 함께 본다.
+  const hit = changed.filter((f) => guarded.includes(f) || /^web\/js\/content-ex[^/]*\.js$/.test(f));
   if (hit.length) add('내용 파일이 바뀜', '⚠️', hit.join(', ') + ' → Claude가 쓰고 별도 검증을 거쳐야 한다 (AGENTS.md 업무 분담)');
 } catch (e) { add('바뀐 파일', '⚠️', 'git을 쓸 수 없어 확인하지 못함'); }
 

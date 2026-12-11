@@ -102,7 +102,15 @@ fs.mkdirSync(out, { recursive: true });
   }
   await p.click('text=찾아서 읽었어요'); await p.waitForTimeout(200); await pickOk(JD.river.confirm); await p.waitForTimeout(300);
   await shot('river');
-  if (tier !== 't1') await next();
+  await next(); // 손질-03: 8~10세도 마지막 추리(견주기)가 있다
+  if (tier === 't1') { // 손질-03: 2D 여호수아 길과 같은 견주기. 틀린 쪽을 먼저 골라 본다
+    const pq = ALT.spot.t1.pair;
+    await p.click('.overlay3 .opts.pair .opt:has-text("' + pq.options.find((o) => !o.ok).label + '")'); await p.waitForTimeout(300);
+    await shot('pair-look');
+    await p.click('.overlay3 .opts.pair .opt:has-text("' + pq.options.find((o) => o.ok).label + '")');
+    await p.locator('.overlay3 .note.good b').waitFor();
+    assert.equal(await p.locator('.overlay3 .note.good b').innerText(), pq.done);
+  }
   if (tier === 't2') { for (const o of ALT.spot.t2.options.filter((x) => x.ok)) await p.click('.overlay3 .opt:has-text("' + o.label + '")'); await p.click('.overlay3 .sheet-body .btn.plain'); }
   if (tier === 't3') { const cv = ALT.spot.t3.accept[0].split(':'); const ins = await p.$$('.refin input'); await ins[0].fill(cv[0]); await ins[1].fill(cv[1]); await p.click('.refin .btn'); }
   await p.waitForTimeout(300); await shot('final');

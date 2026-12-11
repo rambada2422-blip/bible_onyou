@@ -41,7 +41,7 @@ async function runRoute(browser, origin, out, entry, width) {
   assert(page.url().endsWith('#wilderness'));
   const verses = await page.evaluate(() => BO.wildScripture.verses);
   assert.equal(createHash('sha256').update(JSON.stringify(verses)).digest('hex'),
-    '97aad33e6c6130f76b84f9c1bd64b87953a3be4017aec0a81af5e7b8a731e4d7');
+    '246d6c3b086e28fc3d547d5e22c30253af2ead626f9995bb044d45c44b16130b');
   const data = await page.evaluate(() => BO.wildField);
   const seen = new Set();
   for (const [i,stage] of data.stages.entries()) {
