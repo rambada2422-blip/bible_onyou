@@ -564,7 +564,8 @@
       app.state.tier = tier; app.state.char = ch; save();
       if (location.hash === '#brickfield') depart('EX-00');
       else if (location.hash === '#horeb') openHoreb();
-      else if (location.hash === '#pillar') depart('EX-09'); else renderHub();
+      else if (location.hash === '#pillar') depart('EX-09');
+      else if (/^#preview-/.test(location.hash)) openReview(location.hash.slice(9)); else renderHub();
     } } }, '출발 준비 완료');
     var tierBtns = C.tiers.map(function (t) {
       return el('button', { class: 'tier', 'aria-pressed': 'false', on: { click: function () { tier = t.id; if (!picked) ch = t.char; sync(); } } },
@@ -886,18 +887,39 @@
           el('p', { text: '열 가지 재앙과 유월절을 글과 그림으로 차례로 보는 검토 화면입니다. 맏아들의 죽음을 다루므로 아이 시간표에는 두지 않았습니다.' }),
           app.state.tier && app.state.char
             ? el('button', { class: 'btn wide', id: 'guide-passover', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기')
-            : el('p', { text: '처음 화면에서 탐험 시작을 눌러 단계를 고르면 이 자리에 미리보기 단추가 생깁니다.' })))));
+            : el('p', { text: '처음 화면에서 탐험 시작을 눌러 단계를 고르면 이 자리에 미리보기 단추가 생깁니다.' }),
+          // 손질-04: 자료는 있지만 시간표에서 아직 열지 않은 장면(잠긴 초안)마다 단추를 저절로 만든다.
+          reviewScenes().length && app.state.tier && app.state.char ? [
+            el('p', { id: 'guide-review-note', text: '아래 장면은 글과 관문까지 만들었지만 목회자 감수 전이라 아이 시간표에서는 잠겨 있습니다. 미리보기로 끝까지 해 보아도 아이의 진행 기록(완료 표시, 이어 하기, 말씀 카드, 기록)에는 남지 않습니다.' }),
+            reviewScenes().map(function (n) {
+              return el('button', { class: 'btn wide', 'data-review': n.id, on: { click: function () { openReview(n.id); } } }, n.id + ' ' + n.title + ' · 감수용 미리보기');
+            })] : null))));
+  }
+  // 손질-04: 감수용 미리보기 (잠긴 초안). 주소 #preview-EX-02 처럼 장면 번호를 붙여도 바로 연다.
+  function reviewScenes() {
+    return C.timeline.filter(function (n) { return !n.playable && Object.prototype.hasOwnProperty.call(C.scenes, n.id); });
+  }
+  function openReview(id) {
+    var sc = reviewScenes().some(function (n) { return n.id === id; }) ? C.scenes[id] : null;
+    if (!sc) { entrance(); return; }
+    if (!app.state.tier || !app.state.char) { markScene('#preview-' + id); renderSetup(); return; }
+    markScene('#preview-' + id);
+    function back() { app.stopReading(); markScene('#home'); renderGuide(); }
+    warp('감수용 미리보기', sc.place, sc.ref, function () {
+      app.runScene(id, back, back, { id: id, tier: app.state.tier, step: 'arrive', preview: true }, function () {});
+    });
   }
 
   // 외부의 같은 페이지 링크도 새 입구로 진입한다. 내부 이동은 replaceState라 이 이벤트를 보내지 않는다.
   window.addEventListener('hashchange', function () {
-    if (['#home','#campaign','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#road-sea','#road-desert','#road-sinai','#road-tent','#road-lab','#covenant','#tablets','#curtains','#elim-record','#manna-record','#rock-record','#coast-record','#passage-record','#miriam-record','#sinai-record','#calf-record','#tabernacle','#nile',''].includes(location.hash)) location.reload();
+    if (['#home','#campaign','#brickfield','#horeb','#pillar','#palace','#palace-first','#palace-frogs','#palace-dust','#palace-flies','#palace-cattle','#palace-kiln','#palace-hail','#palace-locust','#palace-darkness','#palace-midnight','#passover','#passover-room','#redsea','#redsea-coast','#redsea-walk','#redsea-drum','#wilderness','#marah','#elim','#manna','#manna-rest','#rock','#sinai','#sinai-camp','#calf','#exodus','#road-sea','#road-desert','#road-sinai','#road-tent','#road-lab','#covenant','#tablets','#curtains','#elim-record','#manna-record','#rock-record','#coast-record','#passage-record','#miriam-record','#sinai-record','#calf-record','#tabernacle','#nile',''].includes(location.hash) || /^#preview-/.test(location.hash)) location.reload();
   });
   if (location.hash === '#nile' || (!location.hash && document.body.dataset.start === 'nile')) app.openNile();
   else if (location.hash === '#brickfield') {
     if (app.state.tier && app.state.char) depart('EX-00'); else renderSetup();
   }
   else if (location.hash === '#horeb') openHoreb();
+  else if (/^#preview-/.test(location.hash)) openReview(location.hash.slice(9));
   else if (location.hash === '#pillar') app.openPillars();
   else if (location.hash === '#calf') openField(true,false,'calf');
   else if (location.hash === '#sinai-camp') openField(true,false,'sinai');
