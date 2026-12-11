@@ -1,4 +1,4 @@
-상태: 하는 중 (코드·시험·별도 검증 끝. 전체 점검 결과를 적으면 '끝')
+상태: 끝
 
 # 2차-05 · 열째 재앙과 유월절 2D · 한 화면에 한 가지, 미리보기 반짝이 (Claude, 2026-12-11)
 
@@ -61,7 +61,14 @@
 
 ## 6. 점검
 - 개발 중 통과: 새 `passover-midnight-ages`(세 나이), `passover`(옛 미리보기, web·preview 세 나이), `passover-room`, `passover-door-table`, `passover-attire`, `palace-midnight`, `palace-story`, `plague-campaign`(세 나이), `three-scenes-demo`, `exodus-trail`, `pillar-field`
-- 전체 점검 마지막 두 줄: (돌리는 중 — 끝나면 적음)
+- `node tools/check.js --full` 마지막 두 줄 (새 시험 `2-05` 포함, 흔들리는 두 시험도 이번에는 통과):
+
+```
+점검 종류: 전체 · 통과 64/65 · 확인 필요 1
+점검 결과: 합격 (확인 필요 1건)
+```
+
+- 확인 필요 1건은 '⚠️ 내용 파일이 바뀜 · web/js/content.js, web3d/js/content3d.js'이다. **이 세션은 두 파일을 고치지 않았다** (`git diff --stat 182b7f4..HEAD -- web/js/content.js web3d/js/content3d.js` 결과 0줄). 원격 `main`이 총괄 브랜치(1차 합침)보다 뒤에 있어서 생기는 차이로 보인다.
 
 ## 7. ⚠️ 확인하지 못한 것 · 남은 일
 - ⚠️ 실제 휴대폰·실제 아이는 못 봄. `queueMicrotask`·`checkVisibility` 없는 아주 오래된 브라우저는 확인 안 함 (microtask는 대부분 지원).
