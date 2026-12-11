@@ -105,7 +105,7 @@ async function run(browser, origin, plan, onward) {
       await comeBack(0, true);
     } else {
       await S.button(p, '그 뒤 바로의 반응').tap();
-      await S.button(p, '둘째 재앙으로').tap();
+      await p.getByRole('button',{name:/^(나일강 부두로|둘째 재앙으로)$/}) /* 2차-01: 부두가 남았으면 '나일강 부두로' */.tap();
     }
     await S.quay(p, cdp, age); await earned(0);
     if (age === 0) await shot('01b-부두가족카드');

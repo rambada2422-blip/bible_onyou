@@ -118,8 +118,28 @@
       attribute(sound.querySelector('use'),'href',muted?'#gs-i-muted':'#gs-i-sound');
       text(sound.querySelector('span'),muted?'무음':'소리');
     }
+    // 2차-01: 화면 밖 장소를 가리키는 가장자리 화살표 (강 현장에서만 미션이 넘긴다).
+    const edgeMarks=[];
+    function edges(list) {
+      const points=Array.isArray(list)?list:[];
+      while (edgeMarks.length<points.length) {
+        const mark=document.createElement('span');mark.className='gs-edge';mark.setAttribute('aria-hidden','true');
+        mark.textContent='➤';field.append(mark);edgeMarks.push(mark);
+      }
+      const w=field.clientWidth||1,h=field.clientHeight||1;
+      edgeMarks.forEach((mark,i)=>{
+        const goal=points[i];
+        mark.hidden=!goal;
+        if (!goal) return;
+        const angle=Math.atan2((goal.y-.5)*h,(goal.x-.5)*w);
+        mark.style.left=Math.min(.9,Math.max(.1,goal.x))*100+'%';
+        mark.style.top=Math.min(.8,Math.max(.17,goal.y))*100+'%';
+        mark.style.setProperty('--edge-turn',angle+'rad');
+      });
+    }
     function hud(patch) {
       if (!patch) return;
+      if ('edges' in patch) edges(patch.edges);
       if ('visible' in patch) {
         if (!patch.visible && !field.hidden && field.contains(document.activeElement)) {
           lastFocus=document.activeElement;
@@ -139,6 +159,7 @@
       if ('action' in patch) text(action.querySelector('span'),patch.action || '살펴보기');
       if ('actionDisabled' in patch) action.disabled=!!patch.actionDisabled;
       if ('hidden' in patch) setToggle(patch.hidden);
+      if ('hideGlow' in patch) attribute(hide,'data-glow',!!patch.hideGlow);
       if ('muted' in patch) setMuted(patch.muted);
       if ('bagGlow' in patch) {
         attribute(help,'data-glow',!!patch.bagGlow);

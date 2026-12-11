@@ -9,11 +9,18 @@
   const target = {x:4.35, y:.075, z:-1.15, rx:1.02, rz:.67};
   const places = [
     {id:'river',x:-4,z:.5,range:1.65},
-    {id:'bank',x:4,z:.5,range:1.65},
+    // 2차-01: 파낸 땅은 구덩이 둘레 어디에 서도 살필 수 있다 (예전에는 구덩이 앞 길에서만 단추가 켜졌다).
+    {id:'bank',x:4.35,z:-1.15,range:2.35},
     {id:'potter',x:0,z:-1.3,range:1.28},
     {id:'cord',x:-5,z:2.7,range:1.15},
     {id:'lookout',x:6.5,z:2.6,range:1.15}
   ];
+  // 바닥에 보이는 금빛 고리의 자리와 크기. 고리 안에 서면 그 장소의 단추가 켜진다.
+  const goalSpots = {
+    river:{x:-4,z:.5,r:.95},
+    bank:{x:4.35,z:-1.15,rx:1.85,rz:1.3},
+    potter:{x:0,z:-1.3,r:.8}
+  };
   const shadows = [[-5.6,-.16,1.25,.95],[-.72,-1.85,.85,.56],
     [3.49,-1.78,1.0,.64],[5.65,-1.72,1.0,.63],[-5.27,2.83,.86,.55],[7.65,-2,1.7,1.3]];
 
@@ -352,5 +359,5 @@
       for(const motion of motions)motion(t);
     }};
   }
-  window.RiverScenery={build,terrain,animate,places,start,allows,shadows,target,patrolOrigin,shore,waterside,fishSchools,fishNear};
+  window.RiverScenery={build,terrain,animate,places,goalSpots,start,allows,shadows,target,patrolOrigin,shore,waterside,fishSchools,fishNear};
 })();

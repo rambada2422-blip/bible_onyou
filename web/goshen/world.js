@@ -343,6 +343,28 @@
     const edgeRing=new T.Mesh(new T.RingGeometry(.30,.40,28),new T.MeshBasicMaterial({color:'#fbe7bd',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
     edgeRing.rotation.x=-Math.PI/2;edgeRing.visible=false;scene.add(edgeRing);
     let edgeAt=-10,gestureUntil=-10;
+    // 2차-01: 강 현장에서만 쓰는 길잡이. 다음 장소 바닥의 금빛 고리, 인물 앞 방향 화살표, 감시 시야 경고.
+    const goalRings=field ? Array.from({length:3},()=>{
+      const ring=new T.Mesh(new T.RingGeometry(.70,1,48),new T.MeshBasicMaterial({color:'#ffc933',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const rim=new T.Mesh(new T.RingGeometry(1,1.07,48),new T.MeshBasicMaterial({color:'#6b3d0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const glow=new T.Mesh(new T.CircleGeometry(.70,48),new T.MeshBasicMaterial({color:'#fff1b8',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      // 멀리서도 보이게 고리 위로 옅은 빛기둥을 세운다.
+      const beam=new T.Mesh(new T.CylinderGeometry(1,1,1.5,40,1,true),new T.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      ring.rotation.x=rim.rotation.x=glow.rotation.x=-Math.PI/2;
+      for(const m of [ring,rim,glow,beam]){m.visible=false;m.renderOrder=2;scene.add(m);}
+      return {ring,rim,glow,beam};
+    }) : [];
+    let goals=[];
+    const arrowShape=new T.Shape();
+    [[0,-.62],[.42,-.08],[.17,-.08],[.17,.46],[-.17,.46],[-.17,-.08],[-.42,-.08]].forEach(([x,y],i)=>i?arrowShape.lineTo(x,y):arrowShape.moveTo(x,y));
+    arrowShape.closePath();
+    const pointer=new T.Group(),pointerMesh=new T.Mesh(new T.ShapeGeometry(arrowShape),new T.MeshBasicMaterial({color:'#ff8f1f',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+    // 모래 위에서도 읽히게 짙은 밤색 그림자를 화살표 밑에 조금 크게 깐다.
+    const pointerEdge=new T.Mesh(new T.ShapeGeometry(arrowShape),new T.MeshBasicMaterial({color:'#5a2c0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+    pointerMesh.rotation.x=pointerEdge.rotation.x=-Math.PI/2;pointerEdge.scale.set(1.22,1.18,1);pointerEdge.position.set(0,-.01,.02);
+    pointerEdge.renderOrder=3;pointerMesh.renderOrder=4;pointer.add(pointerEdge,pointerMesh);pointer.scale.setScalar(1.35);pointer.visible=false;scene.add(pointer);
+    let pointerTarget=null,pointerUntil=-10,alarmUntil=-10;
+    const coneColor=new T.Color('#ba6a25'),warnColor=new T.Color('#ff2414');
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
@@ -447,6 +469,34 @@
       const gx=p.x-guard.position.x,gz=p.z-guard.position.z,dist=Math.hypot(gx,gz);
       const inCone=dist<radius*reach && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle);
       const near=nearest();
+      let danger=false;
+      if(field){
+        // 걸리기 직전: 시야보다 조금 넓은 자리에 들어서면 부채꼴이 붉게 깜빡인다.
+        const wide=dist<radius*reach*1.45 && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle*1.35);
+        danger=(wide&&!hidden)||time<alarmUntil;
+        const blink=.5+.5*Math.sin(time*(reduced?6:15));
+        cone.material.color.copy(danger?warnColor:coneColor);
+        cone.material.opacity=danger?(time<alarmUntil?.85:.5+.35*blink):.39;
+        outline.material.color.set(danger?'#7d1410':'#764322');
+        const pulse=.5+.5*Math.sin(time*(reduced?1.2:3.2));
+        goalRings.forEach(({ring,rim,glow,beam},i)=>{
+          const goal=goals[i];ring.visible=rim.visible=glow.visible=beam.visible=Boolean(goal);
+          if(!goal)return;
+          ring.position.set(goal.x,.034,goal.z);rim.position.set(goal.x,.033,goal.z);glow.position.set(goal.x,.03,goal.z);
+          beam.position.set(goal.x,.75,goal.z);
+          const sx=(goal.rx||goal.r||.9)*(1+.06*pulse),sz=(goal.rz||goal.r||.9)*(1+.06*pulse);
+          ring.scale.set(sx,sz,1);rim.scale.set(sx,sz,1);glow.scale.set(sx,sz,1);beam.scale.set(sx,1,sz);
+          ring.material.opacity=.7+.3*pulse;rim.material.opacity=.55;glow.material.opacity=.14+.14*pulse;beam.material.opacity=.10+.08*pulse;
+        });
+        pointer.visible=Boolean(pointerTarget)&&time<pointerUntil;
+        if(pointer.visible){
+          const tx=pointerTarget.x-p.x,tz=pointerTarget.z-p.z,len=Math.hypot(tx,tz)||1;
+          const lead=1.35+.2*Math.sin(time*(reduced?2:7));
+          pointer.position.set(p.x+tx/len*lead,.05,p.z+tz/len*lead);pointer.rotation.y=Math.atan2(tx,tz);
+          const fade=Math.min(1,(pointerUntil-time)/.4);
+          pointerMesh.material.opacity=.95*fade;pointerEdge.material.opacity=.8*fade;
+        }
+      }
       const bump=time-edgeAt;
       edgeRing.visible=Boolean(field?.shore)&&bump<.9;
       if(edgeRing.visible){
@@ -462,7 +512,8 @@
       }
       atmosphere.update(time*(reduced?.6:1));
       renderer.render(scene,camera);
-      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,
+      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
+        pointing:pointer.visible,goals:goals.length,
         edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil});
     }
     function restore(pos) {
@@ -483,6 +534,15 @@
       move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
       gesture(){gestureUntil=time+2.4;},
+      // 2차-01: 강 현장의 길잡이. 고센 현장(field 없음)에서는 아무 일도 하지 않는다.
+      setGoals(list){goals=field&&Array.isArray(list)?list.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).slice(0,goalRings.length):[];},
+      pointTo(target,seconds=2){
+        if(!field||!target)return;
+        pointerTarget={x:target.x,z:target.z};pointerUntil=time+seconds;
+      },
+      alarm(seconds=.9){if(field)alarmUntil=time+seconds;},
+      // 땅 위 한 점이 화면의 어디에 있는지 (0~1). 화면 밖 장소에 가장자리 화살표를 그릴 때 쓴다.
+      project(x,z){const v=point(x,.1,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},
       restore,
       inspectBowl(value,angle=0){
         insideBowl=Boolean(value);angleOffset=clamp(angle,-1.05,1.05);input.x=0;input.y=0;

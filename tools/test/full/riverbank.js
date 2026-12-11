@@ -5,6 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {gameOrigin,proxy}=require('../game-server');
 const {joystick,walkTo}=require('../mobile-stick');
+const {recordFocus}=require('../goshen-focus');
 const out=path.resolve(process.argv[2] || 'dist/check/riverbank');
 const button=(p,name)=>p.getByRole('button',{name,exact:true});
 const key='bo_riverbank_v1';
@@ -41,6 +42,7 @@ async function play(browser,origin,tier,index){
       await go(place);
       if(index===0)await p.screenshot({path:path.join(out,place+'.png')});
       await button(p,place==='river'?'강물 바라보기':'파낸 땅 살피기').tap();
+      await recordFocus(p,{miss:index===0&&place==='river'});
       if(place==='river')assert.equal(await p.locator('#gs-title').innerText(),'피로 변한 나일강');
       assert((await saved(p)).seen.includes(place));
       await button(p,'다시 걷기').tap();
@@ -95,13 +97,11 @@ async function play(browser,origin,tier,index){
     }
     await button(p,'그 뒤 바로의 반응').tap();
     assert.equal(await p.locator('#gs-eyebrow').innerText(),'왕궁의 바로 · 출 7:22–23');
-    if(index===2){
-      await button(p,'나일강 부두 잠입 탐험').tap();
-      await p.waitForURL('**/river-quay.html');
-      await p.getByRole('heading',{name:'끊긴 물길'}).waitFor();
-    }else{
+    // 2차-01: 같은 부두로 가는 단추가 둘이던 것을 하나로 ('나일강 부두 잠입 탐험'은 뺐다).
+    assert.equal(await button(p,'나일강 부두 잠입 탐험').count(),0);
+    {
       // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다. 부두를 마쳐야 둘째 재앙이 열린다.
-      await button(p,'둘째 재앙으로').tap();
+      await button(p,'나일강 부두로').tap();
       await p.getByRole('heading',{name:'끊긴 물길'}).waitFor();
       assert.equal(new URL(p.url()).hash,'#quay');
       assert.equal(await p.locator('#frogsOpen').isVisible(),false,'부두를 마치기 전에는 둘째 재앙 입구가 없어야 함');

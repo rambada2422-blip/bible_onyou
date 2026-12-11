@@ -15,6 +15,7 @@ const {chromium} = require('playwright');
 const {gameOrigin, proxy} = require('../game-server');
 const {joystick, walkTo} = require('../mobile-stick');
 const S = require('../campaign/scenes');
+const {recordFocus} = require('../goshen-focus');
 
 const root = path.join(__dirname, '../../..');
 const out = path.resolve(process.argv[2] || path.join(root, 'dist/check/three-scenes-demo'));
@@ -206,6 +207,7 @@ async function main() {
         for (const place of ['river', 'bank']) {
           await go(place);
           await S.button(p, place === 'river' ? '강물 바라보기' : '파낸 땅 살피기').tap();
+          await recordFocus(p);
           await S.button(p, '다시 걷기').tap();
         }
         await go('bank'); await S.button(p, '강기슭 사진 찍기').tap();
