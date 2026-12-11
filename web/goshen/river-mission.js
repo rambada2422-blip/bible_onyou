@@ -22,8 +22,12 @@
     return shot && /^data:image\/jpeg;base64,/.test(shot.image) && Array.isArray(shot.outline) &&
       shot.outline.length>=3 && shot.outline.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
   }
+  // 물가에서 손으로 하는 두 기록 (출 7:21). 강물은 이미 피로 변해 있고, 아이들은 사진과 기록만 남긴다.
+  const water=()=>({fish:false,smell:false,shot:null});
+  const fishWords=['하수의 고기가 죽고','그 물에서는 악취가 나니','애굽 온 땅에는 피가 있으나'];
+  const smellWords=['그 물에서는 악취가 나니','하수의 고기가 죽고','애굽 온 땅에는 피가 있으나'];
   function fresh(tier) {
-    return {tier,seen:[],pos:{...RiverScenery.start},phase:'field',translated:false,pouch:false,lookout:false,photo:null,reward:null};
+    return {tier,seen:[],pos:{...RiverScenery.start},phase:'field',translated:false,pouch:false,lookout:false,photo:null,reward:null,water:water()};
   }
   function start({world,ui,sound}) {
     let raw=null, saved=null, conflict=false, full=false, disposed=false;
@@ -31,6 +35,8 @@
     if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
     if (saved && !validShot(saved.photo)) {saved.photo=null;saved.phase='field';saved.reward=null;}
     if(saved?.photo && !Array.isArray(saved.photo.refs))saved.photo.refs=[];
+    if(saved && (!saved.water || typeof saved.water!=='object'))saved.water=water();
+    if(saved && saved.water.shot && !validShot(saved.water.shot))saved.water.shot=null;
     let info=null, panel='', hidden=false, idle=performance.now(), lastSave=0;
     let feedback='', until=0, lastHud='', grace=0, checkpoint={...RiverScenery.start};
     function save() {
@@ -87,6 +93,7 @@
       if(info.near==='potter')return '토기장이의 손짓 보기';
       if(info.near==='cord')return saved.pouch?'삼실 주머니 살피기':'삼실 주머니 묶기';
       if(info.near==='lookout')return '샛길에서 물결 보기';
+      if(info.near==='water')return saved.water.fish&&saved.water.smell?'물가 기록 보기':'물가 살피기';
       return '';
     }
     function paint() {
@@ -120,8 +127,105 @@
       try {prior=JSON.parse(localStorage.getItem('bo_demo_v1'))?.palace?.firstMarks || [];} catch (_) {}
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
       const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
-      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',
-        choices:[choose('탐사 계속',back),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
+      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...waterLines()],
+        photo:saved.water.fish?saved.water.shot?.image:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
+        choices:[choose('탐사 계속',back),...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
+    }
+    function waterLines() {
+      const lines=[];
+      if(saved.water.fish)lines.push('물가 · 죽은 물고기 (출 7:21)');
+      if(saved.water.smell)lines.push('물가 · 나쁜 냄새, 마실 수 없는 물 (출 7:21)');
+      if(saved.water.fish&&saved.water.smell)lines.push('애굽 사람들은 이 물을 마실 수 없어서 강가를 두루 파서 물을 찾았어요 (출 7:24).');
+      return lines;
+    }
+    function waterside() {
+      const young=saved.tier==='young',w=saved.water,count=Number(w.fish)+Number(w.smell);
+      const choices=[
+        choose((w.fish?'✓ ':'')+'사진 찍어 물고기 짚기',fishPhoto),
+        choose((w.smell?'✓ ':'')+'코 가까이 대 보기',smell)
+      ];
+      if(young)choices.push(choose('듣기',()=>sound.voice.say('강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.')));
+      choices.push(choose('다시 걷기',back));
+      show('water',{eyebrow:'『탐험대 이야기』 · 물가 기록 '+count+'/2',title:'붉은 물가에서',
+        body:count===2?['물가에서 본 두 가지를 휴의 수첩에 적었어요.',waterLines()[2]]:young?'강물이 붉게 변했어요. 물가에서 두 가지를 해 봐요.':'피로 변한 강의 물가 끝에 섰어요. 사진에서 물고기를 짚고, 냄새를 맡아 기록해요.',
+        choices,onClose:back});
+    }
+    function fishPhoto() {
+      sound.effect('shutter');
+      const at=info?{x:info.x,z:info.z}:saved.pos;
+      saved.water.shot=world.captureEvidence(RiverScenery.fishNear(at.x));
+      if(!save())return;
+      const young=saved.tier==='young';
+      show('fish',{eyebrow:'휴가 찍은 물가',title:'사진에서 물고기를 짚어 봐요',body:young?'물 위에 떠 있는 물고기를 눌러요.':'붉은 물 위에 떠 있는 것을 사진에서 찾아 짚어요.',
+        pickPhoto:{src:saved.water.shot.image,label:'내 사진에서 물 위의 물고기 짚기',alt:'휴가 물가에서 찍은 붉은 강물 사진',miss:'다시 살펴봐요. 물 위에 하얀 물고기가 떠 있어요.',
+          test:(x,y)=>{if(!matchesGround(saved.water.shot.outline,x,y))return false;fishFound();return true;}},
+        choices:[choose('물가로 돌아가기',waterside)],onClose:waterside});
+    }
+    function fishFound() {
+      sound.effect('find');
+      if(saved.tier==='young')return record('fish');
+      if(saved.tier==='middle')return pickWord('fish');
+      pickVerse('fish');
+    }
+    function smell() {
+      show('smell',{eyebrow:'『탐험대 이야기』 · 물가에서',title:'코 가까이 대 보기',
+        body:saved.tier==='young'?'아래 단추를 꾹 누르고 있어요.':'아래 단추를 길게 눌러 물가의 냄새를 맡아 봐요. 물은 만지지 않아요.',
+        mount(box){
+          const hold=document.createElement('button');hold.type='button';hold.className='gs-hold';hold.textContent='꾹 누르기 · 냄새 맡기';
+          const note=document.createElement('p');note.className='gs-pick-hint';note.setAttribute('role','status');
+          let timer=0;
+          const done=()=>{clearTimeout(timer);timer=0;smelled();};
+          hold.addEventListener('pointerdown',e=>{e.preventDefault();hold.classList.add('holding');clearTimeout(timer);timer=setTimeout(done,700);});
+          for(const name of ['pointerup','pointerleave','pointercancel'])hold.addEventListener(name,()=>{
+            hold.classList.remove('holding');if(timer){clearTimeout(timer);timer=0;note.textContent='조금 더 길게 눌러요.';}
+          });
+          // 키보드와 화면 읽기는 한 번 누르면 된다.
+          hold.addEventListener('click',e=>{if(e.detail===0)done();});
+          hold.addEventListener('contextmenu',e=>e.preventDefault());
+          box.append(hold,note);
+        },
+        choices:[choose('물가로 돌아가기',waterside)],onClose:waterside});
+    }
+    function smelled() {
+      if(panel!=='smell'||disposed)return;
+      back();world.gesture();sound.effect('find');
+      say('최온이 코를 막고 강물에서 돌아섰어요. 물에서 악취가 났어요 (출 7:21).');
+      if(saved.tier==='young'){saved.water.smell=true;save();}
+      // 몸짓을 먼저 보여 주고 수첩을 연다.
+      setTimeout(()=>{if(disposed||panel)return;saved.tier==='young'?record('smell'):saved.tier==='middle'?pickWord('smell'):pickVerse('smell');},1400);
+    }
+    function pickWord(kind) {
+      const fish=kind==='fish',words=fish?fishWords:smellWords;
+      show('word',{eyebrow:'휴의 탐험 수첩 · 출 7:21 낱말 잇기',title:fish?'사진의 물고기와 맞는 말은?':'코를 막게 한 냄새를 말하는 낱말은?',
+        verse:verses['7:21'],source:credit,
+        choices:words.map((word,i)=>choose(word,()=>{
+          if(i===0)return record(kind);
+          show('word-retry',{title:'다른 낱말 살펴보기',body:fish?'사진에 찍힌 물고기가 어떻게 되었는지 말하는 낱말을 찾아요.':'코를 막게 한 것을 말하는 낱말을 찾아요.',choices:[choose('다시 고르기',()=>pickWord(kind))]});
+        }))});
+    }
+    function pickVerse(kind) {
+      const fish=kind==='fish',refs=fish?['7:17','7:20','7:21']:['7:19','7:21','7:24'];
+      show('verse',{eyebrow:'휴의 탐험 수첩 · 장절 찾기',title:fish?'물고기의 일이 적힌 절은?':'냄새와 마시지 못한 일이 함께 적힌 절은?',
+        body:'절을 펴 읽고, 맞는 절을 '+(fish?'사진에':'수첩에')+' 붙여요.',
+        choices:refs.map(ref=>choose('출 '+ref+' 펴기',()=>show('verse-read',{eyebrow:'말씀 두루마리 · 읽기 전용',title:'출애굽기 '+ref,verse:verses[ref],source:credit,
+          choices:[choose('이 절을 붙이기',()=>{
+            if(ref==='7:21')return record(kind);
+            show('verse-retry',{title:'다른 절 살펴보기',body:fish?'이 절에는 물고기 이야기가 없어요.':ref==='7:24'?'이 절에는 마실 물을 구한 일이 있어요. 냄새 이야기는 다른 절에 있어요.':'이 절에는 냄새 이야기가 없어요.',
+              choices:[choose('다른 절 펴기',()=>pickVerse(kind))]});
+          }),choose('다른 절 펴기',()=>pickVerse(kind))],onClose:()=>pickVerse(kind)})))});
+    }
+    function record(kind) {
+      saved.water[kind]=true;
+      if(kind==='fish'&&!saved.seen.includes('river'))saved.seen.push('river');
+      if(!save())return;
+      sound.effect('pack');
+      const fish=kind==='fish',young=saved.tier==='young';
+      const body=fish?(young?'강의 물고기가 죽었어요.':'피로 변한 강에서 물고기가 죽었어요. 휴가 그 사진을 수첩에 끼웠어요.')
+        :(young?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 악취 때문에 코를 막고 돌아섰어요. 애굽 사람들은 이 물을 마실 수 없었어요.');
+      show('water-note',{eyebrow:'휴의 탐험 수첩 · 물가 기록',title:fish?'물 위의 물고기':'마실 수 없는 물',body,
+        photo:fish?saved.water.shot.image:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
+        verse:young?undefined:verses['7:21'],source:young?'출 7:21':'출애굽기 7:21 · '+credit,
+        choices:[choose('물가 기록으로',waterside),...(young?[choose('듣기',()=>sound.voice.say(body))]:[]),choose('다시 걷기',back)],onClose:back});
     }
     function askPhoto() {
       const young=saved.tier==='young';
@@ -196,6 +300,7 @@
           if(save())show('pouch',{eyebrow:'『탐험대 이야기』 · 여행 장비',title:'삼실 허리 주머니',body:'휴가 묶은 끈에 관찰 쪽지를 끼웠어요. 수첩에서 두 장소의 기록을 꺼낼 수 있어요.',
             choices:[choose('주머니에 넣은 쪽지 보기',journal),choose('다시 걷기',back)],onClose:back});
           break;
+        case 'water':waterside();break;
         case 'lookout':
           saved.lookout=true;sound.effect('find');if(save())say('샛길에서 바라본 물결을 수첩에 표시했어요.');break;
       }

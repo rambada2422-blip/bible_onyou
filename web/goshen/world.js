@@ -339,6 +339,10 @@
       m.rotation.x=-Math.PI/2;m.scale.set(.67,1.4,1);m.visible=false;scene.add(m);
       return {m,born:-10};
     });
+    // 물가 끝에서 더 밀면 발밑에 모래빛 고리가 한 번 번진다. 글 없이 '여기서 멈춤'을 알린다.
+    const edgeRing=new T.Mesh(new T.RingGeometry(.30,.40,28),new T.MeshBasicMaterial({color:'#fbe7bd',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+    edgeRing.rotation.x=-Math.PI/2;edgeRing.visible=false;scene.add(edgeRing);
+    let edgeAt=-10,gestureUntil=-10;
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
@@ -366,17 +370,26 @@
       party.forEach((member,i)=>{
         const pos=member.group.position;
         const offset=i?companions[i-1]:[0,0],gap=hidden?.38:1;
-        const x=p.x+offset[0]*gap,z=p.z+offset[1]*gap;
+        let x=p.x+offset[0]*gap,z=p.z+offset[1]*gap;
+        // 강 현장에서는 따라오는 두 인물도 걸을 수 있는 땅에만 선다.
+        if(field && i && !terrainAllows(x,z)){x=p.x;z=p.z+Math.abs(offset[1])*gap;if(!terrainAllows(x,z)){x=p.x;z=p.z;}}
         const settled=Math.hypot(x-pos.x,z-pos.z)<.055;
         const blend=instant||i===0?1:1-Math.exp(-dt*8);
         pos.x+=(x-pos.x)*blend;pos.z+=(z-pos.z)*blend;
         const targetY=hidden?.74:1.12;member.group.scale.x=1.12;member.group.scale.z=1.12;
         member.group.scale.y+= (targetY-member.group.scale.y)*(instant?1:1-Math.exp(-dt*16));
-        if(moving) {
+        const turning=i===1 && time<gestureUntil;
+        if(turning){
+          // 최온이 코를 막고 강물에서 돌아선다 (출 7:21). 소리를 꺼도 몸짓으로 보인다.
+          const diff=Math.atan2(Math.sin(-member.group.rotation.y),Math.cos(-member.group.rotation.y));
+          member.group.rotation.y+=diff*(1-Math.exp(-dt*9));
+        }else if(moving) {
           const head=Math.atan2(dx,dz);
           const diff=Math.atan2(Math.sin(head-member.group.rotation.y),Math.cos(head-member.group.rotation.y));
           member.group.rotation.y+=diff*(instant?1:1-Math.exp(-dt*10));
         }
+        const lean=i===0&&time-edgeAt<.5?-.16:turning?.14:0;
+        member.group.rotation.x+=(lean-member.group.rotation.x)*(instant?1:1-Math.exp(-dt*12));
         member.shadow.position.x=pos.x;member.shadow.position.z=pos.z;
         member.update(dt,moving||(!instant&&!settled)?(hidden?.8:2.2):0);
       });
@@ -395,6 +408,7 @@
         const d=Math.hypot(place.x-p.x,place.z-p.z);
         if(d<place.range && d<best){near=place.id;best=d;}
       }
+      if(!near && field?.waterside?.(p.x,p.z))near='water';
       return near;
     }
     function animate(now) {
@@ -408,7 +422,9 @@
       const speed=insideBowl?0:hidden?1.22:2.7;
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
       const oldX=p.x,oldZ=p.z,nx=clamp(p.x+dx*dt,-7.55,7.85),nz=clamp(p.z+dz*dt,-3.7,3.35);
-      if(terrainAllows(nx,p.z))p.x=nx;if(terrainAllows(p.x,nz))p.z=nz;
+      if(terrainAllows(nx,p.z))p.x=nx;
+      if(terrainAllows(p.x,nz))p.z=nz;
+      else if(field?.shore && dz<-.3 && p.z<field.shore(p.x)+1.2)edgeAt=time;
       const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=mag>.03&&travelled>.0001;
       placeParty(false,dt,moving,dx,dz);
       step+=travelled;
@@ -431,6 +447,12 @@
       const gx=p.x-guard.position.x,gz=p.z-guard.position.z,dist=Math.hypot(gx,gz);
       const inCone=dist<radius*reach && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle);
       const near=nearest();
+      const bump=time-edgeAt;
+      edgeRing.visible=Boolean(field?.shore)&&bump<.9;
+      if(edgeRing.visible){
+        if(bump<dt*1.5)edgeRing.position.set(p.x,.035,field.shore(p.x)+.12);
+        edgeRing.material.opacity=.85*(1-bump/.9);edgeRing.scale.setScalar(.8+.6*bump);
+      }
       const concealed=hidden;
       if(insideBowl){
         angleOffset=clamp(angleOffset+input.x*dt*1.1,-1.05,1.05);frameBowl();
@@ -440,7 +462,8 @@
       }
       atmosphere.update(time*(reduced?.6:1));
       renderer.render(scene,camera);
-      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed});
+      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,
+        edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
@@ -459,6 +482,7 @@
     return {
       move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
+      gesture(){gestureUntil=time+2.4;},
       restore,
       inspectBowl(value,angle=0){
         insideBowl=Boolean(value);angleOffset=clamp(angle,-1.05,1.05);input.x=0;input.y=0;

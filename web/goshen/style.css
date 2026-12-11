@@ -192,3 +192,7 @@ button:disabled {cursor:default}
   @keyframes ga-flash {40%{filter:brightness(1.6)}}
 }
 @media (prefers-reduced-motion:reduce) {.ga-spot.ga-glow::after {border-color:#ffd35a;border-style:solid}}
+/* 첫째 재앙 물가: 꾹 눌러 냄새 맡기. 누르는 동안 테두리가 차오른다. */
+.gs-hold {display:block;width:100%;min-height:64px;margin:.4rem 0 0;border:2px solid #7d4a33;border-radius:14px;background:#fbf0de;color:#4a2b1d;font-size:1.12rem;font-weight:750;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background-image:linear-gradient(#e9c28f,#e9c28f);background-repeat:no-repeat;background-size:0% 100%}
+.gs-hold.holding {background-size:100% 100%;transition:background-size .7s linear}
+@media (prefers-reduced-motion: reduce) {.gs-hold.holding {transition:none}}
