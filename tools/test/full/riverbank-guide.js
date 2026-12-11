@@ -66,11 +66,11 @@ async function play(browser,origin,[tier,label]){
     await followRing(p,stick,'river');
     assert.equal(await action.innerText(),'강물 바라보기');
     await action.tap();
-    await p.getByRole('heading',{name:'강물을 관측틀에 담기'}).waitFor();
+    await p.getByRole('heading',{name:'관측틀로 강물 보기'}).waitFor();
     if(tier==='older')await p.screenshot({path:path.join(out,'focus-river-older.png')});
     const riverTries=await recordFocus(p,{miss:tier==='young'});
     await p.getByRole('heading',{name:'피로 변한 나일강'}).waitFor();
-    assert.match(await p.locator('#gs-panel').innerText(),/관측틀 기록 · \d+번 만에/);
+    assert.match(await p.locator('#gs-panel').innerText(),/관측틀 기록 · (?:한 번에|\d+번 만에)/);
     report.firstRecord=Math.round((Date.now()-start)/1000);
     await button(p,'다시 걷기').tap();
     await p.waitForFunction(()=>borderProbe.frame.goals===1);
@@ -81,7 +81,7 @@ async function play(browser,origin,[tier,label]){
     assert.equal((await frame(p)).near,'bank','구덩이 왼쪽 뒤에서도 파낸 땅 자리여야 한다 · '+JSON.stringify(await frame(p)));
     assert.equal(await action.innerText(),'파낸 땅 살피기');
     await action.tap();
-    await p.getByRole('heading',{name:'파낸 땅을 관측틀에 담기'}).waitFor();
+    await p.getByRole('heading',{name:'관측틀로 파낸 땅 보기'}).waitFor();
     const bankTries=await recordFocus(p);
     await p.getByRole('heading',{name:'물을 구하는 강기슭'}).waitFor();
     await button(p,'다시 걷기').tap();
@@ -99,7 +99,7 @@ async function play(browser,origin,[tier,label]){
       assert(Date.now()<limit,'지켜보는 사람의 시야에 들어가지 못했다 · '+JSON.stringify(await frame(p)));
       const f=await frame(p);
       if(f.danger&&!dangerAt){dangerAt=Date.now();if(tier==='older')await p.screenshot({path:path.join(out,'guard-danger-older.png')});}
-      if(/꿀밤/.test(await p.locator('#gs-feedback').innerText())){caughtAt=Date.now();break;}
+      if(/들킬 뻔/.test(await p.locator('#gs-feedback').innerText())){caughtAt=Date.now();break;}
       const g={x:5.85,z:2.95},dx=g.x-f.x,dz=g.z-f.z,len=Math.hypot(dx,dz)||1;
       await stick.steer(dx/len,dz/len);await p.waitForTimeout(70);
     }
@@ -126,7 +126,7 @@ async function play(browser,origin,[tier,label]){
     }
 
     // ⑤ 구덩이 오른쪽 (검증2에서 6분 넘게 못 찍은 자리)에서 사진 찍기
-    await walkTo(p,stick,4.35,.45,.6);await walkTo(p,stick,6.2,.1,.6);
+    await walkTo(p,stick,2.6,.3,.6);await walkTo(p,stick,4.35,.45,.6);await walkTo(p,stick,6.2,.1,.6);
     await stepTo(p,stick,6.3,-1.1);
     await p.waitForTimeout(200);
     assert.equal(await action.innerText(),'강기슭 사진 찍기','구덩이 오른쪽에서 사진 단추가 떠야 한다 · '+JSON.stringify(await frame(p)));
@@ -150,7 +150,7 @@ async function play(browser,origin,[tier,label]){
     await button(p,'그 뒤 바로의 반응').tap();await button(p,'두 장소 다시 걷기').tap();
     await p.waitForFunction(()=>borderProbe.frame&&borderProbe.frame.goals===2);
     await p.locator('#gs-notes').tap();
-    assert.match(await p.locator('#gs-panel').innerText(),/관측틀 기록 · \d+번 만에[\s\S]*관측틀 기록 · \d+번 만에/);
+    assert.match(await p.locator('#gs-panel').innerText(),/관측틀 기록 · (?:한 번에|\d+번 만에)[\s\S]*관측틀 기록 · (?:한 번에|\d+번 만에)/);
     await button(p,'탐사 계속').tap();
     if(tier==='young')assert(report.photo<60,'8~10세 첫 사진까지 1분 안 · '+report.photo+'초');
     assert.deepEqual(errors,[]);

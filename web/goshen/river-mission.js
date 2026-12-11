@@ -151,8 +151,8 @@
       if(!saved.focus||typeof saved.focus!=='object')saved.focus={};
       const best=saved.focus[place];
       let tries=0;
-      show('focus',{eyebrow:'『탐험대 이야기』 · 휴의 관측틀',title:river?'강물을 관측틀에 담기':'파낸 땅을 관측틀에 담기',
-        body:young?'금빛 원이 흰 원과 겹칠 때 눌러요.':'움직이는 금빛 원이 흰 원과 겹칠 때 기록해요.'+(Number.isFinite(best)?' 지난 기록은 '+best+'번 만이에요.':''),
+      show('focus',{eyebrow:'『탐험대 이야기』 · 휴의 관측틀',title:river?'관측틀로 강물 보기':'관측틀로 파낸 땅 보기',
+        body:young?'금빛 원이 흰 원과 크기가 같을 때 눌러요.':'움직이는 금빛 원이 흰 원과 겹칠 때 기록해요.'+(Number.isFinite(best)?' 지난번엔 '+(best===1?'한 번에':best+'번 만에')+' 맞췄어요.':''),
         mount(box){
           box.classList.add('gs-focus');
           const ring=document.createElement('div');ring.className='gs-focus-target';ring.setAttribute('aria-hidden','true');
@@ -189,11 +189,11 @@
     }
     function focusLine(place) {
       const n=saved.focus?.[place];
-      return Number.isFinite(n)?'관측틀 기록 · '+n+'번 만에 맞췄어요.':'';
+      return Number.isFinite(n)?'『탐험대 이야기』 관측틀 기록 · '+(n===1?'한 번에':n+'번 만에')+' 맞췄어요.':'';
     }
     function hints() {
-      show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:objective()+'. 바닥의 금빛 고리로 가요. 왼손 조이스틱을 놓으면 그 자리에 멈춰요.',
-        choices:[choose('화살표 보며 현장으로',()=>{back();showWay(3);}),choose('현장으로',back)],onClose:back});
+      show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:objective()+'. 바닥의 금빛 고리로 가요.'+(saved.tier==='young'?'':' 왼쪽 조이스틱에서 손을 떼면 멈춰요.'),
+        choices:[choose('화살표 보며 가기',()=>{back();showWay(3);}),choose('현장으로',back)],onClose:back});
     }
     function journal() {
       let prior=[];
@@ -400,7 +400,7 @@
         world.restore(checkpoint);saved.pos={...checkpoint};hidden=false;world.hide(false);grace=performance.now()+3000;
         // 되돌린 뒤 '숨기' 단추를 빛내 다음에는 몸을 낮추면 된다는 것을 보여 준다.
         hideGlowUntil=performance.now()+1000;setTimeout(()=>{lastHud='';paint();},1050);
-        sound.effect('knock');say('앗, 꿀밤! 붉은 시야에 들어갔어요. 숨기를 누르고 지나가요.');save();
+        sound.effect('knock');say(saved.tier==='young'?'앗, 들킬 뻔했어요! 숨기를 누르고 가요.':'앗, 들킬 뻔했어요! 붉은 빛 안에 들어갔어요. 숨기를 누르고 지나가요.');save();
       }
       // 한동안 장소에 닿지 못하고 서 있으면 화살표로 한 번 알려 준다.
       if(!next.near && !next.moving && performance.now()-idle>9000 && performance.now()>nextNudge)showWay(2.2);
