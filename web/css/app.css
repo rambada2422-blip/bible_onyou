@@ -813,7 +813,9 @@ button.openbible { font:inherit; }
 .midnight-young:is([data-midnight-step=door],[data-midnight-step=road]) .palace-panel:not(.midnight-text-open) > :is(.palace-speaker,.palace-words),
 .midnight-young:is([data-midnight-step=door],[data-midnight-step=road]) .palace-panel:not(.midnight-text-open) > .palace-sources > .ref { display:none; }
 .midnight-young:is([data-midnight-step=mourn],[data-midnight-step=sheltered]) .palace-panel .palace-status > :is(strong,p,.ref) { display:none; }
-.midnight-young[data-midnight-step=family] .palace-panel > :is(.palace-speaker,.palace-words,.palace-sources,.palace-options),
+/* 맞힌 뒤: 물음과 보기는 접고, 풀이와 그 장절 칩, '풀이 듣기'만 남긴다 */
+.midnight-young[data-midnight-step=family] .palace-panel > :is(.palace-speaker,.palace-words,.palace-options),
+.midnight-young[data-midnight-step=family] .palace-panel > .palace-sources > :not(.ref),
 .midnight-young[data-midnight-step=family] .palace-panel :is(.palace-invite,.palace-film-play) { display:none; }
 .midnight-young.midnight-packing .palace-panel { display:none; }
 .midnight-young[data-midnight-step=compare] .palace-panel > .palace-speaker,

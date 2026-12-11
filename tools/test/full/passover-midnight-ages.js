@@ -117,7 +117,7 @@ async function tour(browser, origin, age, log) {
   const ask = await screen('물음', '.palace-panel .palace-option', '04_물음');
   const labels = await options.allInnerTexts();
   if (young) {
-    assert.deepEqual(labels, ['마지막에는 백성과 가축이 함께 가라고 했어요.', '마지막에는 남자 어른들만 가라고 했어요.']);
+    assert.deepEqual(labels, ['거절하다가, 마지막에는 백성과 가축이 함께 가라고 했어요.', '거절하다가, 마지막에는 남자 어른들만 가라고 했어요.']);
     // 두 보기가 모두 화면 안에 있다.
     assert(await options.last().evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('.sheet-foot').getBoundingClientRect().top + 1));
   } else assert.deepEqual(labels, ['처음에는 거절했고, 마지막에는 백성과 가축이 함께 가라고 했어요.', '처음에는 거절했고, 마지막에는 남자 어른들만 가라고 했어요.']);
@@ -126,6 +126,7 @@ async function tour(browser, origin, age, log) {
   assert(await S.palaceNext(page).isDisabled(), '틀린 보기로는 넘어가지 않는다');
   await options.first().tap(); await page.locator('[data-midnight-view=family]').waitFor();
   await screen('맞힌 뒤', '.pf-action[aria-expanded]', '05_맞힘');
+  if (young) assert.match((await reading(page)).text, /출 5:2, 10:8–11, 12:31–32, 12:37–38/, '맞힌 뒤 풀이 옆에 장절 칩이 있다');
   await button('세 친구 짐 꾸리기').tap();
   await screen('짐 꾸리기', '[data-pack-start]', '06_짐');
   if (young) assert.equal(await page.locator('.palace-panel').isVisible(), false, '짐을 꾸리는 동안 물음 칸은 접힌다');
