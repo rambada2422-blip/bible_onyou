@@ -674,17 +674,22 @@
   function renderRoute() {
     if (location.hash === '#brickfield') markScene('#home');
     var opts = C.route.options.map(function (o) {
-      return el('button', { class: 'btn wide', on: { click: function () {
+      return el('button', { class: 'btn wide route-name', on: { click: function () {
+        app.stopReading();
         if (o.to === 'EX-01') app.state.routed = true;
         travelTo(o.to, o.label + '의 시대로', '타임머신이 이름을 따라 시대를 찾고 있어요.');
       } } }, o.label);
     });
-    show(el('div', { class: 'screen sky setup pad' },
+    /* 8~10세는 짧은 글과 '읽어 줘'. 읽어 주기는 세 이름을 단추 차례대로 똑같이 읽고, 어느 단추도 강조하거나 누르지 않는다 (고칠 곳 16). */
+    var status = app.state.tier === 't1' && app.canReadAloud ? el('p', { class: 'read-status', hidden: '', role: 'status' }) : null;
+    var names = C.route.options.map(function (o) { return o.label; }).join(', ');
+    show(el('div', { class: 'screen sky setup pad route-screen' },
       el('div', { style: 'display:flex;justify-content:center' }, pic('timemachine', 'tm-hero', '')),
       el('h2', { text: '다음 목적지' }),
       el('p', { class: 'lead', style: 'font-size:16.5px;line-height:1.6;color:#E6ECFA', text: tx(C.route.prompt) }),
+      status ? el('div', { class: 'route-read' }, app.readButton(tx(C.route.prompt) + ' ' + names + ' 가운데 하나를 눌러 보세요.', status), status) : null,
       el('div', { class: 'tier-list' }, opts),
-      el('button', { class: 'btn wide quiet', on: { click: renderHub } }, '시간표로 돌아가기')));
+      el('button', { class: 'btn wide quiet', on: { click: function () { app.stopReading(); renderHub(); } } }, '시간표로 돌아가기')));
   }
 
   /* ════════════ 탐험 일지 ════════════ */
