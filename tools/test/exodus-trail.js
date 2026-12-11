@@ -26,10 +26,18 @@ async function walk(page, origin, output) {
   await page.locator('.palace-foot .onpaper').click();
   await tap('유월절을 준비한 집 살펴보기');
   assert.equal((await save()).passover.step, 9);
-  await page.locator('.po-pin').first().click();
+  // 문·식탁은 핀을 누르면 관찰경이 열리고, 그림 속 자리를 짚어야 기록된다 (동시10-09). 키보드 자리 단추로 짚는다.
+  async function spot(i, name) {
+    await page.locator('.po-pin').nth(i).click();
+    await page.getByRole('button', {name, exact:true}).press('Enter');
+    await tap('방 전체 보기');
+    await page.locator('dialog.po-lens').waitFor({state:'detached'});
+  }
+  await spot(0, '문 위쪽 살펴보기');
   await page.reload();
   assert.equal((await save()).passover.seen, 1);
-  for (const i of [1, 2]) await page.locator('.po-pin').nth(i).click();
+  await spot(1, '뒤쪽 접시 살펴보기');
+  await page.locator('.po-pin').nth(2).click();
   // 오른쪽 핀(떠날 차림)은 그림이 크게 열린다. 그림 속 신 한 짝을 짚고 방으로 돌아온다 (대표 승인 2026-12-08).
   await page.locator('dialog.po-lens[open] .po-attire img').waitFor();
   await page.getByRole('button', {name:'왼발 살펴보기', exact:true}).focus(); await page.keyboard.press('Enter');
@@ -758,7 +766,7 @@ async function walk(page, origin, output) {
     const words = await freshPage.locator('.palace-words').innerText();
     await freshPage.reload();
     assert.equal(await freshPage.locator('.palace-words').innerText(), words);
-    await tap('← 돌아가기'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
+    await tap('← 돌아가기'); await tap('구성 안내'); await tap('열 가지 재앙과 유월절 · 감수용 미리보기');
     await tap('강물'); await freshPage.reload();
     assert.equal(await freshPage.getByRole('button',{name:'✓ 강물',exact:true}).getAttribute('aria-pressed'),'true');
     console.log('왕궁 → 유월절 → 홍해 → 성막, 4판 12기록, 회전·복원·재도전: no errors');

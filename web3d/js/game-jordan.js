@@ -2,11 +2,12 @@
 BO3D.gameModules = BO3D.gameModules || {};
 BO3D.gameModules.jordan = function (G) {
   'use strict';
-  var dedReady;
+  var dedReady, help = null, lastT = 0;
 
   function clueN() { return Object.keys(G.clue).length; }
   function enterJordan(record) {
-    if (!G.JL) { G.JL = BO3D.jordan.build(); G.loadJordanGlb(); }
+    if (!G.JL) { G.JL = BO3D.jordan.build(); G.loadJordanGlb(); G.JL.addUpdate(updateSignal); }
+    help = null; G.track.hidden = true;
     G.cur = 'jordan'; G.overlay.hidden = true; G.clue = record ? record.clues : {}; dedReady = clueN() >= G.JD.need[G.S.tier];
     G.spawnKids(); G.hudMode();
     G.camYaw = Math.PI; G.snapCamera();
@@ -117,8 +118,69 @@ BO3D.gameModules.jordan = function (G) {
     } else G.toast('이미 찾은 단서예요: ' + found[0].c.name);
     if (!dedReady && clueN() >= G.JD.need[G.S.tier]) { dedReady = true; G.dedBtn.hidden = false; G.setObjective(G.JD.objectiveReady); }
   }
+  /* ── 못 찾은 단서의 도움 (8~10세 검증 고칠 곳 3) ──
+   * 수첩의 빈 칸을 누르면 찾을 방향만 알려 준다. 무엇인지 이름은 먼저 알려 주지 않는다.
+   * 도움을 본 뒤 나이별 시간(G.JD.signal.after) 안에 못 찾으면 샤론의 신호 화살표가 찍을 수 있는 자리까지 안내한다.
+   * 셔터는 아이가 누른다. 도움을 보거나 신호를 따라가기만 해서는 단서가 생기지 않는다. */
+  function hintMap(id) {
+    var P = G.JL.P, t = G.JL.targets[id], tp = t.pos(), me = G.player.group.position, s = t.spot;
+    var W = 300, H = 170, x0 = -70, x1 = 60, z0 = -40, z1 = 40;
+    function X(x) { return ((Math.max(x0, Math.min(x1, x)) - x0) / (x1 - x0) * W).toFixed(1); }
+    function Y(z) { return ((Math.max(z0, Math.min(z1, z)) - z0) / (z1 - z0) * H).toFixed(1); }
+    var fx = Number(X(tp.x)), fy = Number(Y(tp.z)), k = 13, g = 6;
+    var corner = 'M' + (fx - k) + ' ' + (fy - k + g) + 'v' + (-g) + 'h' + g + 'M' + (fx + k) + ' ' + (fy + k - g) + 'v' + g + 'h' + (-g);
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="찾을 곳을 알려 주는 그림">' +
+      '<defs><marker id="jh-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1E2A44"/></marker></defs>' +
+      '<rect x="0" y="0" width="' + W + '" height="' + Y(-20) + '" fill="#D9C9A0"/>' +
+      '<rect x="0" y="' + Y(-20) + '" width="' + W + '" height="' + (Y(8.6) - Y(-20)) + '" fill="#B79C74"/>' +
+      '<rect x="0" y="' + Y(8.6) + '" width="' + W + '" height="' + (H - Y(8.6)) + '" fill="#A9B66A"/>' +
+      '<rect x="' + X(P.minX) + '" y="' + Y(P.bankZ) + '" width="' + (X(P.maxX) - X(P.minX)) + '" height="' + (Y(P.maxZ) - Y(P.bankZ)) + '" fill="none" stroke="#FBF7EE" stroke-width="2" stroke-dasharray="5 4"/>' +
+      '<polyline points="' + P.path.map(function (q) { return X(q[0]) + ',' + Y(q[1]); }).join(' ') + '" fill="none" stroke="#6B5640" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 9"/>' +
+      '<line x1="' + X(me.x) + '" y1="' + Y(me.z) + '" x2="' + X(s[0]) + '" y2="' + Y(s[1]) + '" stroke="#1E2A44" stroke-width="3" marker-end="url(#jh-arrow)"/>' +
+      '<path d="' + corner + '" fill="none" stroke="#FBF7EE" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="' + corner + '" fill="none" stroke="#C2452D" stroke-width="2.4" stroke-linecap="round"/>' +
+      /* 깃발 그림(GPT 그림 요청)이 들어갈 자리. 수첩 위 안내 기호로만 쓰고 시대 현장의 물건처럼 그리지 않는다. 지금은 비워 둔다. */
+      '<g class="flag-slot" data-slot="flag" transform="translate(' + fx + ' ' + (fy - k - 4) + ')"></g>' +
+      '<circle cx="' + X(me.x) + '" cy="' + Y(me.z) + '" r="6" fill="#FBF7EE" stroke="#1E2A44" stroke-width="2.5"/>' +
+      '<text x="' + X(me.x) + '" y="' + (Number(Y(me.z)) + 20) + '" text-anchor="middle" font-size="13" fill="#1E2A44">우리</text>' +
+      '</svg>';
+  }
+  function openHint(c, fromDeduce) {
+    if (!help || help.id !== c.id) help = { id: c.id, wait: 0, on: false };
+    function go() {
+      if (fromDeduce) { backToExplore(); return; }
+      G.overlay.hidden = true;
+    }
+    G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '추리 수첩 · 찾을 곳 도움' }),
+      G.el('p', { class: 'q-prompt', text: G.tx(c.hint) }),
+      G.el('div', { class: 'cluehint-map', html: hintMap(c.id) }),
+      G.el('p', { class: 'narr', text: G.S.tier === 't3' ? '그곳에 가서 사진기 버튼으로 직접 찍자.' : '그곳에 가서 사진기 버튼으로 직접 찍어요.' })],
+      G.btn('찾으러 가기', go));
+  }
+  function updateSignal() {
+    var now = performance.now(), dt = Math.min(0.5, Math.max(0, (now - lastT) / 1000)); lastT = now;
+    if (!help) return;
+    if (help.id in G.clue) { help = null; G.track.hidden = true; return; }
+    if (G.cur !== 'jordan' || G.state !== 'explore' || !G.overlay.hidden || !G.player) { G.track.hidden = true; return; }
+    help.wait += dt;
+    if (!help.on) {
+      if (help.wait < G.JD.signal.after[G.S.tier]) return;
+      help.on = true; G.toast(G.JD.signal.on);
+    }
+    var t = G.JL.targets[help.id], p = G.player.group.position, s = t.spot, d = G.dist2(p.x, p.z, s[0], s[1]);
+    var at = d < 2 ? t.pos() : { x: s[0], z: s[1] };
+    var rel = Math.atan2(at.x - p.x, at.z - p.z) - G.camYaw;
+    G.track.hidden = false;
+    G.trackArrow.style.transform = 'rotate(' + (-rel) + 'rad)';
+    G.trackText.textContent = d < 2 ? G.JD.signal.here : G.JD.signal.label + Math.round(d) + 'm';
+  }
   function clueCell(c) {
     var has = c.id in G.clue;
+    if (!has) {
+      return G.el('button', { class: 'dexcell none ask', type: 'button', on: { click: function () { openHint(c, false); } } },
+        G.el('div', { class: 'ph', text: '?' }), G.el('b', { text: '아직 못 찾은 단서' }),
+        G.el('span', { text: '눌러서 어디를 찾을지 보기' }));
+    }
     return G.el('div', { class: 'dexcell' + (has ? '' : ' none') },
       has && G.clue[c.id] ? G.el('img', { src: G.clue[c.id], alt: c.name }) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
       G.el('b', { text: has ? c.name : '아직 못 찾은 단서' }),
@@ -154,20 +216,26 @@ BO3D.gameModules.jordan = function (G) {
     } } }, '확인');
     return [G.el('p', { class: 'q-prompt', text: q.prompt }), G.el('div', { class: 'opts' }, btns), check, noteBox];
   }
-  function backToExplore() { G.checkpoint('jordan'); G.overlay.hidden = true; G.state = 'explore'; G.camBtn.hidden = false; G.dexBtn.hidden = false; G.dedBtn.hidden = false; }
-  function notFromPhoto() {
-    return G.el('div', { class: 'note look fadein' }, G.el('b', { text: '그 사진만으로는 알 수 없어요.' }), G.el('span', { text: '다른 단서를 골라 보세요.' }));
+  function backToExplore() { G.checkpoint('jordan'); G.overlay.hidden = true; G.state = 'explore'; G.camBtn.hidden = false; G.dexBtn.hidden = false; G.dedBtn.hidden = !dedReady; }
+  function notFromPhoto(ev, id) {
+    var lk = ev && ev.looks && ev.looks[id];
+    return G.el('div', { class: 'note look fadein' }, G.el('b', { text: lk && lk.title ? lk.title : '그 사진만으로는 알 수 없어요.' }),
+      G.el('span', { text: lk ? G.tx(lk.text) : ev && ev.look ? G.tx(ev.look) : '다른 단서를 골라 보세요.' }), lk && lk.ref ? G.refChip(lk.ref) : null);
   }
   function evidenceBlock(ev, onOk) {
-    var noteBox = G.el('div', {}, G.heldNote(notFromPhoto())), have = G.JD.clues.filter(function (c) { return c.id in G.clue; });
+    /* 오답 안내는 물음 바로 아래, 사진 위에 자리를 잡아 둔다. 사진이 다섯 장이면 아래 안내는 화면 밖이라 아이가 못 본다 (동시10-02). */
+    var lookBox = G.el('div', { class: 'evi-look' }, G.heldNote(notFromPhoto(ev))), noteBox = G.el('div', {}), have = G.JD.clues.filter(function (c) { return c.id in G.clue; });
     if (!have.some(function (c) { return ev.ok.indexOf(c.id) >= 0; })) {
+      var want = G.JD.clues.find(function (c) { return ev.ok.indexOf(c.id) >= 0; });
       return [G.el('p', { class: 'q-prompt', text: G.tx(ev.q) }),
-        G.el('div', { class: 'note look' }, G.el('b', { text: '이 물음에 맞는 단서를 아직 못 찾았어요.' }), G.el('span', { text: '조금 더 둘러보며 사진을 찍고 다시 추리해 보세요.' })),
+        G.el('div', { class: 'note look' }, G.el('b', { text: '이 물음에 맞는 단서를 아직 못 찾았어요.' }), G.el('span', { text: '어디를 찾을지 보고, 사진을 찍은 뒤 다시 추리해 보세요.' })),
+        G.el('button', { class: 'btn plain', on: { click: function () { openHint(want, true); } } }, '어디를 찾을지 보기'),
         G.el('button', { class: 'btn plain', on: { click: backToExplore } }, '더 찾아보기')];
     }
     var btns = have.map(function (c) {
       var b = G.el('button', { class: 'evi', on: { click: function () {
         if (ev.ok.indexOf(c.id) >= 0) {
+          lookBox.remove();
           btns.forEach(function (x) { x.disabled = true; if (x !== b) x.classList.add('rest'); }); b.classList.add('ok');
           if (ev.find) noteBox.replaceChildren(G.el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, G.findBlock(ev.find, onOk)));
           else {
@@ -177,14 +245,14 @@ BO3D.gameModules.jordan = function (G) {
           }
         } else {
           b.classList.add('rest'); b.disabled = true;
-          noteBox.replaceChildren(notFromPhoto());
+          lookBox.replaceChildren(notFromPhoto(ev, c.id));
           return; // 오답에서는 스크롤하지 않는다 (고칠 곳 18)
         }
         noteBox.scrollIntoView({ block: 'nearest' });
       } } }, G.clue[c.id] ? G.el('img', { src: G.clue[c.id], alt: '' }) : G.el('div', { class: 'ph' }), G.el('span', { text: c.name }));
       return b;
     });
-    return [G.el('p', { class: 'q-prompt', text: G.tx(ev.q) }), G.el('div', { class: 'evigrid' }, btns), noteBox];
+    return [G.el('p', { class: 'q-prompt', text: G.tx(ev.q) }), lookBox, G.el('div', { class: 'evigrid' }, btns), noteBox];
   }
   function prepareDeduction() {
     G.state = 'deduce';
@@ -236,6 +304,6 @@ BO3D.gameModules.jordan = function (G) {
   G.openClues = openClues;
   G.startDeduce = startDeduce;
   return function initJordan() {
-    G.clue = {}, dedReady = false;
+    G.clue = {}, dedReady = false, help = null;
   };
 };

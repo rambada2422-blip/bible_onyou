@@ -20,10 +20,24 @@
   function shore(x) {
     return -2.78 + .50*Math.sin(-x*.53-.72) + .29*Math.cos(x*.89+2);
   }
+  // 젖은 흙 띠(물가 선 양쪽 약 0.6칸) 바깥, 마른 모래 끝에서 멈춘다. 이보다 안쪽은 화면에서 물에 발을 담근 것처럼 보인다.
+  const dryEdge = .55;
   function allows(x,z) {
-    if (z < shore(x) + .30) return false;
+    if (z < shore(x) + dryEdge) return false;
     if (Math.hypot((x-target.x)/1.25,(z-target.z)/.87)<1) return false;
     return !(x<-6.40 && z>2.35 || x>7.05 && z>3.05);
+  }
+
+  // 물가 끝에 닿으면 걷기 말고 물가 관찰을 할 수 있다 (출 7:21).
+  function waterside(x,z) {
+    return z < shore(x) + dryEdge + .6;
+  }
+  // 물 위에 떠 있는 물고기 무리. 물가 어디에 서도 화면 안에 한 무리가 보이게 2~3칸마다 둔다.
+  const fishSchools = [-6.4,-4.2,-1.7,.9,3.2,5.9].map((x,i)=>({x,z:shore(x)-.95-(i%2)*.15}));
+  function fishNear(x) {
+    let best=fishSchools[0];
+    for(const school of fishSchools)if(Math.abs(school.x-x)<Math.abs(best.x-x))best=school;
+    return {x:best.x,y:.09,z:best.z,rx:.78,rz:.42};
   }
 
   function terrain() {
@@ -273,7 +287,12 @@
       }
     }
     // Pale, still fish lying at the surface can be seen from the water stop.
-    for (const [x,z,s] of [[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]]){
+    const fish=[[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]];
+    for(const school of fishSchools){
+      if(Math.abs(school.x+4.2)<.1)continue;
+      fish.push([school.x-.28,school.z+.06,.86],[school.x+.31,school.z-.13,.74]);
+    }
+    for (const [x,z,s] of fish){
       orb(b,'#c8bd9d',x,.076,z,.23*s,.065*s,.091*s);
       tri(b,'#a89b81',point(x-.17*s,.082,z),point(x-.38*s,.07,z-.12*s),point(x-.35*s,.12,z+.08*s));
       orb(b,'#615e54',x+.15*s,.127,z+.038*s,.018,.012,.016);
@@ -333,5 +352,5 @@
       for(const motion of motions)motion(t);
     }};
   }
-  window.RiverScenery={build,terrain,animate,places,start,allows,shadows,target,patrolOrigin};
+  window.RiverScenery={build,terrain,animate,places,start,allows,shadows,target,patrolOrigin,shore,waterside,fishSchools,fishNear};
 })();

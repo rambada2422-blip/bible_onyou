@@ -34,3 +34,8 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
   #landing .episode-actions {max-width:min(88vw,680px);column-gap:6px;row-gap:4px}
   #landing .episode-actions button {min-width:0;white-space:normal;word-break:keep-all}
 }
+/* 첫째 재앙 물가: 꾹 눌러 냄새 맡기 */
+#content .hold{display:block;width:100%;min-height:64px;margin:.5rem 0 0;border:2px solid #7d4a33;border-radius:14px;color:#4a2b1d;font-size:1.12rem;font-weight:750;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#fbf0de linear-gradient(#e9c28f,#e9c28f) no-repeat;background-size:0% 100%}
+#content .hold.holding{background-size:100% 100%;transition:background-size .7s linear}
+#content .water-line{color:#5b3d22;font-weight:650}
+@media (prefers-reduced-motion:reduce){#content .hold.holding{transition:none}}

@@ -29,8 +29,10 @@ async function play(browser, url, width, height) {
     }
     async function returnToHoreb(name, count) {
       await button('성경에서 확인하기').tap();
-      await button('찾아서 읽었어요').tap();
-      await button('모세').tap();
+      // 타임머신 다시 맞추기: 길마다 물음이 다르다 (동시10-08). '찾아서 읽었어요' 단추는 없다.
+      const id = name === '요셉' ? 'ALT-03' : 'ALT-02';
+      const okLabel = await p.evaluate(id => BO.content.scenes[id].back.confirm.options.find(o => o.ok).label, id);
+      await button(okLabel).tap();
       await next.tap();
       await button('단서 일지 보기').tap();
       assert.equal(await group(name).locator('.it:visible').count(),count);

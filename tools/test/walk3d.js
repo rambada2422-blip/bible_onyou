@@ -359,11 +359,28 @@ async function runTier(browser, tierIndex, url) {
       }
       await walkTo(H.quiz[i].at[0], H.quiz[i].at[1], 'part' + (i + 1));
       assert.equal((await parts()).found, i + 1, 'part was not collected');
-      assert.equal((await st()).state, 'caption');
-      await noSharon();
-      assert.equal(await p.locator('.toast3 img.avatar').count(), 1, 'part toast uses the player portrait');
-      afterLastPart = i === H.quiz.length - 1;
-      await shot('part' + (i + 1));
+      if (i === 1) {
+        // 말씀 조각 2 (출 3:2-3)는 부품을 주운 순간이 아니라 불붙은 떨기나무가 화면에 들어올 때 연다 (8~10세 검증 고칠 곳 9).
+        assert.equal(await p.locator('.toast3 img.avatar').count(), 1, 'part toast uses the player portrait');
+        if ((await st()).state === 'explore') {
+          assert.equal(await panel.isVisible(), false, 'fragment 2 must not open before the bush is seen');
+          assert(await p.evaluate(() => BO3D.horebCheck.waitingForBush()));
+          await shot('part2');
+          await aim(P.bush[0], P.bush[1]);
+          await waitState('caption');
+        } else assert.equal(await p.evaluate(() => BO3D.horebCheck.bush()), true, 'fragment 2 opened without the bush in view');
+        const bushAt = await p.evaluate(() => BO3D.horebCheck.bushOnScreen());
+        const panelTop = (await panel.boundingBox()).y;
+        assert(bushAt.base.front && bushAt.base.y < panelTop && bushAt.top.y > 0, 'burning bush and fragment 2 on one screen: ' + JSON.stringify(bushAt) + ' panel ' + panelTop);
+        await noSharon();
+        await shot('fragment2-bush');
+      } else {
+        assert.equal((await st()).state, 'caption');
+        await noSharon();
+        assert.equal(await p.locator('.toast3 img.avatar').count(), 1, 'part toast uses the player portrait');
+        afterLastPart = i === H.quiz.length - 1;
+        await shot('part' + (i + 1));
+      }
       if (H.quiz[i].beat !== null) {
         assert.equal(await panel.locator('.q-kicker').innerText(), '말씀 조각 ' + (i + 1) + ' / 3');
         assert.equal(await panel.locator('.narr-meta .ref').innerText(), C.scenes['EX-01'].beats[H.quiz[i].beat].ref);
@@ -562,6 +579,7 @@ async function runTier(browser, tierIndex, url) {
         await panelButton('계속 탐험하기');
         await waitState('explore');
         await p.evaluate(([x, z]) => BO3D.debug.goto(x, z), item.at);
+        if (index === 1) await aim(P.bush[0], P.bush[1]); // 말씀 조각 2는 떨기나무가 보일 때 열린다
         await waitState('caption');
         if (index === 2) {
           await noSharon();

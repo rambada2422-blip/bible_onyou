@@ -215,12 +215,17 @@ h1, h2, h3 { text-wrap: balance; }
 .look-target:focus-visible { outline: 3px solid var(--paper); box-shadow: 0 0 0 5px var(--ink); }
 .sheet-body.arrive .look-prompt { color: var(--ink-2); font-family: var(--f-display); }
 /* 이야기 중에 그림을 눌러 다음 대목을 여는 자리. 못 찾으면 찾을 곳에 고리가 뜬다. */
-.app .sheet-foot :is(.btn.look-help, .btn.find-help) {
+.app .sheet-foot .btn.look-help {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 8px 14px;
   background: var(--warm-bg); color: var(--ink-2); box-shadow: inset 0 0 0 2px var(--brass);
   font-family: var(--f-display); font-size: 16px; line-height: 1.35; text-align: left; white-space: normal;
 }
-.sheet-foot :is(.btn.look-help, .btn.find-help) svg { flex: none; width: 22px; height: 22px; }
+.sheet-foot :is(.btn.look-help, .btn.find-clue) svg { flex: none; width: 22px; height: 22px; }
+/* 글에서 찾기의 물음은 누르는 단추가 아니라 읽는 말풍선이다 (동시10-05). 단서는 따로 요청한다. */
+.find-ask { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; margin: 2px 0 8px; }
+.find-ask .ask-bubble { margin: 0; background: var(--paper-2); border-radius: 4px 16px 16px 16px; padding: 9px 13px; font-size: 15.5px; line-height: 1.5; user-select: text; }
+.find-ask .ask-bubble b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 13.5px; }
+.app .btn.find-clue { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 15px; }
 /* 글에서 찾기: 대목 글 속의 말을 눌러 찾는다. 찾을 말과 나머지 말은 겉모습이 같다. */
 .narr.findtext { line-height: 1.9; }
 /* 밑줄은 글자에만 긋는다. 찾을 말 단추는 안쪽 여백을 같은 크기의 음수 바깥 여백으로 되돌려, 글 배치는 그대로 두고 누르는 영역만 44px 넘게 넓힌다. */
@@ -231,6 +236,8 @@ h1, h2, h3 { text-wrap: balance; }
   background: none; color: inherit; font: inherit; line-height: 1.9; vertical-align: baseline; -webkit-tap-highlight-color: transparent;
 }
 .narr.findtext .find-word:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; }
+/* 틀렸을 때 다시 읽을 문장. 찾을 말과 다른 말을 같은 모양으로 표시해 답이 드러나지 않는다. */
+.narr.findtext .w.find-zone { text-decoration-style: solid; text-decoration-color: var(--brass); }
 .narr .find-word.found { background: linear-gradient(transparent 40%, #FFE07A 40%, #FFE07A 76%, transparent 76%) content-box; text-decoration-color: transparent; }
 .narr mark.found-word { background: linear-gradient(transparent 52%, #FFE07A 52%); color: inherit; }
 .narr mark.found-word { padding: 0 1px; border-radius: 3px; }
@@ -754,3 +761,50 @@ button.openbible { font:inherit; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
+
+/* 동시10-06: 구름 기둥과 불 기둥 · 관찰 일지의 낮 칸과 밤 칸 도장 */
+.pillar-stamps { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; width:min(100%,22rem); margin:0 auto; }
+.pillar-stamp-cell { display:flex; align-items:center; gap:.45rem; min-height:3.2rem; padding:.3rem .5rem; border:2px dashed #a59678; border-radius:.6rem; background:#faf3e4; color:#4a4031; font:600 .95rem/1.25 var(--f-body); }
+.pillar-stamp-cell.now { border-color:#7a5a24; }
+.pillar-stamp-cell.stamped { border-style:solid; color:#263f3e; }
+.pillar-stamp-cell.day.stamped { background:#e7f0f4; border-color:#7c9cab; }
+.pillar-stamp-cell.night.stamped { background:#f8e2cf; border-color:#c76a33; }
+.pillar-stamp-mark { flex:none; display:grid; place-items:center; width:2.4rem; height:2.4rem; border-radius:50%; border:2px dotted #c3b69a; }
+.pillar-stamp-cell.stamped .pillar-stamp-mark { border:2px solid currentColor; background:#fffdf6; }
+.pillar-stamp-cell.day.stamped .pillar-stamp-mark { background:#8fb0c2; }
+.pillar-stamp-mark svg { width:1.8rem; height:1.8rem; }
+/* 동시10-07: 시간표의 첫 단추, 잠긴 칸 안내, 일지의 빈 카드 자리 (8~10세 놀이 검증 4·8·17번) */
+.btn.hub-first { min-height: 64px; font-size: 19px; box-shadow: 0 0 0 3px rgba(251, 247, 238, .9), 0 6px 18px rgba(233, 201, 128, .35); }
+.hub-kicker { margin: 18px 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .02em; color: #E9C980; }
+.hub-now { display: flex; flex-direction: column; gap: 10px; }
+.hub-now .hub-kicker { margin-top: 4px; margin-bottom: 0; }
+.hub-more { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.hub-more .hub-kicker { margin-bottom: 0; }
+.hub-links { margin-top: 16px; }
+.hub-dialog { box-sizing: border-box; width: min(92vw, 420px); max-height: 90dvh; overflow: auto; border: 0; border-radius: 16px; padding: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 16px 60px rgba(14, 23, 48, .45); text-align: center; }
+.hub-dialog::backdrop { background: rgba(14, 23, 48, .6); }
+.hub-dialog-lock { width: 48px; height: 48px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; background: var(--ink-2); color: #E9C980; }
+.hub-dialog-lock svg { width: 22px; height: 22px; }
+.hub-dialog h2 { margin: 0 0 4px; font-size: 1.25rem; line-height: 1.35; word-break: keep-all; }
+.hub-dialog-ref { margin: 0 0 10px; font-size: .92rem; opacity: .8; }
+.hub-dialog-say { margin: 0; font-size: 1.12rem; line-height: 1.55; word-break: keep-all; }
+.hub-dialog .btn.quiet { color: var(--ink); box-shadow: inset 0 0 0 2px rgba(14, 23, 48, .3); }
+.vslot-count { margin: 0 0 10px; font-size: 14px; color: var(--text-soft); }
+.vslot { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; border-radius: 16px; padding: 14px 16px; border: 2px dashed rgba(122, 140, 180, .55); background: rgba(22, 35, 63, .06); }
+.vslot-mark { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font-family: var(--f-display); font-size: 24px; color: #7A8CB4; background: rgba(122, 140, 180, .15); }
+.vslot-say b { display: block; font-size: 15.5px; }
+.vslot-say span { font-size: 13.5px; color: var(--text-soft); }
+/* 동시10-08: 우회 길 · 오답 안내 자리, 두 왕 견주기, 목적지 읽어 주기 */
+.note-held { visibility: hidden; animation: none; }
+.opts.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.opts.pair .opt { word-break: keep-all; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 12px 8px; font-size: 15.5px; line-height: 1.35; min-height: 112px; }
+.opts.pair .pair-seen { font-size: 12.5px; color: var(--ink-2); }
+.opts.pair .opt .ref { font-size: 12.5px; }
+.pair-refs { display: flex; gap: 6px; flex-wrap: wrap; }
+.route-read { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: -4px 0 10px; }
+.route-screen .read-status { color: #E6ECFA; font-size: 14px; margin: 0; }
+.route-screen .route-name { font-size: 18px; font-weight: 700; }
+/* 동시10-09: 유월절 관찰경 · 문·식탁을 그림에서 짚기 */
+.po-spot-layer { position:absolute; inset:0; pointer-events:none; }
+.po-spot-layer[hidden] { display:none; }
+.po-lens-frame > .po-ripple { z-index:2; }

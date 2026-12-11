@@ -25,7 +25,12 @@ async function walk(browser,url,output,fromRoom) {
   try {
     await page.goto(url+(fromRoom ? '#passover-room' : '#pillar'));
     if (fromRoom) {
-      for (const dir of ['왼쪽','가운데','오른쪽']) await tap(dir+' 단서 살펴보기');
+      // 문·식탁도 핀을 누르면 관찰경이 열리고, 그림 속 자리를 짚어야 기록된다 (동시10-09). 키보드 자리 단추로 짚는다.
+      for (const [dir,spot] of [['왼쪽','문 위쪽 살펴보기'],['가운데','뒤쪽 접시 살펴보기']]) {
+        await tap(dir+' 단서 살펴보기'); await btn(spot).press('Enter'); await tap('방 전체 보기');
+        await page.locator('dialog.po-lens').waitFor({state:'detached'});
+      }
+      await tap('오른쪽 단서 살펴보기');
       // 오른쪽(떠날 차림)은 그림이 크게 열린다 (대표 승인 2026-12-08). 그림 속 신 한 짝을 짚고 방으로 돌아온다.
       const attire = page.locator('dialog.po-lens[open] .po-attire img');
       await page.waitForFunction(() => { const i = document.querySelector('dialog.po-lens[open] .po-attire img'); return i && i.complete && i.naturalWidth > 0; });
@@ -78,7 +83,7 @@ async function walk(browser,url,output,fromRoom) {
     await tap('다음');await tap('다음');await hear(20);await tap('다음');await hear(19.46);
     await tap('이전');await hear(20);await tap('다음');await hear(19.46);
     await tap('다음');await read('두루마리 · 출 13:22','13:22');await tap('다음으로 가는 관문');await quiet();
-    await tap('구름 기둥');await tap('다음 관문');await tap('불 기둥');await tap('관문 통과');
+    await tap('홍해 쪽 광야 길');await tap('다음 관문');await tap('백성 앞을 떠나지 않았어요');await tap('관문 통과');
     await read('말씀 인장 열기 · 출 13:21-22','13:21');await tap('다음');
     await tap('홍해 본편으로');await page.waitForURL('**#redsea');
     assert(await page.evaluate(()=>BO.app2d.state.done['EX-09']));await quiet();

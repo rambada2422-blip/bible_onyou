@@ -53,7 +53,13 @@ async function play(browser, url, name, age, width, height, picks) {
     await button('이어서 탐험하기').tap();
     assert.equal(await page.locator('.narr').innerText(), text);
     while (await page.locator('.narr').count()) await next.tap();
-    if (age === 0) {
+    if (age === 0 && data.question.pair) {
+      // 요셉 길 8~10세: 도착 단서는 기억으로 펼쳐 보고, 두 왕 견주기는 단서 수와 상관없이 풀리지 않은 채로 나온다 (동시10-08).
+      assert.equal(await page.locator('.hot').count(), 0);
+      assert(await next.isDisabled());
+      assert.equal(await page.locator('details.clue-notes').count(), picks.length ? 1 : 0);
+      await page.locator('.sheet-body .opt', {hasText: data.question.pair.options.find(o => o.ok).label}).tap();
+    } else if (age === 0) {
       assert.equal(await page.locator('.hot:disabled').count(), picks.length);
       assert.equal(await next.isEnabled(), picks.length === 3);
       for (const b of await page.locator('.hot').all()) {
@@ -82,7 +88,7 @@ async function play(browser, url, name, age, width, height, picks) {
     }
     assert(await next.isEnabled());
     await next.tap();
-    await button('찾아서 읽었어요').waitFor();
+    await page.locator('.q-kicker', {hasText: '타임머신 다시 맞추기'}).waitFor();
     assert.deepEqual(errors, []);
     console.log(new URL(url).pathname, name, age + 1, width + '×' + height, '먼저 찾은 단서', picks.length, '· 추리 통과');
   } finally { await page.close(); }

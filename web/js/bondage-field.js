@@ -5,7 +5,7 @@
   const spots={
     wall:{x:55,y:31,name:'짓고 있는 성'}, load:{x:31,y:73,name:'운반 중인 벽돌 바구니'},
     ramp:{x:77,y:56,name:'성으로 오르는 운반길'}, hands:{x:46,y:67,name:'서로 손을 잡은 백성'},
-    mold:{x:31,y:78,name:'짚 섞인 흙과 나무틀'}, bricks:{x:79,y:74,name:'말리는 벽돌'}
+    mold:{x:31,y:78,name:'짚 섞인 흙과 나무틀'}, bricks:{x:79,y:74,name:'줄지어 놓인 흙벽돌'}
   };
   const views={
     yard:['국고성 건설 현장','쌓이고 있는 성벽과 무거운 벽돌 바구니를 나르는 일꾼들'],
@@ -15,6 +15,8 @@
   const actors=['choeon','choeon','hyu','hyu','onwoo'];
   const titles=['짓고 있는 성을 찾아보세요','성 아래, 무엇을 나르고 있을까요?','벽돌이 어디서 오는지 따라가세요','휴의 관찰경에 두 자리를 담으세요','온우와 부르짖음의 기록을 펼치세요'];
   const refs=['1:8','1:8','1:11','1:14','2:24'];
+  // 받침이 있으면 '을', 없으면 '를'.
+  const withObject=w=>{const c=w.charCodeAt(w.length-1)-0xac00;return w+(c>=0&&c<11172&&c%28?'을':'를');};
   const image=key=>BO.bondageImages?.[key]||'assets/bondage/'+key+'.webp';
   function button(text,click,cls){
     return el('button',{type:'button',class:cls||'by-secondary',on:{click}},text);
@@ -113,11 +115,30 @@
       thought=el('p',{class:'by-thought',role:'status',hidden:true});
       desk.append(crew,head,thought);
       const log=el('div',{class:'by-account'});
+      let sync=null;
+      // 동시10-05: 8~10세는 벽돌 일터 대목 글에서 두 가지 일을 찾아야 그림의 같은 자리가 열린다.
+      const fw=comparing&&!past&&beat.find?.[app.state.tier]||null;
+      const got=fw?(actions.words(i)||[]):[];
+      let finder=null,caption=null;
       if(beat){
         const text=app.tx(beat.text),status=el('p',{role:'status',hidden:true});
-        scene.append(el('p',{class:'narr by-caption'},text));
+        if(fw&&got.length<fw.words.length){
+          finder=app.findText(text,fw,got,(k,complete)=>{
+            if(!got.includes(k))got.push(k);
+            actions.word(i,k,complete);sound.play('shutter','yard');sync&&sync();resetHint();
+            const said=root.querySelector('.by-status');if(said)said.textContent='그림에 생긴 표식을 눌러 같은 자리를 확인해 보세요.';
+          },()=>{
+            if(!caption?.isConnected)return;
+            const done=app.foundText(text,fw);done.classList.add('by-caption');caption.replaceWith(caption=done);
+          });
+          caption=finder.node;caption.classList.add('by-caption');
+          scene.append(caption,finder.note);
+        }else{
+          caption=fw?app.foundText(text,fw):el('p',{class:'narr'},text);
+          caption.classList.add('by-caption');scene.append(caption);
+        }
         if(app.state.tier==='t1'&&app.canReadAloud){
-          log.append(app.readButton(text,status,speaking=>music.setPaused(bookOpen||speaking)),status);
+          log.append(app.readButton(finder?text+' '+fw.prompt:text,status,speaking=>music.setPaused(bookOpen||speaking)),status);
         }
         if(beat.say){
           const who=BO.content.chars[beat.say.who];
@@ -149,19 +170,30 @@
         const notes=el('div',{class:'by-prints','aria-label':'휴의 비교 관찰지'});
         const advance=primary('부르짖음의 기록으로',action);
         const cells=[], pins=[];
+        // 찾을 말이 있으면 그 말을 찾은 자리만 그림에 열린다. 예전 저장의 기록도 열린 자리만 센다.
+        const open=k=>!fw||got.includes(k);
+        const seen=()=>keys.reduce((m,_,k)=>open(k)?m|(mask&(1<<k)):m,0);
         function pick(k){
-          if(!(mask&(1<<k))){mask|=1<<k;actions.mark(mask);sound.play(mask===3?'found':'shutter','yard');}
-          status.textContent=mask===3?'두 자리를 나란히 기록했어요.':spots[keys[k]].name+' 기록을 남겼어요.';
+          if(!open(k))return;
+          if(!(mask&(1<<k))){mask|=1<<k;actions.mark(mask);sound.play(seen()===3?'found':'shutter','yard');}
+          status.textContent=seen()===3?'두 자리를 나란히 기록했어요.':spots[keys[k]].name+' 기록을 남겼어요.';
           sync();resetHint();
         }
-        function sync(){
+        sync=function(){
+          const now=seen();
           keys.forEach((key,k)=>{
-            const on=!!(mask&(1<<k));cells[k].setAttribute('aria-pressed',String(on));pins[k].setAttribute('aria-pressed',String(on));
-            cells[k].querySelector('b').textContent=(on?'기록함 · ':'')+spots[key].name;
+            const on=!!(now&(1<<k)),ready=open(k);
+            cells[k].setAttribute('aria-pressed',String(on));pins[k].setAttribute('aria-pressed',String(on));
+            pins[k].hidden=!ready;cells[k].disabled=!ready;cells[k].classList.toggle('by-locked',!ready);
+            cells[k].querySelector('b').textContent=ready?(on?'기록함 · ':'')+spots[key].name:'글에서 찾을 일 '+(k+1);
+            const tag=pins[k].querySelector('.by-tag');
+            if(fw&&ready&&!tag)pins[k].append(el('span',{class:'by-tag','aria-hidden':'true'},fw.words[k]));
           });
-          advance.disabled=mask!==3;target=mask===3?advance:pins[mask===1?1:0];
-          tip=mask===3?'두 기록 아래의 단추로 다음 현장을 열어 보세요.':spots[keys[mask===1?1:0]].name+'를 그림에서 찾거나 해당 관찰창을 눌러 보세요.';
-        }
+          const next=keys.findIndex((_,k)=>open(k)&&!(now&(1<<k)));
+          advance.disabled=now!==3;
+          target=now===3?advance:next>=0?pins[next]:null;
+          tip=now===3?'두 기록 아래의 단추로 다음 현장을 열어 보세요.':next>=0?withObject(spots[keys[next]].name)+' 그림에서 찾거나 해당 관찰창을 눌러 보세요.':'그림 아래 글을 천천히 다시 읽어 보세요.';
+        };
         keys.forEach((id,k)=>{
           pins.push(pin(id,()=>pick(k)));
           const sample=el('span',{class:'by-sample','aria-hidden':'true'});
@@ -174,7 +206,7 @@
         board.addEventListener('pointerdown',e=>{
           const id=e.target.closest('.by-pin')?.dataset.spot;
           if(!id||e.button!==0||!e.isPrimary)return;
-          start={pointer:e.pointerId,id};e.target.setPointerCapture(e.pointerId);
+          start={pointer:e.pointerId,id};e.target.closest('.by-pin').setPointerCapture(e.pointerId);
         });
         board.addEventListener('pointerup',e=>{
           if(start?.pointer!==e.pointerId)return;
@@ -183,6 +215,7 @@
           start=null;
         });
         board.addEventListener('pointercancel',()=>{start=null;});
+        if(finder)desk.append(app.findAsk(fw));
         desk.append(notes);commands.append(advance);sync();
       }else{
         const toggle=button(past?'백성이 부르짖은 때로 돌아가기':'앞서 본 벽돌 일터',()=>{
@@ -195,7 +228,7 @@
         tip='기록의 인장을 눌러 장절을 펼쳐 보세요.';
       }
       desk.append(status,commands);
-      const aides=el('div',{class:'by-aides'},button('동료에게 묻기',manual));
+      const aides=el('div',{class:'by-aides'},finder?app.findClue(()=>{finder.help();manual();}):button('동료에게 묻기',manual));
       if(i>=0)aides.append(button('이전',actions.prev));
       desk.append(aides,log);area.replaceChildren(scene,desk);
       if(!root.isConnected)app.show(root);

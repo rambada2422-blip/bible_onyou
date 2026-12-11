@@ -137,13 +137,9 @@ async function checkSize(browser, width, height) {
     await page.locator('.tier').first().click();
     await capture('02-setup');
     await click('출발 준비 완료');
+    // 잠긴 칸도 처음부터 보인다 (동시10-07, 8~10세 놀이 검증 8번).
     const rows = page.locator('#journey-list li:visible');
-    const playable = await page.locator('#journey-list .node.play').count();
-    assert.equal(await rows.count(), playable);
-    await page.getByRole('button', { name: '전체 여정 보기' }).click();
     assert.equal(await rows.count(), await page.evaluate(() => BO.content.timeline.length));
-    await page.getByRole('button', { name: '갈 수 있는 장면만 보기' }).click();
-    assert.equal(await rows.count(), playable);
     await capture('03-timeline');
     await page.locator('.node.play').first().click();
     await page.getByRole('button', { name: '짓고 있는 성 살펴보기' }).waitFor();

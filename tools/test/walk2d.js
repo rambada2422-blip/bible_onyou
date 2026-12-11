@@ -42,6 +42,7 @@ fs.mkdirSync(out, { recursive: true });
   for (const sc of Object.values(C.scenes)) {
     for (const g of ((sc.gates || {})[tier] || [])) allQ.push(g);
     if (sc.spot) allQ.push(sc.spot[tier]);
+    if (sc.spot && sc.spot[tier].pair) allQ.push(sc.spot[tier].pair);
     if (sc.back) allQ.push({ type: 'find', confirm: sc.back.confirm, prompt: sc.back.prompt[tier], ref: sc.back.ref });
   }
   let triedWrong = false;
@@ -61,10 +62,11 @@ fs.mkdirSync(out, { recursive: true });
     const cands = allQ.filter((g) => prompts.includes(g.prompt));
     const q = cands.find((g) => !g.options || g.options.every((o) => pageText.includes(o.label))) || cands[0];
     if (!q) throw new Error('관문을 못 찾음: ' + prompts.join(' | '));
-    if (q.type === 'choice') await solveChoice(q);
+    if (q.type === 'choice' || q.type === 'pair') await solveChoice(q);
     else if (q.type === 'find') {
       await shot('find');
-      await p.click('text=찾아서 읽었어요');
+      // 우회 길의 타임머신 다시 맞추기는 물음이 처음부터 보인다 (동시10-08).
+      if (await p.$('text=찾아서 읽었어요')) await p.click('text=찾아서 읽었어요');
       await p.waitForTimeout(200);
       const txt2 = await p.$eval('.sheet-body', (e) => e.textContent);
       const q2 = cands.find((g) => g.confirm && g.confirm.options.every((o) => txt2.includes(o.label))) || q;
