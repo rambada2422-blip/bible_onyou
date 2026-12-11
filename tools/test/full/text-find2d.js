@@ -89,7 +89,14 @@ async function play(browser, origin, entry, size, label) {
     const holy = scene.beats[3];
     assert.equal(await page.locator('.narr.findtext').count(), 1);
     assert.equal(await page.locator('.sheet-foot .btn.onpaper').count(), 0, '글에서 찾을 때는 다음 단추가 없다');
-    assert.equal((await page.locator('.sheet-foot .find-help').innerText()).trim(), holy.find.t1.prompt);
+    // 물음은 읽는 말풍선이다. 단추가 아니고, 아래 단추 자리에는 따로 '단서가 필요해요'만 있다 (동시10-05).
+    assert.match(await page.locator('.sheet-body .find-ask .ask-bubble').innerText(), new RegExp(holy.find.t1.prompt.replace(/[?.]/g, '\\$&') + '$'));
+    assert.equal(await page.locator('.find-ask button, .find-ask[role=button], .sheet-foot .find-help').count(), 0, '물음 칸은 누르는 단추가 아니다');
+    assert.equal((await page.locator('.sheet-foot .find-clue').innerText()).trim(), '단서가 필요해요');
+    for (let i = 0; i < 9; i++) await page.locator('.find-ask').tap({ force: true });
+    assert.equal(await page.locator('.find-word.nudge').count(), 0, '말풍선을 연타해도 답이 반짝이지 않는다');
+    assert.equal(await page.locator('.narr.findtext').count(), 1, '말풍선을 연타해도 다음 화면이 열리지 않는다');
+    assert.equal(await page.locator('.find-note').innerText(), '');
     assert.equal(await page.locator('.narr.findtext').innerText(), holy.text.t1, '대목 글은 그대로 보인다');
     assert.equal(await page.locator('.say').count(), 0, '동료의 말은 찾은 뒤에 나온다');
     assert.equal(await sameLook(page), true, '찾을 말이 겉모습으로 드러나지 않는다');
@@ -117,10 +124,20 @@ async function play(browser, origin, entry, size, label) {
     await page.touchscreen.tap(gap.x, gap.y);
     assert.equal(await page.locator('.find-note').innerText(), '', '글 사이 빈 곳은 다른 말로 세지 않는다');
     const plain = page.locator('.narr.findtext span.w');
+    // 다른 말을 고르면 답 대신 다시 읽을 문장을 표시한다. 몇 번을 틀려도 답은 반짝이지 않는다.
     await plain.nth(1).tap();
-    assert.equal(await page.locator('.find-note').innerText(), '글을 천천히 다시 읽어 볼까요?');
+    assert.equal(await page.locator('.find-note').innerText(), '표시한 문장을 다시 읽어 보세요.');
     assert.equal(await page.locator('.find-word.nudge').count(), 0);
+    const zoneWords = await page.locator('.narr.findtext .find-zone').allInnerTexts();
+    assert(zoneWords.join(' ').includes(holy.find.t1.words[0]) && !zoneWords.join(' ').startsWith('하나님은'), `찾을 말이 든 문장만 표시한다 ${zoneWords}`);
     await plain.nth(3).tap();
+    assert.equal(await page.locator('.find-word.nudge').count(), 0, '틀린 말을 다시 눌러도 답이 반짝이지 않는다');
+    // 단서는 따로 요청한다. 표시한 문장을 읽을 틈 없이 이어 누르면 아직 반짝이지 않는다.
+    await page.locator('.sheet-foot .find-clue').tap();
+    assert.equal(await page.locator('.find-note').innerText(), '표시한 문장을 먼저 끝까지 읽어 보세요.');
+    assert.equal(await page.locator('.find-word.nudge').count(), 0);
+    await page.waitForTimeout(4100);
+    await page.locator('.sheet-foot .find-clue').tap();
     assert.equal(await page.locator('.find-note').innerText(), '반짝이는 말을 눌러 보세요.');
     assert.equal(await page.locator('.find-word.nudge').count(), 1);
     assert.equal((await saved(page)).cards.length, 0, '찾기 전에는 카드가 들어오지 않는다');
@@ -154,14 +171,19 @@ async function play(browser, origin, entry, size, label) {
     assert.deepEqual(await page.locator('.find-word').allInnerTexts(), names.find.t1.words);
     await page.locator('.find-word').nth(2).tap();
     assert.equal(await page.locator('.find-note').innerText(), '하나 찾았어요. 둘 남았어요.');
-    await page.locator('.sheet-foot .find-help').focus();
+    await page.locator('.sheet-foot .find-clue').focus();
     await page.keyboard.press('Enter');
-    assert.equal(await page.locator('.find-note').innerText(), '글을 천천히 다시 읽어 볼까요?', '아래 단추를 처음 누르면 글을 다시 읽게 한다');
+    assert.equal(await page.locator('.find-note').innerText(), '표시한 문장을 천천히 읽어 보세요.', '단서를 처음 요청하면 읽을 문장을 표시한다');
     assert.equal(await page.locator('.find-word.nudge').count(), 0);
-    await page.locator('.sheet-foot .find-help').focus();
+    assert(await page.locator('.narr.findtext .find-zone').count() > 0);
+    await page.locator('.sheet-foot .find-clue').focus();
     await page.keyboard.press('Enter');
-    assert.equal(await page.locator('.find-word.nudge').count(), 2, '두 번째부터는 남은 말만 반짝인다');
-    assert.equal(await page.evaluate(() => document.activeElement.textContent), names.find.t1.words[0], '아래 단추를 누르면 초점이 남은 말로 간다');
+    assert.equal(await page.locator('.find-word.nudge').count(), 0, '바로 이어 요청하면 아직 반짝이지 않는다');
+    await page.waitForTimeout(4100);
+    await page.locator('.sheet-foot .find-clue').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.find-word.nudge').count(), 2, '읽을 틈 뒤에 다시 요청하면 남은 말만 반짝인다');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), names.find.t1.words[0], '단서를 받으면 초점이 남은 말로 간다');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('.find-note').innerText(), '둘 찾았어요. 하나 남았어요.');
     assert.equal(await page.evaluate(() => document.activeElement.textContent), names.find.t1.words[1], '찾은 뒤 초점은 남은 말로 간다');

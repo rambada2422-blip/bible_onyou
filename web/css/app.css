@@ -215,12 +215,17 @@ h1, h2, h3 { text-wrap: balance; }
 .look-target:focus-visible { outline: 3px solid var(--paper); box-shadow: 0 0 0 5px var(--ink); }
 .sheet-body.arrive .look-prompt { color: var(--ink-2); font-family: var(--f-display); }
 /* 이야기 중에 그림을 눌러 다음 대목을 여는 자리. 못 찾으면 찾을 곳에 고리가 뜬다. */
-.app .sheet-foot :is(.btn.look-help, .btn.find-help) {
+.app .sheet-foot .btn.look-help {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 8px 14px;
   background: var(--warm-bg); color: var(--ink-2); box-shadow: inset 0 0 0 2px var(--brass);
   font-family: var(--f-display); font-size: 16px; line-height: 1.35; text-align: left; white-space: normal;
 }
-.sheet-foot :is(.btn.look-help, .btn.find-help) svg { flex: none; width: 22px; height: 22px; }
+.sheet-foot :is(.btn.look-help, .btn.find-clue) svg { flex: none; width: 22px; height: 22px; }
+/* 글에서 찾기의 물음은 누르는 단추가 아니라 읽는 말풍선이다 (동시10-05). 단서는 따로 요청한다. */
+.find-ask { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; margin: 2px 0 8px; }
+.find-ask .ask-bubble { margin: 0; background: var(--paper-2); border-radius: 4px 16px 16px 16px; padding: 9px 13px; font-size: 15.5px; line-height: 1.5; user-select: text; }
+.find-ask .ask-bubble b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 13.5px; }
+.app .btn.find-clue { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 15px; }
 /* 글에서 찾기: 대목 글 속의 말을 눌러 찾는다. 찾을 말과 나머지 말은 겉모습이 같다. */
 .narr.findtext { line-height: 1.9; }
 /* 밑줄은 글자에만 긋는다. 찾을 말 단추는 안쪽 여백을 같은 크기의 음수 바깥 여백으로 되돌려, 글 배치는 그대로 두고 누르는 영역만 44px 넘게 넓힌다. */
@@ -231,6 +236,8 @@ h1, h2, h3 { text-wrap: balance; }
   background: none; color: inherit; font: inherit; line-height: 1.9; vertical-align: baseline; -webkit-tap-highlight-color: transparent;
 }
 .narr.findtext .find-word:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; }
+/* 틀렸을 때 다시 읽을 문장. 찾을 말과 다른 말을 같은 모양으로 표시해 답이 드러나지 않는다. */
+.narr.findtext .w.find-zone { text-decoration-style: solid; text-decoration-color: var(--brass); }
 .narr .find-word.found { background: linear-gradient(transparent 40%, #FFE07A 40%, #FFE07A 76%, transparent 76%) content-box; text-decoration-color: transparent; }
 .narr mark.found-word { background: linear-gradient(transparent 52%, #FFE07A 52%); color: inherit; }
 .narr mark.found-word { padding: 0 1px; border-radius: 3px; }
