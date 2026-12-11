@@ -178,7 +178,75 @@
     function pageHide(){pause();sound.stop();}
     function route(fn){closed=true;pause();sound.stop();music?.close();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('blur',pageHide);window.removeEventListener('focus',schedule);fn();}
     function sinai(){return stage.id==='sinai';}
+    // 2차-06: 8~10세 판은 한 친구의 역할 하나만 직접 한다. 첫 판은 최온, 다시 할 때는 고른 친구. 나이를 고르지 않은 미리보기·직접 주소는 예전 판 그대로다.
+    function young(){return s.mode===0&&!!app.state.tier&&!mountain;}
+    function role(){return inRange(p.role,0,2)?p.role:0;}
+    // 직접 하지 않은 친구의 일을 대신 채운다. 걸음은 걸은 것으로 센다 (원정의 '마라에서 걸은 칸').
+    function fill(phase){
+      if(rock()){[()=>{p.campSpot=0;},()=>{p.bearing=11;},()=>{p.mapped=3;}][phase]();return;}
+      if(phase===0){if(stage.groundPoint)p.grainMarked=true;}
+      else if(phase===1)p.dial=stage.aim;
+      else{
+        const to=stage.spots[1];
+        if(tour)p.steps=(p.steps||0)+Math.abs(to-p.pos);
+        p.pos=to;
+        if(stage.frames){p.observed=3;p.mapped=2;}else p.mapped=stage.trail.length;
+      }
+    }
+    function skipToRole(){
+      if(!young()||p.phase>=3)return;
+      while(p.phase<role()){fill(p.phase);p.phase++;}
+      if(stage.beats&&!calf())p.beat=(stage.beatSteps||[0,2,4,stage.beats.length-1])[p.phase];
+      s.actor=p.phase;
+    }
+    const relayLines=()=>rock()?['빈 항아리를 사진에 담았어요','반석에서 나는 물소리를 녹음했어요','흐르는 물길을 따라 수첩에 그렸어요']:
+      ['접사 렌즈로 살펴봤어요','눈금을 「'+stage.units[stage.aim]+'」에 맞췄어요','「'+stage.choices[stage.match]+'」 이름표를 골랐어요'];
+    function relay(){
+      const lines=relayLines();
+      return el('ol',{class:'wf-relay','aria-label':'세 친구의 기록'},crew.map((a,i)=>
+        el('li',{class:i===role()?'wf-relay-mine':'',title:lines[i]},el('b',{},a.name),el('span',{},labels[i]))));
+    }
+    function readAloud(text){
+      const st=el('p',{class:'wf-read-status',role:'status',hidden:true});
+      return el('div',{class:'wf-read'},app.readButton(text,st),st);
+    }
+    function picker(){
+      return el('section',{class:'wf-pick','aria-label':'역할 고르기'},el('strong',{},'이번에는 누구 역할을 할까?'),
+        el('div',{class:'wf-row'},crew.map((a,i)=>button(a.name+' · '+labels[i],()=>{
+          delete p.pick;p.role=i;resetHints();app.save();play('talk');draw(true);
+        },'wf-role'))),
+        readAloud('이번에는 누구 역할을 할까? '+crew.map((a,i)=>a.name+', '+labels[i]+'.').join(' ')));
+    }
+    function replayYoung(){
+      s.stops[s.index]=freshStop();
+      Object.assign(s.stops[s.index],{pick:true,role:(role()+1)%3});
+      if(stage.beats)s.stops[s.index].beat=0;
+      if(stage.frames)Object.assign(s.stops[s.index],{frame:0,observed:0});
+      resetHints();draw(true);app.save();
+    }
     function calf(){return stage.id==='calf';}
+    // 반석의 화면(르비딤 현장)은 다른 파일이 그린다. 8~10세에는 할 일 하나와 읽어 주기만 남기고 접는다.
+    function trimRock(root,complete){
+      const keep=complete?['말씀 인장 · 출 '+stage.seal,compareLabel(),'시내산 본편으로','이 장소 다시 답사']:
+        ['기록하고 휴 부르기','녹음하고 온우 부르기','물길을 수첩에 보관'];
+      root.querySelectorAll('button').forEach(b=>{
+        if(b.classList.contains('rp-pin'))return;
+        if(!keep.includes(b.textContent))b.hidden=true;
+        if(b.textContent==='이 장소 다시 답사')b.textContent='다른 친구로 다시 하기';
+      });
+      root.querySelectorAll('.sf-scripture,.rp-views,.sf-saved,.rp-aside').forEach(n=>{n.hidden=true;});
+      const direction=root.querySelector('.sf-direction'),desk=root.querySelector('.sf-desk .sf-panel');
+      if(complete){
+        root.querySelector('.sf-desk strong')?.after(relay());
+        root.querySelectorAll('.sf-credit,.sf-task-title').forEach(n=>{n.hidden=true;});
+        root.classList.add('wf-done');
+        desk.append(readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ')));
+      }else{
+        const say=direction?.textContent||'';
+        if(direction&&p.phase!==1)direction.hidden=true;
+        desk.append(readAloud(crew[p.phase].name+' 차례예요. '+say+' '+bible.verses['17:'+(p.phase===0?1:6)]));
+      }
+    }
     function rock(){return stage.id==='rock';}
     function laterView(){
       if(p.phase===3)return !p.reviewEarly;
@@ -265,6 +333,7 @@
         }
       });
       body.closest('dialog').classList.add('wf-optics');
+      if(young())body.closest('dialog').classList.add('wf-young');
     }
     function baseCount(){
       const past=['EX-00','EX-01','EX-09'].filter(id=>app.state.done[id]).length+
@@ -309,6 +378,7 @@
         ui.frames.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&i!==p.frame));
         ui.landmarks.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&!b.hidden));
       }
+      if(ui.primary)ui.primary.classList.toggle('wf-ring',hint>=3&&ui.pin.hidden);
       ui.thought.hidden=!hint;
       ui.thought.textContent=a.name+' · '+['여길 볼까?','눈금을 보자!','기록을 펴 볼까?'][p.phase];
       ui.thought.style.left=x(crewPlace(p.phase));
@@ -349,7 +419,7 @@
       const i=p.frame;
       if(p.observed&(1<<i))return;
       p.observed|=1<<i;p.mapped++;app.save();play('found');resetHints();position();schedule();
-      ui.status.textContent=stage.frames[i]+'의 '+stage.trail[i][0]+' 사진을 수첩에 붙였어요.';
+      ui.status.textContent=young()?'사진을 수첩에 붙였어요.':stage.frames[i]+'의 '+stage.trail[i][0]+' 사진을 수첩에 붙였어요.';
       if(p.phase===2&&p.mapped===2&&!ui.panel.hidden)ui.tags.querySelector('button').focus();
     }
     function dayPhotos(complete=false){
@@ -367,12 +437,12 @@
           paint(source,i===1);
           thumb.getContext('2d').drawImage(source,...crop,0,0,224,123);
           album.append(el('figure',{},thumb,el('figcaption',{},stage.frames[i]+' · '+stage.trail[i][0],
-            button('출 '+stage.evidence[i][1],()=>scrollText(s.index,stage.evidence[i][1])))));
+            young()?null:button('출 '+stage.evidence[i][1],()=>scrollText(s.index,stage.evidence[i][1])))));
         }
         album.hidden=!album.childElementCount;
       };
       ui.updatePhotos();
-      return el('div',{class:'wf-photo-log'},complete?null:shutter,album);
+      return el('div',{class:'wf-photo-log'},complete||young()?null:shutter,album);
     }
     function position(){
       ui.sprite.style.left=x(p.pos);ui.pin.style.left=x(target());placeCrew();
@@ -384,9 +454,10 @@
       if(ui.rest)ui.rest.hidden=!(resting()&&p.pos===0);
       const charting=p.phase===2&&!ui.panel.hidden&&p.mapped<stage.trail.length;
       ui.pin.hidden=charting||!!(stage.frames&&p.phase===2&&!ui.panel.hidden);
+      if(young()&&p.pos===target())ui.pin.hidden=true;
       if(charting)ui.track.textContent=stage.trail[p.mapped][0]+' 찾기 · '+(p.mapped+1)+' / '+stage.trail.length;
       ui.landmarks.forEach((b,i)=>{
-        b.hidden=!charting;
+        b.hidden=!charting||(young()&&i!==p.mapped);
         b.setAttribute('aria-pressed',String(i<p.mapped));
       });
       if(ui.frames)ui.frames.forEach((b,i)=>{
@@ -394,7 +465,7 @@
         b.textContent=stage.frames[i]+((p.observed&(1<<i))?' ✓':'');
       });
       if(p.phase===2){
-        ui.prompt.textContent=charting?'풍경에서 '+stage.trail[p.mapped][0]+' 찾기 · '+(p.mapped+1)+' / '+stage.trail.length:'관찰을 담았어요. 수첩에 붙일 이름표를 골라 보세요.';
+        ui.prompt.textContent=charting?'풍경에서 '+stage.trail[p.mapped][0]+' 찾기 · '+(p.mapped+1)+' / '+stage.trail.length:(young()?'이름표를 골라 봐요.':'관찰을 담았어요. 수첩에 붙일 이름표를 골라 보세요.');
         if(ui.frames) {
           ui.landmarks.forEach((b,i)=>{
             b.hidden=!charting||i!==p.frame;
@@ -406,12 +477,14 @@
           }
         }
         ui.tags.hidden=charting;
+        if(young()&&ui.frameBar)ui.frameBar.hidden=!charting;
       }
       ui.updatePhotos?.();
       showHint();
     }
     function advance(){
       p.phase++;resetHints();
+      if(young()&&p.phase<3&&p.phase>role()){while(p.phase<3){fill(p.phase);p.phase++;}p.relayed=true;}
       if(stage.beats)p.beat=calf()?BO.calfField.view(p).beat:(stage.beatSteps||[0,2,4,stage.beats.length-1])[p.phase];
       if(p.phase===3){delete p.reviewEarly;s.earned[s.index]=true;baseCount();play('clear');}
       else play('found');
@@ -437,9 +510,9 @@
     function controls(){
       const evidence=currentEvidence();
       ui.evidence=button(evidence[0]+' · 출 '+evidence[1],()=>scrollText(s.index,currentEvidence()[1]));
-      ui.panel.append(el('div',{class:'wf-evidence'},ui.evidence));
+      if(!(young()&&p.phase===2))ui.panel.append(el('div',{class:'wf-evidence'},ui.evidence));
       if(p.phase===0){
-        ui.panel.append(button('접사 렌즈로 살펴보기',()=>{
+        ui.panel.append(ui.primary=button('접사 렌즈로 살펴보기',()=>{
           if(stage.groundPoint&&!p.grainMarked)inspect(0);
           else advance();
         },'wf-primary'));
@@ -459,11 +532,13 @@
         ui.syncDial=sync;
         dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');});
         ui.panel.append(el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
-          button('장비 고정',()=>{if(p.dial===stage.aim)advance();else{ui.status.textContent='기준 눈금은 '+stage.units[stage.aim]+'예요. 다시 맞춰 보세요.';play('tap');}},'wf-primary'));sync();
+          ui.primary=button('장비 고정',()=>{if(p.dial===stage.aim)advance();else{ui.status.textContent='기준 눈금은 '+stage.units[stage.aim]+'예요. 다시 맞춰 보세요.';play('tap');}},'wf-primary'));sync();
       }else{
         ui.prompt=el('strong',{'aria-live':'polite'});
         ui.tags=el('div',{class:'wf-tags'});
-        ui.panel.append(ui.prompt,button('말씀과 나란히 살피기',()=>scrollText(s.index,true)),ui.tags);
+        ui.panel.append(ui.prompt);
+        if(!young())ui.panel.append(button('말씀과 나란히 살피기',()=>scrollText(s.index,true)));
+        ui.panel.append(ui.tags);
         stage.choices.forEach((name,i)=>ui.tags.append(button(name,()=>{
           if(i===stage.match)advance();
           else{play('tap');ui.status.textContent='다른 장소의 이름표예요. '+spotName()+'의 모습을 다시 보세요.';}
@@ -488,6 +563,7 @@
         el('div',{class:'wf-record-heading'},counter,back,next),copy,verse);
     }
     function settings(){
+      const before=young();
       openDialog('탐사 설정',box=>{
         const mode=el('select',{'aria-label':'플레이어 연령 모드'},hintModes.map(({age},i)=>el('option',{value:String(i)},age+'세 모드')));
         mode.value=String(s.mode);
@@ -498,7 +574,7 @@
         toggle.textContent=s.sound?'소리 켜짐':'소리 꺼짐';toggle.setAttribute('aria-pressed',String(s.sound));
         box.append(el('label',{},'플레이어 연령 ',mode),toggle);
         if(!mountain&&!rock())box.append(el('p',{},'동료는 현장에서 따로 선택할 수 있어요.'));
-      });
+      },()=>{if(young()!==before)draw(true);});
     }
     // 광야 다섯 곳의 관찰 카드를 물의 기록과 양식의 기록으로 견주어 본 뒤 시내산으로 떠난다. 카드의 두 줄은 현장에서 남긴 기록 그대로다.
     // 8~10세 화면에서는 '견주기'를 '비교하기'로 보여 준다 (대표 결정 2026-12-08). 창 안의 글과 같은 기준(연령 모드)으로 고른다.
@@ -515,8 +591,12 @@
           else{play('tap');status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';}
           render();
         }
+        // 2차-06: 8~10세는 카드를 한 장씩 나눈다. 나눈 카드는 접고, 다 나누면 지나온 길만 남긴다.
+        const one=young(), count=el('b',{class:'wf-compare-count'});
         function render(){
-          list.replaceChildren(...cards.map(st=>{
+          const now=cards.find(st=>s.sorted[st.id]!==waterCards[st.id]);
+          if(one){count.textContent=now?'카드 '+(cards.indexOf(now)+1)+' / '+cards.length:'다 놓았어요';}
+          list.replaceChildren(...cards.filter(st=>!one||!now||st===now).map(st=>{
             const sorted=s.sorted[st.id]===waterCards[st.id];
             const lines=el('ul',{},st.evidence.map(e=>el('li',{},e[0]+' · 출 '+e[1])));
             const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
@@ -526,6 +606,7 @@
             return row;
           }));
           done.replaceChildren();
+          list.hidden=one&&!now;
           if(!cards.every(st=>s.sorted[st.id]===waterCards[st.id]))return;
           if(first===undefined)first=tour.finish();
           const of=kind=>cards.filter(st=>waterCards[st.id]===kind);
@@ -536,7 +617,9 @@
               (first?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()),
             button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},'wf-primary'));
         }
-        box.append(el('p',{},'『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.'),list,status,done);
+        const intro='『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.';
+        if(one)box.append(el('p',{},'『탐험대 이야기』 카드를 물 기록과 양식 기록으로 한 장씩 놓아 보자.'),count,list,status,done,readAloud(intro.replace('『탐험대 이야기』','탐험대 이야기.')));
+        else box.append(el('p',{},intro),list,status,done);
         render();
       });
     }
@@ -568,18 +651,31 @@
       const nav=el('nav',{class:'wf-nav'},button(tour?'원정 화면':'탐험 입구',()=>route(leave)),button('말씀 두루마리',()=>scrollText(s.index,false)),button('관측대',shelf),button('설정',settings));
       if(music)nav.append(music.button);
       p.available=true;
+      if(young()&&p.phase<3){
+        if(p.pick){
+          const sight=rock()?el('img',{class:'wf-picture',src:BO.rephidimImages?.camp||'assets/rephidim/camp.webp',alt:stage.title}):
+            el('canvas',{class:'wf-picture',role:'img','aria-label':stage.title});
+          if(!rock())paint(sight,false);
+          ui.screen=el('main',{class:'screen wf-screen wf-young'},nav,el('div',{class:'wf-scroll'},
+            el('header',{class:'wf-heading'},el('p',{},'광야 답사 · 다시 하기'),heading),el('div',{class:'wf-field'},sight),picker()));
+          app.show(ui.screen);if(focus)heading.focus({preventScroll:true});return;
+        }
+        skipToRole();app.save();
+      }
       if(rock()){
         ui.camp=BO.rephidimField.mount({p,stage,s,advance,book:ref=>scrollText(s.index,ref),play,save:app.save,
           review:early=>{p.reviewEarly=early;sound.stop();resetHints();app.save();draw(true);},
           ask:()=>{hint=Math.min(3,hint+1);showHint();schedule();},
           progress:()=>{resetHints();showHint();schedule();},
-          restart:()=>{s.stops[s.index]=freshStop();resetHints();draw(true);app.save();},
+          restart:()=>{if(young()){replayYoung();return;}s.stops[s.index]=freshStop();resetHints();draw(true);app.save();},
           next:()=>route(app.openSinai),journal:()=>route(trail),
           recordExit:tour?compare:undefined,exitLabel:compareLabel()});
         const gesture=e=>music?.gesture(e);
-        ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen',on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
+        const rockYoung=young();
+        if(rockYoung)trimRock(ui.camp.root,p.phase===3);
+        ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
-            el('p',{},'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,stopList()));
+            el('p',{},'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung&&p.phase<3?null:stopList()));
         app.show(ui.screen);if(focus)ui.camp.head.focus({preventScroll:true});schedule();return;
       }
       if(mountain){
@@ -614,7 +710,8 @@
       ui.field.append(...ui.friends,ui.sprite);ui.sprite.style.left=x(p.pos);placeCrew();
       const fieldEvidence=stage.groundPoint&&p.phase===1?stage.observations[1].caption:stage.evidence[later?1:0][0];
       const frameLabel=(stage.frames?stage.frames[Number(later)]:later?'나중 기록':'처음 기록')+' · '+fieldEvidence;
-      ui.field.append(stage.beats ? button(frameLabel,()=>{if(ui.library)ui.library.open=true;ui.record.focus();},'wf-frame-label wf-read-frame') :
+      const small=young();
+      ui.field.append(stage.beats&&!small ? button(frameLabel,()=>{if(ui.library)ui.library.open=true;ui.record.focus();},'wf-frame-label wf-read-frame') :
         el('span',{class:'wf-frame-label'},frameLabel));
       const content=el('div',{class:'wf-body'});
       if(!complete){
@@ -673,13 +770,23 @@
           },'wf-primary');
           content.append(ui.rest);
         }
-        content.append(goal,moves,ui.aside,team,ui.talk,ui.panel,ui.status);
+        if(small){
+          ui.track.hidden=true;ui.field.querySelector('.wf-frame-label').hidden=true;
+          if(ui.frameBar)ui.frameBar.hidden=p.phase!==2;
+          // 8~10세: 그림의 표시를 눌러 가고, 도구 하나를 쓴다. 왼쪽·오른쪽·동료 호출은 접는다.
+          const r=p.phase,steps=['접사 렌즈로 살펴봐요.','눈금을 맞추고 장비를 고정해요.','그림에서 표시를 찾고 이름표를 골라요.'];
+          const ev=currentEvidence();
+          content.append(goal,ui.aside,ui.talk,ui.panel,ui.status,readAloud(crew[r].name+' 차례예요. 그림에서 '+spotName()+' 표시를 눌러 걸어가요. 그다음 '+steps[r]+' '+
+            crew[r].lines[0]+' 찾을 기록은 「'+ev[0]+'」이에요. 출애굽기 '+ev[1].replace(':','장 ')+'절에 나와요.'));
+        }else content.append(goal,moves,ui.aside,team,ui.talk,ui.panel,ui.status);
         showFace(s.actor,'neutral');position();showHint();
       }else{
         ui.cardText=el('p',{},stage.notes[s.mode]);
-        const reward=el('section',{class:'wf-prize'},el('h2',{},'현장 기록 보관 완료'),el('b',{},stage.card+' 관찰 카드'),ui.cardText,
+        if(small)ui.field.querySelector('.wf-frame-label').hidden=true;
+        const reward=el('section',{class:'wf-prize'},el('h2',{},small?'수첩에 모았어요':'현장 기록 보관 완료'),el('b',{},stage.card+' 관찰 카드'),ui.cardText,
+          small?relay():null,
           button('말씀 인장 · 출 '+stage.seal,()=>scrollText(s.index,true)),
-          button(p.reviewEarly?'나중 기록 다시 보기':'처음 기록 다시 보기',event=>{
+          small?null:button(p.reviewEarly?'나중 기록 다시 보기':'처음 기록 다시 보기',event=>{
             const earlier=event.currentTarget.textContent==='처음 기록 다시 보기';
             p.reviewEarly=earlier;app.save();updateScore();
             if(stage.beats){
@@ -689,7 +796,7 @@
             if(ui.ripple)ui.ripple.hidden=stage.id==='marah'&&earlier;
             ui.field.querySelector('.wf-frame-label').textContent=(earlier?'처음 기록':'나중 기록')+' · '+stage.evidence[earlier?0:1][0];
             event.currentTarget.textContent=earlier?'나중 기록 다시 보기':'처음 기록 다시 보기';
-          }),el('span',{},'고정 선반 · '+stage.pin));
+          }),small?null:el('span',{},'고정 선반 · '+stage.pin));
         const next=button(s.index<end?(mountain?'금송아지 사건으로':stages[s.index+1].title+' 답사하기'):mountain?'시내산 수첩으로':'시내산 본편으로',()=>{
           if(s.index===end){route(mountain?trail:app.openSinai);return;}
           sound.stop();s.index++;resetHints();draw(true);app.save();
@@ -700,30 +807,36 @@
             (tour.effort.tired?'그늘막에 들러 쉬느라 ':'물가 가까이에 자리를 잡아 ')+'마라에서 '+steps+'칸을 걸었다.'));
         }
         content.append(reward,next);
+        if(small){
+          content.append(button('다른 친구로 다시 하기',replayYoung),readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ')));
+        }else{
         if(!mountain&&s.index===end)content.append(button('시내산 수첩으로',()=>route(trail)));
         content.append(button('이 장소 다시 답사',()=>{
           s.stops[s.index]=freshStop();if(stage.beats)s.stops[s.index].beat=0;
           if(stage.frames)Object.assign(s.stops[s.index],{frame:0,observed:0});
           resetHints();draw(true);app.save();
         }));
+        }
       }
-      if(stage.beats){
+      if(stage.beats&&!(small&&complete)){
         ui.record=storyRecord();
+        // 8~10세는 장면 안내를 접어 두고 필요할 때 편다.
+        if(small)ui.record=el('details',{class:'wf-library'},el('summary',{},'장면 안내'),ui.record);
         if(complete)content.insertBefore(ui.record,content.children[1]);else content.append(ui.record);
       }
-      if(stage.frames&&complete){
+      if(stage.frames&&complete&&!small){
         if(p.observed)content.append(dayPhotos(true));
       }
       const regionName=mountain?'시내산':'광야';
-      content.append(stopList());
+      if(!(small&&!complete))content.append(stopList());
       let view=ui.frameBar?el('div',{class:'wf-pair'},ui.field,ui.frameBar):ui.field;
-      if(stage.observations){
+      if(stage.observations&&!small){
         const sights=stage.observations.map((v,i)=>button(v.label,()=>inspect(i),'wf-observe-tab'));
         view=el('div',{class:'wf-observation-field'},ui.field,el('div',{class:'wf-view-strip'},
           el('strong',{},'관찰경'),el('div',{class:'wf-view-tabs',role:'group','aria-label':'확대할 풍경'},sights)));
       }
       const gesture=e=>music?.gesture(e);
-      ui.screen=el('main',{class:'screen wf-screen',on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,el('div',{class:'wf-scroll'},el('header',{class:'wf-heading'},el('p',{},regionName+' 답사 '+(s.index-start+1)+' / '+(end-start+1)+' · 출 '+stage.range),heading),view,content));
+      ui.screen=el('main',{class:'screen wf-screen'+(small?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,el('div',{class:'wf-scroll'},el('header',{class:'wf-heading'},el('p',{},regionName+' 답사 '+(s.index-start+1)+' / '+(end-start+1)+' · 출 '+stage.range),heading),view,content));
       app.show(ui.screen);if(focus)heading.focus({preventScroll:true});schedule();
     }
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pageHide);
