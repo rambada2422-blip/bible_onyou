@@ -808,3 +808,14 @@ button.openbible { font:inherit; }
 .po-spot-layer { position:absolute; inset:0; pointer-events:none; }
 .po-spot-layer[hidden] { display:none; }
 .po-lens-frame > .po-ripple { z-index:2; }
+/* 2차-05: 열째 재앙과 유월절 · 8~10세는 한 화면에 한 가지 (palace-midnight.js가 .midnight-young과 data-midnight-step을 단다) */
+.midnight-young .palace-sources > .pf-scroll:not(.midnight-text-toggle) { display:none; }
+.midnight-young:is([data-midnight-step=door],[data-midnight-step=road]) .palace-panel:not(.midnight-text-open) > :is(.palace-speaker,.palace-words),
+.midnight-young:is([data-midnight-step=door],[data-midnight-step=road]) .palace-panel:not(.midnight-text-open) > .palace-sources > .ref { display:none; }
+.midnight-young:is([data-midnight-step=mourn],[data-midnight-step=sheltered]) .palace-panel .palace-status > :is(strong,p,.ref) { display:none; }
+.midnight-young[data-midnight-step=family] .palace-panel > :is(.palace-speaker,.palace-words,.palace-sources,.palace-options),
+.midnight-young[data-midnight-step=family] .palace-panel :is(.palace-invite,.palace-film-play) { display:none; }
+.midnight-young.midnight-packing .palace-panel { display:none; }
+.midnight-young[data-midnight-step=compare] .palace-panel > .palace-speaker,
+.midnight-young[data-midnight-step=compare] .palace-panel > .palace-sources > .ref { display:none; }
+.midnight-young .palace-picture[data-midnight-view=compare] { aspect-ratio:16/5; }

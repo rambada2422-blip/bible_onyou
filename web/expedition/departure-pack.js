@@ -53,7 +53,10 @@
     '.bo-dp-route-tag{font-size:12px;font-weight:700;margin:0 0 4px;color:#5a4122;}',
     '.bo-dp-route-box[data-pack-route="near"] .bo-dp-route-tag{color:#1f613c;}',
     '.bo-dp-route-text{margin:0;font-size:14px;font-weight:700;color:#271e15;word-break:keep-all;}',
-    '.bo-dp-route-sub{margin:4px 0 0;font-size:12.5px;color:#4f3e2b;word-break:keep-all;}'
+    '.bo-dp-route-sub{margin:4px 0 0;font-size:12.5px;color:#4f3e2b;word-break:keep-all;}',
+    /* 8~10세: 한 화면 글 1~2문장 (2차-05). 단계 등과 단추 밑글은 접고, 큰 글씨 한 줄과 신호 막대만 남긴다. */
+    '.bo-dp-card[data-tier="0"] .bo-dp-signal-bar,.bo-dp-card[data-tier="0"] .bo-dp-btn-sub,.bo-dp-card[data-tier="0"] .bo-dp-route-sub{display:none;}',
+    '.bo-dp-card[data-tier="0"] .bo-dp-intro,.bo-dp-card[data-tier="0"] .bo-dp-status{font-size:15px;}'
   ].join('');
 
   function ensureStyle(doc) {
@@ -80,6 +83,18 @@
       while (root.firstChild) root.removeChild(root.firstChild);
     }
   }
+
+  /* 8~10세 글 (2차-05): 같은 일을 한 문장씩만 말한다. 세 친구의 일은 탐험대 이야기이고 백성의 출발은 본문대로 그대로다. */
+  var YOUNG = {
+    intro: '『탐험대 이야기』 초록 신호가 켜지면 짐끈을 묶어요.',
+    idle: '짐끈 잡기를 눌러요.',
+    early: '초록 신호를 기다려요.',
+    open: '지금 눌러요!',
+    near: '제때 묶었어요.',
+    long: '조금 늦었어요.',
+    nearText: '세 친구가 백성을 가까이 뒤따라가요.',
+    longText: '세 친구가 조금 더 걸어 백성을 뒤따라가요.'
+  };
 
   function resolveTiming(tier) {
     if (tier === 1) return TIER_TIMINGS[1];
@@ -180,6 +195,7 @@
     ensureStyle(doc);
 
     var timing = resolveTiming(options.tier);
+    var young = timing.tier === 0;
     var prefersReduced = false;
     if (options.reducedMotion === true) {
       prefersReduced = true;
@@ -232,7 +248,7 @@
 
     var intro = doc.createElement('p');
     intro.className = 'bo-dp-intro';
-    intro.textContent = '『탐험대 이야기』 세 친구가 짐을 서둘러 꾸려요. 늦으면 뒤따라가는 길이 조금 길어져요.';
+    intro.textContent = young ? YOUNG.intro : '『탐험대 이야기』 세 친구가 짐을 서둘러 꾸려요. 늦으면 뒤따라가는 길이 조금 길어져요.';
 
     var stage = doc.createElement('div');
     stage.className = 'bo-dp-stage';
@@ -361,7 +377,10 @@
       var subText = doc.createElement('p');
       subText.className = 'bo-dp-route-sub';
 
-      if (state.route === 'near') {
+      if (young) {
+        tag.textContent = state.route === 'near' ? '가까이 뒤따라가기' : '조금 더 걸어 합류하기';
+        mainText.textContent = state.route === 'near' ? YOUNG.nearText : YOUNG.longText;
+      } else if (state.route === 'near') {
         tag.textContent = '가까이 뒤따라가기';
         mainText.textContent = '짐끈을 제때 묶었어요! 세 친구가 떠나는 백성을 가까이 뒤따라 합류해요.';
         subText.textContent = '『탐험대 이야기』 세 친구의 가방 정리를 마치고 바로 뒤를 따라 나섰어요.';
@@ -398,7 +417,7 @@
         startBtn.hidden = false;
         tieBtn.hidden = true;
         tieBtn.setAttribute('data-pack-window', 'early');
-        status.textContent = '짐끈 잡기를 누르고, 버클에 초록 신호가 켜지면 한 번 눌러 묶어요.';
+        status.textContent = young ? YOUNG.idle : '짐끈 잡기를 누르고, 버클에 초록 신호가 켜지면 한 번 눌러 묶어요.';
         renderRouteBox();
         return;
       }
@@ -423,7 +442,7 @@
           lampDone.setAttribute('data-active', 'false');
           tieLabel.textContent = '지금 묶기!';
           tieSub.textContent = '버클이 맞물렸어요 — 한 번 눌러 고정해요';
-          status.textContent = '지금이에요! 짐끈을 한 번 눌러 버클을 묶어요.';
+          status.textContent = young ? YOUNG.open : '지금이에요! 짐끈을 한 번 눌러 버클을 묶어요.';
         } else {
           if (prefersReduced) setStrapProgress(0.18);
           buckleRing.setAttribute('stroke', '#e4b760');
@@ -434,9 +453,9 @@
           lampReady.setAttribute('data-active', 'true');
           lampOpen.setAttribute('data-active', 'false');
           lampDone.setAttribute('data-active', 'false');
-          tieLabel.textContent = '준비 중… (조금만 기다려요)';
+          tieLabel.textContent = young ? '기다려요…' : '준비 중… (조금만 기다려요)';
           tieSub.textContent = '초록 신호가 켜질 때 눌러요';
-          status.textContent = '짐끈이 버클로 모이고 있어요. 초록 신호가 켜지면 눌러요.';
+          status.textContent = young ? YOUNG.early : '짐끈이 버클로 모이고 있어요. 초록 신호가 켜지면 눌러요.';
         }
         renderRouteBox();
         return;
@@ -451,7 +470,8 @@
       lampDone.setAttribute('data-active', 'true');
       startBtn.hidden = true;
       tieBtn.hidden = true;
-      status.textContent = state.route === 'near'
+      if (young) status.textContent = state.route === 'near' ? YOUNG.near : YOUNG.long;
+      else status.textContent = state.route === 'near'
         ? '짐을 제때 꾸렸어요. 세 친구가 가까이 뒤따라가요.'
         : '짐끈을 다시 매고 조금 더 걸어 세 친구가 뒤따라가요.';
       renderRouteBox();
