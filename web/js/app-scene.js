@@ -301,7 +301,10 @@
     var lensPosition = Number.isInteger(journey?.pillarLens) && journey.pillarLens >= 0 && journey.pillarLens <= 100 ? journey.pillarLens : null;
     var marks = journey && Number.isInteger(journey.brickMarks) ? journey.brickMarks & 3 : 0;
     var yardReview = !!(journey && journey.step === 'beat-3' && journey.yardReview);
+    /* 손질-04: 어른용 감수용 미리보기로 연 잠긴 장면. 아이의 진행(이어 하기, 말씀 카드, 기록, 완료 표시)에 남기지 않는다. */
+    var preview = !!(journey && journey.preview === true);
     function remember(st) {
+      if (preview) return;
       var progress = { id: id, tier: app.state.tier, step: stepName(st) };
       if (id === 'EX-00' && marks) progress.brickMarks = marks;
       if (id === 'EX-00' && st.k === 'beat' && st.i === 3 && yardReview) progress.yardReview = true;
@@ -628,10 +631,10 @@
         el('div', { class: 'vcards' }, sc.cards.map(function (c) { return cardNode(c, sc, true); }))
       ], [kept ? el('button', { class: 'btn plain journal-link', on: { click: function () { openClueJournal(id); } } }, '단서 일지 보기') : null,
         nextBtn(sc.alt ? '모세가 있는 곳으로' : '다음')]);
-      sc.cards.forEach(function (c) {
+      if (!preview) sc.cards.forEach(function (c) {
         if (!app.state.cards.some(function (x) { return x.ref === c.ref; })) app.state.cards.push({ ref: c.ref, title: c.title, scene: sc.title, bonus: !!c.bonus });
       });
-      save();
+      if (!preview) save();
     }
     function stepClose() {
       compact(true);
@@ -640,8 +643,8 @@
       if (c.kind === 'practice') kids.push(el('div', { class: 'closebox' }, el('h3', { text: '이번 주 실천 한 가지' }), el('p', { text: c.text })));
       if (c.kind === 'note') {
         var ta = el('textarea', { id: 'note-' + id, 'aria-label': '기록', placeholder: '여기에 적으면 탐험 일지에 남아요.' });
-        ta.value = app.state.notes[id] || '';
-        ta.addEventListener('input', function () { app.state.notes[id] = ta.value; save(); });
+        ta.value = preview ? '' : app.state.notes[id] || '';
+        if (!preview) ta.addEventListener('input', function () { app.state.notes[id] = ta.value; save(); });
         kids.push(el('div', { class: 'closebox' }, el('h3', { text: '탐험 기록' }), el('p', { text: c.prompt }), ta));
         /* 감수 일정 안내 ('목사님 감수를 마친 뒤 열립니다')는 아이 화면에 두지 않는다 (동시10-05, 고칠 곳 8의 일부). */
       }
@@ -652,11 +655,12 @@
         }}}, id === 'EX-09' ? '길 잇기 수첩 바로 열기' : '모세를 따라 왕궁으로'));
       }
       fill([el('div', { class: 'q-kicker', text: '탐험을 마치며' }), kids],
-        nextBtn(id === 'EX-00' ? '다음 목적지 정하기' : '시간표로 돌아가기'));
+        nextBtn(preview ? '구성 안내로 돌아가기' : id === 'EX-00' ? '다음 목적지 정하기' : '시간표로 돌아가기'));
     }
     function finish(onward) {
       stopReading();
       if (witness) witness.close();
+      if (preview) { renderHub(); return; }
       delete app.state.journey;
       if (sc.alt) {
         app.state.routed = true;
