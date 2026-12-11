@@ -82,7 +82,9 @@ async function run(browser, origin, plan) {
     await S.frogs(p, cdp, age); mark('둘째 재앙 끝');
     await p.locator('#dustContinue').tap();
     await S.dust(p, cdp, age); mark('셋째 재앙 끝');
-    await p.locator('#goshenContinue').tap();
+    // 셋째 재앙 뒤 '다음' 단추는 넷째 재앙(고센)으로 간다. 부두 첫 화면으로 돌아가 다섯째 재앙 입구로 들어간다.
+    await p.locator('#dustPanel [data-dust-next]').filter({ hasText: '첫 화면' }).tap();
+    await p.locator('#pastureOpen').tap();
     // 다섯째 재앙의 결말 카드에서 화면 사진을 남긴다 (예전에는 이 카드 뒤에 눌러도 안 되는 '계속'이 보였다).
     const pastures = S.pastures(p, cdp, age);
     await p.waitForFunction(() => document.querySelector('#pastureField')?.dataset.stage === 'ending', null, { timeout: 300000 });

@@ -238,8 +238,7 @@ async function play(browser, age, viewport, preRead = false) {
     // 사진 뒤 넘김: 왕궁으로(1) → 마당으로(2). 11~13세는 그 사이에 눈금을 놓는다.
     await next();
     await stage('court8');
-    assert.match(await text(), /8:8/);
-    assert.match(await text(), /8:9/);
+    assert.match(await text(), age === 1 ? /출 8:8–9/ : /출 8:8–10/);
     if (age === 1) assert.doesNotMatch(await text(), /내일이니라|내일이다|내일이었/);
     else assert.match(await text(), age === 0 ? /내일이다/ : /내일이니라/);
     await next();
