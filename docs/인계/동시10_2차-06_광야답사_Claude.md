@@ -1,9 +1,17 @@
-상태: 하는 중 (전체 점검 결과를 채우는 중)
+상태: 끝
 
 # 2차-06 · 광야 답사 5곳 · 8~10세 단추 줄이기 (Claude, 2026-12-11)
 
 - 브랜치: `claude/2cha-06-wilderness-survey` (환경이 정해 준 이름이 없어 만들었다. 시작 = 총괄 브랜치 `182b7f4`)
-- 마지막 커밋: (아래 '점검' 절과 함께 갱신)
+- 마지막 커밋: 이 인계 파일을 넣은 커밋 (`git log -1 origin/claude/2cha-06-wilderness-survey`)
+
+## 바뀐 파일
+
+`git diff --stat origin/main...HEAD` → `172 files changed, 6971 insertions(+), 297 deletions(-)` (origin/main이 총괄 브랜치보다 뒤라 총괄 브랜치의 변경이 함께 잡힌다). 이 세션이 바꾼 것만 (`git diff --stat claude/festive-albattani-ac2d7b...HEAD`, 11개 · +546 −27):
+
+- `web/js/wilderness.js` (+163), `web/css/wilderness.css` (+23)
+- `tools/test/wilderness-survey-ages.js` (새 파일 235줄), `tools/check.d/2-06_광야답사.json` (새 파일), `tools/test/campaign/road-scenes.js` (fieldStop·rock만, 12줄)
+- `docs/인계/동시10_2차-06_광야답사_Claude.md`, `docs/인계/2차-06_8-10세_화면별_단추와_글.txt`, 사진 4장 `docs/인계/사진/2차-06_*.png`
 
 ## 1. 재현한 것 (고치기 전)
 
@@ -74,13 +82,29 @@
 
 ## 6. 점검
 
-(전체 점검 마지막 두 줄을 여기에 적는다)
+전체 점검 (`node tools/check.js --full`, 2026-12-11 08:0x~08:5x UTC) 마지막 두 줄:
+
+```
+점검 종류: 전체 · 통과 63/65 · 확인 필요 1
+점검 결과: 불합격
+```
+
+떨어진 것은 하나: `❌ 자동 조작 광야·시내산 본편` (`tools/test/wilderness.js:218` checkOldSaves, 제목이 '여섯째 날과 일곱째 날'이어야 하는데 '반석에서 흐른 물').
+
+- 다시 돌림: `node tools/check.js --full --only=광야·시내산` → `✅ 자동 조작 광야·시내산 본편 · 110초`, `점검 결과: 합격 (확인 필요 2건)` (확인 필요 2건 = 아래 '내용 파일' 경고와 '일부만 돌림' 경고).
+- 이 브랜치에서 따로 6번 더 돌림: 5번 통과, 1번 같은 자리에서 떨어짐. 총괄 브랜치(`claude/festive-albattani-ac2d7b`, 내 변경 없음)에서 5번: 5번 통과.
+- 원인 판단 (⚠️ 추정): 시험이 `page.goto('#manna-rest')`로 해시만 바꾼 뒤 바로 제목을 읽는다. `web/js/app.js:850`의 hashchange는 `location.reload()`를 하므로, 다시 읽기가 끝나기 전 옛 화면(반석) 제목을 읽으면 떨어진다. 이 단계는 나이를 고르지 않은 저장이라 내가 바꾼 8~10세 판은 타지 않는다. 다만 총괄 브랜치에서 5/5 통과라 '내 탓 아님'을 완전히 가르지는 못했다.
+- 제안 (총괄에게): `wilderness.js` 시험 218줄 앞에 `await page.waitForLoadState('load')` 또는 제목 글자를 기다리는 `expect(...).toHaveText` 식 대기를 넣으면 흔들림이 없어질 것이다. 이 세션 담당 파일이 아니라 고치지 않았다.
+- `⚠️ 내용 파일이 바뀜 · web/js/content.js, web3d/js/content3d.js` 경고는 origin/main과 총괄 브랜치의 차이에서 온다. 총괄 브랜치 대비 이 브랜치의 바뀐 파일 11개에는 내용 파일이 없다 (`git diff --name-only claude/festive-albattani-ac2d7b...HEAD`).
+- 이번 묶음의 공통 주의(열 재앙 원정·호렙 3D 사진과 부품)는 이번 전체 점검에서 둘 다 통과해 따로 다시 돌리지 않았다.
 
 ## 7. ⚠️ 확인하지 못한 것 · 남은 일
 
 - ⚠️ 실제 휴대폰, 실제 아이 확인은 못 했다.
 - ⚠️ '읽어 줘' 소리는 이 환경(소리 없음)에서 들어 보지 못했다. 단추와 읽을 글만 확인.
 - 11~13·14~19세 관찰경 1개씩 열기(선택)는 하지 않았다.
+- ⚠️ 8~10세 '탐험대 이야기' 비교 창을 다 놓은 마지막 화면은 단추 3개지만 요약 글이 약 150자다 (120자 기준 넘음). 요약 문구는 `tools/test/full/road-desert.js`가 글자째 지키고 있어 줄이지 않았다. 총괄이 시험과 함께 줄일지 정한다.
+- ⚠️ 전체 점검의 `광야·시내산 본편` 흔들림 (위 6절).
 
 ## 8. GPT 그림 요청
 
