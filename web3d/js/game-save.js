@@ -150,9 +150,23 @@ BO3D.gameModules.save = function (G) {
   };
 
   // 화면을 숨기거나 닫을 때 지금까지 잰 수리 시간을 저장해 둔다.
-  function saveRunning() { if (document.hidden && stage === 'horeb' && repairS !== null) G.checkpoint(); }
+  /* 화면을 숨기거나 닫을 때는 잰 시간만 마지막 저장에 더한다. 진행(부품 수·사진)은 새로 쓰지 않는다.
+   * 둘째 부품을 주운 뒤 말씀 조각 2를 보기 전에 나가면 둘째 부품 찾기부터 이어 가야 하기 때문이다 (동시10 03과 04를 합칠 때 고침). */
+  function saveRepairOnly() {
+    if (stage !== 'horeb' || repairS === null) return;
+    try {
+      if (!previous || localStorage.getItem(key) !== previous) return;
+      var s = JSON.parse(previous);
+      if (!s || s.stage !== 'horeb') return;
+      s.repairS = Math.round(repairS * 10) / 10;
+      var raw = JSON.stringify(s);
+      if (raw === previous) return;
+      localStorage.setItem(key, raw); previous = raw;
+    } catch (e) { /* 저장할 수 없으면 시간 기록만 이어지지 않는다. */ }
+  }
+  function saveRunning() { if (document.hidden) saveRepairOnly(); }
   document.addEventListener('visibilitychange', saveRunning);
-  window.addEventListener('pagehide', function () { if (stage === 'horeb' && repairS !== null) G.checkpoint(); });
+  window.addEventListener('pagehide', saveRepairOnly);
 
   G.resume = function () {
     var s = G.readProgress();

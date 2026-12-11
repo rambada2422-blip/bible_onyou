@@ -45,8 +45,13 @@ async function take(page, index) {
   await page.evaluate(([x, z]) => BO3D.debug.goto(x, z), at);
   await page.waitForFunction(i => BO3D.debug.parts().found > i, index);
   if (index === 2) return;
+  if (index === 1) {
+    // 말씀 조각 2는 떨기나무가 화면에 들어올 때 나온다 (동시10 03). 떨기나무 쪽으로 돌아선다.
+    await page.evaluate(() => { const [x, z] = BO3D.world.P.bush, s = BO3D.debug.state(); BO3D.debug.yaw(Math.atan2(x - s.x, z - s.z)); });
+    await page.waitForFunction(() => BO3D.debug.state().state === 'caption', null, { timeout: 15000 });
+  }
   const panel = page.locator('.panel3');
-  for (let i = 0; i < 6 && !(await panel.locator('[data-detector-quiz="' + (index + 1) + '"]').count()); i++) {
+  for (let i = 0; i < 15 && !(await panel.locator('[data-detector-quiz="' + (index + 1) + '"]').count()); i++) {
     const go = panel.getByRole('button', { name: /계속 탐험하기|다음/ }).first();
     if (await go.isVisible()) await go.click(); else await page.waitForTimeout(200);
   }
