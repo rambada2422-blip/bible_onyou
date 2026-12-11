@@ -83,7 +83,7 @@
     if(guess!==0&&guess!==1)return null;
     const said=BO.palaceWatchScenes[8].guesses[guess];
     return el('p',{class:'darkness-guess','data-guess-right':String(guess===1)},
-      el('strong',{},guess===1?'예상이 맞았어요.':'예상과 달랐어요.'),' 영상 전에 고른 예상: “'+said+'” · 출 10:27 바로는 백성을 보내려 하지 않았어요.');
+      el('strong',{},guess===1?'예상이 맞았어요.':'예상과 달랐어요.'),' 영상 전에 고른 예상: “'+said+'” · 출 10:27 여호와께서 바로의 마음을 강퍅케 하셨고, 바로는 백성을 보내려 하지 않았어요.');
   }
   function hasOwnLamp(){
     const idx=TIER_INDEX[app.state.tier];
@@ -177,7 +177,7 @@
         if(aim===null)return;
         if(!saved.includes(aim))saved.push(aim);
         shutter();app.save();sync();
-        status.textContent=(young?'사진을 남겼어요.':place.spots[aim].name+' 사진을 남겼어요.')+' · '+saved.length+'/2';
+        status.textContent=young?'『탐험대 이야기』 사진을 남겼어요.':place.spots[aim].name+' 사진을 남겼어요. · '+saved.length+'/2';
         const updated=album(marks);strip.replaceWith(updated);strip=updated;
       });
       let strip=album(marks);
@@ -223,6 +223,7 @@
         });
         caseOpen.dataset.caseOpen='';
         if(young){
+          if(marks.brightHomeMarked!==true)markBtn.textContent='표식 놓기';
           // 사진을 한 장 남긴 뒤 표식 단추, 표식을 놓은 뒤 장비함 단추가 차례로 나온다.
           markBtn.hidden=!saved.length||marks.brightHomeMarked===true;markBtn.dataset.youngTask='';
           caseSlot.hidden=true;caseOpen.hidden=true;caseOpen.dataset.youngTask='';

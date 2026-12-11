@@ -213,7 +213,7 @@
           if(young&&shelter&&!tools.querySelector('[data-shade-open]'))switchView('shelter');
         }}},el('span',{'aria-hidden':'true'}));
       hero.append(spot);
-      feedback.textContent=shelter?(young?(marks.shelter?'소를 집 안으로 들였어요.':'소가 어디로 가는지 짚어 보세요.'):'『탐험대 이야기』 최온과 소가 어디로 가는지 찾아보세요.'):'들판의 우박을 짚은 뒤, 예상 하나를 골라 영상을 보세요.';
+      feedback.textContent=shelter?(young?(marks.shelter?'말씀을 두려워한 사람이 소를 집 안으로 들였어요.':'소가 어디로 가는지 짚어 보세요.'):'『탐험대 이야기』 최온과 소가 어디로 가는지 찾아보세요.'):'들판의 우박을 짚은 뒤, 예상 하나를 골라 영상을 보세요.';
       tools.append(feedback);
       if(young&&shelter){
         // 소를 짚은 뒤에만 작업대가 보인다 (아홉째 재앙에서 다시 쓰는 등불 가리개).

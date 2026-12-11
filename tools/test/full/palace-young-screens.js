@@ -164,7 +164,10 @@ if (require.main === module) (async () => {
           await p.goto(origin + '/index.html#palace-darkness');
           await S.chapterTitle(p, '사흘 동안의 어둠');
           for (let i = 0; i < 3; i++) {
-            if (await p.locator('.darkness-sort').count()) assert.equal(await p.locator('.darkness-sort').getAttribute('data-sort-done'), 'true');
+            if (await p.locator('.darkness-sort').count()) {
+              assert.equal(await p.locator('.darkness-sort').getAttribute('data-sort-done'), 'true');
+              await p.locator('.darkness-sort').scrollIntoViewIfNeeded(); await shot('흑암3_두칸수첩');
+            }
             await S.palaceNext(p).tap(); await p.waitForTimeout(200);
           }
           await p.locator('[data-darkness-view=decision]').waitFor();

@@ -117,7 +117,7 @@
         const progress=Math.abs(value-start);
         slider.setAttribute('aria-valuetext',instruction+' · '+progress+'/4');
         step.disabled=value===end;
-        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':young?'손잡이를 '+(east?'서쪽':'동쪽')+'으로 옮겨 보세요. · '+progress+'/4':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
+        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':young?'바람이 불어 가는 '+(east?'서쪽':'동쪽')+'으로 손잡이를 옮겨 보세요. · '+progress+'/4':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
       }
       function move(to){
         value=Math.min(4,Math.max(0,to));s[key]=value;
