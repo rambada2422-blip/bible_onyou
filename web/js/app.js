@@ -460,7 +460,24 @@
       if (!open) return el('li', {}, el('div', { class: cls }, body));
       return el('li', {}, el('button', { class: cls, 'data-road-leg': l.id, on: { click: function () { startLeg(l.id); } } }, body));
     });
-    show(el('div', { class: 'screen sky hub campaign' },
+    /* 손질-01: 홍해 직전 원정 화면의 8~10세 글이 721자였다. 8~10세에서는 지금 할 일 두 문장과 '읽어 줘'만 두고,
+       후반 원정·열 재앙 목록과 보상 줄은 '지난 기록 보기' 접기 안에 둔다 (처음 화면 '다른 탐험' 접기와 같은 꼴). 11~19세는 그대로다. */
+    var brief = status.tier === 0 && legRows && leg && leg.id === 'sea' && !road.started && !road.note;
+    var readStatus = brief && app.canReadAloud ? el('p', { class: 'read-status', hidden: '', role: 'status' }) : null;
+    var briefLine = '탐험 시작 단추를 누르면 홍해 바닷가로 가요.';
+    // 보상 두 줄은 짧고 여러 화면이 읽으므로 접기 밖에 둔다. 목록과 가족 카드 단추만 접는다.
+    var roadRewards = legRows ? el('p', { class: 'hub-note', id: 'road-rewards', text: roadRewardText() }) : null;
+    var campaignRewards = el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' });
+    var later = [
+      brief ? null : roadRewards,
+      legRows ? el('ol', { class: 'tl', id: 'road-list' }, legRows) : null,
+      brief ? null : campaignRewards,
+      el('ol', { class: 'tl', id: 'campaign-list' }, rows),
+      // 아홉째 재앙을 마친 뒤에는 보상 화면을 지나쳤어도 가족 카드를 다시 열 수 있다 (동시10-09).
+      status.done.darkness && BO.darknessFamily ? el('button', { class: 'btn plain wide', id: 'campaign-family-again',
+        on: { click: function () { renderDarknessFamily(false, true); } } }, '아홉째 재앙 · 1분 가족 카드') : null];
+    show(el('div', { class: 'screen sky hub campaign' + (brief ? ' campaign-brief' : ''),
+      on: brief ? { click: function (e) { if (!e.target.closest('.readbtn')) app.stopReading(); } } : {} },
       el('div', { class: 'hub-head pad' },
         el('div', { class: 'who' }, el('b', { text: legRows ? '출애굽 원정' : '열 재앙 원정' }),
           el('span', { text: status.tier === null ? '나이는 첫째 재앙에서 골라요' : campaign.ages[status.tier] + ' 탐험대' })),
@@ -470,15 +487,14 @@
         el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
           el('div', {}, el('h2', { text: current ? current.ordinal + ' 재앙 · ' + current.title
             : !status.departed ? '떠나는 길 앞에서' : leg ? (road.started ? leg.title : '애굽을 떠나다') : '연구실로 돌아오다' }),
-            el('p', { id: 'campaign-note', text: lead }))),
+            el('p', { id: 'campaign-note', text: lead }),
+            brief ? el('p', { class: 'campaign-brief-line', text: briefLine }) : null,
+            readStatus ? el('div', { class: 'route-read' }, app.readButton(lead + ' ' + briefLine, readStatus), readStatus) : null)),
         go,
-        legRows ? el('p', { class: 'hub-note', id: 'road-rewards', text: roadRewardText() }) : null,
-        legRows ? el('ol', { class: 'tl', id: 'road-list' }, legRows) : null,
-        el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
-        el('ol', { class: 'tl', id: 'campaign-list' }, rows),
-        // 아홉째 재앙을 마친 뒤에는 보상 화면을 지나쳤어도 가족 카드를 다시 열 수 있다 (동시10-09).
-        status.done.darkness && BO.darknessFamily ? el('button', { class: 'btn plain wide', id: 'campaign-family-again',
-          on: { click: function () { renderDarknessFamily(false, true); } } }, '아홉째 재앙 · 1분 가족 카드') : null)));
+        brief ? roadRewards : null, brief ? campaignRewards : null,
+        brief ? el('details', { class: 'title-more', id: 'campaign-more' },
+          el('summary', { class: 'title-more-head' }, '지난 기록 보기'),
+          el('div', { class: 'title-more-list' }, later)) : later)));
   }
   app.openCampaign = renderCampaign;
   /* 처음 화면: 큰 단추는 하나뿐이다 (원정 놀이 검증 2차 9번, 2차-02).
