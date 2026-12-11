@@ -156,7 +156,8 @@
       case 'found':case 'film':case 'reading':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:16–17 장면과 말씀은 '다시 보기'로 따로 본다.
         if(s.step!=='found'){go('found');break;}
-        dialog('현장 사진 · 출 8:17','확대경으로 찾은 것',[photograph(),...(child?[c.found]:[])],
+        // 2차-03 (별도 검증 E·F): 본 흐름에서도 이가 어디서 왔는지(출 8:17) 한 문장으로 남긴다.
+        dialog('현장 사진 · 출 8:17','확대경으로 찾은 것',[photograph(),...(child?[c.found,c.arise[0]]:caption([17]))],
           [advance('compare','수첩 앞 장 열기'),btn('다시 보기',replayArise)]);
         if(child)voice(clips.found);break;
       case 'compare':

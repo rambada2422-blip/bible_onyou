@@ -319,7 +319,7 @@
       case 'found':case 'warning':case 'film':case 'reading':
         // 2차-03: 사진 뒤 넘김을 줄인다. 9:1–5와 9:6 장면은 '다시 보기'로 따로 본다.
         if(s.step!=='found'){go('found');break;}
-        dialog('목장 표식 · 출 9:6','두 목장의 기록',[picture('israel'),...(young?[c.found]:[...passage(['9:6']),words(['9:6'])])],
+        dialog('목장 표식 · 출 9:6','두 목장의 기록',[picture('israel'),...(young?[c.outcome]:[...passage(['9:6']),words(['9:6'])])],
           [advance('witness','현장으로'),button('다시 보기',replayWarning)]);
         if(young)voice(clips.found);break;
       case 'witness':
