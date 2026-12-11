@@ -596,7 +596,7 @@
         function render(){
           const now=cards.find(st=>s.sorted[st.id]!==waterCards[st.id]);
           if(one){count.textContent=now?'카드 '+(cards.indexOf(now)+1)+' / '+cards.length:'다 놓았어요';}
-          list.replaceChildren(...cards.filter(st=>!one||st===now).map(st=>{
+          list.replaceChildren(...cards.filter(st=>!one||!now||st===now).map(st=>{
             const sorted=s.sorted[st.id]===waterCards[st.id];
             const lines=el('ul',{},st.evidence.map(e=>el('li',{},e[0]+' · 출 '+e[1])));
             const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
