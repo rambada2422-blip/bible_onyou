@@ -843,3 +843,7 @@ button.openbible { font:inherit; }
 .title-more-list { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 12px; }
 .title-guide { align-self: center; }
 .title-more:not([open]) > .title-more-list { display: none; }
+/* 손질-01: 홍해 직전 원정 화면 8~10세 (짧은 글 두 줄, 읽어 줘, 지난 기록 접기) */
+.campaign-brief .campaign-brief-line { margin: 6px 0 0; font-weight: 700; }
+.campaign-brief .route-read { margin: 8px 0 0; }
+.campaign-brief #campaign-more { margin-top: 12px; }

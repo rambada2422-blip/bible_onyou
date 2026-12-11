@@ -251,6 +251,8 @@ async function run(browser, origin, plan, onward) {
     await p.locator('#campaign-open').tap();
     await p.locator('#campaign-departed').waitFor();
     if (age === 0) {
+      // 손질-01: 8~10세 홍해 직전 원정 화면은 지난 기록을 '지난 기록 보기' 접기 안에 둔다.
+      if (!await p.locator('[data-campaign-mission="hail"]').isVisible()) await p.locator('#campaign-more > summary').tap();
       await p.locator('[data-campaign-mission="hail"]').tap();
       card = await S.hail(p);
       assert.equal(card.first, 'false', '다시 본 재앙은 보상을 또 주지 않는다');
