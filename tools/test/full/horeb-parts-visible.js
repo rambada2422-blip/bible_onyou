@@ -97,6 +97,11 @@ async function run(browser, url, tierIndex, viewport, keepPhotos) {
         BO3D.debug.state().state !== 'explore');
       arrow = await page.evaluate(() => ({ visible: !document.querySelector('.photo-back3').hidden, flock: BO3D.horebCheck.flock() }));
       closeToast = await toast();
+      // 단추를 누른 다음 화면에서 찍는 사이에 양이 걸어 들어와 무리가 사진에 알맞게 담기면 물음 1이 열리는 것이 맞다.
+      // 그때는 판정이 틀린 것이 아니므로 화면을 새로 열어 처음부터 다시 한다 (아래 runFresh, 최대 3번).
+      // 너무 가까운 사진에 물음이 열리는 잘못이라면 세 번 모두 여기서 떨어진다.
+      if ((await state()).state !== 'explore' && (await dex()).includes('sheep'))
+        throw Object.assign(new Error('flock walked into a fitting frame between the check and the shot'), { race: true });
       assert.equal((await state()).state, 'explore', 'a too-close photo must not open question 1');
       assert(arrow.visible || arrow.flock === 'ok', 'back arrow must show unless the flock already fits: ' + JSON.stringify(arrow));
     }
@@ -305,9 +310,16 @@ async function peak(browser, url, tierIndex, viewport, keepPhotos) {
   const browser = await chromium.launch({ proxy, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
   try {
     const url = (await gameOrigin(browser)) + '/preview3d.html?q=low';
-    await run(browser, url, 0, { width: 390, height: 844 }, save && {
+    // 양이 움직여 생기는 찍는 순간의 엇갈림만 화면을 새로 열어 다시 한다 (2차-10).
+    const runFresh = async (...a) => {
+      for (let i = 1; ; i++) {
+        try { return await run(browser, ...a); }
+        catch (e) { if (!e.race || i >= 3) throw e; console.log('race ' + i + ': ' + e.message + ' · reopen page'); }
+      }
+    };
+    await runFresh(url, 0, { width: 390, height: 844 }, save && {
       'too-close': '동시10-03_뒤로물러나기.png', 'part1-3m': '동시10-03_부품윤곽_손표식.png', 'fragment2-bush': '동시10-03_떨기나무와_말씀조각2.png' });
-    await run(browser, url, 2, { width: 844, height: 390 });
+    await runFresh(url, 2, { width: 844, height: 390 });
     await peak(browser, url, 0, { width: 390, height: 844 }, save && '동시10-03_봉우리_모서리.png');
     await peak(browser, url, 2, { width: 844, height: 390 });
     console.log('호렙 사진과 부품 · 세로 8~10세·가로 14~19세 · no errors');
