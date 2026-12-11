@@ -659,7 +659,9 @@ async function walk(page, origin, output) {
   await solve(routes[0].map(c => (2 - Math.floor(c / 4)) * 4 + c % 4), -1);
   await tap('내 수첩');
   assert.equal(await page.locator('.xt-entry details').count(),12);
-  await tap('탐험 입구'); await tap('세 친구의 길 잇기 계속하기');
+  await tap('탐험 입구');
+  await page.locator('#title-more > summary').click(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
+  await tap('세 친구의 길 잇기 계속하기');
   assert.equal(await page.locator('.xt-entry details').count(),12);
   await tap('열두 기록 복원하기');
   await tap('소고를 든 미리암');

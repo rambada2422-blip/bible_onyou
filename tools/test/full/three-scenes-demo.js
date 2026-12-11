@@ -38,7 +38,7 @@ function inside(poly, x, y) {
 // 둘째 재앙 개구리 (scenes.js의 frogs와 같은 손가락 조작, 8~10세).
 // 다른 점 하나: 소리를 끈 8~10세는 8:5–6 영상이 끝나면 쉬운 풀이 낭독 없이 곧바로 왕궁(court8)으로 간다(frog-field.js의 film 단계).
 // scenes.js는 소리 켠 8~10세를 전제로 영상 뒤에 '다음'을 한 번 더 누르므로, 영상이 끝난 뒤 아직 film일 때만 누른다.
-async function frogsMuted(p, cdp) {
+async function frogsMuted(p, cdp, opened = false) {
   const panel = p.locator('#frogPanel');
   const next = () => panel.locator('[data-frog-next]').tap();
   const stage = goal => p.waitForFunction(s => document.querySelector('#frogField').dataset.stage === s, goal);
@@ -51,7 +51,8 @@ async function frogsMuted(p, cdp) {
     }
     assert(await shutter.isHidden(), '눈앞 장면을 찍으면 관측틀이 닫혀야 함');
   };
-  await p.locator('#frogsOpen').tap();
+  // opened: 부두의 가족 카드에서 '둘째 재앙으로'로 이미 열린 경우 (2차-02).
+  if (!opened) await p.locator('#frogsOpen').tap();
   await p.locator('#frogField').waitFor();
   await next(); await stage('search');
   await near(5.4, -1.5, 'bowl');
@@ -155,6 +156,9 @@ async function main() {
       });
       cdp = await context.newCDPSession(p);
       await p.goto(origin + '/index.html');
+      // 처음 화면의 큰 단추는 하나다 (2차-02). 원정을 시작하기 전에는 원정 단추가 '다른 탐험' 접기 안에 있다.
+      await p.locator('#title-more').waitFor({state:'attached'});
+      if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
       await p.locator('#campaign-open').waitFor();
     }
     // 앱을 닫았다가 다시 켜고, 원정 화면에서 이어 한다 (plague-campaign.js와 같은 길).
@@ -257,14 +261,18 @@ async function main() {
     check('가족 카드 사진(.gs-photo)이 방금 찍은 사진과 같음', familySrc === riverPhoto.image, 'sha256 ' + short(asHash(familySrc || '')));
     await p.waitForTimeout(500);
     await shoot('1-2-강기슭-가족카드');
+    check('강기슭만 마치면 첫째 재앙은 아직 (부두가 남음)', (await count()) === 0 && (await status()).firstStage === 'quay');
+    // 강기슭의 보상을 받은 순간 앱을 닫는다. 원정은 첫째 재앙의 두 번째 장소(나일강 부두)로 이어진다 (2차-02).
+    scene = '1 첫째 재앙 · 나일강 부두';
+    await comeBack(0, true);
+    await S.quay(p, cdp, AGE);
+    check('부두에서도 소리 끔이 이어짐', (await p.evaluate(() => JSON.parse(localStorage.getItem('onyou.nile-quay.v1')).sound)) === false);
     await earned(0);
-    // 보상을 받은 순간 앱을 닫는다.
-    scene = '2 둘째 재앙 · 개구리';
-    await comeBack(1, false);
-    await p.waitForURL(/river-quay/);
+    await p.locator('#frogContinue').tap();
 
     /* 2 개구리 */
-    await frogsMuted(p, cdp); await earned(1);
+    scene = '2 둘째 재앙 · 개구리';
+    await frogsMuted(p, cdp, true); await earned(1);
     assert.equal(await p.evaluate(a => JSON.parse(localStorage.getItem('onyou.frog-court.v2.' + a)).completed, AGE), true);
     await p.locator('#dustContinue').tap();
 

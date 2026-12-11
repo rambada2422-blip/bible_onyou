@@ -46,6 +46,7 @@ async function takePhoto(browser, origin) {
   p.setDefaultTimeout(22000);
   p.on('pageerror', e => c.errors.push(e.message));
   await p.goto(origin + '/preview.html#home');
+  await p.locator('#title-more > summary').tap(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
   await button(p, '첫째 재앙 · 강물과 강기슭 탐사').tap();
   await p.waitForURL('**/goshen.html?mission=riverbank');
   await button(p, '소리 끄기').tap();
@@ -154,7 +155,8 @@ async function retap(browser, origin, viewport, seed, label, video) {
     await p.touchscreen.tap(r.x + r.width * cx, r.y + r.height * cy);
     await button(p, '그 뒤 바로의 반응').tap();
     await button(p, '둘째 재앙으로').tap();
-    await p.getByRole('heading', {name:'개구리가 들어온 집'}).waitFor();
+    // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다.
+    await p.getByRole('heading', {name:'끊긴 물길'}).waitFor();
     await c.close();
     await fs.writeFile(path.join(out, 'result.json'), JSON.stringify(results, null, 2));
     console.log('강기슭 다시 짚기: 320·390 무음, 빈 모래 뒤 같은 좌표로 가족 카드, 사진 이동 0px, 둘째 재앙으로 통과 · no errors');

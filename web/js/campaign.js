@@ -1,5 +1,6 @@
 /* 열 재앙 원정의 길 잇기. 강기슭·부두·고센·작업장·왕궁, 다섯 입구가 한 줄로 이어지게 한다.
  * 장면의 저장은 각 장면이 그대로 맡는다. 여기에는 나이, 소리, 마친 재앙, 하던 일 한 줄만 적는다.
+ * 첫째 재앙은 두 곳이다: 강기슭(고센 화면)을 마치면 나일강 부두로 가고, 부두를 마쳐야 둘째 재앙이 열린다 (2차-02, 총괄 결정).
  * 재앙과 유월절은 아이의 조작과 상관없이 본문대로 일어난다. 이 기록은 세 친구가 어디까지 따라갔는지만 적는다.
  */
 (function () {
@@ -15,7 +16,7 @@
   var TIERS = ['young', 'middle', 'older'];
   var AGES = ['8~10세', '11~13세', '14~19세'];
   var missions = [
-    { id: 'blood', ordinal: '첫째', title: '강물과 강기슭', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 판 강기슭을 살펴요.' },
+    { id: 'blood', ordinal: '첫째', title: '강기슭과 나일강 부두', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 물을 찾아 판 자리를 살피고, 나일강 부두로 가요.' },
     { id: 'frogs', ordinal: '둘째', title: '개구리가 들어온 집', ref: '출 8:1–15', page: 'quay', hash: 'frogs', intro: '개구리가 어디까지 들어왔는지 빵 굽는 마당에서 찾아요.' },
     { id: 'gnats', ordinal: '셋째', title: '티끌과 술객의 증언', ref: '출 8:16–19', page: 'quay', hash: 'dust8', intro: '흙마당에서 확대경으로 티끌을 들여다봐요.' },
     { id: 'flies', ordinal: '넷째', title: '고센의 담길', ref: '출 8:20–32', page: 'goshen', intro: '담길을 걸으며 애굽의 집과 고센의 밭을 견주어 봐요.' },
@@ -127,6 +128,25 @@
     return found;
   }
 
+  /* ── 첫째 재앙의 둘째 장소, 나일강 부두 ──
+   * 강기슭이 보내는 완료(complete('blood'))는 slot.done.blood에 그대로 적힌다. 이것은 '강기슭을 마쳤다'는 뜻이다.
+   * 첫째 재앙 전체는 강기슭과 부두를 모두 마쳤을 때 끝난다. 부두의 완료는 부두 화면의 저장(onyou.nile-quay.v1)을 읽는다.
+   * 예전 저장이 막히지 않도록, 강기슭을 마친 뒤 둘째 재앙 이후를 하나라도 마쳤으면 (부두가 생기기 전의 길) 첫째 재앙도 마친 것으로 센다.
+   * 강기슭을 가지 않은 저장은 예전처럼 첫째 재앙부터 안내한다. */
+  var QUAY_NOTE = '나일강 부두에서 강물과 사람들이 판 자리 기록하기';
+  function quayDone(tier) {
+    var quay = stored('onyou.nile-quay.v1');
+    return !!(isObject(quay) && Array.isArray(quay.slots) && isObject(quay.slots[tier]) && quay.slots[tier].completed === true);
+  }
+  function riverDone(slot, old) { return slot.done.blood === true || old.blood === true; }
+  function laterDone(slot, old) {
+    return order.slice(1).some(function (id) { return slot.done[id] === true || old[id] === true; });
+  }
+  function bloodState(t, slot, old) {
+    var river = riverDone(slot, old), quay = quayDone(t), done = river && (quay || laterDone(slot, old));
+    return { river: river, quay: quay, done: done, stage: done ? 'done' : river ? 'quay' : 'riverbank' };
+  }
+
   // 후반 원정 기록이 생기기 전에 그 나이로 본편을 끝까지 본 구간도 마친 것으로 센다.
   function earlierRoad(tier) {
     var found = {}, demo = stored('bo_demo_v1');
@@ -185,6 +205,8 @@
         if (t === null) return;
         var slot = slotOf(data, t);
         // 이미 마친 재앙을 다시 보는 중이면 적지 않는다. 다음에 할 재앙의 줄만 남는다.
+        // 첫째 재앙의 slot.done.blood는 강기슭만 뜻한다. 부두를 하는 동안의 줄은 api.quay.note가 적는다.
+        if (id === 'blood' && slot.done.blood === true && bloodState(t, slot, earlier(t)).stage === 'quay') return;
         if (text && slot.done[id] !== true) slot.note[id] = String(text).slice(0, 80); else delete slot.note[id];
       });
     },
@@ -198,6 +220,7 @@
         slot.done[id] = true;
         delete slot.note[id]; lastNote = '';
         var following = missions[order.indexOf(id) + 1];
+        if (id === 'blood' && !bloodState(t, slot, earlier(t)).done) following = null;
         if (slot.at === id || !slot.at) slot.at = following ? following.id : id;
         return first;
       });
@@ -216,12 +239,16 @@
       var old = t === null ? {} : earlier(t);
       var done = {};
       order.forEach(function (id) { if (slot.done[id] === true || old[id] === true) done[id] = true; });
+      var blood = t === null ? { river: false, quay: false, done: false, stage: 'riverbank' } : bloodState(t, slot, old);
+      if (blood.done) done.blood = true; else delete done.blood;
       var current = null;
       for (var i = 0; i < missions.length; i++) if (!done[missions[i].id]) { current = missions[i]; break; }
       var count = Object.keys(done).length;
+      var note = current ? slot.note[current.id] || '' : '';
+      if (current && current.id === 'blood' && blood.stage === 'quay' && !note) note = QUAY_NOTE;
       return { tier: t, done: done, count: count, parts: count, entries: count, current: current,
-        note: current ? slot.note[current.id] || '' : '', started: count > 0 || !!slot.at, at: slot.at || null,
-        finished: !current, departed: slot.departed === true };
+        note: note, started: count > 0 || !!slot.at || blood.river, at: slot.at || null,
+        finished: !current, departed: slot.departed === true, firstStage: blood.stage };
     },
     /* ── 후반 원정 ── */
     legs: legs,
@@ -331,6 +358,8 @@
       var data = load();
       var tier = tierIndex(options.tier); if (tier === null) tier = data.tier;
       var sound = typeof options.sound === 'boolean' ? options.sound : data.sound;
+      // 강기슭을 마쳤고 부두가 남았으면, 첫째 재앙과 둘째 재앙으로 가는 길은 모두 부두로 간다.
+      if ((id === 'blood' || id === 'frogs') && tier !== null && api.status(tier).firstStage === 'quay') return api.quay.url({ tier: tier, sound: sound });
       var link = new URL(pages[m.page], base);
       if (m.id === 'blood') link.searchParams.set('mission', 'riverbank');
       if (m.page === 'kiln') {
@@ -348,11 +377,54 @@
     go: function (id, options) {
       var link = api.url(id, options);
       if (!link) return false;
+      if (id === 'frogs' && /#quay$/.test(link)) id = 'blood';
       api.enter(id, options);
       location.assign(link);
       return true;
     },
     label: function (id) { var m = mission(id); return m ? m.ordinal + ' 재앙 · ' + m.title : ''; },
+    // 첫째 재앙의 부두. 부두 화면이 부른다.
+    quay: {
+      note: QUAY_NOTE,
+      // 강기슭을 마치고 부두가 남은 나이인가.
+      pending: function (tier) { var t = tierIndex(tier); if (t === null) t = load().tier; return t !== null && api.status(t).firstStage === 'quay'; },
+      url: function (options) {
+        options = options || {};
+        var data = load();
+        var tier = tierIndex(options.tier); if (tier === null) tier = data.tier;
+        var sound = typeof options.sound === 'boolean' ? options.sound : data.sound;
+        var link = new URL(pages.quay, base);
+        if (tier !== null) link.searchParams.set('tier', TIERS[tier]);
+        link.searchParams.set('sound', sound ? 'on' : 'off');
+        link.hash = 'quay';
+        return link.href;
+      },
+      // 부두에서 하던 일 한 줄. 강기슭을 마치기 전이거나 첫째 재앙을 다 마쳤으면 적지 않는다.
+      progress: function (text, tier) {
+        var stamp = 'quay|' + tier + '|' + (text || '');
+        if (stamp === lastNote) return;
+        lastNote = stamp;
+        update(function (data) {
+          var t = tierIndex(tier); if (t === null) t = data.tier;
+          if (t === null) return;
+          var slot = slotOf(data, t), blood = bloodState(t, slot, earlier(t));
+          if (blood.stage !== 'quay') return;
+          if (text) slot.note.blood = String(text).slice(0, 80); else delete slot.note.blood;
+        });
+      },
+      // 부두를 마친 순간. 첫째 재앙이 끝났으면 다음 할 곳을 둘째 재앙으로 옮긴다.
+      finish: function (tier) {
+        return update(function (data) {
+          var t = tierIndex(tier); if (t === null) t = data.tier;
+          if (t === null) return false;
+          var slot = slotOf(data, t), blood = bloodState(t, slot, earlier(t));
+          if (!blood.done) return false;
+          delete slot.note.blood; lastNote = '';
+          if (slot.at === 'blood' || !slot.at) slot.at = 'frogs';
+          return true;
+        });
+      }
+    },
     reset: function (tier) {
       update(function (data) { var t = tierIndex(tier); if (t !== null) delete data.slots[t]; });
     }
