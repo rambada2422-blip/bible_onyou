@@ -161,15 +161,16 @@ window.BO3D = window.BO3D || {};
 
     function v(x, y, z) { return new T.Vector3(x, y, z); }
     var targets = {
-      bed: { range: 130, crop: 0.5, pos: function () { return v(JP.bedView[0], JP.bedY + 0.4, JP.bedView[1]); } },
+      bed: { range: 130, crop: 0.5, spot: [9, 12], pos: function () { return v(JP.bedView[0], JP.bedY + 0.4, JP.bedView[1]); } },
       /* subjects: 사진 칸 안에 실제로 보여야 하는 것. need: 그중 몇이 보여야 하는지. size: 저장될 사진 칸 높이에 비한 최소 키 (고칠 곳 10) */
-      ark: { range: 75, crop: 0.34, pos: function () { return v(JP.ark[0], JP.bedY + poleY, JP.ark[1]); },
+      /* spot: 샤론의 신호가 안내하는 자리. 아이들이 다니는 둑 위에서 그 단서가 사진에 크게 담기는 곳 (고칠 곳 3) */
+      ark: { range: 75, crop: 0.34, spot: [9, 12], pos: function () { return v(JP.ark[0], JP.bedY + poleY, JP.ark[1]); },
         subjects: function () { return [ark]; }, need: 1, size: 0.08 },
-      leader: { range: 34, crop: 0.36, pos: function () { return v(JP.leader[0], height(JP.leader[0], JP.leader[1]) + 1.1, JP.leader[1]); },
+      leader: { range: 34, crop: 0.36, spot: [-20, 12], pos: function () { return v(JP.leader[0], height(JP.leader[0], JP.leader[1]) + 1.1, JP.leader[1]); },
         subjects: function () { return [leader.group]; }, need: 1, size: 0.12 },
-      people: { range: 85, crop: 0.7, pos: function () { return v(-44.5, JP.bedY + 1, -7); },
+      people: { range: 85, crop: 0.7, spot: [-20, 11.5], pos: function () { return v(-44.5, JP.bedY + 1, -7); },
         subjects: function () { return crowd.map(function (per) { return per.group; }); }, need: 2, size: 0.1 },
-      jericho: { range: 480, crop: 0.34, pos: function () { return v(JP.jericho[0], height(JP.jericho[0], JP.jericho[1]) + 5, JP.jericho[1]); } }
+      jericho: { range: 480, crop: 0.34, spot: [-3, 14], pos: function () { return v(JP.jericho[0], height(JP.jericho[0], JP.jericho[1]) + 5, JP.jericho[1]); } }
     };
     return {
       scene: scene, sun: sun, P: JP, height: height, walkable: walkable, edge: edge, targets: targets,
