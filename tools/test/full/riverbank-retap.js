@@ -45,6 +45,7 @@ async function takePhoto(browser, origin) {
   p.setDefaultTimeout(22000);
   p.on('pageerror', e => c.errors.push(e.message));
   await p.goto(origin + '/preview.html#home');
+  await p.locator('#title-more > summary').tap(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
   await button(p, '첫째 재앙 · 강물과 강기슭 탐사').tap();
   await p.waitForURL('**/goshen.html?mission=riverbank');
   await button(p, '소리 끄기').tap();

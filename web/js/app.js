@@ -481,7 +481,38 @@
           on: { click: function () { renderDarknessFamily(false, true); } } }, '아홉째 재앙 · 1분 가족 카드') : null)));
   }
   app.openCampaign = renderCampaign;
+  /* 처음 화면: 큰 단추는 하나뿐이다 (원정 놀이 검증 2차 9번, 2차-02).
+     - 열 재앙 원정을 시작했으면 원정 단추(#campaign-open, '열 재앙 원정 이어 하기 · 셋째 재앙'처럼 어디까지가 적힌 단추).
+     - 2D 장면을 하던 중이거나 시간표 저장만 있으면 '이어서 탐험하기'와 그 아래 '어디까지' 한 줄.
+       (단추 이름은 여러 시험이 찾는 이름이라 그대로 두고, 어디까지는 단추 설명 aria-describedby로 붙인다.)
+     - 저장이 없으면 '탐험 시작'.
+     나머지 입구는 '다른 탐험' 접기 안에 둔다. */
+  function titleResume() {
+    var hub = !!(app.state.tier && app.state.char);
+    var status = campaign ? campaign.status() : null;
+    if (hub && app.palace.resuming()) return { where: '열 가지 재앙 · 왕궁 이야기', go: continueJourney };
+    if (hub && app.passover.resuming()) return { where: '유월절을 준비한 집', go: continueJourney };
+    var journey = hub ? app.savedJourney() : null;
+    if (journey) return { where: C.scenes[journey.id].title, go: continueJourney };
+    if (status && status.started) return { campaign: true };
+    if (hub) return { where: '출애굽기 시간표', go: renderHub };
+    return null;
+  }
   function renderTitle() {
+    var resume = titleResume();
+    var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '탐험 시작')
+      : resume.campaign ? campaignButton()
+      : el('button', { class: 'btn wide', id: 'title-main', 'aria-describedby': 'title-where', on: { click: function () { resume.go(); } } }, '이어서 탐험하기');
+    var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '어디까지 · ' + resume.where }) : null;
+    var more = [resume && resume.campaign ? null : campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
+      el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
+      app.wilderness.inMountain() ? el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,
+      app.state.wilderness ? el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 이어 보기') : null,
+      app.state.redSea ? el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 이어 보기') : null,
+      app.state.exodusTrail ? el('button', {class:'btn wide', on:{click:app.openExodusTrail}}, '세 친구의 길 잇기 계속하기') : null,
+      app.state.tier && app.state.char ? el('button', {class:'btn wide', on:{click:renderHub}}, '출애굽기 시간표') : null
+    ].filter(Boolean);
+    more.forEach(function (b) { b.classList.add('quiet'); });
     show(el('div', { class: 'screen sky title-screen pad' },
       el('div', { class: 'title-top' },
         el('div', { class: 'eyebrow', text: '출애굽기 편 · ' + C.version }),
@@ -492,15 +523,11 @@
         el('div', { class: 'trio' },
           pic('choeon-full', '', '최온'), pic('onwoo-full', '', '온우'), pic('hyu-full', '', '휴'))),
       el('div', { class: 'title-actions' },
-        firstButton(campaignButton()), prologueLink(), riverbankLink(), goshenLink(),
-        el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
-        el('button', { class: 'btn wide', on: { click: function () { (app.state.tier && app.state.char) ? continueJourney() : renderSetup(); } } },
-          (app.state.tier && app.state.char) ? '이어서 탐험하기' : '탐험 시작'),
-        app.wilderness.inMountain() ? el('button', {class:'btn wide quiet', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,
-        app.state.wilderness ? el('button', {class:'btn wide quiet', on:{click:app.openWilderness}}, '광야 본편 이어 보기') : null,
-        app.state.redSea ? el('button', {class:'btn wide quiet', on:{click:app.openRedSea}}, '홍해 본편 이어 보기') : null,
-        app.state.exodusTrail ? el('button', {class:'btn wide quiet', on:{click:app.openExodusTrail}}, '세 친구의 길 잇기 계속하기') : null,
-        el('button', { class: 'btn wide quiet', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'),
+        firstButton(main), where,
+        el('details', { class: 'title-more', id: 'title-more' },
+          el('summary', { class: 'title-more-head' }, '다른 탐험'),
+          el('div', { class: 'title-more-list' }, more)),
+        el('button', { class: 'linkbtn title-guide', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'),
         el('p', { class: 'fine', text: '시범 화면이에요. 광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
   }
   // 처음 온 아이가 한 번에 찾도록, 지금 열려 있는 탐험 하나만 다른 단추보다 크게 보인다 (8~10세 놀이 검증 4번).

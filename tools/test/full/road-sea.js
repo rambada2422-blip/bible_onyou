@@ -34,6 +34,9 @@ async function run(browser, origin, plan) {
     p.setDefaultTimeout(20000);
     p.on('pageerror', error => errors.push(error.message));
     await p.goto(origin + '/index.html');
+    // 처음 화면의 큰 단추는 하나다 (2차-02). 원정 단추가 '다른 탐험' 접기 안에 있으면 접기를 연다.
+    await p.locator('#title-more').waitFor({ state: 'attached' });
+    if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
     await p.locator('#campaign-open').waitFor();
   }
   const shot = name => p.screenshot({ path: path.join(out, plan.name + '-' + name + '.jpg'), quality: 82 });
@@ -146,6 +149,9 @@ async function notDeparted(browser, origin) {
   try {
     await oldSave(p, origin, false);
     await p.reload();
+    // 처음 화면의 큰 단추는 하나다 (2차-02). 원정 단추가 '다른 탐험' 접기 안에 있으면 접기를 연다.
+    await p.locator('#title-more').waitFor({ state: 'attached' });
+    if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
     assert.equal((await p.locator('#campaign-open').innerText()).trim(), '열 재앙 원정 · 탐험 기록');
     await p.locator('#campaign-open').tap();
     assert.equal((await p.locator('#campaign-continue').innerText()).trim(), '떠나는 길로');

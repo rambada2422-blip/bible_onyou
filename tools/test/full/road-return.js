@@ -124,6 +124,9 @@ async function run(browser, origin, plan) {
     p.setDefaultTimeout(20000);
     p.on('pageerror', error => errors.push(error.message));
     await p.goto(origin + '/index.html');
+    // 처음 화면의 큰 단추는 하나다 (2차-02). 원정 단추가 '다른 탐험' 접기 안에 있으면 접기를 연다.
+    await p.locator('#title-more').waitFor({ state: 'attached' });
+    if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
     await p.locator('#campaign-open').waitFor();
   }
   const shot = name => p.screenshot({ path: path.join(out, plan.name + '-' + name + '.jpg'), quality: 82 });
@@ -200,6 +203,9 @@ async function twoAges(browser, origin) {
     p.setDefaultTimeout(20000);
     p.on('pageerror', error => errors.push(error.message));
     await p.goto(origin + '/index.html');
+    // 처음 화면의 큰 단추는 하나다 (2차-02). 원정 단추가 '다른 탐험' 접기 안에 있으면 접기를 연다.
+    await p.locator('#title-more').waitFor({ state: 'attached' });
+    if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
     await p.locator('#campaign-open').waitFor();
   }
   // 아이가 나이를 바꾸는 길: 원정 화면 → 마친 둘째 재앙 다시 보기 → 부두 첫 화면에서 나이 고르기.

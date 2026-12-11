@@ -22,7 +22,9 @@ async function play(browser,origin,tier,index){
   });
   let stick;
   try{
-    await p.goto(origin+'/preview.html#home');await button(p,'첫째 재앙 · 강물과 강기슭 탐사').tap();
+    await p.goto(origin+'/preview.html#home');
+    await p.locator('#title-more > summary').tap(); // 2차-02: 처음 화면의 다른 입구는 '다른 탐험' 접기 안에 있다.
+    await button(p,'첫째 재앙 · 강물과 강기슭 탐사').tap();
     await p.waitForURL('**/goshen.html?mission=riverbank');
     assert.equal(await p.locator('#goshen-world').getAttribute('aria-label'),'피로 변한 나일강과 애굽 사람들이 땅을 파는 강기슭');
     if(index===1)await button(p,'소리 끄기').tap();
