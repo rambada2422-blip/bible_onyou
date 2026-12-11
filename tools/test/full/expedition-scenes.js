@@ -49,11 +49,12 @@ function watcher() {
     report('click', { scene: k, stage: stageOf(k), label: b.textContent.trim(), next });
     const chip = Object.keys(b.dataset).find(key => /Fragment$/.test(key));
     if (chip) {
-      const row = b.parentElement, before = row.getBoundingClientRect().top;
+      const row = b.parentElement, before = row.getBoundingClientRect().top, from = stageOf(k);
       const selector = '.' + [...row.classList].join('.');
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const again = document.getElementById(k + 'Panel')?.querySelector(selector);
-        if (again && again.isConnected) report('row', { scene: k, stage: stageOf(k), before, after: again.getBoundingClientRect().top, chip: b.dataset[chip] });
+        // 마지막 조각은 다음 화면으로 넘어간다. 같은 화면에 머문 때만 견준다.
+        if (again && again.isConnected && stageOf(k) === from) report('row', { scene: k, stage: stageOf(k), before, after: again.getBoundingClientRect().top, chip: b.dataset[chip] });
       }));
     }
   }, true);
