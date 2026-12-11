@@ -43,6 +43,10 @@
 
 ## 4. 점검
 
+따로 돌린 3D 요단 관련 시험 (전체 점검 목록 밖, 전체 점검과 함께 돌림):
+- `story-resume3d.js` 세 항목 통과 · `save3d.js` no errors · `a11y3d.js` (호렙·요단 14개 화면, 터치 44×44, 대비 4.5) no errors
+- `walkJ.js 0` (요단 8~10세 끝까지, 견주기 포함) no errors · 새 시험 `jordan-pair3d.js` no errors
+
 (전체 점검 결과를 기다리는 중)
 
 ## 5. ⚠️ 확인하지 못한 것
