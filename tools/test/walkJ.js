@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('./game-server');
 const path = require('path');
 const fs = require('fs');
+const assert = require('assert/strict'); // 2차-09
 const ti = process.argv[2] || '1', out = process.argv[3], dsf = Number(process.argv[4] || '1');
 fs.mkdirSync(out, { recursive: true });
 (async () => {
@@ -107,7 +108,12 @@ fs.mkdirSync(out, { recursive: true });
   await p.waitForTimeout(300); await shot('final');
   await next(); await shot('conclusion');
   await next();
-  await p.click('text=찾아서 읽었어요'); await p.waitForTimeout(200); await pickOk(ALT.back.confirm); await p.waitForTimeout(300);
+  // 2차-09: 타임머신 다시 맞추기는 2D처럼 물음을 바로 보인다 ('찾아서 읽었어요' 없음). 맞히면 물음의 done 글이 나온다.
+  assert.equal(await p.locator('.overlay3 .q-kicker').innerText(), '타임머신 다시 맞추기');
+  assert.equal(await p.getByRole('button', { name: '찾아서 읽었어요' }).count(), 0, "다시 맞추기에 '찾아서 읽었어요'가 있다");
+  assert.equal(await p.locator('.overlay3 .q-prompt').innerText(), ALT.back.confirm.prompt);
+  await pickOk(ALT.back.confirm); await p.waitForTimeout(300);
+  assert.equal(await p.locator('.overlay3 .note.good b').innerText(), ALT.back.confirm.done || '성경에 그렇게 기록되어 있어요.');
   await shot('back');
   await next(); await shot('bonus-card');
   await next();
