@@ -83,7 +83,7 @@
 
 ## 6. 점검
 - 개발 중 통과 (묶은 파일을 다시 만든 뒤): `palace-young-screens` (세 나이), `palace-hail`, `palace-locust`, `palace-darkness`, `palace-watch`, `passover-door-table`, `three-scenes-demo` (8~10세 우박 가리개·흑암 장비함 포함)
-- PLAGUE_CAMPAIGN_RESULT
+- `plague-campaign` (세 나이 완주, 8~10세 한 가지씩·14~19세 두 칸 수첩 경로 포함) 통과: "열 재앙 원정 · 3개 나이 완주, 중단·복귀·두 번 누르기·다시 보기·예전 저장 · no errors"
 - 전체 점검: FULL_CHECK_RESULT
 
 ## 7. ⚠️ 확인하지 못한 것 · 남은 일
