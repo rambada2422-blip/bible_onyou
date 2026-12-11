@@ -1,5 +1,5 @@
 /* 손질-01 · 2D 문구 손질의 지킴 시험.
-   1) 홍해 직전 원정 화면: 8~10세는 보이는 글 200자 이하(띄어쓰기 뺌)와 '읽어 줘', 지난 기록은 접기 안. 11~13세는 예전 그대로.
+   1) 홍해 직전 원정 화면: 8~10세는 보이는 글 200자 이하(띄어쓰기 뺌)와 '읽어 줘', 목록은 접기 안(보상 두 줄은 밖). 11~13세는 예전 그대로.
    2) EX-09 t1~t3에 '낮에도 밤에도'가 없다 (출 13:22는 낮에는 구름 기둥, 밤에는 불 기둥으로 나눈다).
    3) ALT-02 맞힌 뒤 글에 수 3:7이 있다. 4) 광야 원문 출 17:5가 개역한글 그대로다. */
 const assert = require('node:assert/strict');
@@ -34,11 +34,11 @@ async function preSea(browser, origin, age, out) {
     assert(await p.locator('#campaign-list').isHidden());
     if (await p.evaluate(() => BO.app2d.canReadAloud)) assert(await p.getByRole('button', { name: '읽어 줘' }).isVisible());
     await p.screenshot({ path: path.join(out, '손질-01_홍해직전_8-10세.png') });
-    // 접기를 열면 예전 목록과 보상 줄이 그대로 있다.
-    await p.locator('#campaign-more > summary').tap();
-    assert(await p.locator('[data-campaign-mission="hail"]').isVisible());
+    // 보상 두 줄은 접기 밖에 보이고, 접기를 열면 예전 목록이 그대로 있다.
     assert.equal((await p.locator('#campaign-rewards').innerText()).trim(), '타임머신 부속 조각 10/10 · 도감 기록 10/10');
     assert.equal((await p.locator('#road-rewards').innerText()).trim(), '후반 원정 · 여정 기록 0/5');
+    await p.locator('#campaign-more > summary').tap();
+    assert(await p.locator('[data-campaign-mission="hail"]').isVisible());
   } else {
     assert.equal(await p.locator('#campaign-more').count(), 0, '11~19세는 접기 없이 예전 그대로');
     assert(await p.locator('#campaign-list').isVisible());

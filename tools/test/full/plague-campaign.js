@@ -240,6 +240,8 @@ async function run(browser, origin, plan, onward) {
     mark('유월절의 밤을 지나 출발');
 
     /* 다시 보기: 마친 재앙을 다시 열어도 기록은 그대로이고, 본편의 다음 길이 남아 있다. */
+    // 손질-01: 8~10세 홍해 직전 원정 화면은 목록을 '지난 기록 보기' 접기 안에 둔다.
+    if (!await p.locator('[data-campaign-mission="frogs"]').isVisible()) await p.locator('#campaign-more > summary').tap();
     await p.locator('[data-campaign-mission="frogs"]').tap();
     await p.waitForURL(/river-quay.*#frogs/);
     await p.locator('#frogsOpen').tap();

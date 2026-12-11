@@ -465,10 +465,13 @@
     var brief = status.tier === 0 && legRows && leg && leg.id === 'sea' && !road.started && !road.note;
     var readStatus = brief && app.canReadAloud ? el('p', { class: 'read-status', hidden: '', role: 'status' }) : null;
     var briefLine = '탐험 시작 단추를 누르면 홍해 바닷가로 가요.';
+    // 보상 두 줄은 짧고 여러 화면이 읽으므로 접기 밖에 둔다. 목록과 가족 카드 단추만 접는다.
+    var roadRewards = legRows ? el('p', { class: 'hub-note', id: 'road-rewards', text: roadRewardText() }) : null;
+    var campaignRewards = el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' });
     var later = [
-      legRows ? el('p', { class: 'hub-note', id: 'road-rewards', text: roadRewardText() }) : null,
+      brief ? null : roadRewards,
       legRows ? el('ol', { class: 'tl', id: 'road-list' }, legRows) : null,
-      el('p', { class: 'hub-note', id: 'campaign-rewards', text: '타임머신 부속 조각 ' + status.parts + '/10 · 도감 기록 ' + status.entries + '/10' }),
+      brief ? null : campaignRewards,
       el('ol', { class: 'tl', id: 'campaign-list' }, rows),
       // 아홉째 재앙을 마친 뒤에는 보상 화면을 지나쳤어도 가족 카드를 다시 열 수 있다 (동시10-09).
       status.done.darkness && BO.darknessFamily ? el('button', { class: 'btn plain wide', id: 'campaign-family-again',
@@ -488,6 +491,7 @@
             brief ? el('p', { class: 'campaign-brief-line', text: briefLine }) : null,
             readStatus ? el('div', { class: 'route-read' }, app.readButton(lead + ' ' + briefLine, readStatus), readStatus) : null)),
         go,
+        brief ? roadRewards : null, brief ? campaignRewards : null,
         brief ? el('details', { class: 'title-more', id: 'campaign-more' },
           el('summary', { class: 'title-more-head' }, '지난 기록 보기'),
           el('div', { class: 'title-more-list' }, later)) : later)));
