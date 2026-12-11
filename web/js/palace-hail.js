@@ -93,6 +93,8 @@
   }
   function field(hero,slot,view,s,openBook,switchView,shutter){
     const marks=app.state.palace.hailMarks ||= {};
+    // 2차-04: 8~10세는 한 화면에 한 가지만 한다 (칸 단추·말씀 단추는 접고, 할 일 하나에 표시).
+    const young=app.palaceWatch.young(6);
     const title=el('b',{class:'pf-place'}), feedback=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
     hero.dataset.hailView=view;slot.replaceChildren(tools);
@@ -113,7 +115,7 @@
       const here=fields[view],key=view==='field'?'hailFieldAim':'hailGoshenAim';
       const position=s[key];
       let x=Number.isFinite(position?.x)?position.x:50,y=Number.isFinite(position?.y)?position.y:45;
-      title.textContent='휴의 확대경 · '+here.name;
+      title.textContent=(young?'':'휴의 확대경 · ')+here.name;
       const glass=el('span',{class:'hail-glass','aria-hidden':'true'},pic(here.image,''));
       const surface=el('div',{class:'hail-loupe',tabindex:'0',role:'group','aria-label':'밭 확대경 · 사진을 짚거나 방향키로 움직이고 엔터로 기록하기'},
         pic(here.image,here.alt),glass);
@@ -133,13 +135,13 @@
         glass.classList.toggle('found',!!hit);
         count.textContent='현장 기록 '+['barley','ice','crop'].filter(k=>marks[k]).length+'/3';
         feedback.textContent=hit ? hit.name+(marks[hit.key]?' · 찍은 자리':' · 흔적을 찍어 보세요.') :
-          view==='field'?'이삭과 흙 위의 흰 알을 확대해 보세요.':'보리가 자라는 밭까지 확대경을 옮겨 보세요.';
+          view==='field'?'이삭과 흙 위의 흰 알을 확대해 보세요.':young?'확대경을 보리밭으로 옮겨 보세요.':'보리가 자라는 밭까지 확대경을 옮겨 보세요.';
       }
       function saveAim(){s[key]={x,y};app.save();}
       function take(){
         const hit=match();
-        if(!hit){feedback.textContent='다른 곳을 짚어 보세요. 단서 따라가기를 눌러도 돼요.';return;}
-        saveAim();remember(hit.key);shutter();move(x,y);feedback.textContent=hit.note+' · '+count.textContent;
+        if(!hit){feedback.textContent=young?'다른 곳을 짚어 보세요.':'다른 곳을 짚어 보세요. 단서 따라가기를 눌러도 돼요.';return;}
+        saveAim();remember(hit.key);shutter();move(x,y);feedback.textContent=(young?hit.name:hit.note)+' · '+count.textContent;
       }
       function point(e){const r=surface.getBoundingClientRect();move((e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height);}
       surface.addEventListener('pointerdown',e=>{
@@ -154,13 +156,16 @@
         if(e.key==='Enter'||e.key===' '){e.preventDefault();take();}
       });
       move(x,y);
-      tools.append(tabs([['field','우박 맞은 밭'],['goshen','고센 밭']],'hailPlace','휴가 살필 장소'),capture,hint,feedback);
-      if(view==='goshen')tools.append(button('고센의 기록 · 출 9:26',()=>read('goshenVerse','9:26')));
+      const places=tabs([['field','우박 맞은 밭'],['goshen','고센 밭']],'hailPlace','휴가 살필 장소');
+      // 8~10세는 칸 단추 없이 아래 '다음' 단추로 밭을 옮긴다 (단추는 숨겨 두고 그대로 쓴다).
+      if(young){places.hidden=true;capture.dataset.youngTask='';hint.textContent='찾아 줘';}
+      tools.append(places,capture,hint,feedback);
+      if(view==='goshen'&&!young)tools.append(button('고센의 기록 · 출 9:26',()=>read('goshenVerse','9:26')));
       return here.cue;
     }
     if(view==='bench'){
       const stage=app.state.palace.hailShade || '';
-      title.textContent='집 안 작업대 · 등불 가리개';
+      title.textContent=young?'등불 가리개':'집 안 작업대 · 등불 가리개';
       hero.replaceChildren(shadeSvg(stage));
       function setShade(nextStage,focusAction){
         app.state.palace.hailShade=nextStage;
@@ -182,13 +187,17 @@
         switchView('shelter');
         slot.querySelector('.pf-action')?.focus({preventScroll:true});
       });
-      feedback.textContent=stage==='crafted'
+      feedback.textContent=young
+        ? '『탐험대 이야기』 '+(stage==='crafted'?'등불 가리개를 만들었어요.':stage==='cloth'?'천을 등불 둘레에 둘러요.':stage==='returned'?'천을 제자리에 두었어요.':'천으로 등불 가리개를 만들어요.')
+        : stage==='crafted'
         ? shadeCaption
         : stage==='cloth'
           ? '『탐험대 이야기』 작업대에서 접힌 천을 집었어요. 천 양끝을 등불 둘레에 둘러 가리개를 만들어요.'
           : stage==='returned'
             ? '『탐험대 이야기』 가리개 천을 풀어 작업대 제자리에 가지런히 돌려놓았어요.'
             : '『탐험대 이야기』 집 안 작업대에 접힌 천이 놓여 있어요. 천을 집어 등불 가리개를 만들어 볼 수 있어요.';
+      // 8~10세는 지금 할 수 있는 단추 하나와 '문간으로'만 보인다.
+      if(young)for(const b of [takeBtn,wrapBtn,returnBtn])if(b.disabled)b.hidden=true;else b.dataset.youngTask='';
       tools.append(feedback,el('div',{class:'hail-bench-actions'},takeBtn,wrapBtn,returnBtn,backBtn));
       return null;
     }
@@ -196,10 +205,27 @@
       const shelter=view==='shelter';
       title.textContent=shelter?'경고를 들은 사람들':'처마에서 바라본 들';
       hero.replaceChildren(pic(shelter?'hail-shelter':'hail-storm',shelter?'사람이 줄을 잡고 소를 집 안으로 들인다':'처마 밖 들판에 우박이 쏟아진다'));
-      hero.append(el('button',{type:'button',class:'pf-pin','aria-label':shelter?'문간의 가축 살펴보기':'처마 밖 우박 살펴보기',
-        style:shelter?'left:85%;top:58%':'left:68%;top:25%',on:{click:()=>read(view,shelter?'9:20':'9:23')}},el('span',{'aria-hidden':'true'})));
-      feedback.textContent=shelter?'『탐험대 이야기』 최온과 소가 어디로 가는지 찾아보세요.':'들판의 우박을 짚은 뒤, 예상 하나를 골라 영상을 보세요.';
+      // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 처마 밖 핀은 영상 뒤 현장에서 대신한다.
+      if(young&&!shelter)return 'palace-hail-storm';
+      const spot=el('button',{type:'button',class:'pf-pin','aria-label':shelter?'문간의 가축 살펴보기':'처마 밖 우박 살펴보기',
+        style:shelter?'left:85%;top:58%':'left:68%;top:25%',on:{click:()=>{
+          read(view,shelter?'9:20':'9:23');
+          if(young&&shelter&&!tools.querySelector('[data-shade-open]'))switchView('shelter');
+        }}},el('span',{'aria-hidden':'true'}));
+      hero.append(spot);
+      feedback.textContent=shelter?(young?(marks.shelter?'소를 집 안으로 들였어요.':'소가 어디로 가는지 짚어 보세요.'):'『탐험대 이야기』 최온과 소가 어디로 가는지 찾아보세요.'):'들판의 우박을 짚은 뒤, 예상 하나를 골라 영상을 보세요.';
       tools.append(feedback);
+      if(young&&shelter){
+        // 소를 짚은 뒤에만 작업대가 보인다 (아홉째 재앙에서 다시 쓰는 등불 가리개).
+        if(!marks.shelter){spot.dataset.youngTask='';return null;}
+        const benchBtn=button('작업대 살피기',()=>{
+          switchView('bench');
+          slot.querySelector('[data-shade-action]:not(:disabled), .pf-action')?.focus({preventScroll:true});
+        });
+        benchBtn.dataset.shadeOpen='';
+        tools.append(benchBtn);
+        return null;
+      }
       if(shelter){
         const shadeNote={cloth:'천 보관 중',crafted:'등불 가리개 보관 중',returned:'천 반납 완료'}[app.state.palace.hailShade];
         const benchBtn=button('작업대 살피기',()=>{
@@ -217,8 +243,8 @@
       cleared:['우박이 멎은 들','clearfield','우박이 멎은 뒤 젖은 들판','9:33','그친 날씨','palace-frogs-yard'],
       king:['그 뒤의 바로','hail-end','비가 그친 뒤 문을 바라보는 바로와 신하들','9:34','바로의 반응',null]
     }[view];
-    title.textContent='온우의 기록 · '+court[0];hero.replaceChildren(pic(court[1],court[2]));
-    if(view==='cleared'||view==='king')tools.append(tabs([['cleared','들판 보기'],['king','바로 보기']],'hailEnding','기도 뒤의 두 기록'));
+    title.textContent=(young?'':'온우의 기록 · ')+court[0];hero.replaceChildren(pic(court[1],court[2]));
+    if((view==='cleared'||view==='king')&&!young)tools.append(tabs([['cleared','들판 보기'],['king','바로 보기']],'hailEnding','기도 뒤의 두 기록'));
     tools.append(button(court[4]+' · 출 '+court[3],()=>read(view,court[3])));
     return court[5];
   }

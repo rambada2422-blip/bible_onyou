@@ -25,6 +25,66 @@
     decision:{image:'refusal',name:'백성을 보내지 않은 바로',alt:'왕궁에 있는 바로',ref:'10:27'}
   };
   const TIER_INDEX={t1:0,t2:1,t3:2};
+  // 2차-04: 14~19세 · 바로가 남기라고 한 것(10:24)과 모세의 대답(10:26)을 수첩 두 칸에 나눈다. 10:24의 다른 말과 10:28을 섞는다.
+  const SORT_COLUMNS=[['keep','바로가 남기라고 한 것 · 출 10:24'],['reply','모세의 대답 · 출 10:26']];
+  const SORT_PIECES=[
+    {id:'flock',text:'너희 양과 소는 머물러 두고',ref:'10:24',col:'keep'},
+    {id:'young',text:'너희 어린 것은 너희와 함께 갈찌니라',ref:'10:24',col:null,
+      wrong:'바로가 함께 가도 된다고 한 것이에요. 남기라고 한 것은 같은 절의 앞부분에 있어요.'},
+    {id:'herd',text:'우리의 생축도 우리와 함께 가고 한 마리도 남길 수 없으니',ref:'10:26',col:'reply'},
+    {id:'unknown',text:'어떤 것으로 여호와를 섬길는지 알지 못함이니이다',ref:'10:26',col:'reply'},
+    {id:'face',text:'스스로 삼가 다시 내 얼굴을 보지 말라',ref:'10:28',col:null,
+      wrong:'이 조각은 10장 28절, 바로가 그 뒤에 한 말이에요. 남기라는 조건도, 모세의 대답도 아니에요.'}
+  ];
+  const SORT_SWAP={keep:'이 조각은 모세의 대답(10:26)이에요. 바로가 남기라고 한 것은 10장 24절에 있어요.',
+    reply:'이 조각은 바로의 말(10:24)이에요. 모세의 대답은 10장 26절에 있어요.'};
+  const SORT_DONE='두 칸을 채웠어요. 바로는 양과 소를 남기라고 했고, 모세는 한 마리도 남길 수 없다고 대답했어요.';
+  function sortDone(marks){return SORT_PIECES.every(p=>!p.col||marks.sorted?.includes(p.id));}
+  function sortBoard(marks,status,onDone){
+    const placed=Array.isArray(marks.sorted)?marks.sorted:(marks.sorted=[]);
+    let picked=null;
+    const board=el('div',{class:'darkness-sort',role:'group','aria-label':'온우의 수첩 · 두 칸에 나누기'});
+    const tray=el('div',{class:'darkness-sort-tray',role:'group','aria-label':'말 조각'});
+    const columns=SORT_COLUMNS.map(([key,name])=>{
+      const list=el('ul',{});
+      const head=el('button',{type:'button',class:'darkness-sort-col','data-sort-col':key,on:{click:()=>drop(key)}},name);
+      return {key,list,box:el('div',{class:'darkness-sort-box'},head,list)};
+    });
+    function paint(){
+      tray.replaceChildren();columns.forEach(c=>c.list.replaceChildren());
+      for(const piece of SORT_PIECES){
+        if(placed.includes(piece.id)){
+          columns.find(c=>c.key===piece.col).list.append(el('li',{},'“'+piece.text+'”'));continue;
+        }
+        const chip=el('button',{type:'button',class:'darkness-sort-piece','data-sort-piece':piece.id,
+          'aria-pressed':String(picked===piece.id),on:{click:()=>{picked=picked===piece.id?null:piece.id;paint();
+            status.textContent=picked?'이 조각을 놓을 칸을 눌러요.':'';}}},'“'+piece.text+'”');
+        tray.append(chip);
+      }
+      board.dataset.sortDone=String(sortDone(marks));
+    }
+    function drop(key){
+      if(!picked){status.textContent='먼저 말 조각을 하나 골라요.';return;}
+      const piece=SORT_PIECES.find(p=>p.id===picked);
+      if(piece.col===key){
+        placed.push(piece.id);picked=null;app.save();paint();
+        status.textContent=sortDone(marks)?SORT_DONE:'맞는 칸이에요. · 출 '+piece.ref;
+        if(sortDone(marks))onDone();
+        return;
+      }
+      status.textContent=piece.wrong || SORT_SWAP[key];
+    }
+    board.append(columns[0].box,columns[1].box,tray);paint();
+    return board;
+  }
+  // 영상 전에 고른 예상(바로가 어떻게 했을까)이 본문과 맞았는지 알려 준다 (출 10:27).
+  function guessNote(s){
+    const guess=s.filmGuesses?.[8];
+    if(guess!==0&&guess!==1)return null;
+    const said=BO.palaceWatchScenes[8].guesses[guess];
+    return el('p',{class:'darkness-guess','data-guess-right':String(guess===1)},
+      el('strong',{},guess===1?'예상이 맞았어요.':'예상과 달랐어요.'),' 영상 전에 고른 예상: “'+said+'” · 출 10:27 바로는 백성을 보내려 하지 않았어요.');
+  }
   function hasOwnLamp(){
     const idx=TIER_INDEX[app.state.tier];
     if(idx===undefined)return false;
@@ -76,6 +136,8 @@
   }
   function field(hero,slot,view,s,openBook,switchView,shutter){
     const marks=app.state.palace.darknessMarks ||= {};
+    // 2차-04: 8~10세는 한 화면에 한 가지만 한다 (칸 단추·사진첩·말씀 단추는 접고, 할 일 하나에 표시).
+    const young=app.palaceWatch.young(8), older=app.state.tier==='t3';
     hero.dataset.darknessView=view;
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
@@ -83,6 +145,8 @@
     function read(key,ref){marks[key]=true;app.save();openBook(ref);}
     if(view==='sky'){
       title.textContent='최온과 찾기 · 어둠 속에 누가 있을까?';
+      // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 방 안의 사람은 영상 뒤 현장에서 짚는다.
+      if(young){title.textContent='빛이 사라진 방';hero.replaceChildren(photo(places.room.image,places.room.alt));return 'palace-darkness-room';}
       hero.replaceChildren(photo(places.room.image,places.room.alt),
         pin(darkClues[0],()=>read('first','10:22')));
       status.textContent='『탐험대 이야기』 방 안의 아이를 짚어 보세요.';
@@ -94,7 +158,7 @@
       const saved=marks[view] ||= [];
       const selected=s.darknessFocus?.[view];
       let aim=selected===0||selected===1?selected:null;
-      title.textContent='휴의 사진기 · '+place.title;
+      title.textContent=(young?'':'휴의 사진기 · ')+place.title;
       const tabs=el('div',{class:'darkness-tabs',role:'group','aria-label':'두 거처 둘러보기'});
       for(const [key,dest] of Object.entries(places)){
         const tab=button(dest.title,()=>{
@@ -113,7 +177,7 @@
         if(aim===null)return;
         if(!saved.includes(aim))saved.push(aim);
         shutter();app.save();sync();
-        status.textContent=place.spots[aim].name+' 사진을 남겼어요. · '+saved.length+'/2';
+        status.textContent=(young?'사진을 남겼어요.':place.spots[aim].name+' 사진을 남겼어요.')+' · '+saved.length+'/2';
         const updated=album(marks);strip.replaceWith(updated);strip=updated;
       });
       let strip=album(marks);
@@ -124,16 +188,17 @@
           t.setAttribute('aria-pressed',String(i===aim));
           t.classList.toggle('darkness-taken',saved.includes(i));
         });
+        // 8~10세 빛이 있는 거처: 사진을 한 장 남기면 사진 단추 대신 표식 단추 하나가 남는다.
+        if(young&&view==='light'&&saved.length&&marks.brightHomeMarked!==true){markBtn.hidden=false;take.hidden=true;}
         if(aim===null){status.textContent='사진에 담을 사람을 짚어 보세요.';return;}
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';
         status.textContent=spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
       }
-      hero.replaceChildren(img,lens,...targets);sync();
-      tools.append(tabs,status,take,button('두 거처의 기록 · 출 10:23',()=>read('homes','10:23')),strip);
+      let markBtn,extra=[];
       if(view==='light'){
         const caseSlot=el('div',{class:'darkness-bright-case'});
-        const markBtn=el('button',{
+        markBtn=el('button',{
           type:'button',
           class:'pf-action',
           'data-mark-bright-home':'',
@@ -143,12 +208,29 @@
             app.save();
             markBtn.setAttribute('aria-pressed','true');
             markBtn.textContent='밝은 집 표식 남김';
-            status.textContent='『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
+            status.textContent=young?'『탐험대 이야기』 표식을 놓았어요.':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
+            if(young){take.hidden=true;markBtn.hidden=true;delete markBtn.dataset.youngTask;}
             renderBrightCase();
           }}
         },marks.brightHomeMarked===true?'밝은 집 표식 남김':'밝은 집에 표식 놓기');
+        // 8~10세: 장비함(선택 활동)은 화면 아래에 펼치지 않고, 단추 하나로 따로 연다.
+        const caseOpen=button('장비함 열기',()=>{
+          const dialog=el('dialog',{class:'darkness-case-dialog','aria-label':'여행자 장비함'});
+          const shut=el('button',{type:'button',class:'pf-action darkness-case-close',on:{click:()=>dialog.close()}},'닫기');
+          caseSlot.hidden=false;dialog.append(caseSlot,shut);document.body.append(dialog);
+          dialog.addEventListener('close',()=>{caseSlot.hidden=true;caseOpen.after(caseSlot);dialog.remove();caseOpen.focus({preventScroll:true});});
+          dialog.showModal();
+        });
+        caseOpen.dataset.caseOpen='';
+        if(young){
+          // 사진을 한 장 남긴 뒤 표식 단추, 표식을 놓은 뒤 장비함 단추가 차례로 나온다.
+          markBtn.hidden=!saved.length||marks.brightHomeMarked===true;markBtn.dataset.youngTask='';
+          caseSlot.hidden=true;caseOpen.hidden=true;caseOpen.dataset.youngTask='';
+          take.hidden=marks.brightHomeMarked===true||saved.length>0;
+        }
         function renderBrightCase(){
           if(!window.BrightCase || typeof window.BrightCase.open!=='function')return;
+          if(young)queueMicrotask(()=>{caseOpen.hidden=!caseSlot.childElementCount;});
           window.BrightCase.open(caseSlot,{
             place:'bright-home',
             markedHome:marks.brightHomeMarked===true,
@@ -161,16 +243,34 @@
             }
           });
         }
-        tools.append(markBtn,caseSlot);
+        extra=young?[markBtn,caseOpen,caseSlot]:[markBtn,caseSlot];
         renderBrightCase();
       }
+      hero.replaceChildren(img,lens,...targets);sync();
+      if(young){
+        tabs.hidden=true;take.dataset.youngTask='';
+        tools.append(tabs,status,take,...extra);
+      }else tools.append(tabs,status,take,button('두 거처의 기록 · 출 10:23',()=>read('homes','10:23')),strip,...extra);
       return 'palace-darkness-'+view;
     }
-    const record=court[view];title.textContent='온우의 왕궁 수첩';
+    const record=court[view];title.textContent=young?record.name:'온우의 왕궁 수첩';
     hero.replaceChildren(photo(record.image,record.alt));
+    if(older&&view==='reply'){
+      // 14~19세: 두 말씀을 읽어야 수첩 두 칸을 채우고 다음으로 간다.
+      const status=el('p',{class:'pf-feedback',role:'status'},sortDone(marks)?SORT_DONE:'두 절을 읽고, 말 조각을 알맞은 칸에 놓아요. 어느 칸에도 맞지 않는 조각도 있어요.');
+      const lock=done=>queueMicrotask(()=>{
+        const next=slot.closest('.palace-screen')?.querySelector('.palace-foot .onpaper');
+        if(next)next.disabled=!done;
+      });
+      tools.append(button(court.condition.name+' · 출 10:24',()=>read('condition','10:24')),
+        button(record.name+' · 출 '+record.ref,()=>read(view,record.ref)),status,sortBoard(marks,status,()=>lock(true)));
+      lock(sortDone(marks));
+      return 'palace-court';
+    }
     tools.append(button(record.name+' · 출 '+record.ref,()=>read(view,record.ref)));
     if(view==='decision'){
-      tools.append(button('이어진 두 사람의 말 · 출 10:28–29',()=>read('last','10:28')),album(marks));
+      if(older){const note=guessNote(s);if(note)tools.append(note);}
+      if(!young)tools.append(button('이어진 두 사람의 말 · 출 10:28–29',()=>read('last','10:28')),album(marks));
       return null;
     }
     return 'palace-court';

@@ -196,3 +196,47 @@
 .darkness-family-dialog {box-sizing:border-box;width:34rem;max-width:calc(100vw - 1rem);max-height:92dvh;overflow:auto;margin:auto;border:0;border-radius:1rem;background:#1f2b40;padding:0 1rem 1rem;}
 .darkness-family-dialog::backdrop {background:#0b1220d9;}
 .darkness-family-dialog .campaign-card {padding-top:1rem;}
+
+/* 2차-04: 8~10세 일곱째~아홉째 재앙 · 한 화면에 한 가지 (짧은 한 줄 + 읽어 줘, 긴 글은 접기) */
+.palace-screen[data-young] .palace-panel > :is(.palace-words,.palace-sources),
+.palace-screen[data-young] .palace-invite,
+.palace-screen[data-young] .palace-question ~ .pf-action,
+.palace-screen[data-young] .palace-status > :is(strong,p,.ref,.watch-after-film) {display:none;}
+.palace-screen[data-young] .palace-panel {margin-top:10px;margin-bottom:8px;}
+.palace-screen[data-young] .palace-headline {padding-top:8px;padding-bottom:6px;}
+.young-bar {display:flex;align-items:center;gap:.6rem;}
+.young-line {flex:1;margin:0;font:700 1.08rem/1.45 var(--f-body);color:#2b241a;}
+.young-bar .readbtn {flex:none;}
+.palace-screen[data-young] .palace-reading {margin-top:.4em;}
+.palace-screen[data-young] .palace-reading summary {padding:.5em 0;}
+.palace-screen[data-young] .palace-question {font-size:1.1rem;margin:.2em 0;}
+.palace-screen[data-young] .palace-options {margin-top:6px;}
+.palace-screen[data-young] .pf-tools [hidden] {display:none !important;}
+.palace-screen[data-young] .watch-strip {gap:6px;margin-top:4px;}
+.palace-screen[data-young] .pf-header-tools {flex-wrap:nowrap;gap:6px;}
+.palace-screen[data-young] .watch-launch {gap:4px 8px;}
+.palace-screen[data-young] .palace-picture {aspect-ratio:2/1;}
+.darkness-sort {display:grid;gap:.5rem;margin-top:.4rem;}
+.darkness-sort-box {border:1px solid #b6a890;border-radius:.4rem;background:#fff9e9;padding:.35rem;}
+.darkness-sort-col {width:100%;min-height:44px;text-align:left;font-weight:700;color:#2f4a40;background:#eef1e4;border:1px dashed #7d927f;border-radius:.3rem;padding:.3rem .5rem;cursor:pointer;}
+.darkness-sort-box ul {margin:.3rem 0 0;padding-left:1.1rem;font-size:.95rem;line-height:1.45;}
+.darkness-sort-tray {display:flex;flex-wrap:wrap;gap:.4rem;}
+.darkness-sort-piece {min-height:44px;text-align:left;padding:.3rem .55rem;border-radius:.4rem;border:1px solid #9c8a69;background:#fffdf7;cursor:pointer;font:500 .95rem/1.4 var(--f-body);}
+.darkness-sort-piece[aria-pressed=true] {background:#34594c;color:#fff;border-color:#34594c;}
+.darkness-guess {margin:.4rem 0;padding:.45rem .6rem;border-left:4px solid #8a6b3a;background:#fff6e2;line-height:1.5;}
+.darkness-guess[data-guess-right=true] {border-color:#2f7a55;}
+.darkness-guess strong {margin-right:.3rem;}
+/* 영상 앞 예상 고르기 칸: 8~10세는 물음 하나만 본다 (한 줄 요약과 접힌 글은 영상·사진 뒤에 보인다) */
+.palace-screen[data-young] .palace-panel:has(> div:not([hidden]) > .palace-question) :is(.palace-speaker,.young-bar,.palace-reading) {display:none;}
+.palace-screen[data-young] .watch-strip {flex-wrap:nowrap;margin-top:0;}
+.palace-screen[data-young] .watch-launch {flex-wrap:nowrap;padding-right:6px;}
+.palace-screen[data-young] :is(.watch-launch b,.watch-journal-btn,.pf-music) {font-size:13px;white-space:nowrap;}
+.palace-screen[data-young] .pf-music {padding-inline:.45rem;}
+.palace-screen[data-young] .watch-journal-btn {padding-inline:2px;}
+.palace-screen[data-young] .locust-track {margin-block:2px;}
+.palace-screen[data-young] .pf-tools {padding-block:8px;row-gap:.25em;}
+/* 대화가 아닌 칸('이야기', '그때 일어난 일')의 이름표는 8~10세에서 줄인다. 대화 칸은 누가 말했는지 보인다. */
+.palace-screen[data-young] .palace-panel:not(.palace-king,.palace-moses) > .palace-speaker {display:none;}
+.darkness-case-dialog {box-sizing:border-box;width:30rem;max-width:calc(100vw - 1rem);max-height:94dvh;overflow:auto;margin:auto;padding:.5rem;border:0;border-radius:.8rem;background:#fbf6e9;}
+.darkness-case-dialog::backdrop {background:#0b1220c4;}
+.darkness-case-close {display:block;width:100%;margin-top:.4rem;}

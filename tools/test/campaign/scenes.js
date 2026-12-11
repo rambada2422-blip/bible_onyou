@@ -482,12 +482,12 @@ const palaceNext = p => p.locator('.palace-foot .onpaper');
 async function chapterTitle(p, title) {
   await p.waitForFunction(t => document.querySelector('.palace-screen h1')?.innerText === t, title);
 }
-// 다음 단추를 눌러 이야기 한 칸을 넘긴다.
+// 다음 단추를 눌러 이야기 한 칸을 넘긴다. (2차-04: 8~10세는 긴 글이 접혀 있어 글 내용 textContent로 바뀜을 본다)
 async function turn(p, double) {
-  const before = await p.locator('.palace-words').innerText();
+  const before = await p.locator('.palace-words').evaluate(n => n.textContent);
   if (double) await doubleTap(p, palaceNext(p)); else await palaceNext(p).tap();
   await p.waitForFunction(text => document.querySelector('#campaign-reward') ||
-    (document.querySelector('.palace-words') && document.querySelector('.palace-words').innerText !== text), before);
+    (document.querySelector('.palace-words') && document.querySelector('.palace-words').textContent !== text), before);
 }
 // 재앙 장면: 어떻게 될지 예상을 고르고, 현장으로 들어간다.
 async function enterScene(p, view) {
@@ -502,18 +502,25 @@ async function reward(p, id) {
   return { first: await card.getAttribute('data-first'), total: await p.locator('#campaign-rewards').innerText() };
 }
 
+// 2차-04: 8~10세(t1)는 일곱째~아홉째 재앙에서 한 화면에 한 가지만 본다. 칸 단추가 숨고 '다음' 단추로 옮긴다.
+const tierOf = p => p.evaluate(() => BO.app2d.state.tier);
 /* 7 우박 · shade: 집 안 작업대에서 등불 가리개를 만든다 (아홉째 재앙의 장비함에서 다시 쓴다) */
 async function hail(p, { shade = false, stop = false, resume = false, double = false } = {}) {
   await chapterTitle(p, '들판을 때린 우박');
+  const young = await tierOf(p) === 't1', hint = young ? '찾아 줘' : '단서 따라가기';
   if (resume) {
     // 앱을 닫기 전에 찍은 흔적과 보던 밭이 그대로 있어야 한다.
     await p.locator('[data-hail-view=field]').waitFor();
     await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
-    await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+    await button(p, hint).tap(); await button(p, '흔적 찍기').tap();
     for (let i = 0; i < 4; i++) await turn(p);
     return reward(p, 'hail');
   }
   if (shade) {
+    if (young) {
+      // 8~10세는 문간의 소를 짚은 뒤에 작업대가 나온다.
+      await p.locator('.palace-picture .pf-pin').tap(); await button(p, '닫기').tap();
+    }
     await button(p, '작업대 살피기').tap();
     await button(p, '접힌 천 집기').tap();
     await button(p, '등불 둘레에 천 두르기').tap();
@@ -523,11 +530,11 @@ async function hail(p, { shade = false, stop = false, resume = false, double = f
   // 다시 볼 때는 마지막으로 보던 밭이 바로 뜬다.
   if (!(await p.locator('[data-hail-view=goshen]').count())) {
     await enterScene(p, '[data-hail-view=field]');
-    await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+    await button(p, hint).tap(); await button(p, '흔적 찍기').tap();
     if (stop) return null;
     await palaceNext(p).tap(); await p.locator('[data-hail-view=goshen]').waitFor();
   }
-  await button(p, '단서 따라가기').tap(); await button(p, '흔적 찍기').tap();
+  await button(p, hint).tap(); await button(p, '흔적 찍기').tap();
   for (let i = 0; i < 4; i++) await turn(p, double && i === 3);
   return reward(p, 'hail');
 }
@@ -535,11 +542,19 @@ async function hail(p, { shade = false, stop = false, resume = false, double = f
 /* 8 메뚜기 */
 async function locusts(p, { double = false } = {}) {
   await chapterTitle(p, '해를 가린 메뚜기 떼');
+  const young = await tierOf(p) === 't1';
   for (let i = 0; i < 3; i++) await turn(p);
-  await enterScene(p, '[data-locust-view=field]');
-  await button(p, '날아온 떼').tap(); await p.locator('[data-locust-view=east]').waitFor();
-  for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
-  await button(p, '지나간 밭').tap(); await p.locator('[data-locust-view=field]').waitFor();
+  if (young) {
+    // 8~10세: 칸 단추 없이 '다음' 하나로 동풍 → 지나간 밭 → 서풍.
+    await enterScene(p, '[data-locust-view=east]');
+    for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
+    await palaceNext(p).tap(); await p.locator('[data-locust-view=field]').waitFor();
+  } else {
+    await enterScene(p, '[data-locust-view=field]');
+    await button(p, '날아온 떼').tap(); await p.locator('[data-locust-view=east]').waitFor();
+    for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
+    await button(p, '지나간 밭').tap(); await p.locator('[data-locust-view=field]').waitFor();
+  }
   await button(p, '잎이 사라진 줄기').tap(); await button(p, '빈 수확 바구니').tap();
   await palaceNext(p).tap(); await p.locator('[data-locust-view=west]').waitFor();
   for (let i = 0; i < 4; i++) await button(p, '한 칸 따라가기').tap();
@@ -556,14 +571,36 @@ async function darkness(p) {
   await button(p, '아이를 바라보는 여인').tap(); await button(p, '사진 남기기').tap();
   await p.locator('[data-mark-bright-home]').tap();
   // 밝은 집 옆에서 여는 장비함. 앞 재앙에서 만든 등불과 가리개가 있으면 차례로 맞대어 본다.
+  // 8~10세는 장비함을 단추로 따로 연다 (2차-04).
+  const opener = p.locator('[data-case-open]:visible');
+  const boxed = await opener.count();
+  if (boxed) await opener.tap();
   const box = p.locator('.darkness-bright-case');
   for (const name of [/기름 등불 맞대기/, /가리개 맞추기/]) {
     const tool = box.getByRole('button', { name });
     if (await tool.count() && await tool.isEnabled()) await tool.tap();
   }
   const kit = await box.innerText();
-  for (let i = 0; i < 4; i++) await turn(p);
+  if (boxed) { await p.locator('.darkness-case-close').tap(); await p.locator('dialog.darkness-case-dialog').waitFor({ state: 'detached' }); }
+  const older = await tierOf(p) === 't3';
+  for (let i = 0; i < 4; i++) {
+    // 14~19세: 모세의 대답 칸에서 두 칸 수첩을 채워야 다음으로 간다 (출 10:24, 10:26).
+    if (older && i === 2) await darknessSort(p);
+    await turn(p);
+  }
   return { ...await reward(p, 'darkness'), kit };
+}
+
+// 14~19세 아홉째 재앙: 섞인 조각 하나를 틀린 칸에 먼저 놓아 본 뒤, 세 조각을 알맞은 칸에 놓는다.
+async function darknessSort(p) {
+  const piece = id => p.locator('[data-sort-piece="' + id + '"]'), col = key => p.locator('[data-sort-col="' + key + '"]');
+  await p.locator('.darkness-sort').waitFor();
+  assert(await palaceNext(p).isDisabled(), '두 칸을 채우기 전에는 다음으로 가지 않아야 함');
+  await piece('face').tap(); await col('keep').tap();
+  assert.match(await p.locator('.pf-tools .pf-feedback').innerText(), /10장 28절/);
+  for (const [id, key] of [['flock', 'keep'], ['herd', 'reply'], ['unknown', 'reply']]) { await piece(id).tap(); await col(key).tap(); }
+  await p.locator('.darkness-sort[data-sort-done="true"]').waitFor();
+  assert(await palaceNext(p).isEnabled());
 }
 
 /* 10 유월절 · 해 질 무렵 준비한 집 → 그 밤 → 짐 꾸리기 → 출발 행렬 */
@@ -630,4 +667,4 @@ async function depart(p) {
 }
 
 module.exports = { TIERS, button, watchGoshenFrames, walk, tapAtSignal, riverbank, frogs, dust, goshen, goshenAlbum, pastures, kiln,
-  hail, locusts, darkness, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };
+  hail, locusts, darkness, darknessSort, passoverRoom, attireFoot, midnight, depart, reward, palaceNext, turn, chapterTitle, doubleTap };

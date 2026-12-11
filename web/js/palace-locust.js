@@ -39,8 +39,14 @@
       on:{click}},el('span',{'aria-hidden':'true'}));
   }
   function page(ref,close){app.openFieldScroll('10:1–20',verses,ref,close);}
+  // 2차-04: 8~10세는 칸 단추 없이 아래 '다음' 단추 하나로 동풍 → 지나간 밭 → 서풍을 차례로 본다.
+  const SURVEY=['east','field','west'];
+  function youngNext(marks,here){return SURVEY.find(key=>key!==here&&(key==='field'?!(marks.twig||marks.basket):!marks[key])) || 'west';}
   function field(hero,slot,view,s,openBook,switchView,shutter){
     const marks=app.state.palace.locustMarks ||= {};
+    const young=app.palaceWatch.young(7);
+    // 영상 뒤 처음 열리는 칸은 동풍부터 (아직 아무것도 기록하지 않았을 때만).
+    if(young&&view==='field'&&!marks.east&&!marks.twig&&!marks.basket)view='east';
     hero.dataset.locustView=view;
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);slot.replaceChildren(tools);
@@ -50,8 +56,10 @@
       const group=el('div',{class:'locust-tabs',role:'group','aria-label':name});
       for(const [key,label] of places){
         const control=button(label,()=>{
-          s[storeKey]=key;app.save();switchView(key);
-          slot.querySelector('.locust-tabs [aria-pressed="true"]').focus({preventScroll:true});
+          // 8~10세: 왕궁 화면의 '다음' 단추가 누르는 서풍 칸 단추가 아직 남은 기록으로 데려간다.
+          const dest=young&&storeKey==='locustPlace'&&key==='west'?youngNext(marks):key;
+          s[storeKey]=dest;app.save();switchView(dest);
+          slot.querySelector('.locust-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
         });
         control.dataset.locustTab=key;control.setAttribute('aria-pressed',String(view===key));group.append(control);
       }
@@ -60,10 +68,20 @@
     const survey=['field','east','west'].includes(view);
     if(survey){
       hero.dataset.locustSurvey='true';
-      tools.append(tabs([['east','날아온 떼'],['field','지나간 밭'],['west','떠난 떼']],'locustPlace','휴의 현장 기록'));
+      const group=tabs([['east','날아온 떼'],['field','지나간 밭'],['west','떠난 떼']],'locustPlace','휴의 현장 기록');
+      if(young){
+        group.hidden=true;
+        // 왕궁 화면은 서풍 칸이 아니면 '서풍 기록으로'라고 적는다. 8~10세는 실제로 갈 칸 이름으로 고쳐 적는다.
+        queueMicrotask(()=>{
+          const next=slot.closest('.palace-screen')?.querySelector('.palace-foot .onpaper');
+          const dest=youngNext(marks,view);
+          if(next&&view!=='west'&&dest!=='west')next.textContent=dest==='field'?'지나간 밭으로':'동풍 기록으로';
+        });
+      }
+      tools.append(group);
     }else delete hero.dataset.locustSurvey;
     if(view==='field'){
-      title.textContent='최온의 현장 수첩 · 수확할 것이 남았을까?';
+      title.textContent=young?'수확할 것이 남았을까?':'최온의 현장 수첩 · 수확할 것이 남았을까?';
       hero.replaceChildren(photo('twig','농부가 잎 없는 줄기를 들고 있고 아래쪽 바구니가 비어 있다'));
       const count=()=>Number(!!marks.twig)+Number(!!marks.basket);
       for(const [key,spot] of [['twig',twig],['basket',basket]]){
@@ -74,15 +92,19 @@
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
       status.textContent='줄기와 바구니 안을 짚어 보세요. · 발견 '+count()+'/2';
-      tools.append(status,button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
+      tools.append(status);
+      if(young)status.dataset.youngTask='';
+      else tools.append(button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
       return null;
     }
     if(view==='arrival'||view==='east'||view==='west'){
       const east=view!=='west', side=east?'east':'west', wind=east?'동풍':'서풍';
       const start=east?4:0, end=east?0:4, key=east?'locustEastDial':'locustWestDial';
       let value=Number.isInteger(s[key]) && s[key]>=0 && s[key]<=4?s[key]:start;
-      title.textContent='휴의 바람 기록계 · '+wind;
+      title.textContent=(young?'':'휴의 바람 기록계 · ')+wind;
       hero.replaceChildren(east?photo('locust-swarm','들판 위 하늘을 덮으며 날아오는 메뚜기 떼'):photo('wind','풀잎이 눕고 바다 쪽 하늘이 열린다'));
+      // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 바람 기록은 영상 뒤 현장에서 한다.
+      if(young&&view==='arrival'){title.textContent='날아오는 메뚜기 떼';return 'palace-locust-east';}
       // 바람은 본문대로 흐른다. 플레이어는 관측 손잡이만 움직인다.
       const trace=el('div',{class:'locust-trace '+side,'aria-hidden':'true'},el('span',{},east?'서 ← 동':'서 → 동'));
       hero.append(trace);
@@ -95,7 +117,7 @@
         const progress=Math.abs(value-start);
         slider.setAttribute('aria-valuetext',instruction+' · '+progress+'/4');
         step.disabled=value===end;
-        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
+        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':young?'손잡이를 '+(east?'서쪽':'동쪽')+'으로 옮겨 보세요. · '+progress+'/4':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
       }
       function move(to){
         value=Math.min(4,Math.max(0,to));s[key]=value;
@@ -103,7 +125,9 @@
         sync();
       }
       slider.addEventListener('input',()=>move(Number(slider.value)));
-      sync();tools.append(track,status,step,button(wind+'의 기록 · 출 '+(east?'10:13':'10:19'),()=>openBook(east?'10:13':'10:19')));
+      sync();tools.append(track,status,step);
+      if(young)track.dataset.youngTask='';
+      else tools.append(button(wind+'의 기록 · 출 '+(east?'10:13':'10:19'),()=>openBook(east?'10:13':'10:19')));
       return east?'palace-locust-east':'palace-locust-west';
     }
     const views={
@@ -113,14 +137,16 @@
       shore:['서풍 뒤의 바다','wind','서풍이 지나간 바닷가와 풀','10:19','palace-locust-west'],
       king:['그 뒤 왕궁에서','hail-end','왕궁 문 쪽을 바라보는 바로와 신하들','10:20',null]
     };
-    const [heading,key,alt,ref,cue]=views[view];title.textContent=(view==='question'?'최온과 찾기 · ':'온우의 기록 · ')+heading;
+    const [heading,key,alt,ref,cue]=views[view];title.textContent=(young?'':view==='question'?'최온과 찾기 · ':'온우의 기록 · ')+heading;
     hero.replaceChildren(photo(key,alt));
     if(view==='question'){
-      hero.append(pin('왕 앞의 두 사람 살펴보기',25,52,()=>read(view,ref)));
-      status.textContent='『탐험대 이야기』 왕 앞에 선 두 사람을 짚고, 바로가 무엇을 물었는지 읽어 보세요.';
+      const people=pin('왕 앞의 두 사람 살펴보기',25,52,()=>read(view,ref));
+      hero.append(people);
+      status.textContent=young?'왕 앞에 선 두 사람을 짚어 보세요.':'『탐험대 이야기』 왕 앞에 선 두 사람을 짚고, 바로가 무엇을 물었는지 읽어 보세요.';
+      if(young)people.dataset.youngTask='';
       tools.append(status);
     }else{
-      if(view==='shore'||view==='king')tools.append(tabs([['shore','바닷가 보기'],['king','바로 보기']],'locustEnding','온우의 두 기록'));
+      if((view==='shore'||view==='king')&&!young)tools.append(tabs([['shore','바닷가 보기'],['king','바로 보기']],'locustEnding','온우의 두 기록'));
       tools.append(button(labels[view]+' · 출 '+ref,()=>read(view,ref)));
     }
     return cue;
