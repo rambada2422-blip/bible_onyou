@@ -96,7 +96,11 @@
     }
     function toggle(){
       // 왕궁의 무반주 대화에서도 낭독과 영상의 소리를 이 자리에서 끌 수 있다.
-      enabled=!(enabled&&(quietToggle&&(held||!Audio)||!failed&&(current||pending)));
+      setEnabled(!(enabled&&(quietToggle&&(held||!Audio)||!failed&&(current||pending))));
+    }
+    function setEnabled(value){
+      if(closed)return;
+      enabled=value;
       try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
       if(campaign)campaign.enter(null,{sound:enabled});
       failed=false;active=true;blurred=false;
@@ -127,7 +131,7 @@
     window.addEventListener('pagehide',hide);window.addEventListener('pageshow',show);
     window.addEventListener('blur',hide);window.addEventListener('focus',show);
     document.addEventListener('visibilitychange',visibility);
-    return {button,gesture,setCue,setPaused,duck,close};
+    return {button,gesture,setCue,setPaused,duck,close,enable:()=>setEnabled(true)};
   }
   BO.sceneMusic={create};
 })();

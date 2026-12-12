@@ -18,14 +18,15 @@
     reading = null;
     try { window.speechSynthesis.cancel(); } catch (e) { /* 기기에서 음성 기능을 닫은 경우 */ }
   }
-  function readButton(text, status, onPlay) {
+  function readButton(text, status, onPlay, muteNotice) {
     var label = el('span', { text: '읽어 줘' });
     return el('button', { class: 'readbtn', on: { click: function () {
       if (reading) { stopReading(); return; }
-      if (window.OnyouCampaign?.sound() === false) {
+      var reason = muteNotice?.();
+      if (reason || window.OnyouCampaign?.sound() === false) {
         status.hidden = false;
         status.dataset.readMuted = 'true';
-        status.textContent = '소리가 꺼져 있어요. 원정 화면에서 소리를 켜고 다시 눌러 보세요.';
+        status.textContent = reason || '소리가 꺼져 있어요. 원정 화면에서 소리를 켜고 다시 눌러 보세요.';
         return;
       }
       status.hidden = true;

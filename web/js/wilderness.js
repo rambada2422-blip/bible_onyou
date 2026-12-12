@@ -168,7 +168,9 @@
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
-    const play=key=>{if(s.sound&&music?.button.dataset.muted!=='true'&&!document.hidden)sound.play(key,stage.id);};
+    const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
+    const play=key=>{if(s.sound&&!muted()&&!document.hidden)sound.play(key,stage.id);};
+    function soundChanged(event){if(!event.detail)sound.stop();}
     function pause(){
       clearTimeout(timer);
       if(startTime!==null)elapsed+=performance.now()-startTime;
@@ -187,7 +189,7 @@
       if(document.hidden){pause();sound.stop();}else schedule();
     }
     function pageHide(){pause();sound.stop();}
-    function route(fn){closed=true;pause();sound.stop();music?.close();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('blur',pageHide);window.removeEventListener('focus',schedule);fn();}
+    function route(fn){closed=true;pause();sound.stop();music?.close();window.removeEventListener('onyou-soundchange',soundChanged);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('blur',pageHide);window.removeEventListener('focus',schedule);fn();}
     function sinai(){return stage.id==='sinai';}
     // 2차-06: 8~10세 판은 한 친구의 역할 하나만 직접 한다. 첫 판은 최온, 다시 할 때는 고른 친구. 나이를 고르지 않은 미리보기·직접 주소는 예전 판 그대로다.
     function young(){return s.mode===0&&!!app.state.tier&&!mountain;}
@@ -292,7 +294,8 @@
     }
     function readAloud(text){
       const st=el('p',{class:'wf-read-status',role:'status',hidden:true});
-      return el('div',{class:'wf-read'},app.readButton(text,st),st);
+      return el('div',{class:'wf-read'},app.readButton(text,st,null,()=>
+        !s.sound||muted()?'소리가 꺼져 있어요. 이 화면의 설정에서 켜고 다시 눌러 보세요.':''),st);
     }
     function picker(){
       return el('section',{class:'wf-pick','aria-label':'역할 고르기'},el('strong',{},'이번에는 누구 역할을 할까?'),
@@ -661,18 +664,44 @@
     }
     function settings(){
       const before=young();
+      const events=new AbortController();
       openDialog('탐사 설정',box=>{
-        const mode=el('select',{'aria-label':'플레이어 연령 모드'},hintModes.map(({age},i)=>el('option',{value:String(i)},age+'세 모드')));
+        const mode=el('select',{'aria-label':'플레이어 연령 모드'},hintModes.map((_,i)=>el('option',{value:String(i)},['8~10세','11~13세','14~19세'][i]+' 모드')));
         mode.value=String(s.mode);
         mode.onchange=()=>{s.mode=Number(mode.value);resetHints();app.save();ui.updateRecord?.();
           refreshWaterLabels();
           if(ui.camp)ui.camp.onMode();
           else if(p.phase<3){showFace(s.actor,'neutral');showHint();}else ui.cardText.textContent=stage.notes[s.mode];};
-        const toggle=button('',()=>{s.sound=!s.sound;app.save();toggle.textContent=s.sound?'소리 켜짐':'소리 꺼짐';toggle.setAttribute('aria-pressed',String(s.sound));if(s.sound)play('tap');else sound.stop();updateScore();});
-        toggle.textContent=s.sound?'소리 켜짐':'소리 꺼짐';toggle.setAttribute('aria-pressed',String(s.sound));
-        box.append(el('label',{},'플레이어 연령 ',mode),toggle);
+        // 전체 무음과 탐사 전용 설정을 구분한다. 전체 설정을 바꾸는 입력은 범위를 명시한다.
+        const notice=el('p',{role:'status'});
+        function display(){
+          const quiet=muted();
+          toggle.textContent=quiet?'전체 소리 켜기':s.sound?'소리 켜짐':'소리 꺼짐';
+          toggle.setAttribute('aria-pressed',String(!quiet&&s.sound));
+          notice.textContent=quiet?'지금은 전체 무음이에요. 켜면 다른 장면에서도 소리가 나요.':
+            s.sound?'이곳에서 음악과 낭독, 효과음을 들을 수 있어요.':'이 탐사의 음악과 낭독, 효과음만 꺼져 있어요.';
+        }
+        const toggle=button('',()=>{
+          const quiet=muted();
+          s.sound=quiet||!s.sound;
+          app.save();updateScore();
+          if(quiet){
+            if(music)music.enable();
+            else window.OnyouCampaign?.enter(null,{sound:true});
+          }
+          if(s.sound){
+            ui.screen.querySelectorAll('.wf-read [data-read-muted]').forEach(st=>{
+              st.hidden=true;st.textContent='';delete st.dataset.readMuted;
+            });
+            play('tap');
+          }else{app.stopReading();sound.stop();}
+          display();
+        });
+        display();
+        window.addEventListener('onyou-soundchange',display,{signal:events.signal});
+        box.append(el('label',{},'플레이어 연령 ',mode),toggle,notice);
         if(!mountain&&!rock())box.append(el('p',{},'동료는 현장에서 따로 선택할 수 있어요.'));
-      },()=>{if(young()!==before)draw(true);});
+      },()=>{events.abort();if(young()!==before)draw(true);});
     }
     // 광야 다섯 곳의 관찰 카드를 물의 기록과 양식의 기록으로 견주어 본 뒤 시내산으로 떠난다. 카드의 두 줄은 현장에서 남긴 기록 그대로다.
     // 8~10세 화면에서는 '견주기'를 '비교하기'로 보여 준다 (대표 결정 2026-12-08). 창 안의 글과 같은 기준(연령 모드)으로 고른다.
@@ -1119,6 +1148,7 @@
       ui.screen=el('main',{class:'screen wf-screen'+(small?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,el('div',{class:'wf-scroll'},el('header',{class:'wf-heading'},el('p',{},regionName+' 답사 '+(s.index-start+1)+' / '+(end-start+1)+' · 출 '+stage.range),heading),view,content));
       app.show(ui.screen);if(focus)heading.focus({preventScroll:true});schedule();
     }
+    window.addEventListener('onyou-soundchange',soundChanged);
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pageHide);
     window.addEventListener('blur',pageHide);window.addEventListener('focus',schedule);
     draw(false);app.save();
