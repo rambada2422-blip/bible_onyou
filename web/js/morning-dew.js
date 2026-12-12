@@ -66,7 +66,9 @@
         }
         if(book.dewStripe!==true){book.dewStripe=true;onStamp();}
         trigger.textContent=label();
-        clue.textContent='두 줄을 담았어요. 기록을 마치면 지도·놀이의 그릇에 보여요.';
+        clue.textContent=parent.classList.contains('mr-dialog') ?
+          '수첩에 담았어요. 광야 본편을 열면 그릇에 두 줄이 생겨요.' :
+          '두 줄을 담았어요. 기록을 마치면 지도·놀이의 그릇에 보여요.';
       }
       function update(){
         if(disposed||failed||!loaded)return;

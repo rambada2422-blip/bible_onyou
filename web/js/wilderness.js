@@ -134,7 +134,8 @@
       mark.style.left=markerX+'%';mark.style.top=(100*(stage.groundPoint[1]-y)/h)+'%';
       photo.append(mark);
       controls.append(el('label',{},el('span',{},'두 기록 포개기'),slider),tip);
-      BO.morningDew.mount(controls,app.state.wilderness,()=>{
+      // 독립 수첩은 광야를 아직 열지 않아도 쓸 수 있다. 두 진도는 따로 두고 무늬만 전달한다.
+      BO.morningDew.mount(controls,actions.dewBook||p,()=>{
         app.save();actions.play('found');
       });
       ground={controls,photo,set(percent,feedback){
@@ -169,6 +170,7 @@
   const waterCards={marah:'water',elim:'water',manna:'food',sabbath:'food',rock:'water'};
   function open(leave,trail,showShelf,mountain=false,entry,tour=null){
     const s=load(),sound=BO.wildFeel.audio();
+    if(!mountain&&app.state.exodusTrail?.mannaNotes?.dewStripe===true)s.dewStripe=true;
     const start=mountain?firstMountain:0, end=mountain?stages.length-1:firstMountain-1;
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
@@ -409,7 +411,7 @@
       let openVerse=false,finishClue=false;
       const body=openDialog('탐험대 관찰경',box=>{
         mountObservations(box,stage,p,s.mode,index,feedback,{
-          play,view:updateScore,
+          play,view:updateScore,dewBook:s,
           read(){openVerse=true;dialog.close();},
           mark(){
             finishClue=p.phase===0&&s.actor===0&&p.pos===target();
