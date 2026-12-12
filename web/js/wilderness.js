@@ -6,6 +6,8 @@
   const stageIds=stages.map(st=>st.id);
   const previousIds=['marah','elim','manna','rock','sinai','calf'];
   const labels=['살펴보기','장비 맞추기','기록 대조'];
+  // 대표 답 (2026-12-12 "모두예"): 반석의 8~10세 판은 세 친구가 하는 일대로 부른다 (빈 항아리 사진, 물소리 녹음, 물길 그리기).
+  const rockYoungLabels=['사진 찍기','물소리 듣기','물길 그리기'];
   const surfaces=[['흙','dirt'],['모래','sand'],['돌','stone'],['나무 발판','wood']];
   const freshStop=()=>({pos:1,phase:0,dial:1,mapped:0});
   const inRange=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
@@ -181,8 +183,11 @@
     // 2차-06: 8~10세 판은 한 친구의 역할 하나만 직접 한다. 첫 판은 최온, 다시 할 때는 고른 친구. 나이를 고르지 않은 미리보기·직접 주소는 예전 판 그대로다.
     function young(){return s.mode===0&&!!app.state.tier&&!mountain;}
     function role(){return inRange(p.role,0,2)?p.role:0;}
-    // 손질-02: 8~10세 판에서는 온우의 할 일(이름표 고르기)대로 부른다. 11~19세와 반석(물길 그리기)은 예전 이름 '기록 대조' 그대로다.
-    function label(i){return i===2&&young()&&!rock()?'이름표 고르기':labels[i];}
+    // 손질-02: 8~10세 판에서는 온우의 할 일(이름표 고르기)대로 부른다. 반석의 8~10세 판은 세 친구 모두 할 일대로 부른다 (대표 2026-12-12). 11~19세는 예전 이름 그대로다.
+    function label(i){
+      if(young()&&rock())return rockYoungLabels[i];
+      return i===2&&young()?'이름표 고르기':labels[i];
+    }
     // 직접 하지 않은 친구의 일을 대신 채운다. 걸음은 걸은 것으로 센다 (원정의 '마라에서 걸은 칸').
     function fill(phase){
       if(rock()){[()=>{p.campSpot=0;},()=>{p.bearing=11;},()=>{p.mapped=3;}][phase]();return;}

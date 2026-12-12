@@ -9,8 +9,10 @@ const { chromium } = require('playwright');
 const { gameOrigin } = require('./game-server');
 
 const STOPS = ['마라의 물가', '엘림의 샘', '만나를 거두는 아침', '여섯째 날과 일곱째 날', '반석에서 흐른 물'];
-// 손질-02: 8~10세에서 온우는 실제 할 일대로 '이름표 고르기' (반석은 물길 그리기라 '기록 대조' 그대로). 11~19세는 '기록 대조'.
+// 손질-02: 8~10세에서 온우는 실제 할 일대로 '이름표 고르기'. 11~19세는 '기록 대조'.
+// 대표 2026-12-12: 반석의 8~10세 판은 세 역할 모두 할 일대로 '사진 찍기 · 물소리 듣기 · 물길 그리기'.
 const ROLES = ['최온 · 살펴보기', '휴 · 장비 맞추기', '온우 · 이름표 고르기'];
+const ROCK_ROLES = ['최온 · 사진 찍기', '휴 · 물소리 듣기', '온우 · 물길 그리기'];
 
 async function measure(p, label, log) {
   const m = await p.evaluate(() => {
@@ -145,13 +147,14 @@ async function young(browser, origin, out) {
     await measure(p, title + ' 역할 고르기', log);
     {
       const pick = await p.locator('.wf-pick').innerText();
-      const onwoo = st.id === 'rock' ? '온우 · 기록 대조' : '온우 · 이름표 고르기';
-      assert(pick.includes(onwoo), title + ': 8~10세 온우 단추 이름 ' + pick);
+      const names = st.id === 'rock' ? ROCK_ROLES : ROLES;
+      for (const n of names) assert(pick.includes(n), title + ': 8~10세 역할 단추 이름 ' + n + ' / ' + pick);
     }
     if (i === 0) await p.screenshot({ path: path.join(out, '2-06_역할고르기.png') });
-    await btn(p, ROLES[role]).tap();
+    const roleName = (st.id === 'rock' ? ROCK_ROLES : ROLES)[role];
+    await btn(p, roleName).tap();
     assert.equal((await stopNow(p)).role, role);
-    await youngPlay(p, role, title + ' 다시 · ' + ROLES[role], log, i === 3 ? out : null);
+    await youngPlay(p, role, title + ' 다시 · ' + roleName, log, i === 3 ? out : null);
     if (i === 0) await p.screenshot({ path: path.join(out, '2-06_기록카드.png') });
     assert.equal(await p.evaluate(i => BO.app2d.state.wilderness.earned[i], i), true);
     if (i < 4) await btn(p, STOPS[i + 1] + ' 답사하기').tap();
