@@ -302,3 +302,22 @@
 .midnight-friends button {display:grid;justify-items:center;background:#344553;color:#fff7e3;gap:5px}
 .midnight-friends button[aria-pressed=true] {background:#ffe5ae;color:#382c1c}
 .midnight-friends img {width:clamp(40px,13vw,60px);height:auto}
+
+/* 묶어 읽어도 대사의 주인, 본문 근거와 그 장면으로 가는 길을 함께 보여준다. */
+.palace-lines {margin-top:12px;clear:both}
+.palace-lines article {padding:12px 0 8px 14px;border-left:3px solid #b6a179;margin:14px 0}
+.palace-lines .from-moses {border-color:#357367}
+.palace-lines .from-king {border-color:#96482e}
+.palace-lines h2 {font:700 17px/1.55 var(--f-body);color:#694828}
+.palace-lines h2 small {margin-left:9px;color:#665b48;font-size:13px;font-weight:400}
+.palace-lines p {line-height:1.7;font-size:17px;word-break:keep-all;margin:4px 0 7px}
+.palace-lines summary {min-height:44px;padding-block:10px}
+.palace-lines .palace-sources {flex-wrap:wrap}
+.palace-screen .palace-mode {border:1px solid #a89c81;background:#1e3634;color:#fff0c4}
+.palace-screen .palace-mode[aria-pressed="true"] {background:#fee3aa;color:#352510}
+.palace-screen .palace-cinema-foot .plain {min-width:44px;min-height:44px}
+@media(max-width:470px) {
+  .palace-screen .palace-nav:has(.palace-mode) {gap:4px;padding-inline:6px}
+  .palace-screen .palace-nav:has(.palace-mode) button {font-size:14px;line-height:1.25;padding-inline:6px}
+  .palace-screen .palace-nav:has(.palace-mode) .palace-mode {white-space:nowrap}
+}

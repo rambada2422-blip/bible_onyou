@@ -154,7 +154,14 @@
       if (fieldChapter && !score) score = BO.sceneMusic.create({campaign:from==='campaign'});
       if (!fieldChapter && score) { score.close(); score=null; }
       cue=null;
-      const final = s.chapter === chapters.length - 1 && s.beat === chapter.beats.length - 1;
+      // 왕궁 단독 읽기에서만 연속된 대화를 묶는다. 현장과 추리의 경계는 넘지 않는다.
+      const grouped = !tour && main.groupWords === true;
+      const storyOnly = line => !!line && !line.options && !line.film;
+      let lastLine = s.beat;
+      if (grouped && storyOnly(beat)) {
+        while (storyOnly(chapter.beats[lastLine + 1])) lastLine++;
+      }
+      const final = s.chapter === chapters.length - 1 && lastLine === chapter.beats.length - 1;
       // 한밤중의 부름에는 빛이 드는 낮 왕궁 대신 닫힌 문을 보여 준다.
       const showAudience = s.chapter !== 9 && (beat.who || s.chapter === 0 && !beat.film);
       const image = showAudience ? palaceArt : chapter.art;
@@ -244,8 +251,28 @@
       }
       panel.append(sources, readStatus);
 
+      if (lastLine > s.beat) {
+        const group = el('section', {class:'palace-lines','aria-label':'이어지는 대화'});
+        for (let n=s.beat+1;n<=lastLine;n++) {
+          const line=chapter.beats[n], label=el('h2',{},line.who || '이야기');
+          if(line.who)label.append(el('small',{},'본문을 풀어 쓴 대화'));
+          const code=[s.chapter+1,n+1].map(k=>String(k).padStart(2,'0')).join('-');
+          const note=el('p',{class:'palace-status',role:'status',hidden:true});
+          const tap=el('button',{type:'button',class:'pf-scroll',on:{click:()=>{
+            main.groupWords=false;go(s.chapter,n);
+          }}},'장면 펼치기');
+          const source=el('div',{class:'palace-sources'},app.refChip(line.ref),
+            listenButton(code,'읽어 줘',note),tap);
+          const short=app.state.tier==='t1' && BO.palaceYoungLines?.[s.chapter]?.[n];
+          const text=el('p',{},line.words);
+          const content=short?[el('p',{},short),el('details',{},el('summary',{},'글 전체 보기'),text)]:[text];
+          group.append(el('article',{class:line.who==='바로'?'from-king':line.who?'from-moses':''},
+            label,...content,source,note));
+        }
+        panel.append(group);
+      }
       function markRead() {
-        if (s.beat === chapter.beats.length - 1 && !main.readChapters[s.chapter]) {
+        if (lastLine === chapter.beats.length - 1 && !main.readChapters[s.chapter]) {
           main.readChapters[s.chapter] = true;
           app.save();
         }
@@ -258,13 +285,13 @@
         }
         else if (final && revisit) { detach(); app.openPalace(main.from || 'hub'); }
         else if (final) { s.finished = true; exit(); }
-        else if (s.beat + 1 < chapter.beats.length) go(s.chapter, s.beat + 1);
+        else if (lastLine + 1 < chapter.beats.length) go(s.chapter, lastLine + 1);
         else if (revisit) { detach(); app.openPalace(main.from || 'hub'); }
         else {
           go(s.chapter + 1, 0);
         }
       }
-      const nextChapter = s.beat === chapter.beats.length - 1;
+      const nextChapter = lastLine === chapter.beats.length - 1;
       if (s.chapter === 0 && (s.beat === 0 || beat.film || nextChapter)) {
         panel.append(el('button',{type:'button',class:'pf-action',on:{click:()=>{
           detach();app.openRiverbank();
@@ -291,7 +318,7 @@
         }}},'휴와 담길 탐사 · 넷째 재앙'));
       }
       const scene = BO.palaceWatchScenes[s.chapter];
-      const upcoming = chapter.beats[s.beat+1];
+      const upcoming = chapter.beats[lastLine+1];
       const filmIndex = chapter.beats.findIndex(b => b.film);
       const quizBeforeFilm = beat.options && upcoming?.film;
       const watchLabel = '영상 보기 · ' + chapter.seconds + '초';
@@ -528,8 +555,11 @@
         }
       }
       const previous = el('button', {class:'btn plain', on:{click:function () {
-        if (s.beat) go(s.chapter, s.beat - 1);
-        else go(s.chapter - 1, chapters[s.chapter - 1].beats.length - 1);
+        const priorChapter=s.beat?s.chapter:s.chapter-1;
+        const lines=chapters[priorChapter].beats;
+        let n=s.beat?s.beat-1:lines.length-1;
+        if(grouped && storyOnly(lines[n]))while(storyOnly(lines[n-1]))n--;
+        go(priorChapter,n);
       }}}, '이전');
       previous.disabled = (revisit || s.chapter===0) && s.beat===0;
       const footer = el('div', {class:'sheet-foot pad palace-foot'}, tourNote, previous, next, filmFooter);
@@ -545,8 +575,14 @@
         el('p', {class:'palace-chapter'}, (s.chapter + 1) + ' / 10 · ' + when), heading,
         fieldChapter ? el('div',{class:'pf-header-tools'},watch.bar,score.button) : watch.bar,
         (!fieldChapter && s.beat === 0 || beat.film && !photoChapter) ? el('p', {class:'watch-intro'}, '『탐험대 이야기』 최온 · ' + BO.palaceWatchScenes[s.chapter].call) : null), fieldChapter ? el('div',{class:'pf-scene'},hero,fieldSlot) : hero, panel);
+      const readingMode=tour?el('span', {}, '모세와 바로의 대화'):
+        el('button',{type:'button',class:'pillbtn palace-mode','aria-pressed':String(grouped),
+          title:'대화는 한곳에 모으고 영상과 단서 맞추기는 따로 봐요.',on:{click:()=>{
+            main.groupWords=!grouped;
+            stop();app.save();draw(false);
+          }}}, grouped?'하나씩 읽기':'묶어 읽기');
       const nav = el('div', {class:'palace-nav pad'}, el('button', {class:'pillbtn', on:{click:exit}},
-        from === 'passover' ? '← 탐험으로' : tour ? '← 원정 화면' : '← 돌아가기'), el('span', {}, '모세와 바로의 대화'),
+        from === 'passover' ? '← 탐험으로' : tour ? '← 원정 화면' : '← 돌아가기'), readingMode,
         el('button', {class:'pillbtn palace-river-link', on:{click:function () {
           detach(); app.openNile();
         }}}, '나일강 물길 탐험'));
@@ -559,6 +595,7 @@
       app.show(screen);
       if (tour) app.campaignNote?.(entryChapter, tourNeed() || '읽던 곳 · ' + beat.ref);
       if (focus) heading.focus({preventScroll:true});
+      else if (!tour) readingMode.focus({preventScroll:true});
       watch.resume();
       if (startFilm) playFilm?.();
     }
