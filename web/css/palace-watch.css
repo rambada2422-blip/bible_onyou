@@ -379,3 +379,31 @@
   .palace-screen[data-young] .palace-scroll:has(.palace-turns) .pf-scene:has([data-darkness-view]) .pf-place {display:none}
   .palace-screen[data-young] .pf-scene:has([data-darkness-view]) + .palace-panel .palace-turns {margin-bottom:6px}
 }
+
+/* 우박 뒤와 메뚜기 앞에서 대목을 고를 때만 선택 줄과 실제 대화를 함께 놓는다. */
+.palace-tour-turns .palace-turns {margin:4px 0}
+@media (max-width:470px), (orientation:landscape) and (max-height:500px) {
+  .palace-screen.palace-tour-turns .palace-headline {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:7px;padding:4px 8px}
+  .palace-tour-turns .palace-headline h1 {font-size:21px}
+  .palace-tour-turns :is(.palace-turns,.pf-header-tools) {grid-column:1/-1}
+  .palace-screen.palace-tour-turns .palace-panel {margin-top:7px}
+  .palace-tour-turns .watch-strip {margin:0;gap:4px}
+  .palace-screen.palace-tour-turns .pf-header-tools {gap:4px}
+  .palace-tour-turns .watch-launch {gap:4px;padding-right:6px}
+  .palace-tour-turns :is(.watch-launch b,.watch-journal-btn,.pf-music) {font-size:13px;white-space:nowrap}
+  .palace-tour-turns :is(.watch-journal-btn,.pf-music) {padding-inline:4px}
+  .palace-tour-turns .watch-team {gap:2px}
+  .palace-tour-turns .watch-team img {width:20px;height:20px}
+  .palace-tour-turns .pf-tools {padding:6px 8px;gap:6px}
+  .palace-tour-turns .pf-place {font-size:1rem;text-wrap:balance}
+  .palace-tour-turns .pf-action {padding-inline:6px}
+}
+@media (orientation:portrait) and (max-width:470px) and (max-height:690px) {
+  .palace-tour-turns .pf-scene {display:grid;grid-template-columns:56% 1fr;align-items:center;background:#eee7d6}
+  .palace-tour-turns .pf-tools {word-break:keep-all;padding:4px}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .palace-screen.palace-tour-turns .palace-headline {grid-template-columns:40% 1fr;gap:2px 4px}
+  .palace-tour-turns .palace-turns {grid-area:1/2/3/3;margin:0}
+  .palace-screen.palace-tour-turns .palace-panel {margin-top:0}
+}

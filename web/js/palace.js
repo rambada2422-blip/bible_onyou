@@ -176,6 +176,12 @@
       // 14~19세의 아홉째 대답에는 온우의 말 조각 수첩이 있다. 앞뒤 이동 때도 독립 장면으로 남긴다.
       const notebook = app.state.tier === 't3' ? chapters[8].beats[2] : null;
       const storyOnly = line => !!line && !line.options && !line.film && line !== notebook;
+      // 원정에서는 우박 뒤 세 대목과 메뚜기 앞 세 대목만 직접 고른다.
+      // 한 장씩 넘기기와 읽음 처리는 항상 실제로 보고 있는 대목을 기준으로 한다.
+      const turnStart = theme==='hail' ? 2 : theme==='locust' ? 0 : null;
+      const canPick = tour && turnStart!==null && s.beat>=turnStart && s.beat<turnStart+3 &&
+        chapter.beats.slice(turnStart,turnStart+3).every(storyOnly);
+      const tourPicker = canPick && s.pickTurns===true;
       const shortGroup = grouped && app.state.tier === 't1';
       let firstLine = s.beat, lastLine = s.beat;
       if (grouped && storyOnly(beat)) {
@@ -260,10 +266,12 @@
       const kind = el('p', {class:'palace-speaker'}, role);
       if (beat.who) kind.append(el('span', {class:'palace-retelling'}, '본문을 풀어 쓴 대화'));
       const words = el('p', {class:'palace-words'}, beat.words);
-      // 저연령은 말한 사람을 골라 한 차례씩 살핀다. 원래 장면과 음성, 읽던 위치를 함께 바꾼다.
-      if (shortGroup && firstLine < lastLine) {
+      // 말한 사람을 고르면 원래 장면과 음성, 읽던 위치를 함께 바꾼다.
+      let turnBar;
+      if (tourPicker || (shortGroup && firstLine < lastLine)) {
+        const fromLine=tourPicker?turnStart:firstLine, toLine=tourPicker?turnStart+2:lastLine;
         const picker = el('div',{class:'palace-turns',role:'group','aria-label':'말을 고르면 그 장면으로 가요'});
-        for(let n=firstLine;n<=lastLine;n++) {
+        for(let n=fromLine;n<=toLine;n++) {
           const speaker=chapter.beats[n].who || '이야기';
           const select=el('button',{type:'button','aria-pressed':String(n===s.beat),on:{click:()=>{
             if(n===s.beat)return;
@@ -271,10 +279,11 @@
             const current=document.querySelector('.palace-turns [aria-pressed="true"]');
             current?.focus({preventScroll:true});
             current?.closest('.palace-panel')?.scrollIntoView({block:'nearest'});
-          }}},el('span',{},String(n-firstLine+1)),speaker);
+          }}},el('span',{},String(n-fromLine+1)),speaker);
           picker.append(select);
         }
-        panel.append(picker);
+        if(tourPicker)turnBar=picker;
+        else panel.append(picker);
       }
       if (beat.who) panel.classList.add(beat.who === '바로' ? 'palace-king' : 'palace-moses');
       panel.append(kind, words);
@@ -658,10 +667,16 @@
       }
       const when = beat.film ? '재앙 장면' : s.beat < filmIndex ? '재앙이 일어나기 전' : '재앙이 일어난 뒤';
       const section = el('main', {class:'palace-scroll'}, el('div', {class:'palace-headline'},
-        el('p', {class:'palace-chapter'}, (s.chapter + 1) + ' / 10 · ' + when), heading,
+        el('p', {class:'palace-chapter'}, (s.chapter + 1) + ' / 10 · ' + when), heading, turnBar,
         fieldChapter ? el('div',{class:'pf-header-tools'},watch.bar,score.button) : watch.bar,
         (!fieldChapter && s.beat === 0 || beat.film && !photoChapter) ? el('p', {class:'watch-intro'}, '『탐험대 이야기』 최온 · ' + BO.palaceWatchScenes[s.chapter].call) : null), fieldChapter ? el('div',{class:'pf-scene'},hero,fieldSlot) : hero, panel);
-      const readingMode=tour?el('span', {}, '모세와 바로의 대화'):
+      const readingMode=canPick?
+        el('button',{type:'button',class:'pillbtn palace-mode','aria-pressed':String(tourPicker),
+          title:'이번 장의 세 대목 중 보고 싶은 곳을 골라요.',on:{click:()=>{
+            s.pickTurns=!tourPicker;
+            stop();app.save();draw(false);
+          }}},tourPicker?'하나씩 읽기':'대목 고르기'):
+        tour?el('span', {}, '모세와 바로의 대화'):
         el('button',{type:'button',class:'pillbtn palace-mode','aria-pressed':String(grouped),
           title:'대화는 한곳에 모으고 영상과 단서 맞추기는 따로 봐요.',on:{click:()=>{
             main.groupWords=!grouped;
@@ -673,6 +688,7 @@
           detach(); app.openNile();
         }}}, '나일강 물길 탐험'));
       const screen=el('div', {class:'screen palace-screen'}, nav, section, footer, watch.dialog);
+      if(tourPicker)screen.classList.add('palace-tour-turns');
       if(fieldChapter){
         score.button.classList.add('pf-music');
         for(const event of ['pointerdown','keydown','click'])screen.addEventListener(event,score.gesture,true);
@@ -681,7 +697,7 @@
       app.show(screen);
       if (tour) app.campaignNote?.(entryChapter, tourNeed() || '읽던 곳 · ' + beat.ref);
       if (focus) heading.focus({preventScroll:true});
-      else if (!tour) readingMode.focus({preventScroll:true});
+      else if (!tour || canPick) readingMode.focus({preventScroll:true});
       // 집 사진으로 바로 돌아온 작은 화면에서는 하단 진행 줄이 쉬기를 가릴 수 있다.
       if (focus && theme==='midnight' && beat.film && s.midnightAfterFilm && app.state.tier==='t1') {
         const rest=fieldSlot.querySelector('.midnight-breathe');
