@@ -735,7 +735,7 @@
     const mark = {shade:'그늘', sun:'볕', drink:'물 한 모금 사용'}[plan.path[0].mark];
     goStep.textContent = directions[index]+'쪽 한 걸음';
     goStep.setAttribute('aria-description',mark);
-    planInfo.textContent = ['rd-objective-label','rd-task','rd-inventory'].map(id=>$(id).textContent).join('. ')+'. 다음은 '+mark+'.';
+    planInfo.textContent = ['rd-objective-label','rd-task','rd-inventory'].map(id=>$(id).textContent.replace(/([^.!?])$/,'$1.')).join(' ')+' 다음은 '+mark+'.';
   }
   function followPlan(single) {
     if (!plan) return;
@@ -910,7 +910,7 @@
     if (last && last.gear===game.gear) {
       const diff = walk.water - last.water;
       const text = '지난 길 '+last.steps+'걸음 · 물 '+last.water+'모금. '+
-        (diff===0 ? '같은 물을 남겼어요.' : '이번에 물을 '+Math.abs(diff)+'모금 더 '+(diff>0?'남겼어요.':'썼어요.'));
+        (diff===0 ? '남은 물은 지난번과 같아요.' : '이번에 물을 '+Math.abs(diff)+'모금 '+(diff>0?'더':'덜')+' 남겼어요.');
       box.insertBefore(newEl('p', text, 'rd-personal'),ops);
     }
     ops.append(btn('다른 길로 다시 걷기',restart,'minor'));
