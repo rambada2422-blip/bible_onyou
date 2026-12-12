@@ -141,6 +141,138 @@
     });
   }
 
+  // 탐험대만의 쉼. 손을 놓으면 하늘도 멈춘다. 이야기가 흐르거나 점수를 주지 않는다.
+  function paintSky(canvas,position){
+    const scale=Math.min(2,window.devicePixelRatio||1);
+    if(!canvas.width||canvas.width!==Math.round(540*scale)){
+      canvas.width=Math.round(540*scale);canvas.height=Math.round(215*scale);
+    }
+    const g=canvas.getContext('2d');
+    if(!g)return;
+    g.setTransform(scale,0,0,scale,0,0);
+    const t=position/100,blend=(a,b)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
+    function land(path,color){g.fillStyle=color;g.fill(new Path2D(path));}
+    function oval(x,y,rx,ry,color){
+      g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill();
+    }
+    const sky=g.createLinearGradient(0,0,0,166);
+    sky.addColorStop(0,blend([64,79,119],[9,17,39]));
+    sky.addColorStop(.5,blend([220,136,111],[34,54,90]));
+    sky.addColorStop(1,blend([255,209,112],[102,105,143]));
+    g.fillStyle=sky;g.fillRect(0,0,540,215);
+    const sundown=116+119*t;
+    const glow=g.createRadialGradient(160,sundown,4,160,sundown,115);
+    glow.addColorStop(0,'#fff5a7ba');glow.addColorStop(1,'#ffad7500');
+    g.globalAlpha=1-t;oval(160,sundown,115,115,glow);oval(160,sundown,21,21,'#fff7c8');
+    for(let i=1;i<84;i++){
+      g.globalAlpha=Math.min(1,t*1.45)*(.45+.5*Math.sin(i)**2);
+      const x=5+i*233.11%530,y=4+i*71.53%116,r=i%13?1:1.8;
+      oval(x,y,r,r,'#fff8cc');
+    }
+    g.globalAlpha=t;
+    const mx=356+50*t,my=144-99*t;
+    const moon=g.createRadialGradient(mx,my,15,mx,my,58);
+    moon.addColorStop(0,'#cfdaf84d');moon.addColorStop(1,'#eaf5ff00');
+    oval(mx,my,58,58,moon);oval(mx,my,15,15,'#fff8d6');
+    g.globalAlpha=1;
+    land('M0 139L35 124 62 126 94 136 134 144 201 136 220 117 247 113 269 124 301 134 370 132 420 106 479 114 520 98 540 101V215H0Z',
+      blend([180,106,85],[56,66,97]));
+    land('M0 148L98 141 137 157 190 154 255 136 314 135 347 144 382 142 453 129 514 144 540 141V215H0Z',
+      blend([125,80,74],[35,45,72]));
+    const bank=blend([77,60,65],[24,32,53]);
+    for(let i=0;i<18;i++){
+      const x=200+i*19,y=144+Math.sin(i*2)*6;
+      g.fillStyle=bank;g.fillRect(x,y,24,26);g.fillRect(x-1,y-1,26,2);
+      if(i%4){g.fillStyle='#ffe3a9';g.fillRect(x+3,y+5,4,5);}
+    }
+    g.fillStyle=blend([231,150,99],[45,63,92]);g.fillRect(0,161,540,54);
+    for(let i=0;i<86;i++){
+      const x=i*113.7%538,y=163+(i*7.9)%48;
+      g.fillStyle=Math.abs(x-(t<.4?160:mx))<30?'#fff2c588':'#19233f45';
+      g.fillRect(x,y,6+(i*13)%23,1.4);
+    }
+    const dark=blend([49,44,53],[11,21,38]);
+    land('M0 143Q68 164 106 166T203 173L117 181 151 188 296 205 339 206 396 199 479 171 540 168V215H0Z',dark);
+    function palm(x,y,k){
+      g.save();g.translate(x,y);g.scale(k,k);
+      land('M-8 0Q6 -58 -4 -107L1 -109Q14 -53 7 0Z',dark);
+      g.translate(-2,-105);
+      for(let i=0;i<10;i++){
+        g.save();g.rotate(-2.85+i*.48);g.scale(.88+Math.cos(i*9)*.18,1);
+        land('M0 0Q35 -22 63 12L48 5 50 9 35 1 38 6 25 -1 27 3 15 -2Z',dark);
+        g.restore();
+      }
+      g.restore();
+    }
+    palm(69,175,1.16);palm(114,182,.74);palm(496,184,.82);
+  }
+  function restButton(tools,state,openMediaDialog){
+    const friends=Object.entries(BO.content.chars).filter(([id])=>id!==app.state.char);
+    const saved=state.midnightRest;
+    let current=friends.find(([id])=>id===saved?.friend)?.[0];
+    let position=Number.isInteger(saved?.position)?Math.min(100,Math.max(0,saved.position)):24;
+    const stay=button('친구들과 잠시 쉬기',open);
+    stay.classList.add('midnight-breathe');
+    const icon=el('span',{'aria-hidden':'true'});
+    stay.prepend(icon);
+    function friendIcon(){
+      icon.replaceChildren(current?app.pic(current+'-avatar','',''):'☾');
+    }
+    friendIcon();
+    function open(){
+      const choices=el('div',{class:'midnight-friends'});
+      const canvas=el('canvas',{class:'midnight-sky','aria-hidden':'true'});
+      const slider=el('input',{type:'range',min:0,max:100,step:1,value:position,'aria-label':'해 질 녘부터 한밤중까지 하늘 살피기'});
+      const shade=el('span',{}),note=el('p',{role:'status'});
+      const close=app.tapAfterDrag(button('돌아가기',()=>dialog.close()));
+      const dialog=el('dialog',{class:'midnight-rest','aria-label':'친구들과 잠시 쉬기'},
+        el('b',{},'『탐험대 이야기』 하늘 그림'),el('p',{},'마음이 무거우면 잠시 멈춰도 괜찮아요.'),
+        canvas,slider,el('div',{class:'midnight-sky-label'},shade,el('span',{},young()?'하늘을 밀어 봐요':'하늘을 밀거나 방향키로 살펴요')),
+        el('p',{},'지금 곁에 두고 싶은 친구를 골라요.'),choices,note,close);
+      function save(){
+        state.midnightRest={friend:current,position};app.save();
+      }
+      function look(next){
+        position=Math.round(Math.max(0,Math.min(100,next)));slider.value=position;
+        const step=position<29?0:position<67?1:2;
+        const label=['해 질 녘','초저녁','한밤중'][step];
+        const sight=['지평선이 붉어요.','별이 하나둘 보여요.','달빛이 물에 비쳐요.'][step];
+        shade.textContent=label;slider.setAttribute('aria-valuetext',label+' · '+sight);
+        paintSky(canvas,position);
+        const line=current==='choeon'?'최온과 본 하늘 · '+sight:
+          current==='hyu'?'휴의 수첩 · '+label+'의 하늘을 남겼어요.':
+          current==='onwoo'?'온우 곁에서 쉬어요. 두 집의 기록은 출 12:27, 29–30에 있어요.':
+          '준비되면 돌아가요.';
+        if(note.textContent!==line)note.textContent=line;
+      }
+      function choose(){
+        for(const seat of choices.children)seat.setAttribute('aria-pressed',String(current===seat.dataset.friend));
+        friendIcon();look(position);
+      }
+      for(const [id,friend] of friends){
+        const seat=app.tapAfterDrag(button(friend.name,()=>{current=id;choose();save();}));
+        seat.dataset.friend=id;seat.prepend(app.pic(id+'-avatar','',''));choices.append(seat);
+      }
+      let pointer;
+      function follow(e){
+        if(e.pointerId!==pointer)return;
+        const r=canvas.getBoundingClientRect();look((e.clientX-r.left)/r.width*100);
+      }
+      canvas.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        pointer=e.pointerId;canvas.setPointerCapture(pointer);follow(e);
+      };
+      canvas.onpointermove=follow;
+      canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+        if(e.pointerId===pointer){pointer=null;save();}
+      };
+      slider.oninput=()=>look(Number(slider.value));slider.onchange=save;
+      dialog.addEventListener('close',()=>{save();dialog.remove();stay.focus({preventScroll:true});},{once:true});
+      tools.append(dialog);openMediaDialog(dialog);choose();
+    }
+    tools.append(stay);
+  }
+
   let activePack=null;
   function cleanup(){
     if(!activePack)return;
@@ -149,7 +281,7 @@
     if(typeof handle.destroy==='function')handle.destroy();
   }
 
-  function field(hero,slot,view,state,openBook,switchView,shutter,_setMusic,onRoad){
+  function field(hero,slot,view,state,openBook,switchView,shutter,_setMusic,onRoad,openMediaDialog){
     cleanup();
     const marks=app.state.palace.midnightMarks ||= {};
     hero.dataset.midnightView=view;simplify(hero,view);
@@ -184,31 +316,9 @@
         });
         tab.dataset.midnightPlace=key;tab.setAttribute('aria-pressed',String(view===key));group.append(tab);
       }
+      restButton(tools,state,openMediaDialog);
       tools.append(group,egypt?button('큰 부르짖음 · 출 12:29–30',()=>read('mourn','12:29')):
         button('넘어가신 집 · 출 12:27',()=>read('sheltered','12:27')));
-      if(egypt){
-        // 조용히 머물러도 자동 전환하지 않는다. 본문·보상·통과 조건과 분리된 탐험대의 쉼.
-        const stay=button('친구들과 잠시 쉬기',()=>{
-          const note=el('p',{role:'status'},'준비되면 돌아가요.');
-          const close=button('돌아가기',()=>dialog.close());
-          const friends=el('div',{class:'midnight-friends'});
-          const dialog=el('dialog',{class:'midnight-rest','aria-label':'친구들과 잠시 쉬기'},
-            el('b',{},'『탐험대 이야기』'),el('p',{},'지금 곁에 두고 싶은 친구를 골라요.'),friends,note,close);
-          for(const [id,friend] of Object.entries(BO.content.chars)){
-            if(id===app.state.char)continue;
-            const seat=button(friend.name,()=>{
-              for(const other of friends.children)other.setAttribute('aria-pressed',String(other===seat));
-              note.textContent=friend.name+' 곁에서 쉬어요. 준비되면 돌아가요.';
-            });
-            seat.setAttribute('aria-pressed','false');
-            seat.prepend(app.pic(id+'-avatar','',''));
-            friends.append(seat);
-          }
-          dialog.addEventListener('close',()=>{dialog.remove();stay.focus({preventScroll:true});},{once:true});
-          tools.append(dialog);dialog.showModal();
-        });
-        tools.append(stay);
-      }
       return egypt?null:'palace-midnight-house';
     }
     if(view==='road'){

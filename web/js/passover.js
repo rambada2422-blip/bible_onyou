@@ -175,7 +175,7 @@
       field.lens(Number.isInteger(start) ? start : lensStart(), observe, openBook, function () {
         delete s.roomLens; app.save();
       }, gesture, function (i) { return Boolean(s.seen & (1 << i)); }, attireOn ? {
-        marks: s.attire,
+        room: s, marks: s.attire,
         found: function (part, point, first) {
           if (!first) return;
           if (!s.attire || typeof s.attire !== 'object') s.attire = {};

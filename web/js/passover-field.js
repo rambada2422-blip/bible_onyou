@@ -59,6 +59,110 @@
   };
   // 나이 단계마다 영역 둘레를 넓히는 정도(틀 비율). 8~10세는 너그럽게, 14~19세는 그림의 자리 그대로.
   const SLACK={t1:.06,t2:.03,t3:0};
+  // 『탐험대 이야기』 휴의 그림 수첩. 독립적인 관찰 기록만 남긴다.
+  // 실제 차림 그림의 세부를 오려 놓고, 짚은 자리와 물건의 쓰임을 짝지어 본다.
+  const kitParts=[
+    {key:'foot',name:'신',spot:'발',left:43,top:86,size:47,hint:'두 짝이 바닥에 닿아 있어요.'},
+    {key:'hand',name:'지팡이',spot:'손',left:79,top:15,size:32,hint:'끝이 굽은 긴 나무를 찾아요.'},
+    {key:'waist',name:'띠',spot:'허리',left:45,top:23,size:37,hint:'옷을 감싼 매듭을 찾아요.'}
+  ];
+  function openKit(room,trigger,refresh){
+    const t1=app.state.tier==='t1',t3=app.state.tier==='t3';
+    const saved=Array.isArray(room.kitNotes)?room.kitNotes:[];
+    const notes=new Set(kitParts.map(p=>p.key).filter(k=>saved.includes(k)));
+    const dialog=el('dialog',{class:'po-kit','aria-label':'휴의 차림 수첩'});
+    const image=el('img',{src:BO.passoverAttire,alt:'떠날 때의 차림',draggable:'false'});
+    const body=el('div',{class:'kit-picture'},image),tray=el('div',{class:'kit-tray'});
+    const response=el('p',{role:'status',class:'kit-response'});
+    const progress=el('p',{class:'kit-saved'});
+    const close=control('관찰경으로',()=>dialog.close());
+    const cards=[],dots=[];
+    let picked=null,drag=null;
+    function update(){
+      for(const [i,item] of kitParts.entries()){
+        cards[i].setAttribute('aria-pressed',String(picked===item));
+        cards[i].setAttribute('aria-description',notes.has(item.key)?'수첩에 남긴 그림':'');
+        dots[i].classList.toggle('kit-known',notes.has(item.key));
+        dots[i].classList.toggle('kit-help',t1 && picked===item);
+        cards[i].classList.toggle('kit-known',notes.has(item.key));
+      }
+      const recorded=kitParts.filter(p=>notes.has(p.key)).map(p=>p.name);
+      progress.textContent=recorded.length?'휴의 수첩에 남은 그림 · '+recorded.join(' · '):'';
+    }
+    function choose(item){
+      picked=item;update();
+      response.textContent=t3?'그림에서 '+item.name+'의 쓰임과 맞는 자리를 짚어요.':item.hint;
+    }
+    function place(item){
+      if(!picked){response.textContent='작은 그림을 먼저 골라요.';return;}
+      if(item!==picked){
+        response.textContent='다시 살펴봐요. '+picked.hint;return;
+      }
+      if(!notes.has(item.key)){
+        notes.add(item.key);room.kitNotes=[...notes];app.save();refresh();
+      }
+      response.textContent=attireParts[item.key]+(notes.size===3?' 세 그림이 수첩에 남았어요.':'');
+      picked=null;update();
+    }
+    function move(e){
+      if(!drag||drag.id!==e.pointerId)return;
+      if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){
+        choose(drag.item);
+        drag.ghost=drag.card.firstElementChild.cloneNode(true);
+        drag.ghost.classList.add('kit-ghost');dialog.append(drag.ghost);
+      }
+      if(!drag.ghost)return;
+      drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+      const hit=targetAt(e);
+      dots.forEach((d,i)=>d.classList.toggle('kit-over',kitParts[i]===hit));
+    }
+    function targetAt(e){
+      const rect=body.getBoundingClientRect();
+      const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+      if(x<0||x>1||y<0||y>1)return;
+      const index=dots.indexOf(document.elementFromPoint(e.clientX,e.clientY)?.closest('.kit-dot'));
+      if(index>=0)return kitParts[index];
+      const hit=attireAreas.find(([,[l,t,r,b]])=>x>=l&&x<=r&&y>=t&&y<=b);
+      return kitParts.find(item=>item.key===hit?.[0]);
+    }
+    function reset(){
+      drag?.ghost?.remove();drag=null;
+      dots.forEach(d=>d.classList.remove('kit-over'));
+    }
+    for(const item of kitParts){
+      let dragged=false;
+      const dot=control(item.spot,()=>place(item));
+      dot.classList.add('kit-dot');dot.style.left=item.left+'%';dot.style.top=item.top+'%';
+      dot.setAttribute('aria-label',item.spot+'에 놓기');dots.push(dot);body.append(dot);
+      const card=app.tapAfterDrag(control(item.name,e=>{if(!dragged||!e.detail)choose(item);}));
+      card.setAttribute('aria-label',item.name);
+      const crop=el('span',{class:'kit-crop','aria-hidden':'true'},el('img',{
+        src:BO.passoverAttire,alt:'',draggable:'false',
+        style:'width:'+10000/item.size+'%;left:'+(50-item.left*100/item.size)+'%;top:'+(50-item.top*125/item.size)+'%'
+      }));
+      card.prepend(crop);card.classList.add('kit-card');cards.push(card);tray.append(card);
+      card.addEventListener('pointerdown',e=>{
+        if(!e.isPrimary||e.button!==0||drag)return;
+        dragged=false;drag={id:e.pointerId,item,card,x:e.clientX,y:e.clientY};card.setPointerCapture(e.pointerId);
+      });
+      card.addEventListener('pointermove',move);
+      card.addEventListener('pointerup',e=>{
+        if(!drag||e.pointerId!==drag.id)return;
+        move(e);dragged=!!drag.ghost;
+        if(dragged)place(targetAt(e));
+        reset();
+      });
+      for(const type of ['lostpointercapture','pointercancel'])card.addEventListener(type,e=>{
+        if(drag?.id===e.pointerId)reset();
+      });
+    }
+    update();
+    response.textContent=t1?'작은 그림을 고르고, 맞는 자리를 눌러요.':'작은 그림을 맞는 자리에 끌어 놓거나 둘을 차례로 눌러요.';
+    dialog.append(el('header',{},el('b',{},'휴의 차림 수첩'),close),el('small',{},'『탐험대 이야기』 · 출 12:11'),
+      el('div',{class:'kit-layout'},tray,body),el('div',{class:'kit-reply'},app.pic('hyu-avatar','','휴'),response),progress);
+    dialog.addEventListener('close',()=>{reset();dialog.remove();trigger.focus({preventScroll:true});},{once:true});
+    document.body.append(dialog);dialog.showModal();
+  }
   function pencil(x,y,width,radius){
     // 손으로 그린 듯 한 바퀴 조금 넘게 도는 고리. 좌표는 (width)×100 그림 단위 (세로 그림은 80×100).
     width=width||80;radius=radius||7;
@@ -89,6 +193,17 @@
       const recent=Date.now()-ghost.at<900,same=ghost.target.contains(e.target);ghost=null;
       if(recent && !same){e.preventDefault();e.stopImmediatePropagation();}
     },true);
+    const hints=control('자리 표시',()=>{
+      const show=dialog.classList.toggle('po-show-spots');
+      hints.setAttribute('aria-pressed',String(show));
+    });
+    hints.setAttribute('aria-pressed','false');
+    const kit=control('',()=>openKit(portrait.room,kit,refreshKit));
+    function refreshKit(){
+      kit.textContent=portrait?.room?.kitNotes?.length?'휴의 차림 수첩 다시 보기':'휴와 차림 맞춰 보기';
+      kit.hidden=!(portrait?.room && index===2 && (last || known?.(2)));
+      hints.hidden=!portrait||index===-1;
+    }
     const marks={};let last=null,sheet=null,layer=null;
     if(portrait){
       const saved=portrait.marks && typeof portrait.marks==='object' ? portrait.marks : {};
@@ -101,7 +216,8 @@
       const picture=el('img',{src:BO.passoverAttire,alt:'떠날 차림을 한 사람의 목 아래 모습',draggable:'false'});
       sheet=el('div',{class:'po-attire'},picture,layer);
       attireSpots.forEach(([part,label,l,t,r,b])=>{
-        const spot=el('button',{type:'button',class:'po-attire-spot','aria-label':label+' 살펴보기',on:{click:()=>find(part,[+((l+r)/2).toFixed(3),+((t+b)/2).toFixed(3)])}});
+        const spot=el('button',{type:'button',class:'po-attire-spot','aria-label':label+' 살펴보기',on:{click:e=>{if(!e.detail)find(part,[+((l+r)/2).toFixed(3),+((t+b)/2).toFixed(3)]);}}});
+        spot.dataset.label=label;
         Object.assign(spot.style,{left:l*100+'%',top:t*100+'%',width:(r-l)*100+'%',height:(b-t)*100+'%'});
         sheet.append(spot);
       });
@@ -147,7 +263,8 @@
       clueSpots[i].spots.forEach(([label,area])=>{
         const [part,[l,t,r,b]]=clueSpots[i].areas[area];
         const spot=el('button',{type:'button',class:'po-attire-spot','aria-label':label+' 살펴보기',
-          on:{click:()=>spotFound(i,part,[+((l+r)/2).toFixed(3),+((t+b)/2).toFixed(3)])}});
+          on:{click:e=>{if(!e.detail)spotFound(i,part,[+((l+r)/2).toFixed(3),+((t+b)/2).toFixed(3)]);}}});
+        spot.dataset.label=label;
         Object.assign(spot.style,{left:l*100+'%',top:t*100+'%',width:(r-l)*100+'%',height:(b-t)*100+'%'});
         spotButtons.append(spot);
       });
@@ -197,7 +314,7 @@
         g.classList.remove('again');void g.getBoundingClientRect();g.classList.add('again');
       }
       last=part;subject.textContent=attireParts[part];book.hidden=false;
-      portrait.found(part,point,first);
+      portrait.found(part,point,first);refreshKit();
     }
     function ripple(x,y){
       const dot=el('span',{class:'po-ripple','aria-hidden':'true'});
@@ -228,7 +345,7 @@
       const found=known && known(2);
       subject.textContent=last ? attireParts[last] : found ? '‘떠날 차림’은 이미 찾았어요. 그림을 더 살펴볼 수 있어요.' : '그림에서 떠날 준비가 된 곳을 짚어 보세요.';
       book.hidden=!(last || found);book.textContent='이 단서의 말씀 · 출 '+clues[2].ref;
-      portrait.view(2);
+      portrait.view(2);refreshKit();
     }
     function aim(i, manual){
       if(portrait && i===2){showAttire();return;}
@@ -237,7 +354,7 @@
       frame.style.setProperty('--ratio',1.5*w/h);
       image.style.width=10000/w+'%';image.style.height=10000/h+'%';
       image.style.left=-100*x/w+'%';image.style.top=-100*y/h+'%';image.alt=clue.alt;
-      press(i);
+      press(i);refreshKit();
       subject.textContent=clue.alt;book.hidden=false;book.textContent='이 단서의 말씀 · 출 '+clue.ref;
       if(portrait){
         portrait.view(i);seek(i);
@@ -298,7 +415,7 @@
       roomPicture();
       frame.style.setProperty('--ratio',1.5);
       image.style.width='100%';image.style.height='100%';image.style.left='0';image.style.top='0';image.alt='';
-      subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;
+      subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;refreshKit();
     }
     // 닫을 때의 정리(저장의 '관찰경 열림' 지우기)는 단추를 누른 그 자리에서 한다. close 사건은 늦게 올 수 있어,
     // 그 사이 앱이 닫히면 다시 열 때 관찰경이 저절로 열렸다 (동시10-09에서 원정 복귀 시험으로 찾음).
@@ -307,8 +424,8 @@
       if(finished)return;finished=true;
       dialog.remove();closed();if(trigger?.isConnected)trigger.focus({preventScroll:true});
     }
-    dialog.append(el('header',{},el('h2',{},'휴의 관찰경'),control('방 전체 보기',()=>{dialog.close();finish();})),
-      el('div',{class:'po-lens-mat'},frame),subject,choices,book);
+    dialog.append(el('header',{},el('h2',{},'휴의 관찰경'),hints,control('방 전체 보기',()=>{dialog.close();finish();})),
+      el('div',{class:'po-lens-mat'},frame),subject,choices,book,el('div',{class:'po-kit-enter'},kit));
     dialog.addEventListener('close',finish,{once:true});
     document.body.append(dialog);dialog.showModal();
     if(portrait && start===2)showAttire();
