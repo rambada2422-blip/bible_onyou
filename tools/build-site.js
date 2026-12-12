@@ -38,6 +38,7 @@ function build() {
     ...Array.from({length:10}, (_,i) => 'videos/exodus-palace/' + String(i+1).padStart(2,'0') + '.mp4'),
     ...['02','03','05','06','07'].map(n=>'videos/exodus-plagues/plague-'+n+'.mp4'),
     'assets/red-sea/red-sea.mp4', 'assets/red-sea/crossing-crowd.mp4',
+    'assets/wilderness/morning-dew.mp4',
     'assets/wilderness/cloud-lift.mp4',
     'assets/jordan-observation.mp4',
     'assets/red-sea/family.mp4'

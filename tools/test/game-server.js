@@ -60,6 +60,9 @@ async function serve(req, res) {
     } else if (/^\/(?:dist\/|web\/)?assets\/wilderness\/cloud-lift\.mp4$/.test(pathname)) {
       const folder = pathname.startsWith('/web/') ? web : path.join(root, 'dist');
       return await serveFilm(req, res, path.join(folder, 'assets/wilderness/cloud-lift.mp4'));
+    } else if (/^\/(?:dist\/|web\/)?assets\/wilderness\/morning-dew\.mp4$/.test(pathname)) {
+      const folder = pathname.startsWith('/web/') ? web : path.join(root, 'dist');
+      return await serveFilm(req, res, path.join(folder, 'assets/wilderness/morning-dew.mp4'));
     } else if (/^\/(?:dist\/|web\/)?assets\/red-sea\/(?:red-sea|crossing-crowd)\.mp4$/.test(pathname)) {
       const folder = pathname.startsWith('/web/') ? web : path.join(root, 'dist');
       return await serveFilm(req, res, path.join(folder, 'assets/red-sea', path.basename(pathname)));

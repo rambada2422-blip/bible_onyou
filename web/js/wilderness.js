@@ -134,6 +134,9 @@
       mark.style.left=markerX+'%';mark.style.top=(100*(stage.groundPoint[1]-y)/h)+'%';
       photo.append(mark);
       controls.append(el('label',{},el('span',{},'두 기록 포개기'),slider),tip);
+      BO.morningDew.mount(controls,app.state.wilderness,()=>{
+        app.save();actions.play('found');
+      });
       ground={controls,photo,set(percent,feedback){
         const i=percent>=markerX?1:0;
         p.groundSplit=percent;slider.value=String(percent);
