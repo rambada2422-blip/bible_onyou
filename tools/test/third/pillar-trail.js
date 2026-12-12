@@ -68,6 +68,15 @@ async function run(browser,mode){
     else await p.touchscreen.tap(r.x+r.width*.14,r.y+r.height*.6);
     await loc('.pt-wrong').waitFor({state:'attached'});await shot('04-갈림');
     await point(3);assert.equal((await saved()).trail.steps,0);
+    if(desktop||width===568){
+      const wrong=dlg.locator('.pt-point').nth(3),help=dlg.locator('.pt-help');
+      await wrong.press('Enter');
+      const stroke=el=>el.evaluate(node=>getComputedStyle(node).outlineStyle);
+      assert.equal(await stroke(wrong),'dashed');
+      assert.equal(await stroke(help),'solid');
+      assert.equal(await help.evaluate(node=>getComputedStyle(node,'::before').borderTopStyle),'solid');
+      await shot('04b-초점안내');
+    }
     await point(0);assert.equal((await saved()).trail.steps,1);
     await leave();
     await tap('광야로 돌아가기');await reopen();assert.equal((await saved()).trail.steps,1);

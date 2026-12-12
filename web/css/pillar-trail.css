@@ -33,7 +33,10 @@ dialog.pt-dialog {width:min(94vw,580px);padding:12px;border:1px solid #9a875f;ma
 .pt-prints i::before {position:absolute;content:'';top:-25%;left:11%;width:78%;height:16%;border-radius:50%;background:inherit}
 .pt-wrong i {background:#ffcfc0;border:1px dashed #73280d}
 .pt-dialog .pt-point {position:absolute;transform:translate(-50%,-50%);background:transparent;padding:0;border:none;width:20%;height:14%;border-radius:55%;z-index:1;touch-action:manipulation}
-.pt-dialog .pt-point:focus-visible,.pt-dialog .pt-point.pt-help {outline:3px solid #ffdc78;outline-offset:-4px;box-shadow:0 0 0 2px #723e34}
+.pt-dialog .pt-point.pt-help {outline:3px solid #ffdc78;outline-offset:-4px;box-shadow:0 0 0 2px #723e34}
+.pt-dialog .pt-point.pt-help::before {content:"";position:absolute;left:50%;top:-8px;transform:translateX(-50%);border-top:10px solid #ffdc78;border-inline:8px solid transparent;filter:drop-shadow(0 1px 1px #4b2416)}
+.pt-dialog .pt-point:focus-visible {outline:2px dashed #fff;outline-offset:1px;box-shadow:0 0 0 4px #0a3445;border-radius:6px}
+.pt-dialog .pt-point.pt-help:focus-visible {box-shadow:0 0 0 4px #0a3445,inset 0 0 0 3px #ffdc78;border-radius:55%}
 @media (prefers-reduced-motion:no-preference) {
  .pt-friend {transition:top .6s ease,left .6s ease,width .6s}
  .pt-together .pt-friend img {animation:pt-step .28s 3 alternate}
