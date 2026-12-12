@@ -33,7 +33,8 @@
     const {work,lead,message,button,feedback,save,replay,camp}=ctx;
     const level=camp.mode;
     if(!Array.isArray(camp.tentNotes))camp.tentNotes=[];
-    let note=record(camp)||fresh(camp),amount=1,picked=null;
+    let note=record(camp)||fresh(camp),picked=null;
+    let amount=level===2&&note.amount===2?2:1;
     let need=rounds[level][note.plan][0];
     note.active=true;camp.tentNotes[level]=note;
     const left=()=>total(need)-total(note.have);
@@ -107,7 +108,7 @@
         picked=-1;update();say('놓을 장막을 짚어요.');return;
       }
       if(level===2){
-        amount=3-amount;update();say('한 번에 '+amount+'몫을 옮겨요. 가져올 곳부터 짚어요.');return;
+        amount=3-amount;note.amount=amount;remember();say('한 번에 '+amount+'몫을 옮겨요. 가져올 곳부터 짚어요.');return;
       }
       update();say('손을 든 사람 앞에 빈 그릇이 있어요.');
       for(const h of homes)if(h.querySelector('.mt-hand'))h.classList.add('mt-wait');

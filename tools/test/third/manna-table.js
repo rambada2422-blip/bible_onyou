@@ -79,7 +79,11 @@ async function sample(browser,mode){
     await p.reload();await open('manna');await visible('05-이어하기');assert.deepEqual(await counts(),before);
     if(!age){for(const i of [1,2,1,2])await hit(home(i));}
     if(age===1){await bring(0,2);await bring(0,1);}
-    if(age===2){await bring(0,2);await bring(0,1);}
+    if(age===2){
+      assert.match(await tool.innerText(),/2몫/,'재방문에서 고른 양까지 복원');
+      await hit(tool);assert.match(await tool.innerText(),/1몫/);
+      await bring(0,2);await bring(0,1);
+    }
     assert.equal(await q('.mt-full').count(),3);
     await visible('06-맞춤');
     if(age===2)assert.match(await q('.wf-game-message').innerText(),/3번/);
