@@ -127,7 +127,14 @@
     function mapChoice(returnTo){
       if(world?.onlyPaper)return null;
       return choice(preferPaper?'입체로 보기':'가벼운 그림 지도',()=>{
-        preferPaper=world?world.setPaper(!preferPaper):!preferPaper;
+        try{
+          preferPaper=world?world.setPaper(!preferPaper):!preferPaper;
+        }catch(error){
+          console.warn(error);
+          show('mapUnavailable',{title:'지도를 바꿀 수 없어요',body:'지금 보던 지도로 계속 걸을 수 있어요.',
+            choices:[choice('돌아가기',returnTo,true)]});
+          return;
+        }
         // 현재 담길에서만 기억한다. 오래된 원정 슬롯과 사진을 쓰지 않는다.
         try{
           const url=new URL(location.href);

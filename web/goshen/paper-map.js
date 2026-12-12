@@ -9,8 +9,8 @@
     const layer=document.createElement('canvas');
     layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     layer.setAttribute('aria-hidden','true');layer.className='gs-paper';
-    canvas.after(layer);
     const brush=layer.getContext('2d',{alpha:false}),paper=document.createElement('canvas');
+    if(!brush)throw new Error('고센의 그림 지도를 그릴 수 없어요.');
     let c=brush,scale=1,ox=0,oy=0,pixel=1,W=0,H=0,clock=-1,marks=[];
     const spots=[['house',-4.8,0,'집'],['field',4.5,0,'밭'],['lookout',6.5,-2.3,'전망'],
       ['material',-6,2.5,'천'],['resident',2.2,-1.8,'주민']];
@@ -78,6 +78,7 @@
     function prepare(){
       // 배경의 질감과 가장자리 문양은 한 번만 그린다. 놀이 정보와 무관한 고정 배치다.
       paper.width=U*32;paper.height=U*28;c=paper.getContext('2d',{alpha:false});
+      if(!c)throw new Error('고센의 배경을 그릴 수 없어요.');
       c.translate(paper.width/2,paper.height/2);c.lineCap=c.lineJoin='round';
       const wash=c.createLinearGradient(-480,-360,340,390);
       wash.addColorStop(0,'#dea360');wash.addColorStop(.5,'#f6d69a');wash.addColorStop(1,'#c8b46f');
@@ -136,7 +137,9 @@
       for(const [x,z,k] of [[-2,4.6,1.26],[-7,4.85,1.37],[2.55,4.9,1.15],[8.34,3,1.3],[-8.6,-.2,1]])put(x,z,palm,k);
       c=brush;
     }
+    // 두 그리기 공간이 준비된 다음에만 화면을 덮는다. 실패하면 사진이나 보던 지도로 돌아간다.
     prepare();
+    canvas.after(layer);
     function person(who,t,moving,hidden,turn){
       const adult=who>2,robe=['#237e70','#cf5d44','#4676ad','#c7863a','#856145'][who];
       const stride=moving?Math.sin(t*12+who)*4:0;

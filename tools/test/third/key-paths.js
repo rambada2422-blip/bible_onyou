@@ -1,4 +1,5 @@
-// 키보드 전용 독립 관찰. 직접 입구, S에서 시내산→성막 주소 전환, 창 크기 변경 외에는 키보드만 사용한다.
+// 키보드 전용 독립 관찰. P4Off만 WebGL과 2D 그리기를 모두 쓸 수 없는 경우를 추가로 재현한다.
+// P4는 WebGL만 끈 실제 그림 지도를 사용한다. 직접 입구, S에서 시내산→성막 주소 전환, 창 크기 변경 외에는 키보드만 사용한다.
 // node tools/test/third/key-paths.js <웹 주소> <사진 폴더> <기록 폴더> [범위...]
 const {chromium}=require('playwright');
 const fs=require('node:fs/promises');
@@ -8,7 +9,8 @@ const focusChecks={
   S:['07b-홈후','15a-사진첩후','15d-닫기단추','16-연구실닫기'],
   R:['04-닫기','07-돌아옴','15-닫기후','16-복귀Tab'],
   R13:['08-관찰경','09-진영'],R14:['04a-연결','09-복귀','10-진영'],
-  P4:['06b-복귀','08-사진','10-고센'],B7:['08-닫기'],B9:['02-어둠','07-닫기'],B10:['07-사진','12-복귀후'],
+  P4:['03-시선','04-첫Tab','06b-복귀','08-사진','10-고센'],
+  P4Off:['06b-복귀','08-사진','10-고센'],B7:['08-닫기'],B9:['02-어둠','07-닫기'],B10:['07-사진','12-복귀후'],
   Y7:['03-직행'],Y8:['03-직행'],Y9:['03-직행']
 };
 // 화면 밖 중심점은 사진 판독 대상으로 따로 표시한다. 초점이 없거나 단추를 누르지 못한 경우와 구분한다.
@@ -55,6 +57,16 @@ async function test(browser,id,url,route){
   const viewport={width:568,height:320};
   const p=await browser.newPage({viewport,reducedMotion:'reduce'});
   const entries=[],errors=[];
+  if(id==='P4Off'){
+    // 사진 경로의 보조 시험에서만 그리기 문맥을 잃은 기기를 모의한다. 저장·게임 논리는 건드리지 않는다.
+    await p.addInitScript(()=>{
+      const original=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(kind,...opts){
+        if(kind==='2d'&&this.classList.contains('gs-paper'))return null;
+        return original.call(this,kind,...opts);
+      };
+    });
+  }
   p.on('pageerror',e=>errors.push(e.message));
   p.setDefaultTimeout(9000);
   const wait=t=>p.waitForTimeout(t);
@@ -126,12 +138,14 @@ const fields=[
   ['P2','frogs','frogsOpen','frog'],
   ['P3','dust8','dustOpen','dust'],
   ['P4','goshen','',''],
+  ['P4Off','goshen','',''],
   ['P5','pasture9','pastureOpen','pasture']
 ];
 for(const [id,hash,selector,keyName] of fields){
-  routes[id]=[id==='P4'?'goshen.html':'river-quay.html#'+hash,async({shot,seq,find,key,act,align,wait,hold})=>{
+  const goshen=id==='P4'||id==='P4Off';
+  routes[id]=[goshen?'goshen.html':'river-quay.html#'+hash,async({p,shot,seq,find,key,act,align,wait,hold})=>{
     await shot('01-시작');
-    if(id==='P4'){
+    if(goshen){
       await act('소리 끄기');await act('8~10세');
     }else{
       await act('#age0','Space');
@@ -139,8 +153,16 @@ for(const [id,hash,selector,keyName] of fields){
     }
     await wait(480);await shot('03-시선');
     await key('Tab');await shot('04-첫Tab');
-    if(id==='P4'){
-      await act('두 장소 사진 보기');await wait(1250);await shot('05-사진');
+    if(goshen){
+      if(id==='P4'){
+        // 입체 화면을 쓰지 못해도 그림 지도로 계속 걷는다. 사진은 왕궁으로 돌아가서 살핀다.
+        await p.locator('canvas.gs-paper').waitFor({state:'visible'});
+        await find('#gs-stick',true);await hold('ArrowRight',400);await shot('04a-이동');
+        await act('왕궁으로 돌아가기');
+      }else{
+        await act('두 장소 사진 보기');
+      }
+      await wait(1250);await shot('05-사진');
       await key('Tab');await shot('06-사진Tab');
       await act('고센의 마을');await shot('06a-마을');await key('Escape');await shot('06b-복귀');
       await act(/^현장으로 · /);await shot('07-가족');
