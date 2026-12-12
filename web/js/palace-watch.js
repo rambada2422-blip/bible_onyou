@@ -108,7 +108,7 @@ BO.plagueCluePhoto = (function () {
       });
       return el('div', {class:'watch-film-control'}, toggle, status);
     }
-    const close = button('왕궁으로', () => dialog.close(), 'watch-close');
+    const close = button('왕궁으로', closeWatch, 'watch-close');
     const title = el('h2', {tabindex:'-1'});
     dialog.append(el('header', {class:'watch-head'}, el('div', {}, el('small', {}, '『탐험대 이야기』'), title, team()), close), body);
     const launch = button('', () => open('scene'), 'watch-launch');
@@ -119,7 +119,14 @@ BO.plagueCluePhoto = (function () {
       label.textContent = note.done ? '발견 다시 보기' : selected(note.pick) ? '관찰 이어가기' : '함께 관찰하기';
     }
     updateLauncher();
-    dialog.addEventListener('close', () => { stopFilm(); pause(); delete state.watchView; app.save(); updateLauncher(); });
+    function closeWatch() {
+      // 비동기 close 이벤트 전에 새로고침해도 이미 닫은 일지가 복원되지 않게 한다.
+      delete state.watchView;
+      app.save();
+      stopFilm(); pause(); updateLauncher();
+      dialog.close();
+    }
+    dialog.addEventListener('cancel', event => { event.preventDefault(); closeWatch(); });
     function change(next) {
       step = next;
       state.watchView = next;
