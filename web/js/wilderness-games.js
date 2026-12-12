@@ -10,7 +10,7 @@
       const k=[1,2,4].filter(b=>s.given&b).length;
       const badge=camp&&BO.mannaTable.ribbon(camp);
       if(full)return before+(badge?badge+' 무늬 ✓':k===3?'장막 나누기':k+'/3');
-      return k<3?'그릇 채우기 · '+k+'/3':badge?'장막 나누기 ✓':'식구 수대로 나누기';
+      return k<3?'그릇 '+k+'/3':badge?'장막 ✓':'장막 나누기';
     }
     if(id==='sabbath'){
       const k=n(s.paired);

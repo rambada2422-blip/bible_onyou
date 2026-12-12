@@ -1129,9 +1129,10 @@
         ui.cardText=el('p',{},stage.notes[s.mode]);
         if(small)ui.field.querySelector('.wf-frame-label').hidden=true;
         const pairCard=small&&stage.id==='sabbath';
+        const bowlCard=small&&stage.id==='manna';
         const reward=el('section',{class:'wf-prize'},
-          pairCard?el('h2',{},stage.card+' 관찰 카드'):el('h2',{},small?(exchange()?'내 기록':'수첩에 모았어요'):'현장 기록 보관 완료'),
-          pairCard?null:[el('b',{},stage.card+' 관찰 카드'),ui.cardText],
+          pairCard||bowlCard?el('h2',{},stage.card+' 관찰 카드'):el('h2',{},small?(exchange()?'내 기록':'수첩에 모았어요'):'현장 기록 보관 완료'),
+          pairCard?null:bowlCard?ui.cardText:[el('b',{},stage.card+' 관찰 카드'),ui.cardText],
           small?relay():null,
           button('말씀 인장 · 출 '+stage.seal,()=>scrollText(s.index,true)),
           small?null:button(p.reviewEarly?'나중 기록 다시 보기':'처음 기록 다시 보기',event=>{
