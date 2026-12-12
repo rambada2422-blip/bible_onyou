@@ -302,6 +302,19 @@ const log = [], errors = [];
       const slider=p.getByRole('slider',{name:'산길 그림 앞뒤로 움직이기'}), report=p.locator('.ridge-kit [role=status]');
       assert.equal(await slider.inputValue(),String(3+extra));
       await shot('산길');
+      if (level<=2) {
+        await p.setViewportSize({width:568,height:320});
+        await p.keyboard.press('Control+Home');
+        await p.waitForFunction(()=>scrollY===0);
+        const picker=await by('이 그림 담기').boundingBox();
+        assert(picker.height>=44&&picker.y>=0&&picker.y+picker.height<=320,'가로 첫 화면에서 담기 단추가 잘림');
+        await choose('이 그림 담기');
+        assert.match(await report.innerText(),/직접 본 모습이에요. 앞서 소리를 들은 자리로/);
+        const tip=await report.boundingBox();
+        assert(tip.y+tip.height<=320,'가로 첫 화면에서 오답 단서가 잘림');
+        await shot('가로오답');
+        await p.setViewportSize(viewport);
+      }
       const go=async target=>{
         const start=Number(await slider.inputValue());
         if(level===1){
@@ -328,7 +341,7 @@ const log = [], errors = [];
       const order=level===1?[0,3]:level===2?[0,matching,3]:ridge==='skip'?[3,1,2,0]:[3,matching,3-matching,0];
       await go(extra+(level===3?1:2));
       await choose('이 그림 담기');
-      assert.match(await report.innerText(),level===3?/눈으로 보았어요/:/짐작하기 전/);
+      assert.match(await report.innerText(),level===3?/눈으로 보았어요/:/말을 나누기 전에 소리를 들은 자리/);
       assert.equal(await p.locator('.ridge-strip li').count(),0);
       await shot('엇갈림');
       for(const [n,scene] of order.entries()) {

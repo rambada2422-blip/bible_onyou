@@ -1245,3 +1245,14 @@ details summary {
   .guided .stage-grid:has(.ridge-review) {overflow:visible}
   .guided .ridge-review {position:sticky;align-self:start;top:6px;height:clamp(366px,68dvh,630px);border-radius:15px}
 }
+@media(max-height:440px) and (min-width:540px) {
+  .guided .ridge-review + .panel {padding:6px 8px 12px}
+  .ridge-review + .panel .chapter-tag {display:block;line-height:1.2}
+  .guided .ridge-review + .panel h2 {font-size:18px;line-height:1.2;margin:2px 0}
+  .guided .panel .ridge-jump {margin:0 0 3px 4px;padding:5px}
+  .guided .panel .ridge-jump + p {min-height:45px;font-size:14px;line-height:1.3;margin:0}
+  .ridge-kit {margin:4px 0 12px;padding:6px;gap:2px 5px}
+  .ridge-kit strong,.ridge-kit .action {font-size:14px}
+  .ridge-kit .action {padding:4px 7px}
+  .ridge-kit>span {font-size:13px}
+}

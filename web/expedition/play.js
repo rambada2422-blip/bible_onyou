@@ -1720,12 +1720,14 @@ function ridgeReview(g, guess) {
     }
     if(i!==goal) {
       const clue=[
-        '다른 사람이 소리를 짐작하기 전이에요.',
+        '말을 나누기 전에 소리를 들은 자리로 돌아가 봐요.',
         '여호수아가 먼저 한 말을 찾아요.',
         '여호수아에게 대답한 사람을 찾아요.',
         '말을 나눈 다음에 눈으로 보았어요.'
       ][goal];
-      result.textContent=ridgeMoments[i][0]+' · '+clue;
+      result.textContent=goal===0 && i===3
+        ? '직접 본 모습이에요. 앞서 소리를 들은 자리로 돌아가 봐요.'
+        : ridgeMoments[i][0]+' · '+clue;
       return;
     }
     finds.push(i);
