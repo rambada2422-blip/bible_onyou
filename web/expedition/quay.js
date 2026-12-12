@@ -23,7 +23,13 @@
     try {
       const saved = JSON.parse(localStorage.getItem(storage));
       if (saved && Array.isArray(saved.slots)) return { age:clamp(Number(saved.age)||0,0,2)|0, sound:saved.sound!==false,
-        slots:ages.map((_,i)=>{const s=Object.assign(initial(),saved.slots[i]);s.x=Number.isFinite(s.x)?clamp(s.x,-11.8,11.8):-10;s.z=Number.isFinite(s.z)?clamp(s.z,-3.1,5.4):0;return s;}) };
+        slots:ages.map((_,i)=>{
+          const s=Object.assign(initial(),saved.slots[i]);
+          s.x=Number.isFinite(s.x)?clamp(s.x,-11.8,11.8):-10;
+          s.z=Number.isFinite(s.z)?clamp(s.z,-3.1,5.4):0;
+          s.completed=s.completed===true;
+          return s;
+        }) };
     } catch (_) { /* Storage may be unavailable when opened as a local file. */ }
     return {age:1,sound:true,slots:ages.map(initial)};
   }
@@ -62,7 +68,12 @@
   function progress(){mapPin='';idle=0;hintUntil=0;el('bag').classList.remove('beckon');store();hud();}
   function hud(){const k=target();world.dataset.stage=s.completed?'done':k;el('goal').textContent=s.completed?'남은 흔적 탐험':({dock:'부두에서 강물 살피기',boatman:'빈 항아리의 주인 찾기',bank:'사람들이 물을 구한 자리 찾기',map:'수첩에서 물길 잇기'})[k];tellCampaign();}
   // 열 재앙 원정: 강기슭을 마친 아이에게 부두는 첫째 재앙의 둘째 장소다. 하던 일과 마친 순간을 원정 기록에 알린다 (2차-02).
-  function tellCampaign(){const tour=window.OnyouCampaign&&window.OnyouCampaign.quay;if(s.completed)['frogsOpen','dustOpen','pastureOpen'].forEach(id=>{el(id).hidden=false;});if(!tour||!active)return;if(s.completed)tour.finish(age);else tour.progress('부두 · '+el('goal').textContent,age);}
+  function tellCampaign(){
+    updateEntries();
+    const tour=window.OnyouCampaign&&window.OnyouCampaign.quay;
+    if(!tour||!active)return;
+    if(s.completed)tour.finish(age);else tour.progress('부두 · '+el('goal').textContent,age);
+  }
   function say(text,secs=4){el('message').textContent=text;toastUntil=t+secs;}
   function textNode(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
   function button(label,fn,primary=false){const b=textNode('button',label,primary?'primary':'');b.onclick=fn;return b;}
@@ -73,9 +84,16 @@
     modalClose=onCancel;if(!panel.open)panel.showModal(); panel.scrollTop=0;
   }
   panel.addEventListener('cancel',e=>{e.preventDefault();(modalClose||dismiss)();});
+  function updateEntries(){
+    // 강기슭을 거쳐 부두에 도착한 경우에만 지금 고른 연령의 완료를 확인한다.
+    const locked=fromRiverbank&&!s.completed;
+    for(const gate of entries)gate.hidden=locked;
+  }
   function selectAge(i){
     age=game.age=i;s=game.slots[age];ages.forEach((_,j)=>el('age'+j).setAttribute('aria-pressed',String(j===i)));
-    el('enter').textContent=s.completed?'부두 다시 둘러보기':s.started?'탐험 이어 하기':'부두로 들어가기';store();
+    el('enter').textContent=s.completed?'부두 다시 둘러보기':s.started?'탐험 이어 하기':'부두로 들어가기';
+    updateEntries();
+    store();
   }
   ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});
   const entry = new URL(location.href);
@@ -89,7 +107,6 @@
     try {history.replaceState(history.state,'',entry.href);} catch (_) {}
   }
   if(!passedSound&&window.OnyouCampaign?.sound()===false)game.sound=false;
-  selectAge(age);
   function verseNodes(refs,child){
     if(age===0)return [textNode('p','어린이 풀이 · 출 '+refs.map(i=>'7:'+i).join(', '),'credit'),child];
     return [...refs.map(i=>textNode('blockquote','출 7:'+i+'　'+verse(i))),textNode('p',attr,'credit')];
@@ -153,17 +170,24 @@
   }
   // 강기슭에서 건너온 아이(#quay)에게는 부두가 남은 동안 둘째 재앙 이후의 입구를 숨긴다. 부두를 마쳐야 둘째 재앙이 열린다.
   const fromRiverbank=entryHash==='#quay';
+  const entries=['frogsOpen','dustOpen','pastureOpen'].map(el);
   if(fromRiverbank){
     document.body.classList.add('quay-cover');
     el('landing').querySelector('.eyebrow').textContent='출애굽기 7장　/　첫째 재앙 · 두 번째 장소';
     el('landing').querySelector('.lead').textContent='강기슭 다음은 나일강 부두예요. 피로 변한 강물과 사람들이 물을 구한 자리를 기록해요.';
-    if(!s.completed)['frogsOpen','dustOpen','pastureOpen'].forEach(id=>{el(id).hidden=true;});
   }
-  if(document.body.dataset.kilnLookout && !['#frogs','#dust8','#pasture9'].includes(entryHash) && !(fromRiverbank&&!s.completed)){
+  if(document.body.dataset.kilnLookout && !['#frogs','#dust8','#pasture9'].includes(entryHash)){
     const kiln=button('여섯째 재앙 · 작업장 바깥',()=>openKiln({age:String(age),sound:game.sound?'1':'0'}));
     kiln.id='kilnOpen';
     el('pastureOpen').after(kiln);
+    entries.push(kiln);
   }
+  selectAge(age);
+  // 개구리 현장을 포함한 나머지 표지 스크립트도 끝나야 첫 조작을 받는다.
+  document.addEventListener('DOMContentLoaded',()=>{
+    el('landing').querySelector('.cover-copy').hidden=false;
+    el('adult').hidden=false;
+  },{once:true});
   el('frogsOpen').onclick=openFrogs;
   el('dustOpen').onclick=openDust;
   el('pastureOpen').onclick=openPastures;
