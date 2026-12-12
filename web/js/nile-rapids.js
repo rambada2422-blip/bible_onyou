@@ -135,6 +135,8 @@
     });
     const overlay = el('div',{class:'courier-pause',hidden:true},
       el('div',{},button('항해 이어가기','river-primary',resume),button('처음부터 배달','river-tool',restart)));
+    overlay.setAttribute('role','group');
+    overlay.setAttribute('aria-label','항해를 잠깐 멈췄어요.');
     board.append(overlay);
     const result = el('section',{class:'river-result',hidden:true});
     const goal = el('p',{class:'river-goal courier-goal'});
@@ -213,6 +215,10 @@
     }
     function update() {
       for (const id of Object.keys(modeButtons)) modeButtons[id].setAttribute('aria-pressed',String(id===mode));
+      for (const key of pad.children) key.disabled=paused||run.arrived;
+      waitButton.disabled=paused||run.arrived;
+      canvas.tabIndex=paused?-1:0;
+      canvas.inert=paused;
       ropeButton.disabled=!run.rope || paused || run.arrived;
       ropeButton.setAttribute('aria-pressed',String(run.armed));
       ropeButton.textContent=run.armed ? '밧줄 잡음' : run.rope ? '밧줄 잡기' : '밧줄 사용함';
@@ -234,12 +240,14 @@
     function pause() {
       sample(); tickingSince=null; cancelPaint();
       paused=!run.arrived; persist(); update();
+      if(paused&&!document.hidden)overlay.querySelector('button').focus({preventScroll:true});
     }
     function resume() {
       if (!paused) return;
       paused=false;
       if (run.moves || run.beats) startClock();
       update();
+      canvas.focus({preventScroll:true});
     }
     function changeMode(id) {
       if (id===mode) return;
@@ -338,7 +346,7 @@
           const words=i+' / '+moves+'칸 · '+(boat.found?'갈대 우편':'탐험 일지')+' · '+(boat.y+1)+'행 '+(boat.x+1)+'열';
           text.textContent=words;thumb.setAttribute('aria-valuetext',words+beforeReed);
           savedStep.textContent=(letters&bit)&&course===mailRoutes[bit]?(stops[bit]===i?
-            '우표 저장 ✓ 다음 방향 '+pins[bit].next.arrow+' · 끝으로 밀면 지워져요.':'중간에 멈추면 다음 지도에 우표를 남겨요.'):'';
+            '우표 저장 ✓ 다음 방향 '+pins[bit].next.arrow+' · 끝에 놓으면 지도 표시만 지워요.':'중간에 멈추면 다음 지도에 우표를 남겨요.'):'';
           savedStep.hidden=!savedStep.textContent;
         };
         thumb.addEventListener('input',()=>{remember();drawTrack();});
