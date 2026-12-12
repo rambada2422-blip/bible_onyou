@@ -70,3 +70,6 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
     font-size:.85rem;font-weight:650;line-height:1.55;color:#fff2d8;white-space:pre;pointer-events:none;
   }
 }
+
+/* 두 원의 크기와 색 외에 글자로도 촬영할 순간을 표시한다. */
+#focus[data-ready="true"] .focus-target::after {content:"지금";position:absolute;border-radius:1em;background:#143829;color:#e2ffe6;font-size:16px;font-weight:800;padding:2px 6px;pointer-events:none}

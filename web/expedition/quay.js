@@ -338,14 +338,27 @@
   }
   function finishFocus(){
     const id=focus;focus=null;el('focus').hidden=true;el('hud').hidden=false;s[id]=true;
+    if(id==='dock')el('act').focus({preventScroll:true});
     if(id==='dock')s.checkpoint=1;if(id==='bank')s.checkpoint=2;progress();chime('found');
     if(id==='bank')drawMap();else say(age===1?'휴가 빈 항아리 옆 사람을 가리킨다. 샤론으로 말을 들어 보자.':'온우가 강의 물빛을 수첩에 남겼다. 이제 사람들이 걸어간 자리를 찾아보자.',6);
   }
   function focusOn(id){stopStick();stand();focus=id;captureClock=0;el('focus').hidden=false;el('hud').hidden=true;
-    el('focus-note').textContent='움직이는 금빛 원이 흰 원과 겹칠 때 기록하세요.';}
-  function closeFocus(){focus=null;el('focus').hidden=true;el('hud').hidden=false;idle=0;}
+    drawFocus(0);
+    el('focus-note').textContent='움직이는 금빛 원이 흰 원과 겹칠 때 기록하세요.';
+    el('shutter').focus({preventScroll:true});}
+  function closeFocus(){focus=null;el('focus').hidden=true;el('hud').hidden=false;idle=0;el('act').focus({preventScroll:true});}
   el('cancelFocus').onclick=closeFocus;
   function aligned(){return Math.abs(captureClock%2.6-1.3)<=(levels[age].capture+(s.flax ? .24 : 0))/2;}
+  function drawFocus(elapsed){
+    // 걸음은 큰 화면 간격에서 벽을 넘지 않게 80ms로 자른다. 관측틀 시계는 따로 잰다.
+    // 가장 짧은 기회(0.6초)도 세 화면 이상 보이게 하며, 멈춘 탭의 시간은 제외한다.
+    captureClock+=Math.min(.2,elapsed);
+    const circle=el('focus').querySelector('b'),ready=aligned();
+    circle.style.transform='scale('+(1+.49*Math.cos(captureClock*Math.PI/2.6))+')';
+    circle.style.borderColor=ready?'#9ff2b8':'#edba61';
+    const signal=String(ready);
+    if(el('focus').dataset.ready!==signal)el('focus').dataset.ready=signal;
+  }
   function capture(){if(!focus)return;if(aligned())finishFocus();else{el('focus-note').textContent='두 원의 크기가 맞고 테두리가 연둣빛이 될 때 눌러 봐.';chime('caught');}}
   el('shutter').addEventListener('pointerdown',e=>{if(e.isPrimary){e.preventDefault();capture();}});
   el('shutter').onclick=e=>{if(e.detail===0)capture();};
@@ -478,7 +491,7 @@
   stick.addEventListener('pointerdown',e=>{if(stickId!==null)return;e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e);});
   stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e);});
   ['pointerup','pointercancel','lostpointercapture'].forEach(evt=>stick.addEventListener(evt,e=>{if(e.pointerId===stickId)stopStick();}));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopStick();stopAudio();store();if(active&&!panel.open&&!focus)pause();}});
+  document.addEventListener('visibilitychange',()=>{previous=0;if(document.hidden){stopStick();stopAudio();store();if(active&&!panel.open&&!focus)pause();}});
   window.addEventListener('pagehide',store);
   function startWorld(){
     if(renderer||mapContext)return;
@@ -561,7 +574,6 @@
       if(distance(sign,s)<levels[age].radius)hint.textContent=sign.icon+'　'+sign.name+' · 액션';}
     hint.hidden=!sign||!!focus||panel.open;
     if(marker){marker.visible=!!sign||!!near;const at=sign||sites[near];if(at)marker.position.set(at.x,.14,at.z);marker.scale.setScalar(1+Math.sin(t*3)*.07);}
-    if(focus){captureClock+=dt;const w=Math.cos(captureClock*Math.PI/2.6);const circle=el('focus').querySelector('b');circle.style.transform='scale('+(1+.49*w)+')';circle.style.borderColor=aligned()?'#9ff2b8':'#edba61';}
     const lead= Math.hypot(fx,fz)>.08&&move;let last=s;
     companions.forEach((p,i)=>{const dx=last.x-p.x,dz=last.z-p.z,d=Math.hypot(dx,dz);p.moving=d>1.05;if(p.moving){const step=Math.min(d-1.02,dt*(4.25+i*.15));p.x+=dx/d*step;p.z+=dz/d*step;p.angle=Math.atan2(dx,dz);}last=p;});
     if(renderer){
@@ -589,7 +601,9 @@
   }
   function frame(now){
     lastFrame=0;if(!active){previous=0;return;}
-    const dt=previous?Math.min(.08,(now-previous)/1000):0;previous=now;if(!document.hidden)t+=dt;
+    const elapsed=previous&&!document.hidden?Math.max(0,(now-previous)/1000):0;
+    const dt=Math.min(.08,elapsed);previous=document.hidden?0:now;t+=dt;
+    if(focus)drawFocus(elapsed);
     update(dt);
     const pos=focus?sites[focus]:s,lerp=1-Math.exp(-dt*6);
     camX+=(pos.x-camX)*lerp;camZ+=(pos.z-camZ)*lerp;
