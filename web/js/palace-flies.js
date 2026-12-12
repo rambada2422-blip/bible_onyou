@@ -52,7 +52,7 @@
       let drag,activePointer;
       strip.addEventListener('pointerdown',event=>{
         if(!event.isPrimary || event.button!==0)return;
-        drag={x:event.clientX,value:Number(slider.value)};activePointer=event.pointerId;
+        drag={x:event.clientX,y:event.clientY,value:Number(slider.value)};activePointer=event.pointerId;
         strip.setPointerCapture(event.pointerId);
       });
       strip.addEventListener('pointermove',event=>{
@@ -60,7 +60,16 @@
         const travel=(drag.x-event.clientX)*100/strip.clientWidth;
         change(Math.round(Math.max(0,Math.min(100,drag.value+travel))),true);
       });
-      strip.addEventListener('lostpointercapture',()=>{drag=null;});
+      strip.addEventListener('pointerup',event=>{
+        if(!drag||event.pointerId!==activePointer)return;
+        // 사진을 가로로 밀어 비교 값이 바뀐 경우에만 손잡이에서 관찰을 이어 간다.
+        const dx=Math.abs(event.clientX-drag.x),dy=Math.abs(event.clientY-drag.y);
+        if(dx>dy&&Number(slider.value)!==drag.value)slider.focus({preventScroll:true});
+        drag=null;
+      });
+      function release(event){if(event.pointerId===activePointer)drag=null;}
+      strip.addEventListener('pointercancel',release);
+      strip.addEventListener('lostpointercapture',release);
       function change(value,save) {
         slider.value=value;
         const place=value>=50?'goshen':'house';
