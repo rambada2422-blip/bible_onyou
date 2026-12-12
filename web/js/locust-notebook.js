@@ -343,7 +343,7 @@
         const knot=marker(d,p.t,p.variant);
         const msg=p.times.length&&Math.abs(knot.cell-cellAt(p.times[0]))<2?
           '처음과 끝에서 한 번씩 살펴봐요. 두 눈금 이상 떨어져야 해요.':
-          '빨간 끈을 묶은 짚을 찾아요. 매듭은 '+(knot.y<190?'하늘 위쪽':'하늘 가운데')+'에 있어요.';
+          '빨간 끈을 묶은 짚을 찾아요. 하늘을 왼쪽부터 오른쪽까지 살펴요.';
         hint(msg);
       }else if(!p.wind)hint('왼쪽이 서쪽이에요. 바람 이름은 불어온 쪽에서 따와요.');
       else hint('처음과 끝의 하늘에 보이는 메뚜기 수를 견줘요.');
