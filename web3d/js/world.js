@@ -101,6 +101,14 @@ window.BO3D = window.BO3D || {};
     g.computeVertexNormals();
     var mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 }));
     mesh.receiveShadow = true;
+    // 움직이는 발 아래 그림자를 실제 지형 삼각형에 붙인다. 걷기와 사진 판정은 height를 그대로 쓴다.
+    mesh.groundAt = function (x,z) {
+      var u = (x / size + .5) * seg, v = ((z-8) / size + .5) * seg;
+      var ix = Math.floor(u), iz = Math.floor(v), a = iz * (seg + 1) + ix, b = a + seg + 1;
+      u -= ix; v -= iz;
+      return u + v <= 1 ? pos.getY(a)*(1-u-v) + pos.getY(a+1)*u + pos.getY(b)*v :
+        pos.getY(b+1)*(u+v-1) + pos.getY(a+1)*(1-v) + pos.getY(b)*(1-u);
+    };
     return mesh;
   }
 
@@ -247,7 +255,8 @@ window.BO3D = window.BO3D || {};
     scene.add(sky());
     scene.add(clouds());
     scene.add(farHills());
-    scene.add(terrain());
+    var ground = terrain();
+    scene.add(ground);
     fieldEdges(scene);
 
     var hemi = new T.HemisphereLight('#D9EEF2', '#B98A55', 0.62);
@@ -289,7 +298,7 @@ window.BO3D = window.BO3D || {};
     if (M.shrub) scatter(110, M.shrub, 76, 0.8, 1.4);
     if (M.acacia) scatter(16, M.acacia, 70, 0.9, 1.3);
 
-    return { sun: sun, hemi: hemi };
+    return { sun: sun, hemi: hemi, groundAt: ground.groundAt };
   }
 
   BO3D.world = { P: P, height: height, walkable: walkable, build: build, rng: rng };

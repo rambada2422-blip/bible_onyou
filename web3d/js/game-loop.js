@@ -86,14 +86,15 @@ BO3D.gameModules.loop = function (G) {
     }
     // 도감·수첩·문답 위에서 읽는 동안 느린 기기는 마지막 풍경을 고정한다.
     // 새 화면·회전·촬영은 다시 그리며 모세의 이동과 지켜보기는 멈추지 않는다.
+    if (G.firstRender) { G.firstRender(); G.firstRender=null; }
     var reading = !G.overlay.hidden || G.state === 'detector' || G.state === 'caption';
     if (reading && G.lowQuality && !G.mosesWalking && G.state !== 'event' && !G.wantShot) {
       var id = G.cur + ':' + G.state + ':' + G.canvas.width + 'x' + G.canvas.height;
       if (pausedView === id) { previousFrame = null; return; }
       pausedView = id;
     } else pausedView = null;
-    // 느린 기기에서도 걷기·카메라는 실시간을 따라간다. 긴 이동은 한 번에
-    // 최대 46cm인 두 걸음으로 나눠 경계와 수집 조건을 중간에도 확인한다.
+    // 느린 기기에서도 걷기·카메라는 실시간을 따라간다. 긴 이동은
+    // 한 번에 최대 46cm씩 나눠 경계와 수집 조건을 중간에도 확인한다.
     var walkDt = G.lowQuality ? Math.min(0.20, raw) : dt;
     // 화면 안에서 관찰한 시간은 실제 프레임 간격까지만 센다.
     // 사건, 말풍선, 카메라의 최소 관찰 시간은 그대로이며 숨겨진 탭의 시간은 세지 않는다.
@@ -108,9 +109,16 @@ BO3D.gameModules.loop = function (G) {
     } else G.JL.update(dt, G.now);
     if (G.player) {
       if (G.canMove()) {
-        var count = walkDt > 0.10 ? 2 : 1;
+        // 무리의 촬영 거리 밖에서 실제로 걷는 동안에만 지연된 최대 한 걸음을 더 반영한다.
+        // 사건·관찰 시간, 시점 회전과 촬영 구간은 원래 간격으로 둔다.
+        var stride = walkDt;
+        if (horeb && G.lowQuality && raw > 0.2 && G.state === 'explore' && !('sheep' in G.dex) &&
+            !G.keys.q && !G.keys.e && G.dist2(G.camera.position.x,G.camera.position.z,G.P.flock[0],G.P.flock[1])>19 &&
+            (G.stick.x || G.stick.y || G.keys.w || G.keys.a || G.keys.s || G.keys.d ||
+             G.keys.arrowup || G.keys.arrowleft || G.keys.arrowdown || G.keys.arrowright)) stride = Math.min(0.30, raw);
+        var count = Math.ceil(stride * 10) || 1;
         for (var i = 0; i < count && G.canMove(); i++) {
-          G.movePlayer(walkDt/count); G.moveFollowers(walkDt/count);
+          G.movePlayer(stride/count); G.moveFollowers(stride/count);
           if (!horeb) continue;
           G.partObjs.forEach(function (po, pi) {
             if (po.taken) return;
@@ -140,6 +148,7 @@ BO3D.gameModules.loop = function (G) {
     }
     if (horeb && G.bushFx) G.bushFx.update(G.now, G.camera, G.renderer.domElement.height);
     if (G.FX && G.player) G.FX.audio.setFire(horeb ? G.dist2(G.player.group.position.x, G.player.group.position.z, G.P.bush[0], G.P.bush[1]) : 999);
+    if(horeb && G.drawContacts) G.drawContacts();
     var rs = horeb ? G.scene : G.JL.scene;
     // 빛과 그림자를 위한 중간 그리기까지 한 화면으로 센다.
     if (G.lowQuality && G.renderer.shadowMap.enabled && t - lastShadow >= 160) {

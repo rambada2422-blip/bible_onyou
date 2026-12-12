@@ -137,6 +137,66 @@ BO3D.gameModules.scene = function (G) {
     }
   }
 
+  // 소프트웨어 렌더러에서만 쓴다. 장치 이름을 기록하거나 전송하지 않는다.
+  function softwareScene() {
+    try {
+      var gl=G.renderer.getContext(), ext=gl.getExtension('WEBGL_debug_renderer_info');
+      return !!ext && /SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+    } catch (_) { return false; }
+  }
+  function contactShadows() {
+    // 아이 셋과 모세, 양 떼의 접지 그림자를 한 번에 그린다.
+    var T=G.T, sides=10, count=G.sheep.length+4, geo=new T.BufferGeometry();
+    var loc=new T.BufferAttribute(new Float32Array(count*(sides+1)*3),3), uv=[], indices=[];
+    for (var i=0;i<count;i++) {
+      var base=i*(sides+1);
+      uv.push(.5,.5);
+      for(var j=0;j<sides;j++) {
+        var a=j*2*Math.PI/sides;
+        uv.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));
+        indices.push(base,base+1+j,base+1+(j+1)%sides);
+      }
+    }
+    geo.setIndex(indices);geo.setAttribute('position',loc);
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    var stamp=document.createElement('canvas');stamp.width=stamp.height=64;
+    var ctx=stamp.getContext('2d');
+    if (!ctx) return null;
+    var glow=ctx.createRadialGradient(32,32,0,32,32,31);
+    glow.addColorStop(0,'#fff');glow.addColorStop(.48,'#ffffffc0');glow.addColorStop(1,'#ffffff00');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,64,64);
+    var shadow=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x442514,transparent:true,map:new T.CanvasTexture(stamp),
+      opacity:.43,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+    shadow.frustumCulled=false;
+    G.scene.add(shadow);
+    var at=0;
+    function add(obj,w,len) {
+      if(!obj || !obj.visible) return;
+      var p=obj.position;
+      for(var i=0;i<=sides;i++){
+        // 원의 좌표는 이미 만든 UV를 재사용한다.
+        var u=(uv[2*i]*2-1)*w, v=(.33+uv[2*i+1]*2-1)*len;
+        var x=p.x+u*.62+v*.78,z=p.z+u*.78-v*.62;
+        loc.setXYZ(at++,x,G.env.groundAt(x,z)+.012,z);
+      }
+    }
+    return function () {
+      at=0;
+      for(var id in G.kids) add(G.kids[id].group,.38,.65);
+      add(G.moses.group,.44,.74);
+      G.sheep.forEach(function (s){add(s.group,.37,.56);});
+      geo.setDrawRange(0,at/(sides+1)*sides*3);
+      loc.needsUpdate=true;
+    };
+  }
+  G.firstRender = function () {
+    if(G.cur!=='horeb' || !softwareScene()) return;
+    G.drawContacts=contactShadows();
+    if (G.drawContacts) {
+      quality('low');
+      G.renderer.shadowMap.enabled=false;
+    }
+  };
   function quality(requested) {
     if (requested === 'low' && !G.lowQuality) {
       G.lowQuality = true;
