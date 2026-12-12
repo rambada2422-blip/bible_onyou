@@ -197,9 +197,9 @@
         silence();listeners.abort();dialog.remove();entry.focus({preventScroll:true});
       },{once:true});
       tools.append(listen,tempo,undo,record,answer,edit,back);
-      dialog.append(el('header',{},title,close),el('div',{class:'rs-song-body'},
+      dialog.append(el('header',{},el('div',{},el('small',{},'『탐험대 이야기』'),title),close),el('div',{class:'rs-song-body'},
         el('figure',{},memory,el('figcaption',{},caption,flip)),
-        el('section',{},reply,row,hint,keys,tools,el('small',{},'『탐험대 이야기』 내가 지은 장단'))));
+        el('section',{},reply,row,hint,keys,tools)));
       entry.after(dialog);photo();draw();dialog.showModal();
     }
     label();

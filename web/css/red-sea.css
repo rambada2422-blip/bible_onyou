@@ -223,7 +223,7 @@
 .rs-song-tools {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
 .rs-song-tools .rs-primary {background:#854322;color:#fffbeb;border:1px solid #673b26;}
 .rs-song-tools .rs-primary:disabled {background:#eee5d0;border-color:#c5b38d;color:#6a5847;}
-.rs-song-body small {display:block;margin-top:8px;color:#705536;}
+.rs-songbook>header small {display:block;font-size:.83rem;color:#ffe7bd;}
 .rs-songbook [hidden],.mr-controls .rs-make-song[hidden] {display:none;}
 .rs-songbook button:focus-visible {outline:3px solid #bf6720;outline-offset:2px;}
 @media(max-height:660px) and (max-width:699px) {
@@ -275,5 +275,16 @@
 }
 @media(max-height:680px) and (max-width:699px){
   .rs-lens-pages {padding:8px;gap:6px;}
-  .rs-horizon {width:min(65%,190px);}
+  .rs-horizon {width:min(100%,265px);}
+}
+
+@media(min-width:520px) and (max-width:699px) and (max-height:480px){
+  .rs-lens,.rs-songbook {width:96vw;max-height:98dvh;}
+  .rs-lens-pages {grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:start;gap:10px;}
+  .rs-song-body {grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:10px;align-items:start;}
+  .rs-song-photo {aspect-ratio:1.56;}
+  .rs-songbook>header,.rs-lens>header {padding:4px 9px;}
+  .rs-lens-pages section:first-child,.rs-song-body figure {position:sticky;top:58px;}
+  .rs-lens p {margin-block:4px;}
+  .rs-song-body figcaption {flex-wrap:wrap;}
 }
