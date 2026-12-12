@@ -96,10 +96,12 @@
   function riverbankLink() {
     return el('button',{class:'btn wide',on:{click:app.openRiverbank}},'첫째 재앙 · 강물과 강기슭 탐사');
   }
-  function prologueLink() {
+  function field3DLink(longTrip) {
     const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
     const path = source ? '../web3d/index.html' : 'preview3d.html';
-    return el('button', {class:'btn wide', on:{click:() => location.assign(path + '?mission=prologue')}}, '프롤로그 · 휴와 호렙 첫 탐사');
+    const route = longTrip ? '?from=home' : '?mission=prologue';
+    const title = longTrip ? '3D 체험판 · 요단강과 호렙 탐험' : '프롤로그 · 휴와 호렙 첫 탐사';
+    return el('button', {class:'btn wide', on:{click:() => location.assign(path + route)}}, title);
   }
   function goshenLink() {
     return el('button', {class:'btn wide', on:{click:app.openGoshen}}, '휴와 담길 탐사 · 넷째 재앙');
@@ -573,7 +575,7 @@
       : resume.campaign ? campaignButton()
       : el('button', { class: 'btn wide', id: 'title-main', 'aria-describedby': 'title-where', on: { click: function () { resume.go(); } } }, '이어서 탐험하기');
     var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '지난번 · ' + resume.where }) : null;
-    var more = [resume && resume.campaign ? null : campaignButton(), prologueLink(), riverbankLink(), goshenLink(),
+    var more = [resume && resume.campaign ? null : campaignButton(), field3DLink(false), field3DLink(true), riverbankLink(), goshenLink(),
       el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
       app.wilderness.inMountain() ? el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,
       app.state.wilderness ? el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 이어 보기') : null,
@@ -1248,7 +1250,7 @@
       return el('li', {}, el('button', { class: cls, on: { click: function () { depart(n.id); } } }, body));
     });
     var first = firstButton(campaignButton() || (nextId ? el('button', { class: 'btn wide', on: { click: function () { depart(nextId); } } }, C.scenes[nextId].title) : null));
-    var others = [prologueLink(), riverbankLink(), goshenLink(),
+    var others = [field3DLink(false), field3DLink(true), riverbankLink(), goshenLink(),
       el('button', {class:'btn wide', on:{click:openExpedition}}, '출애굽기 원정'),
       el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
       el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),

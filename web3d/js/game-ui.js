@@ -4,6 +4,14 @@ BO3D.gameModules.ui = function (G) {
   'use strict';
   var objText, toastEl, panelBody, panelFoot, panel;
 
+  // 지도에서 들어온 경우에만 돌아갈 길을 둔다. WebGL 초기화가 실패해도 쓸 수 있다.
+  G.fromMap = new URLSearchParams(location.search).get('from') === 'home';
+  G.mapLink = function () {
+    if (!G.fromMap) return null;
+    var path = location.pathname.includes('/web3d/') ? '../web/index.html' : './preview.html';
+    return G.el('a', { class: 'btn quiet', href: path + '#home', text: '탐험 입구로 돌아가기' });
+  };
+
   function hideLoading() {
     var ld = document.getElementById('loading3');
     if (ld) ld.remove();
@@ -17,7 +25,7 @@ BO3D.gameModules.ui = function (G) {
         G.el('h1', { id: 'webgl-title', text: '이 기기에서는 3D 탐험을 열 수 없어요' }),
         G.el('p', { text: '다른 휴대폰이나 컴퓨터에서 다시 열어 주세요.' }),
         new URLSearchParams(location.search).get('mission') === 'prologue' ?
-          G.el('a',{class:'btn onpaper',href:(location.pathname.includes('/web3d/')?'../web/index.html':'./index.html')+'#horeb',text:'2D 호렙 탐사 열기'}) : null)));
+          G.el('a',{class:'btn onpaper',href:(location.pathname.includes('/web3d/')?'../web/index.html':'./index.html')+'#horeb',text:'2D 호렙 탐사 열기'}) : G.mapLink())));
   };
 
   G.setMuted = function (muted) {

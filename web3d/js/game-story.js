@@ -17,12 +17,22 @@ BO3D.gameModules.story = function (G) {
       G.overlay.className = 'overlay3 menu3 pad';
       G.overlay.replaceChildren(G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
         G.el('p', { class: 'game-sub', text: age + ' · ' + details }),
-        G.btn('이어서 탐험하기', G.resume, 'wide'), G.btn('처음부터 다시', G.restart, 'quiet'));
+        G.btn('이어서 탐험하기', G.resume, 'wide'), G.btn('처음부터 다시', G.restart, 'quiet'), G.mapLink());
       G.overlay.hidden = false;
       return;
     }
     var tier = G.S.tier, ch = G.S.ch, picked = false;
     var ids = ['choeon', 'hyu', 'onwoo'];
+    // 이어 하기는 위에서 3D 진행을 유지한다. 새 탐험도 선택만 미리 맞추고 직접 시작한다.
+    if (G.fromMap && fresh !== true) {
+      try {
+        var main = JSON.parse(localStorage.getItem('bo_demo_v1'));
+        var selected = G.C.tiers.find(function (option) { return option.id === main?.tier; });
+        if (main?.v === 1 && selected && ids.includes(main.char)) {
+          tier = selected.id; ch = main.char;
+        }
+      } catch (_) { /* 저장을 읽을 수 없으면 기존 선택으로 연다. */ }
+    }
     var tb = G.C.tiers.map(function (t) {
       return G.el('button', { class: 'tier', 'aria-pressed': 'false', on: { click: function () { tier = t.id; if (!picked) ch = t.char; sync(); } } },
         G.el('span', { class: 'age', text: t.label }), G.el('span', { class: 'nm', text: t.name }), G.el('span', { class: 'ds', text: t.desc }));
@@ -38,13 +48,13 @@ BO3D.gameModules.story = function (G) {
     sync();
     G.overlay.className = 'overlay3 menu3 pad';
     G.overlay.replaceChildren(
-      G.el('div', { class: 'eyebrow', text: '출애굽기 3장 · 3D 한 장면 샘플' }),
+      G.el('div', { class: 'eyebrow', text: '요단강과 호렙 · 3D 체험판' }),
       G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
       G.el('p', { class: 'game-sub', text: '직접 걸어가서 그 자리를 지켜봐요' }),
       G.el('h2', { text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb),
       G.el('h2', { text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
       G.btn('탐험 시작', function () { G.S.tier = tier; G.S.ch = ch; if (G.C3 && BO3D.jordan) G.route(); else begin(); }, 'wide'),
-      G.el('p', { class: 'fine', text: '감수 전 샘플입니다. 그래픽은 단순한 3D이며, 탐험하는 구조를 확인하기 위한 것입니다.' }));
+      G.el('p', { class: 'fine', text: '감수 전 샘플입니다. 그래픽은 단순한 3D이며, 탐험하는 구조를 확인하기 위한 것입니다.' }), G.mapLink());
     G.overlay.hidden = false;
   }
 
