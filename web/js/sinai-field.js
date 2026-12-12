@@ -221,23 +221,53 @@
       if(lens){preview.append(lens,el('span',{},'관측창'));tools.append(preview);}
       const targeted=()=>!(phase===2&&p.backLook)&&inFrame(key,xy);
       const aligned=()=>Math.abs(offset)<=2;
+      // 수첩의 상세 설명은 한 번만 읽어 준다. 사진 곁에는 지금 손으로 할 일을 남긴다.
+      const instructionBar=el('span',{class:'sf-camera-tip'});
+      let triedFilm=false;
+      function advice(ready,missed){
+        if(phase===2&&p.backLook){
+          return missed?'아래 ‘구름이 덮인 때’를 눌러요.':'장막을 친 때예요. 구름 낀 때와 견줘 봐요.';
+        }
+        if(repair){
+          if(ready)return '능선이 이어졌어요. 이제 고정해요.';
+          if(!triedFilm)return '휴 · 아래 필름을 좌우로 밀어 보세요.';
+          return offset>0?'← 아래 필름을 왼쪽으로 밀어요.':'→ 아래 필름을 오른쪽으로 밀어요.';
+        }
+        if(ready)return '초점이 맞았어요. 사진을 찍어요.';
+        if(missed)return phase===0?'풍경 저장 · 큰 장막을 짚어 보세요.':'풍경 저장 · 멀리 선 백성을 짚어요.';
+        return phase===0?'최온 · 큰 장막에 초점을 맞춰 보세요.':'온우 · 가운데 길이나 오른쪽 무리에 초점을 맞춰 봐.';
+      }
+      function guide(missed=false){
+        const ready=repair?aligned():targeted();
+        const text=advice(ready,missed);
+        if(instructionBar.textContent!==text){
+          instructionBar.textContent=text;
+          instructionBar.dataset.state=ready?'ready':triedFilm||missed?'retry':'aim';
+        }
+        board.classList.toggle('sf-ready',ready);
+      }
       const announce=()=>{status.textContent=repair?(aligned()?'능선이 이어졌어요. 관측창을 고정해 보세요.':'그림의 위아래 경계에서 능선이 어긋난 만큼 움직이세요.'):
         targeted()?'관찰 대상이 렌즈 안에 들어왔어요.':'지금 렌즈에 담긴 풍경이에요.';};
       const refresh=()=>{
-        board.classList.toggle('sf-ready',repair?aligned():targeted());
+        guide();
         if(repair){strip.firstChild.style.transform='translateX('+offset+'%)';return;}
         reticle.style.left=xy[0]+'%';reticle.style.top=xy[1]+'%';
         setCrop(lens,xy);
       };
       function record(){
         if(repair){
-          if(!aligned()){status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';play('tap');return;}
+          if(!aligned()){
+            triedFilm=true;guide();
+            status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';
+            play('tap');return;
+          }
           delete p.finder;advance();return;
         }
-        if(phase===2&&p.backLook){status.textContent='이 길에 누가 나타났을까요? 구름이 덮인 풍경에서 같은 자리를 보세요.';return;}
+        if(phase===2&&p.backLook){guide(true);status.textContent='이 길에 누가 나타났을까요? 구름이 덮인 풍경에서 같은 자리를 보세요.';return;}
         play('shutter');
         if(!targeted()){
           p.personalPhoto={scene:key,xy:xy.slice()};save();showPersonal();
+          guide(true);
           status.textContent=phase===0?'이 풍경을 수첩에 담았어요. 큰 장막도 찾아볼까요?':'이 풍경을 수첩에 담았어요. 이번엔 멀리 선 백성을 찾아보세요.';
           return;
         }
@@ -276,8 +306,7 @@
       const shutter=app.tapAfterDrag(button(repair?'관측창 고정':'사진 찍기',record,'sf-shutter'));
       tools.append(arrows);refresh();
       panel.append(tools,status,button('동료에게 묻기',ask,'sf-hint'));
-      photo.append(el('div',{class:'sf-action-bar'},
-        el('span',{},repair?'휴 · 아래 필름을 좌우로 밀어 보세요.':phase===0?'최온 · 큰 장막에 초점을 맞춰 보세요.':'온우 · 가운데 길이나 오른쪽 무리에 초점을 맞춰 봐.'),shutter));
+      photo.append(el('div',{class:'sf-action-bar'},instructionBar,shutter));
       if(phase===2){
         const times=el('div',{class:'sf-review',role:'group','aria-label':'같은 자리의 두 풍경'});
         for(const k of ['arrival','witness']){

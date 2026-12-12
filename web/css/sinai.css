@@ -188,3 +188,25 @@
 @media(orientation:landscape) and (max-height:460px) {
   .sf-ridge.sf-keys .sf-board { max-width:calc((100vh - 102px)*1.776); max-width:calc((100dvh - 102px)*1.776); margin-inline:auto; }
 }
+.sf-ridge .sf-camera-tip { word-break:keep-all; overflow-wrap:anywhere; }
+.sf-ridge .sf-camera-tip[data-state=retry] { color:#ffe3a4; }
+.sf-ridge .sf-camera-tip[data-state=ready] { color:#aaffca; }
+/* 짧은 가로 화면에서 필름과 안내를 동시에 본다. 사진 선택·기록 창은 기존 배치를 쓴다. */
+@media(orientation:landscape) and (min-width:510px) and (max-width:899px) and (max-height:460px) {
+  .sf-screen:has(.sf-ridge .sf-action-bar) .sf-heading.wf-heading {
+    display:flex; align-items:center; flex-wrap:wrap; gap:2px 14px; padding-block:6px;
+  }
+  .sf-screen:has(.sf-ridge .sf-action-bar) .sf-heading h1 { font-size:1.32rem; }
+  .sf-ridge .sf-scene:has(>.sf-action-bar) {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(150px,28vw,215px);
+    align-items:center;
+  }
+  .sf-ridge .sf-scene>.sf-action-bar {
+    flex-direction:column; justify-content:center; align-items:stretch; align-self:stretch;
+  }
+  .sf-ridge .sf-camera-tip { min-height:4.05em; display:flex; align-items:center; }
+  .sf-ridge .sf-scene:has(>.sf-action-bar)>:not(.sf-action-bar,.sf-board) { grid-column:1/-1; }
+  .sf-ridge .sf-scene:has(>.sf-action-bar)>.sf-board {
+    max-width:calc((100vh - 128px)*1.776); max-width:calc((100dvh - 128px)*1.776); margin-inline:auto;
+  }
+}
