@@ -469,7 +469,7 @@
         leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
           (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
           : el('button', { class: 'btn wide', id: 'road-album', on: { click: renderRoadEnd } }, '수첩에 남은 사진 보기'),
-        el('button', { class: 'btn plain wide', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
+        el('button', { class: 'btn plain wide entry-pillars', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     var legRows = !road.open ? null : campaign.legsFor().map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;
       var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
@@ -738,7 +738,8 @@
         pin('sea', '홍해', icon('boat'), app.state.redSea?.finished, function () { app.openRedSea(); }),
         pin('desert', '광야', icon('fruit'), earned('marah'), function () { app.openWilderness(); }),
         pin('sinai', '시내산', icon('cloud'), earned('sinai'), function () { app.openSinai(); }),
-        pin('lab', '연구실', pic('timemachine', '', ''), campaign?.roadStatus().done.lab, function () { renderLab(renderHub); })));
+        pin('lab', '연구실', pic('timemachine', '', ''), campaign?.roadStatus().done.lab, function () { renderLab(renderHub); })),
+      el('p',{class:'entry-signal',text:kitSignal(kitRecord(app.state.tier))}));
   }
   // 모형 시험표는 나이별로 남긴다. 원정 부품·도감과 다음 목적지는 건드리지 않는다.
   var equipment = [
@@ -754,11 +755,23 @@
     var card = app.state.kitCards?.[tier];
     return card && typeof card==='object' && !Array.isArray(card) ? card : {};
   }
+  function kitPassage(id) {
+    if (id==='egypt' || id==='horeb') return C.timeline.find(s=>s.id===(id==='egypt'?'EX-00':'EX-01'));
+    return campaign?.legs.find(s=>s.id===id);
+  }
+  function kitSignal(card) {
+    var place=workStops.find(s=>s[0]===card.last);
+    if (!place) return '';
+    var sender=equipment.find(p=>p.friend===card.sender);
+    return '금빛 고리 · '+(sender?C.chars[sender.friend].name:'탐험대')+'의 마지막 신호 · '+place[1];
+  }
   function kitIndicator(tier, part, opener) {
     var card = kitRecord(tier);
     var spot = workStops.find(s=>s[0]===card[part.friend]);
     opener.replaceChildren(icon(part.icon), el('span',{}, el('b',{text:C.chars[part.friend].name+'의 '+part.name}),
-      el('small',{text:spot ? '마지막 신호 · '+spot[1] : '타임머신에 신호 보내기'})), el('span',{text:'시험하기'}));
+      el('small',{text:spot ? C.chars[part.friend].name+'의 신호 · '+spot[1] : '타임머신에 신호 보내기'})), el('span',{text:'시험하기'}));
+    var signal=document.querySelector('.entry-signal');
+    if (signal) signal.textContent=kitSignal(card);
     document.querySelectorAll('.entry-pin[data-place]').forEach(function(b) {
       b.classList.toggle('entry-target',b.dataset.place===card.last);
     });
@@ -773,7 +786,7 @@
       draw();
     }}},workStops.map(s=>el('option',{value:s[0],text:s[1]})));
     picker.selectedIndex=target;
-    var live=el('p',{class:'kit-reply',role:'status'});
+    var live=el('p',{class:'entry-kit-reply',role:'status'});
     var station=el('div',{class:'kit-play'});
     var title=el('h2',{id:'kit-title',text:C.chars[part.friend].name+'의 '+part.name});
     var close=el('button',{class:'kit-close',on:{click:()=>dialog.close()}},'닫기');
@@ -799,14 +812,16 @@
         if (!book || typeof book!=='object' || Array.isArray(book)) book=app.state.kitCards={};
         card[part.friend]=stop[0];
         card.last=stop[0];
+        card.sender=part.friend;
         book[tier]=card;
         var saved=save();
         kitIndicator(tier,part,opener);
         live.textContent=stop[1]+' 신호를 받았어요! '+(saved===false ? '이번 화면에서만 보여요.' : '지도에 빛나는 고리를 남겼어요.');
         preview.replaceChildren(pic('timemachine','',''),icon(stop[2]));
         scene.replaceChildren(preview);
-        scene.classList.add('kit-arrived');
-        hint.textContent=part.name+' 시험 성공';
+        scene.className='kit-scene kit-arrived';
+        var passage=kitPassage(stop[0]);
+        hint.textContent=passage ? passage.title+' · '+passage.ref : part.name+' 시험 성공';
         controls.replaceChildren();
         act('다른 곳 시험',function(){
           picker.selectedIndex=target=(target+1)%workStops.length;
@@ -851,7 +866,7 @@
         });
       } else if (part.friend==='hyu') {
         hint.textContent='바늘을 돌려 '+stop[1]+' 표지를 가리키고 신호를 보내요.';
-        var cursor=(target+2)%5;
+        var cursor=(target+[1,2,-1,-2,1][target]+5)%5, angle=cursor*72;
         scene.classList.add('kit-dial');
         var arrow=el('i',{class:'kit-needle','aria-hidden':'true'});
         scene.replaceChildren(arrow);
@@ -865,7 +880,8 @@
         });
         function turn(d) {
           cursor=(cursor+d+5)%5;
-          arrow.style.transform='rotate('+cursor*72+'deg)';
+          angle+=d*72;
+          arrow.style.transform='rotate('+angle+'deg)';
           seals.forEach((v,i)=>v.classList.toggle('kit-point',i===cursor));
           live.textContent='지금 바늘은 '+workStops[cursor][1]+' 쪽이에요.';
         }
@@ -882,11 +898,13 @@
         var lens=el('span',{class:'kit-light','aria-hidden':'true'});
         var slide=el('input',{type:'range',min:0,max:100,step:5,value:goal<50?90:10,'aria-label':'등불 유리 위치',on:{input:align}});
         scene.classList.add('kit-lamp');
-        preview.style.left=goal+'%';
+        // 유리 전체가 보이도록 막대 양쪽 끝에 반지름만큼 여백을 남긴다.
+        function center(value) { return 'calc('+value+'% + '+(38-.76*value)+'px)'; }
+        preview.style.left=center(goal);
         scene.append(lens);
         function align() {
           var delta=goal-Number(slide.value);
-          lens.style.left=slide.value+'%';
+          lens.style.left=center(Number(slide.value));
           var on=Math.abs(delta)<=5;
           scene.classList.toggle('lit',on);
           var tip=on?'표지에 불빛이 닿았어요.':(delta<0?'왼쪽으로':'오른쪽으로')+(Math.abs(delta)<25?' 조금만 더!':' 빛을 옮겨요.');

@@ -1110,6 +1110,14 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .journal-cards .vslot-mark {color:#43587b}
 
 /* 2팀 · 타임머신 모형과 탐험대의 세 가지 도구 */
+.entry-campaign .btn.entry-pillars,.entry-campaign #campaign-family-again {
+  color:#fff4d6;background:#184559;box-shadow:inset 0 0 0 2px #9fc9ce;font-size:17px
+}
+.entry-campaign .btn.entry-pillars:active,.entry-campaign #campaign-family-again:active,.campaign-card .btn.plain:active {
+  color:#fffaf1;background:#093247
+}
+.entry-signal:not(:empty) {font-size:15px;color:#ffe4a0;text-align:center;margin-top:8px}
+.entry-signal:empty {display:none}
 .entry-kit-ready {position:relative;display:flex;align-items:center;gap:4px;color:#ffdfa3;font:14px/1.25 var(--f-display);white-space:nowrap}
 .entry-kit-ready img {width:40px;height:40px;object-fit:contain}
 .entry-kit-ready svg {position:absolute;left:12px;top:12px;width:16px;height:16px;background:#ffe3a5;color:#153551;border-radius:50%}
@@ -1133,7 +1141,7 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .kit-route {margin-top:10px;border-top:1px dashed #b8945b;padding-top:10px;justify-content:space-between}
 .kit-route select {background:#fffdf5;color:#143336;border:1px solid #9c783a;max-width:53%}
 .kit-task {margin:10px 0;color:#293b40}
-.kit-reply {min-height:2.8em;margin:10px 0 4px;color:#79401c;font-weight:700;font-size:15px}
+.entry-kit-reply {min-height:2.8em;margin:10px 0 4px;color:#79401c;font-weight:700;font-size:15px}
 .kit-caption {color:#645338;font-size:13px}
 .kit-scene {position:relative;height:166px;display:grid;place-items:center;margin:8px auto 13px;border-radius:18px;background:radial-gradient(ellipse at 50% 95%,#216d6e,#0d243d 90%);box-shadow:inset 0 0 0 3px #243346,inset 0 0 0 5px #b29264}
 .kit-preview {color:#173643;display:grid;place-items:center}
@@ -1157,7 +1165,7 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .kit-light {width:66px;height:66px;border:3px solid #ffda78;border-radius:50%;box-shadow:inset 0 0 11px #ffa137,0 0 22px 12px #f5c44d69}
 .kit-lamp.lit .kit-preview {background:#fff6ad;border-style:solid;box-shadow:0 0 30px 10px #ffde7b}
 .kit-controls input {min-width:0;width:66%;height:44px;accent-color:#267669}
-.kit-arrived img {width:150px;height:148px;object-fit:contain}
+.kit-arrived img {width:132px;height:132px;object-fit:contain}
 .kit-arrived .kit-preview svg {position:absolute;width:44px;height:44px;background:#ffe2ab;box-shadow:0 0 24px 7px #ffe291;border-radius:50%}
 @media (prefers-reduced-motion:no-preference) {
  .entry-kit-ready svg,.kit-arrived svg {animation:kit-switch .65s ease-out}
@@ -1189,5 +1197,5 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
  .kit-controls {align-self:start}
  .kit-controls svg {width:22px;height:22px}
  .kit-caption {font-size:12px}
- .kit-reply {min-height:1.5em;margin:4px 0}
+ .entry-kit-reply {min-height:1.5em;margin:4px 0}
 }

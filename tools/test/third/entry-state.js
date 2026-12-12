@@ -76,6 +76,35 @@ const out = path.resolve(process.argv[2] || 'dist/check/entry-state');
       assert.equal((await status(0)).parts,10);
       assert.deepEqual(await read(),returned);
       console.log('열 조각·사진·가족 카드·연구실 재방문, 기존 진행 불변');
+      await p.evaluate(()=>{
+        const key='onyou.campaign.v1', data=JSON.parse(localStorage.getItem(key));
+        delete data.slots[0].road;
+        localStorage.setItem(key,JSON.stringify(data));
+      });
+      await p.goto(url+'#campaign');
+      await p.reload();
+      const contrast=async selector=>{
+        const control=p.locator(selector);
+        await control.scrollIntoViewIfNeeded();
+        const ratio=await control.evaluate(e=>{
+          const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).reduce((n,x,i)=>{
+            const q=Number(x)/255;
+            return n+[.2126,.7152,.0722][i]*(q<=.04045?q/12.92:Math.pow((q+.055)/1.055,2.4));
+          },0);
+          const style=getComputedStyle(e);
+          return (luminance(style.color)+.05)/(luminance(style.backgroundColor)+.05);
+        });
+        console.log(selector, '명도 대비',ratio.toFixed(2));
+        assert(ratio>=4.5);
+      };
+      await contrast('.entry-pillars');
+      await shot('05-기둥갈림');
+      await p.locator('#campaign-more summary').tap();
+      await contrast('#campaign-family-again');
+      await shot('06-가족카드입구');
+      await tap('구름 기둥과 불 기둥 따라가기');
+      await shot('07-구름기둥');
+      assert.match(p.url(),/#pillar/);
       assert.deepEqual(errors,[]);
     } catch(e) {
       console.log(errors); await shot('중단'); throw e;
