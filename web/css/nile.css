@@ -39,7 +39,7 @@
 .river-result {padding:16px; border:1px solid #d0b77a65; border-radius:12px; background:#102f32;}
 .river-result h2,.river-journal h2 {font:700 26px var(--f-verse);color:#ffe2a2; margin-bottom:6px;}
 .river-primary {display:block;min-height:44px;padding:8px 18px;margin:12px auto 2px;border-radius:9px;background:#f2d394;color:#1c3939;font-weight:700;}
-.river-journal {width:min(375px,90vw); max-height:85dvh; overflow:auto; margin:auto; color:#f7ecd1; background:#163c3d; border:2px solid #d7b275; border-radius:15px;padding:22px;}
+.river-journal {box-sizing:border-box; width:min(418px,calc(100vw - 16px)); max-height:calc(100dvh - 28px); overflow:auto; margin:auto; color:#f7ecd1; background:#163c3d; border:2px solid #d7b275; border-radius:15px;padding:clamp(12px,4vw,22px);}
 .river-journal::backdrop {background:#04171acc;}
 .river-log-list {list-style:none;padding:0;margin:12px 0;}
 .river-log-list li {display:grid;grid-template-columns:1fr auto;border-top:1px solid #f0d69a40;gap:3px;padding:8px 0;}
@@ -149,6 +149,13 @@
 .river-scan {min-height:44px;padding:5px 10px;background:#204e4e;border:1px solid #a8c6ae;border-radius:10px;color:#fff3cc;font-size:14px;line-height:1.2;font-weight:700}
 .river-scan[aria-pressed=true] {background:#f6d99d;color:#1a3939;border-color:#f9ebd1}
 .river-canvas {cursor:pointer}
+.river-replay {display:grid;gap:5px;padding:12px;background:#092b2f;border:1px solid #a08a56;border-radius:10px;min-width:0;margin:8px 0}
+.river-replay strong {color:#ffdf99}
+.river-track {display:block;width:100%;max-width:248px;height:auto;margin:auto;border-radius:6px}
+.river-replay input {scroll-margin: min(260px,45dvh) 0 54px;width:100%;min-width:0;min-height:44px;accent-color:#ffcf78;cursor:ew-resize}
+.river-replay .river-track-caption {margin:0;line-height:1.45;font-size:15px}
+.river-log-list li:has(.river-replay) {grid-template-columns:minmax(0,1fr) auto}
+.river-log-list .river-entry {min-width:0}
 .river-wheel {touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
 .river-journal .river-find,.river-result .river-find {margin-block:8px 2px;font-size:15px;color:#ffdfa4}
 @media (max-width:390px),(max-height:450px){
