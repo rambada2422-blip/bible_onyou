@@ -338,6 +338,7 @@
       if (wordMarks.length) progress.marks = wordMarks.slice();
       if (Object.keys(partialWords).length) progress.partialWords = Object.assign({}, partialWords);
       if (found.length) progress.found = found.slice();
+      if (pillar && st.k === 'beat') pillar.record(progress);
       if (id === 'EX-09' && st.k === 'arrive' && lensPosition !== null) progress.pillarLens = lensPosition;
       if (st.k === 'arrive' && nightOnArrival) progress.nightOnArrival = true;
       rememberJourney(progress);
@@ -378,7 +379,7 @@
     if (id === 'EX-09') {
       pillar = BO.pillarField.create(normalScene, stage, function (position) {
         lensPosition = position; remember(steps[idx]);
-      });
+      }, journey);
       witness = pillar;
     }
     if (id !== 'EX-00') show(normalScene);
@@ -1084,6 +1085,7 @@
         sayBox,
         openBox
       ], [back, forward]);
+      if (pillar) pillar.explore(forward);
       if (justFound) {
         /* 찾은 다음 할 일(아래 단추)로 초점을 옮기고, 새로 나온 동료의 말과 성경책 안내가 아래 단추에 가리지 않게 끝까지 보여 준다. */
         forward.focus({ preventScroll: true });

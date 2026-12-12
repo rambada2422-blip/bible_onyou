@@ -38,7 +38,7 @@
     return [0,1].map(i => Array.isArray(saved) && saved[i] === true);
   }
 
-  function create(screen, stage, rememberPosition) {
+  function create(screen, stage, rememberPosition, journey) {
     const score = BO.sceneMusic.create(), sound = BO.wildFeel.audio();
     const hasAudio = !score.button.hidden;
     const events = ['pointerdown','keydown','click'];
@@ -145,6 +145,7 @@
       volume();
     }
     function render(at, isNight) {
+      clearDrawing?.(); clearDrawing=null;
       step = at; night = Boolean(isNight);
       if (at.k === 'arrive') {
         selectCue(night ? 'pillar-night' : 'pillar-day');
@@ -160,7 +161,236 @@
     }
     function setReading(value) { reading = value; volume(); }
 
-    function openLens(initial, isNight, toggleNight) {
+    // 그림에 표시한 자리만 기억한다. 도장·사진·관문은 각각 본래 조건에서만 남긴다.
+    let walked = Number.isInteger(journey?.pillarPath) && journey.pillarPath >= 0 && journey.pillarPath < 32 ? journey.pillarPath : 0;
+    const resume = typeof journey?.step==='string' && journey.step.startsWith('beat-') && journey.pillarView;
+    let view = Number.isInteger(resume?.at) && resume.at >= 0 && resume.at <= 100 && typeof resume.night==='boolean'
+      ? {at:resume.at,night:resume.night,pair:resume.pair===true,split:resume.split} : null;
+    let clearDrawing;
+    function record(progress) {
+      if (walked) progress.pillarPath=walked;
+      if (view) progress.pillarView=view;
+    }
+    function explore(forward) {
+      const svg=stage.querySelector('.art > svg');
+      if (!svg?.querySelector('#ex09-cloud') || !svg.querySelector('#ex09-fire')) return;
+      const here=step, i=here.i, young=app.state.tier==='t1', dark=BO.content.scenes['EX-09'].beats[i].state==='night';
+      const anchored=()=>screen.isConnected && step===here && forward.isConnected;
+      const [cx,cy,label,promptText,ask,hint,find]=[
+        [378,712,'굽은 길','굽은 길을 짚어 잇기','길은 어디서 휠까요?','왼쪽으로 꺾이는 곳이에요.'],
+        [519,779,'걸어가는 사람','사람을 짚어요','짐 옆에 누가 있나요?','짐과 양 곁을 살펴봐요.','길이 왼쪽으로 휘어요'],
+        [540,492,'구름 기둥','구름 기둥을 짚어요','무엇이 앞서가나요?','길 앞에서 위로 올라가요.','먼 쪽 사람은 작게 보여요'],
+        [540,617,'불빛 닿은 길','빛을 따라 길까지 쓱!','빛이 어디까지 닿나요?','불 기둥 아래를 살펴봐요.','낮엔 구름이 길 앞에!'],
+        [380,782,'장막','장막을 짚어요','세모 지붕이 보이나요?','불빛 아래 세모 지붕이에요.','장막 사이에도 굽은 길!']
+      ][i];
+      const found=n=>Boolean(walked & (1<<n));
+      const visited=i>0 && found(i-1);
+      const clip=el('span',{class:'pr-result'}), prompt=el('strong');
+      const notice=app.tapAfterDrag(el('button',{type:'button',class:'pr-note','aria-live':'polite','aria-atomic':'true',
+        title:'그림에서 찾을 자리 보기',on:{click:()=>{reset();help();ring.focus({preventScroll:true});}}},clip,prompt));
+      const camera=action('',()=>look(false));
+      camera.classList.add('pr-camera');
+      camera.setAttribute('aria-label','휴의 관찰경 열기');
+      const panel=el('div',{class:'pr-panel'},notice,camera);
+      stage.querySelector('.hot-layer').append(panel);
+      function update() {
+        const kept=photos(), pair=!kept.includes(null);
+        clip.textContent=visited?find:i===0?'꾹 눌러 크게 봐요':'그림을 짚어 이어요';
+        prompt.textContent=young?promptText:ask;
+        if(i===4) {
+          if (pair) prompt.textContent='장막을 짚어 사진 포개기';
+          else if (young || found(4)) prompt.textContent='장막을 짚어 관찰경 열기';
+        }
+        camera.replaceChildren();
+        for(let k=0;k<2;k++) {
+          if (kept[k]===null) continue;
+          const image=el('img',{src:landscape(Boolean(k),true),alt:'',draggable:'false'});
+          aimImage(image,kept[k]);
+          camera.append(el('span',{class:'pr-print'},image));
+        }
+        if(!camera.firstChild)camera.append(app.icon('lens'));
+        camera.append(el('span',{},'관찰경'));
+      }
+      function help(flame) {
+        ring.classList.add('pr-show');
+        clip.textContent=i===3 && flame?'불빛을 따라 내려가요.':hint;
+        prompt.textContent=i===3?'불빛 닿은 길을 짚어요':promptText;
+      }
+      function look(fromTent) {
+        if (lens || !anchored()) return;
+        app.stopReading();
+        reset();
+        const kept=photos();
+        let isNight=view?.night ?? dark;
+        const pair=view?.pair ?? (fromTent && !kept.includes(null));
+        const music=()=>selectCue(isNight?'pillar-night':'pillar-day');
+        if (!view && fromTent && !pair && kept[1]!==null) isNight=false;
+        music();
+        // 관찰경 안에서 때를 바꿔도 읽던 대목의 그림이나 순서는 바뀌지 않는다.
+        openLens(view?.at ?? kept[Number(isNight)],()=>isNight,()=>{isNight=!isNight;music();},(at,comparing,split)=>{
+          if(!anchored())return;
+          view=at===null?null:{at,night:isNight,pair:comparing};
+          if(comparing)view.split=split;
+          if(!view){isNight=dark;music();update();}
+          rememberPosition(null);
+        },pair,view?.split);
+      }
+      update();
+      if(view)queueMicrotask(()=>{if (anchored()){camera.focus({preventScroll:true});look(false);}});
+
+      // 같은 SVG 안에 그려 확대·회전 중에도 자리와 손끝이 일치한다.
+      const shape=(name,props)=>{
+        const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+        for (const key in props) node.setAttribute(key,props[key]);
+        return node;
+      };
+      const drawing=shape('g',{class:'pr-drawing'});
+      svg.append(drawing);
+      const bend='M540 619 C488 650 380 659 374 705 S476 768 547 800';
+      const footprints=shape('path',{d:i===1?'M530 801 Q297 702 406 673':i===2? 'M547 808 C452 758 340 742 377 691 S508 649 540 619':
+        'M576 856 C626 784 431 759 381 714 S511 651 540 619'});
+      if (visited && i!==3) {
+        const d=footprints.getTotalLength();
+        for(let n=0;n<11;n++){
+          const at=d*n/11, p=footprints.getPointAtLength(at), q=footprints.getPointAtLength(at+2);
+          const angle=90+Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;
+          const x=n%2?1:-1,scale=1-n*.045;
+          drawing.append(shape('path',{class:'pr-step', d:'M-6 -3 C-10 -14 9 -16 6 -3 Q3 5 5 7 Q1 15 -5 8 Z M-6 -15 Q-2 -22 6 -16 Q2 -11 -6 -15',
+            transform:'translate('+p.x+' '+p.y+') rotate('+angle+') translate('+(x*12)+' 0) scale('+(x*scale)+' '+scale+')',
+            style:'animation-delay:'+n*.052+'s'}));
+        }
+      }
+      const line=shape('path',{class:'pr-line'});
+      const ring=shape('g',{class:'pr-ring',role:'button',tabindex:0,transform:'translate('+cx+' '+cy+')',
+        'aria-label':label+(i===4?'에서 관찰경 열기':'을 짚어 이야기 잇기')});
+      const disk=shape('circle',{r:64,fill:'transparent'});
+      const edge='M-44 -18 A48 48 0 0 1 -18 -44 M18 -44 A48 48 0 0 1 44 -18 M44 18 A48 48 0 0 1 18 44 M-18 44 A48 48 0 0 1 -44 18';
+      const marker=shape('g',{class:'pr-marker'});
+      marker.append(shape('path',{d:edge,class:'pr-shadow'}),shape('path',{d:edge,class:'pr-frame'}));
+      ring.append(disk,marker);
+      ring.classList.toggle('pr-show',young||found(i));
+      drawing.append(line,ring);
+      function discover(key) {
+        if(!anchored()||lens)return;
+        reset();
+        walked|=1<<i;
+        if(i===4) {
+          ring.classList.add('pr-show');
+          ring.focus({preventScroll:true});
+          look(true);
+          return;
+        }
+        forward.click();
+        if(key)stage.querySelector('.pr-ring')?.focus({preventScroll:true});
+      }
+      const curve=shape('path',{d:bend,'stroke-width':94,stroke:'transparent',fill:'none'});
+      drawing.prepend(curve);
+      // 원화에서 손끝에 닿는 물건을 확대한다. 계속 누르고 옮기면 같은 풍경을 훑는다.
+      const glass=el('img',{alt:'',draggable:'false'});
+      const detail=el('span',{role:'status'});
+      const zoom=el('div',{class:'pr-zoom',hidden:true},el('div',{},glass),detail);
+      panel.after(zoom);
+      const sights={
+        pb:'사람들', ps:'사람들', nb:'사람들', ns:'사람들', st:'지팡이', bn:'등에 멘 짐', jr:'머리에 인 짐',
+        dk:'짐을 나르는 동물',ld:'짐을 묶은 끈',sh:'양 떼',shl:'쉬는 양 떼',tn:'세모 지붕 장막',sr:'별',
+        sb:'작은 나무',tf:'풀잎',rd:'모래 길',ftp:'발자국',m1:'산등성이',m2:'산등성이'
+      };
+      function inspect(x,y,choose,key) {
+        if(!anchored()||lens)return false;
+        let over=document.elementFromPoint(x,y);
+        if(!svg.contains(over))return false;
+        if(drawing.contains(over))over=document.elementsFromPoint(x,y).find(n=>svg.contains(n)&&!drawing.contains(n))||svg;
+        const p=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse());
+        const id=over.closest('use')?.getAttribute('href')?.slice(6);
+        const people=['pb','ps','bn','jr','st'].includes(id);
+        const cloud=over.closest('#ex09-cloud'), flame=over.closest('#ex09-fire');
+        const lit=dark&&Math.hypot((p.x-540)/148,(p.y-617)/62)<=1;
+        const near=Math.hypot(p.x-cx,p.y-cy)<=64;
+        const hit= i===0 ? near||curve.isPointInStroke(p)
+          : i===1 ? people||(near&&!['dk','ld','sh'].includes(id))
+          : i===2 ? cloud||near
+          : i===3 ? lit
+          : id==='tn'||near;
+        if(choose && hit) {discover(key);return true;}
+        if(choose) help(flame);
+        const caption=lit?'빛이 닿은 길':flame?'불 기둥':cloud?'구름 기둥':
+          sights[id]||(hit?label:over.closest('#ex09-stars')?'별이 뜬 밤':'그림 돋보기');
+        if(detail.textContent!==caption)detail.textContent=caption;
+        if(!glass.hasAttribute('src'))glass.src=landscape(dark,true);
+        const rect=stage.getBoundingClientRect();
+        // 손을 떼면 돋보기를 찾을 자리의 반대편에 둔다.
+        const targetX=choose ? new DOMPoint(cx,cy).matrixTransform(svg.getScreenCTM()).x : x;
+        zoom.classList.toggle('pr-left',targetX>rect.left+rect.width/2);
+        const left=Math.max(0,Math.min(900-112,p.x-56)),top=Math.max(0,Math.min(1200-112,p.y-56));
+        glass.style.transform='translate('+(-left/9)+'%,'+(-top/12)+'%)';
+        zoom.hidden=false;
+        return true;
+      }
+      let drag,hold,keyPos;
+      function reset() {
+        clearTimeout(hold);
+        drag=keyPos=null;
+        zoom.hidden=true;
+        line.removeAttribute('d');
+      }
+      function down(e) {
+        reset();
+        if(!e.isPrimary||e.button!==0||lens)return;
+        svg.setPointerCapture(e.pointerId);
+        const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        drag={id:e.pointerId,last:p,path:'M'+p.x+' '+p.y};
+        hold=setTimeout(()=>inspect(e.clientX,e.clientY,false),190);
+      }
+      function move(e) {
+        if(drag?.id!==e.pointerId)return;
+        const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        if(Math.hypot(p.x-drag.last.x,p.y-drag.last.y)<10)return;
+        clearTimeout(hold);
+        drag.last=p;
+        if(drag.path.length<4096)drag.path+=' L'+Math.round(p.x)+' '+Math.round(p.y);
+        line.setAttribute('d',drag.path);
+        inspect(e.clientX,e.clientY,false);
+      }
+      function release(e) {
+        if(drag?.id!==e.pointerId)return;
+        reset();
+        if(e.type==='pointerup')inspect(e.clientX,e.clientY,true);
+      }
+      const directions={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1]};
+      ring.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){reset();return;}
+        if(Object.prototype.hasOwnProperty.call(directions,e.key)) {
+          e.preventDefault();
+          const [dx,dy]=directions[e.key], prev=keyPos||new DOMPoint(cx,cy);
+          const p=new DOMPoint(prev.x+dx*34,prev.y+dy*34);
+          const pt=p.matrixTransform(svg.getScreenCTM());
+          if(inspect(pt.x,pt.y,false)){
+            keyPos=p;
+            line.setAttribute('d','M'+cx+' '+cy+' L'+p.x+' '+p.y);
+          }
+        } else if(e.key==='Enter'||e.key===' ') {
+          e.preventDefault();
+          if(e.repeat)return;
+          if(keyPos) {
+            const pt=keyPos.matrixTransform(svg.getScreenCTM());
+            inspect(pt.x,pt.y,true,true);
+          }else discover(true);
+        }
+      });
+      ring.setAttribute('aria-description','화살표로 그림을 확대해 살펴보고 Enter로 선택해요. Esc로 원래 자리로 돌아와요.');
+      // 손으로 짚으면 초점이 손을 뗀 뒤에도 떠날 수 있다. 방향키로 연 돋보기만 초점과 함께 닫는다.
+      ring.addEventListener('blur',()=>{if(keyPos)reset();});
+      ring.addEventListener('click',e=>{if(e.detail===0)discover(true);});
+      const listeners={pointerdown:down,pointermove:move,pointerup:release,pointercancel:release,lostpointercapture:release};
+      for(const type in listeners)svg.addEventListener(type,listeners[type]);
+      clearDrawing=()=>{
+        reset();
+        for(const type in listeners)svg.removeEventListener(type,listeners[type]);
+        panel.remove();zoom.remove();drawing.remove();
+      };
+    }
+
+    function openLens(initial, isNight, toggleNight, saveView=rememberPosition, startPair=fromPair, split=50) {
       if (lens) return;
       const trigger = document.activeElement;
       let position = initial ?? 0;
@@ -170,7 +400,7 @@
       const frame = el('div', {class:'pillar-frame'}, scene, el('i', {class:'pillar-reticle','aria-hidden':'true'}));
       const slider = el('input', {type:'range', min:0, max:100, step:1, 'aria-label':'관찰경 시선'});
       const report = el('p', {class:'pillar-report',role:'status'});
-      const when = action('', () => {toggleNight(); updateTime();});
+      const when = action('', () => {toggleNight(); updateTime();keep();});
       const recordings = photos();
       const trail=BO.pillarTrail.attach(landscape,()=>score.button.dataset.muted==='true',recordings);
       const book = action('', () => openBook(recordings.includes(null) ? '13:21' : '13:22'));
@@ -192,11 +422,14 @@
           scene.alt='같은 길을 비춘 낮의 구름 기둥과 밤의 불 기둥';
           overlay.src=landscape(true,true);
           aimImage(scene,100);aimImage(overlay,100);
-          divide(50);
+          divide(Number.isInteger(split) && split>=0 && split<=100 ? split : 50);
+          split=50;
         } else {aim(position);updateTime();}
         frame.scrollIntoView({block:'nearest'});
+        keep();
       });
       let comparing = false;
+      function keep() {saveView(position,comparing,Number(slider.value));}
       const scale=el('div',{class:'pillar-scale'},el('span',{},'가까운 길'),el('span',{},'앞쪽 기둥'));
       const controls=el('div',{class:'pillar-controls'},action('사진 찍기',shoot),when);
       const overlay=el('img',{class:'pillar-landscape pillar-overlay',alt:'',draggable:'false',hidden:true});
@@ -215,7 +448,7 @@
         const label = el('span',{},name);
         const button = action('', () => {
           if (Boolean(i) !== isNight()) toggleNight();
-          aim(recordings[i]);updateTime();rememberPosition(position);
+          aim(recordings[i]);updateTime();keep();
           report.textContent = name + (stamps()[i] ? ' 사진을 다시 보고 있어요.' : ' · 사진 찍기를 누르면 이번 도장이 찍혀요.');
         });
         button.append(el('span',{class:'pillar-print-thumb'},thumb),label);
@@ -268,7 +501,7 @@
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate?.([{opacity:.65},{opacity:1}], {duration:140});
       }
       slider.addEventListener('input', () => {if(comparing) divide(Number(slider.value));else {aim(Number(slider.value));report.textContent=tip();}});
-      slider.addEventListener('change', () => rememberPosition(position));
+      slider.addEventListener('change',keep);
       const slide = e => divide((e.clientX-frame.getBoundingClientRect().left)/frame.clientWidth*100);
       let drag;
       frame.addEventListener('pointerdown', e => {
@@ -283,7 +516,7 @@
         aim(drag.start + 135 * (drag.y-e.clientY)/frame.clientHeight);report.textContent=tip();
       });
       function endDrag(e) {
-        if (drag?.id === e.pointerId) {drag = null;rememberPosition(position);}
+        if (drag?.id === e.pointerId) {drag = null;keep();}
       }
       frame.addEventListener('pointerup',endDrag);
       frame.addEventListener('pointercancel',endDrag);
@@ -293,15 +526,17 @@
           scale,slider,report,controls,prints,trail.enter,compare,book));
       lens.addEventListener('close',() => {
         trail.close();
-        lens.remove(); lens = null; rememberPosition(null);
+        lens.remove(); lens = null; saveView(null);
         if (journal?.node.isConnected) say(guide());
         if (trigger?.isConnected) trigger.focus({preventScroll:true});
       },{once:true});
       document.body.append(lens);lens.showModal();
-      aim(position);updateTime();rememberPosition(position);
-      if(fromPair&&!compare.hidden){compare.click();slider.focus({preventScroll:true});}
+      aim(position);updateTime();
+      if(startPair&&!compare.hidden){compare.click();slider.focus({preventScroll:true});}
+      else keep();
     }
     function close() {
+      clearDrawing?.(); clearDrawing=null;
       if (lens?.open) lens.close();
       // 마무리 대목에서 장면을 떠나면 일지 두 칸을 비운다. 다시 하면 빈 칸에서 시작한다.
       // 중간에 떠났다가 이어서 하면 찍은 칸이 남는다 (대표 2026-12-10).
@@ -309,7 +544,7 @@
       for (const type of events) screen.removeEventListener(type, score.gesture, true);
       sound.stop();score.close();
     }
-    return {render, openLens, openBook, setReading, close};
+    return {render, openLens, openBook, setReading, close, record, explore};
   }
   BO.pillarField = {create, scroll};
 })();
