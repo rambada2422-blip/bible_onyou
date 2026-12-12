@@ -6,7 +6,7 @@
   const period = 2400;
   const penalty = 1500;
   const dispatchWindow = 8000;
-  const defaultMessage = '윗길로 갈대를 챙길까요, 가운데로 깃발까지 곧장 갈까요?';
+  const defaultMessage = '갈대나 거품을 짚어 두 길을 비교해요. 배 옆 칸을 짚으면 출발해요.';
   const timeText = ms => (ms / 1000).toFixed(1) + '초';
   const clock = (mode, r) => mode === 'express' ? r.elapsed / period : r.beats / 2;
   const bankedTime = r => Math.round(r.elapsed + r.hits * penalty);
@@ -43,6 +43,24 @@
     const heading = el('h1',{class:'river-name',tabindex:'-1'},route.name);
     const canvas = el('canvas',{class:'river-canvas',role:'img'});
     const board = el('div',{class:'river-map courier-map'},canvas);
+    const paths=[
+      null,
+      [[1,3],[1,0],[7,0],[7,3]],
+      [[1,3],[7,3]]
+    ];
+    let preview=0;
+    function plan(selected) {
+      if(paused||run.arrived)return;
+      preview=selected??((preview+1)%paths.length);
+      notice=[defaultMessage,'온우 · 윗길은 멀지만 센 물살을 피해 갈대 우편을 챙겨요.','휴 · 가운데는 곧장 가요. 거품이 사라질 때 저어 봐요.'][preview];
+      update();
+    }
+    canvas.tabIndex=0;
+    canvas.setAttribute('aria-keyshortcuts','Enter V');
+    canvas.setAttribute('aria-description','엔터로 두 길을 비교해요. 갈대나 물살을 짚거나 배 옆 칸을 눌러 보세요.');
+    canvas.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.repeat){event.preventDefault();plan();}
+    });
     board.style.setProperty('--river-cols',route.rows[0].length);
     board.style.setProperty('--river-rows',route.rows.length);
     const timerLabel = el('span');
@@ -120,7 +138,8 @@
           if (pct>=1) transition=null;
         }
         BO.drawNileBoard(ctx,{rows:route.rows,boat,reed:route.reed,dock:route.dock,direction:run.direction,
-          found:run.found,tide:{phase,progress:frac,shield:run.armed}});
+          found:run.found,tide:{phase,progress:frac,shield:run.armed},
+          trail:paths[preview]?.map(([x,y])=>({x,y}))});
       }
       fill.style.transform='scaleX('+(1-frac)+')';
       const tide = phase===0 ? '왼쪽 물살이 세요' : '오른쪽 물살이 세요';
@@ -199,6 +218,14 @@
         if (stamped) result.prepend(el('strong',{class:'courier-stamp'},'급행 도장 획득'));
         else if (best['express-stamp']) result.append(el('p',{class:'courier-best'},'보유한 급행 도장 · '+timeText(best['express-stamp'])));
       }
+      const noteIndex=app.state.nile?.records?.findLastIndex(r=>r?.flower===true)??-1;
+      if(noteIndex>=0&&noteIndex<4){
+        const entry=BO.palaceChapters[0].beats[[0,1,2,5][noteIndex]];
+        const letter=el('details',{class:'river-entry'},el('summary',{},'휴에게 건넨 항해 기록'),
+          el('p',{},'『탐험대 이야기』 '+BO.nileRoutes.routes[noteIndex].name+'에서 표시한 갈대 쪽지예요.'),
+          el('p',{},entry.words),app.refChip(entry.ref,true));
+        result.append(letter);
+      }
       persist(); update();
       if (newDelivery) again.focus({preventScroll:true});
     }
@@ -214,6 +241,7 @@
     }
     function move(dir) {
       if (paused || run.arrived) return;
+      preview=0;
       const next=sail(route,run,dir);
       if (!next) {notice='갈대밭이에요. 열린 물길을 골라 보세요.'; update();return;}
       sample(); startClock();
@@ -243,6 +271,7 @@
     window.addEventListener('keydown',e=>{
       if (e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
       if (Object.hasOwn(keyMap,e.key)) {e.preventDefault();move(keyMap[e.key]);}
+      else if(e.key.toLowerCase()==='v')plan();
       else if(e.key.toLowerCase()==='r') toggleRope();
       else if(e.key==='Escape') paused ? resume() : pause();
     },{signal:events.signal});
@@ -254,7 +283,16 @@
     canvas.addEventListener('pointerup',e=>{
       if(!pointer||!e.isPrimary)return;
       const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
-      if(Math.max(Math.abs(dx),Math.abs(dy))<16)return;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<16){
+        const rect=canvas.getBoundingClientRect();
+        const x=Math.floor((e.clientX-rect.left)*route.rows[0].length/rect.width);
+        const y=Math.floor((e.clientY-rect.top)*route.rows.length/rect.height);
+        const dir=Object.keys(directions).find(k=>run.x+directions[k].x===x&&run.y+directions[k].y===y);
+        if(dir)return move(dir);
+        if(y===0)return plan(1);
+        if(y===3&&x>2)return plan(2);
+        plan();return;
+      }
       move(Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up'));
     });
     document.addEventListener('visibilitychange',()=>{if(document.hidden && !run.arrived) pause();},{signal:events.signal});

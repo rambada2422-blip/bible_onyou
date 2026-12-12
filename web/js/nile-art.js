@@ -214,7 +214,84 @@
     ctx.restore();
   }
 
-  function skiff(ctx, point, direction) {
+  // 갈림길에서 일행이 남긴 흔적. 배가 움직이는 동안에만 노와 물결이 움직인다.
+  function observations(ctx, board) {
+    const {marker:m, boat:p, pulse, trail, preview, gates} = board;
+    if (trail?.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = '#dcc389'; ctx.lineWidth = .055; ctx.setLineDash([.015,.14]);
+      ctx.beginPath(); ctx.moveTo(trail[0].x+.5, trail[0].y+.5);
+      for(const v of trail.slice(1)) ctx.lineTo(v.x+.5,v.y+.5);
+      ctx.stroke();ctx.restore();
+    }
+    if(m){
+      ctx.save();
+      ctx.translate(m.x+.5,m.y+.5);
+      // 네 지역에서는 방향이 휜 갈대, 얕은 모래톱, 사진기, 뱃사공과 등불을 찾는다.
+      if(m.type===1){
+        for(let i=0;i<5;i++) {
+          const h=.17+noise(i,1,2)*.23;
+          ctx.beginPath();ctx.moveTo(-.11+i*.07,.1);
+          ctx.quadraticCurveTo(-.12+i*.07,-.17,-.24+i*.07,-h);
+          ctx.lineWidth=.025;ctx.strokeStyle='#f9dc87';ctx.stroke();
+          oval(ctx,-.24+i*.07,-h,.035,.074,'#b36933',-.67);
+        }
+      }else if(m.type===2){
+        for(let i=0;i<4;i++){
+          const y=i*.07-.1;
+          line(ctx,[-.34,y,.01,y-.04,.33,y+.01],'#a8eee0',.035);
+          oval(ctx,.23-i*.14,.21-i*.06,.042,.028,'#fae6a8');
+        }
+      }else if(m.type===3){
+        ctx.fillStyle='#142d39';ctx.fillRect(-.28,-.17,.56,.34);
+        ctx.lineWidth=.04;ctx.strokeStyle='#f6d899';ctx.strokeRect(-.28,-.17,.56,.34);
+        ctx.fillStyle='#f6d899';ctx.fillRect(-.17,-.25,.2,.08);
+        oval(ctx,0,0,.135,.135,'#f6d899');oval(ctx,0,0,.10,.10,'#27687d');
+        oval(ctx,-.03,-.04,.035,.035,'#baecf5');
+      }else if(m.type===4){
+        const glow=ctx.createRadialGradient(.17,-.09,0,.17,-.09,.8);
+        glow.addColorStop(0,'#ffe080');glow.addColorStop(1,'#f4a43b00');
+        ctx.fillStyle=glow;ctx.fillRect(-.63,-.89,1.6,1.6);
+        oval(ctx,-.08,.21,.19,.065,'#142e31aa');
+        shape(ctx,[-.22,.2,-.16,-.06,.01,-.06,.085,.2],'#edc785');
+        line(ctx,[-.15,0,-.28,m.scanned?-.23:.1],'#b27648',.065);
+        oval(ctx,-.08,-.16,.10,.13,'#9b593d');
+        oval(ctx,-.075,-.235,.125,.07,'#f6e8c5');
+        line(ctx,[0,0,.16,-.06],'#b27648',.055);
+        shape(ctx,[.08,-.15,.26,-.15,.23,.03,.11,.03],'#73441f');
+        oval(ctx,.17,-.08,.051,.08,'#fff7be');
+      }
+      ctx.beginPath();ctx.arc(0,0,.415,.3,Math.PI*2-.3);
+      ctx.lineWidth=.04;ctx.strokeStyle=m.scanned?'#bbffd8':'#ffdc8d';ctx.stroke();
+      if(m.scanned)line(ctx,[.23,.28,.32,.38,.49,.15],'#fff6cc',.075);
+      ctx.restore();
+    }
+    if (preview && gates) {
+      gates.forEach(g=>{
+        const open=g.type==='A'?!p.gateOpen:p.gateOpen;
+        const x=g.x+.5,y=g.y+.5;
+        ctx.save();ctx.translate(x,y);
+        oval(ctx,0,0,.38,.38,'#122631df');
+        const ink=open?'#beffcc':'#ffcb8d';
+        if(open)line(ctx,[-.19,0,-.05,.14,.19,-.14],ink,.085);
+        else line(ctx,[-.18,0,.18,0],ink,.085);
+        ctx.restore();
+      });
+    }
+    if(pulse){
+      const {x,y,t}=pulse;
+      ctx.save();
+      ctx.translate(x+.5,y+.5);ctx.globalAlpha=Math.max(.2,1-t);
+      ctx.strokeStyle=pulse.blocked?'#ffcb88':'#c9f6f2';ctx.lineWidth=.045;
+      for(let i=0;i<2;i++){
+        const r=.12+.28*t+i*.12;
+        ctx.beginPath();ctx.ellipse(0,0,r,.67*r,0,i*Math.PI+t*2,(i+.8)*Math.PI+t*2);ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function skiff(ctx, point, direction, stroke=0) {
     const angle = {right:0, down:Math.PI / 2, left:Math.PI, up:-Math.PI / 2}[direction] || 0;
     ctx.save();
     ctx.translate(point.x + 0.5, point.y + 0.54);
@@ -236,8 +313,10 @@
     ctx.stroke();
     oval(ctx, 0.005, -0.007, 0.305, 0.123, '#cb965b');
     for (const x of [-0.20, 0.03, 0.23]) line(ctx, [x, -0.109, x, 0.089], '#765037', 0.039);
+    ctx.save();ctx.rotate(Math.sin(stroke*Math.PI)*.75);
     line(ctx, [0.10, -0.12, -0.17, 0.22], '#684b36', 0.037);
     oval(ctx, -0.18, 0.24, 0.039, 0.077, '#efc481', 0.64);
+    ctx.restore();
     ctx.restore();
     // The mast stays upright in the miniature view as the hull turns below it.
     line(ctx, [0.01, 0.06, 0.023, -0.438], '#4b4332', 0.045);
@@ -472,7 +551,8 @@
     ctx.drawImage(scenery.canvas, 0, 0, width, height);
     if (tide) drawRapids(ctx, scenery.rapids, tide);
     drawReedMarker(ctx, reed, found);
-    skiff(ctx, boat, direction);
+    observations(ctx,board);
+    skiff(ctx, boat, direction, board.stroke);
     if (tide && tide.shield) anchorMark(ctx, boat);
     ctx.restore();
   };

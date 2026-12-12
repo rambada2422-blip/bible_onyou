@@ -25,11 +25,19 @@ async function check(b,url,route,num){
     await p.waitForFunction(()=>document.body.innerText.trim().length>3&&
       !![...document.querySelectorAll('button,a,details,summary,input,canvas,[role=button]')].find(x=>x.getClientRects().length&&getComputedStyle(x).visibility==='visible'),null,{timeout:45000});
     await p.evaluate(()=>document.fonts.ready);
-    await p.evaluate(async()=>{await Promise.all([...document.images].filter(i=>i.getClientRects().length).map(i=>i.decode().catch(()=>{})));});
+    // 닫힌 details 안의 지연 사진은 입장 시 네트워크에 요청되지 않는다.
+    const pending=await p.evaluate(()=>[...document.images].filter(i=>i.loading==='lazy'&&!i.complete).map(i=>i.src).filter(Boolean));
+    for(const src of new Set(pending)){
+      if(!src.startsWith(url))continue;
+      const res=await ctx.request.get(src,{timeout:20000});
+      if(!res.ok()||!(await res.body()).length)report('확대 그림 누락 '+src.slice(-65));
+      await res.dispose();
+    }
+    await p.waitForFunction(()=>[...document.images].every(i=>!i.getClientRects().length||i.complete||i.closest('details:not([open])')||i.loading==='lazy'&&i.getBoundingClientRect().top>innerHeight),null,{timeout:15000});
     const state=await p.evaluate(()=>{
       const visible=n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden';
       const buttons=[...document.querySelectorAll('button,summary,input,[role=button]')].filter(visible);
-      const images=[...document.images].filter(visible);
+      const images=[...document.images].filter(visible).filter(i=>!i.closest('details:not([open])')&&!(i.loading==='lazy'&&i.getBoundingClientRect().top>innerHeight));
       return {heading:document.body.innerText.trim().replace(/\s+/g,' ').slice(0,115),landed:location.href.split('/').pop(),
         width:innerWidth,outer:document.documentElement.scrollWidth,count:buttons.length,images:images.length,
         small:buttons.filter(el=>{const r=el.getBoundingClientRect();return r.width<43.5||r.height<43.5;}).map(el=>(el.getAttribute('aria-label')||el.innerText||el.className).slice(0,35)),

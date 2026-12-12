@@ -57,20 +57,21 @@
     if (legacy) moves = expandGlides(route, moves);
     let path = trace(route, moves);
     moves = moves.slice(0, path.length - 1);
-    let moving = 0, sound = old.sound === true, context;
+    let moving = 0, sound = old.sound === true && window.OnyouCampaign?.sound() !== false, context;
     function heading() { return last(moves.filter(action => action !== 'turn')) || 'up'; }
     let direction = heading(), pointer, animation = 0, firstFocus = true;
     const events = new AbortController();
     function save() {
       app.state.nileCourse = isLockCourse ? 'locks' : 'river';
       app.state[storageKey] = {movement:'step', index, moves, records, sound};
+      if (surveyed.some(Boolean)) app.state[storageKey].surveyed = surveyed.slice();
       app.save();
     }
     function button(label, css, action) {
       return el('button', {type:'button', class:css, on:{click:action}}, label);
     }
     function depart() {
-      stopMotion(); events.abort(); observer.disconnect();
+      clearTimeout(pressTimer); endPulse(); stopMotion(); events.abort(); observer.disconnect();
       if (context) context.close().catch(() => {});
       if (journal.open) journal.close();
     }
@@ -83,9 +84,12 @@
     const back = button('왕궁 이야기', 'river-nav-link', () => { depart(); leave(); });
     const journalButton = button('항해 일지', 'river-nav-link', openJournal);
     const soundButton = button('', 'river-tool', () => {
-      sound = !sound; save(); updateSound();
+      sound = !sound; window.OnyouCampaign?.enter(null,{sound}); save(); updateSound();
       if (sound) tone(440);
     });
+    window.addEventListener('onyou-soundchange',event=>{
+      if(!event.detail){sound=false;updateSound();context?.suspend().catch(()=>{});}
+    },{signal:events.signal});
     function updateSound() {
       soundButton.textContent = sound ? '소리 켬' : '소리 끔';
       soundButton.setAttribute('aria-pressed', String(sound));
@@ -103,6 +107,81 @@
         osc.connect(gain); gain.connect(context.destination);
         osc.start(t); osc.stop(t + .25);
       } catch (_) { /* 음향 장치 없이도 항해할 수 있다. */ }
+    }
+
+    const surveyed=routes.map((r,i)=>old.surveyed?.[i]===true);
+    const landmarks=[
+      {x:0,y:3,label:'갈대 방향',message:'온우 · 갈대가 왼쪽으로 기울었어. 아래 갈대까지 갔다가 돌아와도 돼.'},
+      {x:2,y:3,label:'얕은 모래톱',message:'최온 · 얕은 물 너머 점 두 개를 봐. 바로 위쪽은 모래야. 물을 따라 옆으로 돌아가자.'},
+      {x:5,y:3,label:'휴의 사진기',message:'휴 · 사진기 아래에 갈대가 보여. 사진과 지도에 같은 자리를 남기자.'},
+      {x:3,y:2,label:'등불 든 사람',message:'온우 · 손을 흔들고 있어! 등불 위의 나루까지 가서 일지를 전하자.'}
+    ];
+    const notes=['기울어진 갈대','얕은 굽이','갈대 사진','나루의 등불'];
+    const locks=['금빛 문 하나','서로 엇갈리는 두 문','두 바퀴를 잇는 길'];
+    const signal = button('', 'river-scan', inspect);
+    signal.setAttribute('aria-keyshortcuts','V');
+    const logPoint=()=>isLockCourse?locks[index]:notes[index];
+    let preview=false,pulse=null,rippleFrame=0,stroke=0,pressTimer=0,held=false;
+    function endPulse(){
+      cancelAnimationFrame(rippleFrame);pulse=null;
+    }
+    function ripple(point,blocked=false){
+      endPulse();
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const start=performance.now();
+      function tick(t){
+        const part=Math.min(1,(t-start)/600);
+        pulse=part>=1?null:{...point,t:part,blocked};
+        if(!moving)paint();
+        if(!reduced&&pulse)rippleFrame=requestAnimationFrame(tick);
+      }
+      tick(start);
+    }
+    function nameSignal(){
+      signal.textContent=isLockCourse?preview?'지금 수문 보기':'돌린 뒤 미리 보기'
+        :landmarks[index].label+(surveyed[index]?' 다시 보기':' 찾기');
+      signal.setAttribute('aria-pressed',String(isLockCourse?preview:surveyed[index]));
+      signal.hidden=last(path).arrived;
+    }
+    function inspect(){
+      if(last(path).arrived||journal.open)return;
+      const p=last(path);
+      if(isLockCourse){
+        preview=!preview;
+        if(preview)surveyed[index]=true;
+        const next=p.gateOpen?'금빛 문이 닫혀요.':'금빛 문이 열려요.';
+        const blue=route.paired?(p.gateOpen?' 푸른 문이 열려요.':' 푸른 문이 닫혀요.'):'';
+        status.textContent=preview?'돌리면 '+next+blue+' ✓ 열림 · ㅡ 닫힘':'지금 문으로 돌아왔어요.';
+        if(preview)signalGates();
+      }else{
+        const m=landmarks[index];
+        surveyed[index]=true;
+        status.textContent=m.message;
+        ripple(m);
+      }
+      nameSignal();paint();save();tone(392);
+    }
+    function touchBoard(x,y){
+      const p=last(path),tile=route.rows[y]?.[x];
+      if(p.arrived||!tile)return;
+      const dir=Object.keys(directions).find(k=>p.x+directions[k].x===x&&p.y+directions[k].y===y);
+      const point=!isLockCourse&&landmarks[index];
+      if(point&&point.x===x&&point.y===y&&!surveyed[index])return inspect();
+      if(isLockCourse&&'AB'.includes(tile)&&!dir)return inspect();
+      if(dir)return move(dir);
+      if(x===p.x&&y===p.y){
+        if(tile==='T')return move('turn');
+        ripple(p);
+        status.textContent='지금 배가 있는 자리예요. 닿아 있는 물 한 칸을 짚어 봐요.';
+        return;
+      }
+      if(point&&point.x===x&&point.y===y)return inspect();
+      ripple({x,y},tile==='#');
+      status.textContent=tile==='#'?'모래라 배가 지나갈 수 없어요.':
+        tile==='D'?'노란 깃발이 있는 나루예요. 옆 칸부터 한 칸씩 가요.':
+        tile==='L'?'갈대가 여기 있어요. 배로 지나면 일지에 남아요.':
+        tile==='T'?'구리 바퀴가 있어요. 배가 닿으면 돌릴 수 있어요.':
+        '한 번에 한 칸씩 갈 수 있어요. 배 바로 옆의 물을 짚어 봐요.';
     }
 
     const routeNo = el('p', {class:'river-kicker'});
@@ -132,6 +211,19 @@
     }
     const wheel = button('바퀴 돌리기', 'river-wheel', () => move('turn'));
     wheel.setAttribute('aria-keyshortcuts', 'G');
+    wheel.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||wheel.disabled)return;
+      clearTimeout(pressTimer);held=false;
+      pressTimer=setTimeout(()=>{held=true;if(!preview)inspect();},380);
+    });
+    for(const event of ['pointerup','pointerleave','pointercancel'])wheel.addEventListener(event,()=>{
+      clearTimeout(pressTimer);
+      // 터치에서 pointerleave는 합성 click보다 먼저 온다. 다음 누르기까지 홀드를 기억한다.
+      if(event==='pointercancel')held=false;
+    });
+    wheel.addEventListener('click',e=>{
+      if(held&&e.detail>0){held=false;e.stopImmediatePropagation();}
+    },true);
     const gateState = el('span', {class:'river-gate-state'});
     const gatePanel = el('div', {class:'river-gate-panel', hidden:true}, gateState, wheel);
     const undo = button('한 수 되돌리기', 'river-tool', undoMove);
@@ -147,9 +239,9 @@
       }
     });
     const tools = el('div', {class:'river-tools'}, undo, assist, soundButton);
-    const goal = el('p', {class:'river-goal'}, '방향을 한 번 누르면 배가 한 칸 가요. 노란 깃발까지 노를 저으세요.');
+    const goal = el('p', {class:'river-goal'}, '배 옆의 물을 짚어 노란 깃발까지 가요. 한 번에 한 칸씩 움직여요.');
     const controls = el('div', {class:'river-controls'}, gatePanel, directionsBar,
-      el('p', {class:'river-input-note'}, '방향 단추 · 밀기 · 방향키'));
+      el('p', {class:'river-input-note'}, '옆 칸 짚기 · 밀기 · 방향키'));
     const result = el('section', {class:'river-result', hidden:true});
     const journal = el('dialog', {class:'river-journal', 'aria-label':'항해 일지'});
     const storyNote = el('p', {class:'river-story-note'}, '『탐험대 이야기』 탐험대 수첩 속 물길 놀이예요. 수문과 바퀴는 성경에 나오지 않아요.');
@@ -159,7 +251,7 @@
       }), journalButton), storyNote,
       el('div', {class:'river-layout'},
         el('div', {class:'river-chart'}, routeNo, name, board,
-          el('div', {class:'river-stats'}, counter, reedLabel)),
+          el('div', {class:'river-stats'}, counter, signal, reedLabel)),
         el('section', {class:'river-cockpit'}, goal, controls, result, status, tools)),
       journal);
     app.show(screen);
@@ -177,6 +269,7 @@
           const page = pages[i], beat = BO.palaceChapters[isLockCourse ? 1 : 0].beats[page.beat];
           const detail = el('details', {class:'river-entry'},
             el('summary', {}, page.title), el('p', {}, beat.words), app.refChip(beat.ref, true));
+          if(surveyed[i])detail.append(el('p',{class:'river-find'},'『탐험대 이야기』 '+(isLockCourse?locks[i]+' · 수문이 바뀌기 전과 뒤를 비교했어요.':landmarks[i].message)));
           detail.open = revealIndex === i;
           item.append(detail);
         }
@@ -192,6 +285,7 @@
     }
     journal.addEventListener('close', () => journalButton.focus({preventScroll:true}));
     function stopMotion() {
+      endPulse();stroke=0;
       if (animation) cancelAnimationFrame(animation);
       animation = 0; moving = 0;
     }
@@ -203,7 +297,9 @@
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const ctx = canvas.getContext('2d');
       ctx.setTransform(width / route.rows[0].length, 0, 0, height / route.rows.length, 0, 0);
-      BO.drawNileBoard(ctx, {rows:route.rows, boat:pos, reed:route.reed, dock:route.dock, direction, found, gateOpen:last(path).gateOpen});
+      BO.drawNileBoard(ctx, {rows:route.rows, boat:pos, reed:route.reed, dock:route.dock, direction, found, gateOpen:last(path).gateOpen,
+        pulse,stroke,preview,gates:route.gates,trail:surveyed[index]?path.slice(-12):null,
+        marker:isLockCourse?null:{...landmarks[index],type:index+1,scanned:surveyed[index]}});
     }
     const observer = new ResizeObserver(() => { if (!moving) paint(); });
     observer.observe(canvas);
@@ -222,7 +318,9 @@
         const gates = route.gates.map(g => (g.type === 'A' ? '황금 수문 ' : '푸른 수문 ') + coord(g));
         mapLabel += ', 바퀴 ' + route.wheels.map(coord).join(', ') + ', ' + gates.join(', ') + ', ' + gold + blue;
       }
+      if(!isLockCourse) mapLabel+=', '+landmarks[index].label+' '+coord(landmarks[index]);
       canvas.setAttribute('aria-label', mapLabel);
+      nameSignal();
       counter.textContent = (isLockCourse ? '항해  ' : '노 젓기  ') + moves.length + '수';
       reedLabel.textContent = p.found ? '갈대 발견' : '갈대 미발견';
       reedLabel.classList.toggle('reed-found', p.found);
@@ -234,7 +332,7 @@
       assist.disabled = p.arrived;
     }
     function showStage() {
-      highlights.replaceChildren();
+      highlights.replaceChildren();preview=false;
       routeNo.textContent = (isLockCourse ? '수문 탐험' : '나일강 물길') + '  ·  ' +
         String(index + 1).padStart(2, '0') + ' / ' + String(routes.length).padStart(2, '0');
       if (isLockCourse) goal.textContent = route.paired
@@ -254,6 +352,7 @@
           el('p', {}, last(path).found ? '이번 물길의 갈대를 일지에 그렸어요.' : '갈대를 지나는 또 다른 길도 있어요.'),
           next, button('이 물길 다시 타기', 'river-tool', () => begin(index)));
         result.append(button('발견한 기록 · ' + pages[index].title, 'river-discovery', () => openJournal(index)));
+        if(surveyed[index])result.append(el('p',{class:'river-find'},'온우의 지도에 '+logPoint()+' 표시를 남겼어요.'));
         if (index === routes.length - 1) {
           result.append(button(isLockCourse ? '첫 네 물길로' : '수문 탐험으로', 'river-course-link', switchCourse));
         }
@@ -277,7 +376,15 @@
     function move(dir) {
       if (journal.open || last(path).arrived) return;
       const before = last(path), next = sail(route, before, dir);
-      if (!next) { status.textContent = '그쪽은 막혔어요. 다른 방향으로 저어 봐요.'; return; }
+      preview=false;nameSignal();endPulse();
+      if(!next){
+        if(dir==='turn')return;
+        direction=dir;
+        const x=before.x+directions[dir].x,y=before.y+directions[dir].y;
+        const gate='AB'.includes(route.rows[y]?.[x]||'?');
+        status.textContent=gate?'닫힌 수문이에요. 구리 바퀴에 가서 돌려 봐요.':'그쪽은 막혔어요. 다른 방향으로 저어 봐요.';
+        ripple(before,true);tone(147);return;
+      }
       // 연속 입력은 직전 한 칸을 마친 위치에서 받는다. 자동으로 움직일 입력을 쌓지 않는다.
       if (moving) stopMotion();
       moves.push(dir); path.push(next);
@@ -298,9 +405,9 @@
         const part = duration ? Math.min(1, Math.max(0, (time - started) / duration)) : 1;
         const t = part * (2 - part);
         const pos = {x:before.x + (next.x - before.x) * t, y:before.y + (next.y - before.y) * t};
-        paint(pos, before.found || (next.found && part === 1));
+        stroke=part;paint(pos, before.found || (next.found && part === 1));
         if (part < 1) { animation = requestAnimationFrame(frame); return; }
-        animation = 0; moving = 0;
+        animation = 0; moving = 0;stroke=0;
         describe();
         if (next.arrived) { tone(392); tone(523, .13); showStage(); }
         else if (route.rows[next.y][next.x] === 'T') status.textContent = '바퀴에 닿았어요. 돌리거나 그대로 노를 저을 수 있어요.';
@@ -312,6 +419,7 @@
     const keyMap = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right'};
     window.addEventListener('keydown', event => {
       if (journal.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      if(event.key.toLowerCase()==='v' && !event.repeat){inspect();return;}
       if (isLockCourse && event.key.toLowerCase() === 'g') {
         if (!wheel.disabled && !event.repeat) move('turn');
         return;
@@ -331,12 +439,8 @@
       const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
       pointer = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) {
-        if (isLockCourse && !wheel.disabled) {
-          const rect = canvas.getBoundingClientRect();
-          const x = Math.floor((e.clientX - rect.left) * route.rows[0].length / rect.width);
-          const y = Math.floor((e.clientY - rect.top) * route.rows.length / rect.height);
-          if (x === last(path).x && y === last(path).y) move('turn');
-        }
+        const rect = canvas.getBoundingClientRect();
+        touchBoard(Math.floor((e.clientX-rect.left)*route.rows[0].length/rect.width),Math.floor((e.clientY-rect.top)*route.rows.length/rect.height));
         return;
       }
       move(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up');
