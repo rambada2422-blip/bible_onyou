@@ -335,6 +335,9 @@ h1, h2, h3 { text-wrap: balance; }
   color:#233950; background:#fffdf6; touch-action:manipulation; cursor:pointer;
 }
 .order-places button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+@media (max-width:400px) {
+  .order-places:has(>button:nth-of-type(6)) button { flex-basis:27%; max-width:none; }
+}
 .opts { display: flex; flex-direction: column; gap: 8px; }
 .opts.pics { display: grid; grid-template-columns: repeat(3, 1fr); }
 .opt {

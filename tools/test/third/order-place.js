@@ -78,8 +78,12 @@ async function order(browser,mode,w,h) {
     console.log(mode,'기존 첫 두 칸 뒤바뀜',await orderNow());
   } else {
     assert.equal(await slots.count(),6);
-    const boxes=await slots.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.left,r.right];}));
+    const boxes=await slots.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.left,r.right,r.top];}));
     assert(boxes.every(([width,height,l,r])=>width>=44&&height>=44&&l>=0&&r<=w+1));
+    if(w<=400){
+      assert.equal(boxes.filter(b=>b[4]===boxes[0][4]).length,3);
+      assert.equal(boxes.filter(b=>b[4]===boxes[5][4]).length,3);
+    }
     await shot('02-번호');
     if(mode==='keys'){
       await p.keyboard.press('Tab');
