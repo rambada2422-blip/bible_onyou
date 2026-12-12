@@ -11,6 +11,9 @@
   ];
   // 실제 여울의 굽이에 맞춰 노트에 자기 관찰선을 잇는다.
   const bends=[[[62,78],[57,74],[53,71],[50,67]],[[38,62],[33,58],[32,54],[26,49],[23,46],[18,41],[15,38],[13,31]]];
+  function waterPath(){
+    return stream.flatMap((point,i)=>[...(i?bends[i-1]:[]),[point.x,point.y]]);
+  }
   function drawTrail(canvas,count){
     const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
     if(count<2)return;
@@ -136,11 +139,7 @@
       const pins=stream.map((pt,i)=>marker(pt,()=>visit(i)));
       const counter=el('strong',{}), finish=button('물길을 수첩에 보관',()=>{if(p.mapped===3)advance();},'sf-shutter');
       function traceWater(){
-        const path=[];
-        stream.forEach((point,i)=>{
-          if(i)path.push(...bends[i-1]);
-          path.push([point.x,point.y]);
-        });
+        const path=waterPath();
         status.textContent='반석에서 나온 물이 여울을 지나 물을 뜨는 자리로 흘러요.';
         if(matchMedia('(prefers-reduced-motion: reduce)').matches || !board.animate)return;
         const dot=el('i',{class:'rp-flow','aria-hidden':'true'});
@@ -214,5 +213,5 @@
       if(hintTarget){hintTarget.classList.toggle('rp-highlight',level>=3);if(hintTarget.classList.contains('rp-guide'))hintTarget.hidden=level<3;}
     }};
   }
-  BO.rephidimField={mount};
+  BO.rephidimField={mount,path:waterPath};
 })();

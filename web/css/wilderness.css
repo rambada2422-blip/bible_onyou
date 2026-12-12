@@ -248,3 +248,32 @@
 .rp-screen .wf-relay li.wf-answer {background:#ffebbe;color:#253b34}
 .wf-relay li.wf-relay-mine {animation-delay:0s}
 .wf-near .wf-focused canvas {transform:scale(1.24)}
+/* 지도 놀이 · 손에 든 한 몫, 두 날의 장면, 직접 그리는 물길 */
+.wf-sketch {position:relative}
+.wf-sketch:not(.wf-packed) .wf-lift,.wf-river-map:not(.wf-water-done) {touch-action:none;cursor:grab;user-select:none}
+.wf-sketch button.wf-aim {outline:3px solid #b25419;outline-offset:-3px}
+.wf-sketch .wf-carry-grain,.wf-sketch .wf-carry-photo {pointer-events:none;position:absolute;transform:translate(-50%,-92%);z-index:2;filter:drop-shadow(0 3px 3px #39260970)}
+.wf-carry-grain {width:48px;height:45px;background:radial-gradient(circle at 50% 20%,#fff4c8 0 7px,transparent 8px),radial-gradient(circle at 28% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 72% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 50% 78%,#ffe5ac 0 8px,transparent 9px)}
+.wf-sketch .wf-carry-photo {width:92px;border:2px solid #fff8cd;border-radius:6px}
+.wf-sketch button.wf-handful[hidden],.wf-sketch button.wf-day-sort[hidden] {display:none}
+.wf-sketch.wf-packed .wf-dishes {margin-top:8px}
+.wf-day-keys {display:flex;flex-wrap:wrap;gap:8px}
+.wf-sketch button.wf-day-card:disabled canvas {opacity:.54}
+.wf-sketch .wf-day-sort {display:block;width:100%;margin-top:8px}
+.wf-day-cards,.wf-day-targets,.wf-river-keys {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin-bottom:8px}
+.wf-sketch button.wf-day-card,.wf-sketch button.wf-day-slot {display:grid;place-items:center;align-content:center;gap:5px;padding:6px;min-height:76px}
+.wf-day-cards canvas,.wf-day-targets canvas {width:100%;display:block;pointer-events:none;border-radius:6px}
+.wf-sketch .wf-day-card[aria-pressed=true] {outline:3px solid #b25419;outline-offset:-3px}
+.wf-sketch .wf-day-slot.wf-supplied:disabled {opacity:1;color:#23433e;background:#dcebdd}
+.wf-sketch .wf-day-slot:not(.wf-supplied) {border-style:dashed;border-width:2px}
+.wf-sketch .wf-day-slot small {font-size:.9rem}
+.wf-river-map {position:relative;aspect-ratio:1000/562;border-radius:8px;overflow:hidden;background:#7a5a42}
+.wf-river-map img,.wf-river-map canvas {display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.wf-river-count {display:block;margin-block:.4rem}
+.wf-river-drop {display:block;position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:#fff3b7;box-shadow:0 0 0 4px #135a65,0 0 0 6px #bcf9ff}
+@media(max-width:390px){
+  .wf-dialog:has(.wf-river-map,.wf-day-targets,.wf-dishes) {max-height:94dvh;width:95vw}
+  .wf-dialog:has(.wf-river-map,.wf-day-targets,.wf-dishes) .wf-dialog-body {padding:9px}
+  .wf-sketch button.wf-dish {padding-inline:4px}
+  .wf-sketch button.wf-day-card,.wf-sketch button.wf-day-slot {font-size:.95rem}
+}

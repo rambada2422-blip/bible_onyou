@@ -1,0 +1,279 @@
+/* 광야 지도에서 직접 해 보는 수첩 놀이. 본편과 별도로 활동의 흔적만 남긴다. */
+(function(){
+  'use strict';
+  const {el,tapAfterDrag,pic}=BO.app2d;
+  // 한 손가락으로 그림을 옮긴다. 탭·키보드는 같은 놓기 함수를 쓴다.
+  function carry(root,source,targets,token,canLift,place){
+    let start,dragged=false,badge;
+    function clear(){
+      start=null;badge?.remove();badge=null;
+      targets.forEach(b=>b.classList.remove('wf-aim'));
+    }
+    function move(e){
+      if(!start||e.pointerId!==start.id)return;
+      if(!dragged&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<=10)return;
+      dragged=true;
+      if(!badge){badge=token();root.append(badge);}
+      const r=root.getBoundingClientRect();
+      badge.style.left=(e.clientX-r.left)+'px';badge.style.top=(e.clientY-r.top)+'px';
+      const node=document.elementFromPoint(e.clientX,e.clientY);
+      const k=targets.findIndex(b=>b.contains(node));
+      targets.forEach((b,i)=>b.classList.toggle('wf-aim',i===k));
+      return k;
+    }
+    source.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      dragged=false;
+      if(!canLift())return;
+      start={id:e.pointerId,x:e.clientX,y:e.clientY};source.setPointerCapture(e.pointerId);
+    });
+    source.addEventListener('pointermove',move);
+    source.addEventListener('pointerup',e=>{
+      if(e.pointerId!==start?.id)return;
+      const index=move(e);clear();
+      if(index!==undefined)place(index);
+    });
+    source.addEventListener('lostpointercapture',clear);
+    source.addEventListener('pointercancel',clear);
+    source.addEventListener('click',e=>{if(dragged&&e.detail)e.stopImmediatePropagation();},true);
+    source.classList.add('wf-lift');
+  }
+  function provisions(ctx){
+    const {work,store,checkpoints,crew,st,lead,message,world,feedback,complete,button,save,dewStripe}=ctx;
+    const two=st.id==='sabbath';
+    const labels=two?['오늘','내일']:crew.map(a=>a.name);
+    const art=world(two?!!store.packed:true);
+    const grain=tapAfterDrag(button('한 몫',()=>feedback('그릇을 짚거나 사진에서 그릇까지 끌어요.'),'wf-handful'));
+    const dish=el('div',{class:'wf-dishes'});
+    const bowls=labels.map((name,i)=>{
+      const b=tapAfterDrag(button('',()=>serve(i),'wf-dish'));
+      b.setAttribute('aria-label',name+' 그릇');
+      if(dewStripe)b.setAttribute('aria-description','푸른 두 줄 무늬');
+      dish.append(b);return b;
+    });
+    const open=tapAfterDrag(button('두 날의 사진 맞추기',()=>{
+      store.sorting=true;save();daybook(ctx,true);
+    },'wf-primary wf-day-sort'));
+    function draw(){
+      const packed=!!store.packed;
+      for(const [i,b] of bowls.entries()){
+        const supplied=two?(packed?1:i===0?2:0):Number(!!(store.given&(1<<i)));
+        const bowl=el('span',{class:'wf-bowl'+(dewStripe?' dew-pattern':''),role:'img',
+          'aria-label':supplied+'몫'+(dewStripe?' · 푸른 두 줄 무늬':'')},'●'.repeat(supplied));
+        b.replaceChildren(two?el('b',{},labels[i]):pic(crew[i].id+'-avatar','',''),
+          bowl,el('span',{},two?(supplied+'몫'):labels[i]));
+        b.classList.toggle('wf-supplied',!!supplied);
+      }
+      grain.disabled=two?packed:store.given===7;
+      grain.hidden=grain.disabled;
+      grain.textContent=two?'오늘에서 한 몫':'한 몫씩 · '+(3-bowls.filter((b,i)=>store.given&(1<<i)).length)+'몫 남음';
+      open.hidden=!two||!packed;
+      if(two&&store.paired===3)open.textContent='두 날의 사진 다시 보기';
+      work.classList.toggle('wf-packed',grain.disabled);
+      lead.textContent=two?(packed?'여섯째 날에 거둔 두 몫이에요.':
+        '여섯째 날이에요. 사진이나 오늘 그릇에서 한 몫을 내일로 끌어요. 그릇을 짚어도 돼요.'):
+        (grain.disabled?'세 친구에게 한 몫씩 나눴어요.':'들판에서 한 몫씩 그릇으로 끌어요. 빈 그릇을 짚어도 돼요.');
+    }
+    function serve(i){
+      if(grain.disabled)return;
+      if(i<0){feedback('그릇에 닿지 않았어요. 다시 끌어 봐요.');return;}
+      if(two){
+        if(!i){feedback('오늘 그릇에는 벌써 두 몫이 있어요.');return;}
+        store.packed=true;BO.drawWilderness(art,st.id,true);draw();
+        complete('내일 몫을 남겼어요. 두 사진을 볼까요?');
+      }else{
+        if(store.given&(1<<i)){feedback(labels[i]+'의 몫은 있어요. 빈 그릇을 찾아봐요.');return;}
+        store.given=(store.given||0)|(1<<i);draw();save();
+        if(store.given===7)complete('모두 나눴어요. 다음 두 날의 기록에도 이 그릇을 써요.');
+        else feedback(labels[i]+'의 그릇에 한 몫을 놓았어요.','cup');
+      }
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        bowls[i].querySelector('.wf-bowl').animate?.([{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:260});
+      }
+    }
+    for(const source of two?[art,grain,bowls[0]]:[art,grain]){
+      carry(work,source,bowls,()=>el('span',{class:'wf-carry-grain','aria-hidden':'true'}),()=>!grain.disabled,serve);
+    }
+    work.replaceChildren(art,grain,dish,open);draw();
+    if(two&&store.sorting&&store.packed){daybook(ctx,false);return;}
+    if(two&&checkpoints.manna?.done)message.textContent='만나를 나누던 수첩 속 그릇이에요.';
+    if(!two&&checkpoints.elim?.done){
+      const spot=checkpoints.elim.shelter?'샘 곁 그늘막':'종려나무 그늘';
+      message.textContent=spot+'에서 쉬던 세 친구의 그릇이에요.';
+    }
+  }
+  function daybook(ctx,focus){
+    const {work,store,st,world,lead,message,replay,button,feedback,save}=ctx;
+    work.classList.remove('wf-packed');
+    let chosen=-1;
+    const cards=el('div',{class:'wf-day-cards'});
+    const days=el('div',{class:'wf-day-targets'});
+    const slots=st.frames.map((day,i)=>{
+      const b=tapAfterDrag(button('',()=>drop(chosen,i),'wf-day-slot'));
+      b.setAttribute('aria-label',day+' 사진 놓기');
+      days.append(b);return b;
+    });
+    const order=store.order===1?[0,1]:[1,0];
+    const photos=st.photoCrops.map((crop,i)=>{
+      const photo=el('canvas',{role:'img','aria-label':st.trail[i][0],width:336,height:185});
+      photo.getContext('2d').drawImage(world(i===1),...crop,0,0,336,185);
+      const b=tapAfterDrag(button('',()=>{
+        chosen=i;draw();feedback('어느 날에 본 모습일까요? 그날을 짚어요.');
+      },'wf-day-card'));
+      b.append(photo,el('span',{},st.trail[i][0]));b.setAttribute('aria-label',st.trail[i][0]+' 고르기');
+      carry(work,b,slots,()=>{
+        const piece=el('canvas',{class:'wf-carry-photo',width:168,height:92,'aria-hidden':'true'});
+        piece.getContext('2d').drawImage(photo,0,0,168,92);return piece;
+      },()=>!b.disabled,k=>drop(i,k));
+      return b;
+    });
+    const back=tapAfterDrag(button('그릇으로 돌아가기',()=>{
+      delete store.sorting;save();message.textContent='';replay.hidden=false;provisions(ctx);
+      work.querySelector('.wf-day-sort').focus();
+    }));
+    const again=tapAfterDrag(button('사진 다시 섞기',()=>{
+      store.order=store.order===1?0:1;store.paired=0;save();daybook(ctx,true);
+    }));
+    function draw(){
+      const finished=store.paired===3;
+      lead.textContent=finished?'두 날의 풍경을 모두 찾았어요.':'사진을 맞는 날로 끌어요. 사진과 날짜를 차례로 짚어도 돼요.';
+      cards.hidden=finished;again.hidden=!finished;replay.hidden=true;
+      for(const [i,b] of photos.entries()){
+        const fixed=!!(store.paired&(1<<i));
+        b.disabled=fixed;b.setAttribute('aria-pressed',String(i===chosen));
+        b.querySelector('span').textContent=st.trail[i][0]+(fixed?' ✓':'');
+        slots[i].disabled=fixed;slots[i].classList.toggle('wf-supplied',fixed);
+        slots[i].replaceChildren(el('strong',{},st.frames[i]));
+        if(fixed){
+          const thumb=el('canvas',{width:336,height:185,'aria-hidden':'true'});
+          thumb.getContext('2d').drawImage(b.querySelector('canvas'),0,0);
+          slots[i].append(thumb,el('span',{},st.evidence[i][0]),el('small',{},'출 '+st.evidence[i][1]));
+          slots[i].setAttribute('aria-label',st.frames[i]+' · '+st.evidence[i][0]+' · 출 '+st.evidence[i][1]);
+        }else slots[i].append(el('span',{},'＋'));
+      }
+      if(finished)message.textContent='여섯째 날에는 두 배를 거두고, 일곱째 날에는 쉬었어요.';
+    }
+    function drop(i,k){
+      if(i<0){feedback('먼저 사진 한 장을 골라요.');return;}
+      if(i!==k){
+        chosen=i;draw();
+        feedback(k<0?'날짜가 있는 칸에 사진을 놓아요.':i?'장막 곁에서 쉬고 있어요. 백성이 쉰 날은 언제였나요?':'들판에서 거두고 있어요. 두 배를 거둔 날은 언제였나요?');return;
+      }
+      store.paired=(store.paired||0)|(1<<i);chosen=-1;save();
+      feedback(st.frames[i]+' · '+st.evidence[i][0]+'을 찾았어요.',store.paired===3?'clear':'found');draw();
+      if(store.paired===3)again.focus({preventScroll:true});
+      else photos[1-i].focus({preventScroll:true});
+    }
+    cards.append(...order.map(i=>photos[i]));
+    message.textContent='';work.replaceChildren(cards,days,el('div',{class:'wf-day-keys'},again,back));draw();
+    if(focus)(photos[order.find(i=>!photos[i].disabled)]||again).focus();
+  }
+  function stream({work,store,lead,message,button,save,feedback,complete}){
+    const path=BO.rephidimField.path();
+    const field=el('div',{class:'wf-river-map'});
+    const image=el('img',{src:BO.rephidimImages?.stream||'assets/rephidim/stream.webp',draggable:'false',
+      alt:'왼쪽 위 반석의 물이 여울을 돌아 오른쪽 아래 물 뜨는 자리로 흘러요.'});
+    const canvas=el('canvas',{width:1000,height:562,'aria-hidden':'true'});
+    const ink=canvas.getContext('2d');
+    const dot=el('i',{class:'wf-river-drop','aria-hidden':'true',hidden:true});
+    let flow;
+    const startBottom=tapAfterDrag(button('물 뜨는 자리부터',()=>start(1)));
+    const startTop=tapAfterDrag(button('반석부터',()=>start(2)));
+    const next=tapAfterDrag(button('한 굽이 잇기',step));
+    const reverse=tapAfterDrag(button('반대로 그리기',()=>start(store.from===1?2:1)));
+    const again=tapAfterDrag(button('흐름 다시 보기',()=>{feedback('반석에서 여울을 지나 물 뜨는 자리로 흘러요.','brook');animate();}));
+    const count=el('span',{class:'wf-river-count'});
+    const tools=el('div',{class:'wf-river-keys'},startTop,startBottom,next,reverse,again);
+    const route=()=>store.from===2?path.slice().reverse():path;
+    const valid=Array.isArray(store.ink)&&store.ink.length<=path.length&&[1,2].includes(store.from)
+      &&store.ink.every((point,k)=>Array.isArray(point)&&point.length===2&&point.every((value,i)=>Number.isFinite(value)&&Math.abs(value-route()[k][i])<8));
+    if(!valid)store.ink=[];
+    const toPixels=([x,y])=>[x*10,y*5.62];
+    const coordinates=([x,y])=>({left:x+'%',top:y+'%'});
+    function draw(){
+      const points=store.ink,size=points.length;
+      ink.clearRect(0,0,canvas.width,canvas.height);
+      const done=size===path.length;
+      function circle(point,fill){
+        const [x,y]=toPixels(point);
+        ink.beginPath();ink.arc(x,y,38,0,Math.PI*2);
+        ink.fillStyle=fill;ink.fill();ink.lineWidth=6;ink.strokeStyle='#fff6bb';ink.stroke();
+        ink.beginPath();ink.arc(x,y,10,0,Math.PI*2);ink.fillStyle='#fff8cd';ink.fill();
+      }
+      if(!size){
+        circle(path[0],'#0e403eaf');circle(path[path.length-1],'#0e403eaf');
+        lead.textContent='아래 물 뜨는 자리와 위 반석 중 한 곳에서 시작해요.';
+      }else{
+        ink.beginPath();ink.moveTo(...toPixels(points[0]));
+        for(let i=1;i<size;i++)ink.lineTo(...toPixels(points[i]));
+        ink.lineWidth=19;ink.lineCap='round';ink.lineJoin='round';ink.strokeStyle='#1d4948';ink.stroke();
+        ink.lineWidth=10;ink.strokeStyle='#ffe79e';ink.stroke();
+        if(!done){
+          circle(route()[size],'#134c55bb');
+          lead.textContent=store.from===1?'반석 쪽으로 물길을 거슬러 그려요.':'물 뜨는 자리까지 물길을 따라 그려요.';
+        }else lead.textContent=store.routes===3?'두 방향으로 모두 그렸어요. 물이 흘러가는 쪽을 살펴봐요.':'물길을 이었어요. 물이 흘러가는 쪽을 살펴봐요.';
+      }
+      field.classList.toggle('wf-water-done',done);
+      startTop.hidden=startBottom.hidden=!!size;next.hidden=!size||done;
+      reverse.hidden=again.hidden=!done;
+      count.textContent=!size?'동그라미에서 시작해요.':done?'끝까지 이었어요.':'그린 물길 · '+Math.round((size-1)/(path.length-1)*100)+'%';
+    }
+    function animate(){
+      flow?.cancel();dot.hidden=true;
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches||!dot.animate)return;
+      dot.hidden=false;
+      flow=dot.animate(path.slice().reverse().map(coordinates),{duration:2000,iterations:2});
+      flow.onfinish=()=>{dot.hidden=true;};
+    }
+    function start(direction){
+      flow?.cancel();dot.hidden=true;store.from=direction;store.ink=[route()[0]];save();draw();
+      feedback('물 위의 동그라미를 따라 손가락을 밀거나 한 굽이씩 이어요.','ripple');
+    }
+    function append(index,at){
+      const track=route(),line=store.ink;
+      while(line.length<=index){
+        const place=track[line.length];
+        // 실제 손끝에 맞춰 여울 양옆의 좁은 범위 안에서만 기록선을 남긴다.
+        line.push(!at||line.length!==index?place:place.map((v,i)=>Math.round((v*.58+at[i]*.42)*10)/10));
+      }
+      if(line.length===path.length){
+        store.routes=(store.routes||0)|store.from;draw();
+        complete('반석에서 나온 물은 여울을 지나 물을 뜨는 자리로 흘러요.');animate();
+      }else{
+        save();draw();message.textContent=line.length>=Math.floor(path.length/2)?'여울을 지났어요. 남은 물길을 찾아봐요.':'물길을 잘 따라가고 있어요.';
+      }
+    }
+    function step(){append(Math.min(path.length-1,store.ink.length+2));}
+    let pointer=null;
+    function follow(e){
+      if(pointer!==e.pointerId||store.ink.length===path.length)return;
+      const rect=field.getBoundingClientRect();
+      const pt=[100*(e.clientX-rect.left)/rect.width,100*(e.clientY-rect.top)/rect.height];
+      const distance=([x,y])=>Math.hypot((pt[0]-x)*rect.width/100,(pt[1]-y)*rect.height/100);
+      if(!store.ink.length){
+        const radius=Math.max(23,.064*rect.width);
+        if(distance(path[0])<radius)start(1);
+        else if(distance(path[path.length-1])<radius)start(2);
+        else message.textContent='먼저 위나 아래의 동그라미에서 시작해요.';
+        return;
+      }
+      const track=route(),distances=track.map(distance);
+      const near=distances.indexOf(Math.min(...distances));
+      const radius=Math.max(18,rect.width*.052);
+      if(distances[near]>radius||near>store.ink.length+3){
+        message.textContent='물길에서 벗어났어요. 동그라미에서 다시 이어요.';return;
+      }
+      if(near>=store.ink.length)append(near,pt);
+    }
+    field.addEventListener('pointerdown',e=>{
+      if(e.button!==0||!e.isPrimary||store.ink.length===path.length)return;
+      pointer=e.pointerId;field.setPointerCapture(pointer);follow(e);
+    });
+    field.addEventListener('pointermove',follow);
+    field.addEventListener('lostpointercapture',()=>{pointer=null;});
+    field.append(image,canvas,dot);work.append(field,count,tools);draw();
+    if(store.ink.length===path.length)message.textContent='반석에서 여울을 지나 물 뜨는 자리로 흘러요.';
+    else message.textContent=store.ink.length?'지난번에 그린 선을 이어 봐요.':'물길을 직접 그리거나 아래에서 시작할 자리를 골라요.';
+  }
+  BO.wildernessGames={provisions,stream};
+})();

@@ -38,10 +38,13 @@
     s.earned=stages.map((_,i)=>s.earned[i]===true);
     if(typeof s.sound!=='boolean')s.sound=true;
     if(!s.sketches||typeof s.sketches!=='object'||Array.isArray(s.sketches))s.sketches={};
-    for(const key of ['marah','elim','manna','sabbath']){
+    for(const key of ['marah','elim','manna','sabbath','rock']){
       const record=s.sketches[key];
       if(!record||typeof record!=='object'||Array.isArray(record))delete s.sketches[key];
-      else for(const field of ['rest','given'])if(!inRange(record[field],0,7))delete record[field];
+      else{
+        for(const field of ['rest','given'])if(!inRange(record[field],0,7))delete record[field];
+        for(const field of ['routes','paired'])if(!inRange(record[field],0,3))delete record[field];
+      }
     }
     if(!inRange(s.baseCount,0,6+stages.length))s.baseCount=0;
     stages.forEach((_,i)=>{
@@ -709,13 +712,13 @@
       });
     }
     // 탐험대 수첩의 작은 놀이. 본편의 관문, 물통, 사진 및 답사 진도와 따로 남긴다.
-    const games={marah:'달라진 물결 찾기',elim:'그늘에서 모이기',manna:'세 친구의 그릇',sabbath:'두 날의 기록'};
+    const games={marah:'달라진 물결 찾기',elim:'그늘에서 모이기',manna:'세 친구의 그릇',sabbath:'두 날의 기록',rock:'온우의 물길 그리기'};
     function studio(id){
       if(!Object.hasOwn(games,id))return;
       const st=stages.find(scene=>scene.id===id);
       const checkpoints=s.sketches;
       const store=checkpoints[id] ||= {};
-      openDialog(games[id],box=>{
+      const body=openDialog(games[id],box=>{
         const lead=el('p',{class:'wf-game-tip'});
         const message=el('p',{class:'wf-game-message',role:'status'});
         const work=el('div',{class:'wf-sketch'});
@@ -724,6 +727,7 @@
           checkpoints[id]={done,routes:store.routes};
           const d=dialog;d.addEventListener('close',()=>studio(id),{once:true});d.close();app.save();
         });
+        app.tapAfterDrag(replay);
         const credit=el('small',{},'『탐험대 이야기』 기록 놀이 · 출 '+st.range);
         box.append(credit,lead,work,message,replay);
         function feedback(text,key='tap'){message.textContent=text;play(key);}
@@ -831,66 +835,12 @@
           if(store.rest===7)message.textContent='그늘에서 잠깐 쉬는 세 친구예요.';
           else message.textContent=store.shelter?'오른쪽 그늘막을 찾아봐요.':'왼쪽 종려나무 아래의 그늘을 찾아봐요.';
         }else{
-          const two=id==='sabbath';
-          lead.textContent=two?'여섯째 날의 두 몫 중 하나를 내일 칸에 나눠 놓아요.':
-            '수첩 속 알갱이 그림을 세 친구에게 한 몫씩 나눠요. 그릇을 짚거나 그림을 끌어요.';
-          const labels=two?['오늘','내일']:crew.map(a=>a.name);
-          const dish=el('div',{class:'wf-dishes'});
-          const grain=button('한 몫',()=>feedback('빈 그릇을 짚어 봐요.'),'wf-handful');
-          const art=world(!!two&&!!store.packed);
-          const bowls=labels.map((name,i)=>{
-            const b=button('',()=>serve(i),'wf-dish');
-            b.setAttribute('aria-label',name+' 그릇');
-            dish.append(b);return b;
-          });
-          function draw(){
-            bowls.forEach((b,i)=>{
-              const supplied=two?(store.packed?1:i===0?2:0):Number(!!(store.given&(1<<i)));
-              b.replaceChildren(two?el('b',{},labels[i]):app.pic(crew[i].id+'-avatar','',''),
-                el('span',{class:'wf-bowl',role:'img','aria-label':supplied+'몫'},'●'.repeat(supplied)),
-                el('span',{},two?(supplied+'몫'):labels[i]));
-              b.classList.toggle('wf-supplied',!!supplied);
-            });
-            grain.disabled=two?!!store.packed:store.given===7;
-            grain.textContent=grain.disabled?'모두 나눴어요':two?'오늘에서 한 몫':'한 몫씩 · '+(3-bowls.filter((b,i)=>store.given&(1<<i)).length)+'몫 남음';
-          }
-          function serve(i){
-            if(grain.disabled)return;
-            if(two){
-              if(!i){feedback('오늘 그릇에는 벌써 두 몫이 있어요.');return;}
-              store.packed=true;BO.drawWilderness(art,id,true);draw();
-              complete('내일 몫을 남겼어요. 일곱째 날 사진에서 달라진 곳을 찾아봐요.');
-            }else{
-              if(store.given&(1<<i)){feedback(labels[i]+'의 몫은 있어요. 빈 그릇을 찾아봐요.');return;}
-              store.given=(store.given||0)|(1<<i);draw();app.save();
-              if(store.given===7)complete('친구 셋에게 한 몫씩 나눴어요. 다음 날 기록에도 이 그릇을 써요.');
-              else feedback(labels[i]+'의 그릇에 한 몫을 놓았어요.','cup');
-            }
-          }
-          let dragging=false;
-          grain.addEventListener('pointerdown',e=>{
-            if(e.button!==0||!e.isPrimary)return;
-            dragging=true;grain.setPointerCapture(e.pointerId);
-          });
-          function drag(e){
-            const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('.wf-dish');
-            bowls.forEach(b=>b.classList.toggle('wf-aim',node===b));return bowls.indexOf(node);
-          }
-          grain.addEventListener('pointermove',e=>{if(dragging)drag(e);});
-          grain.addEventListener('pointerup',e=>{
-            if(!dragging)return;
-            const index=drag(e);
-            if(index>=0){serve(index);grain.addEventListener('click',e=>e.stopImmediatePropagation(),{capture:true,once:true});}
-          });
-          grain.addEventListener('lostpointercapture',()=>{dragging=false;bowls.forEach(b=>b.classList.remove('wf-aim'));});
-          work.append(art,grain,dish);draw();
-          if(two&&checkpoints.manna?.done)message.textContent='만나를 나누던 수첩 속 그릇이에요.';
-          if(!two&&checkpoints.elim?.done){
-            const spot=checkpoints.elim.shelter?'샘 곁 그늘막':'종려나무 그늘';
-            message.textContent=spot+'에서 쉬던 세 친구의 그릇이에요.';
-          }
+          const context={work,store,checkpoints,crew,st,lead,message,replay,world,feedback,complete,button,save:app.save,dewStripe:s.dewStripe===true};
+          if(id==='rock')BO.wildernessGames.stream(context);
+          else BO.wildernessGames.provisions(context);
         }
       });
+      app.tapAfterDrag(body.previousElementSibling.querySelector('button'));
     }
     function stopList(){
       const regionName=mountain?'시내산':'광야';
@@ -953,6 +903,10 @@
         const gesture=e=>music?.gesture(e);
         const rockYoung=young();
         if(rockYoung)trimRock(ui.camp.root,p.phase===3);
+        else if(p.phase===3){
+          const action=button(games.rock+(s.sketches.rock?.done?' ✓':''),()=>studio('rock'),'sf-button');
+          action.dataset.game='rock';ui.camp.root.querySelector('.sf-panel').append(action);
+        }
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
             el('p',{},'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung&&p.phase<3?null:stopList()));
