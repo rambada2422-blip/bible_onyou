@@ -4,7 +4,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs/promises');
 const path=require('node:path'),assert=require('node:assert/strict');
 const [url,out,...modes]=process.argv.slice(2);
-const sizes={영점:[320,568,0],터치:[360,740,1],세로:[390,844,2],키보드:[1366,768,2]};
+const sizes={영점:[320,568,0],좁은폭:[320,568,1],터치:[360,740,1],세로:[390,844,2],키보드:[1366,768,2]};
 async function run(b,mode){
   const [width,height,k]=sizes[mode],keys=mode==='키보드';
   const p=await b.newPage({viewport:{width,height},hasTouch:!keys,isMobile:!keys,reducedMotion:k?'no-preference':'reduce'});
@@ -73,9 +73,21 @@ async function run(b,mode){
     }
     await act('그늘막에서 센 묶음 옮기기');
     assert(await load.isDisabled());
-    assert(await btn('기록 대조').evaluate(e=>e===document.activeElement));
+    async function visibleAction(h=height){
+      const r=await btn('기록 대조').evaluate(e=>{
+        const rect=e.getBoundingClientRect();
+        return {focused:e===document.activeElement,top:rect.top,bottom:rect.bottom};
+      });
+      console.log('대조 단추',mode,r);
+      assert(r.focused&&r.top>=0&&r.bottom<=h);
+    }
+    await shot('수첩-합산');await visibleAction();
+    if(mode==='좁은폭'){
+      await p.setViewportSize({width:568,height:320});await shot('수첩-회전대조');await visibleAction(320);
+      await p.setViewportSize({width,height});await shot('수첩-회전복귀');await visibleAction();
+    }
     assert.equal(await q('.elim-row[aria-pressed=true]').count(),10);
-    await act('기록 대조');await shot('수첩-모음');
+    await act('기록 대조');await shot('수첩-모음');await visibleAction();
     assert.match(await q('.elim-count').innerText(),/물샘 · 12[\s\S]*종려나무 · 70/);
     await p.reload();await hit(q('.elim-groups summary'));await shot('수첩-복원');
     assert.equal(await q('.elim-row[aria-pressed=true]').count(),10);
