@@ -1,5 +1,5 @@
 // 구간 검증. 광야까지 마친 저장을 준비한 뒤 장비와 시내산 사진부터 전달·앨범·재방문까지 화면을 조작한다.
-// node tools/test/third/return-photo.js 결과경로 [0|1|2] [before|after] [URL] [영상경로]
+// node tools/test/third/return-photo.js 결과경로 [0|1|2] [before|after|tent] [URL] [영상경로]
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -43,6 +43,35 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
     },age);
     await p.goto('about:blank');
     await p.goto(url+'#home');
+    const tent=async()=>{
+      await p.goto('about:blank');
+      await p.goto(url+'#tabernacle');
+      await R.tabernacle(p);
+      await tap(R.words(age).ready);
+      await R.assemble(p);
+      await tap('떠난 행렬','앞서 가는 사람들에 초점 맞추기','사진 찍고 '+(age?'귀환하기':'연구실로 돌아가기'));
+      await tap('가운데 오른쪽 · 촬영 위치 짚기','최현 박사에게 사진 건네기');
+      await shot('성막-전달');
+      assert.equal(await p.locator('.rv-lab h2').innerText(),'떠난 행렬');
+      const label='내 수첩의 시내산 사진첩 열기';
+      assert.equal(await R.button(p,'세 친구의 사진첩 열기').count(),0);
+      if(!age){
+        assert.equal(await R.button(p,label).count(),0);
+        console.log('성막 먼저 · 직접 촬영한 성막 그림만 남음');
+        return;
+      }
+      const previous=await road();
+      await tap(label);
+      await shot('성막-내수첩');
+      const cards=p.locator('.rp-sheet strong');
+      assert.deepEqual(await cards.allTextContents(),age===1?['내 수첩','내 수첩','내 수첩']:['원정 때 전달','내 수첩']);
+      await tap('닫기');
+      assert.equal(await p.locator('.rv-lab h2').innerText(),'떠난 행렬');
+      assert.deepEqual((await road()).marks,previous.marks);
+      assert.equal((await road()).count,previous.count);
+      console.log('성막 원본·기존 원정 보존, 시내산 사진 구별');
+    };
+    if(mode==='tent'&&!age){await tent();assert.deepEqual(errors,[]);return;}
     if (!before && age!==2) {
       await p.locator('.entry-kit-start').tap();
       if (!age) await tap('3개','홈 3개에 끼우기');
@@ -66,6 +95,16 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
     await snap(.84,.69);
     await tap('멀리 선 백성 사진 붙이기');
     await shot('01-시내산');
+    if(mode==='tent'){
+      // 예전 원정의 전달 사진이 있을 때를 별도 저장으로 재현한다.
+      if(age===2)await p.evaluate(()=>{
+        const data=JSON.parse(localStorage.getItem('onyou.campaign.v1'));
+        data.slots[2].road.marks.photo=BO.returnVoyage.ownPhotos()[0];
+        data.slots[2].road.done.lab=true;
+        localStorage.setItem('onyou.campaign.v1',JSON.stringify(data));
+      });
+      await tent();assert.deepEqual(errors,[]);return;
+    }
     await tap('금송아지 사건으로');
     await R.calf(p,{slip:true});
     await tap('성막으로 떠나기');

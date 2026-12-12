@@ -60,10 +60,18 @@
   }
   // 별도 사진첩. 원정에 제출한 원본과 조각 보상은 바꾸지 않는다.
   function albumButton(delivered,tier=app.state.tier) {
-    if (!validPhoto(delivered) || !Object.hasOwn(field.views,delivered.scene)) return null;
-    return button('세 친구의 사진첩 열기',e=>openAlbum(delivered,e.currentTarget,tier),'rp-open');
+    if (!validPhoto(delivered)) return null;
+    if (Object.hasOwn(field.views,delivered.scene)) {
+      return button('세 친구의 사진첩 열기',e=>openAlbum(delivered,e.currentTarget,tier,'박사에게 전달'),'rp-open');
+    }
+    // 단독 성막에서 찍은 그림은 그대로 연구실에 두고, 같은 나이의 시내산 수첩만 따로 펼친다.
+    const shots=ownPhotos(tier);
+    if (!shots.length) return null;
+    const sent=window.OnyouCampaign?.roadStatus(tier)?.marks?.photo;
+    const prior=validPhoto(sent) && shots.find(v=>samePhoto(v,sent));
+    return button('내 수첩의 시내산 사진첩 열기',e=>openAlbum(prior || shots[0],e.currentTarget,tier,prior?'원정 때 전달':'내 수첩'),'rp-open');
   }
-  function openAlbum(delivered,opener,tier) {
+  function openAlbum(delivered,opener,tier,firstLabel) {
     const photos=[delivered,...ownPhotos(tier).filter(v=>!samePhoto(v,delivered))];
     const signals=app.state.kitCards?.[tier] || {};
     const recorded=parts.find(p=>Object.hasOwn(stations,signals[p.actor]));
@@ -99,7 +107,7 @@
         const title=photoTitle(p,tier==='t1'||!!stampOf(p),tier);
         image.setAttribute('aria-label',title+' 확대');
         b.dataset.photo=String(i);
-        b.append(image,el('strong',{},i?'내 수첩':'박사에게 전달'),el('span',{},title));
+        b.append(image,el('strong',{},i?'내 수첩':firstLabel),el('span',{},title));
         const stamp=stampOf(p);
         const owner=parts.find(v=>v.actor===stamp?.actor);
         if (owner) {
@@ -490,7 +498,7 @@
             if (event.detail>1 && performance.now()-handedAt<900) return;
             toBook=true;dialog.close();
           },'rv-primary'));
-          const album=albumButton(photo);
+          const album=albumButton(photo,app.state.roadTier||app.state.tier);
           if (album) content.append(album);
         }
         else content.append(button('최현 박사에게 사진 건네기',()=>{
