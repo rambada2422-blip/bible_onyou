@@ -2,6 +2,8 @@
 /* 목회자 감수본 뽑기 (2차-10, 2026-12-11).
  *   node docs/출애굽기/감수본/뽑기.js
  * 게임 파일은 읽기만 한다. 이 폴더의 장면별 .md 파일 (00_감수_안내.md 제외)을 새로 쓴다.
+ *   node docs/출애굽기/감수본/뽑기.js --snapshot 새폴더
+ * 새 폴더에 현재 커밋의 문구만 뽑고 기존 감수 기록과 작업 중인 파일을 그대로 둔다.
  *
  * 무엇을 뽑는가
  *  1. 2D 장면 대본 (web/js/content.js)과 3D 문구 (web3d/js/content3d.js)는 자료 구조 그대로 읽어
@@ -23,9 +25,22 @@ const path = require('path');
 const vm = require('vm');
 const { spawnSync } = require('child_process');
 
-const here = __dirname;
-const root = path.resolve(here, '../../..');
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const root = path.resolve(__dirname, '../../..');
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== '--snapshot' || !args[1])) {
+  throw new Error('사용법  뽑기.js [--snapshot 새폴더]');
+}
+const here = args.length ? path.resolve(args[1]) : __dirname;
+function git(...params) {
+  const result = spawnSync('git', params, { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  if (result.status !== 0) throw result.error || new Error(result.stderr);
+  return result.stdout;
+}
+const revision = args.length ? git('rev-parse', '--verify', 'HEAD').trim() : '';
+const names = revision ? new Set(git('ls-tree', '-rz', '--name-only', revision, '--', 'web', 'web3d').split('\0')) : null;
+const exists = (f) => revision ? names.has(f) : fs.existsSync(path.join(root, f));
+const read = (f) => revision ? git('show', revision + ':' + f) : fs.readFileSync(path.join(root, f), 'utf8');
+if (revision) fs.mkdirSync(here); // 기존 폴더이면 덮어쓰지 않고 중단한다.
 
 /* ── 장면과 파일 ─────────────────────────────────────────────── */
 // ranges: [책, 장, 절부터, 장, 절까지]. 장면목록(docs/01_출애굽기_장면목록.md) 1절의 근거 장절.
@@ -70,6 +85,19 @@ const SCENES = [
   { id: 'COMMON', file: '16_공용_화면.md', title: '처음 화면·시간표·우회 길·수첩 (여러 장면이 함께 쓰는 화면)', ref: '', ranges: [],
     content: 'route', files: ['web/js/app.js', 'web/js/app-scene.js', 'web/js/app-questions.js', 'web/js/app-core.js', 'web/js/field-record.js', 'web/js/return-voyage.js'] }
 ];
+
+// 새로 나눈 현장, 그림, 영상, 접근성 안내의 화면 문구도 해당 장면에 붙인다.
+const extra = {
+  'EX-00': ['web/js/nile-art.js', 'web/js/nile-rapids.js', 'web/js/brickyard-story.js'],
+  PLAGUE: ['web/expedition/dust-stage.js', 'web/expedition/frog-stage.js', 'web/expedition/kiln-stage.js',
+    'web/expedition/pasture-stage.js', 'web/goshen/start.js', 'web/js/field-observations.js'],
+  'EX-07': ['web/js/passover-story.js'],
+  'EX-10': ['web/expedition/crossing-art.js'],
+  WILD: ['web/expedition/road-art.js', 'web/js/wilderness-games.js', 'web/js/morning-dew.js', 'web/js/cloud-lift.js'],
+  COMMON: ['web/js/field-resolution.js', 'web/js/scene-music.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js',
+    'web3d/js/game-save.js', 'web3d/js/game-scene.js', 'web3d/js/game.js']
+};
+for (const scene of SCENES) scene.files.push(...(extra[scene.id] || []).filter(exists));
 
 /* ── 따옴표 안의 글 꺼내기 (게임 파일은 읽기만) ───────────────────── */
 function strings(src) {
@@ -152,7 +180,9 @@ function loadData(file, pick, extra) {
   return pick(sandbox.BO);
 }
 // 잠긴 초안 파일 (손질-04·05가 만든다): BO.content.scenes['EX-0N'] = {...}. content.js 다음에 차례로 읽는다.
-const draftFiles = () => fs.readdirSync(path.join(root, 'web/js')).filter((f) => /^content-ex.*\.js$/.test(f)).sort().map((f) => 'web/js/' + f);
+const draftFiles = () => revision
+  ? [...names].filter(f => /^web\/js\/content-ex[^/]*\.js$/.test(f)).sort()
+  : fs.readdirSync(path.join(root, 'web/js')).filter(f => /^content-ex.*\.js$/.test(f)).sort().map(f => 'web/js/' + f);
 const TIER = { t1: '8~10세', t2: '11~13세', t3: '14~19세' };
 const WHO = { choeon: '최온(10)', hyu: '휴(13)', onwoo: '온우(16)' };
 function renderTree(value, lines, counter, label, depth) {
@@ -207,12 +237,13 @@ const REVIEW = new Set(); // review: true 대목 안에서 나온 줄 (요약본
 
 /* ── 쓰기 ──────────────────────────────────────────────────── */
 function gitInfo() {
+  if (revision) return revision;
   const r = spawnSync('git', ['log', '-1', '--format=%h %cd', '--date=short'], { cwd: root, encoding: 'utf8' });
   return (r.stdout || '').trim() || '알 수 없음';
 }
 function main() {
   const commit = gitInfo();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const drafts = draftFiles();
   const content = loadData('web/js/content.js', (BO) => BO.content, drafts);
   const content3d = loadData('web3d/js/content3d.js', (BO) => BO.content3d);
@@ -222,7 +253,7 @@ function main() {
   const all = new Map();
   const allFiles = [...new Set(SCENES.flatMap((s) => s.files))];
   for (const f of allFiles) {
-    if (!fs.existsSync(path.join(root, f))) { all.set(f, { missing: true, items: [], skipped: 0 }); continue; }
+    if (!exists(f)) { all.set(f, { missing: true, items: [], skipped: 0 }); continue; }
     const src = read(f);
     const raw = strings(src);
     const seen = new Set();
@@ -270,7 +301,7 @@ function main() {
     const data = sc.content ? (sc.content === 'route' ? content.route : content.scenes[sc.content]) : null;
     const hasScreen = Boolean(sc.files.length || (sc.content && (data || !sc.draftFile)));
     if (sc.content && (data || !sc.draftFile)) {
-      const src = sc.draftFile && fs.existsSync(path.join(root, sc.draftFile)) ? sc.draftFile : 'web/js/content.js';
+      const src = sc.draftFile && exists(sc.draftFile) ? sc.draftFile : 'web/js/content.js';
       L.push('## ' + sec++ + '. 2D 장면 대본 (`' + src + '`' + (sc.content === 'route' ? ' · 목적지 고르기 `route`' : ' · `' + sc.content + '`') + ')');
       L.push('');
       if (sc.draftFile) {
