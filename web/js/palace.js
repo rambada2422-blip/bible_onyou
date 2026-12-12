@@ -38,13 +38,23 @@
     s.active = true;
     s.from = from;
     app.save();
-    let video, narration, score, cue, watchDialog, bookOpen=false;
+    let video, narration, score, cue, watchDialog, mediaDialog, bookOpen=false;
     const camera=BO.wildFeel.audio();
     function syncScore() {
       if (!score) return;
       const reserved = video && !video.ended && !video.error;
-      score.setPaused(!cue || !!narration || !!reserved || bookOpen || !!watchDialog?.open);
+      score.setPaused(!cue || !!narration || !!reserved || bookOpen || !!mediaDialog || !!watchDialog?.open);
       if (cue) score.setCue(cue,.15);
+    }
+    // 사진의 무음 관찰창에서는 직전 낭독을 끝내고, 닫힐 때만 장면 음악을 되돌린다.
+    function openMediaDialog(dialog) {
+      mediaDialog=dialog;
+      pauseMedia(); app.stopReading(); syncScore();
+      dialog.addEventListener('close',()=>{
+        dialog.querySelectorAll('video').forEach(movie=>movie.pause());
+        if(mediaDialog===dialog){mediaDialog=null;syncScore();}
+      },{once:true});
+      dialog.showModal();
     }
     function openBook(ref) {
       bookOpen=true; syncScore(); pauseMedia();
@@ -100,6 +110,7 @@
     function pauseMedia() {
       camera.stop(); stopNarration(); if (video) video.pause();
       watchDialog?.querySelector('video')?.pause();
+      mediaDialog?.querySelector('video')?.pause();
     }
     function hide() { if (document.hidden) pauseMedia(); }
     function quiet(event) { if (!event.detail) { stopNarration(); camera.stop(); } }
@@ -108,6 +119,10 @@
     window.addEventListener('pagehide', pauseMedia);
     window.addEventListener('blur', pauseMedia);
     function stop() {
+      if(mediaDialog){
+        mediaDialog.querySelectorAll('video').forEach(movie=>movie.pause());
+        mediaDialog.close(); mediaDialog=null;
+      }
       app.palaceMidnight.cleanup?.();
       camera.stop(); stopNarration();
       app.stopReading();
@@ -199,7 +214,7 @@
         cue=photoChapter.field(hero,fieldSlot,view,s,openBook,showPhoto,()=>{
           // 셔터 소리는 유월절 방처럼 음악 단추를 따른다. 음악을 끈 아이(원정에서 소리를 끈 아이 포함)에게는 울리지 않는다.
           if (!narration && !bookOpen && !watchDialog.open && score?.button.dataset.muted!=='true') camera.play('shutter');
-        },music=>{cue=music;reelAction();syncScore();},()=>advance());
+        },music=>{cue=music;reelAction();syncScore();},()=>advance(),openMediaDialog);
         reelAction();
         if(theme==='midnight' && ['mourn','sheltered'].includes(view))next.textContent=view==='mourn'?'이스라엘 집으로':photoChapter.next;
         if(theme==='darkness' && ['room','light'].includes(view))next.textContent=view==='room'?'빛이 있는 거처로':photoChapter.next;
@@ -460,7 +475,11 @@
           next.textContent='바로의 반응 확인하기';
         }
         function play() {
-          app.palaceMidnight.cleanup?.();
+          if(mediaDialog){
+        mediaDialog.querySelectorAll('video').forEach(movie=>movie.pause());
+        mediaDialog.close(); mediaDialog=null;
+      }
+      app.palaceMidnight.cleanup?.();
           stopNarration(); camera.stop();
           if(photoChapter){
             fieldSlot.replaceChildren(); delete hero.dataset[theme+'View'];

@@ -90,7 +90,7 @@
       '</svg>';
     return wrap;
   }
-  function field(hero,slot,view,s,openBook,switchView,shutter){
+  function field(hero,slot,view,s,openBook,switchView,shutter,music,advance,openMediaDialog){
     const marks=app.state.palace.hailMarks ||= {};
     // 2차-04: 8~10세는 한 화면에 한 가지만 한다 (칸 단추·말씀 단추는 접고, 할 일 하나에 표시).
     const young=app.palaceWatch.young(6);
@@ -148,7 +148,7 @@
         const film=BO.plagueEvidenceFilm.show(11,{hold:true,onContinue:()=>dialog.close()});
         const dialog=el('dialog',{class:'hail-replay','aria-label':'처마 밖 우박 관찰'},film);
         dialog.addEventListener('close',()=>{dialog.remove();review.focus({preventScroll:true});},{once:true});
-        tools.append(dialog);dialog.showModal();
+        tools.append(dialog);openMediaDialog(dialog);
       });
       review.classList.add('hail-review');
       review.hidden=view!=='field'||!BO.plagueEvidenceFilm||!(marks.ice||marks.barley);
