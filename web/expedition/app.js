@@ -341,6 +341,7 @@
     if (p.wayNotes?.length) item.wayNotes = p.wayNotes.slice();
     if (index===0 && hasNotch(p.brickSlot)) item.brickSlot=p.brickSlot;
     if (index===1 && Array.isArray(p.bankPlates)) item.bankPlates=p.bankPlates.filter(i=>i===1||i===2).slice(0,2);
+    if (item.bankPlates && p.bankFits) item.bankFits={...p.bankFits};
     if (index===6 && p.ridgeFinds?.length) item.ridgeFinds=p.ridgeFinds.slice();
     if (index===6 && (p.ridgeEar===0 || p.ridgeEar===1)) item.ridgeEar=p.ridgeEar;
     if (index === state.records.length) {

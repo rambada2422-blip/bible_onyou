@@ -175,6 +175,14 @@ function bankPlate(spot) {
   ]));
   return pic;
 }
+function recordPlate(g,spot,slot) {
+  const p=g.p;
+  (p.bankPlates ||= []).push(spot);
+  if(hasNotch(slot)) (p.bankFits ||= {})[spot]=slot;
+  p.stand=true;
+  g.tone('tap');
+  saveAndShow(g,'관찰대가 멈췄다. 수첩에 그림을 그렸다.');
+}
 function modelStand(g,spot) {
   const { p, prop, task, action, level }=g;
   const fitting=spot!==undefined;
@@ -216,11 +224,7 @@ function modelStand(g,spot) {
       base.classList.add('wobble');
       places[notch].classList.add('visited');
       g.tell('다리가 미끄러졌다. '+pressNames[notch]+' 홈에 끼워 보자.');
-    } else {
-      (p.bankPlates ||= []).push(spot);
-      g.tone('tap');
-      saveAndShow(g,'관찰대가 멈췄다. 수첩에 그림을 그렸다.');
-    }
+    } else recordPlate(g,spot,slot);
   });
   action(fitting?'강둑 길로 돌아가기':'말림터 작업으로',leave,true);
 }
@@ -229,7 +233,7 @@ function brick(g) {
   const { p, stage, art, prop, pin, task, action, step, finish, tell, tone } = g;
   const guide = [
     ['짚을 흙으로 가져오기', '짚단을 집어 흙더미까지 끌어 보자.'],
-    ['흙을 골고루 이기기', '흙 안에서 손을 좌우로 움직여, 짚이 고르게 섞이게 하자.'],
+    ['흙을 골고루 이기기', '반죽을 오른쪽으로 밀어 짚을 섞자. 반죽과 이기기를 차례로 짚어도 된다.'],
     ['나무틀에 채우기', '이긴 흙을 동료가 잡은 빈 틀에 옮겨 담자.'],
     ['벽돌을 건네기', '틀에서 나온 벽돌을 오른쪽 말림터로 옮기자.']
   ];
@@ -308,7 +312,7 @@ function brick(g) {
     piece.append(fieldModel(['straw','clay','mixed','brick'][n],p.brickSlot));
     target.classList.add('guide-bed');
     target.append(fieldModel(['earth','mixed','mould','brick'][n]));
-    if (n===3) action(hasNotch(p.brickSlot)?'내 모형의 홈 바꾸기':'내 모형에 홈 파기',()=>{
+    if (n===3) action(hasNotch(p.brickSlot)?'내 모형의 홈 바꾸기':'강가에서 쓸 홈 파기',()=>{
       p.stand=true;
       saveAndShow(g,'짚대를 잡고 자리를 골라 보자.');
     });
@@ -316,6 +320,15 @@ function brick(g) {
   // 화면 위 끌기와 두 번 눌러 옮기기가 같은 작업을 수행한다.
   piece.style.touchAction = 'none';
   let drag;
+  // 금빛 테두리와 손을 놓는 판정을 같은 좌표에서 확인한다.
+  function ready(e) {
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if (Math.hypot(dx,dy)<=10 || dx<=0) return false;
+    const inside=(box,margin=0)=>!!box && e.clientX>=box.left-margin && e.clientX<=box.right+margin &&
+      e.clientY>=box.top-margin && e.clientY<=box.bottom+margin;
+    if (n===1 && dx>35 && dx>=Math.abs(dy) && inside(stage.getBoundingClientRect())) return true;
+    return inside(target.getBoundingClientRect(),14) || inside(target.querySelector('svg')?.getBoundingClientRect(),14);
+  }
   piece.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     missed = false;
@@ -326,9 +339,9 @@ function brick(g) {
     if (!drag || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
     const r = stage.getBoundingClientRect();
     if (g.level) {
-      const progress=Math.max(0,Math.min(1,Math.abs(e.clientX-drag.x)/(r.width*(tx-x)/100)));
+      const progress=Math.max(0,Math.min(1,(e.clientX-drag.x)/(r.width*(tx-x)/100)));
       piece.style.setProperty('--lift',progress);
-      target.classList.toggle('ready',progress>.66);
+      target.classList.toggle('ready',ready(e));
     }
     piece.style.left = Math.max(6, Math.min(94, x+100*(e.clientX-drag.x)/r.width)) + '%';
     piece.style.top = Math.max(g.level?32:12, Math.min(88, y+100*(e.clientY-drag.y)/r.height)) + '%';
@@ -338,22 +351,18 @@ function brick(g) {
     piece.style.removeProperty('--lift');
     target.classList.remove('ready');
     const distance = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+    const lifted=drag.y-e.clientY>Math.abs(e.clientX-drag.x);
+    const placed=ready(e);
     drag = null;
-    const r = target.getBoundingClientRect();
-    const picture=target.querySelector('svg')?.getBoundingClientRect();
-    const inside=box=>box && e.clientX>=box.left-14 && e.clientX<=box.right+14 &&
-      e.clientY>=box.top-14 && e.clientY<=box.bottom+14;
-    if (
-      distance > 10 &&
-      ((n === 1 && distance > 35) || inside(r) || inside(picture))
-    ) {
+    if (placed) {
       moved();
       return;
     }
     if (distance > 10) {
       missed = true;
       if (n === 3) stage.querySelector('.guide-arm').classList.add('helping');
-      tell(n === 3 ? '벽돌이 기울자 친구가 한쪽을 받쳤다. 오른쪽으로 옮기자.' : '조금 빗나갔다. 두 자리를 차례로 짚어도 된다.');
+      tell(n===1 ? (lifted?'위로 말고 오른쪽으로 밀어 보자.':'반죽을 오른쪽으로 더 밀어 보자.') :
+        n === 3 ? '벽돌이 기울자 친구가 한쪽을 받쳤다. 오른쪽으로 옮기자.' : '조금 빗나갔다. 두 자리를 차례로 짚어도 된다.');
     }
     piece.style.left = x + '%';
     piece.style.top = y + '%';
@@ -425,6 +434,7 @@ function river(g) {
     at = path.at(-1);
   const names = ['강둑', '높은 둑', '갈대 틈', '굽은 길', '모래턱', '그늘길', '누이 곁'];
   const high = at === 1, low = at === 2;
+  let reuse=false;
   if (g.level && (low || high) && p.stand && p.views?.includes(at)) return modelStand(g,at);
   if (low || high) {
     g.stage.classList.add(high ? 'high-bank' : 'low-bank');
@@ -467,6 +477,16 @@ function river(g) {
     });
     view.classList.add('guide-board');
     view.prepend(bankPlate(at));
+    // 다른 자리에서 실제로 맞춘 홈이 지금 쓰는 모형과 같을 때만 설치를 재사용한다.
+    const slot=g.records[0]?.brickSlot, other=high?2:1;
+    const fits=record=>record?.bankPlates?.includes(other) && record.bankFits?.[other]===slot;
+    if(hasNotch(slot) && p.views?.includes(other) && !p.bankPlates?.includes(at) &&
+        (fits(p) || fits(g.records[1]))) {
+      const use=g.action(pressNames[slot]+' 홈으로 바로 보기',()=>recordPlate(g,at,slot),true);
+      use.prepend(fieldModel('brick',slot));
+      view.parentElement.classList.add('guide-fit');
+      reuse=true;
+    }
   }
   if (at === 6) {
     const scenes = [
@@ -500,7 +520,8 @@ function river(g) {
     );
     return;
   }
-  task('강둑을 따라가기', '점선으로 이어진 옆 자리를 눌러 가자. 높은 둑과 갈대 틈에서 보이는 모습이 다르다.');
+  task('강둑을 따라가기', reuse ? '직접 끼우거나 맞춘 홈을 쓰자. 점선을 따라가도 된다.' :
+    '점선으로 이어진 옆 자리를 눌러 가자. 높은 둑과 갈대 틈에서 보이는 모습이 다르다.');
   if (!g.level) prop('basket', 59, 45);
   else if (p.views?.length) {
     const view=(high || low) ? at : p.views.at(-1);

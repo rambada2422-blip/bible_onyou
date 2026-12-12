@@ -129,7 +129,7 @@ const log = [], errors = [];
       await pair('나무틀 기울이기','친구 손',stand?'source':false);
       if (stand) {
         await shot('두손');
-        await choose('내 모형에 홈 파기');
+        await choose('강가에서 쓸 홈 파기');
         await shot('홈');
         await pair('짚대',position);
         assert(log.at(-1).hint.startsWith(position));

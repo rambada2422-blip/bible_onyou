@@ -1159,6 +1159,20 @@ details summary {
 .guide-plate.reeds {background-position:left bottom}
 .guide-board {display:flex;gap:8px;align-items:center}
 .guide-board .guide-plate {width:62px;border:1px solid #f8d99c}
+.guided .guide-fit {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.guided .guide-fit .action {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:5px 7px;line-height:1.25;word-break:keep-all;white-space:normal
+}
+.guided .guide-fit .action svg.guide-model {width:72px;height:35px}
+@media (max-width:420px), (max-height:440px) {
+  .guided .panel:has(.guide-fit) {padding:6px 10px;align-self:start}
+  .guided .panel:has(.guide-fit) h2 {font-size:18px;margin:2px 0}
+  .guided .panel:has(.guide-fit) p {font-size:14px;line-height:1.25;margin:2px 0}
+  .guided .panel:has(.guide-fit) .feedback-row {font-size:13px}
+  .guided .guide-fit {margin-top:5px}
+  .guided .guide-fit .action {font-size:14px}
+}
 .guide-view-card {width:84%;background:#fff3d6;border:6px solid #fff3d6;border-radius:8px;box-shadow:0 4px 16px #24130782}
 .guide-compare {width:25%;border:3px solid #fff3d6;border-radius:8px}
 .guide-window {width:21%;border:2px solid #fff3d6;border-radius:8px;box-shadow:0 3px 6px #31230c88}
