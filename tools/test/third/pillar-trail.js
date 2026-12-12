@@ -77,12 +77,21 @@ async function run(browser,mode){
       assert.equal(await help.evaluate(node=>getComputedStyle(node,'::before').borderTopStyle),'solid');
       await shot('04b-초점안내');
     }
+    assert.equal(await dlg.locator('.pt-hint').innerText(),'가까운 발자국을 짚어 봐요.');
     await point(0);assert.equal((await saved()).trail.steps,1);
     await leave();
     await tap('광야로 돌아가기');await reopen();assert.equal((await saved()).trail.steps,1);
     if(!desktop)await p.setViewportSize({width:height,height:width});
     await shot('05-재개');
-    for(const i of sequence.slice(1))await point(i);
+    for(const i of sequence.slice(1)){
+      // 지난 발자국을 두 번 짚어도 진도는 남고 올바른 조사의 안내를 읽을 수 있다.
+      await point(0);await point(0);
+      assert.equal((await saved()).trail.steps,sequence.indexOf(i));
+      const label=await dlg.locator('.pt-hint').innerText();
+      assert.equal(label,['','사람들 사이를','굽은 길을','불빛 아래를'][i]+' 짚어 봐요.');
+      await shot('05-'+i+'-도움');
+      await point(i);
+    }
     await loc('.pt-together').waitFor();await p.waitForTimeout(750);await shot('06-만남');
     const end=await saved();
     assert(end.trail.done);assert.deepEqual({...end,trail:undefined},before);

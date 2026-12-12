@@ -4,10 +4,10 @@
   'use strict';
   const app=BO.app2d, el=app.el;
   const points=[
-    {x:57,y:82,label:'가까운 발자국'},
-    {x:67,y:56,label:'사람들 사이'},
-    {x:45,y:42,label:'굽은 길'},
-    {x:60,y:31,label:'불빛 아래'}
+    {x:57,y:82,label:'가까운 발자국',hint:'가까운 발자국을 짚어 봐요.'},
+    {x:67,y:56,label:'사람들 사이',hint:'사람들 사이를 짚어 봐요.'},
+    {x:45,y:42,label:'굽은 길',hint:'굽은 길을 짚어 봐요.'},
+    {x:60,y:31,label:'불빛 아래',hint:'불빛 아래를 짚어 봐요.'}
   ];
   const orders=[[0,3],[0,2,3],[0,1,2,3]];
   const actors=['choeon','hyu','onwoo'];
@@ -109,7 +109,7 @@
       function guidePath(){
         if(progress===n)return;
         const target=order[progress];
-        hint.textContent=k===0||missed>=2?points[target].label+'을 짚어 봐요.':
+        hint.textContent=k===0||missed>=2?points[target].hint:
           progress?'발자국에서 이어지는 길을 짚어요.':'먼저 바로 앞의 발자국을 찾아요.';
         keys.forEach((x,i)=>x.classList.toggle('pt-help',(k===0||missed>=2)&&i===target));
       }
