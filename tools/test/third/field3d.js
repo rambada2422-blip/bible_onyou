@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('../game-server');
 const out = process.argv[2] || 'dist/check/field3d';
 const record = process.argv[3];
-const viewport = {width:390,height:844};
+const viewport = process.env.FIELD_LANDSCAPE?{width:568,height:320}:{width:390,height:844};
 async function visit(browser, origin, route) {
   const page = await browser.newPage({viewport,isMobile:true,hasTouch:true,reducedMotion:'reduce',
     recordVideo:record?{dir:record,size:viewport}:undefined});
@@ -81,9 +81,26 @@ async function visit(browser, origin, route) {
         await page.waitForFunction(prev=>BO3D.debug.view()>prev+.1,yaw);
         await page.keyboard.up('q');
         await page.keyboard.press('f');
-        await btn('무리 쪽 바라보기').waitFor();await shot('02-시선');
-        await btn('무리 쪽 바라보기').tap();
+        await btn('무리 쪽 바라보기').waitFor();
+        const direction=btn('무리 쪽 바라보기');
+        if (viewport.height===320) {
+          const info=await direction.evaluate(el=>{
+            const rect=el.getBoundingClientRect();
+            const others=[...document.querySelectorAll('.toast3,.hud3 .row>*,.dex3,.den3,.hint')];
+            return {control:[rect.x,rect.y,rect.width,rect.height],
+              visible:document.elementFromPoint(rect.left+10,rect.top+20)?.closest('button')===el,
+              overlaps:others.filter(n=>{
+                const r=n.getBoundingClientRect();
+                return r.width>0 && r.height>0 && r.bottom>rect.top && r.top<rect.bottom && r.right>rect.left && r.left<rect.right;
+              }).map(n=>n.className)};
+          });
+          console.log('가로 방향 단추와 알림',info);
+          check(info.visible);check.deepEqual(info.overlaps,[]);
+        }
+        await shot('02-시선');
+        await direction.tap();
         check(!(await page.evaluate(()=>BO3D.debug.dex().includes('sheep'))));
+        if (viewport.height===320) {console.log('가로 화면 방향 단추 통과');return;}
         await page.keyboard.down('w');
         try{
           await page.waitForFunction(()=>BO3D.horebCheck.flock()==='ok',null,{timeout:95000});
@@ -101,6 +118,8 @@ async function visit(browser, origin, route) {
         console.log('첫 사진',first);
         await page.locator('.cam3').tap();
         await btn('다른 곳 바라보기').waitFor();
+        const message=page.locator('.hud3 .toast3');
+        await message.filter({hasText:'이미 찾은'}).waitFor();
         await shot('01-중복');
         await btn('다른 곳 바라보기').tap();
         check.deepEqual(await clues(),first);
@@ -128,6 +147,18 @@ async function visit(browser, origin, route) {
         await shot('03-방향');
         await btn('찾으러 가기').tap();
         check.deepEqual(await clues(),first);
+        if (process.env.FIELD_SIGNAL) {
+          await page.locator('.track3').waitFor({timeout:160000});
+          await page.locator('.cam3').tap();
+          await message.filter({hasText:'이미 찾은'}).waitFor();
+          const gap=await message.evaluate(node=>{
+            const signal=document.querySelector('.track3');
+            return {gap:node.offsetTop-signal.offsetTop-signal.offsetHeight,signal:signal.innerText};
+          });
+          console.log('신호와 중복 안내 사이 간격',gap);
+          check(gap.gap>=0 && gap.signal);
+          await shot('04-거리신호');
+        }
       }
     }
     check.deepEqual(errors,[]);

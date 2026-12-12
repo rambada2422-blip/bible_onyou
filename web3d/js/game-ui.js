@@ -27,8 +27,8 @@ BO3D.gameModules.ui = function (G) {
   };
   function setObjective(t) { objText.textContent = t; }
   function toast(html, who) {
-    // 첫 탐험의 알림은 도움말과 거리 표시 바로 아래에 놓는다.
-    if (G.cur === 'horeb' && G.state === 'explore' && G.step === 0) G.hud.appendChild(toastEl);
+    // 첫 탐험과 요단의 알림을 도움말과 거리 표시 아래에서 함께 흐르게 한다.
+    if (G.state === 'explore' && (G.cur === 'jordan' || (G.cur === 'horeb' && G.step === 0))) G.hud.appendChild(toastEl);
     else G.ui.insertBefore(toastEl, G.dexBtn);
     toastEl.replaceChildren();
     if (who) { G.add(toastEl, [G.avatar(who), G.el('span', {}, G.el('b', { text: G.C.chars[who].name + ' ', style: 'color:' + G.C.chars[who].color }), html)]); }

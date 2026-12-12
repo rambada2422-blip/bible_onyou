@@ -314,3 +314,9 @@ button.dexcell.ask:active { transform: scale(.98); }
 .g3 .map-pins3 button:disabled {opacity:.7;cursor:default}
 .g3 .map-pins3 .view-shot3 {width:48px;height:48px;padding:0;border:2px solid white}
 .g3 .map-feedback3 {font-size:14px;line-height:1.35;margin:7px 0;color:#4c3d27}
+@media (max-height: 420px) and (orientation: landscape) {
+  .g3 .orient3 {bottom:auto;top:max(10px,env(safe-area-inset-top,0px));left:auto;right:var(--gutter-r);transform:none}
+  .g3:has(.orient3:not([hidden])) .hint {display:none}
+  .g3:has(.orient3:not([hidden])) .hud3 {right:0}
+  .g3 .hud3 .toast3 {margin-right:86px;font-size:14px;padding:7px 10px}
+}
