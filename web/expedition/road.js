@@ -20,7 +20,7 @@
   root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
     <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1></div><div class="rd-marker" id="rd-progress"></div></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
-    <button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
+    <button hidden id="rd-find">✧ 반짝임 살피기</button><button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
     <div class="rd-dashboard"><div class="rd-objective"><span id="rd-objective-label">지금 할 일</span><p id="rd-task"></p><div id="rd-inventory"></div></div>
     <div class="rd-controls"><div class="rd-pad" aria-label="걸을 방향"><button data-go="n" aria-label="북쪽으로 한 걸음">↗︎</button><button data-go="w" aria-label="서쪽으로 한 걸음">↖︎</button><button data-go="e" aria-label="동쪽으로 한 걸음">↘︎</button><button data-go="s" aria-label="남쪽으로 한 걸음">↙︎</button></div><div class="rd-actions"><button id="rd-act"></button><button id="rd-undo" aria-label="한 수 되돌리기">↶ 되돌리기</button></div></div></div>
     <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span><button id="rd-help">조작과 단서</button></footer></main>
@@ -28,7 +28,7 @@
   const $ = (id) => document.getElementById(id);
   root.querySelector('.rd-dashboard').after($('rd-toast'));
   const canvas = $('rd-world'),
-    art = makeRoadArt(canvas),
+    art = makeRoadArt(canvas, () => { dirty = true; }),
     dialog = $('rd-dialog'),
     dialogBody = $('rd-dialog-body');
   const tourTier = tour ? tour.tier() : null;
@@ -95,6 +95,10 @@
     bump = null,
     msgUntil = 0,
     lastPaint = 0,
+    dirty = true,
+    footprints = [],
+    miss = null,
+    watch = null,
     raf = 0,
     walking = null,
     manual = false,
@@ -103,7 +107,28 @@
     modalClose = null,
     musicKey = '',
     saveBroken = false;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const music = new Audio();
+  if (window.OnyouCampaign?.sound() === false) game.sound = false;
+  function mute() {
+    game.sound = false;
+    music.pause();
+    beatAudio?.close().catch(() => {});
+    beatAudio = null;
+  }
+  function toggleSound() {
+    if (game.sound) mute();
+    else game.sound = true;
+    window.OnyouCampaign?.enter(null, { sound: game.sound });
+    save();
+    tune();
+    menu();
+  }
+  addEventListener('onyou-soundchange', (e) => {
+    if (e.detail !== false) return;
+    mute();
+    if (dialog.open && dialog.querySelector('[data-sound]')) menu();
+  });
   music.loop = true;
   music.volume = 0.22;
   const tile = (x, y) => map.rows[y]?.[x] ?? '#',
@@ -112,7 +137,9 @@
     map = roadMaps[game.i];
     sites = points(map);
     s = game.s;
-    manual = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    manual = reduced.matches;
+    miss = null;
+    footprints = [];
     frogClock = 0;
     prevTime = null;
   }
@@ -135,6 +162,8 @@
     if (game.undo.length > 32) game.undo.shift();
   }
   function stop() {
+    if (watch && !watch.ticking) cancelWatch();
+    if (route.length) dirty = true;
     route = [];
     clearInterval(walking);
     walking = null;
@@ -160,6 +189,7 @@
   }
   function panel(kicker, title, words, choices, after) {
     stop();
+    dirty = true;
     if (!dialog.open) {
       dialog.showModal();
     }
@@ -168,7 +198,11 @@
     dialogBody.replaceChildren(newEl('small', kicker), newEl('h2', title));
     if (words) dialogBody.append(newEl('p', words));
     const ops = newEl('div', undefined, 'rd-opts');
-    for (const [label, fn, cls] of choices) ops.append(btn(label, fn, cls));
+    for (const [label, fn, cls] of choices) {
+      const button = btn(label, fn, cls);
+      if (fn === toggleSound) button.dataset.sound = '';
+      ops.append(button);
+    }
     dialogBody.append(ops);
     if (after) after(dialogBody, ops);
     (ops.querySelector('button') || dialogBody).focus();
@@ -177,6 +211,7 @@
     if (modalClose) modalClose();
     modalClose = null;
     prevTime = null;
+    dirty = true;
     canvas.focus({ preventScroll: true });
   });
   function tune() {
@@ -226,37 +261,71 @@
       const frac = Math.max(0, Math.min(1, (leg - 0.22) / 0.6)),
         dir = t < 1 ? 1 : -1,
         offset = dir === 1 ? frac : 1 - frac;
-      return { id, x: sites[id].x + offset * 0.82, y: sites[id].y + 0.15, h: Math.sin(frac * Math.PI), dir };
+      return { id, late: frac > 0.5, x: sites[id].x + offset * 0.82, y: sites[id].y + 0.15, h: Math.sin(frac * Math.PI), dir };
     });
   }
+  function cartPreview() {
+    if (!s.cart || s.delivered || dist(s, s.cart) !== 1) return null;
+    const x = 2 * s.cart.x - s.x, y = 2 * s.cart.y - s.y;
+    return { x, y, blocked: !charCan(x, y) };
+  }
+  function findable() {
+    if (s.sketch || game.finished || s.wrap !== undefined || game.practice || s.water < 0) return false;
+    return dist(s, map.sketch) <= (game.entries[game.i - 1]?.sketch ? 2 : 1);
+  }
+  function discover() {
+    if (!findable() || dialog.open) return;
+    stop();
+    s.sketch = true;
+    save();
+    refresh();
+    tone(472,820,0.15);
+    say('✧ ' + map.sketch.name + ' · ' + map.sketch.note, 5900);
+    canvas.focus({ preventScroll: true });
+  }
+  function paint(now) {
+    dirty = false;
+    lastPaint = now;
+    art.draw(
+      map,
+      s,
+      {
+        motion,
+        overview: zoom,
+        route,
+        points: sites,
+        bump,
+        ghost: map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
+        cartPreview: cartPreview(),
+        sketch: findable() ? map.sketch : null,
+        miss,
+        footprints,
+        shade: cellShade,
+        nextShade: nextCellShade,
+        sunSide: sunSide(),
+        sunLeft: sunTurnsLeft(),
+        // 2차-07: 광야에서는 목표(물가)를 판 위에 늘 표시하고, 지금 한 걸음에 갈 수 없는 칸을 미리 흐리게 보인다.
+        goal: map.id === 'desert' && !game.finished && s.wrap === undefined ? { ...sites.E, name: map.signs.E } : null,
+        walls: map.id === 'desert' && !game.finished && s.wrap === undefined ? wallsAround() : [],
+        frogs: frogPositions(),
+        stepMode: manual,
+        cloud: cloudUp(),
+        paused: dialog.open
+      },
+      now
+    );
+  }
   function frame(now) {
-    if (!document.hidden && now - lastPaint >= 30) {
-      if (!dialog.open && !manual && prevTime !== null) frogClock += Math.min(0.09, (now - prevTime) / 1000);
-      prevTime = now;
-      lastPaint = now;
-      art.draw(
-        map,
-        s,
-        {
-          motion,
-          overview: zoom,
-          route,
-          points: sites,
-          bump,
-          ghost: game.practice && game.bestKiln?.trail,
-          shade: cellShade,
-          nextShade: nextCellShade,
-          sunSide: sunSide(),
-          sunLeft: sunTurnsLeft(),
-          // 2차-07: 광야에서는 목표(물가)를 판 위에 늘 표시하고, 지금 한 걸음에 갈 수 없는 칸을 미리 흐리게 보인다.
-          goal: map.id === 'desert' && !game.finished && s.wrap === undefined ? { ...sites.E, name: map.signs.E } : null,
-          walls: map.id === 'desert' && !game.finished && s.wrap === undefined ? wallsAround() : [],
-          frogs: frogPositions(),
-          cloud: cloudUp(),
-          paused: dialog.open
-        },
-        now
-      );
+    if (!document.hidden) {
+      const animated = !dialog.open && (!reduced.matches || (map.id === 'frogs' && !manual));
+      if (bump && now >= bump.until) { bump = null; dirty = true; }
+      if (miss && now >= miss.until) { miss = null; dirty = true; }
+      if (dirty || (animated && now - lastPaint >= 30)) {
+        if (!dialog.open && !manual && map.id === 'frogs' && prevTime !== null)
+          frogClock += Math.max(0, Math.min(0.09, (now - prevTime) / 1000));
+        prevTime = now;
+        paint(now);
+      }
       if (msgUntil && now >= msgUntil) {
         $('rd-toast').classList.remove('up');
         msgUntil = 0;
@@ -288,6 +357,7 @@
   }
   function active() {
     if (game.finished) return '여정 기록 열기';
+    if (s.water < 0) return '돌아갈 길 찾기';
     if (s.wrap !== undefined) return '현장 기록 열기';
     switch (map.id) {
       case 'kiln':
@@ -351,7 +421,9 @@
     });
   }
   function refresh() {
+    dirty = true;
     refreshPad();
+    $('rd-find').hidden = !findable();
     frameButton.hidden = map.id !== 'frogs' || game.finished;
     waitButton.hidden = map.id !== 'desert' || game.finished;
     const num = String(game.i + 1).padStart(2, '0');
@@ -361,6 +433,11 @@
     $('rd-task').textContent = objective();
     $('rd-act').textContent = active();
     $('rd-undo').disabled = !game.undo.length || game.finished;
+    const back = game.undo.at(-1);
+    const observation = back && s.notes.length > back.notes.length && ['reeds','ridge'].includes(map.id);
+    const undoLabel = observation ? '관찰 취소' : (back && s.shots.length > back.shots.length ? '사진 취소' : '되돌리기');
+    $('rd-undo').textContent = '↶ ' + undoLabel;
+    $('rd-undo').setAttribute('aria-description', observation ? map.signs[s.notes.at(-1)] + ' 기록을 지웁니다.' : undoLabel);
     const nextDir = sunSide() === -1 ? '서쪽' : '동쪽';
     const left = sunTurnsLeft();
     const shiftText = left === 1 ? '다음 턴 ' + nextDir + ' 그늘' : left + '턴 뒤 ' + nextDir + ' 그늘';
@@ -389,6 +466,22 @@
         : game.gear === 'flask'
           ? '휴대 장비  ·  여분 물병'
           : '';
+    const costly = map.id === 'desert' && !cellShade(s.x, s.y) && s.heat >= 2 && s.wrap === undefined;
+    $('rd-env').classList.toggle('rd-drink', costly);
+    waitButton.classList.toggle('rd-thirst', costly);
+    waitButton.setAttribute('aria-description', costly ? '기다리면 물 한 모금을 마신다.' : '');
+    const preview = cartPreview();
+    let hint = '';
+    if (costly) hint = '기다리면 물 한 모금이 줄어든다.';
+    else if (map.id === 'desert' && game.lastDesert) hint = '점선은 지난번에 걸은 길이다.';
+    else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
+    else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';
+    else if (map.id === 'years' && !near('E') && available('XY').length) {
+      const camp = available('XY')[0];
+      hint = s.flags[camp] ? '일행이 길을 나섰다.' : s.flags[camp+'rest'] && cloudUp()
+        ? '손을 떼고 다시 누르면 출발한다.' : '구름 관찰을 길게 눌러 기다릴 수 있다.';
+    }
+    if (hint && !saveBroken) $('rd-inventory').textContent = hint;
     $('rd-world').setAttribute(
       'aria-label',
       map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords()
@@ -406,6 +499,7 @@
   }
   function waitInPlace() {
     if (game.finished || dialog.open || map.id !== 'desert') return false;
+    if (s.wrap !== undefined || s.water < 0) { interact(); return false; }
     stop();
     snapshot();
     motion = null;
@@ -438,21 +532,40 @@
     return !blocked.includes(tile(x, y));
   }
   function move(dx, dy) {
+    dirty = true;
     if (game.finished || dialog.open) return false;
+    if (s.water < 0 || s.wrap !== undefined || s.delivered) {
+      say(s.water < 0 ? '돌아갈 길 찾기를 눌러 다시 걸어 보자.' : '도착했다. ' + active() + ' 단추를 눌러 보자.');
+      return false;
+    }
     const x = s.x + dx,
       y = s.y + dy;
     if (!charCan(x, y)) {
       bump = { x, y, until: performance.now() + 900 };
+      if (map.id === 'ridge') {
+        const open = [[-dy, dx],[dy,-dx]].find(([a,b]) => charCan(s.x+a, s.y+b));
+        if (open) bump.tie = { x:s.x+open[0], y:s.y+open[1] };
+      }
       say('길이 끊겼다. 다른 쪽으로 돌아갈 수 있다.');
       return false;
     }
     const pushing = s.cart && s.cart.x === x && s.cart.y === y;
     if (pushing && !charCan(x + dx, y + dy)) {
       bump = { x: x + dx, y: y + dy, until: performance.now() + 900 };
-      say('수레 뒤가 막혔다. 옆으로 돌아가거나 한 수를 되돌리자.');
+      say('휴가 옆을 가리킨다. 수레 앞은 막혔어. 옆으로 돌아가 보자.');
       return false;
     }
     snapshot();
+    footprints = [];
+    miss = null;
+    if (map.id === 'sea') {
+      (s.stepsBack ||= []).push([s.x, s.y, 1 + s.notes.length]);
+      if (s.stepsBack.length > 5) s.stepsBack.shift();
+    }
+    if (map.id === 'desert') {
+      (s.trail ||= [[s.x, s.y]]).push([x,y]);
+      if (s.trail.length > 128) s.trail.shift();
+    }
     motion = { x: s.x, y: s.y, cart: s.cart && { ...s.cart }, at: performance.now() };
     s.face = dx - dy >= 0 ? 1 : -1;
     s.x = x;
@@ -464,6 +577,8 @@
       if (pushing) s.pushes = (s.pushes || 0) + 1;
     }
     if (pushing) {
+      (s.wheels ||= []).push([x, y, dx, dy]);
+      if (s.wheels.length > 10) s.wheels.shift();
       s.cart = { x: x + dx, y: y + dy };
       if (!s.loaded && dist(s.cart, sites.L) === 0) say('수레가 작업대에 닿았다. 여기서 흙을 다질 수 있다.');
       if (s.loaded && dist(s.cart, sites.D) === 0) {
@@ -490,17 +605,26 @@
     stop();
     if (!game.undo.length || game.finished) return;
     if (map.id === 'kiln') game.rewinds = (game.rewinds || 0) + 1;
+    const old = s;
     game.s = game.undo.pop();
     s = game.s;
+    if (old.sketch) s.sketch = true;
+    footprints = [];
+    miss = null;
     motion = null;
     save();
     refresh();
-    say('한 수 전으로 돌아왔다.');
+    say(old.notes.length > s.notes.length ? map.signs[old.notes.at(-1)] + ' 기록도 한 수 전으로 돌아왔다.' : '한 수 전으로 돌아왔다.');
   }
   function restart() {
     close();
     stop();
+    if (map.id === 'desert' && s.trail?.length) game.lastDesert = s.trail;
+    const found = s.sketch;
     s = game.s = initial(game.i, game.gear);
+    if (found) s.sketch = true;
+    footprints = [];
+    miss = null;
     game.undo = [];
     game.rewinds = 0;
     motion = null;
@@ -534,6 +658,20 @@
       say('그 옆의 빈 땅으로 이동한 뒤 가까이에서 조작한다.');
       return;
     }
+    route = pathTo(target);
+    if (!route.length) {
+      say('그곳으로 이어진 길을 찾을 수 없다.');
+      return;
+    }
+    function advance() {
+      const next = route.shift();
+      if (!next || !move(next.x - s.x, next.y - s.y) || !route.length) stop();
+    }
+    walking = setInterval(advance, stepMs);
+    advance();
+  }
+  function pathTo(target) {
+    const path = [];
     const start = { x: s.x, y: s.y },
       queue = [start],
       previous = new Map([[start.x + ',' + start.y, null]]);
@@ -549,17 +687,9 @@
         }
       }
     }
-    if (!previous.has(target.x + ',' + target.y)) {
-      say('그곳으로 이어진 길을 찾을 수 없다.');
-      return;
-    }
-    for (let cur = target; dist(cur, start) > 0; cur = previous.get(cur.x + ',' + cur.y)) route.unshift(cur);
-    function advance() {
-      const next = route.shift();
-      if (!next || !move(next.x - s.x, next.y - s.y) || !route.length) stop();
-    }
-    walking = setInterval(advance, stepMs);
-    advance();
+    if (!previous.has(target.x + ',' + target.y)) return path;
+    for (let cur = target; dist(cur, start) > 0; cur = previous.get(cur.x + ',' + cur.y)) path.unshift(cur);
+    return path;
   }
   function finish(extra = '') {
     stop();
@@ -589,6 +719,7 @@
         leaveTour('road-desert');
       }]], (box, ops) => {
         box.insertBefore(newEl('p', record, 'rd-record'), ops);
+        if (s.sketch) box.insertBefore(discoveryCard(map), ops);
         box.insertBefore(newEl('p', '『탐험대 이야기』', 'rd-personal'), ops);
         for (const line of tour.desertLines(mark)) box.insertBefore(newEl('p', line, 'rd-personal'), ops);
       });
@@ -608,7 +739,10 @@
               turn: s.turn,
               extra,
               shots: s.shots.map((o) => ({ ...o })),
-              notes: s.notes.slice()
+              notes: s.notes.slice(),
+              sketch: !!s.sketch,
+              trail: map.id === 'desert' ? s.trail : undefined,
+              gear: game.gear
             };
             close();
             if (last) {
@@ -632,6 +766,8 @@
         ]
       ],
       (box, ops) => {
+        if (map.id === 'reeds') box.insertBefore(reedsPair(s.notes), ops);
+        if (s.sketch) box.insertBefore(discoveryCard(map, last ? '' : '다음 길에서 반짝임을 한 걸음 멀리서도 볼 수 있다.'), ops);
         if (extra) box.insertBefore(newEl('p', extra, 'rd-personal'), ops);
       }
     );
@@ -811,7 +947,8 @@
     panel(
       '탐험대의 장비',
       '하나만 가져갈 수 있다',
-      '강둑 너머로 갈 길이 길다. 렌즈는 더 먼 곳에서 관찰할 수 있고, 물병은 광야의 식수를 두 모금 늘린다.',
+      (game.previous?.[0]?.gear ? '지난번에는 ' + (game.previous[0].gear === 'flask' ? '물병을' : '렌즈를') + ' 챙겼다. ' : '') +
+      '렌즈는 더 먼 곳에서 관찰할 수 있고, 물병은 광야의 식수를 두 모금 늘린다.',
       [
         [
           '관찰 렌즈',
@@ -836,10 +973,13 @@
     );
   }
   function note(id, text) {
+    if (id === 'J') tone(390,132,0.23);
+    if (id === 'S') tone(300,620,0.27);
     if (!s.flags[id]) {
       snapshot();
       s.flags[id] = true;
       s.notes.push(id);
+      if (map.id === 'sea' && s.stepsBack?.length) s.stepsBack.at(-1)[2] = 1 + s.notes.length;
       spendTurn();
       save();
       refresh();
@@ -857,13 +997,18 @@
       return;
     }
     if (frog.h < 0.48) {
-      say('땅에 닿은 뒷다리가 접혀 있다. 다음 도약을 기다릴 수 있다.');
+      miss = { ...frog, until: performance.now() + 2350 };
+      dirty = true;
+      say(frog.late ? '조금 늦었다. 물방울만 튀었다. 다음 도약을 한 동작씩 살펴보자.' :
+        '조금 이르다. 뒷다리가 아직 접혀 있다. 한 동작씩 보면 다리가 펴진다.');
       return;
     }
     if (s.flags[frog.id]) {
       say('이곳의 도약은 이미 기록했다. 다른 곳의 움직임을 찾자.');
       return;
     }
+    miss = null;
+    paint(performance.now());
     const rect = canvas.getBoundingClientRect(),
       pt = art.projected(frog.x, frog.y),
       scale = canvas.width / rect.width;
@@ -903,52 +1048,63 @@
     ['이튿날 다시 용서를 구함', 'N']
   ];
   function reconstruct() {
+    // 맞은 칸은 유지한다. 남은 칸에 붙이는 순서와 마지막에 떼어 낼 자리도 저장한다.
+    const seq = Array.isArray(s.sequence) ? s.sequence.slice(0,3) : [];
+    const fixed = new Set(s.fixed || []);
+    const free = () => events.findIndex((_,i)=>!seq[i]);
+    const undoIndex = () => events.findLastIndex((_,i)=>seq[i] && !fixed.has(i));
     panel(
       '출 32:11–19·30–32',
       '진영에 도착하기 전과 후',
-      '세 기록을 시간 순서로 놓아라. 산 위에서 들은 소식과 산 아래에서 본 장면을 대조할 수 있다.',
+      '산 위에서 들은 소식과 산 아래에서 직접 본 일을 시간 순서대로 놓아라.',
       [],
       (box, ops) => {
-        const seq = [];
-        const display = newEl('p', '아직 놓은 기록이 없다.', 'rd-feedback');
+        const slots = newEl('ol',undefined,'rd-slots');
+        const display = newEl('p',undefined,'rd-feedback');
+        display.setAttribute('role','status');
+        box.insertBefore(slots, ops);
         box.insertBefore(display, ops);
-        function paint() {
+        function paint(message) {
+          slots.replaceChildren();
           ops.replaceChildren();
-          for (const [label, id] of [events[2], events[0], events[1]])
-            if (!seq.includes(id))
-              ops.append(
-                btn(label, () => {
-                  seq.push(id);
-                  display.textContent = seq.map((k) => events.find((e) => e[1] === k)[0]).join(' → ');
-                  paint();
-                })
-              );
-          if (seq.length === 3)
-            ops.append(
-              btn('기록 대조', () => {
-                if (seq.join('') === 'TVN') {
-                  finish('세 증언의 조사 순서 · ' + s.notes.map((k) => map.signs[k]).join(' → '));
-                } else {
-                  display.textContent =
-                    '출 32:11–14는 산 위의 일이다. 19절과 이튿날의 30절 사이를 다시 맞춰 보자.';
-                  seq.length = 0;
-                  paint();
-                }
-              })
-            );
-          if (seq.length)
-            ops.append(
-              btn(
-                '마지막 조각 빼기',
-                () => {
-                  seq.pop();
-                  display.textContent =
-                    seq.map((k) => events.find((e) => e[1] === k)[0]).join(' → ') || '아직 놓은 기록이 없다.';
-                  paint();
-                },
-                'minor'
-              )
-            );
+          events.forEach((_,i)=>{
+            const event = events.find(e=>e[1]===seq[i]);
+            const li = newEl('li',event?event[0]:'기록을 놓을 자리');
+            if(fixed.has(i)) {
+              li.dataset.fixed = '';
+              li.prepend('✓ ');
+            } else if(!event&&message) li.className='rd-retry';
+            slots.append(li);
+          });
+          display.textContent = message || (free()<0 ? '세 자리를 모두 채웠다.' : (free()+1)+'번째 자리에 놓을 기록을 고르자.');
+          for (const [label,id] of [events[2],events[0],events[1]]) {
+            if (!seq.includes(id)) ops.append(btn(label,()=>{
+              seq[free()] = id;
+              update();
+            }));
+          }
+          if (free()<0) ops.append(btn('기록 대조',()=>{
+            if(seq.join('')==='TVN') {
+              finish('세 증언의 조사 순서 · '+s.notes.map(k=>map.signs[k]).join(' → '));
+              return;
+            }
+            events.forEach(([,id],i)=>{
+              if(seq[i]===id)fixed.add(i);
+              else seq[i]=null;
+            });
+            update((fixed.size?'맞은 한 자리는 남았다. ':'')+'출 32:11–14와 19절, 이튿날 30절을 다시 맞춰 보자.');
+          }));
+          if (undoIndex()>=0) ops.append(btn('마지막 조각 빼기',()=>{
+            seq[undoIndex()]=null;
+            update();
+          },'minor'));
+        }
+        function update(message) {
+          s.sequence = seq.slice();
+          s.fixed = Array.from(fixed);
+          save();
+          paint(message);
+          ops.querySelector('button')?.focus({preventScroll:true});
         }
         paint();
       }
@@ -959,6 +1115,10 @@
     if (dialog.open) return;
     if (game.finished) {
       journal();
+      return;
+    }
+    if (s.water < 0) {
+      exhausted();
       return;
     }
     if (s.wrap !== undefined) {
@@ -982,7 +1142,7 @@
         note(
           id,
           id === 'J'
-            ? '수면 가까이, 상자가 갈대 사이에 놓여 있다. 출 2:3'
+            ? '강가 갈대 사이에 놓인 상자를 살펴보자. 출 2:3'
             : '누이가 떨어져 지켜본다. 바로의 딸이 상자를 열었다. 출 2:4–6'
         );
         if (s.flags.J && s.flags.S) finish('먼저 관찰한 자리 · ' + map.signs[s.notes[0]]);
@@ -1001,8 +1161,15 @@
           break;
         }
         const id = available('AH').find((k) => !s.flags[k]);
-        if (id) note(id, '일행이 뒤따른다. 발자국이 하나 더 이어졌다.');
-        else say(near('E') ? '건너편이다. 두 갈래에 남은 동료부터 찾자.' : map.hint);
+        if (id) {
+          footprints = [];
+          note(id, '일행이 뒤따른다. 발자국이 하나 더 이어졌다.');
+        } else {
+          const target = ['A', 'H'].filter(k => !s.flags[k]).sort((a,b) => dist(s, sites[a]) - dist(s, sites[b]))[0] || 'E';
+          footprints = pathTo(sites[target]).slice(0, 4);
+          dirty = true;
+          say(target === 'E' ? '발자국을 따라 건너편 소고로 가자.' : map.signs[target] + '에서 친구가 답했다. 모래 위에 발자국이 나타났다.');
+        }
         break;
       }
       case 'desert':
@@ -1127,21 +1294,7 @@
         const pad = btn('소고 치기', () => {
           beats++;
           pad.textContent = '둥  ' + beats + '/3';
-          if (game.sound) {
-            try {
-              beatAudio ||= new AudioContext();
-              const o = beatAudio.createOscillator(),
-                a = beatAudio.createGain();
-              o.connect(a);
-              a.connect(beatAudio.destination);
-              o.frequency.setValueAtTime(128, beatAudio.currentTime);
-              o.frequency.exponentialRampToValueAtTime(45, beatAudio.currentTime + 0.18);
-              a.gain.setValueAtTime(0.17, beatAudio.currentTime);
-              a.gain.exponentialRampToValueAtTime(0.001, beatAudio.currentTime + 0.2);
-              o.start();
-              o.stop(beatAudio.currentTime + 0.21);
-            } catch {}
-          }
+          tone(128,45,0.2);
           if (beats === 3) finish('두 갈래의 동료와 함께 건넜다.');
         });
         ops.append(pad);
@@ -1150,6 +1303,43 @@
     );
   }
   let beatAudio;
+  function tone(from, to, duration) {
+    if (!game.sound || document.hidden) return;
+    try {
+      beatAudio ||= new AudioContext();
+      const oscillator = beatAudio.createOscillator(), gain = beatAudio.createGain();
+      oscillator.connect(gain);
+      gain.connect(beatAudio.destination);
+      const at = beatAudio.currentTime;
+      oscillator.frequency.setValueAtTime(from,at);
+      oscillator.frequency.exponentialRampToValueAtTime(to,at+duration);
+      gain.gain.setValueAtTime(0.13,at);
+      gain.gain.exponentialRampToValueAtTime(0.001,at+duration);
+      oscillator.start();
+      oscillator.stop(at+duration+0.01);
+    } catch {}
+  }
+  function discoveryCard(place, bonus) {
+    const card = newEl('figure', undefined, 'rd-secret');
+    const sketch = newEl('canvas');
+    sketch.width = sketch.height = 112;
+    sketch.setAttribute('aria-hidden','true');
+    makeRoadArt(sketch).sketch(place);
+    const copy = newEl('figcaption');
+    copy.append(newEl('strong','✧ ' + place.sketch.name), newEl('span',bonus || place.sketch.note));
+    card.append(sketch,copy);
+    return card;
+  }
+  function reedsPair(order) {
+    const fig = newEl('figure', undefined, 'rd-river');
+    const image = newEl('canvas');
+    image.width = 540; image.height = 156;
+    image.setAttribute('role','img');
+    image.setAttribute('aria-label','낮은 발판 앞 물결과 높은 둑에서 갈대 사이 상자를 지켜보는 누이');
+    makeRoadArt(image).reedsPair(order);
+    fig.append(image, newEl('figcaption', order.map(id => roadMaps[1].signs[id]).join('    →    ')));
+    return fig;
+  }
   function journal() {
     panel(
       '출애굽기 원정',
@@ -1157,9 +1347,19 @@
       game.entries.length ? '' : '아직 첫 현장을 걷고 있다.',
       [['지도 돌아가기', close]],
       (box, ops) => {
+        const found = game.entries.filter(e => e.sketch).length + Number(!game.finished && !!s.sketch);
+        box.insertBefore(newEl('p','탐험대 비밀 그림 ' + found + ' / 7' + (!game.finished && s.sketch ? ' · ' + map.sketch.name : ''),'rd-discovery'), ops);
+        if (!game.finished && s.sketch) box.insertBefore(discoveryCard(map), ops);
         if (game.previous?.length) {
           const last = newEl('details');
           last.append(newEl('summary', '이전 원정의 발자국'));
+          const previousGear = game.previous[0]?.gear;
+          if (previousGear && game.gear) {
+            const name = gear => gear === 'lens' ? '관찰 렌즈' : '여분 물병';
+            const current = game.entries[desertIndex]?.extra;
+            last.append(newEl('p', '지난 장비 ' + name(previousGear) + ' · 이번 장비 ' + name(game.gear), 'rd-personal'));
+            if (current) last.append(newEl('p', '이번 광야 · ' + current, 'rd-personal'));
+          }
           for (const [i, v] of game.previous.entries())
             last.append(newEl('p', roadMaps[i].title + ' · ' + (v.extra || v.turn + '걸음')));
           box.insertBefore(last, ops);
@@ -1168,6 +1368,8 @@
           const d = newEl('details'),
             sum = newEl('summary', roadMaps[i].title + '  ·  ' + roadMaps[i].ref);
           d.append(sum, newEl('p', roadMaps[i].story), newEl('p', entry.extra, 'rd-personal'));
+          if (entry.sketch) d.append(discoveryCard(roadMaps[i]));
+          if (entry.id === 'reeds') d.append(reedsPair(entry.notes));
           for (const photo of entry.shots || []) {
             const img = newEl('img');
             img.src = photo.url;
@@ -1183,7 +1385,7 @@
     if (tour) {
       panel('후반 원정', '수르 광야', '이 기기에 자동 저장된다.', [
         ['지도 돌아가기', close],
-        ['소리 ' + (game.sound ? '끄기' : '켜기'), () => { game.sound = !game.sound; save(); tune(); menu(); }],
+        ['소리 ' + (game.sound ? '끄기' : '켜기'), toggleSound],
         ['현장 다시 걷기', restart, 'minor'],
         ['원정 화면으로', () => leaveTour('campaign'), 'minor']
       ]);
@@ -1195,12 +1397,7 @@
       ['물벽 사이로', () => { location.hash = map.id === 'sea' ? 'crossing-journey' : 'crossing'; }],
       [
         '소리 ' + (game.sound ? '끄기' : '켜기'),
-        () => {
-          game.sound = !game.sound;
-          save();
-          tune();
-          menu();
-        },
+        toggleSound,
         'minor'
       ],
       ...(map.id === 'frogs'
@@ -1249,6 +1446,7 @@
                 const audio = game.sound;
                 game = fresh();
                 game.previous = previous;
+                game.lastDesert = previous[desertIndex]?.trail;
                 game.bestKiln = best;
                 game.sound = audio;
                 close();
@@ -1273,6 +1471,7 @@
   function tickFrog() {
     stop();
     manual = true;
+    miss = null;
     frogClock += 0.25;
     refresh();
     say('동작을 멈춰 관찰한다. 셔터 또는 F를 누를 수 있다.');
@@ -1323,15 +1522,79 @@
   $('rd-menu').onclick = menu;
   $('rd-book').onclick = journal;
   $('rd-help').onclick = help;
-  $('rd-act').onclick = interact;
+  $('rd-find').onclick = discover;
+  const act = $('rd-act');
+  let suppressClick = false;
+  function cancelWatch() {
+    if (!watch) return;
+    clearInterval(watch.interval);
+    watch = null;
+    act.classList.remove('rd-held');
+  }
+  function startWatch() {
+    if (map.id !== 'years' || game.finished || dialog.open || s.wrap !== undefined || watch) return false;
+    const id = available('XYE')[0];
+    if (!id || id === 'E' || s.flags[id] || (id === 'Y' && !s.flags.X)) return false;
+    if (s.flags[id+'rest'] && cloudUp()) return false;
+    stop();
+    watch = { id, advanced: false, ticking: false };
+    act.classList.add('rd-held');
+    watch.interval = setInterval(() => {
+      if (document.hidden || dialog.open || available('XYE')[0] !== id) return cancelWatch();
+      watch.advanced = true;
+      watch.ticking = true;
+      interact();
+      watch.ticking = false;
+      // 실제 한 턴씩 기다리고, 출발 결정은 손을 떼고 다시 누를 때만 받는다.
+      if (s.flags[id+'rest'] && cloudUp()) {
+        clearInterval(watch.interval);
+        act.classList.remove('rd-held');
+        say('구름이 떠올랐다. 손을 떼고, 출발할 때 다시 누르자.');
+      }
+    }, 480);
+    return true;
+  }
+  act.addEventListener('pointerdown', (e) => {
+    suppressClick = false;
+    if (e.isPrimary && e.button === 0 && startWatch()) act.setPointerCapture(e.pointerId);
+  });
+  act.addEventListener('pointerup', () => {
+    suppressClick = !!watch?.advanced;
+    cancelWatch();
+  });
+  act.addEventListener('pointercancel', cancelWatch);
+  act.addEventListener('contextmenu', (e) => { if (watch) e.preventDefault(); });
+  addEventListener('blur', cancelWatch);
+  act.onclick = (e) => {
+    if (!suppressClick || e.detail === 0) interact();
+    suppressClick = false;
+  };
+  addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || dialog.open || e.altKey || e.ctrlKey || e.metaKey ||
+        ![act, canvas, document.body].includes(e.target)) return;
+    if (watch || (!e.repeat && startWatch())) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  });
+  addEventListener('keyup', (e) => {
+    if (e.key !== ' ' || !watch) return;
+    const tap = !watch.advanced;
+    cancelWatch();
+    e.preventDefault();
+    if (tap) interact();
+  });
+
   $('rd-undo').onclick = undo;
   $('rd-zoom').onclick = () => {
+    dirty = true;
     zoom = !zoom;
     $('rd-zoom').setAttribute('aria-pressed', String(zoom));
   };
   canvas.addEventListener('click', (e) => {
     const p = art.cellAt(e.clientX, e.clientY);
-    if (p) enqueue(p);
+    if (p && findable() && dist(p, map.sketch) === 0) discover();
+    else if (p) enqueue(p);
   });
   root.querySelectorAll('[data-go]').forEach(
     (b) =>
@@ -1380,6 +1643,13 @@
       waitInPlace();
     }
   });
+  new ResizeObserver(() => { dirty = true; }).observe(canvas);
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) manual = true;
+    prevTime = null;
+    dirty = true;
+    refresh();
+  });
   addEventListener('hashchange', () => location.reload());
   document.addEventListener('visibilitychange', () => {
     stop();
@@ -1390,7 +1660,9 @@
     if (e.key !== key) return;
     stop();
     if (dialog.open) close();
+    const enabled = game.sound;
     game = load();
+    if (!enabled || window.OnyouCampaign?.sound() === false) game.sound = false;
     bind();
     motion = null;
     refresh();

@@ -521,3 +521,85 @@ body.on-road {
   color: #9fe3df;
   margin: 6px 0;
 }
+
+.rd-frame #rd-find {
+  left: 10px;
+  right: auto;
+  width: auto;
+  padding: 4px 10px;
+  font: 700 14px Dodum, sans-serif;
+  color: #ffe59c;
+  background: #3c3027ee;
+  border-color: #f8d390;
+}
+#rd-dialog .rd-discovery { color: #ffdc91; font-size: 15px; }
+#rd-dialog .rd-river { margin: 10px 0; }
+#rd-dialog .rd-river canvas { display: block; width: 100%; border-radius: 5px; }
+#rd-dialog .rd-river figcaption {
+  text-align: center;
+  padding: 6px;
+  background: #243835;
+  font-size: 14px;
+}
+#rd-dialog .rd-slots { padding-left: 26px; }
+#rd-dialog .rd-slots li {
+  padding: 7px 10px;
+  margin: 6px 0;
+  border-left: 3px solid #8c9e95;
+  background: #354742;
+}
+#rd-dialog .rd-slots [data-fixed] { color: #c8edd8; border-color: #86dcbd; }
+#rd-dialog .rd-slots .rd-retry { color: #ffda90; border-color: #ffbe6d; background: #5a402a; }
+.rd-actions button.rd-wait.rd-thirst { color: #ffe2a9; border-color: #f0b26e; background: #67412a; }
+.rd-actions #rd-act {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.rd-actions #rd-act.rd-held { background: #b4e4d9; box-shadow: inset 0 0 0 3px #478074; }
+#rd-dialog .rd-secret {
+  margin: 10px 0;
+  padding: 8px;
+  background: #152627;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#rd-dialog .rd-secret canvas { width: 56px; height: 56px; border-radius: 50%; }
+#rd-dialog .rd-secret strong { color: #ffe4a4; display: block; }
+.rd-frame .rd-env.rd-drink {
+  color: #ffe1aa;
+  border-color: #f1b569;
+}
+.rd-frame .rd-env.rd-drink::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 8px 4px 0;
+  width: 9px;
+  height: 9px;
+  background: #a7e5e4;
+  border-radius: 50% 0 50% 50%;
+  transform: rotate(-45deg);
+}
+@media (max-height: 500px) and (min-width: 580px) {
+  .rd-main { grid-template-columns: minmax(0, 1fr) 225px; }
+  .rd-actions, .rd-actions:has(.rd-freeze:not([hidden]), .rd-wait:not([hidden])) {
+    min-width: 108px;
+    grid-template-columns: minmax(0, 1fr);
+    width: 108px;
+  }
+  .rd-actions:has(.rd-freeze:not([hidden]), .rd-wait:not([hidden])) #rd-undo { grid-column: auto; }
+  .rd-shell #rd-toast { grid-column: 1/-1; }
+}
+@media (max-width: 359px) {
+  .rd-frame canvas { height: clamp(215px, 41dvh, 310px); }
+  .rd-marker { flex-shrink: 0; font-size: 12px; }
+  .rd-heading h1 { font-size: 22px; }
+  .rd-actions { min-width: 116px; }
+  .rd-actions button { padding: 3px 5px; }
+  .rd-shell .rd-controls { gap: 6px; }
+  .rd-shell .rd-objective p { font-size: 16px; }
+}
