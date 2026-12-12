@@ -1401,8 +1401,8 @@
         groups.length ? el('section', { class: 'journal-clues' }, el('h3', { text: '내가 찾은 단서' }), groups) : null,
         el('section', { class: 'journal-cards' }, el('h3', { text: '말씀 카드 ' + app.state.cards.length + '장' }),
           cardShelf()),
-        // 8~10세에는 14~19세가 쓰는 서술란을 보이지 않는다. 다른 나이가 적은 글은 지우지 않고, 있으면 그대로 보여 준다 (8~10세 놀이 검증 17번).
-        notes.length || app.state.tier !== 't1' ? el('section', { class: 'notes' }, el('h3', { text: '내가 적은 기록' }),
+        // 빈 글쓰기 안내는 직접 글을 쓸 수 있는 단계에만 보인다. 이미 쓴 기록은 세 나이가 공유한다.
+        notes.length || app.state.tier === 't3' ? el('section', { class: 'notes' }, el('h3', { text: '내가 적은 기록' }),
           notes.length ? notes.map(function (k) { return el('div', { class: 'n' }, el('small', { text: C.scenes[k].ref }), el('p', { text: app.state.notes[k] })); })
             : el('p', { class: 'empty', text: '14~19세 단계에서 장면을 마치며 적은 글이 여기에 남아요.' })) : null)));
     if (selected) selected.querySelector('summary').focus();

@@ -4,6 +4,7 @@
   BO.orderQuestion = function (q, onOk, ui) {
     var el = ui.el, picked = [], shuffled = [], i;
     var note = el('div', { role: 'status' });
+    var places = el('div', { class: 'order-places', role: 'group', 'aria-label': '장면을 넣을 자리' });
     for (i = 1; i < q.items.length; i += 2) shuffled.push(i);
     for (i = q.items.length - 1 - ((q.items.length - 1) % 2); i >= 0; i -= 2) shuffled.push(i);
 
@@ -14,6 +15,7 @@
         if (position < 0) picked.push(index);
         else picked.splice(position, 1);
         render();
+        if (position >= 0 && picked.length === q.items.length - 1) offerPlaces(index);
         if (picked.length === q.items.length) check();
       } } }, numbers[index], el('span', { text: label }));
     });
@@ -24,11 +26,30 @@
 
     function render() {
       note.replaceChildren();
+      places.remove();
+      places.replaceChildren();
       buttons.forEach(function (button, index) {
         var position = picked.indexOf(index);
         numbers[index].textContent = position < 0 ? '' : String(position + 1);
         button.setAttribute('aria-pressed', String(position >= 0));
       });
+    }
+    // 한 장을 빼면 다른 장의 상대 순서를 지킨 채 원하는 자리에 넣을 수 있다.
+    // 같은 장을 바로 다시 누르는 기존 동작은 맨 뒤에 붙인다.
+    function offerPlaces(index) {
+      places.appendChild(el('b', { text: '이 장면을 몇 번째에 넣을까요?' }));
+      q.items.forEach(function (_, to) {
+        var slot = el('button', { type: 'button', text: (to + 1) + '번', on: { click: function () {
+          if (!places.contains(slot)) return;
+          picked.splice(to, 0, index);
+          buttons[index].focus({preventScroll:true});
+          render();
+          check();
+        } } });
+        places.appendChild(slot);
+      });
+      buttons[index].after(places);
+      places.scrollIntoView({block:'nearest'});
     }
     function check() {
       if (picked.every(function (value, index) { return value === index; })) {
@@ -37,7 +58,7 @@
         note.replaceChildren(ui.goodNote(q.ref, '성경에 기록된 순서예요.'));
         onOk();
       } else {
-        note.replaceChildren(ui.lookNote(q.ref, '성경책에서 순서를 살펴보세요. 옮길 장면을 눌러 뺀 뒤, 원하는 차례에 다시 눌러 보세요.'));
+        note.replaceChildren(ui.lookNote(q.ref, '성경책에서 순서를 살펴보세요. 옮길 장면을 누르고 새 번호를 골라 보세요.'));
       }
       note.scrollIntoView({ block: 'nearest' });
     }

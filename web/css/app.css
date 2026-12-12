@@ -323,6 +323,18 @@ h1, h2, h3 { text-wrap: balance; }
 .t1 .q-prompt { font-size: 20px; }
 .t3 .q-prompt { font-size: 16.5px; }
 .order-hint { font-size: 15px; line-height: 1.45; color: var(--text-soft); }
+.order-places {
+  display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:-4px;
+  border:1px solid var(--paper-line); border-radius:12px; padding:9px;
+  color:var(--ink); background:#fff5d9; scroll-margin-block:12px;
+}
+.order-places b { width:100%; font-size:16px; line-height:1.4; text-align:center; }
+.order-places button {
+  flex:1 0 46px; min-width:46px; min-height:46px; padding:4px 3px; max-width:92px;
+  font:inherit; font-weight:700; border:1px solid #756142; border-radius:9px;
+  color:#233950; background:#fffdf6; touch-action:manipulation; cursor:pointer;
+}
+.order-places button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
 .opts { display: flex; flex-direction: column; gap: 8px; }
 .opts.pics { display: grid; grid-template-columns: repeat(3, 1fr); }
 .opt {
