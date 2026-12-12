@@ -24,7 +24,8 @@
     const picture=el('div',{class:'ts-picture',role:'group',tabindex:'0','aria-label':'그림 관찰경. 그림을 누르거나 방향키로 렌즈를 움직여요.'},art,lens);
     const status=el('p',{class:'ts-status',role:'status'}), count=el('strong',{class:'ts-count'});
     const role=el('div',{class:'ts-role'}), roleName=el('strong',{});
-    const capture=button('이곳 수첩에 찍기',stamp,'ts-capture');
+    // 사진이 추가되며 단추가 움직인다. 한 번의 터치가 아래 말씀 인장으로 이어지지 않게 한다.
+    const capture=app.tapAfterDrag(button('이곳 수첩에 찍기',stamp,'ts-capture'));
     const seal=button('',()=>scroll(active?.ref || '34:28'),'ts-seal');
     const locations=el('div',{class:'ts-locations',role:'group','aria-label':'관찰경을 옮길 곳'});
     const controls=clues.map(clue=>{
@@ -99,12 +100,6 @@
       if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('shutter');
       develop();aim(x,y);seal.focus({preventScroll:true});
     }
-    // 관찰경을 민 직후 일부 터치 브라우저가 다음 탭의 click을 생략한다.
-    // 스크롤로 취소된 탭이나 단추 밖에서 손을 뗀 경우는 기록하지 않는다.
-    capture.addEventListener('pointerup',e=>{
-      if(e.isPrimary && e.pointerType==='touch' && !capture.disabled &&
-         capture.contains(document.elementFromPoint(e.clientX,e.clientY)))stamp();
-    });
     function scroll(ref) {
       saved.reading=ref;app.save();
       score.setPaused(true);sound.stop();
