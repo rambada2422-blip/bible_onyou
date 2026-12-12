@@ -309,8 +309,15 @@
         if(field)throw error;
         onlyPaper=true;return false;
       }
-      resolution=OnyouFieldResolution.bind(renderer,canvas);renderer.outputEncoding=T.sRGBEncoding;
-      renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+      // 호렙과 같이 CPU가 그리는 기기에서는 발·짐에 붙인 접지 그림자를 유지하고
+      // 고정 지형의 깊이 지도와 기본 배율을 넘는 확대만 생략한다. 기기 정보는 저장하지 않는다.
+      let software=false;
+      try{
+        const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+        software=!!ext&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+      }catch(_){}
+      resolution=OnyouFieldResolution.bind(renderer,canvas,software?1:1.5);renderer.outputEncoding=T.sRGBEncoding;
+      renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;
       renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
       return true;
     }
@@ -412,7 +419,7 @@
     const pointerEdge=new T.Mesh(new T.ShapeGeometry(arrowShape),new T.MeshBasicMaterial({color:'#5a2c0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
     pointerMesh.rotation.x=pointerEdge.rotation.x=-Math.PI/2;pointerEdge.scale.set(1.22,1.18,1);pointerEdge.position.set(0,-.01,.02);
     pointerEdge.renderOrder=3;pointerMesh.renderOrder=4;pointer.add(pointerEdge,pointerMesh);pointer.scale.setScalar(1.35);pointer.visible=false;scene.add(pointer);
-    let pointerTarget=null,pointerUntil=-10,alarmUntil=-10;
+    let pointerTarget=null,pointerUntil=-10,pointerDuration=0,alarmUntil=-10;
     // 자동 길 안내와 같은 단조 시계를 써서 느린 기기에서도 다음 안내 전에 화살표를 거둔다.
     const pointing=()=>pointerTarget!==null&&performance.now()<pointerUntil;
     const coneColor=new T.Color('#ba6a25'),warnColor=new T.Color('#ff2414');
@@ -486,6 +493,7 @@
       if(!near && field?.waterside?.(p.x,p.z))near='water';
       return near;
     }
+    let prevDx=0,prevDz=0;
     function animate(now) {
       if(halt)return;
       frame=requestAnimationFrame(animate);const resized=size();
@@ -498,7 +506,7 @@
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
       // 담길에서 프레임이 늦어도 긴 직선의 걸음을 잃지 않는다. 한 번에 0.49m 이내로
       // 제한하고 기존 0.09초 이하로 쪼개 매 걸음 지면을 확인한다. 목표 쪽 마지막 한 걸음과
-      // 가림·정지·복귀, 초소의 시간과 강기슭은 원래처럼 처리한다.
+      // 가림·정지·복귀와 초소의 시간은 원래처럼 처리한다.
       const oldX=p.x,oldZ=p.z;
       let travel=dt;
       if(!field&&!hidden&&mag>.03&&elapsed>.09&&elapsed<1.5){
@@ -511,6 +519,17 @@
         const inLane=Math.min(p.z,p.z+dz*span)>patrolOrigin.z+radius*1.12*Math.sin(angle);
         if(!approaching&&inLane)travel=span;
       }
+      if(field&&!hidden&&elapsed>.09&&elapsed<1.5&&mag>.65){
+        // 강기슭도 직전 걸음과 방향이 이어진 길에서만 보충한다.
+        // 강가와 토기장이 옆의 짧은 조작과 꺾는 모퉁이에서는 예전 보폭을 유지한다.
+        const straight=prevDx*dx+prevDz*dz>speed*speed*mag*.9;
+        const careful=stops.some(q=>{
+          const x=q.x-p.x,z=q.z-p.z;
+          return x*x+z*z<Math.max(1.45,q.range)**2;
+        });
+        if(straight&&!careful)travel=Math.min(.165,elapsed);
+      }
+      prevDx=dx;prevDz=dz;
       for(let left=travel;left>0;left-=.09){
         const stride=Math.min(.09,left);
         const nx=clamp(p.x+dx*stride,-7.55,7.85),nz=clamp(p.z+dz*stride,-3.7,3.35);
@@ -609,6 +628,11 @@
         resolution.frame();
         renderer.render(scene,camera);
       }
+      // 실제 화살표가 그려진 첫 화면부터 안내 시간을 센다.
+      if(pointer.visible&&pointerDuration){
+        pointerUntil=performance.now()+pointerDuration;
+        pointerDuration=0;
+      }
       onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
         edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil});
@@ -639,14 +663,14 @@
         return result;
       },
       parcel(phase,pull,down=false){parcelPhase=phase;tension=pull;resting=down;},
-      move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
+      move(x,y){if(!x&&!y)prevDx=prevDz=0;const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
       gesture(){gestureUntil=time+2.4;},
       // 2차-01: 강 현장의 길잡이. 고센 현장(field 없음)에서는 아무 일도 하지 않는다.
       setGoals(list){goals=field&&Array.isArray(list)?list.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).slice(0,goalRings.length):[];},
       pointTo(target,seconds=2){
         if(!target)return;
-        pointerTarget={x:target.x,z:target.z};pointerUntil=performance.now()+seconds*1000;
+        pointerTarget={x:target.x,z:target.z};pointerDuration=seconds*1000;pointerUntil=Infinity;
       },
       alarm(seconds=.9){if(field)alarmUntil=time+seconds;},
       // 땅 위 한 점이 화면의 어디에 있는지 (0~1). 화면 밖 장소에 가장자리 화살표를 그릴 때 쓴다.
@@ -745,7 +769,7 @@
         }
         return outline;
       },
-      setPaused(value){paused=Boolean(value);input.x=0;input.y=0;last=0;},
+      setPaused(value){paused=Boolean(value);input.x=0;input.y=0;prevDx=prevDz=0;last=0;},
       setTier(value){tier=['young','middle','older'].includes(value)?value:'young';},
       dispose(){
         halt=true;cancelAnimationFrame(frame);

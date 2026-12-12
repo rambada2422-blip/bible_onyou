@@ -186,20 +186,30 @@
           const still=document.createElement('i'),moving=document.createElement('b');ring.append(still,moving);
           const shutter=document.createElement('button');shutter.type='button';shutter.className='gs-focus-shutter primary';shutter.textContent='기록하기';
           const note=document.createElement('p');note.className='gs-pick-hint';note.setAttribute('role','status');
-          const started=performance.now();let frame=0,finished=false;
-          const clock=()=>(performance.now()-started)/1000;
-          const aligned=()=>Math.abs(clock()%2.6-1.3)<=focusWindow[saved.tier]/2;
-          function draw(){
+          // 패널을 그리느라 밀린 시간은 첫 박에서 빼고, 느린 기기도 원이 건너뛰지 않게 한다.
+          let last=null,seconds=0,frame=0,finished=false;
+          const changes=[];
+          function draw(now){
             if(!box.isConnected||finished)return;
-            const w=Math.cos(clock()*Math.PI/2.6),ok=aligned();
+            if(last!==null)seconds+=Math.max(0,Math.min(96,now-last))/1000;
+            last=now;
+            const w=Math.cos(seconds*Math.PI/2.6),ok=Math.abs(seconds%2.6-1.3)<=focusWindow[saved.tier]/2;
             moving.style.transform='scale('+(1+.49*w)+')';
-            if(box.dataset.aligned!==String(ok)){box.dataset.aligned=String(ok);shutter.dataset.ready=String(ok);}
+            if(box.dataset.aligned!==String(ok)){
+              box.dataset.aligned=String(ok);shutter.dataset.ready=String(ok);
+              changes.push({time:performance.now(),ok});
+              if(changes.length>8)changes.shift();
+            }
             frame=requestAnimationFrame(draw);
           }
-          function capture(){
+          function capture(event){
             if(finished||!box.isConnected)return;
+            // 손을 댄 뒤 입력이 늦게 처리돼도 그때 화면에 보인 두 원의 상태로 판정한다.
+            const stamp=event.timeStamp>0?event.timeStamp:performance.now();
+            let i=changes.length-1;
+            while(i>0&&changes[i].time>stamp)i--;
             tries++;
-            if(!aligned()){
+            if(!changes[i]?.ok){
               note.textContent=young?'두 원이 같은 크기일 때 눌러요.':'두 원의 크기가 맞고 테두리가 연둣빛이 될 때 눌러 봐요.';
               sound.effect('knock');return;
             }
@@ -207,9 +217,9 @@
             saved.focus[place]=Number.isFinite(best)?Math.min(best,tries):tries;
             done(tries);
           }
-          shutter.addEventListener('pointerdown',e=>{if(e.isPrimary){e.preventDefault();capture();}});
+          shutter.addEventListener('pointerdown',e=>{if(e.isPrimary){e.preventDefault();capture(e);}});
           // 키보드는 한 번 누르면 된다 (손가락은 pointerdown에서 이미 처리).
-          shutter.addEventListener('click',e=>{if(e.detail===0)capture();});
+          shutter.addEventListener('click',e=>{if(e.detail===0)capture(e);});
           box.append(ring,shutter,note);frame=requestAnimationFrame(draw);
         },
         choices:[choose('다시 걷기',back)],onClose:back});
@@ -469,7 +479,8 @@
         spottedAt=0;
         world.restore(checkpoint);saved.pos={...checkpoint};hidden=false;world.hide(false);grace=performance.now()+3000;
         // 되돌린 뒤 '숨기' 단추를 빛내 다음에는 몸을 낮추면 된다는 것을 보여 준다.
-        hideGlowUntil=performance.now()+1000;setTimeout(()=>{lastHud='';paint();},1050);
+        hideGlowUntil=performance.now()+2200;
+        setTimeout(()=>{if(!disposed){lastHud='';paint();}},2250);
         sound.effect('knock');say(saved.tier==='young'?'앗, 들킬 뻔했어요! 숨기를 누르고 가요.':'앗, 들킬 뻔했어요! 붉은 빛 안에 들어갔어요. 숨기를 누르고 지나가요.');save();
       }
       // 한동안 장소에 닿지 못하고 서 있으면 화살표로 한 번 알려 준다.
@@ -477,7 +488,7 @@
       if(performance.now()-lastSave>1800)save();
       paint();
     }
-    ui.bind({inspect,move:(x,y)=>world.move(x,y),hide(value){hidden=value;world.hide(value);},act,notes:journal,hint:hints,
+    ui.bind({inspect,move:(x,y)=>world.move(x,y),hide(value){hidden=value;if(value)hideGlowUntil=0;world.hide(value);},act,notes:journal,hint:hints,
       mute(){toggleSound();paint();}});
     const events=new AbortController(),options={signal:events.signal};
     document.addEventListener('visibilitychange',()=>{world.move(0,0);sound.pause(document.hidden||!!panel);if(document.hidden)save();},options);
