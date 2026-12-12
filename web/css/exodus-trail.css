@@ -139,8 +139,8 @@
 .cs-dialog [hidden] {display:none}
 .cs-actor img {display:block;width:42px;height:42px}
 .cs-help p {margin:.12rem 0;line-height:1.4}
-/* 손을 놓은 순간에도 다음 걸 곳이 옮겨지지 않게 안내 두 줄을 잡아 둔다. */
-.cs-dialog:has(.cs-fastener:not([hidden])) .cs-help p {min-height:2.8em}
+/* 가운데 고리를 맞출 때와 위아래 고리를 걸 때 모두 안내 두 줄을 확보한다. */
+.cs-dialog:has(.cs-frame[data-view=edge], .cs-fastener:not([hidden])) .cs-help p {min-height:2.8em}
 .cs-card {margin:0;border-radius:12px;overflow:hidden;background:#254642;color:#fff5de}
 .cs-frame {position:relative;isolation:isolate}
 .cs-frame canvas {display:block;width:100%;height:auto}
