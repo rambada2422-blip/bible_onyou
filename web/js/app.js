@@ -271,7 +271,8 @@
       el('div', { class: 'hub-body pad campaign-card', id: 'road-end' },
         el('p', { class: 'campaign-eyebrow', text: '『탐험대 이야기』 · 최현 박사의 연구실' }),
         el('h2', { tabindex: '-1', text: '수첩에 남은 사진 한 장' }),
-        photoFigure(photo, '시내산에서 직접 찍어 최현 박사에게 건넨 사진' + (photo && BO.sinaiField.views[photo.scene] ? ' · ' + BO.sinaiField.views[photo.scene].name : ''), 'road-photo'),
+        photoFigure(photo, '시내산에서 직접 찍어 최현 박사에게 건넨 사진' + (photo && BO.sinaiField.views[photo.scene] ? ' · ' + BO.returnVoyage.photoTitle(photo) : ''), 'road-photo'),
+        BO.returnVoyage.albumButton(photo),
         el('p', { text: '세 친구는 애굽을 떠난 백성을 뒤따라 홍해와 광야, 시내산과 성막을 지나 연구실로 돌아왔어요.' }),
         lines.length ? el('ul', { class: 'campaign-trip' }, lines.map(function (line) { return el('li', { text: line }); })) : null,
         el('p', { class: 'hub-note', id: 'road-reward', text: roadRewardText() }),
@@ -929,7 +930,7 @@
           return on;
         }
         controls.append(slide);
-        act('등불 켜기',()=>{ if (align()) success(); });
+        app.tapAfterDrag(act('등불 켜기',()=>{ if (align()) success(); }));
         align();
       }
     }

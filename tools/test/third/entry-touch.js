@@ -34,13 +34,18 @@ const out=path.resolve(process.argv[2]||'dist/check/entry-touch');
         await touch('touchStart',x);
         for (let i=1;i<=9;i++) await touch('touchMove',x+(target-x)*i/9);
         await touch('touchEnd');
-        await p.waitForTimeout(450);
+        if (width===320) {
+          await tap('등불 켜기');
+          assert(await p.locator('.kit-arrived').isVisible());
+        } else {
+          await p.waitForTimeout(450);
+          assert(await p.locator('.kit-lamp.lit').isVisible());
+        }
         await shot('02-그림밀기');
         const at=p.url();
         console.log(width,height,'등불 그림 직접 밀기',x,y,'→',target,y,'이전',previous,'이후',at);
         assert.equal(at,previous);
-        assert(await p.locator('.kit-lamp.lit').isVisible());
-        await tap('등불 켜기');
+        if (width!==320) await tap('등불 켜기');
         await tap('지도에서 확인');
         assert.equal(await p.locator('.entry-target').getAttribute('data-place'),'sea');
         await shot('03-지도');

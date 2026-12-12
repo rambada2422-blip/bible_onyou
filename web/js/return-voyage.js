@@ -46,6 +46,175 @@
     road:[['떠오른 구름', [48,18]], ['앞서 가는 사람들', [76,44]], ['뒤따르는 사람들', [48,79]]]
   };
   function locationName(cell) { return cell===4?'한가운데':rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
+  const stations = {egypt:'애굽 일터',horeb:'호렙',sea:'홍해',desert:'광야',sinai:'시내산'};
+  const samePhoto=(a,b)=>a.scene===b.scene && a.xy.every((n,i)=>n===b.xy[i]);
+  function photoTitle(photo,withCell=true) {
+    if (!validPhoto(photo)) return '';
+    const shot=ownPhotos().find(s=>samePhoto(s,photo));
+    return (shot?.label || photo.label || views[photo.scene])+(withCell?' · '+locationName(cellFor(photo.xy)):'');
+  }
+  // 별도 사진첩. 원정에 제출한 원본과 조각 보상은 바꾸지 않는다.
+  function albumButton(delivered) {
+    if (!validPhoto(delivered) || !Object.hasOwn(field.views,delivered.scene)) return null;
+    return button('세 친구의 사진첩 열기',e=>openAlbum(delivered,e.currentTarget),'rp-open');
+  }
+  function openAlbum(delivered,opener) {
+    const tier=app.state.tier;
+    const photos=[delivered,...ownPhotos().filter(v=>!samePhoto(v,delivered))];
+    const signals=app.state.kitCards?.[tier] || {};
+    const recorded=parts.find(p=>Object.hasOwn(stations,signals[p.actor]));
+    const photoKey=p=>p.scene+'-'+p.xy.join(',');
+    const stampOf=p=>app.state.researchPhotos?.[tier]?.[photoKey(p)];
+    const dialog=el('dialog',{class:'rp-album','aria-labelledby':'rp-heading'});
+    const close=button('닫기',()=>dialog.close());
+    const sheet=el('div',{class:'rp-sheet',role:'group','aria-label':'사진 한 장 고르기'});
+    const choices=el('div',{class:'rp-friends',role:'group','aria-label':'함께 표시할 친구'});
+    const caption=el('p',{class:'rp-caption'});
+    const task=el('p',{class:'rp-task'});
+    const stage=el('div',{});
+    const note=el('p',{class:'rp-status',role:'status'});
+    const keep=app.tapAfterDrag(button('사진에 도장 찍기',collect,'rp-keep'));
+    const counter=el('small',{class:'rp-total'});
+    dialog.append(el('header',{},el('h2',{id:'rp-heading'},'시내산 사진첩'),counter,close),
+      el('div',{class:'rp-work'},el('section',{},sheet,choices,caption),
+        el('section',{},task,stage,note,keep)));
+    let photo=delivered, tool=recorded || parts.find(p=>p.actor===app.state.char) || parts[0];
+    let place=-1, solved=false;
+    function showSheet() {
+      const count=photos.filter(p=>stampOf(p)).length;
+      counter.textContent='도장 '+count+' / '+photos.length;
+      sheet.replaceChildren();
+      photos.forEach((p,i)=>{
+        const b=button('',()=>{
+          photo=p;
+          const previous=stampOf(p);
+          tool=parts.find(v=>v.actor===previous?.actor) || tool;
+          update();
+        });
+        const image=print(p);
+        const title=photoTitle(p,tier==='t1'||!!stampOf(p));
+        image.setAttribute('aria-label',title+' 확대');
+        b.dataset.photo=String(i);
+        b.append(image,el('strong',{},i?'내 수첩':'박사에게 전달'),el('span',{},title));
+        const stamp=stampOf(p);
+        const owner=parts.find(v=>v.actor===stamp?.actor);
+        if (owner) {
+          const signal=Object.hasOwn(stations,stamp.signal)?' · '+stations[stamp.signal]:'';
+          b.dataset.seal=owner.who+signal;
+          b.append(app.pic(owner.actor+'-avatar','rp-stamp',''),el('small',{},owner.who+'의 '+owner.name+signal));
+        }
+        sheet.append(b);
+      });
+    }
+    parts.forEach(p=>{
+      const b=button('',()=>{tool=p;update();});
+      b.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.who));
+      choices.append(b);
+    });
+    function update() {
+      solved=false;
+      place=-1;
+      keep.textContent='사진에 도장 찍기';
+      [...sheet.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(photos[i]===photo)));
+      [...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(parts[i]===tool)));
+      const destination=signals[tool.actor];
+      caption.textContent=tool.who+'의 '+tool.name+(Object.hasOwn(stations,destination) ?
+        ' · '+stations[destination]+' 신호' : ' · 모형');
+      const goal=cellFor(photo.xy);
+      const marker=el('span',{class:'rp-marker','aria-hidden':'true'},tool.symbol);
+      const line=el('span',{class:'rp-radial','aria-hidden':'true'});
+      const board=el('div',{class:'rp-print rp-'+tool.id,role:'group','aria-label':'장비를 놓을 칸'},
+        el('img',{src:field.source(photo.scene),alt:field.views[photo.scene].alt}),line,marker);
+      const cells=[];
+      task.textContent=tool.id==='gear'?'톱니를 움직여 고른 사진의 칸에 놓아요.':
+        tool.id==='needle'?'바늘이 가리키는 쪽으로 움직여 사진 자리를 찾아요.':
+        '등불을 밀어 사진과 같은 칸을 밝혀요.';
+      function move(cell,initial=false) {
+        if (solved) return;
+        place=cell;
+        const x=cell%3,y=Math.floor(cell/3),dx=goal%3-x,dy=Math.floor(goal/3)-y;
+        const heading=Math.atan2(dy,dx);
+        const row=rows[Math.floor(goal/3)];
+        const clue=dy===0?(dx<0?'왼쪽':dx>0?'오른쪽':'같은 칸'):(dy<0?'위쪽':'아래쪽');
+        cells.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===place)));
+        marker.style.left=(x+.5)*100/3+'%';
+        marker.style.top=(y+.5)*100/3+'%';
+        line.hidden=tool.id!=='needle'||cell===goal;
+        if(tool.id==='needle'){
+          marker.textContent=cell===goal?'✓':['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(heading*4/Math.PI)+8)%8];
+          line.style.left=marker.style.left;
+          line.style.top=marker.style.top;
+          line.style.width='14%';
+          line.style.transform='rotate('+heading+'rad)';
+        } else if (tool.id==='gear') marker.style.transform='translate(-50%,-50%) rotate('+cell*42+'deg)';
+        if (initial) note.textContent=(tier==='t1'?locationName(goal):'사진과 같은 곳을 찾아요')+' · 밀거나 칸을 짚어요.';
+        else note.textContent=locationName(place)+' · '+(cell===goal?'사진과 같은 자리예요. 도장을 찍어요!':
+          tier==='t1' ? locationName(goal)+' 칸으로 옮겨요.' : tool.id==='gear' ?
+            (dy===0?'높이는 맞아요. '+clue+'을 살펴봐요.':row+' 줄을 찾아요.') :
+            tool.id==='needle'?clue+'을 가리켜요.':'고른 사진의 가장자리와 불빛 속 풍경을 비교해요.');
+      }
+      for (let i=0;i<9;i++) {
+        const cell=button('',()=>move(i));
+        cell.setAttribute('aria-label',locationName(i)+'에 장비 놓기');
+        board.append(cell);
+        cells.push(cell);
+      }
+      let active=null;
+      function slide(e) {
+        if (e.pointerId!==active) return;
+        const r=board.getBoundingClientRect();
+        const part=(n,size)=>Math.max(0,Math.min(2,Math.floor(n*3/size)));
+        const at=part(e.clientX-r.left,r.width)+3*part(e.clientY-r.top,r.height);
+        if (at!==place) move(at);
+      }
+      board.addEventListener('pointerdown',e=>{
+        if (solved || !e.isPrimary || e.button!==0) return;
+        active=e.pointerId;
+        board.setPointerCapture(active);
+        slide(e);
+      });
+      board.addEventListener('pointermove',slide);
+      board.addEventListener('lostpointercapture',()=>{ active=null; });
+      stage.replaceChildren(board);
+      const signalIndex=Object.keys(stations).indexOf(destination);
+      const start=signalIndex<0?4:[0,2,6,8,4][signalIndex];
+      move(start===goal?(start+1)%9:start,true);
+    }
+    function collect() {
+      if (solved) {
+        photo=photos[(photos.indexOf(photo)+1)%photos.length];
+        tool=parts[(parts.indexOf(tool)+1)%parts.length];
+        update();
+        sheet.querySelector('[aria-pressed=true]').focus();
+        return;
+      }
+      const goal=cellFor(photo.xy);
+      if (place!==goal) {
+        note.textContent='도장이 빗나갔어요. '+locationName(goal)+' 칸에 놓아 봐요.';
+        return;
+      }
+      const isRecord=value=>value && typeof value==='object' && !Array.isArray(value);
+      if (!isRecord(app.state.researchPhotos)) app.state.researchPhotos={};
+      const store=app.state.researchPhotos;
+      if (!isRecord(store[tier])) store[tier]={};
+      const stamp={actor:tool.actor};
+      if (Object.hasOwn(stations,signals[tool.actor])) stamp.signal=signals[tool.actor];
+      store[tier][photoKey(photo)]=stamp;
+      const saved=app.save();
+      solved=true;
+      showSheet();
+      const marker=stage.querySelector('.rp-marker');
+      marker.replaceChildren(app.pic(tool.actor+'-avatar','rp-stamp',''));
+      marker.style.left=Math.max(8,Math.min(92,photo.xy[0]))+'%';
+      marker.style.top=Math.max(16,Math.min(84,photo.xy[1]))+'%';
+      note.textContent=photoTitle(photo)+' · '+tool.who+'의 도장을 찍었어요.'+(saved===false?' 이 화면에서만 보여요.':'');
+      keep.textContent=photos.length>1?'다음 사진에 도장 찍기':'다른 친구와 다시 해 보기';
+    }
+    showSheet(); update();
+    dialog.addEventListener('close',()=>{dialog.remove();if(opener.isConnected)opener.focus({preventScroll:true});},{once:true});
+    (opener.closest('dialog') || document.getElementById('app')).append(dialog);
+    dialog.showModal();
+  }
   // tour: 후반 원정. 시내산에서 찍은 사진 한 장이 연구실까지 간다. 건넨 사진은 원정 기록(수첩)에 남는다.
   function open({trip, maps, host, music, fx, back, finish, bookLabel, tour}) {
     trip.fitted = parts.filter(p=>Array.isArray(trip.fitted) && trip.fitted.includes(p.id)).map(p=>p.id);
@@ -199,7 +368,7 @@
         const list=el('div',{class:'rv-own',role:'group','aria-label':'시내산에서 찍은 내 사진'});
         const cards=own.map((photo,i)=>{
           const card=button('',()=>{chosen=i;trip.pick=i;app.save();mark();},'rv-use');
-          card.append(photoCard(photo,photo.label));card.dataset.scene=photo.scene;list.append(card);return card;
+          card.append(photoCard(photo,photoTitle(photo)));card.dataset.scene=photo.scene;list.append(card);return card;
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
         mark();
@@ -293,7 +462,8 @@
         cells.forEach(b=>{b.disabled=true;});
         const mark=cells[cellFor(photo.xy)];mark.textContent='✓';mark.classList.add('rv-pinned');
       }
-      content.append(dock,el('div',{class:'rv-lab'},el('div',{class:'rv-inspect'},print),el('div',{},el('h2',{},views[photo.scene]),board)));
+      const photoName=Object.hasOwn(field.views,photo.scene)?photoTitle(photo,!!trip.filed):views[photo.scene];
+      content.append(dock,el('div',{class:'rv-lab'},el('div',{class:'rv-inspect'},print),el('div',{},el('h2',{},photoName),board)));
       if (trip.filed) {
         content.append(el('p',{class:'rv-route'},label+' · '+locationName(position)+' → 타임머신 → 최현 박사의 연구실'));
         if (trip.delivered) {
@@ -301,7 +471,7 @@
             (handed?'여정 기록 한 장을 얻었어요. ':'')+tour.progress()));
           const signatures=el('div',{class:'rv-signed'},
             el('span',{},'사진 전달 완료'),
-            el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+views[photo.scene]:views[photo.scene]));
+            el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+photoName:photoName));
           content.append(signatures);
           const recalled=ownPhotos().filter(other=>other.scene!==photo.scene||other.xy.some((v,i)=>v!==photo.xy[i]));
           if(recalled.length){
@@ -314,6 +484,8 @@
             if (event.detail>1 && performance.now()-handedAt<900) return;
             toBook=true;dialog.close();
           },'rv-primary'));
+          const album=albumButton(photo);
+          if (album) content.append(album);
         }
         else content.append(button('최현 박사에게 사진 건네기',()=>{
           if (trip.delivered) return;
@@ -329,5 +501,5 @@
     if(trip.arrived) lab(); else if(trip.fitted.length===3) camera(); else workshop();
     title.focus({preventScroll:true});
   }
-  BO.returnVoyage={open,ownPhotos,print};
+  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton};
 })();

@@ -858,7 +858,7 @@ function guidedCampMemory(g) {
     const spots=[[18,54],[50,46],[82,54]], slots=[1,0,2];
     trail(g,spots,marked.map(i=>slots.indexOf(i)),[[2,1],[0],[0]]);
     const clue=level===1 ? '강가 → 마당 → 부엌' : '부엌 → 마당 → 강가';
-    help((shown ? shown+' 다음 · ' : '')+clue);
+    help(shown ? shown+'까지 찾음 · 다음은 '+places[order[pos]] : clue);
     slots.forEach((v,i)=>{
       const b=pin(places[v]+' 사진',...spots[i],()=>{
         if (v!==order[pos]) {
