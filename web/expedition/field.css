@@ -1046,6 +1046,9 @@ details summary {
 .guide-sky li {flex:1;min-width:0}
 .guide-sky li:nth-child(even) {margin-top:15px}
 .guide-sky img {margin-bottom:4px;border:2px solid #fff2ce}
+.guide-recall {list-style:none;margin:6px 0 10px;padding:8px 12px;font-size:15px;color:#18423b;background:#f6e9c8;border-radius:10px}
+.guide-recall li {padding:6px 0}
+.guide-recall li+li {border-top:1px dotted #90765d}
 @media (prefers-reduced-motion:no-preference) {
   .guide-pile:after {animation:guide-fall .54s ease-out}
   .guide-arm.lowered,.guide-arm.helping {animation:guide-lower .45s ease-out}

@@ -148,10 +148,12 @@ const log = [], errors = [];
     await shot('장단');
     if (level) { await choose('발걸음 다시 듣기'); await p.waitForTimeout(1100); }
     await steps('소고 치기','소고 치기','소고 치기');
+    let savedSong, savedTent;
     if (level) {
       const beatMark=await p.locator('.meter').innerText();
       await steps('1번 간격 바꾸기','내 장단 듣기');
       assert.notEqual(await p.locator('.meter').innerText(),beatMark);
+      savedSong=(await p.locator('.meter').innerText()).split('내 소고').at(-1).match(/짧게|길게/g);
       await shot('장단편집');
       await choose('친구에게 답장단 보내기');
     }
@@ -239,6 +241,7 @@ const log = [], errors = [];
         assert.match(log.at(-1).hint,/높이를 기록했다/);
         if (!i) { await steps('짐','길'); await shot('야영'); }
         home=camps++ ? '달 장막' : '해 장막';
+        savedTent=home;
         await pair('짐',home);
       }
     } else {
@@ -257,7 +260,28 @@ const log = [], errors = [];
           await choose('떠난 현장 이어가기 →');
         }
         await shot('야영'+(i+1)/3);
-        await choose(['벽돌 기록','개구리 기록','소고 기록','장막 기록'][Math.floor(i/3)]);
+        await choose('야영 수첩 보기');
+        if (i===2) await choose('벽돌 기록');
+        if (i===5) {
+          await choose('강가 사진');
+          if (level===3) await choose('부엌 사진');
+          await choose('마당 사진');
+          if (level>1) await choose('강가 사진');
+        }
+        if (i===8) {
+          await choose('장단 들어 보기');
+          await p.waitForTimeout(600);
+          await choose(savedSong[0]==='짧게'?'길게':'짧게');
+          await choose(savedSong[0]);
+          await p.reload();
+          await choose('떠난 현장 이어가기 →');
+          await shot('장단재개');
+          await choose(savedSong[1]);
+        }
+        if (i===11) {
+          await pair('짐',savedTent==='해 장막'?'달 장막':'해 장막');
+          await pair('짐',savedTent);
+        }
       }
     }
     await shot('기록');
@@ -270,6 +294,12 @@ const log = [], errors = [];
       assert.equal(await p.locator('.entry .guide-sky img').count(),4);
       const picture = p.locator('.entry .photo-strip img').first();
       assert.equal(await p.locator('.entry .guide-sky img').nth(1).getAttribute('src'),await picture.getAttribute('src'));
+      const notes=await p.locator('.entry .guide-recall li').allTextContents();
+      assert.equal(notes.length,4);
+      assert.match(notes[0],/말림터/);
+      assert.match(notes[1],/마당/);
+      assert.ok(notes[2].includes(savedSong.join(' → ')));
+      assert.ok(notes[3].endsWith(savedTent));
     }
     await p.locator('.entry').last().scrollIntoViewIfNeeded();
     await shot('수첩');

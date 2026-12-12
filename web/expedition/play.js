@@ -794,52 +794,156 @@ function sea(g) {
 }
 fieldGames.sea = sea;
 
+// 네 야영은 40년을 돌아보는 탐험대 수첩이다. 사진·장단·짐이 없는 옛 수첩도 이어진다.
+function guidedCampMemory(g) {
+  const { p, level, records, stage, art, prop, meter, status, action, task, tell, pin, tone } = g;
+  const next = p.memories?.length || 0, id = [0,2,3,7][next];
+  const entry = records[id] || {};
+  const close = (p.easySteps || 0) >= 2;
+  const who = ['','최온','휴','온우'][level];
+  art('tents');
+  stage.classList.add('night');
+  prop('stars');
+  meter('40년을 돌아보며 · 야영 '+(next+1)+' / 4');
+  function help(clue) {
+    const message = who+'의 메모 · '+clue;
+    if (level===1 || close) status(message);
+    else status('두 번 천천히 걸으면 친구가 먼저 메모를 펼쳐 줘요.');
+    action('야영 수첩 보기',()=>tell(message),true);
+  }
+  function remember(note) {
+    (p.memories ||= []).push(id);
+    (p.wayNotes ||= [])[next]=note;
+    p.campsite=false;
+    p.easySteps=0;
+    delete p.echoBeats;
+    delete p.campPhotos;
+    if (next===3) {
+      p.trailNote='광야의 40년을 돌아보며 꺼낸 네 장의 기억';
+      g.finish();
+    } else saveAndShow(g,note);
+  }
+  function picture(button, fallback, saved) {
+    button.classList.add('guide-print');
+    const img = document.createElement('img');
+    img.src=typeof saved==='string' && saved.startsWith('data:image/jpeg;base64,') ? saved : assets[fallback];
+    img.alt='';
+    button.prepend(img);
+  }
+  if (!next) {
+    task('첫 야영 · 일터 찾기', ['','벽돌을 말리던 곳을 짚어요.','짚과 흙을 섞은 곳을 찾아보자.','애굽에서 백성이 힘들게 일하던 현장의 기록을 고르자.'][level]);
+    help(entry.memory || '짚을 흙에 섞고 틀을 받쳤다.');
+    const choices = [[2,'개구리','frogBank'],[0,'벽돌','clay'],[3,'소고','drum'],[7,'장막','tents']].slice(0,level+1);
+    choices.forEach(([v,label,name],i)=>{
+      const b=pin(label+' 기록',100*(i+.5)/choices.length,52,()=>{
+        if (v===id) return remember(entry.memory || '말림터까지 옮긴 벽돌');
+        b.classList.add('turned');
+        tell('이 사진은 '+chapters[v].place+'의 기록이다. 다른 곳을 살펴보자.');
+      });
+      b.classList.add('guide-memory');
+      picture(b,name,records[v]?.snapshots?.[0]);
+    });
+    return;
+  }
+  if (next===1) {
+    const places=['강가','마당','부엌'];
+    const order=level===1 ? [1] : level===2 ? [1,0] : [2,1,0];
+    const pos=p.campPhotos || 0;
+    task('둘째 야영 · 개구리 사진', ['','강가와 부엌 사이에 찍은 마당 사진을 짚어요.',
+      '부엌 사진부터 거꾸로 돌아가자. 부엌 직전에는 어디였을까?',
+      '마지막으로 도착한 곳부터 첫 도약까지, 사진을 거꾸로 잇자.'][level]);
+    const first=level===2 ? [2] : [];
+    const marked=first.concat(order.slice(0,pos));
+    const shown=marked.map(i=>places[i]).join(' → ');
+    const spots=[[18,54],[50,46],[82,54]], slots=[1,0,2];
+    trail(g,spots,marked.map(i=>slots.indexOf(i)),[[2,1],[0],[0]]);
+    const clue=level===1 ? '강가 → 마당 → 부엌' : '부엌 → 마당 → 강가';
+    help((shown ? shown+' 다음 · ' : '')+clue);
+    slots.forEach((v,i)=>{
+      const b=pin(places[v]+' 사진',...spots[i],()=>{
+        if (v!==order[pos]) {
+          tell(places[v]+' 사진이다. '+(level===1?'가운데 장면을 찾자.':'거꾸로 짚자. '+clue));
+          return;
+        }
+        tone('tap');
+        if (pos+1===order.length) return remember(level===1?'두 번째 사진은 마당':clue);
+        p.campPhotos=pos+1;
+        saveAndShow(g, (shown?shown+' → ':'')+places[v]+' · 바로 전 사진을 찾아보자.');
+      });
+      picture(b,['frogBank','frogs','kitchen'][v],entry.snapshots?.[v]);
+      b.classList.toggle('visited',marked.includes(v));
+    });
+    return;
+  }
+  if (next===2) {
+    const rhythm=Array.isArray(entry.rhythm) && entry.rhythm.length===2 &&
+      entry.rhythm.every(n=>Number.isFinite(n) && n>=100 && n<=2000) ? entry.rhythm : null;
+    const beats=rhythm || [360,900], names=beats.map(n=>n<600?'짧게':'길게');
+    const pos=p.echoBeats || 0;
+    const note=(rhythm?'내 소고':'연습 장단')+' · '+names.join(' → ');
+    task('셋째 야영 · 답장단', level===1 ? '소고의 두 간격을 차례로 짚어요. '+(pos+1)+'번은 '+names[pos]+'!' :
+      (rhythm?'바다 건너편에서 친 장단을 다시 보내자. ':'기록된 장단이 없어 연습 장단으로 맞춰 보자. ')+(pos+1)+'번 간격을 짚자.');
+    help(note);
+    const row=prop('guide-rhythm',50,32);
+    for (const [i,d] of beats.entries()) {
+      const span=document.createElement('span');
+      span.style.flexGrow=d<600 ? 1 : 2.4;
+      if (i<pos) span.className='matched';
+      row.append(span);
+    }
+    let timers=[];
+    const cancel=()=>timers.forEach(clearTimeout);
+    g.dispose(cancel);
+    action('장단 들어 보기',()=>{
+      cancel();
+      timers=[0,beats[0],beats[0]+beats[1]].map((ms,i)=>setTimeout(()=>{
+        tone('drum');
+        tell(['● ○ ○','○ ● ○','○ ○ ●'][i]+' · '+names.join(' → '));
+      },ms));
+    },true);
+    ['짧게','길게'].forEach((name,i)=>pin(name,30+40*i,60,()=>{
+      cancel();
+      tone('drum');
+      if (name!==names[pos]) return tell((pos+1)+'번 간격은 '+names[pos]+'! 소고 소리 사이를 살펴보자.');
+      if (pos) return remember(note);
+      p.echoBeats=1;
+      saveAndShow(g,'첫 간격이 맞았다. 두 번째 간격으로 답하자.');
+    }));
+    return;
+  }
+  const flags=['해','달','별'].slice(0,level===1?2:3);
+  const previous=Array.isArray(entry.camps) ? entry.camps.filter(v=>flags.includes(v)) : [];
+  const last=previous.at(-1);
+  task('마지막 야영 · 내 짐',last?'구름을 살피며 마지막으로 짐을 맡겼던 장막에 짐을 놓자.' :
+    '저장된 짐 자리가 없어요. 마지막 밤을 보낼 장막을 직접 정해요.');
+  help(last ? (level===3 && previous.length>1 ? previous.join(' → ')+' 순서로 맡겼다.' : last+' 장막에 맡겼다.') :
+    '짐을 집고 장막 하나를 골라요.');
+  const bag=pin('짐',50,32,()=>{});
+  const pack=document.createElement('img');
+  pack.src=assets.basket;
+  pack.alt='';
+  bag.prepend(pack);
+  const tents=flags.map((name,i)=>{
+    const b=pin(name+' 장막',100*((i+1)%flags.length+.5)/flags.length,68,()=>{});
+    b.classList.add('guide-tent');
+    b.setAttribute('aria-label',name+' 장막');
+    b.dataset.flag=['☀','☾','★'][i];
+    return b;
+  });
+  carryAcross(g,bag,tents,i=>{
+    if (last && flags[i]!==last) {
+      tents[i].classList.add('turned');
+      tell('지난 수첩에는 '+last+' 장막이다. 짐을 다시 집어 옮기자.');
+      return;
+    }
+    remember((last?'다시 찾은 ':'새로 정한 ')+flags[i]+' 장막');
+  });
+}
 function caravan(g, longWalk) {
   const { p, stage, art, task, prop, meter, action, tell, render, save, finish, tone } = g;
   const end = longWalk ? 12 : (p.walkStop || 7);
   const label = longWalk ? '긴 여정' : '샘까지';
-  if (longWalk && g.level && p.campsite) {
-    const order = [0,2,3,7], next = p.memories?.length || 0;
-    const clues = [
-      ['벽돌을 말리던 곳', '짚과 흙을 섞은 일터', '백성이 힘들게 일하던 현장'],
-      ['개구리를 찍던 곳', '강에서 부엌까지 따라간 세 장', '바로가 약속을 지키지 않은 재앙의 사진'],
-      ['소고가 울린 건너편', '내 장단에 친구가 답한 곳', '바다를 건넌 뒤 일행이 기뻐한 기록'],
-      ['장막을 덮은 구름', '짐을 내려놓고 기다리던 곳', '떠날 때와 머물 때를 구별한 표지']
-    ];
-    const goal = order[next], clue = clues[next][g.level-1];
-    art('tents');
-    stage.classList.add('night');
-    prop('stars');
-    task('야영지에 기억 한 장 붙이기','내 수첩에서 이 장면에 맞는 기록을 찾아보자. '+clue+'.');
-    meter('네 번의 야영  ' + (next+1) + '/4');
-    const options = [goal,...order.filter(v => v!==goal)].slice(0,g.level+1);
-    options.unshift(...options.splice((next+1)%options.length));
-    const labels = {0:'벽돌',2:'개구리',3:'소고',7:'장막'};
-    const artNames = {0:'clay',2:'frogBank',3:'drum',7:'tents'};
-    options.forEach((v,i) => {
-      const b = g.pin(labels[v]+' 기록',100*(i+.5)/options.length,52,() => {
-        if (v !== goal) {
-          b.classList.add('turned');
-          tell('이 사진은 '+chapters[v].place+'의 기록이다. 다른 곳을 살펴보자.');
-          return;
-        }
-        (p.memories ||= []).push(goal);
-        p.campsite = false;
-        const entry = g.records[v];
-        const recollection = entry?.trailNote || entry?.memory || chapters[v].clue;
-        if (p.distance === end) {
-          p.trailNote = '내 수첩에서 꺼낸 네 장의 기억';
-          finish();
-        } else saveAndShow(g, recollection);
-      });
-      b.classList.add('guide-print','guide-memory');
-      const thumb = document.createElement('img'), saved = g.records[v]?.snapshots?.[0];
-      thumb.src = typeof saved === 'string' && saved.startsWith('data:image/jpeg;base64,') ? saved : assets[artNames[v]];
-      thumb.alt = '';
-      b.prepend(thumb);
-    });
-    return;
-  }
+  if (longWalk && g.level && p.campsite) return guidedCampMemory(g);
   if (!longWalk && p.resting) {
     art('desert');
     task('뒤처진 친구에게 물 건네기',g.level === 1?'물통을 잡고 그늘 속 친구를 짚어요.' :
@@ -915,7 +1019,8 @@ function caravan(g, longWalk) {
   }
   task(
     longWalk ? '여러 해를 함께 걷기' : '일행과 샘까지 걷기',
-    '그림의 걷기 단추를 꾹 누르면 전진한다. 볕에 지치면 그늘로 방향을 바꾸거나 일행과 물을 나누자.'
+    longWalk && g.level ? '두 번 천천히 걸으면 야영지에서 친구가 메모를 펼쳐 줘요. 꾹 눌러 빨리 가면 직접 수첩을 열어 봐요.' :
+      '그림의 걷기 단추를 꾹 누르면 전진한다. 볕에 지치면 그늘로 방향을 바꾸거나 일행과 물을 나누자.'
   );
   const haze = prop('heat'),
     sun = prop('sun'),
@@ -997,7 +1102,10 @@ function caravan(g, longWalk) {
     }
     p.distance = Math.min(end, (p.distance || 0) + (fast ? 2 : 1));
     p.heat = Math.min(5, Math.max(0, heat + (isNight ? -1 : fast ? 2 : -1)));
-    if (!fast) p.shade = (p.shade || 0) + 1;
+    if (!fast) {
+      p.shade = (p.shade || 0) + 1;
+      if (g.level && longWalk) p.easySteps=(p.easySteps || 0)+1;
+    }
     tone('tap');
     if (g.level && longWalk && p.distance >= 3*((p.memories?.length||0)+1)) {
       stop();

@@ -314,6 +314,8 @@
     if (p.rhythm?.length === 2) item.rhythm = p.rhythm;
     if (p.trailNote) item.trailNote = p.trailNote;
     if (p.memories?.length === 4) item.memories = p.memories;
+    if (p.camps?.length) item.camps = p.camps.slice();
+    if (p.wayNotes?.length) item.wayNotes = p.wayNotes.slice();
     if (index === state.records.length) {
       state.records.push(item);
       state.progress = { step: 0 };
@@ -409,6 +411,13 @@
       stars.append(frame);
     }
     el.append(stars);
+    if (Array.isArray(item.wayNotes)) {
+      const log = node('ol','guide-recall');
+      item.wayNotes.forEach((text,i) => {
+        if (typeof text==='string' && text) log.append(node('li','', (i+1)+'차 야영 · '+text));
+      });
+      el.append(log);
+    }
   }
   function reply(item, scene) {
     const answer = node('div', 'guide-echo', '친구가 내 장단을 받아요');
