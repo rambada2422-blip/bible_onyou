@@ -178,14 +178,16 @@ BO3D.gameModules.scene = function (G) {
     G.root = document.getElementById('game'), G.canvas = document.getElementById('c'), G.ui = document.getElementById('ui');
 
     /* ── 장면 구성 ── */
+    var light = new URLSearchParams(location.search).get('q') === 'low';
+    var touch = window.matchMedia('(pointer:coarse)').matches;
     try {
-      G.renderer = new G.T.WebGLRenderer({ canvas: G.canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.BO3D_TEST });
+      G.renderer = new G.T.WebGLRenderer({ canvas: G.canvas, antialias: !light && !touch, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.BO3D_TEST });
     } catch (error) {
       G.showWebGLNotice();
       return false;
     }
-    if (new URLSearchParams(location.search).get('q') === 'low') quality('low');
-    else G.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if (light) quality('low');
+    else G.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.35 : 2));
     G.renderer.shadowMap.enabled = true;
     G.renderer.shadowMap.type = G.T.PCFSoftShadowMap;
     G.scene = new G.T.Scene();

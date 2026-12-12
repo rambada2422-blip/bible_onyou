@@ -618,6 +618,33 @@ BO3D.gameModules.awe = function (G) {
   G.layoutAwe = layoutAwe;
   G.computeAweLayout = computeLayout;
   G.preloadAwe = preloadAwe;
+  // 연출이 모두 끝난 뒤 수첩에서만 열린다. 두 정지 그림을 한 장씩
+  // 교대하고 사진 위에 그림을 더하거나 두 장을 섞지 않는다.
+  G.bushReviewButton = function () {
+    var opener = G.btn('떨기나무 앞의 두 모습', function () {
+      var scene = G.el('img', { src:imgSrc(2), alt:'모세가 서 있는 모습' });
+      var hint = G.el('p', { role:'status', text:'모세와 그 옆의 가지를 눈여겨봐요.' });
+      var second = false;
+      var toggle = G.btn('나중 모습 보기', function () {
+        second = !second;
+        scene.src = imgSrc(second ? 3 : 2);
+        scene.alt = second ? '모세가 팔로 얼굴을 가린 모습' : '모세가 서 있는 모습';
+        hint.textContent = second ? '모세의 자세는 어떻게 달라졌나요?' : '다시 봐도 잎과 가지가 그 자리에 있나요?';
+        toggle.textContent = second ? '처음 모습 보기' : '나중 모습 보기';
+      });
+      var close = G.btn('그림 닫기', function () { dialog.close(); }, 'plain');
+      var dialog = G.el('dialog', { class:'bush-review3', 'aria-label':'떨기나무 앞의 두 모습' },
+        G.el('header', {}, G.refChip('출 3:2-6'), close), scene, hint, toggle);
+      dialog.addEventListener('close', function () {
+        dialog.remove();
+        if (opener.isConnected) opener.focus({preventScroll:true});
+      }, {once:true});
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      toggle.focus({preventScroll:true});
+    }, 'quiet');
+    return opener;
+  };
   G.startAwe = startAwe;
   G.stopAwe = stopAwe;
   G.aweNext = aweNext;

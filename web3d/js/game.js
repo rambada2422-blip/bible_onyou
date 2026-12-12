@@ -25,6 +25,11 @@
     if (initialize[i]() === false) return;
   }
 
+  // 3D 단일 파일에는 원정 스크립트가 없다. 같은 기기에서 소리를 끄고 왔으면
+  // 첫 입장·이어 하기에도 반영하고 원정 저장은 이곳에서 고치지 않는다.
+  try { G.quietEntry = JSON.parse(localStorage.getItem('onyou.campaign.v1'))?.sound === false; }
+  catch (_) { G.quietEntry = false; }
+  if (G.quietEntry) G.setMuted(true);
   G.resize();
   if (new URLSearchParams(location.search).get('mission') === 'prologue') modules.prologue(G);
   else G.menu();

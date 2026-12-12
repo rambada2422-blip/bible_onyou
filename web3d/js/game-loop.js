@@ -26,15 +26,25 @@ BO3D.gameModules.loop = function (G) {
   }
 
   function watchQuality(t) {
-    if (G.lowQuality || document.hidden) return;
+    if (document.hidden || (G.lowQuality && !G.renderer.shadowMap.enabled)) return;
     if (windowStart === null) { windowStart = t; return; }
     windowFrames++;
     var elapsed = t - windowStart;
     if (elapsed < 250) return;
     // 짧은 묶음마다 실제 평균을 확인한다. 한 번의 긴 멈춤만으로는 품질을 낮추지 않는다.
-    if (elapsed / windowFrames <= 40) slowSince = null;
+    var average = elapsed / windowFrames;
+    if (average <= (G.lowQuality ? 85 : 40)) slowSince = null;
     else if (slowSince === null) slowSince = windowStart;
-    else if (t - slowSince > 2000) G.quality('low');
+    else if (t - slowSince > (average > 100 ? 750 : 2000)) {
+      if (!G.lowQuality) G.quality('low');
+      else {
+        // 저화질에서도 연속으로 12fps를 밑돌면 동적 그림자와 픽셀 수만 낮춘다.
+        // 양·동료와 촬영 조건은 그대로 둔다.
+        G.renderer.shadowMap.enabled = false;
+        G.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1) * 0.68);
+      }
+      slowSince = null;
+    }
     windowStart = t;
     windowFrames = 0;
   }
@@ -62,7 +72,17 @@ BO3D.gameModules.loop = function (G) {
   }
   function frame(t) {
     requestAnimationFrame(frame);
-    var raw = (t - last) / 1000, dt = Math.min(0.05, raw); last = t; G.now += dt;
+    watchQuality(t);
+    var raw = Math.max(0, (t - last) / 1000), dt = Math.min(0.05, raw); last = t;
+    // 선택 화면과 전면 그림 뒤에서는 보이지 않는 3D를 그리지 않는다.
+    if (G.state === 'menu' || G.state === 'route' || G.state === 'den' || G.root.classList.contains('awe-on')) {
+      previousFrame = null;
+      return;
+    }
+    // 긴 프레임에서도 한 번에 이동하는 거리는 최대 46cm로 제한한다.
+    // 보행과 시점은 실시간에 더 가깝게 움직이고, 기존 이야기 연출 속도는 유지한다.
+    var walkDt = G.lowQuality ? Math.min(0.10, raw) : dt;
+    G.now += dt;
     if (G.repairTick) G.repairTick(raw);
     var horeb = G.cur === 'horeb' || !G.JL;
     if (horeb) {
@@ -73,7 +93,7 @@ BO3D.gameModules.loop = function (G) {
     } else G.JL.update(dt, G.now);
     if (G.player) {
       if (G.canMove()) {
-        G.movePlayer(dt); G.moveFollowers(dt);
+        G.movePlayer(walkDt); G.moveFollowers(walkDt);
         if (horeb) {
           G.partObjs.forEach(function (po, pi) {
             if (po.taken) return;
@@ -91,7 +111,7 @@ BO3D.gameModules.loop = function (G) {
       G.followers.forEach(function (f) { if (f.update) f.update(dt, f.spd || 0); });
       if (G.state === 'depart') G.updateDepart(dt);
       if (horeb) G.updateTracker();
-      G.updateCamera(dt);
+      G.updateCamera(G.canMove() ? walkDt : dt);
       var pp2 = G.player.group.position, sun = horeb ? G.env.sun : G.JL.sun;
       if (horeb) sun.position.set(pp2.x - 38, pp2.y + 46, pp2.z + 30); else sun.position.set(pp2.x + 30, pp2.y + 50, pp2.z + 34);
       sun.target.position.copy(pp2);
@@ -101,12 +121,11 @@ BO3D.gameModules.loop = function (G) {
       G.camera.position.set(G.P.start[0] + Math.sin(a) * 9, G.H(G.P.start[0], G.P.start[1]) + 5.5, G.P.start[1] + 10);
       G.camera.lookAt(G.P.bush[0], 6, G.P.bush[1] - 30);
     }
-    watchQuality(t);
     if (horeb && G.bushFx) G.bushFx.update(G.now, G.camera, G.renderer.domElement.height);
     if (G.FX && G.player) G.FX.audio.setFire(horeb ? G.dist2(G.player.group.position.x, G.player.group.position.z, G.P.bush[0], G.P.bush[1]) : 999);
     var rs = horeb ? G.scene : G.JL.scene;
     // 빛과 그림자를 위한 중간 그리기까지 한 화면으로 센다.
-    if (G.lowQuality && t - lastShadow >= 160) {
+    if (G.lowQuality && G.renderer.shadowMap.enabled && t - lastShadow >= 160) {
       G.renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }

@@ -81,7 +81,41 @@ BO3D.gameModules.exploration = function (G) {
       focusFrame.style.top = ((1 - Math.min(point.y, kind === 'peak' ? 0.5 : 0.8)) * 50).toFixed(2) + '%';
     }
   }
+  // 촬영 뒤에만 잠시 뜨는 방향 단추. 카메라만 돌리고 이동·촬영은 아이가 직접 한다.
+  var guide, direction, bearing;
+  function offerView(x, z, name) {
+    direction = { x:x, z:z, place:G.cur, expires:performance.now()+({t1:12000,t2:9000,t3:6500}[G.S.tier]) };
+    guide.lastChild.textContent = name;
+    guide.setAttribute('aria-label',name+' 바라보기');
+    updateView();
+  }
+  function updateView() {
+    if (!direction) return;
+    if (performance.now() >= direction.expires || G.cur !== direction.place ||
+        !G.player || !G.canMove() || !G.track.hidden || G.camBtn.hidden) {
+      direction=null; guide.hidden=true; return;
+    }
+    var p=G.player.group.position;
+    direction.yaw=Math.atan2(direction.x-p.x,direction.z-p.z);
+    bearing.style.transform='rotate('+(G.camYaw-direction.yaw)+'rad)';
+    guide.hidden=false;
+  }
+  G.offerView=offerView;
+
+  // 도감에 실제로 저장된 게임 속 사진만 확대한다. 발견 표시만 있는 빈 칸은 건드리지 않는다.
+  G.albumPhoto = function (src, name) {
+    var tile = G.el('button',{class:'view-shot3',type:'button','aria-label':name+' 사진 크게 보기',
+      on:{click:function () {
+        var close=G.btn('사진 닫기',function(){dialog.close();});
+        var dialog=G.el('dialog',{class:'photo-dialog3','aria-label':name+' 사진'},
+          G.el('img',{src:src,alt:name}),G.el('b',{text:name}),close);
+        dialog.addEventListener('close',function(){dialog.remove();if(tile.isConnected)tile.focus({preventScroll:true});},{once:true});
+        document.body.appendChild(dialog);dialog.showModal();
+      }}},G.el('img',{src:src,alt:name}));
+    return tile;
+  };
   function updatePhotoFocus() {
+    updateView();
     updatePartCue();
     var jordan = G.cur === 'jordan' && G.overlay.hidden && G.state === 'explore' && G.jordanFocus;
     if (jordan) { var jp = G.jordanFocus(); setFocus(jp ? 'jordan' : '', jp); backCue.hidden = true; return; }
@@ -142,6 +176,9 @@ BO3D.gameModules.exploration = function (G) {
     var flockClose = lookingForFlock() && !found.some(function (f) { return f.d === flockEntry; }) &&
       ((flockView() || {}).close || G.now - lastClose < 0.6);
     if (flockClose) showBackCue();
+    if (lookingForFlock() && !flockClose && !found.some(function (f) {return f.d === flockEntry;})) {
+      offerView(G.P.flock[0], G.P.flock[1], '무리 쪽');
+    } else if (direction) {direction=null;guide.hidden=true;}
     if (G.prologue) {
       const flock = found.find(item => item.d === flockEntry);
       if (!flock) {
@@ -196,7 +233,7 @@ BO3D.gameModules.exploration = function (G) {
     var cells = G.DEX.map(function (d) {
       var has = d.id in G.dex;
       return G.el('div', { class: 'dexcell' + (has ? '' : ' none') },
-        has && G.dex[d.id] ? G.el('img', { src: G.dex[d.id], alt: d.name }) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
+        has && G.dex[d.id] ? G.albumPhoto(G.dex[d.id],d.name) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
         G.el('b', { text: has ? d.name : '아직 못 찍었어요' }),
         G.el('span', { text: has ? d.desc : d.hint }),
         has && d.ref ? G.refChip(d.ref) : null);
@@ -204,7 +241,7 @@ BO3D.gameModules.exploration = function (G) {
     var prevClass = G.overlay.className, prevKids = Array.prototype.slice.call(G.overlay.childNodes), wasHidden = G.overlay.hidden;
     G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '탐험 도감 ' + dexCount() + ' / ' + G.DEX.length }),
       G.el('p', { class: 'q-prompt', text: '본 것을 사진으로 담아 도감을 채워요.' }),
-      G.el('div', { class: 'dexgrid' }, cells)],
+      G.el('div', { class: 'dexgrid' }, cells), G.sceneDone ? G.bushReviewButton() : null],
       G.btn('닫기', function () { G.overlay.className = prevClass; G.overlay.replaceChildren.apply(G.overlay, prevKids); G.overlay.hidden = wasHidden; }));
   }
   function partMesh(kind) {
@@ -393,6 +430,16 @@ BO3D.gameModules.exploration = function (G) {
   G.stopBushWait = function () { bushWait = null; };
   return function initExploration() {
 
+    bearing=G.el('i',{'aria-hidden':'true'},G.icon('arrow'));
+    guide=G.el('button',{type:'button',class:'orient3',hidden:'',on:{click:function(){
+      updateView();
+      if(!direction)return;
+      G.camYaw=direction.yaw;G.lastDrag=G.now;G.hint.hidden=true;
+      if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)G.snapCamera();
+      guide.hidden=true;direction=null;
+      G.camBtn.focus({preventScroll:true});
+    }}},bearing,G.el('span'));
+    G.ui.insertBefore(guide,G.hud);
     G.DEX = [
       { id: 'sheep', name: '양 떼', desc: '모세가 치던 장인 이드로의 양 떼', ref: '출 3:1', hint: '출발한 곳에서 가까운 곳에 모여 있어요.', range: 17,
         pos: function () { return v3(G.P.flock[0], G.H(G.P.flock[0], G.P.flock[1]) + 0.6, G.P.flock[1]); } },

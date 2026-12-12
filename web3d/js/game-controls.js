@@ -25,6 +25,9 @@ BO3D.gameModules.controls = function (G) {
     G.camLook.set(p.x, p.y + 1.35, p.z); G.camLookT.copy(G.camLook);
   }
   function movePlayer(dt) {
+    // 오른쪽 화면을 미는 동작을 키보드에서도 제공한다. 걷기와 시점은 독립적이다.
+    var turn = Number(!!G.keys.q) - Number(!!G.keys.e);
+    if (turn) { G.camYaw += turn * dt * 1.65; G.lastDrag = G.now; G.hint.hidden = true; }
     var ix = G.stick.x, iy = G.stick.y;
     if (G.keys.a || G.keys.arrowleft) ix -= 1; if (G.keys.d || G.keys.arrowright) ix += 1;
     if (G.keys.w || G.keys.arrowup) iy += 1; if (G.keys.s || G.keys.arrowdown) iy -= 1;
@@ -194,7 +197,13 @@ BO3D.gameModules.controls = function (G) {
     window.addEventListener('blur', releaseControls);
     document.addEventListener('visibilitychange', function () { if (document.hidden) releaseControls(); });
     window.addEventListener('keydown', function (e) {
-      if (!e.repeat && canMove()) G.keys[e.key.toLowerCase()] = true;
+      if (e.altKey || e.ctrlKey || e.metaKey || !canMove()) return;
+      var key = e.key.toLowerCase();
+      if (!e.repeat && key === 'f' && !G.camBtn.hidden) { G.wantShot = true; return; }
+      if (!e.repeat && /^(?:[wasdqe]|arrow(?:left|right|up|down))$/.test(key)) {
+        G.keys[key] = true;
+        G.hint.hidden = true;
+      }
     });
     window.addEventListener('keyup', function (e) { G.keys[e.key.toLowerCase()] = false; });
   };

@@ -2,7 +2,7 @@
 BO3D.gameModules.prologue = function (G) {
   'use strict';
   const key = 'bo_horeb_prologue_v1';
-  const ages = {t1:'8~10세', t2:'11~14세', t3:'15~17세'};
+  const ages = Object.fromEntries(G.C.tiers.map(tier => [tier.id, tier.label]));
   const phases = ['flock', 'photo', 'witness', 'call', 'family'];
   const verse = BO.horebVerses['3:12'];
   const main = location.pathname.includes('/web3d/') ? '../web/index.html' : './index.html';
@@ -19,6 +19,7 @@ BO3D.gameModules.prologue = function (G) {
       }
     } else if (value) muted = value.muted === true;
   } catch (_) { /* 새 방문은 메모리에서도 플레이할 수 있다. */ }
+  if (G.quietEntry) muted = true;
   const score = new Audio(BO3D.prologueScore || '../web/assets/audio/score/horeb-flock.mp3');
   score.preload = 'none'; score.loop = true; score.volume = 0.23;
   const moveGuide = G.el('div',{class:'prologue-move',text:'밀어서 걷기',hidden:true,'aria-hidden':'true'});
@@ -156,7 +157,7 @@ BO3D.gameModules.prologue = function (G) {
   function call() {
     G.state = 'caption';
     const passage = G.SC.beats.filter(beat => ['출 3:7-8','출 3:10-12'].includes(beat.ref));
-    sheet('온우의 말씀 기록 · 출 3:7~12','모세를 부르신 까닭',passage.map(beat=>G.el('p',{text:G.tx(beat.text)})),[
+    sheet('온우의 말씀 기록 · 출 3:7~12','모세를 부르신 까닭',passage.map(beat=>G.el('p',{text:G.tx(beat.text)})).concat(G.bushReviewButton()),[
       G.btn('출 3:12 말씀 인장',()=>scripture(call),'quiet'),
       G.btn('내 사진을 가족 카드에 담기',()=>{
         run.reward = {part:'horeb',entry:'horeb-flock'};

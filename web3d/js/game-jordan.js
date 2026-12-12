@@ -10,7 +10,7 @@ BO3D.gameModules.jordan = function (G) {
   function clueN() { return Object.keys(G.clue).length; }
   function enterJordan(record) {
     if (!G.JL) { G.JL = BO3D.jordan.build(); G.loadJordanGlb(); G.JL.addUpdate(updateSignal); }
-    help = null; G.track.hidden = true;
+    help = null; G.track.hidden = true; focusAt=-9;focusPoint=null;
     G.cur = 'jordan'; G.overlay.hidden = true; G.clue = record ? record.clues : {}; pairDone = !!(record && record.stage === 'return' && pairQ()); dedReady = clueN() >= G.JD.need[G.S.tier];
     G.spawnKids(); G.hudMode();
     G.camYaw = Math.PI; G.snapCamera();
@@ -51,7 +51,7 @@ BO3D.gameModules.jordan = function (G) {
   function subjectsSeen(t, n) {
     if (!t.subjects) return { count: 1, size: 1 };
     var cw = G.canvas.width, ch = G.canvas.height, c = cropAt(n, t.crop), V = G.T.Vector3, list = t.subjects();
-    var seen = 0, biggest = 0, box = new G.T.Box3(), mid = new V();
+    var seen = 0, biggest = 0, blocked = false, box = new G.T.Box3(), mid = new V();
     ray = ray || new G.T.Raycaster();
     list.forEach(function (obj) {
       if (seen >= t.need) return;
@@ -69,11 +69,11 @@ BO3D.gameModules.jordan = function (G) {
       var hit = ray.intersectObjects(G.JL.scene.children, true).find(function (h) { return h.object.visible && h.object.type !== 'Sprite'; });
       if (hit) {
         var o = hit.object; while (o && list.indexOf(o) < 0) o = o.parent;
-        if (!o) return;
+        if (!o) { blocked=true;return; }
       }
       seen++;
     });
-    return { count: seen, size: biggest };
+    return { count: seen, size: biggest, blocked: blocked };
   }
   function clueShots(onlyNew) {
     var found = [];
@@ -105,7 +105,11 @@ BO3D.gameModules.jordan = function (G) {
     var near = clueShots(), found = near.filter(function (f) { return f.ok; });
     shutterFx();
     if (!found.length) {
-      G.toast(near.length ? '사진에 작게 담기거나 가려졌어요. 더 가까이 가서 가운데에 크게 담아 보세요.'
+      var blocked=near.some(function (f) {return f.seen.blocked;});
+      var small=near.some(function (f) {return f.seen.size > 0 && f.seen.size < f.t.size;});
+      G.toast(blocked ? '앞에 가린 것이 있어요. 옆으로 움직여서 다시 찍어 봐요.'
+        : small ? '사진에 작게 담겼어요. 강가에서 조금 더 다가가 보세요.'
+        : near.length ? '일부만 보여요. 조금 물러서서 여럿을 함께 담아 보세요.'
         : '사진에 단서가 담기지 않았어요. 눈에 띄는 것을 화면 가운데에 놓고 찍어 보세요.');
       return;
     }
@@ -118,7 +122,15 @@ BO3D.gameModules.jordan = function (G) {
       if (G.FX) G.FX.audio.chime();
       G.clueCount.classList.remove('pulse'); void G.clueCount.offsetWidth; G.clueCount.classList.add('pulse');
       G.toast('단서를 찾았어요: ' + fresh.map(function (f) { return f.c.name; }).join(', '));
-    } else G.toast('이미 찾은 단서예요: ' + found[0].c.name);
+    } else {
+      // 수첩에서 도움을 요청했다면 기존 연령별 신호를 기다린다.
+      var next=G.JD.clues.find(function(c){return !(c.id in G.clue);});
+      if (next && !help) {
+        var point=G.JL.targets[next.id].pos();
+        G.offerView(point.x,point.z,'다른 곳');
+      }
+      G.toast('이미 찾은 단서예요: ' + found[0].c.name);
+    }
     if (!dedReady && clueN() >= G.JD.need[G.S.tier]) { dedReady = true; G.dedBtn.hidden = false; G.setObjective(G.JD.objectiveReady); }
   }
   /* ── 못 찾은 단서의 도움 (8~10세 검증 고칠 곳 3) ──
@@ -185,7 +197,7 @@ BO3D.gameModules.jordan = function (G) {
         G.el('span', { text: '눌러서 어디를 찾을지 보기' }));
     }
     return G.el('div', { class: 'dexcell' + (has ? '' : ' none') },
-      has && G.clue[c.id] ? G.el('img', { src: G.clue[c.id], alt: c.name }) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
+      has && G.clue[c.id] ? G.albumPhoto(G.clue[c.id],c.name) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
       G.el('b', { text: has ? c.name : '아직 못 찾은 단서' }),
       G.el('span', { text: has ? G.tx(c.text) : '눈에 띄는 것을 사진으로 찍어 보세요.' }),
       has ? G.refChip(c.ref) : null,

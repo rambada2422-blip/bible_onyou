@@ -325,7 +325,8 @@ BO3D.gameModules.ui = function (G) {
       G.el('div', { class: 'obj' }, G.icon('compass'), objText), G.flockHelp, G.track);
     G.knob = G.el('i', {}), G.base = G.el('div', { class: 'stick', hidden: '' }, G.knob);
     G.hint = G.el('div', { class: 'hint', hidden: '' }, '왼쪽 아래를 누른 채 밀면 걸어요. 오른쪽을 밀면 둘러봐요. 사진기 버튼으로 본 것을 찍어 도감에 담아요.');
-    toastEl = G.el('div', { class: 'toast3', hidden: '' });
+    if (window.matchMedia('(pointer:fine)').matches) G.hint.textContent = '방향키로 걷고 Q·E로 둘러봐요. F를 눌러 사진을 찍어요.';
+    toastEl = G.el('div', { class: 'toast3', hidden: '', role: 'status' });
     panelBody = G.el('div', { class: 'sheet-body pad' }), panelFoot = G.el('div', { class: 'sheet-foot pad' });
     panel = G.el('div', { class: 'panel3 sheet', hidden: '' }, panelBody, panelFoot);
     G.overlay = G.el('div', { class: 'overlay3', hidden: '' });

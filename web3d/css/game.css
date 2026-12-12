@@ -276,3 +276,27 @@ button.dexcell.ask:active { transform: scale(.98); }
 .g3 .sheet-foot .find-clue { display: inline-flex; align-items: center; gap: 6px; }
 .g3 .sheet-foot .find-clue svg { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { .sharon-line .find-word.nudge { animation: none; } }
+
+/* 첫 선택은 가벼운 저녁 하늘 위에서 한다. 입장 뒤에는 원래 3D 풍경이 보인다. */
+.g3:has(.menu3:not([hidden]), .route-opts, .prologue-sheet:not([hidden])) {
+  background:radial-gradient(ellipse at 72% 35%, #f4d49e, transparent 38%), linear-gradient(#6593af, #ecb675 65%, #785035);
+}
+.g3 .overlay3.menu3,.g3 .overlay3.den3ov {touch-action:pan-y}
+
+.orient3 {position:absolute;bottom:95px;left:50%;transform:translateX(-50%);min-height:46px;padding:4px 11px;display:flex;gap:7px;align-items:center;color:#fff5dc;background:#12273e;border:2px solid #eed092;border-radius:24px;font:600 .94rem/1.2 var(--f-body)}
+.orient3 i {display:grid;place-items:center;width:28px;height:28px;color:#ffcf73}
+.orient3 svg {width:19px;height:19px}
+.g3.awe-on .orient3 {display:none!important}
+.g3 .view-shot3 {position:relative;display:block;min-height:44px;min-width:44px;width:100%;border:0;padding:0;cursor:zoom-in;border-radius:8px;overflow:hidden}
+.view-shot3::after {position:absolute;content:'+';bottom:4px;right:4px;width:24px;height:24px;line-height:24px;background:#162541;color:#fff;border-radius:50%}
+.photo-dialog3 {width:min(94vw,62dvh,500px);max-height:96dvh;padding:12px;border:1px solid #e7c07e;background:#15223b;color:#ffebbf;text-align:center;border-radius:16px;margin:auto}
+.photo-dialog3::backdrop {background:#071224bb}
+.photo-dialog3 img {display:block;width:100%;border-radius:10px}
+.photo-dialog3 b {display:block;margin:8px 0}
+.bush-review3 {width:min(93vw,460px);max-height:96dvh;overflow:auto;overscroll-behavior:contain;margin:auto;background:var(--paper);color:var(--ink);padding:10px;text-align:center;border-radius:16px;border:2px solid var(--brass)}
+.bush-review3::backdrop {background:#071224bb}
+.bush-review3 header {display:flex;align-items:center;justify-content:space-between}
+.bush-review3 img {display:block;width:100%;max-height:calc(96dvh - 195px);min-height:120px;object-fit:contain}
+.bush-review3 p {margin:10px 0}
+.photo-dialog3 .btn,.bush-review3>.btn {margin:auto;width:100%}
+.photo-dialog3 .btn {background:var(--brass);color:var(--ink)}

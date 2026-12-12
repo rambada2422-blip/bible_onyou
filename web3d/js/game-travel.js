@@ -38,7 +38,8 @@ BO3D.gameModules.travel = function (G) {
    * 빠르든 느리든 같은 모양이다. 보상은 빠르기와 상관없다 (GPT 검토 2, 조건부 채택). */
   function repairLog() {
     var pair = G.repairPair ? G.repairPair() : [];
-    if (pair.length < 2) return null;
+    // replaceChildren은 null을 글자로 변환한다. 비교할 기록이 없으면 빈 조각을 넣는다.
+    if (pair.length < 2) return document.createDocumentFragment();
     return G.el('div', { class: 'repair-log', 'data-repair-log': '' },
       G.el('div', { class: 'repair-head' }, G.el('span', { class: 'repair-glass', 'aria-hidden': 'true', text: '⏳' }), G.el('b', { text: '내 수리 기록' })),
       G.el('div', { class: 'repair-pair' },
@@ -55,7 +56,7 @@ BO3D.gameModules.travel = function (G) {
     });
     var frames = G.DEX.map(function (d) {
       var has = d.id in G.dex;
-      return G.el('div', { class: 'frame' + (has ? '' : ' empty') }, has && G.dex[d.id] ? G.el('img', { src: G.dex[d.id], alt: d.name }) : G.el('div', { class: 'ph' }), G.el('span', { text: has ? d.name : '빈 액자' }));
+      return G.el('div', { class: 'frame' + (has ? '' : ' empty') }, has && G.dex[d.id] ? G.albumPhoto(G.dex[d.id],d.name) : G.el('div', { class: 'ph' }), G.el('span', { text: has ? d.name : '빈 액자' }));
     });
     var sw = flags.map(function (flag) {
       return G.el('button', { class: 'sw' + (flag.color ? '' : ' none'), 'aria-pressed': String(G.flagColor === flag.color),

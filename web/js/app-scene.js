@@ -22,6 +22,11 @@
     var label = el('span', { text: '읽어 줘' });
     return el('button', { class: 'readbtn', on: { click: function () {
       if (reading) { stopReading(); return; }
+      if (window.OnyouCampaign?.sound() === false) {
+        status.hidden = false;
+        status.textContent = '소리가 꺼져 있어요. 원정 화면에서 소리를 켜고 다시 눌러 보세요.';
+        return;
+      }
       status.hidden = true;
       var current = { label: label, utterance: null, onPlay: onPlay };
       reading = current;
@@ -49,6 +54,7 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopReading(); });
   window.addEventListener('pagehide', stopReading);
+  window.addEventListener('onyou-soundchange', function (event) { if (event.detail === false) stopReading(); });
 
   /* ════════════ 장면 ════════════ */
   function sceneSteps(sc) {
@@ -299,6 +305,12 @@
     });
     var field = null, witness = null, pillar = null;
     var lensPosition = Number.isInteger(journey?.pillarLens) && journey.pillarLens >= 0 && journey.pillarLens <= 100 ? journey.pillarLens : null;
+    // 새 공방 기록은 이전 여정의 그림·낱말 기록과 분리한다.
+    var work = journey?.brickWork;
+    if (!work || !Number.isInteger(work.step) || work.step < 0 || work.step > 6 ||
+        !Number.isInteger(work.turn) || work.turn < 0 || work.turn >= (work.step === 2 ? ['t1','t2','t3'].indexOf(app.state.tier)+1 : 1)) {
+      work = { step: 0, turn: 0 };
+    }
     var marks = journey && Number.isInteger(journey.brickMarks) ? journey.brickMarks & 3 : 0;
     var yardReview = !!(journey && journey.step === 'beat-3' && journey.yardReview);
     /* 손질-04: 어른용 감수용 미리보기로 연 잠긴 장면. 아이의 진행(이어 하기, 말씀 카드, 기록, 완료 표시)에 남기지 않는다. */
@@ -306,6 +318,7 @@
     function remember(st) {
       if (preview) return;
       var progress = { id: id, tier: app.state.tier, step: stepName(st) };
+      if (id === 'EX-00' && work.step) progress.brickWork = {step:work.step, turn:work.turn};
       if (id === 'EX-00' && marks) progress.brickMarks = marks;
       if (id === 'EX-00' && st.k === 'beat' && st.i === 3 && yardReview) progress.yardReview = true;
       if (wordMarks.length) progress.marks = wordMarks.slice();
@@ -454,6 +467,7 @@
       if (id === 'EX-00' && (st.k === 'arrive' || st.k === 'beat')) {
         if (!field) field = BO.bondageField.create(sc, {
           next: next, prev: prev, leave: function () { field.close(); renderHub(); },
+          work: function (value) { if (value) { work = value; remember(steps[idx]); } return work; },
           mark: function (value) { marks = value; remember(steps[idx]); },
           review: function (value) { yardReview = value; remember(steps[idx]); },
           words: foundWords, word: markWord
@@ -495,6 +509,66 @@
       }};
     }
 
+    // 도착 그림에서 바로 찾거나 탐험대 수첩에서 확대해 메모를 붙인다.
+    // 맞는 사진을 짚었을 때만 기존 고리와 같은 경로로 발견을 기록한다.
+    function clueAlbum() {
+      const river = id === 'ALT-02';
+      const label = river ? '강가 사진에 메모 붙이기' : '왕궁 사진에 메모 붙이기';
+      const open = el('button', {type:'button', class:'by-album-open', on:{click:viewNotes}}, icon('lens'), label);
+      const names = river ? ['마른 땅','언약궤','앞에 선 사람'] : ['인장 반지','금 사슬','왕'];
+      const pictures = river ? [[366,655,164],[628,575,285],[124,840,252]] :
+        [[441,729,112],[551,655,106],[365,592,148]];
+      const sequence = river ? [1,2,0] : [2,0,1];
+      function crop(k) {
+        const [x,y,w] = pictures[k];
+        const copy = svg.cloneNode(true);
+        copy.setAttribute('viewBox',[x-w/2,y-w/2,w,w].join(' '));
+        copy.removeAttribute('style');
+        return el('img',{draggable:'false',alt:'',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy))});
+      }
+      function viewNotes() {
+        const close = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'수첩 닫기');
+        const info = el('p',{role:'status',class:'by-clue-line'});
+        const deck = el('div',{class:'by-deck'});
+        const dialog = el('dialog',{class:'by-album','aria-label':label},
+          el('header',{},el('strong',{},'탐험대 이야기 · '+sc.ref),close), el('h2',{},label),deck,info);
+        const cards = sequence.map(k=>crop(k));
+        function paint(last) {
+          const k = clueItems.findIndex(item=>!found.includes(item.region));
+          const slots = sequence.map((i,j)=>{
+            const done = found.includes(clueItems[i].region);
+            const slot = el('button',{type:'button',class:'by-slide',disabled:done,
+              'aria-label':done?names[i]:'사진 '+(j+1)+' · '+region(clueItems[i].region).label},
+              cards[j],el('span',{},done?names[i]:'사진 '+(j+1)));
+            return slot;
+          });
+          deck.replaceChildren(el('div',{class:'by-slides'},slots));
+          if (k < 0) {
+            info.textContent = '세 메모를 모두 붙였어요. 수첩을 닫고 그림의 단서와 이야기를 견줘 봐요.';
+            close.focus(); return;
+          }
+          const note = el('button',{class:'by-take by-slip',type:'button'}, names[k]);
+          const prompt = app.state.tier==='t1'?'메모를 잡고 같은 그림을 눌러요.':'메모를 사진 위로 끌거나 차례로 눌러요.';
+          deck.append(note);
+          info.textContent = last === undefined ? prompt : names[last]+' · '+clueItems[last].ref+' 기록을 남겼어요.';
+          BO.bondageField.transfer(note,slots,()=>{info.textContent='어느 사진에 어울릴까요?';},node=>{
+            if (!node) {info.textContent=prompt;return;}
+            const picked=sequence[slots.indexOf(node)];
+            if (picked!==k) {
+              info.textContent=river?'사람과 그가 서 있는 곳을 따로 살펴봐요.':'손과 목, 머리에 있는 것을 따로 살펴봐요.';
+              return;
+            }
+            hots.querySelectorAll('.hot')[k].click();
+            paint(k);
+          });
+          if (last !== undefined) note.focus();
+        }
+        paint(); document.body.append(dialog); dialog.showModal();
+        dialog.addEventListener('close',()=>{dialog.remove();if(open.isConnected)open.focus({preventScroll:true});},{once:true});
+      }
+      return open;
+    }
+
     function stepArrive() {
       compact(false); setDots(0, 0); setFocus(null);
       if (sc.beats[0].state) setState(sc.beats[0].state);
@@ -507,6 +581,20 @@
         lookTarget({ x: bounds.x, y: bounds.y, w: bounds.width, h: bounds.height }, landmark.label, next);
       } else if (svg && clueItems.length) {
         hint = questionBlock({ type: 'hotspots', items: clueItems, prompt: '그림의 표시를 눌러 단서를 찾아보세요.' });
+        lensButton = clueAlbum();
+        artBox.onclick = function (e) {
+          const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+          const k = clueItems.findIndex(item=>{
+            const r = region(item.region);
+            return point.x>=r.x && point.x<=r.x+r.w && point.y>=r.y && point.y<=r.y+r.h;
+          });
+          if(k>=0)hots.querySelectorAll('.hot')[k].click();
+          else {
+            const next = hots.querySelector('.hot:enabled');
+            if(next)nudge(next);
+            else nudge(lensButton);
+          }
+        };
         startLabel = '이야기 읽기';
       } else if (id === 'EX-09' && svg) {
         var cloud = svg.querySelector('#ex09-cloud'), fire = svg.querySelector('#ex09-fire');

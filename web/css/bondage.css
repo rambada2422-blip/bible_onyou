@@ -60,3 +60,79 @@
 .by-pin .by-tag { position:absolute; bottom:100%; left:50%; transform:translate(-50%,-5px); padding:1px 7px; border-radius:5px; background:#fff1c9; color:#2d2419; font:700 .82rem/1.45 var(--f-body); white-space:nowrap; pointer-events:none; }
 .by-print.by-locked { opacity:.7; }
 .by-print.by-locked .by-sample { filter:blur(4px) grayscale(.6); }
+
+/* 목격한 일터 아래에서 여는 탐험대의 작업판 */
+.by-lens-note {position:absolute;left:6px;top:6px;max-width:92%;background:#172727ee;color:#ffedc9;font-weight:600;padding:6px 10px;border-radius:6px;pointer-events:none}
+.by-lens-note:empty {display:none}
+.by-work {background:#f6e4bf;color:#3c2a20}
+.by-work-head,.by-invite,.by-made {display:flex;align-items:center;gap:9px;padding:7px 12px}
+.by-work-head {justify-content:space-between;background:#6b4730;color:#fff2d9}
+.by-work-head b {font-variant-numeric:tabular-nums;color:#ffe7a2;white-space:nowrap}
+.by-table {position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:clamp(6px,4%,24px);padding:9px 4px;
+  background:radial-gradient(ellipse,#ffebbf77,transparent),repeating-linear-gradient(1deg,#ad6a3e30 0 2px,transparent 3px 27px),#e1b578}
+.by-table.by-reverse {flex-direction:row-reverse}
+.by-table button {min-height:46px;font:inherit;padding:4px 6px}
+.by-table .by-take,.by-table .by-put,.by-table .by-other {display:grid;justify-items:center;gap:2px;width:32%;max-width:155px;min-height:82px;line-height:1.2;color:#382514;border-radius:12px}
+.by-table .by-take {cursor:grab;touch-action:none;user-select:none;background:#fff2cf;border:2px solid #74482c;box-shadow:0 3px 0 #8a5837}
+.by-table .by-put,.by-table .by-other {background:#f7d99ede;border:2px dashed #755032}
+.by-prop {display:block;width:clamp(54px,15vw,82px);max-width:100%;pointer-events:none}
+.by-prop svg {width:100%;display:block;height:auto;filter:drop-shadow(0 2px 1px #522e1e55)}
+.by-arrow {font:700 30px/1 var(--f-body);color:#614322}
+.by-table button:focus-visible {outline:3px solid #064968;outline-offset:2px}
+.by-table .by-lifting,.by-table [aria-pressed=true] {z-index:2;cursor:grabbing;border-color:#176c59;box-shadow:0 4px 8px #4d2b2099}
+.by-table.by-choice {gap:clamp(3px,1.5%,9px)}
+.by-choice .by-arrow {font-size:20px}
+.by-choice button {min-width:0;overflow-wrap:anywhere;padding-inline:2px}
+.by-table [aria-pressed=true] ~ :is(.by-put,.by-other) {background:#fef4d5;border-color:#276456}
+.by-table [aria-pressed=true] ~ .by-near {background:#ceefce;border-style:solid}
+.by-held {position:relative}
+.by-held::after {content:'';position:absolute;right:-6%;top:29%;width:24%;height:18%;background:#efab72;border:2px solid #7c492c;border-radius:55% 18% 18% 55%;box-shadow:6px 0 #2c7467}
+.by-buddy img {display:block;width:36px;height:36px;border-radius:50%;background:#f2bd76}
+.by-invite {min-height:56px;font-weight:600;line-height:1.4}
+.by-made {color:#ffe6ac}
+@media(min-width:990px),(min-width:570px) and (max-width:829px) and (orientation:landscape) {
+ .by-work {display:grid;grid-template-columns:1.5fr 1fr}
+ .by-work-head {grid-column:1/-1}
+ .by-invite {padding:7px 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .by-table .by-put.by-held::after {transition:transform .2s}
+ .by-table [aria-pressed=true] ~ .by-held::after {transform:translate(-25%,8%) rotate(-10deg)}
+ .by-table .by-prop,.by-invite img {animation:by-arrival .25s ease-out}
+ @keyframes by-arrival {from{transform:translateY(-4px) rotate(-7deg)}}
+}
+
+/* 요셉·여호수아 길의 탐험대 수첩 */
+.by-album-open {display:flex;flex:none;align-items:center;justify-content:center;gap:6px;padding:6px 12px;min-height:44px;line-height:1.35;background:#ede1c8;color:#263752;border:1px solid #c1a371;border-radius:10px;font-weight:700}
+.by-album-open svg {width:21px;height:21px;flex:none}
+.sheet-body.arrive:has(.by-album-open) {justify-content:safe center}
+.sheet-body.arrive:has(.by-album-open)>* {flex-shrink:0}
+.by-album,.by-observe {width:min(96vw,540px);max-height:94dvh;margin:auto;padding:clamp(10px,3vw,18px);border:1px solid #e8c784;border-radius:16px;background:#fcf3de;color:#273147;overscroll-behavior:contain}
+.by-album::backdrop,.by-observe::backdrop {background:#111c2bcc}
+.by-album header,.by-observe header {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.by-album header button,.by-observe header button {flex:none}
+.by-album h2 {margin:10px 0;font-size:1.25rem}
+.by-deck {position:relative;text-align:center;overflow:hidden;padding:8px 0}
+.by-slides {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:3px}
+.by-slide {border-radius:8px;background:white;color:#2b3e54;border:1px solid #985526;padding:4px 4px 7px;font:600 .95rem/1.3 var(--f-body);word-break:keep-all}
+.by-slide img {width:100%;display:block;aspect-ratio:1/1;object-fit:cover;margin-bottom:6px;background:#e6cf9d}
+.by-slide:disabled,.by-slide.by-near {opacity:1;color:#144636;background:#c4ecdc;border:2px solid #1a645e}
+.by-slip {position:relative;min-width:124px;min-height:46px;margin:12px auto 4px;padding:7px 14px;color:#432d1a;background:#ffdc92;font-weight:bold;border-radius:6px;box-shadow:0 4px 0 #b07939;touch-action:none;cursor:grab}
+.by-slip[aria-pressed=true] {color:#fff8e6;background:#27685b}
+.by-clue-line {line-height:1.4;min-height:2.8em;margin-top:6px}
+.by-album :focus-visible,.by-observe :focus-visible {outline:3px solid #13695e;outline-offset:1px}
+.hot.nudge,.by-album-open.nudge {outline:3px solid #19443e;outline-offset:1px}
+.by-observe {background:#19282b;color:#ffedc9}
+.by-observe:focus-visible,.by-observe :focus-visible {outline-color:#ffdd81}
+.by-frames {position:relative;width:min(100%,43dvh);min-width:140px;aspect-ratio:2/3;margin:6px auto 0;overflow:hidden;cursor:crosshair;touch-action:none}
+.by-frames img,.by-after {position:absolute;display:block;inset:0;width:100%;height:100%;background-size:100% 100%;pointer-events:none}
+.by-focus {position:absolute;top:48%;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fffbef;border-radius:50%;box-shadow:0 0 0 2px #17292a,0 0 0 650px #1a202824;pointer-events:none}
+.by-focus.by-in-focus {border-color:#caff86;box-shadow:0 0 0 2px #0d493b,0 0 0 650px #19282550}
+.by-focus.by-divider {width:3px;top:0;height:100%;background:white;box-shadow:0 0 0 1px #342513;transform:translateX(-50%);border:0;border-radius:0}
+.by-observe input {display:block;width:min(100%,43dvh);min-width:140px;height:44px;accent-color:#e5b663;margin:0 auto;cursor:pointer}
+.by-observe p {min-height:2.8em;font:600 1rem/1.4 var(--f-body);text-align:center}
+@media (max-height:520px) and (min-width:540px){
+ .by-observe[open] {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
+ .by-observe header {grid-column:2}
+ .by-observe .by-frames {grid-column:1;grid-row:1/4;width:min(100%,52dvh)}
+}

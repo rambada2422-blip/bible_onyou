@@ -180,7 +180,7 @@ BO3D.gameModules.save = function (G) {
     G.horebNote = typeof s.horebNote === 'string' ? s.horebNote : '';
     G.root.className = 'g3 app ' + G.S.tier;
     G.setFlag(s.flagColor);
-    G.setMuted(s.muted === true);
+    G.setMuted(G.quietEntry || s.muted === true);
     if (G.FX) G.FX.audio.start();
     if (stage === 'route') G.route();
     else if (['jordan', 'deduce', 'return'].includes(stage)) G.enterJordan(s);
