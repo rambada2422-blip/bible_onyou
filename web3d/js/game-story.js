@@ -41,20 +41,23 @@ BO3D.gameModules.story = function (G) {
       return G.el('button', { class: 'char', 'aria-pressed': 'false', on: { click: function () { ch = id; picked = true; sync(); } } },
         G.avatar(id), G.el('span', { class: 'nm', text: G.C.chars[id].name }), G.el('span', { class: 'ag', text: G.C.chars[id].age + '살' }));
     });
+    var levelNote = G.el('p', { class: 'tier-note', role: 'status' });
     function sync() {
       G.C.tiers.forEach(function (t, i) { tb[i].setAttribute('aria-pressed', String(t.id === tier)); });
       ids.forEach(function (id, i) { cb[i].setAttribute('aria-pressed', String(id === ch)); });
+      levelNote.textContent = G.C.tiers.find(function (t) { return t.id === tier; }).desc;
     }
     sync();
-    G.overlay.className = 'overlay3 menu3 pad';
+    G.overlay.className = 'overlay3 menu3 setup3 pad';
     G.overlay.replaceChildren(
       G.entryLabel('요단강과 호렙 · 3D 체험판'),
       G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
       G.el('p', { class: 'game-sub', text: '앞 이야기 · 세 친구는 애굽에서 이스라엘 사람들이 벽돌을 만드는 모습을 보았어요.' }),
-      G.el('h2', { text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb),
-      G.el('h2', { text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
+      G.el('h2', { class: 'pick-tier', text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb), levelNote,
+      G.el('h2', { class: 'pick-friend', text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
       G.btn('탐험 시작', function () { G.S.tier = tier; G.S.ch = ch; if (G.C3 && BO3D.jordan) G.route(); else begin(); }, 'wide'),
       G.el('p', { class: 'fine', text: '감수 전 샘플입니다. 그래픽은 단순한 3D이며, 탐험하는 구조를 확인하기 위한 것입니다.' }));
+    G.overlay.scrollTop = 0;
     G.overlay.hidden = false;
   }
 
