@@ -444,7 +444,7 @@
         // 동의한 장면 한 편만 요청한다. 영상이 막혀도 위의 글로 계속할 수 있다.
         const notice = el('div', {class:'palace-status', role:'status'});
         let invitation, prediction;
-        function afterFilmPhoto() {
+        function afterFilmPhoto(event) {
           stop();
           s[theme+'AfterFilm']=true;
           app.save();
@@ -465,6 +465,12 @@
           playButton.textContent=predicted ? (s[theme+'FilmSeen']?'영상 다시 보기':watchLabel) : '어떻게 될지 예상하기';
           playButton.hidden=false;
           if(!frogs && s[theme+'FilmSeen'])playButton.textContent='다시 보기';
+          // 사진을 연 단추가 사라져도 키보드 탐색은 열린 관찰 지점에서 계속한다.
+          if(flies && event?.type==='click'){
+            const nextSpot=hero.querySelector('.pf-pin:not([hidden])')||fieldSlot.querySelector('.flies-slider');
+            nextSpot?.focus({preventScroll:true});
+            nextSpot?.scrollIntoView({block:'nearest',inline:'nearest'});
+          }
           // 예상 단추까지 내린 자리에서 사진으로 바뀐다. 새 그림이 가려진 경우에만 현장으로 돌린다.
           if(['hail','locust','darkness'].includes(theme)&&hero.isConnected){
             const viewport=hero.closest('.palace-scroll').getBoundingClientRect();

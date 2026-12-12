@@ -260,7 +260,11 @@
       revisit.hidden=view!=='joined';whole.hidden=view==='spread';
       seal.textContent='말씀 펼치기 · 출 '+spec.ref;
       score.setCue(spec.cue,.16);describe();paint();
-      if(focus)(view==='spread'?zoom:view==='edge'?frame:seal).focus({preventScroll:true});
+      if(focus){
+        const nextFocus=view==='spread'?zoom:view==='edge'?frame:seal;
+        nextFocus.focus({preventScroll:true});
+        if(nextFocus.matches(':focus-visible'))nextFocus.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
     }
     function read(ref) {
       saved.reading=ref;app.save();sound.stop();score.setPaused(true);seal.focus({preventScroll:true});
