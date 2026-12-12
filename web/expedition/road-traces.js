@@ -89,6 +89,11 @@ window.RoadTraces = (() => {
       const r=lens.getBoundingClientRect();
       look(100*(e.clientX-r.left)/r.width,low&&e.clientY-r.top<.29*r.height);
     };
+    // 손을 떼면 관찰경 자리에 결과 창이 열린다. 같은 터치에서 생기는 마우스 클릭이
+    // 새로 열린 '다음 현장으로'로 이어지지 않도록 관찰경의 한 손가락 입력에만 적용한다.
+    lens.addEventListener('touchstart',e=>{
+      if(e.touches.length===1&&e.cancelable)e.preventDefault();
+    },{passive:false});
     lens.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
       contact=e.pointerId;lens.setPointerCapture(e.pointerId);point(e);
@@ -292,7 +297,9 @@ window.RoadTraces = (() => {
     summary.append(el('strong','', '『탐험대 이야기』 · 함께 친 박 '+total+'/2'),
       el('span','', '첫 박은 시작 · 둘째 '+words[checks[0]]+' · 셋째 '+words[checks[1]]));
     const goal=count(record.goal);
-    if(goal||steps.some(Boolean))summary.append(el('span','', '이어 밟은 자국 '+steps[0]+'개 → '+steps[1]+'개'+(goal?' → 건너편 '+goal+'개':'')));
+    if(goal||steps.some(Boolean))summary.append(
+      el('span','', '한 번에 가장 길게 밟은 자국'),
+      el('span','', '첫 친구 '+steps[0]+'개 → 둘째 '+steps[1]+'개'+(goal?' → 건너편 '+goal+'개':'')));
     return summary;
   }
   return {bank,annotate,follow,walk,trail,drum,review};

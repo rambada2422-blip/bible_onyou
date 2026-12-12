@@ -1,16 +1,16 @@
 'use strict';
 // 저장, 시계, 해답 주입 없이 걸어서 두 전망과 세 박 소고를 확인한다.
-// node tools/test/third/road-traces.js 사진폴더 [expedition.html 또는 -] [--before|--reverse|--pc|-] [영상폴더]
+// node tools/test/third/road-traces.js 사진폴더 [expedition.html 또는 -] [--before|--reverse|--overlap|--pc|-] [영상폴더]
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
 const {chromium}=require('playwright'),{gameOrigin}=require('../game-server');
 const [out='dist/check/road-traces',entry,mode,video]=process.argv.slice(2);
-const before=mode==='--before',reverse=mode==='--reverse',pc=mode==='--pc';
+const before=mode==='--before',overlap=mode==='--overlap',reverse=mode==='--reverse'||overlap,pc=mode==='--pc';
 (async()=>{
   await fs.mkdir(out,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.ONY_BROWSER||'/usr/bin/chromium',args:['--disable-webgl']});
   try{
     const home=entry&&entry!=='-'?entry:await gameOrigin(browser)+'/expedition.html';
-    const viewport=pc?{width:1280,height:800}:reverse?{width:568,height:320}:{width:320,height:568};
+    const viewport=pc?{width:1280,height:800}:overlap?{width:390,height:844}:reverse?{width:568,height:320}:{width:320,height:568};
     const page=await browser.newPage({isMobile:!pc,hasTouch:true,viewport,reducedMotion:'reduce',
       recordVideo:video?{dir:video,size:viewport}:undefined});
     page.setDefaultTimeout(9000);
@@ -55,20 +55,29 @@ const before=mode==='--before',reverse=mode==='--reverse',pc=mode==='--pc';
         await page.touchscreen.tap(b.x+b.width*x,b.y+b.height*y);
       };
       const previous=(await read()).s.notes.length;
-      if(id==='J'&&!reverse){
+      if(id==='J'&&(!reverse||overlap)){
         await aim(.5,.1);
         assert.match(await el('.rd-bank-tip').innerText(),/아래쪽/);
         await screen(label+'-위쪽');
       }
-      if(reverse){
+      if(reverse&&!overlap){
         await view.focus();await view.press('Home');await view.press('Enter');
       }else await aim(.05);
       assert.equal((await read()).s.notes.length,previous);
       await screen(label+'-다른자리');
-      if(reverse){
+      if(reverse&&!overlap){
         if(id==='S')await view.press('End');
         else for(let i=0;i<5;i++)await view.press('ArrowRight');
         await view.press('Enter');
+      }else if(overlap&&id==='J'){
+        const b=await view.boundingBox();
+        assert(117>b.x&&117<b.x+b.width&&595>b.y&&595<b.y+b.height,JSON.stringify(b));
+        await page.touchscreen.tap(117,595);
+        await screen('03-J-한번만');
+        assert(await dialog.isVisible(),'관찰했을 때 결과 창이 그대로 남아야 한다.');
+        const nextButton=await dialog.locator('.rd-opts button').first().boundingBox();
+        console.log('낮은 발판과 다음 단추 좌표',b,nextButton);
+        assert.equal((await read()).i,1);
       }else if(id==='J')await aim(.50);
       else{
         const b=await view.boundingBox();
@@ -136,9 +145,23 @@ const before=mode==='--before',reverse=mode==='--reverse',pc=mode==='--pc';
         assert.equal((await read()).s.guide.n,1);
       }
       await steps('nenn');await act.tap();await screen('06-왼쪽만남');
-      if(!pc)await act.tap();await steps('eesees');await act.tap();await screen('06-오른쪽만남');
+      const twoTrails=!pc&&!reverse&&!before;
+      if(!pc)await act.tap();
+      await steps('eese');
+      if(twoTrails){
+        await act.tap();await screen('06-다시부르기');
+      }
+      await steps('es');
+      if(twoTrails){
+        assert.equal((await read()).s.guide.n,2);
+        assert.equal((await read()).s.guided.H,4,'두 번 짚은 안내를 합산하지 않는다.');
+      }
+      await act.tap();await screen('06-오른쪽만남');
       assert((await read()).s.flags.H);await act.tap();
-      await steps(reverse||before?'nnenne':'nnnnee');
+      if(twoTrails){
+        await steps('nnnn');await act.tap();await steps('ee');
+        assert.equal((await read()).s.guide.n,2);
+      }else await steps(reverse||before?'nnenne':'nnnnee');
       await act.tap();await screen('07-소고');
       const pad=dialog.locator('.rd-opts button').first();
       if(!before)await visible(pad);
@@ -147,6 +170,7 @@ const before=mode==='--before',reverse=mode==='--reverse',pc=mode==='--pc';
       if(before)await wait(1150);else await el('.rd-drum[data-phase=late]').waitFor();await pad.press('Enter');await screen('07-결과');
       if(!before){
         assert.match(await dialog.innerText(),/빠|빨/);assert.match(await dialog.innerText(),/늦/);
+        assert.match(await dialog.innerText(),/한 번에 가장 길게 밟은 자국/);
         const firstTry=(await read()).s.rhythm;
         assert.deepEqual(firstTry.checks,['fast','slow']);
         assert.deepEqual(firstTry.steps,pc?[4,0]:[4,4]);
