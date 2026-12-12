@@ -82,7 +82,7 @@
       el('div', {}, el('div', { class: 'big', text: bookName(q.ref) }), el('p', { text: tx(q.prompt) }))),
       readBtn, after];
   }
-  function multiBlock(q, onOk) {
+  function multiBlock(q, onOk, beats) {
     var noteBox = el('div', {});
     var btns = q.options.map(function (o) {
       var b = el('button', { class: 'opt', 'aria-pressed': 'false', on: { click: function () {
@@ -100,7 +100,10 @@
         onOk();
       } else {
         noteBox.replaceChildren(el('div', { class: 'note look fadein' }, el('b', { text: '다시 살펴볼까요?' }),
-          el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' })));
+          el('span', { text: '방금 본 장면에 있었던 것만 골라 보세요.' }),
+          beats ? clueNotes(beats.map(function (beat) {
+            return { text: tx(beat.text), ref: beat.ref };
+          }), '읽은 이야기 다시 펼치기') : null));
       }
       noteBox.scrollIntoView({ block: 'nearest' });
     } } }, '확인');
@@ -154,7 +157,7 @@
     if (q.type === 'find') return findBlock(q, onOk);
     if (q.type === 'findref') return findrefBlock(q, onOk, scene.inputSuffix);
     if (q.type === 'order') return BO.orderQuestion(q, onOk, { el: el, goodNote: goodNote, lookNote: lookNote });
-    if (q.type === 'multi') return multiBlock(q, onOk);
+    if (q.type === 'multi') return multiBlock(q, onOk, scene && scene.reviewBeats);
     if (q.type === 'hotspots') return hotspotBlock(q, onOk, scene);
     if (q.type === 'pair') return pairBlock(q, onOk);
     return [];

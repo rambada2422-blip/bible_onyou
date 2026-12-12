@@ -1092,6 +1092,8 @@
 
     function questionBlock(q, onOk, updated) {
       return questions.blockFor(q, onOk, {
+        // 도착 사진만으로 기억하기 어려운 대목도 직접 다시 찾아볼 수 있게 이야기 전체를 연결한다.
+        reviewBeats: sc.alt && q.type === 'multi' ? sc.beats : null,
         inputSuffix: id + '-' + idx, hots: hots, region: region, found: found, arrival: steps[idx].k === 'arrive',
         onFind: function (regions) {
           found = regions.slice();
