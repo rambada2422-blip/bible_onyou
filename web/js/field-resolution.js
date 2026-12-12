@@ -2,9 +2,11 @@
 (function(){
   'use strict';
   const dpr=()=>Math.max(.5,window.devicePixelRatio||1);
+  // 저배율 터치는 크기를 조금 키운 버퍼 한 장을 축소한다.
+  const touch=()=>window.matchMedia('(any-pointer:coarse)').matches;
   function bind(renderer,canvas,cap=1.5){
     let level=0,last=0,bad=0,good=0,previous=0;
-    const full=()=>Math.min(dpr(),cap);
+    const full=()=>Math.min(touch()?Math.max(dpr(),1.25):dpr(),cap);
     function set(ratio){
       if(Math.abs(previous-ratio)<.01)return;
       renderer.setPixelRatio(ratio);previous=ratio;
@@ -36,5 +38,5 @@
     return {frame,photo};
   }
   // 고밀도 디스플레이에서는 큰 렌더 버퍼에 다시 다중 표본을 겹치지 않는다.
-  window.OnyouFieldResolution={bind,antialias:()=>dpr()<1.4};
+  window.OnyouFieldResolution={bind,antialias:()=>!touch()&&dpr()<1.4};
 })();
