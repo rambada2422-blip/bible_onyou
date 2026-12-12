@@ -688,3 +688,97 @@ body.on-road {
   #rd-dialog-body:has(.rd-slots) .rd-opts {grid-area:1/2/6/3;display:grid;margin:0;align-self:center}
   #rd-dialog-body:has(.rd-slots) .rd-opts button {font-size:14px;padding:5px;word-break:keep-all}
 }
+
+/* 수르 광야. 이동은 그대로 두고 요청할 때만 같은 지도에 걸음과 물을 미리 그린다. */
+.rd-top .rd-plan-button {
+  min-width: 86px;
+  font-weight: bold;
+  border: 1px solid #b1925c;
+  background: #37362c;
+  border-radius: 5px;
+}
+.rd-planning .rd-controls {display:none}
+.rd-plan:not([hidden]) {display:grid;grid-template-columns:repeat(3,minmax(82px,1fr));gap:5px}
+.rd-plan button {
+  min-height:44px;
+  padding:3px 5px;
+  border-radius:5px;
+  background:#253638;
+  border:1px solid #617679;
+  color:#f8efdd;
+  font:700 14px Dodum,sans-serif;
+  word-break:keep-all;
+}
+.rd-plan button[aria-pressed="true"] {border:2px solid #a5f1c3;color:#ceffe5;background:#255455}
+.rd-plan button:disabled {opacity:.6;border-style:dashed}
+.rd-plan button.rd-follow {background:#ecc783;color:#222e2c}
+.rd-plan button:focus-visible,.rd-break button:focus-visible,.rd-plan-button:focus-visible {outline:3px solid #a5edff;outline-offset:1px}
+.rd-plan-info {width:1px;height:1px;position:absolute;clip-path:inset(50%);overflow:hidden}
+.rd-planning #rd-task {color:#b3ede3}
+.rd-planning .rd-objective>span {letter-spacing:.02em}
+#rd-dialog:has(.rd-break) {width:min(92vw,395px);max-height:96dvh;padding:14px}
+#rd-dialog .rd-break h2 {font-size:23px;margin:5px 0}
+#rd-dialog .rd-break p {font-size:15px;margin:5px 0;line-height:1.38}
+.rd-break .rd-opts {margin-top:8px;display:grid;gap:6px}
+.rd-break .rd-opts button {font-size:15px;padding:5px;word-break:keep-all}
+#rd-dialog .rd-compare {color:#f6ce86}
+.rd-flask {position:relative;overflow:hidden;border-radius:8px;line-height:1;}
+.rd-flask svg {display:block;width:100%;height:auto}
+.rd-flask .rd-bottle {position:absolute;left:17%;top:10%;width:21%;padding:0;background:none;border:none;cursor:grab;touch-action:none;user-select:none}
+.rd-flask .rd-cup {position:absolute;right:7%;top:7%;padding:4px 8px;background:#523a27;color:#fff0ce;border-radius:4px;font-size:14px}
+.rd-flask .rd-filled {opacity:0}
+.rd-flask.rd-given .rd-filled {opacity:1}
+.rd-flask .rd-cup.rd-near,.rd-given .rd-cup {color:white;background:#155b58;}
+.rd-flask.rd-given .rd-bottle {left:53%;transform:rotate(58deg)}
+.rd-walk {display:grid;gap:6px;padding:9px 12px;color:#d4e9e4;background:#112023;font-size:15px;border-radius:5px}
+.rd-walk span {display:flex;gap:5px;flex-wrap:wrap;}
+.rd-walk i {display:inline-block;width:10px;height:10px}
+:is(.rd-walk,.rd-map-key) .rd-sun {background:#ffce54;border-radius:50%}
+:is(.rd-walk,.rd-map-key) .rd-shade {background:#a5f1c3;clip-path:polygon(50% 0,100% 100%,0 100%)}
+:is(.rd-walk,.rd-map-key) .rd-drink {background:#79e4ff;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+@media(max-width:390px) {
+  .rd-top:has(.rd-plan-button:not([hidden])) .rd-word span {display:none}
+  .rd-top:has(.rd-plan-button:not([hidden])) nav {gap:3px}
+  .rd-top:has(.rd-plan-button:not([hidden])) button {padding:3px 6px}
+}
+@media(max-height:500px) and (min-width:548px) {
+  .rd-plan:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rd-plan button {font-size:13px;padding:3px}
+  .rd-planning .rd-dashboard {gap:2px}
+  .rd-planning .rd-objective p {margin:2px 0}
+  #rd-dialog:has(.rd-break) {width:95vw;max-width:min(720px,95vw);padding:10px}
+  #rd-dialog .rd-break {display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+  #rd-dialog .rd-break>* {grid-column:1}
+  #rd-dialog .rd-break p {font-size:14px;margin:2px 0}
+  #rd-dialog .rd-break h2 {font-size:20px;margin:2px 0}
+  #rd-dialog .rd-break .rd-opts {grid-area:1/2/6/3;align-self:center;margin-top:0}
+}
+.rd-map-key:not([hidden]) {
+  display:flex;align-items:center;gap:5px;
+  position:absolute;right:8px;top:8px;
+  padding:5px 8px;border-radius:4px;
+  font-size:13px;color:#fff7df;background:#112023e8;pointer-events:none;
+}
+.rd-frame:has(#rd-zoom:not([hidden])) .rd-map-key {right:65px}
+.rd-frame:has(#rd-find:not([hidden])) .rd-map-key {top:62px}
+.rd-map-key i {display:inline-block;width:10px;height:10px}
+#rd-dialog:has(.rd-result) {width:min(94vw,480px);max-width:94vw;max-height:96dvh;padding:15px}
+#rd-dialog .rd-result h2 {font-size:23px;margin:5px 0}
+#rd-dialog .rd-result p {font-size:15px;line-height:1.42;margin:6px 0}
+#rd-dialog .rd-result .rd-record {font-size:18px}
+.rd-result .rd-opts {margin-top:10px}
+.rd-result .rd-opts button {font-size:14px;padding:4px 9px}
+.rd-flask .rd-bottle:disabled {opacity:1;filter:none;cursor:default}
+@media(max-width:360px) {
+  #rd-dialog .rd-result p {font-size:14px}
+  .rd-result .rd-opts button {padding:4px 6px}
+}
+@media(max-height:500px) and (min-width:548px) {
+  #rd-dialog:has(.rd-result) {width:min(95vw,720px);padding:10px}
+  #rd-dialog .rd-result {display:grid;grid-template-columns:minmax(0,1fr) minmax(156px,31%);gap:0 12px}
+  #rd-dialog .rd-result>* {grid-column:1}
+  #rd-dialog .rd-result h2 {font-size:20px}
+  #rd-dialog .rd-result p {font-size:14px;margin:2px 0}
+  #rd-dialog .rd-result .rd-opts {grid-area:1/2/8/3;align-self:center;margin:0;display:grid}
+}
+.rd-flask.rd-given .rd-bottle path:first-child {visibility:hidden}
