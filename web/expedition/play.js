@@ -980,6 +980,87 @@ function sea(g) {
 }
 fieldGames.sea = sea;
 
+// 장막에 맡긴 짐과 탐험대가 보관하는 쪽표에 같은 무늬를 남긴다.
+const hasKnot=k=>Number.isInteger(k) && k>=0 && k<3;
+function knotMark(level,k) {
+  return (level===3 ? ['●◆','◆●','◆◆'] : ['●','◆','■'])[k];
+}
+function knotName(level,k) {
+  return (level===3 ? ['원 다음 마름모','마름모 다음 원','마름모 둘'] : ['원','마름모','네모'])[k];
+}
+function tagBag(bag,level,k) {
+  bag.setAttribute('aria-label','짐');
+  const seal=document.createElement('span');
+  seal.className='guide-knot';
+  seal.setAttribute('aria-hidden','true');
+  seal.textContent=knotMark(level,k);
+  bag.append(seal);
+  return seal;
+}
+// 등불은 선택 도구다. 장막을 기억하면 곧바로 짚어도 된다.
+function knotLamp(g,tents,target,mark,practice=false) {
+  const list=tents.slice().sort((a,b)=>parseFloat(a.style.left)-parseFloat(b.style.left));
+  const flags=list.map(b=>b.dataset.flag);
+  const source=list.indexOf(tents[target]);
+  const friend=g.level===2?'휴':'온우';
+  const brief=k=>knotName(g.level,k);
+  const ticket=g.prop('guide-ticket',15,34);
+  const label=practice?'연습용':'내 표';
+  ticket.textContent=label;
+  const seal=document.createElement('b');
+  seal.textContent=knotMark(g.level,mark);
+  ticket.append(seal);
+  ticket.setAttribute('aria-label',label+' · '+brief(mark));
+  ticket.setAttribute('role','img');
+  let current=-1,drag=null,skipClick=false;
+  const lamp=g.pin('등불',84,32,e=>{
+    if(skipClick && e.detail) {skipClick=false;return;}
+    shine((current+1)%3);
+  });
+  lamp.classList.add('guide-knot-lamp');
+  lamp.prepend(guideDrawing('0 0 32 36',[
+    ['none','M10 10V7a6 6 0 0 1 12 0v3'],
+    ['#ffe495','M5 12h22l-3 17H8Z'],
+    ['#bc6c34','M3 12L9 7H23L29 12Z M5 34l3-5h16l3 5Z'],
+    ['#ff993e','M16 15c-2 6-7 8-3 12q3 3 6 0c4-4 0-9-3-12Z']
+  ]));
+  function shine(index) {
+    current=index;
+    const k=(mark+index-source+3)%3;
+    list.forEach((b,i)=>{
+      b.classList.toggle('lit',i===index);
+      b.dataset.flag=i===index?knotMark(g.level,k):flags[i];
+    });
+    const name=list[index].getAttribute('aria-label');
+    g.tell(friend+'의 등불 · '+name+'은 '+brief(k)+'. 내 표는 '+brief(mark)+'.');
+  }
+  lamp.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+    e.preventDefault();
+    shine(((current<0 && e.key==='ArrowLeft'?0:current)+(e.key==='ArrowLeft'?2:1))%3);
+  });
+  lamp.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0) return;
+    skipClick=false;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    lamp.setPointerCapture(e.pointerId);
+  });
+  lamp.addEventListener('pointermove',e=>{
+    if(!drag || drag.id!==e.pointerId || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6) return;
+    skipClick=true;
+    const r=g.stage.getBoundingClientRect();
+    const index=Math.max(0,Math.min(2,Math.floor((e.clientX-r.left)*3/r.width)));
+    if(index!==current) shine(index);
+  });
+  lamp.addEventListener('lostpointercapture',()=>{drag=null;});
+  return tent=>{
+    const i=list.indexOf(tent);
+    shine(i);
+    const k=(mark+i-source+3)%3;
+    return '내 표는 '+brief(mark)+', 여기는 '+brief(k)+'. 다른 곳을 비춰 보자.';
+  };
+}
+
 // 네 야영은 40년을 돌아보는 탐험대 수첩이다. 사진·장단·짐이 없는 옛 수첩도 이어진다.
 function guidedCampMemory(g) {
   const { p, level, records, stage, art, prop, meter, status, action, task, tell, pin, tone } = g;
@@ -991,9 +1072,9 @@ function guidedCampMemory(g) {
   stage.classList.add('night');
   prop('stars');
   meter('40년을 돌아보며 · 야영 '+(next+1)+' / 4');
-  function help(clue) {
+  function help(clue,brief=clue) {
     const message = who+'의 메모 · '+clue;
-    if (level===1 || close) status(message);
+    if (level===1 || close) status(who+'의 메모 · '+brief);
     else status('두 번 천천히 걸으면 친구가 먼저 메모를 펼쳐 줘요.');
     action('야영 수첩 보기',()=>tell(message),true);
   }
@@ -1101,29 +1182,37 @@ function guidedCampMemory(g) {
   const flags=['해','달','별'].slice(0,level===1?2:3);
   const previous=Array.isArray(entry.camps) ? entry.camps.filter(v=>flags.includes(v)) : [];
   const last=previous.at(-1);
-  task('마지막 야영 · 내 짐',last?'구름을 살피며 마지막으로 짐을 맡겼던 장막에 짐을 놓자.' :
+  const compare=last && level>1;
+  const mark=hasKnot(entry.knot)?entry.knot:flags.indexOf(last);
+  task('마지막 야영 · 내 짐',compare?'장막 자리가 바뀌었다. 등불을 누르거나 끌어 끈 무늬를 보고 지난번 맡긴 곳에 짐을 놓자.' :
+    last?'구름을 살피며 마지막으로 짐을 맡겼던 장막에 짐을 놓자.' :
     '저장된 짐 자리가 없어요. 마지막 밤을 보낼 장막을 직접 정해요.');
   help(last ? (level===3 && previous.length>1 ? previous.join(' → ')+' 순서로 맡겼다.' : last+' 장막에 맡겼다.') :
-    '짐을 집고 장막 하나를 골라요.');
+    '짐을 집고 장막 하나를 골라요.',compare ? (hasKnot(entry.knot)?'지난 짐 끈 · ':'연습용 끈 · ')+knotName(level,mark):undefined);
   const bag=pin('짐',50,32,()=>{});
   const pack=document.createElement('img');
   pack.src=assets.basket;
   pack.alt='';
   bag.prepend(pack);
+  // 두 번째 야영의 위치를 그대로 누르지 않고 무늬나 표식을 다시 보게 한다.
+  const offset=compare ? (mark===1 ? 2 : 0) : 1;
   const tents=flags.map((name,i)=>{
-    const b=pin(name+' 장막',100*((i+1)%flags.length+.5)/flags.length,68,()=>{});
+    const b=pin(name+' 장막',100*((i+offset)%flags.length+.5)/flags.length,68,()=>{});
     b.classList.add('guide-tent');
     b.setAttribute('aria-label',name+' 장막');
     b.dataset.flag=['☀','☾','★'][i];
     return b;
   });
+  if(compare) tagBag(bag,level,mark);
+  const inspect=compare && knotLamp(g,tents,flags.indexOf(last),mark,!hasKnot(entry.knot));
   carryAcross(g,bag,tents,i=>{
     if (last && flags[i]!==last) {
       tents[i].classList.add('turned');
-      tell('지난 수첩에는 '+last+' 장막이다. 짐을 다시 집어 옮기자.');
+      tell(inspect?inspect(tents[i]):'지난 수첩에는 '+last+' 장막이다. 짐을 다시 집어 옮기자.');
       return;
     }
-    remember((last?'다시 찾은 ':'새로 정한 ')+flags[i]+' 장막');
+    const label=compare && hasKnot(entry.knot) ? '짐 끈 '+knotName(level,mark)+' · ' : '';
+    remember(label+(last?'다시 찾은 ':'새로 정한 ')+flags[i]+' 장막');
   });
 }
 function caravan(g, longWalk) {
@@ -1983,8 +2072,10 @@ function cloud(g) {
     }
     p.trailNote = '내 관찰표 · '+p.skies.join(' → ') +
       (p.camps ? ' / 짐을 맡긴 장막 · '+p.camps.join(' → ') : '');
-    if (n === pattern.length-1) finish();
-    else step(leave ? '일행이 길을 나섰다. 새 야영지에 닿았다.' :
+    if (p.camps && hasKnot(p.knot)) p.trailNote+=' / 마지막 짐 끈 · '+knotName(g.level,p.knot);
+    if (n===pattern.length-1) return finish();
+    step(leave ? '일행이 길을 나섰다. 새 야영지에 닿았다.' :
+      g.level>1 && hasKnot(p.knot) ? '짐 끈 무늬를 표에 남겼다. 등불로 장막을 비춰 보자.' :
       p.storage ? current()+'에 짐을 두었다. 그 자리에서 하늘을 다시 살폈다.' : '함께 진을 치고 다음 하늘을 기다렸다.');
   }
   if (g.level && tent>=0 && !p.recovered) {
@@ -1994,13 +2085,13 @@ function cloud(g) {
     const clue = '야영 '+campCount+' · '+current()+'에 맡김';
     if (g.level===1) g.status(clue);
     else action('지난 야영 수첩 보기',()=>tell(clue),true);
-    flags.forEach((flag,i)=>{
+    const tents=flags.map((flag,i)=>{
       // 같은 자리의 밤과 아침에도 표식 모양은 변하지 않는다.
       const slot = (i + campCount - 1) % flags.length;
       const b = tentPin(i,100*(slot+.5)/flags.length,68,()=>{
         if (i!==tent) {
           b.classList.add('turned');
-          tell(flag+' 장막에는 우리 짐이 없다. '+clue);
+          tell(flag+' 장막에는 우리 짐이 없다. '+(inspect?inspect(b):clue));
           return;
         }
         if (!lifted) { p.lantern=night; decide(false); return; }
@@ -2008,8 +2099,11 @@ function cloud(g) {
         p.marked=true;
         saveAndShow(g, current()+'에서 짐을 찾았다. 길을 떠날 때다.');
       });
-      if (p.lantern && i===tent) b.classList.add('lit');
+      if (p.lantern && i===tent && g.level===1) b.classList.add('lit');
+      return b;
     });
+    const inspect=g.level>1 && knotLamp(g,tents,tent,hasKnot(p.knot)?p.knot:tent,!hasKnot(p.knot));
+    if (inspect) g.status('등불을 누르거나 끌어 내 표와 같은 무늬를 찾아요.');
     return;
   }
   if (g.level && !p.marked) {
@@ -2033,12 +2127,26 @@ function cloud(g) {
       bag.src = assets.basket;
       bag.alt = '';
       place.prepend(bag);
+      if(g.level>1) {
+        if(!hasKnot(p.nextKnot)) p.nextKnot=(campCount+g.level-2)%3;
+        const seal=tagBag(place,g.level,p.nextKnot);
+        const name=()=>knotName(g.level,p.nextKnot);
+        g.status('짐 끈 · '+name()+' 무늬');
+        action('끈 무늬 바꾸기',()=>{
+          p.nextKnot=(p.nextKnot+1)%3;
+          seal.textContent=knotMark(g.level,p.nextKnot);
+          g.status('짐 끈 · '+name()+' 무늬');
+          tell('짐에 새 끈을 묶었다. 장막에 놓으면 같은 무늬의 표를 받아요.');
+          g.save();
+        },true);
+      }
       const all=flags.length+1;
       const targets=flags.map((_,i)=>tentPin(i,100*((i+campCount)%flags.length+.5)/all,68,()=>{}));
       targets.push(g.pin('길',100*(all-.5)/all,68,()=>{}));
       carryAcross(g,place,targets,i=>{
         if (i===flags.length) { decide(true); return; }
         p.storage=flags[i];
+        if(g.level>1) {p.knot=p.nextKnot;delete p.nextKnot;}
         p.lantern=night;
         (p.camps ||= []).push(p.storage);
         decide(false);

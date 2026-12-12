@@ -1,6 +1,7 @@
 // 아홉 현장 화면만으로 진행. node tools/test/third/guided-play.js <증거 폴더> [판 HTML] [before|free|young|middle|older] [영상 폴더]
 // GUIDE_STAND=1은 받침을 만들고 활용한다. GUIDE_SHORT=1은 G1, G2와 G3 입구(선택 시 받침 확인)까지만 측정한다.
 // GUIDE_RIDGE=song|fight|skip은 산길에서 노랫소리·싸움·추측 건너뛰기와 그림 되짚기를 확인한다.
+// GUIDE_KNOT=1은 11세 이상에서 마지막 짐 끈 선택·무늬 대조·등불·재방문을 확인한다.
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { openOfflineBundle, watchOfflineRequests } = require('../game-server');
@@ -10,6 +11,9 @@ const level = Math.max(0,['free','young','middle','older'].indexOf(age));
 const stand=level && process.env.GUIDE_STAND==='1';
 const quick=process.env.GUIDE_SHORT==='1';
 const ridge=level && process.env.GUIDE_RIDGE;
+const knot=level>1 && process.env.GUIDE_KNOT==='1';
+const pattern=level===2?'네모':'원 다음 마름모';
+const sign=level===2?'■':'●◆';
 const ear=ridge && ridge!=='skip' && level>1 ? level===2?1:0 : -1;
 const extra=Number(ear>=0);
 const position=['왼쪽','오른쪽','가운데'][level-1];
@@ -86,6 +90,7 @@ const log = [], errors = [];
     };
     const shot = async name => {
       if(ridge && chapter!==7 && name!=='산길수첩') return;
+      if(knot && chapter<8) return;
       await p.evaluate(() => document.fonts.ready);
       await p.screenshot({path:path.join(out,'G'+chapter+'-'+name+'.png'),fullPage:true,timeout:30000});
     };
@@ -385,6 +390,7 @@ const log = [], errors = [];
     await choose('싸우는 군대');
     await shot('분류');
     await steps('송아지와 춤추는 사람들','이튿날의 산길','다시 올라간 이유 기록');
+    if(knot && session) await p.setViewportSize({width:320,height:568});
     await next();
     if (level) {
       await choose('하늘 높이');
@@ -395,11 +401,27 @@ const log = [], errors = [];
           if (i===1) {
             await p.reload();
             await choose('떠난 현장 이어가기 →');
-            await choose('달 장막');
+            await choose(knot?'해 장막':'달 장막');
             assert.match(log.at(-1).hint,/우리 짐이 없다/);
             await shot('첫표식');
           }
-          if (level>1) await choose('지난 야영 수첩 보기');
+          if(knot && camps===2){
+            await choose('달 장막');
+            assert.doesNotMatch(log.at(-1).hint,/별 장막/);
+            assert.ok(log.at(-1).hint.includes(pattern));
+            await shot('지난자리');
+            if(session) await pair('등불',home);
+            else {
+              await by('등불').press('ArrowRight');
+              await record('등불 오른쪽');
+            }
+            assert.equal(await by(home).getAttribute('data-flag'),sign);
+            await shot('등불');
+          }
+          if (level>1) {
+            await choose('지난 야영 수첩 보기');
+            if(knot) assert.ok(log.at(-1).hint.includes(home));
+          }
           await choose(home);
           if (lifted) {
             await pair('짐','길');
@@ -410,7 +432,14 @@ const log = [], errors = [];
         await choose(lifted ? '하늘 높이' : '장막 위');
         assert.match(log.at(-1).hint,/높이를 기록했다/);
         if (!i) { await steps('짐','길'); await shot('야영'); }
-        home=camps++ ? '달 장막' : '해 장막';
+        home=knot ? (camps?'별 장막':'달 장막') : (camps?'달 장막':'해 장막');
+        camps++;
+        if(knot && camps===2){
+          await choose('끈 무늬 바꾸기');
+          await p.reload();await choose('떠난 현장 이어가기 →');
+          assert.equal(await by('짐').locator('.guide-knot').innerText(),sign);
+          await shot('끈고르기');
+        }
         savedTent=home;
         await pair('짐',home);
       }
@@ -430,7 +459,25 @@ const log = [], errors = [];
           await choose('떠난 현장 이어가기 →');
         }
         await shot('야영'+(i+1)/3);
+        if(knot && i===11) {
+          const note=await p.locator('.panel .feedback-row').innerText();
+          assert.ok(note.includes(pattern));
+          assert.doesNotMatch(note,/별 장막/);
+          assert.equal(await by('짐').locator('.guide-knot').innerText(),sign);
+          await pair('짐','달 장막');
+          assert.doesNotMatch(log.at(-1).hint,/별 장막/);
+          await shot('짐다른곳');
+          await p.setViewportSize({width:568,height:320});
+          if(session) await pair('등불',savedTent);
+          else await choose('등불');
+          assert.equal(await by(savedTent).getAttribute('data-flag'),sign);
+          const hint=await by('야영 수첩 보기').boundingBox();
+          assert(hint.y>=0 && hint.y+hint.height<=320,'가로 수첩 노출');
+          await shot('짐비추기');
+          await p.setViewportSize(viewport);
+        }
         await choose('야영 수첩 보기');
+        if(knot && i===11) assert.ok(log.at(-1).hint.includes('별'));
         if (i===2 && stand) assert.equal(await by('벽돌 기록').locator('.guide-model').count(),1);
         if (i===2) await choose('벽돌 기록');
         if (i===5) {
@@ -484,10 +531,22 @@ const log = [], errors = [];
       assert.match(notes[1],/마당/);
       assert.ok(notes[2].includes(savedSong.join(' → ')));
       assert.ok(notes[3].endsWith(savedTent));
+      if(knot) {
+        assert.ok(notes[3].includes(pattern));
+        assert.ok((await p.locator('.entry').nth(7).innerText()).includes(pattern));
+      }
     }
     await p.locator('.entry').last().scrollIntoViewIfNeeded();
     await shot('수첩');
     await choose('닫기');
+    if(knot) {
+      await choose(/구름 아래 장막/);
+      await steps('장막 위','끈 무늬 바꾸기','원정 첫 화면');
+      await choose('완성한 수첩 열기');
+      assert.ok((await p.locator('.entry').nth(7).innerText()).includes(pattern));
+      assert.ok((await p.locator('.entry').nth(8).innerText()).includes(pattern));
+      await choose('닫기');
+    }
     await choose(/흙을 빚는 손/);
     await choose('원정 첫 화면');
     if (level) {

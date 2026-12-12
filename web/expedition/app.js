@@ -337,6 +337,7 @@
     if (p.trailNote) item.trailNote = p.trailNote;
     if (p.memories?.length === 4) item.memories = p.memories;
     if (p.camps?.length) item.camps = p.camps.slice();
+    if (index===7 && hasKnot(p.knot)) item.knot=p.knot;
     if (p.wayNotes?.length) item.wayNotes = p.wayNotes.slice();
     if (index===0 && hasNotch(p.brickSlot)) item.brickSlot=p.brickSlot;
     if (index===1 && Array.isArray(p.bankPlates)) item.bankPlates=p.bankPlates.filter(i=>i===1||i===2).slice(0,2);
