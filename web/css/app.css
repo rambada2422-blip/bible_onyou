@@ -1159,7 +1159,7 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .kit-bearing.kit-goal {box-shadow:0 0 0 4px #ffcb4a,0 0 14px 6px #efae30}
 .kit-bearing.kit-point {background:#8feedd}
 .kit-needle {width:16px;top:21%;height:39%;left:calc(50% - 8px);transform-origin:50% 74%;clip-path:polygon(50% 0,100% 38%,73% 35%,76% 100%,24% 100%,27% 35%,0 38%);background:linear-gradient(90deg,#ffebbb 50%,#f27d4b 50%)}
-.kit-lamp {overflow:hidden}
+.kit-lamp {overflow:hidden;touch-action:none;cursor:ew-resize;user-select:none}
 .kit-light,.kit-lamp .kit-preview {top:50%;transform:translate(-50%,-50%)}
 .kit-lamp .kit-preview {border:2px dashed #e1be80;border-radius:50%;background:#cabb8f}
 .kit-light {width:66px;height:66px;border:3px solid #ffda78;border-radius:50%;box-shadow:inset 0 0 11px #ffa137,0 0 22px 12px #f5c44d69}

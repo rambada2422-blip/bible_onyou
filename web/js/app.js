@@ -893,7 +893,7 @@
         act('오른쪽',()=>turn(1));
         turn(0);
       } else {
-        hint.textContent='유리를 밀어 '+stop[1]+' 표지에 빛을 맞추고 등을 켜요.';
+        hint.textContent='그림이나 막대를 밀어 '+stop[1]+' 표지에 빛을 맞추고 등을 켜요.';
         var goal=[70,25,90,50,10][target];
         var lens=el('span',{class:'kit-light','aria-hidden':'true'});
         var slide=el('input',{type:'range',min:0,max:100,step:5,value:goal<50?90:10,'aria-label':'등불 유리 위치',on:{input:align}});
@@ -902,6 +902,22 @@
         function center(value) { return 'calc('+value+'% + '+(38-.76*value)+'px)'; }
         preview.style.left=center(goal);
         scene.append(lens);
+        // 그림을 직접 끌어도 아래의 키보드 조절 막대와 같은 위치로 움직인다.
+        let pointer=null;
+        function aim(e) {
+          const r=scene.getBoundingClientRect();
+          const value=100*(e.clientX-r.left-38)/Math.max(1,r.width-76);
+          slide.value=String(Math.max(5,Math.min(95,Math.round(value/5)*5)));
+          align();
+        }
+        scene.addEventListener('pointerdown',e=>{
+          if (!e.isPrimary || e.button!==0 || !scene.contains(lens)) return;
+          scene.setPointerCapture(e.pointerId);
+          pointer=e.pointerId;
+          aim(e);
+        });
+        scene.addEventListener('pointermove',e=>{ if (e.pointerId===pointer) aim(e); });
+        scene.addEventListener('lostpointercapture',()=>{ pointer=null; });
         function align() {
           var delta=goal-Number(slide.value);
           lens.style.left=center(Number(slide.value));
@@ -1205,9 +1221,10 @@
     show(el('div', { class: 'screen page' },
       pageHead('구성 안내', function () { (app.state.tier && app.state.char) ? renderHub() : renderTitle(); }),
       el('div', { class: 'page-body pad' },
-        sec('이 시범 화면에서 볼 수 있는 것',
-          el('p', { text: '세 아이(최온 10세, 휴 13세, 온우 16세)가 타임머신을 타고 성경의 장소에 가서 사건을 지켜봅니다. 목회자 감수가 필요 없다고 분류한 세 장면과, 목적지를 잘못 골랐을 때 가는 두 장면을 실제로 해 볼 수 있습니다.' }),
-          el('p', { text: '시간표 화면의 “단계” 버튼으로 나이 단계를 바꾸면 같은 장면이 어떻게 달라지는지 비교할 수 있습니다.' })),
+        sec('탐험 지도와 시간표',
+          el('p', { text: '최온(10세), 휴(13세), 온우(16세)가 타임머신을 타고 성경의 장소에서 사건을 지켜봅니다. 지도 위쪽의 열 재앙 원정에는 유월절과 맏아들의 죽음을 다루는 장면이 있습니다. 어린이가 시작하기 전에 어른이 먼저 살펴보고 함께해 주세요.' }),
+          el('p', { text: '원정은 나이별로 진행 위치와 도감, 타임머신 조각을 저장합니다. 지도에서 단계를 바꾸면 그 나이의 기록을 이어서 봅니다.' }),
+          el('p', { text: '지도 아래의 시간표에서는 세 이야기와 목적지를 다르게 골라 만나는 두 장면을 진행할 수 있습니다. 잠긴 이야기와 같은 주제를 별도 현장에서 탐험해도 시간표의 잠금은 유지됩니다.' })),
         sec('한 장면의 흐름',
           el('ol', { class: 'steps' },
             el('li', {}, el('span', {}, el('b', { text: '도착 ' }), '타임머신이 장소와 시대에 도착합니다.')),
@@ -1238,20 +1255,21 @@
             el('li', { text: '세 아이는 끝까지 목격자이며 사건에 끼어들지 않습니다.' }),
             el('li', { text: '틀렸다는 표현, 점수, 개인 순위가 없습니다.' }),
             el('li', { text: '뜻과 적용을 묻는 질문은 감수 전이라 비워 두었습니다.' }))),
-        sec('장면 목록과 상태',
+        sec('시간표 이야기의 감수 상태',
           table(['장면', '본문', '상태'], C.timeline.map(function (n) {
             return [n.title, n.ref, el('span', { class: 'badge ' + (n.playable ? 'go' : 'hold'), text: n.playable ? '시범 화면 있음' : '감수 대기' })];
           })),
-          el('p', { text: '재앙과 유월절의 세 장면은 아래 감수용 미리보기에서 살펴볼 수 있습니다. 본편 공개는 목회자 감수 뒤에 진행합니다.' })),
+          el('p', { text: '표의 감수 대기는 시간표의 이야기 카드에 해당합니다. 원정이나 홍해 현장으로 이어지는 단추는 별도 활동을 엽니다.' })),
         // 아이 시간표에서 옮겨 온 어른용 입구 (8~10세 놀이 검증 4번). 미리보기의 돌아가기는 예전처럼 시간표로 간다.
         sec('감수용 미리보기 (어른용)',
-          el('p', { text: '열 가지 재앙과 유월절을 글과 그림으로 차례로 보는 검토 화면입니다. 맏아들의 죽음을 다루므로 아이 시간표에는 두지 않았습니다.' }),
+          el('p', { text: '아래 첫 단추는 열 가지 재앙과 유월절을 글과 그림으로 검토하는 어른용 입구입니다. 맏아들의 죽음을 다룹니다. 목회자 감수 전입니다.' }),
+          el('p', { text: '이 미리보기는 유월절에서 보던 위치와 관찰 기록을 저장합니다. 끝까지 보면 탐험 일지에도 남습니다. 미리보기만으로 원정 조각이나 현장 도감을 얻거나 다음 재앙을 열 수는 없습니다.' }),
           app.state.tier && app.state.char
             ? el('button', { class: 'btn wide', id: 'guide-passover', on: { click: openPassoverFromHub } }, '열 가지 재앙과 유월절 · 감수용 미리보기')
-            : el('p', { text: '처음 화면에서 탐험 시작을 눌러 단계를 고르면 이 자리에 미리보기 단추가 생깁니다.' }),
+            : el('p', { text: '처음 화면에서 타임머신을 타고 단계를 고르면 이 자리에 미리보기 단추가 생깁니다.' }),
           // 손질-04: 자료는 있지만 시간표에서 아직 열지 않은 장면(잠긴 초안)마다 단추를 저절로 만든다.
           reviewScenes().length && app.state.tier && app.state.char ? [
-            el('p', { id: 'guide-review-note', text: '아래 장면은 글과 관문까지 만들었지만 목회자 감수 전이라 아이 시간표에서는 잠겨 있습니다. 미리보기로 끝까지 해 보아도 아이의 진행 기록(완료 표시, 이어 하기, 말씀 카드, 기록)에는 남지 않습니다.' }),
+            el('p', { id: 'guide-review-note', text: '아래 장면 번호(EX)가 붙은 단추는 목회자 감수 전인 시간표 초안을 엽니다. 초안을 끝까지 검토해도 시간표의 잠금은 그대로이며 완료 표시, 이어 하기, 말씀 카드와 기록은 저장되지 않습니다.' }),
             reviewScenes().map(function (n) {
               return el('button', { class: 'btn wide', 'data-review': n.id, on: { click: function () { openReview(n.id); } } }, n.id + ' ' + n.title + ' · 감수용 미리보기');
             })] : null))));
