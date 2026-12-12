@@ -173,7 +173,9 @@
       cue=null;
       // 왕궁 단독 읽기에서만 연속된 대화를 묶는다. 현장과 추리의 경계는 넘지 않는다.
       const grouped = !tour && main.groupWords === true;
-      const storyOnly = line => !!line && !line.options && !line.film;
+      // 14~19세의 아홉째 대답에는 온우의 말 조각 수첩이 있다. 앞뒤 이동 때도 독립 장면으로 남긴다.
+      const notebook = app.state.tier === 't3' ? chapters[8].beats[2] : null;
+      const storyOnly = line => !!line && !line.options && !line.film && line !== notebook;
       const shortGroup = grouped && app.state.tier === 't1';
       let firstLine = s.beat, lastLine = s.beat;
       if (grouped && storyOnly(beat)) {
