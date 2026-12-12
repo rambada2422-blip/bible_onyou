@@ -103,6 +103,12 @@
 .flies-controls {display:grid;grid-template-columns:auto minmax(4rem,1fr) auto;align-items:center;gap:.4rem;width:100%;}
 .flies-controls [aria-pressed=true] {background:#34594c;color:white;}
 .flies-slider {height:44px;min-width:0;width:100%;accent-color:#34594c;}
+@media (orientation:landscape) and (max-height:500px) {
+  [data-flies-view=compare] + .pf-tools-slot .pf-tools {padding:4px 8px 10px;}
+  [data-flies-view=compare] + .pf-tools-slot .flies-controls {order:-1;gap:4px;margin-bottom:1rem;}
+  [data-flies-view=compare] + .pf-tools-slot .flies-controls button {min-width:44px;padding-inline:6px;}
+  [data-flies-view=compare] + .pf-tools-slot .flies-slider {margin:0;}
+}
 .palace-screen:has([data-flies-view=compare]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-flies-view=compare]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
 .palace-picture[data-cattle-view] {position:relative;}
