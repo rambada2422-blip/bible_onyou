@@ -207,16 +207,27 @@ BO3D.gameModules.exploration = function (G) {
     var flockFar = lookingForFlock() && !found.some(function (f) { return f.d === flockEntry; }) && flockFarAway();
     var fresh = found.filter(function (f) { return !(f.d.id in G.dex); });
     var missing = found.filter(function (f) { return !G.dex[f.d.id]; });
-    missing.forEach(function (f) {
+    function crop(f) {
       var size = Math.min(cw, ch) * (f.d.crop || 0.5), sx = (f.n.x * 0.5 + 0.5) * cw - size / 2, sy = (1 - (f.n.y * 0.5 + 0.5)) * ch - size / 2;
       sx = Math.max(0, Math.min(cw - size, sx)); sy = Math.max(0, Math.min(ch - size, sy));
       var cv = document.createElement('canvas'); cv.width = cv.height = 220;
       try {
         cv.getContext('2d').drawImage(G.canvas, sx, sy, size, size, 0, 0, 220, 220);
-        G.dex[f.d.id] = cv.toDataURL('image/jpeg', 0.82);
-        if (f.d.id === 'sheep') G.flockMarks = flockInPhoto(cw, ch, sx, sy, size);
+        return { image: cv.toDataURL('image/jpeg', 0.82),
+          marks: f.d === flockEntry ? flockInPhoto(cw, ch, sx, sy, size) : [] };
       }
-      catch (e) { G.dex[f.d.id] = ''; }
+      catch (e) { return { image: '', marks: [] }; }
+    }
+    // 도감의 첫 사진과 그 사진에 대응하는 좌표는 덮어쓰지 않는다.
+    // 다시 탐험한 경우 이번 물음에만 지금 찍은 구도와 실제 보이는 동물을 쓴다.
+    var retake = !G.prologue && lookingForFlock() && G.dex.sheep &&
+      found.find(function (f) { return f.d === flockEntry; });
+    var study = retake ? crop(retake) : null;
+    if (study && (!study.image || !study.marks.length)) study = null;
+    missing.forEach(function (f) {
+      var shot = crop(f);
+      G.dex[f.d.id] = shot.image;
+      if (f.d === flockEntry) G.flockMarks = shot.marks;
     });
     if (G.prologue) {
       if (G.dex.sheep && G.flockMarks.length) G.prologue.captured();
@@ -237,8 +248,9 @@ BO3D.gameModules.exploration = function (G) {
       if (opensQuestion) { G.namesAfterQuestion = names; G.toast('도감에 새 사진을 담았어요.'); }
       else G.toast('도감에 새로 담았어요: ' + names + (dexCount() === G.DEX.length ? '. 도감을 모두 채웠어요!' : '') +
         (flockFar ? '. 움직이는 무리는 ' + farLine : flockClose ? '. 움직이는 무리는 ' + closeLine : ''));
-    } else G.toast(flockFar ? '움직이는 무리는 ' + farLine : flockClose ? '움직이는 무리는 ' + closeLine : '이미 도감에 있는 사진이에요: ' + best.d.name);
-    if (opensQuestion) G.showDetector(0);
+    } else if (opensQuestion) G.toast(study ? '새로 찍었어요. 도감에는 첫 사진을 남겨 뒀어요.' : '도감에 있는 사진을 살펴봐요.');
+    else G.toast(flockFar ? '움직이는 무리는 ' + farLine : flockClose ? '움직이는 무리는 ' + closeLine : '이미 도감에 있는 사진이에요: ' + best.d.name);
+    if (opensQuestion) G.showDetector(0, null, study);
   }
   function openDex() {
     var cells = G.DEX.map(function (d) {
@@ -295,7 +307,7 @@ BO3D.gameModules.exploration = function (G) {
     G.setObjective(G.C3.horeb.quiz[i].objective);
     G.rememberDetectorAnswer(i, 'search');
   }
-  function showDetector(i, savedPage) {
+  function showDetector(i, savedPage, study) {
     var item = G.C3.horeb.quiz[i];
     G.detectorPart = -1; G.state = 'detector';
     G.track.hidden = true; G.hint.hidden = true; G.hudRef.hidden = true;
@@ -303,7 +315,7 @@ BO3D.gameModules.exploration = function (G) {
     G.detectorQuestion(item, i, function () {
       startPartSearch(i);
       if (i === 0 && G.namesAfterQuestion) { G.toast('도감에 새로 담았어요: ' + G.namesAfterQuestion); G.namesAfterQuestion = null; }
-    }, savedPage);
+    }, savedPage, study);
   }
   function takePart(i) {
     if (G.cur !== 'horeb' || G.state !== 'explore' || i !== G.detectorPart || G.partObjs[i].taken) return;

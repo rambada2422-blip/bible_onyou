@@ -72,10 +72,11 @@ BO3D.gameModules.ui = function (G) {
       G.el('div', { class: 'narr-meta' }, gloss.refs[tier].map(function (ref) { return G.refChip(ref); })));
   }
 
-  function fieldPhoto(onIdentify, identifyOnly) {
+  function fieldPhoto(onIdentify, identifyOnly, study) {
     if (!G.dex.sheep) return null;
-    var photo = G.el('img', { alt: '', src: G.dex.sheep });
-    if (!G.flockMarks.length) {
+    var photo = G.el('img', { alt: '', src: study ? study.image : G.dex.sheep });
+    var targets = study ? study.marks : G.flockMarks;
+    if (!targets.length) {
       photo.alt = '광야에서 직접 찍은 동물 무리';
       return G.el('figure', { class: 'field-observation' }, photo, G.el('figcaption', {},
         G.el('b', { text: '내가 찍은 사진' }), '사진을 살펴보고 보기에서 골라요.'));
@@ -98,7 +99,7 @@ BO3D.gameModules.ui = function (G) {
           var rect = picture.getBoundingClientRect();
           if (e.detail) aim((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
           else aim(x, y);
-          var hit = G.flockMarks.some(function (p) {
+          var hit = targets.some(function (p) {
             return Math.hypot(x - p[0] / 1000, y - p[1] / 1000) <= Math.max(p[2] / 1000, 12 / rect.width);
           });
           marker.classList.toggle('found', hit);
@@ -111,14 +112,14 @@ BO3D.gameModules.ui = function (G) {
         }
       } }, photo, marker);
     return G.el('figure', { class: 'field-observation' }, picture, G.el('figcaption', {},
-      G.el('b', { text: '내가 찍은 사진' }), message,
+      G.el('b', { text: study ? '방금 찍은 사진' : '내가 찍은 사진' }), message,
       G.el('small', { id: 'field-photo-keys', text: '키보드는 방향키로 조준하고 Enter로 확인해요.' })));
   }
 
   /* 물음과 보기 순서는 승인된 horeb 자료에서 읽는다.
    * 샤론이 처음 말하는 물음 1 앞에서 자기소개를 한다 (docs/11 7.1, 7.2의 2·3번 글. 8~10세는 두 화면).
    * 세 물음 모두 맞힌 뒤에는 성경 표시와 샤론의 안내를 두 화면으로 나눈다 (docs/11 7.3). */
-  function detectorQuestion(item, index, onReady, savedPage) {
+  function detectorQuestion(item, index, onReady, savedPage, study) {
     var data = G.C3.horeb, sharon = G.C3.sharon, tier = G.S.tier, q = item.q[tier], solved = false;
     var split = q.prompt.search(/[.?] /);
     var speech = sharonSay('ask', split === -1 ? q.prompt : q.prompt.slice(0, split + 1));
@@ -165,7 +166,7 @@ BO3D.gameModules.ui = function (G) {
       showPanel([
         G.el('div', { class: 'q-kicker', 'data-detector-quiz': String(index), text: sharon.kicker + ' ' + (index + 1) + ' / ' + data.quiz.length }),
         G.el('div', { class: 'narr-meta' }, tier === 't2' ? G.refChip(item.ref) : G.el('span', { text: data.bookHint[tier] })),
-        speech, continuation, index === 0 ? fieldPhoto(correct) : null, G.el('div', { class: 'opts' }, opts), noteBox
+        speech, continuation, index === 0 ? fieldPhoto(correct, false, study) : null, G.el('div', { class: 'opts' }, opts), noteBox
       ], []);
     }
     function introPage(lines, next) {
