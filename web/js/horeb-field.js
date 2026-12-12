@@ -15,7 +15,7 @@
     const finish = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'그림 닫기');
     const from = key => BO.horebImages?.[key] || 'assets/horeb/'+key+'.jpg';
     const before = el('img',{src:from('standing'),alt:'불붙은 떨기나무 앞에 모세가 서 있는 모습',draggable:'false'});
-    const scene = el('div',{class:'by-frames'},before);
+    const scene = el('div',{class:compare?'by-frames':'by-frames by-inspect'},before);
     const pointer = el('span',{class:'by-focus','aria-hidden':'true'});
     const name = compare?'두 그림 겹쳐 보기':pose?'모세가 선 곳 표시하기':'가지에 초점 맞추기';
     const start=pose?look.pose||look.leaf||30:look.leaf||80;
@@ -86,7 +86,7 @@
         }
       }
     }
-    function draw(moved) {
+    function draw(moved,point) {
       const x = Number(range.value);
       pointer.style.left = x+'%';
       if (compare) {
@@ -94,26 +94,38 @@
         after.style.clipPath = 'inset(0 0 0 '+x+'%)';
         if (moved && x <= 22) found=true;
       } else {
-        const onTarget=pose?x>=76&&x<=92:x>=18&&x<=41;
+        // 직접 짚은 곳은 확대 전 그림의 좌표로 확인한다. 아래 막대는 원래의 가로 조절이다.
+        const onTarget=(pose?x>=76&&x<=92:x>=18&&x<=41)&&(!point||point.hit);
         pointer.classList.toggle('by-in-focus',onTarget);
+        pointer.style.top=point&&!point.hit?point.top+'%':'';
         if(moved)found=onTarget;
       }
       if(flip)flip.hidden=!found&&!look.both;
       info.textContent = found ? (compare ? '그림 관찰 · 같은 자리에 가지가 보여요. 잎과 자세 중 어디가 달라졌나요?' :
         pose?'그림 관찰 · 모세가 서 있는 모습을 표시했어요. 나중에 자세를 견줘 봐요.':
         '그림 관찰 · 불꽃 사이에서 푸른 잎을 찾았어요. 이 자리에 표시를 남겨요.') :
-        (compare && look.leaf ? '초록 원은 내가 찾은 잎이에요. 왼쪽으로 밀어 모세와 잎을 견줘요.' : firstTip);
+        (point&&!point.hit ? (point.high?'조금 아래에서 ':'조금 위에서 ')+(pose?'모세를 짚어 봐요.':'푸른 잎을 짚어 봐요.') :
+          compare && look.leaf ? '초록 원은 내가 찾은 잎이에요. 왼쪽으로 밀어 모세와 잎을 견줘요.' : firstTip);
     }
     function move(e){
       const r=scene.getBoundingClientRect();
-      range.value=String(Math.round(100*(e.clientX-r.left)/r.width));draw(true);
+      range.value=String(Math.round(100*(e.clientX-r.left)/r.width));
+      if(compare){draw(true);return;}
+      const image=before.getBoundingClientRect();
+      const y=(e.clientY-image.top)/image.height;
+      const margin=Math.min(.075,18/image.height);
+      const high=y<(pose ? .45 : .40)-margin;
+      const low=y>(pose ? .77 : .63)+margin;
+      draw(true,{hit:!high&&!low,high,top:Math.max(0,Math.min(100,100*(e.clientY-r.top)/r.height))});
     }
     scene.addEventListener('pointerdown',e=>{
       if(e.button!==0||!e.isPrimary)return;
       scene.setPointerCapture(e.pointerId);move(e);
     });
     scene.addEventListener('pointermove',e=>{if(scene.hasPointerCapture(e.pointerId))move(e);});
-    scene.addEventListener('pointerup',remember);
+    scene.addEventListener('pointerup',e=>{
+      if(scene.hasPointerCapture(e.pointerId)){move(e);remember();}
+    });
     range.addEventListener('input',()=>draw(true));
     range.addEventListener('change',remember);
     draw(false);document.body.append(dialog);dialog.showModal();

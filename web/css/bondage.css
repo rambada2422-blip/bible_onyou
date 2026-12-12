@@ -156,6 +156,13 @@
 }
 .by-saved-leaf {box-shadow:0 0 0 1px #142913}
 .by-focus.by-saved-pose,.by-focus.by-aim-pose {top:55%;border-style:dashed}
+/* 관찰할 때는 2:3 원화의 가운데를 정사각형으로 본다. 두 그림 대조는 전체 구도를 유지한다. */
+.by-frames.by-inspect {aspect-ratio:1}
+.by-frames.by-inspect img {height:150%;top:-40.5%}
+.by-inspect .by-focus {top:31.5%}
+.by-inspect .by-focus.by-aim-pose {top:42%}
+/* 손가락으로 사진의 아랫변을 누를 때 바로 밑 막대까지 선택되는 것을 막는다. */
+.by-observe .by-inspect + input {margin-top:16px}
 .by-focus.by-saved-pose,.by-focus.by-aim-pose.by-in-focus {border-color:#ffcf5d;box-shadow:0 0 0 1px #632a11}
 .by-observe [hidden] {display:none}
 .by-pose-button {display:block;margin:6px auto 0;background:#ffe1a4;color:#1a3031;font-weight:bold}
@@ -221,6 +228,12 @@
   background:#192539;padding:3px 5px;pointer-events:none}
 .by-palace-mark.by-near,.by-palace-mark:disabled {opacity:1;border:3px solid #c3ff97;box-shadow:0 0 0 2px #164539;background:#14463d14}
 .by-palace-mark:disabled span {background:#14463d}
+.by-palace-mark.by-linked,.by-palace-mark.by-actor[aria-pressed=true] {border:3px solid #c3ff97;box-shadow:0 0 0 2px #164539;opacity:1}
+.by-palace-mark.by-linked span {background:#14463d}
+.by-palace-mark.by-actor {width:19%;height:22%}
+.by-palace-board .by-actor span {font-size:.82rem;bottom:auto;top:103%}
+.by-portrait {position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:28%;aspect-ratio:1;border:3px solid #fff7dc;box-shadow:0 0 0 2px #164539;border-radius:50%;overflow:hidden;background:#f4e4c4}
+.by-portrait img,.by-portrait .by-raster {width:100%;height:100%;display:block}
 .by-palace-mark:nth-child(3) span {top:96%;bottom:auto}
 .by-marks .by-notes {overflow:visible}
 .by-marks .by-slip {margin-top:2px}

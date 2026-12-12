@@ -542,6 +542,8 @@
       const trail = !review && river ? el('button',{type:'button',class:'by-trace by-direct',on:{click:()=>traceRiver(trail,true)}}) : null;
       let paired=!preview && app.state.palacePair===true;
       let marked=!preview && [1,2,3].includes(app.state.palaceMarks)?app.state.palaceMarks:0;
+      const savedFaces=marked===3&&app.state.palaceFaces;
+      const faces=[0,1].map(i=>Array.isArray(savedFaces)&&savedFaces.length===2&&[1,2].includes(savedFaces[i])?savedFaces[i]:0);
       let matched=!preview && app.state.fordSeen===true;
       let crossed=matched || (!preview && app.state.fordCrossed===true);
       // 사진마다 마지막으로 이은 관찰선만 보관한다. 도착 단서·본문·관문과는 별개다.
@@ -581,6 +583,11 @@
       function crop(k) {
         const [x,y,w] = pictures[k];
         return excerpt([x-w/2,y-w/2,w,w]);
+      }
+      const courtiers=[[151,621,'왼쪽 사람들'],[362,590,'바로'],[548,588,'요셉'],[748,621,'오른쪽 사람들']];
+      function portrait(i){
+        const [x,y]=courtiers[i];
+        return excerpt([x-68,y-68,136,136]);
       }
       // 원화의 0,260부터 900×720을 펼친다. 선은 탐험대가 그림을 살핀 순서다.
       const points=[
@@ -769,13 +776,54 @@
       // 두 개의 표시만 저장한다. 새 단서나 관문 정답을 만들어 내지 않는다.
       function markPalace(parent,refresh) {
         const back=el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'사진으로');
-        const board=el('div',{class:'by-palace-board'},excerpt([240,457,428,375]));
+        const close=excerpt([240,457,428,375]);
+        const board=el('div',{class:'by-palace-board'},close);
         const buttons=el('div',{class:'by-notes'});
         const clue=el('p',{role:'status',class:'by-clue-line'});
         const dialog=el('dialog',{class:'by-album by-marks','aria-label':'두 물건의 자리'},
           el('header',{},el('strong',{},'그림 관찰 · 창 41:42'),back),board,buttons,clue);
         let marks=marked;
+        // 두 물건을 표시한 뒤 그림을 넓혀 얼굴을 살핀다. 처음엔 서로 다른 물음,
+        // 같은 물건을 다시 고르면 주고받은 사람의 역할을 바꾸어 살펴본다.
+        function inspect(item) {
+          dialog.querySelector('strong').textContent='그림 관찰 · 창 41:41–42';
+          const giver=faces[item]?faces[item]===2:item===0;
+          const target=giver?1:2;
+          const question=young?(giver?'파란 줄무늬 머리쓰개를 쓴 바로를 찾아요.':'흰옷을 입고 사슬을 받은 요셉을 찾아요.'):
+            giver?(item?'금 사슬을 걸어 준 사람은 누구인가요?':'자기 손에서 반지를 빼어 준 사람은 누구인가요?'):
+              (item?'목에 금 사슬을 받은 사람은 누구인가요?':'반지를 받아 애굽을 다스리게 된 사람은 누구인가요?');
+          const previewFace=el('span',{class:'by-portrait','aria-hidden':'true'},crop(item));
+          const putBack=el('button',{class:'by-secondary',type:'button',on:{click:()=>draw()}},'두 물건으로');
+          const pick=courtiers.map(([x,y,who],i)=>{
+            const node=el('button',{type:'button',class:'by-palace-mark by-actor','aria-label':who,
+              style:'left:'+((x-58)/7.84)+'%;top:'+((y-408)/6.87)+'%'},young?el('span',{},who.split(' ')[0]):null);
+            node.onclick=()=>{
+              previewFace.replaceChildren(portrait(i));
+              pick.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+              if(i!==target){
+                react(clue,'surprised',who+' 쪽이에요. '+(giver?'파란 줄무늬 머리쓰개를 찾아요.':'금 사슬 위로 시선을 옮겨요.'));
+                return;
+              }
+              faces[item]=target;
+              if(!preview){app.state.palaceFaces=faces.slice();save();}
+              refresh();
+              const note=clueItems[giver?2:item];
+              react(clue,'smile',who+'의 얼굴을 사진에 붙였어요. '+note.ref+' · '+note.text);
+              pick.forEach((b,j)=>{if(i!==j)b.hidden=true;});
+              node.disabled=true;
+              putBack.focus({preventScroll:true});
+            };
+            return node;
+          });
+          board.replaceChildren(excerpt([58,408,784,687]),...pick,previewFace);
+          buttons.replaceChildren(putBack);
+          react(clue,'neutral',names[item]+' · '+question);
+          board.setAttribute('tabindex','-1');
+          board.focus({preventScroll:true});
+        }
         function draw(recent) {
+          dialog.querySelector('strong').textContent='그림 관찰 · 창 41:42';
+          board.removeAttribute('tabindex');
           const places=['손','목','왕의 머리'];
           const targets=pictures.map(([x,y],i)=>{
             const done=!!(marks & (1<<i));
@@ -784,16 +832,23 @@
               'aria-label':places[i]+(done?'에 표시함':'에 표시하기')},
               done||young?el('span',{},done?'✓ '+names[i]:places[i]):null);
           });
-          board.replaceChildren(board.firstChild,...targets);
+          board.replaceChildren(close,...targets);
           if(marks===3)targets[2].remove();
           const todo=[0,1].filter(i=>!(marks & (1<<i)));
           const slips=todo.map(i=>el('button',{type:'button',class:'by-slip'},names[i]));
           const prompt='물건 이름을 끌어 자리를 표시해요. 이름과 자리를 차례로 눌러도 돼요.';
           if(!todo.length) {
+            targets.slice(0,2).forEach((b,i)=>{
+              b.disabled=false;
+              b.classList.add('by-linked');
+              b.setAttribute('aria-label',names[i]+' 그림에서 얼굴 찾기');
+              b.onclick=()=>inspect(i);
+            });
             const again=el('button',{type:'button',class:'by-secondary',on:{click:()=>{marks=0;draw();}}},'다시 표시하기');
             buttons.replaceChildren(again);
-            react(clue,'smile','두 곳을 표시했어요. 요셉의 손에는 반지, 목에는 금 사슬이 보여요.');
-            again.focus({preventScroll:true}); return;
+            react(clue,'smile',faces.some(Boolean)?'같은 물건을 다시 짚어 주고받은 다른 사람을 찾아봐요.':
+              '두 곳을 표시했어요. 반지나 사슬을 눌러 주고받은 사람을 찾아요.');
+            targets[0].focus({preventScroll:true}); return;
           }
           buttons.replaceChildren(...slips);
           react(clue,recent===undefined?'neutral':'smile',recent===undefined?prompt:clueItems[recent].text+' 남은 물건도 찾아요.');
@@ -848,6 +903,13 @@
               on:{click:()=>markPalace(locate,refresh)}});
             function refresh(){
               locate.textContent=marked===3?'두 물건의 자리 다시 보기':marked?'남은 한 곳 표시하기':'그림에 두 물건 표시하기';
+              faces.forEach((face,i)=>{
+                if(!face)return;
+                const card=slots[sequence.indexOf(i)];
+                card.querySelector('.by-thread')?.remove();
+                card.append(el('span',{class:'by-thread'},portrait(face)));
+                card.title='함께 본 얼굴 · '+courtiers[face][2];
+              });
             }
             refresh();
             deck.after(locate);
