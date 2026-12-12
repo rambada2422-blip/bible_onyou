@@ -157,8 +157,10 @@
       // 왕궁 단독 읽기에서만 연속된 대화를 묶는다. 현장과 추리의 경계는 넘지 않는다.
       const grouped = !tour && main.groupWords === true;
       const storyOnly = line => !!line && !line.options && !line.film;
-      let lastLine = s.beat;
+      const shortGroup = grouped && app.state.tier === 't1';
+      let firstLine = s.beat, lastLine = s.beat;
       if (grouped && storyOnly(beat)) {
+        if (shortGroup) while (storyOnly(chapter.beats[firstLine - 1])) firstLine--;
         while (storyOnly(chapter.beats[lastLine + 1])) lastLine++;
       }
       const final = s.chapter === chapters.length - 1 && lastLine === chapter.beats.length - 1;
@@ -239,6 +241,22 @@
       const kind = el('p', {class:'palace-speaker'}, role);
       if (beat.who) kind.append(el('span', {class:'palace-retelling'}, '본문을 풀어 쓴 대화'));
       const words = el('p', {class:'palace-words'}, beat.words);
+      // 저연령은 말한 사람을 골라 한 차례씩 살핀다. 원래 장면과 음성, 읽던 위치를 함께 바꾼다.
+      if (shortGroup && firstLine < lastLine) {
+        const picker = el('div',{class:'palace-turns',role:'group','aria-label':'말을 고르면 그 장면으로 가요'});
+        for(let n=firstLine;n<=lastLine;n++) {
+          const speaker=chapter.beats[n].who || '이야기';
+          const select=el('button',{type:'button','aria-pressed':String(n===s.beat),on:{click:()=>{
+            if(n===s.beat)return;
+            go(s.chapter,n);
+            const current=document.querySelector('.palace-turns [aria-pressed="true"]');
+            current?.focus({preventScroll:true});
+            current?.closest('.palace-panel')?.scrollIntoView({block:'nearest'});
+          }}},el('span',{},String(n-firstLine+1)),speaker);
+          picker.append(select);
+        }
+        panel.append(picker);
+      }
       if (beat.who) panel.classList.add(beat.who === '바로' ? 'palace-king' : 'palace-moses');
       panel.append(kind, words);
       const readStatus = el('p', {role:'status', class:'palace-status', hidden:true});
@@ -251,7 +269,7 @@
       }
       panel.append(sources, readStatus);
 
-      if (lastLine > s.beat) {
+      if (!shortGroup && lastLine > s.beat) {
         const group = el('section', {class:'palace-lines','aria-label':'이어지는 대화'});
         for (let n=s.beat+1;n<=lastLine;n++) {
           const line=chapter.beats[n], label=el('h2',{},line.who || '이야기');
@@ -555,13 +573,13 @@
         }
       }
       const previous = el('button', {class:'btn plain', on:{click:function () {
-        const priorChapter=s.beat?s.chapter:s.chapter-1;
+        const priorChapter=firstLine?s.chapter:s.chapter-1;
         const lines=chapters[priorChapter].beats;
-        let n=s.beat?s.beat-1:lines.length-1;
+        let n=firstLine?firstLine-1:lines.length-1;
         if(grouped && storyOnly(lines[n]))while(storyOnly(lines[n-1]))n--;
         go(priorChapter,n);
       }}}, '이전');
-      previous.disabled = (revisit || s.chapter===0) && s.beat===0;
+      previous.disabled = (revisit || s.chapter===0) && firstLine===0;
       const footer = el('div', {class:'sheet-foot pad palace-foot'}, tourNote, previous, next, filmFooter);
       if(filmFooter)footer.classList.add('palace-cinema-foot');
       if (final && !tour) {
