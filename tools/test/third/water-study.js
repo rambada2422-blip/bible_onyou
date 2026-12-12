@@ -25,6 +25,13 @@ async function run(browser,root,k){
       const d=document.querySelector('dialog[open]');
       if(!d)return null;
       const buttons=[...d.querySelectorAll('button,input')].filter(b=>b.offsetWidth>0);
+      const credit=d.querySelector('.water-credit'),box=credit?.getBoundingClientRect();
+      if(!credit?.innerText.includes('『탐험대 이야기』')||!box.height||box.top<0||box.bottom>innerHeight)
+        throw Error('탐험대 이야기 표시 확인');
+      if(innerWidth===568&&[...buttons,credit].some(b=>{
+          const r=b.getBoundingClientRect();
+          return r.top<0||r.bottom>innerHeight||r.right>innerWidth||r.left<0;
+        }))throw Error('가로 화면 단추 위치 확인');
       return {text:d.innerText.replace(/\s+/g,'').length,n:buttons.length,overflow:d.scrollWidth-d.clientWidth,
         small:buttons.filter(b=>b.offsetWidth<44||b.offsetHeight<44).map(b=>b.outerHTML.slice(0,80))};
     });
@@ -81,6 +88,8 @@ async function run(browser,root,k){
     await btn('출발 준비 완료').tap();
     await p.locator('.entry-kit-start').waitFor();
     await enter('marah');await image('파문');
+    await p.setViewportSize({width:568,height:320});await image('파문-가로');
+    await p.setViewportSize({width,height});
     await hit(dots.nth(2));assert.match(await status.innerText(),/끊겼어요/);
     await image('파문-다시');
     if(k===2){
@@ -156,6 +165,27 @@ async function run(browser,root,k){
       await image('그늘-짚기');
     }else{
       await p.setViewportSize({width:568,height:320});await image('그늘-가로');
+      if(k===2){
+        const spread=async()=>{
+          await hit(btn('햇빛 방향 바꾸기'));
+          await lines.first().press('Home');await lines.last().press('End');
+          assert.equal(await q('.water-friend.cool').count(),2);
+          assert.match(await status.innerText(),/천은 다 폈어요/);
+        };
+        await spread();await image('짧은천-오른해');
+        assert(await q('.water-friend').last().getByText('볕',{exact:true}).isVisible());
+        await p.reload();await hit(q('.wf-tool [data-water=elim]'));
+        await image('짧은천-복구');
+        assert.equal(await lines.first().inputValue(),'10');assert.equal(await lines.last().inputValue(),'90');
+        assert.match(await status.innerText(),/천은 다 폈어요/);
+        for(let i=0;i<8;i++)await lines.first().press('PageUp');
+        assert.equal(await q('.water-friend.cool').count(),3);await image('짧은천-오른해완성');
+        await spread();await image('짧은천-왼해');
+        assert(await q('.water-friend').first().getByText('볕',{exact:true}).isVisible());
+        const r=await q('.water-shade').boundingBox();
+        await p.touchscreen.tap(r.x+r.width*.66,r.y+r.height*.32);
+        assert.equal(await q('.water-friend.cool').count(),3);await image('짧은천-왼해완성');
+      }
     }
     await leave();
     assert.deepEqual(errors,[]);

@@ -135,6 +135,12 @@
     const sunRight=book.reverse===true;
     const offset=(sunRight?-1:1)*[5,7,12][level];
     const xs=[30,50,70];
+    // 14~19세가 방향을 바꾸어 다시 놀 때만 짧은 천을 쓴다. 예전 저장과 첫 답사는 원래 길이다.
+    const short=level===2&&book.short===true;
+    function cover(left,right){
+      const rope=short?Math.max(0,(right-left-54)/2):0;
+      return [left+rope,right-rope];
+    }
     // 원래 풍경 중앙의 햇빛을 가리고, 그늘막 놀이에서 선택한 방향에 한 번만 그린다.
     const sky=source.getContext('2d');
     const veil=sky.createRadialGradient(465,97,17,465,97,72);
@@ -168,7 +174,9 @@
       g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
     }
     function cloth(left,right){
-      const x=left*8,y=right*8,shadow=offset*8;
+      const [start,end]=cover(left,right);
+      const x=start*8,y=end*8,shadow=offset*8;
+      const posts=[left*8,right*8];
       const sun=sunRight?725:75;
       g.drawImage(source,0,0);
       const glow=g.createRadialGradient(sun,61,17,sun,61,120);
@@ -183,11 +191,15 @@
       }
       g.fillStyle='#ffcd55';g.beginPath();g.arc(sun,61,28,0,2*Math.PI);g.fill();
       polygon('#44365080',[x+shadow,383],[y+shadow,383],[y+shadow+8,466],[x+shadow-8,466]);
-      for(const a of [x,y]){
+      for(const [i,a] of posts.entries()){
+        const edge=i?y:x;
         line(a,159,a,432,'#804c28',9);line(a-2,159,a-2,432,'#d79a61',2);
-        line(a,186,a+shadow,429,'#ffe3a0',3);
-        const rope=a===x?a-22:a+22;
+        line(edge,186,edge+shadow,429,'#ffe3a0',3);
+        const rope=i?a+22:a-22;
         line(a,153,rope,442,'#633a25',5);
+        if(edge!==a){
+          line(a,162,edge,162,'#623625',9);line(a,161,edge,161,'#ffe0a0',4);
+        }
       }
       polygon('#603c20',[x-14,187],[x+30,115],[y-30,115],[y+14,187]);
       for(let i=0;i<13;i++){
@@ -197,7 +209,7 @@
         polygon(color,[edge(a),184],[top(a),116],[top(b)+1,116],[edge(b)+1,184]);
         polygon(color,[edge(a),183],[edge(b)+1,183],[edge(b),206],[edge((a+b)/2),214],[edge(a),206]);
       }
-      for(const a of level?[x,y]:[(x+y)/2]){
+      for(const a of level?posts:[(x+y)/2]){
         g.beginPath();g.arc(a,168,24,0,2*Math.PI);g.fillStyle='#fff4ca';g.fill();
         g.strokeStyle='#563611';g.lineWidth=4;g.stroke();
         g.fillStyle='#663918';g.font='bold 32px sans-serif';g.textAlign='center';g.fillText('↔',a,178);
@@ -207,7 +219,8 @@
     let previous=-1;
     function draw(){
       const [left,right]=bounds();cloth(left,right);
-      const low=left+offset,high=right+offset;
+      const [start,end]=cover(left,right);
+      const low=start+offset,high=end+offset;
       let count=0;
       party.forEach((friend,i)=>{
         const cool=low<=xs[i]-3&&high>=xs[i]+3;
@@ -216,9 +229,12 @@
         friend.lastElementChild.textContent=cool?'✓ 그늘':'볕';
       });
       guide.textContent=level===0?'그늘막을 짚거나 끌어 세 친구를 그늘에 들여요.':
+        short?'짧은 천이에요. 두 줄을 짚거나 당겨 세 친구를 가려요.':
         '양쪽 줄을 짚거나 당겨 세 친구에게 그늘을 드리워요.';
       const direction=low>27?'왼쪽':'오른쪽';
-      const help=level===0?'그늘막을 '+direction+'으로 밀어요.':level===1?
+      const free=short&&right-left>54;
+      const help=free?'천은 다 폈어요. '+direction+'으로 그늘을 옮겨요.':
+        level===0?'그늘막을 '+direction+'으로 밀어요.':level===1?
         direction+' 줄을 더 바깥으로 당겨요.':'해는 '+(sunRight?'오른쪽':'왼쪽')+'에 있어요. 발밑 그림자의 끝을 살펴봐요.';
       note.textContent='그늘 '+count+'/3 · '+(count===3?'세 친구가 함께 쉬어요.':help);
       if(count!==previous&&previous!==-1&&count!==3)play('leaves');
@@ -275,12 +291,13 @@
 
   function mount({box,s,id,crew,play,refresh,other}){
     const level=s.mode,book=page(s,id),marah=id==='marah';
-    const credit=el('small',{},'『탐험대 이야기』 · '+(marah?'마라의 사진':'엘림의 물가'));
+    const credit=el('small',{class:'water-credit'},'『탐험대 이야기』 · '+(marah?'마라의 사진':'엘림의 물가'));
     const guide=el('p',{class:'water-guide'}),note=el('p',{class:'water-note',role:'status'});
     let board;
     const controls=el('div',{class:'water-lines'});
     const restart=choice(marah?'반대쪽부터 그리기':'햇빛 방향 바꾸기',()=>{
       book.reverse=!book.reverse;book.progress=0;delete book.line0;delete book.line1;
+      if(!marah&&level===2)book.short=true;
       save();refresh();render();
       (board.querySelector('button:not([hidden])')||controls.querySelector('input')).focus();
     });
@@ -297,7 +314,7 @@
     function update(done){
       if(done){
         book.done=true;
-        book.last={reverse:book.reverse===true,progress:book.progress,line0:book.line0,line1:book.line1};
+        book.last={reverse:book.reverse===true,short:book.short===true,progress:book.progress,line0:book.line0,line1:book.line1};
       }
       save();
       buttons();

@@ -51,8 +51,8 @@
   .wf-dialog:has(.water-study){max-height:97dvh;width:min(97vw,720px)}
   .wf-dialog:has(.water-study) header {padding:4px 10px}
   .wf-dialog-body.water-study {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);padding:6px;gap:4px 9px;align-items:center}
-  .water-study .water-board{grid-row:1/7;grid-column:1}
-  .water-study small:first-child {display:none}
+  .water-study .water-credit {grid-column:1;grid-row:1;align-self:end;text-align:center;font-size:.82rem}
+  .water-study .water-board{grid-row:2/6;grid-column:1;align-self:start}
   .water-study p{font-size:.88rem}
   .water-study .water-end button{font-size:.85rem;flex-basis:85px}
 }
