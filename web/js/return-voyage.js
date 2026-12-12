@@ -535,6 +535,7 @@
             el('span',{},'사진 전달 완료'),
             el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+photoName:photoName));
           content.append(signatures);
+          BO.labStory.mount(print,photo,trip.helper,parts[trip.helper]?.who,photoName);
           const recalled=ownPhotos().filter(other=>other.scene!==photo.scene||other.xy.some((v,i)=>v!==photo.xy[i]));
           if(recalled.length){
             const more=el('details',{class:'rv-sources'},el('summary',{},'수첩의 다른 사진 '+recalled.length+'장 다시 보기'));

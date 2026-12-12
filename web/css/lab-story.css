@@ -1,0 +1,65 @@
+/* 연구실에서 사진을 건넨 뒤 열리는 장면 */
+.rv-inspect .n7-enter {
+  align-self:center; display:grid; justify-items:center; align-content:center; gap:.26rem;
+  flex:1 0 6.2rem; padding:.66rem .38rem; min-width:0; max-width:12rem;
+  border:1px solid #c7a163; border-radius:12px; color:#fff7df; background:#19454a;
+  box-shadow:0 3px 0 #9c7b44; text-align:center; word-break:keep-all; line-height:1.32;
+}
+.n7-enter>span {
+  display:grid; place-items:center; width:29px; height:29px; border:1px solid #e8bd73;
+  border-radius:50%; background:#f6d69a;
+}
+.n7-enter>span::after {
+  content:""; width:0;height:0; margin-left:3px;
+  border-width:6px 0 6px 9px; border-style:solid; border-color:transparent transparent transparent #174146;
+}
+.n7-enter>small {color:#ffe6ae; font-size:.85rem;}
+.n7-enter:focus-visible {outline:3px solid #fff7e4!important;outline-offset:-5px!important;}
+@media (min-width:580px){
+  .rv-inspect .n7-enter {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; width:100%;
+    flex:auto; max-width:235px; gap:.28rem .5rem;}
+}
+.n7-view {
+  max-width:100vw; max-height:100vh; max-height:100dvh; width:min(100vw,1060px); margin:auto;
+  background:#172829; color:#fff5db; border:1px solid #bea36d; border-radius:14px;
+  padding:0; overflow:auto; overscroll-behavior:contain; line-height:1.38;
+}
+.n7-view::backdrop {background:#071b21eb}
+.n7-view>header {display:flex; justify-content:space-between; align-items:center; padding:.45rem .84rem; gap:5px;}
+.n7-view>header small {font-size:.79rem; color:#dfc38c}
+.n7-view h2 {margin:0; font:600 clamp(1.23rem,2.7vw,1.75rem)/1.23 var(--f-verse); color:#fff3ce}
+.n7-view button {
+  min-width:44px; min-height:44px; padding:.35rem .62rem; border-radius:8px; border:1px solid #75877b;
+  background:#263e40; color:#fffae3; font-weight:650; word-break:keep-all;
+}
+.n7-view :is(button,input):focus-visible {outline:3px solid #feb956; outline-offset:1px;}
+.n7-view button:active {background:#3a5853}
+.n7-view .n7-toggle {background:#fce2a5; color:#29373a; border-color:#f3c56e}
+.n7-frame {overflow:hidden; background:#101c1e; display:grid; place-items:center; min-width:0}
+.n7-picture {width:100%;height:auto;aspect-ratio:4/3;display:block;}
+.n7-controls {display:grid;align-content:center;gap:.44rem;padding:.75rem .9rem .96rem;min-width:0}
+#n7-action {margin:0; min-height:3.25em; font-size:1rem;line-height:1.45;word-break:keep-all;color:#fff5da}
+.n7-line {display:grid; grid-template-columns:minmax(44px,1fr) auto;gap:.6rem;align-items:center}
+.n7-line input {accent-color:#e6bc6c; margin:0; width:100%; min-width:0; height:44px; cursor:pointer;}
+.n7-time {font-size:.93rem; color:#f6d291; font-variant-numeric:tabular-nums}
+.n7-buttons,.n7-marks {display:grid; grid-template-columns:1fr 1fr; gap:.4rem}
+.n7-marks {grid-template-columns:1fr 1.18fr 1fr}
+.n7-view .n7-mark {font-size:.9rem; padding:.22rem; font-weight:600}
+.n7-marks [aria-pressed=true] {background:#315c54; border:2px solid #99e4c8;color:#f8fff8}
+@media (orientation:landscape) and (min-width:520px),(min-width:888px) {
+  .n7-view {width:min(100%,calc(30vw + (100dvh - 74px)*1.333),1060px);}
+  .n7-body {display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,30vw,316px);}
+  .n7-controls {padding:.7rem .8rem;gap:.5rem}
+  #n7-action {min-height:4.5em}
+}
+@media (orientation:landscape) and (max-height:395px){
+  .n7-view>header {padding:3px 10px}
+  .n7-view>header div {display:flex;align-items:center;gap:.65rem}
+  .n7-view {width:min(100%,calc(240px + (100dvh - 53px)*1.333))}
+  .n7-controls {padding:.25rem .48rem;gap:.2rem}
+  #n7-action {font-size:.94rem; min-height:4.45em}
+  .n7-view .n7-mark {font-size:.85rem;padding:.12rem}
+}
+@media (max-width:350px) {
+  .n7-controls {padding:.4rem .6rem; gap:.32rem}
+}
