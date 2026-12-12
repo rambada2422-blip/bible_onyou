@@ -69,7 +69,13 @@
       notes.place=notes.place==='bank'?'song':'bank';
       app.save();draw();
       if (notes.place==='bank' && audible && !document.hidden) water.play('ripple');
-      if (notes.place==='song') controls.querySelector('.rs-center').focus({preventScroll:true});
+      if (notes.place==='song') {
+        const pad=controls.querySelector('.rs-center');
+        pad.focus({preventScroll:true});
+        // 자판으로 열면 사진 아래에 가려진 악기와 설명까지 먼저 보여 준다.
+        if(!event.detail&&controls.querySelector('.rs-rim').getBoundingClientRect().bottom>innerHeight)
+          controls.scrollIntoView({block:'start',behavior:'instant'});
+      }
     }
     function read(ref) {
       quiet();music.setPaused(true);

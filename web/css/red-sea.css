@@ -174,7 +174,8 @@
 .rs-chorus strong {flex:auto;}
 .rs-reply {width:34px;height:34px;border-radius:50%;background:#f9e2af;border:2px solid #917548;}
 .rs-reply.rs-sing {background:#fff9cf;border-color:#fff5a0;box-shadow:0 0 0 3px #faa433;}
-.mr-song .rs-instrument {flex-direction:row-reverse;}
+.mr-song.mr-dialog {margin-block:2dvh auto;}
+.mr-song .rs-instrument {flex-direction:row-reverse;align-items:flex-start;}
 .mr-song .rs-rhythm-guide {flex-basis:118px;}
 .mr-song .rs-rhythm-guide button {padding-inline:8px;}
 .mr-song .mr-controls>.rs-instrument>.rs-drum {width:min(100%,clamp(8.4rem,38vw,12.5rem));}

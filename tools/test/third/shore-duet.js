@@ -125,7 +125,26 @@ async function run(b,mode){
     await p.setViewportSize({width,height});
     assert.equal(await q('.struck').count(),seq.length);
     await tap('홍해 탐험 일지 열기');await q('.rs-story details').first().waitFor();
-    await shot('09-일지');assert.deepEqual(errors,[]);
+    await shot('09-일지');
+    await p.goto(url+'#miriam-record');await tap('미리암이 있는 물가로');
+    assert.equal(await q('.cr-count').innerText(),'내 장단 0 / 3');
+    let book=await centers();
+    async function hitBook(i){
+      await tap((i?'가장자리':'가운데')+' 치기');
+      assert.deepEqual(await centers(),book);
+    }
+    await hitBook(1);await shot('10-수첩오답');
+    assert.match(await q('.rs-chorus strong').innerText(),/처음은 가운데/);
+    for(const i of [0,1,0])await hitBook(i);
+    await shot('11-수첩세박');
+    // 작은 화면에서는 별도 도전 단추가 아래 있다. 손으로 스크롤한 뒤 전환 직전과 직후의 좌표를 센다.
+    await btn('메아리 장단 도전').scrollIntoViewIfNeeded();
+    console.log(mode,'세 박에서 도전 단추로 스크롤',book,await centers());
+    book=await centers();await tap('메아리 장단 도전');assert.deepEqual(await centers(),book);
+    for(const i of [1,0,0,1,0])await hitBook(i);
+    await shot('12-수첩다섯박');
+    console.log(mode,'수첩 세 박부터 다섯 박까지',book);
+    assert.deepEqual(errors,[]);
   }finally{await p.close();}
 }
 (async()=>{
