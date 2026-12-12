@@ -44,7 +44,7 @@
       const controlsBox=el('div',{class:'dew-tools'},meter,strip,description);
       const choices=el('div',{class:'dew-choices',role:'group','aria-label':'그릇에서 본 띠를 골라요'});
       const clue=el('p',{role:'status',class:'dew-clue'});
-      const stamp=el('div',{class:'dew-stamp'},el('strong',{},'그릇 맨 위의 흰 테 바로 밑 무늬는?'),choices,clue,back);
+      const stamp=el('div',{class:'dew-stamp'},el('strong',{},'탐험대가 그린 그릇이에요. 흰 테 바로 밑 무늬는?'),choices,clue,back);
       const panels=el('div',{class:'dew-side'},controlsBox,stamp);
       const card=el('div',{class:'dew-body'},el('div',{class:'dew-film'},video),panels);
       const names=['붉은 점','푸른 두 줄','노란 세모'];

@@ -80,7 +80,7 @@ async function check(browser,mode){
       await tap('이슬');await tap('알갱이');
       await p.waitForFunction(()=>{const v=document.querySelector('.dew-view video');return v.currentTime>8&&!v.seeking;});
       await tap('무늬 찾기');
-      assert.match(await el('.dew-stamp strong').innerText(),/흰 테 바로 밑/);
+      assert.match(await el('.dew-stamp strong').innerText(),/탐험대가 그린 그릇.*흰 테 바로 밑/);
       await tap('노란 세모');
       assert.match(await el('.dew-clue').innerText(),/바로 밑/);
       await area('다시');await shot('03-무늬');
