@@ -92,6 +92,18 @@ async function play(browser, origin, tier) {
       await page.locator('.by-album-open').tap();
       const slip=page.locator('.by-slip'),slots=page.locator('.by-slide');
       await shot('09-'+name);
+      if (name==='여호수아') {
+        await tap('백성의 발자국 따라가기');
+        const route=page.locator('.by-crossing input');
+        if(tier===0)await route.press('End');
+        else await page.locator('.by-ford').tap({position:{x:91,y:43}});
+        check.equal(await route.inputValue(),'5');
+        await tap('백성');
+        await page.getByText(/백성은 건너고 있어요/).waitFor();
+        await shot('09a-강가');await tap('제사장들');await route.press('End');
+        await page.getByText(/건너편에 닿았어요/).waitFor();
+        await shot('09b-강가');await tap('메모로 돌아가기');
+      }
       await slip.tap();await slots.first().tap();
       check.equal(await page.locator('.hot:disabled').count(),0);
       for(const k of (name==='요셉'?[1,2,0]:[2,0,1])){
@@ -106,16 +118,32 @@ async function play(browser, origin, tier) {
     await page.goto(origin+'/index.html#horeb');
     await tap('양 떼 살펴보기');await tap('떨기나무 살펴보기');
     await tap('관찰 그림 크게 보기');
+    check.equal(await page.locator('.by-observe input').inputValue(),'80');
     await page.locator('.by-frames').tap({position:{x:Math.round((await page.locator('.by-frames').boundingBox()).width*.3),y:96}});
     await page.locator('.by-in-focus').waitFor();await shot('11-관찰');
     await page.keyboard.press('Escape');
+    await page.reload();await tap('관찰 그림 크게 보기');
+    check(Math.abs(Number(await page.locator('.by-observe input').inputValue())-30)<=1);
+    await tap('그림 닫기');
     await tap('다음');await tap('다음');
     if(tier===0)await page.locator('.find-word').first().tap();
     await tap('다음');await tap('관찰 그림 크게 보기');
     await page.locator('.by-observe input').press('Home');
     await page.getByText(/같은 자리에 가지/).waitFor();
-    await shot('12-겹침');
-    await page.keyboard.press('Escape');
+    await page.locator('.by-saved-leaf').waitFor();
+    await shot('12-겹침');await page.keyboard.press('Escape');
+    if(tier===0){
+      for (const label of ['아브라함','이삭','야곱']) await page.getByText(label,{exact:true}).first().tap();
+      await tap('다음');await tap('다음');
+      await page.locator('.find-word').first().tap();
+      await tap('다음으로 가는 관문');await tap('불이 붙었지만 타지 않았어요');
+      await tap('다음 관문');await tap('찾아서 읽었어요');await tap('신');await tap('관문 통과');
+      await page.locator('.by-return-leaf').waitFor();
+      await shot('13-기록');await page.reload();
+      await tap('두 그림을 견준 기록 다시 보기');
+      await page.locator('.by-saved-leaf').waitFor();await shot('14-복귀');
+      await tap('그림 닫기');
+    }
     check.deepEqual(errors,[]);
     console.log(tier+1,viewport,'터치·재개·협력·우회 메모·호렙 관찰 통과');
   }catch(e){
@@ -129,6 +157,6 @@ async function play(browser, origin, tier) {
   const b=await chromium.launch({proxy});
   try{
     const origin=await gameOrigin(b);
-    for(const tier of record?[1]:[1,0,2])await play(b,origin,tier);
+    for(const tier of process.env.FIELD_SMALL?[0]:record?[1]:[1,0,2])await play(b,origin,tier);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

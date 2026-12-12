@@ -360,7 +360,7 @@
     var body = el('div', { class: 'sheet-body pad' });
     var foot = el('div', { class: 'sheet-foot pad' });
     var normalScene = el('div', { class: 'screen scene' }, stage, el('div', { class: 'sheet' }, body, foot));
-    if (id === 'EX-01') witness = BO.horebField.create(normalScene, stage);
+    if (id === 'EX-01') witness = BO.horebField.create(normalScene, stage, preview);
     if (id === 'EX-09') {
       pillar = BO.pillarField.create(normalScene, stage, function (position) {
         lensPosition = position; remember(steps[idx]);
@@ -519,12 +519,67 @@
       const pictures = river ? [[366,655,164],[628,575,285],[124,840,252]] :
         [[441,729,112],[551,655,106],[365,592,148]];
       const sequence = river ? [1,2,0] : [2,0,1];
-      function crop(k) {
-        const [x,y,w] = pictures[k];
+      function excerpt(view) {
         const copy = svg.cloneNode(true);
-        copy.setAttribute('viewBox',[x-w/2,y-w/2,w,w].join(' '));
+        copy.setAttribute('viewBox',view.join(' '));
         copy.removeAttribute('style');
         return el('img',{draggable:'false',alt:'',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy))});
+      }
+      function crop(k) {
+        const [x,y,w] = pictures[k];
+        return excerpt([x-w/2,y-w/2,w,w]);
+      }
+      // 강가 사진 안에서 지나가는 줄과 멈춘 제사장들을 구분한다.
+      // 그림의 실제 사람 위치를 따라가며, 이야기 진행이나 문답 통과에는 관여하지 않는다.
+      function traceRiver(parent) {
+        const frame = el('div',{class:'by-ford'},excerpt([0,260,900,720]));
+        const steps = [[221,906],[247,827],[272,783],[295,738],[277,680],[244,622],
+          [220,580],[227,538],[248,474],[261,422],[275,370]];
+        const tracks = steps.map(([x,y],i) => el('i',{'aria-hidden':'true',
+          style:'left:'+(x/9)+'%;top:'+((y-260)/7.2)+'%;--side:'+(i%2?1:-1)}));
+        const level = el('input',{type:'range',min:0,max:10,value:0,step:1,'aria-label':'백성의 발자국 따라가기'});
+        const hint = el('p',{role:'status',class:'by-clue-line'});
+        const slot = (label,where) => el('button',{type:'button',class:'by-figure '+where},label);
+        const people=slot('백성','people'), priests=slot('제사장들','priests');
+        const choices = [people, priests];
+        frame.append(...tracks,...choices);
+        const back = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'메모로 돌아가기');
+        const dialog = el('dialog',{class:'by-album by-crossing','aria-label':'요단을 건너는 백성'},
+          el('header',{},el('strong',{},'탐험대 그림 · 수 3:17'),back),
+          frame,level,hint);
+        let seen = false;
+        function draw() {
+          const n = Number(level.value);
+          const middle = !seen && n>=5;
+          if (middle) level.value = '5';
+          const pos = Number(level.value);
+          tracks.forEach((dot,i)=>{dot.hidden = i>pos; dot.classList.toggle('leading',i===pos);});
+          choices.forEach(b=>{b.hidden=!middle;});
+          frame.classList.toggle('by-located',seen);
+          const where = pos<5?'강가':pos<10?'강 가운데':'건너편';
+          level.setAttribute('aria-valuetext',where+' · '+pos+'/10');
+          hint.textContent = middle?'백성이 건너는 동안 강 가운데에 멈춰 선 사람들을 짚어 보세요.' :
+            pos===10?'건너편에 닿았어요. 제사장들은 강 가운데에 서 있었어요. 수 3:17' :
+            seen?'주황 고리는 멈춰 선 자리예요. 발자국을 위쪽 둑까지 이어요.' :
+            '백성의 줄을 따라 위쪽으로 손을 밀거나 아래 막대를 움직여요.';
+        }
+        people.onclick = ()=>{ hint.textContent='백성은 건너고 있어요. 언약궤를 멘 사람들을 찾아보세요.'; };
+        priests.onclick = ()=>{seen=true; draw(); level.focus({preventScroll:true});};
+        function move(e) {
+          const box = frame.getBoundingClientRect();
+          const y = 260 + (e.clientY-box.top)*720/box.height;
+          let closest=0;
+          steps.forEach((pt,i)=>{if(Math.abs(pt[1]-y)<Math.abs(steps[closest][1]-y)) closest=i;});
+          level.value = String(closest); draw();
+        }
+        frame.addEventListener('pointerdown',e=>{
+          if (e.button!==0 || !e.isPrimary || e.target.closest('button')) return;
+          frame.setPointerCapture(e.pointerId); move(e);
+        });
+        frame.addEventListener('pointermove',e=>{if (frame.hasPointerCapture(e.pointerId)) move(e);});
+        level.addEventListener('input',draw);
+        draw(); document.body.append(dialog); dialog.showModal(); level.focus();
+        dialog.addEventListener('close',()=>{dialog.remove();if(parent.isConnected)parent.focus();},{once:true});
       }
       function viewNotes() {
         const close = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'수첩 닫기');
@@ -532,6 +587,11 @@
         const deck = el('div',{class:'by-deck'});
         const dialog = el('dialog',{class:'by-album','aria-label':label},
           el('header',{},el('strong',{},'탐험대 이야기 · '+sc.ref),close), el('h2',{},label),deck,info);
+        if (river) {
+          const trace = el('button',{type:'button',class:'by-album-open by-trace',on:{click:()=>traceRiver(trace)}},
+            icon('lens'),'백성의 발자국 따라가기');
+          dialog.querySelector('h2').after(trace);
+        }
         const cards = sequence.map(k=>crop(k));
         function paint(last) {
           const k = clueItems.findIndex(item=>!found.includes(item.region));
@@ -776,6 +836,7 @@
     if (c.ref === '출 2:24') card.append(el('button', {type:'button',class:'by-verse',on:{click:function () { BO.bondageField.scroll('2:24'); }}}, '말씀 인장 열기 · 출 2:24'));
     if (c.ref === '출 13:21-22') card.append(el('button', {type:'button', class:'by-verse',on:{click:function () { BO.pillarField.scroll('13:21'); }}}, '말씀 인장 열기 · '+c.ref));
     if (['출 3:5','출 3:12'].includes(c.ref)) card.append(el('button', {type:'button',class:'by-verse',on:{click:function () { BO.horebField.scroll(c.ref.slice(2)); }}}, '말씀 인장 열기 · '+c.ref));
+    if (c.ref === '출 3:5') BO.horebField.appendRecord(card);
     return card;
   }
 
