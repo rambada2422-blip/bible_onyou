@@ -307,6 +307,9 @@
     }
     if(view==='mourn' || view==='sheltered'){
       const egypt=view==='mourn';
+      // 두 집 그림을 본 것과 직접 원문을 펼친 것은 서로 다른 기록이다.
+      const viewed=egypt?'sawEgypt':'sawIsrael';
+      if(!marks[viewed]){marks[viewed]=true;app.save();}
       title.textContent=egypt?'온우가 지켜본 애굽의 밤':'온우가 살핀 이스라엘 자손의 집';
       hero.replaceChildren(egypt?photo('midnight-mourn','서로를 안고 고개를 숙인 애굽의 어른들'):door());
       const group=el('div',{class:'midnight-places',role:'group','aria-label':'같은 밤의 두 장소'});
@@ -381,6 +384,12 @@
       ['doorVerse','문 양옆과 위의 기록'],['waiting','그 밤의 집'],['roadVerse','출발 행렬의 기록']];
     const section=el('section',{class:'pf-entry'},el('h3',{},'마지막 밤과 출발 행렬'),el('p',{},'『탐험대 이야기』 관찰 수첩'),
       el('ul',{},entries.filter(([key])=>m[key]).map(([,label])=>el('li',{},label))));
+    if(m.sawEgypt||m.sawIsrael){
+      const places=el('div',{class:'midnight-places'},el('p',{},'그림으로 본 곳 · 말씀 읽기'));
+      if(m.sawEgypt)places.append(button('애굽의 가족 · 출 12:29–30',()=>openBook('12:29')));
+      if(m.sawIsrael)places.append(button('표식이 있는 집 · 출 12:27',()=>openBook('12:27')));
+      section.append(places);
+    }
     if(m.order&&m.herd&&m.children)section.append(button('말씀 인장 · 출 12:31–32, 37–38',()=>openBook('12:37')));
     return section;
   }

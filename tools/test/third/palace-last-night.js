@@ -76,7 +76,10 @@ async function play(b,home,age,width,height){
     for(const n of ['왼쪽 문설주의 표식','문 위의 표식','오른쪽 문설주의 표식'])await tap(n);
     await p.locator('.palace-foot .onpaper').tap();await p.locator('.palace-panel .palace-option').first().tap();
     await tap('마지막 밤 사진으로 살펴보기');
-    await shot('05-애굽');await tap('친구들과 잠시 쉬기');
+    await shot('05-애굽');await tap('탐험 일지');
+    assert.equal(await get('표식이 있는 집 · 출 12:27').count(),0);
+    await get('애굽의 가족 · 출 12:29–30').waitFor();await tap('왕궁으로');
+    await tap('친구들과 잠시 쉬기');
     const seats=rest.locator('.midnight-friends button'),slider=rest.getByRole('slider'),sky=rest.locator('canvas');
     await seats.first().tap();await slider.press('Home');
     assert.equal(await slider.inputValue(),'0');assert.equal((await shot('06-저녁')).music,0);
@@ -101,6 +104,12 @@ async function play(b,home,age,width,height){
       await tap('음악 끄기');
     }
     await p.reload();await p.locator('[data-midnight-view=sheltered]').waitFor();
+    await tap('탐험 일지');
+    await get('애굽의 가족 · 출 12:29–30').waitFor();
+    await get('표식이 있는 집 · 출 12:27').scrollIntoViewIfNeeded();await shot('08-두집일지');
+    await tap('표식이 있는 집 · 출 12:27');
+    assert.equal(await p.evaluate(()=>document.activeElement.dataset.verse),'12:27');
+    await tap('닫기');await tap('왕궁으로');
     await tap('친구들과 잠시 쉬기');assert.equal(await slider.inputValue(),'100');
     assert.equal(await seats.last().getAttribute('aria-pressed'),'true');
     await shot('08-다시열기');await tap('돌아가기');await tap('바로의 명령 듣기');
