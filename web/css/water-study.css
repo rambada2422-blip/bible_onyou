@@ -1,0 +1,78 @@
+/* 마라와 엘림의 접사에서 손가락으로 직접 고르는 사진. */
+.wf-near .water-photos figure {cursor:pointer;touch-action:manipulation}
+.wf-near .water-photos figure:active {border-color:#ffda77}
+
+/* 기록 놀이. 장면 위의 선과 신호는 음향이 없어도 그대로 보인다. */
+.wf-screen .water-open {
+  color:#164136;background:#e3f1dc;border:1px solid #649078;
+  border-radius:9px;font:inherit;font-weight:650;padding:6px 12px;
+}
+.wf-tool .water-open {margin:5px 0 0 4px}
+.wf-map-stop .water-open {grid-column:2/-1}
+.wf-dialog-body.water-study {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:12px}
+.water-study [hidden],.water-lines:empty,.water-memory:empty {display:none!important}
+.water-study small {font-size:.85rem;color:#4f5b4d}
+.water-study p {margin:0;line-height:1.42;word-break:keep-all}
+.water-guide {font-size:1rem;font-weight:700}
+.water-board {position:relative;touch-action:none;user-select:none;border-radius:13px;overflow:hidden;background:#366965}
+.water-board canvas {display:block;width:100%;height:auto}
+.water-note {background:#1d433d;color:#fff1d2;padding:9px;border-radius:8px;min-height:44px}
+.water-end,.water-lines {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.water-end button {flex:1 1 125px;word-break:keep-all;line-height:1.2}
+.water-end button:last-child {background:#28564a;color:#fff9eb}
+.water-lines label {flex:1 1 95px;font-weight:700;font-size:.91rem;display:grid;min-width:0;text-align:center}
+.water-lines input {min-width:0;width:100%;margin:0;accent-color:#20685d;cursor:ew-resize;height:44px}
+.water-lines input:focus-visible {outline:3px solid #ba5622;outline-offset:-2px}
+.water-study .water-dot {
+  position:absolute;display:grid;place-items:center;isolation:isolate;
+  width:44px;height:44px;margin:0;padding:0;border:0;transform:translate(-50%,-50%);
+  border-radius:50%;font-size:1rem;font-weight:bold;color:#fff9d4;background:none;box-shadow:none;
+}
+.water-study .water-dot:before{
+  content:"";position:absolute;inset:9px;z-index:-1;border-radius:50%;
+  border:2px solid #fff6d2;background:#133d40dc;box-shadow:0 1px 3px #122925;
+}
+.water-study .water-dot.target {color:#513216}
+.water-study .water-dot.target:before {background:#f5c055;border-color:#fff4b5;inset:6px}
+.water-study .water-dot.marked:before {background:#156348;border-color:#adf3cf}
+.water-study .water-dot:focus-visible {outline:3px solid #ffe88a;outline-offset:-4px}
+.water-shade {cursor:ew-resize}
+.water-friend {position:absolute;bottom:6%;width:17%;height:52%;transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:end}
+.water-friend img {display:block;object-fit:contain;min-height:0;max-height:85%;max-width:90%;filter:sepia(.22) brightness(1.1)}
+.water-friend b {font-size:clamp(.73rem,3.5vw,.95rem);line-height:1.4;padding:1px 6px;color:#612800;background:#ffdb93;border-radius:12px;white-space:nowrap}
+.water-friend.cool img {filter:brightness(.88) saturate(.85)}
+.water-friend.cool b {background:#174939;color:#fff6d9}
+@media (prefers-reduced-motion:no-preference){
+  .water-study .water-dot.marked:before {animation:water-stamp .42s ease-out}
+  .water-friend img {transition:filter .18s ease}
+  @keyframes water-stamp {from{box-shadow:0 0 0 2px #ffee9d}to{box-shadow:0 0 0 14px #ffee9d00}}
+}
+@media (min-width:500px) and (max-height:430px){
+  .wf-dialog:has(.water-study){max-height:97dvh;width:min(97vw,720px)}
+  .wf-dialog:has(.water-study) header {padding:4px 10px}
+  .wf-dialog-body.water-study {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);padding:6px;gap:4px 9px;align-items:center}
+  .water-study .water-board{grid-row:1/7;grid-column:1}
+  .water-study small:first-child {display:none}
+  .water-study p{font-size:.88rem}
+  .water-study .water-end button{font-size:.85rem;flex-basis:85px}
+}
+@media(max-width:440px){
+  .wf-dialog:has(.water-study){max-height:96dvh;width:96vw}
+  .wf-dialog:has(.water-study) header{padding:5px 11px}
+  .wf-dialog-body.water-study {padding:9px;gap:5px}
+  .water-study p {font-size:.91rem}
+  .water-study .water-end button{flex-basis:114px;font-size:.87rem}
+  .water-study .water-lines label:only-child{grid-template-columns:auto 1fr;align-items:center;gap:8px}
+  .water-study .water-memory {font-size:.8rem}
+}
+.water-memory {display:flex;gap:8px;align-items:center}
+.water-memory canvas {width:51px;height:32px;flex:none;border-radius:5px;box-shadow:0 1px 3px #1229255c}
+.water-study .water-note {box-sizing:border-box}
+@media (min-width:500px) and (max-height:430px){
+  .wf-dialog:has(.water-study) header{padding:1px 10px}
+  .wf-dialog-body.water-study {grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:4px 8px}
+  .water-study .water-guide,.water-study .water-note {font-size:.83rem;line-height:1.27}
+  .water-study .water-note {padding:5px}
+  .water-study .water-memory {font-size:.81rem}
+  .water-study .water-end button{padding:3px;font-size:.8rem}
+}

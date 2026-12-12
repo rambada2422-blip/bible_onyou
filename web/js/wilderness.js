@@ -284,7 +284,9 @@
         root.addEventListener('keydown',e=>e.stopPropagation());
         pick.addEventListener('input',()=>{p.closeup=Number(pick.value);show();});
         pick.addEventListener('change',()=>{app.save();play('tap');});
-        root.append(el('label',{},'밀어서 확대',pick));
+        const water=stage.id==='marah'||stage.id==='elim';
+        if(water)BO.waterStudy.linkPhotos(row,pick);
+        root.append(el('label',{},water?'짚거나 밀기':'밀어서 확대',pick));
       }
       ui.field.append(root);show();
     }
@@ -605,6 +607,7 @@
           if(stage.groundPoint&&!p.grainMarked)inspect(0);
           else advance();
         },'wf-primary'));
+        if(stage.id==='marah'||stage.id==='elim')ui.panel.append(waterButton(stage.id));
       }else if(p.phase===1){
         const value=el('output',{}),glass=el('canvas',{width:'130',height:'60','aria-hidden':'true'});
         const dial=el('input',{type:'range',min:'0',max:'2',step:'1','aria-label':stage.adjust});
@@ -662,6 +665,7 @@
         const mode=el('select',{'aria-label':'플레이어 연령 모드'},hintModes.map(({age},i)=>el('option',{value:String(i)},age+'세 모드')));
         mode.value=String(s.mode);
         mode.onchange=()=>{s.mode=Number(mode.value);resetHints();app.save();ui.updateRecord?.();
+          refreshWaterLabels();
           if(ui.camp)ui.camp.onMode();
           else if(p.phase<3){showFace(s.actor,'neutral');showHint();}else ui.cardText.textContent=stage.notes[s.mode];};
         const toggle=button('',()=>{s.sound=!s.sound;app.save();toggle.textContent=s.sound?'소리 켜짐':'소리 꺼짐';toggle.setAttribute('aria-pressed',String(s.sound));if(s.sound)play('tap');else sound.stop();updateScore();});
@@ -719,6 +723,28 @@
     }
     // 탐험대 수첩의 작은 놀이. 본편의 관문, 물통, 사진 및 답사 진도와 따로 남긴다.
     const games={marah:'달라진 물결 찾기',elim:'그늘에서 모이기',manna:'세 친구의 그릇',sabbath:'두 날의 기록',rock:'온우의 물길 그리기'};
+    // 두 관찰 놀이는 답사 도중과 지도에서 같은 진행을 이어 쓴다.
+    function refreshWaterLabels(){
+      ui.screen.querySelectorAll('[data-water]').forEach(b=>b.textContent=BO.waterStudy.label(s,b.dataset.water));
+    }
+    function waterButton(id){
+      const b=button(BO.waterStudy.label(s,id),()=>waterStudy(id),'water-open');
+      b.dataset.water=id;
+      return b;
+    }
+    function waterStudy(id){
+      const other=id==='marah'?'elim':'marah';
+      let jump=false;
+      openDialog(id==='marah'?'파문 따라 그리기':'그늘막 줄 맞추기',box=>{
+        BO.waterStudy.mount({box,s,id,crew,play,
+          refresh:refreshWaterLabels,
+          other:s.earned[stageIds.indexOf(other)]?{
+            title:other==='marah'?'마라 그림 열기':'엘림 그늘막 열기',
+            run(){jump=true;dialog.close();}
+          }:null
+        });
+      },()=>{if(jump)waterStudy(other);});
+    }
     function studio(id){
       if(!Object.hasOwn(games,id))return;
       const st=stages.find(scene=>scene.id===id);
@@ -862,6 +888,7 @@
         if(games[st.id]&&s.earned[i]){
           const game=button(games[st.id]+(s.sketches?.[st.id]?.done?' ✓':''),()=>studio(st.id));
           game.dataset.game=st.id;line.append(game);
+          if(st.id==='marah'||st.id==='elim')line.append(waterButton(st.id));
           const paths=s.sketches.elim?.routes;
           if(st.id==='elim'&&paths)line.append(el('small',{},'내 길 · '+['','종려나무','샘 곁 그늘막','종려나무와 샘 곁 그늘막'][paths]));
         }
@@ -1057,6 +1084,7 @@
         if(!small&&games[stage.id]){
           const activity=button(games[stage.id]+(s.sketches?.[stage.id]?.done?' ✓':''),()=>studio(stage.id));
           activity.dataset.game=stage.id;reward.append(activity);
+          if(stage.id==='marah'||stage.id==='elim')reward.append(waterButton(stage.id));
         }
         content.append(reward,next);
         if(small){
