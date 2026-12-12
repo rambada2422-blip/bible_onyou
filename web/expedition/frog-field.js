@@ -411,7 +411,9 @@
     }
     return sample.air;
   }
-  function guideSite(){return pointed&&clock<hintTime?pointed:'bowl';}
+  function photoWalk(){return state.step==='photoResult'&&!!state.photos.bowl;}
+  // 촬영을 마친 뒤 마당에 나오면 화덕 쪽 긴 걸음만 줄인다. 직접 짚은 곳이 있으면 그쪽을 우선한다.
+  function guideSite(){return pointed&&clock<hintTime?pointed:photoWalk()?'oven':'bowl';}
   function updateGuide(){
     const show=(age===0||clock<hintTime)&&['search','quiet'].includes(state.step)&&!focus;
     by('frogHint').hidden=!show;
@@ -589,7 +591,12 @@
     field.dataset.near=nearby;field.dataset.x=state.x.toFixed(2);field.dataset.z=state.z.toFixed(2);
     updateGuide();
     by('frogAct').classList.toggle('young',age===0&&!!nearby);
-    by('frogAct').textContent=({canal:'들여다보기',bowl:'들여다보기',oven:'관찰',house:'살피기',court:'관찰',wick:'제작'})[nearby]||'관찰';
+    const act=by('frogAct'),exploring=photoWalk();
+    const label=({canal:'들여다보기',bowl:'들여다보기',oven:exploring?'화덕 관찰':'관찰',house:'살피기',court:'관찰',wick:'제작'})[nearby]||(exploring?'사진 보기':'관찰');
+    if(act.textContent!==label){
+      act.style.wordBreak=exploring&&(!nearby||nearby==='oven')?'keep-all':'';
+      act.textContent=label;
+    }
     if(clock>=toastTime)by('frogNote').textContent='';
     if(focus){
       const ready=inWindow();by('frogShutter').dataset.window=ready?'open':'closed';by('frogLens').classList.toggle('air',ready);
