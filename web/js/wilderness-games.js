@@ -14,6 +14,7 @@
     }
     if(id==='sabbath'){
       const k=n(s.paired);
+      if(k<2&&s.pairedOnce===true)return before+'두 날 완료 ✓ · 다시 '+(s.packed?'사진 '+k+'/2':'두 몫 나누기');
       return before+(s.packed?'두 몫 ✓':'두 몫 나누기')+' · 사진 '+k+'/2'+(k===2?' ✓':'');
     }
     if(id==='rock'){
@@ -116,7 +117,7 @@
       if(grain.disabled)return;
       if(i<0){feedback('그릇에 닿지 않았어요. 다시 끌어 봐요.');return;}
       if(two){
-        if(!i){feedback('오늘 그릇에는 벌써 두 몫이 있어요.');return;}
+        if(!i){feedback('오늘 그릇에는 벌써 두 몫이 있어요.');message.scrollIntoView({block:'nearest'});return;}
         store.packed=true;BO.drawWilderness(art,st.id,true);draw();
         complete('내일 몫을 남겼어요. 두 사진을 볼까요?');
       }else{
@@ -170,6 +171,7 @@
       work.querySelector('.wf-day-sort').focus();
     }));
     const again=tapAfterDrag(button('사진 다시 섞기',()=>{
+      if(store.paired===3)store.pairedOnce=true;
       store.order=store.order===1?0:1;store.paired=0;save();daybook(ctx,true);
     }));
     function draw(){
@@ -195,7 +197,8 @@
       if(i<0){feedback('먼저 사진 한 장을 골라요.');return;}
       if(i!==k){
         chosen=i;draw();
-        feedback(k<0?'날짜가 있는 칸에 사진을 놓아요.':i?'장막 곁에서 쉬고 있어요. 백성이 쉰 날은 언제였나요?':'들판에서 거두고 있어요. 두 배를 거둔 날은 언제였나요?');return;
+        feedback(k<0?'날짜가 있는 칸에 사진을 놓아요.':i?'장막 곁에서 쉬고 있어요. 백성이 쉰 날은 언제였나요?':'들판에서 거두고 있어요. 두 배를 거둔 날은 언제였나요?');
+        message.scrollIntoView({block:'nearest'});return;
       }
       store.paired=(store.paired||0)|(1<<i);chosen=-1;save();
       feedback(st.frames[i]+' · '+st.evidence[i][0]+'을 찾았어요.',store.paired===3?'clear':'found');draw();
@@ -206,7 +209,7 @@
     message.textContent='';work.replaceChildren(cards,days,el('div',{class:'wf-day-keys'},again,back));draw();
     if(focus)(photos[order.find(i=>!photos[i].disabled)]||again).focus();
   }
-  function stream({work,store,lead,message,button,save,feedback,complete,hand,replay}){
+  function stream({work,store,lead,message,button,save,feedback,complete,hand,replay,quiet}){
     const path=BO.rephidimField.path();
     const field=el('div',{class:'wf-river-map'});
     const image=el('img',{src:BO.rephidimImages?.stream||'assets/rephidim/stream.webp',draggable:'false',
@@ -329,7 +332,8 @@
       }));
       const hear=tapAfterDrag(button('수첩의 물소리 듣기',()=>{
         record(point[0],false);save();
-        feedback('반석에서 물이 솟아 여울을 지나 흘러요.','brook');
+        feedback((quiet()?'소리가 꺼져 있어요. ':'')+'반석에서 물이 솟아 여울을 지나 흘러요.','brook');
+        message.scrollIntoView({block:'nearest'});
       }));
       const panel=el('div',{class:'wf-audio-game',hidden:true},meter,readout,aim,accept,hear);
       const other=tapAfterDrag(button('휴의 집음기 열기',()=>{
@@ -340,7 +344,7 @@
         other.textContent=listening?'물길 그리기로':'휴의 집음기 열기';
         message.textContent='';
         if(listening){
-          lead.textContent='바위를 짚거나 눈금을 밀어 물소리를 찾아요. 게임 속 소리예요.';
+          lead.textContent=quiet()?'소리가 꺼져 있어요. 물소리가 가장 큰 곳을 눈금으로 찾아요.':'바위를 짚거나 눈금을 밀어 물소리를 찾아요. 게임 속 소리예요.';
           tune();aim.focus();
         }else{draw();other.focus();}
         field.scrollIntoView({block:'nearest',inline:'nearest'});

@@ -44,6 +44,7 @@
       if(!record||typeof record!=='object'||Array.isArray(record))delete s.sketches[key];
       else{
         for(const field of ['rest','given'])if(!inRange(record[field],0,7))delete record[field];
+        if(record.pairedOnce!==true)delete record.pairedOnce;
         for(const field of ['routes','paired'])if(!inRange(record[field],0,3))delete record[field];
       }
     }
@@ -799,6 +800,7 @@
             const note=BO.mannaTable.record(s);if(note)note.active=false;
           }
           checkpoints[id]={done,routes:store.routes,heard:store.heard};
+          if(id==='sabbath'&&(store.paired===3||store.pairedOnce===true))checkpoints[id].pairedOnce=true;
           if(panel){studio(id,panel);refreshGame(id);app.save();return;}
           const d=dialog;d.addEventListener('close',()=>studio(id),{once:true});d.close();app.save();
         });
@@ -913,7 +915,8 @@
           const context={work,store,checkpoints,crew,st,lead,message,replay,world,feedback,complete,button,save:app.save,camp:s,dewStripe:s.dewStripe===true};
           if(id==='manna'||id==='sabbath'||id==='rock'){
             context.save=()=>{app.save();refreshGame(id);};
-            context.hand=!!panel;
+            context.hand=!!panel||id==='rock';
+            context.quiet=()=>!s.sound||muted();
           }
           if(id==='rock')BO.wildernessGames.stream(context);
           else BO.wildernessGames.provisions(context);

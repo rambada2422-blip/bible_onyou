@@ -44,9 +44,17 @@ const {gameOrigin}=require('../game-server');
         await hit('밤 풍경 보기','휴의 관찰경 열기');
         await slider('관찰경 시선').press('End');await hit('사진 찍기','광야로 돌아가기');
         await btn('두 장 포개기').scrollIntoViewIfNeeded();await shot('01-두장');
-        await p.reload();await hit('두 장 포개기');
+        await p.reload();await btn('두 장 포개기').waitFor();await shot('01b-재접속');
+        const foot=await q('.sheet-foot').boundingBox();
+        for(const node of [btn('휴의 관찰경 열기'),btn('두 장 포개기')]){
+          const r=await node.boundingBox();
+          assert(r.height>=44&&r.y>0&&r.y+r.height<=foot.y+.5,'고정 단추가 두 사진 입구를 가리지 않아야 함');
+        }
+        await hit('두 장 포개기');
         const split=slider('낮밤 비교선');assert.equal(await split.inputValue(),'50');
-        await split.press('Home');await shot('02-밤');await split.press('End');await shot('03-낮');
+        assert.match(await q('.pillar-scale').innerText(),/← 밤 넓게.*낮 넓게 →/s);
+        await split.press('Home');assert.match(await split.getAttribute('aria-valuetext'),/밤 100%/);await shot('02-밤');
+        await split.press('End');assert.match(await split.getAttribute('aria-valuetext'),/낮 100%/);await shot('03-낮');
         await hit('광야로 돌아가기');await q('dialog.pillar-lens').waitFor({state:'detached'});
         await hit('광야 길 따라가기');await btn('다음').waitFor();
 
@@ -57,6 +65,12 @@ const {gameOrigin}=require('../game-server');
         await bar.waitFor();await p.waitForTimeout(small?0:1800);await shot('04-두날');
         assert.match(await bar.innerText(),/두 몫 나누기.*사진 0\/2/s);assert(await btn('읽어 줘').isVisible());
         await act(bar);await btn('오늘 그릇').waitFor();await shot('05-몫');
+        if(small){
+          await drag(btn('오늘에서 한 몫'),btn('오늘 그릇'));await shot('05b-같은그릇');
+          const feedback=q('.wf-live-panel .wf-game-message'),r=await feedback.boundingBox();
+          assert.match(await feedback.innerText(),/벌써/);
+          assert(r.y+r.height<=height+.5,'작은 화면에서 잘못 놓은 이유를 읽을 수 있어야 함');
+        }
         if(keyboard)await hit('내일 그릇');else await drag(btn('오늘 그릇'),btn('내일 그릇'));
         await btn('두 날의 사진 맞추기').waitFor();await act(bar);
         assert.match(await bar.innerText(),/두 몫 ✓.*사진 0\/2/s);await shot('06-사진전');
@@ -68,6 +82,10 @@ const {gameOrigin}=require('../game-server');
         await act(bar);await hit('진영의 장막 고르기','일곱째 날 사진 놓기');await shot('09-두장');
         await act(bar);assert.match(await bar.innerText(),/사진 2\/2/);await shot('10-사진후');
 
+        await act(bar);await hit('사진 다시 섞기');
+        assert.match(await bar.innerText(),/두 날 완료 ✓.*사진 0\/2/s);await shot('10b-다시사진');
+        await hit('그릇으로 돌아가기','다시 해 보기');await p.reload();await bar.waitFor();
+        assert.match(await bar.innerText(),/두 날 완료 ✓.*두 몫 나누기/s);await shot('10c-다시두몫');
         await hit('반석에서 흐른 물 답사하기','빈 항아리 살피기','기록하고 휴 부르기');
         await bar.waitFor();await p.waitForTimeout(small?0:1800);await shot('11-반석');
         assert(await btn('읽어 줘').isVisible());assert.match(await bar.innerText(),/물길 0\/2/);
@@ -97,6 +115,13 @@ const {gameOrigin}=require('../game-server');
         if(keyboard)for(let i=0;i<5;i++)await hit('한 굽이 잇기');else await draw(trace.slice().reverse());
         await hit('흐름 다시 보기');assert.match(await bar.innerText(),/물길 2\/2/);await shot('16-정방향');
         await act(bar);await shot('17-두방향');
+        await act(bar);await act(q('.wf-map-stop [data-game="rock"]'));
+        await hit('휴의 집음기 열기','수첩의 물소리 듣기');await shot('18-지도집음기');
+        const caption=await q('.wf-dialog .wf-game-message').innerText();
+        assert.match(caption,/반석에서 물이 솟아/);
+        if(small)assert.match(caption,/소리가 꺼져/);
+        await hit('닫기');await q('.wf-dialog').waitFor({state:'detached'});
+        assert.match(await bar.innerText(),/물길 2\/2.*물소리 ✓/s);await act(bar);
         if(small){await hit('설정');await btn('소리 꺼짐').waitFor();await hit('닫기');}
         await hit('시내산 본편으로');
         assert.deepEqual(errors,[]);

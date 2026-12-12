@@ -286,6 +286,26 @@
 .pillar-pair button span img {position:absolute;max-width:none;pointer-events:none}
 @media(max-width:380px){.pillar-pair .pillar-action {font-size:.94rem;padding-inline:.32rem}.pillar-pair button span {width:1.5rem}}
 
+/* 두 사진을 지닌 채 돌아오면 좁은 화면에서도 도장과 사진을 한눈에 본다. */
+@media(max-height:790px),(max-width:380px) {
+  .sheet-body.arrive:has(.pillar-pair) {gap:5px;padding-block:9px}
+  .sheet-body.arrive:has(.pillar-pair) :is(.kicker,h2+p:not(.look-prompt)) {display:none}
+  .sheet-body.arrive:has(.pillar-pair) h2 {font-size:1.35rem}
+  .sheet-body.arrive:has(.pillar-pair) .look-prompt {line-height:1.35}
+  .sheet-body.arrive:has(.pillar-pair) .pillar-stamp-cell {min-height:2.45rem;gap:.32rem;line-height:1.16;padding:.10rem .28rem}
+  .sheet-body.arrive:has(.pillar-pair) .pillar-stamp-mark {width:1.85rem;height:1.85rem}
+  .sheet-body.arrive:has(.pillar-pair) .pillar-stamp-mark svg {width:1.35rem;height:1.35rem}
+  .pillar-pair {display:grid;grid-template-columns:1fr 1.2fr;width:min(100%,22rem)}
+  .pillar-pair .pillar-action {font-size:.94rem;padding-inline:.25rem;gap:.2rem}
+  .pillar-pair .pillar-action:last-child {padding-inline:.2rem;gap:.15rem}
+  .pillar-pair .pillar-open svg {display:none}
+  .pillar-pair button span {width:1.45rem}
+}
+@media(max-height:640px) and (orientation:portrait) {
+  .sheet-body.arrive:has(.pillar-pair) {gap:4px;padding-block:7px}
+  .sheet-body.arrive:has(.pillar-pair) .look-prompt {font-size:.93rem}
+}
+
 /* 지도·놀이를 연 자리에서 두 손길을 바로 잇는다. 아래의 큰 창과 본편 진행은 그대로 둔다. */
 .wf-stops.wf-live-stop {min-width:0;margin:0;border:0}
 .wf-stops.wf-live-stop>summary {display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-height:44px;padding:.4rem .65rem;color:#183f36;background:#fae1ac;border:1px solid #b2874d;border-radius:8px;line-height:1.36;cursor:pointer}
@@ -298,12 +318,12 @@
 .wf-live-panel .wf-sketch .wf-button {margin:0;color:#143c39;background:#fff9ea}
 .wf-live-panel button {min-height:44px}
 .wf-live-panel [hidden] {display:none!important}
-.wf-live-panel .wf-sketch .wf-listener-toggle {width:100%;background:#225553;color:#fff9e5;border:1px solid #133c39;margin:3px 0 7px}
-.wf-live-panel .wf-river-map.wf-listening {cursor:crosshair;touch-action:auto}
+:is(.wf-live-panel,.wf-dialog) .wf-sketch .wf-listener-toggle {width:100%;background:#225553;color:#fff9e5;border:1px solid #133c39;margin:3px 0 7px}
+:is(.wf-live-panel,.wf-dialog) .wf-river-map.wf-listening {cursor:crosshair;touch-action:auto}
 .wf-listen-mark {position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed #fff9c1;box-shadow:0 0 0 2px #173939,inset 0 0 0 1px #132;pointer-events:none}
 .wf-listen-mark.wf-source {border-style:solid;background:#ffbb3320;box-shadow:0 0 0 3px #176057,0 0 0 8px #fff7b990}
 .wf-audio-game {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem}
-.wf-live-panel .wf-audio-game :is(button,input) {grid-column:1/-1;width:100%;min-height:44px;margin:0;accent-color:#204d44}
+:is(.wf-live-panel,.wf-dialog) .wf-audio-game :is(button,input) {grid-column:1/-1;width:100%;min-height:44px;margin:0;accent-color:#204d44}
 .wf-sound-bars {display:flex;gap:3px;height:21px}
 .wf-sound-bars i {flex:1;background:#e5d8be;border-radius:3px}
 .wf-sound-bars i.on {background:#226552}
