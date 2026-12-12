@@ -328,28 +328,27 @@
     const listeners=new AbortController();
     let split = Number.isInteger(saved.split) ? Math.max(0,Math.min(100,saved.split)) : 0;
     const select = (label,handler,cls) => el('button',{type:'button',class:cls,on:{click:handler}},label);
-    // 원정에서 산과 구름 사이의 두 장면도 수첩의 같은 기록으로 연다.
+    // 원정과 길 잇기 모두 산과 구름 사이의 두 장면을 수첩의 같은 기록으로 연다.
     // 돌아와도 기존의 표식과 조립 조건만 적용한다.
     const stops=[
       {key:'tabletNotes',label:'두 돌판 살펴보기',open:BO.tabletStudy.open},
       {key:'curtainNotes',label:'성막 천 살펴보기',open:BO.curtainStudy.open}
     ];
-    const detours=tour?el('section',{class:'tent-detours'},el('p',{},'선택 · 구름을 보기 전, 수첩의 두 장면도 살펴봐요.')):null;
-    if(detours){
-      const options=el('div',{class:'tent-stops'});
-      for(const stop of stops){
-        stop.button=select(stop.label,()=>study(stop),'xt-action');
-        stop.button.setAttribute('aria-label',stop.label);
-        stop.button.setAttribute('aria-haspopup','dialog');
-        options.append(stop.button);
-      }
-      detours.append(options);listVisits();
+    const options=el('div',{class:'tent-stops'});
+    const detours=el('section',{class:'tent-detours'},el('p',{},'선택 · 수첩 속 두 장면도 살펴봐요.'),options);
+    for(const stop of stops){
+      stop.button=select(stop.label,()=>study(stop),'xt-action');
+      stop.button.setAttribute('aria-label',stop.label);
+      stop.button.setAttribute('aria-haspopup','dialog');
+      options.append(stop.button);
     }
+    listVisits();
     function listVisits(){
       for(const stop of stops){
         const n=app.state.exodusTrail[stop.key];
         const complete=stop.key==='tabletNotes'?n?.marks?.length===3:n?.observed;
         stop.button.textContent=stop.label+(complete?' ✓':'');
+        stop.button.setAttribute('aria-description',complete?'관찰을 마쳤어요.':'');
       }
     }
     function study(stop){
@@ -479,7 +478,7 @@
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});
     app.show(screen);showStamps();set(split);heading.focus({preventScroll:true});
-    const detour=tour&&stops.find(st=>st.key===saved.detour);
+    const detour=stops.find(st=>st.key===saved.detour);
     if(detour)study(detour);
     else if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
     else if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
