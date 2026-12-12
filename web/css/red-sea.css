@@ -78,6 +78,7 @@
 .rs-center { top:16%; height:48%; width:62%; border-radius:50%; color:#513420; background:#ffe9bd35; border:1px solid #80542385; }
 .rs-rim { bottom:4%; width:68%; border-radius:50%; color:#382413; background:#ffe2a9b5; border:1px solid #70502e9c; }
 .rs-pad.hit,.rs-pad:active { background:#fff3c6; box-shadow:0 0 0 4px #e69b3a,inset 0 2px 5px #5b391a55; }
+.rs-pad.rs-again {background:#fff5c9;color:#18382e;box-shadow:0 0 0 3px #16423c,0 0 0 6px #fff7b9;}
 .rs-pad:focus-visible { outline:3px solid #163e5b; outline-offset:2px; }
 .rs-rhythm-guide { flex:1 1 140px; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
 .rs-rhythm-guide .rs-beats { flex-wrap:wrap; gap:4px; }

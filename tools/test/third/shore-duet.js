@@ -51,6 +51,9 @@ async function run(b,mode){
     if((await mute.getAttribute('data-muted')==='true')!==(k===1))await hit(mute);
     assert.equal(await mute.getAttribute('data-muted'),k===1?'true':'false');
     await tap('가장자리 치기');assert.equal(await q('.struck').count(),0);
+    assert.match(await q('.rs-chorus strong').innerText(),/처음은 가운데/);
+    assert(await q('.rs-pad.rs-center.rs-again').isVisible());
+    await shot('00-잘못짚기');
     const centers=()=>q('.rs-pad').evaluateAll(pads=>pads.map(node=>{
       const r=node.getBoundingClientRect();return [r.left+r.width/2+scrollX,r.top+r.height/2+scrollY];
     }));
@@ -59,7 +62,10 @@ async function run(b,mode){
       await tap(name+' 치기');
       assert.deepEqual(await centers(),orig);
     }
-    for(const key of base)await beat(key);
+    for(const [i,key] of base.entries()){
+      await beat(key);
+      if(i<2)assert((await q('.rs-chorus strong').innerText()).endsWith('다음은 '+base[i+1]));
+    }
     if(echo){
       await tap('메아리 장단 도전');
       assert.deepEqual(await centers(),orig);
@@ -109,7 +115,14 @@ async function run(b,mode){
       await hit(board[seq[i]]);
     }
     await shot('08-연습');console.log(mode,await label.innerText());
+    await p.setViewportSize({width:568,height:320});
     await p.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+    await shot('08-돌아온자리');
+    assert(await btn('내 박자 견주기').evaluate(b=>{
+      const r=b.getBoundingClientRect();
+      return document.activeElement===b&&r.top>=0&&r.bottom<=innerHeight;
+    }));
+    await p.setViewportSize({width,height});
     assert.equal(await q('.struck').count(),seq.length);
     await tap('홍해 탐험 일지 열기');await q('.rs-story details').first().waitFor();
     await shot('09-일지');assert.deepEqual(errors,[]);

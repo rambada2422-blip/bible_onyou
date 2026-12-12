@@ -343,6 +343,8 @@
     function suspend(){if(dialog.open)pause(true);}
     dialog.addEventListener('close',()=>{
       listeners.abort();clear();dialog.remove();entry.focus({preventScroll:true});
+      const r=entry.getBoundingClientRect();
+      if(r.bottom>innerHeight||r.top<0)entry.scrollIntoView({block:'center',behavior:'instant'});
     },{once:true});
     window.addEventListener('blur',suspend,{signal});
     window.addEventListener('pagehide',suspend,{signal});
@@ -376,7 +378,7 @@
     function count(){return advanced()?state.echoBeat:state.beat;}
     function stop(){
       timers.forEach(clearTimeout);timers=[];
-      for(const pad of Object.values(pads))pad.classList.remove('hit');
+      for(const pad of Object.values(pads))pad.classList.remove('hit','rs-again');
       for(const friend of partners)friend.classList.remove('rs-sing');
       for(const mark of row.children)mark.classList.remove('sounding');
     }
@@ -404,7 +406,8 @@
     }
     function render(message){
       sequence=advanced()?echo:basic;
-      label.textContent=advanced()?'탐험대 메아리 장단':'탐험대 장단';
+      label.textContent=advanced()?'탐험대 메아리 장단':
+        count()&&count()<sequence.length?count()+' / 3 · 다음은 '+names[sequence[count()]]:'탐험대 장단';
       row.replaceChildren(...sequence.map((kind,i)=>{
         const known=!advanced()||i<count();
         return el('span',{class:i<count()?'struck':''},known?names[kind]:String(i+1));
@@ -422,6 +425,9 @@
       const i=count();flash(kind,i);
       if(i===sequence.length)return;
       if(kind!==sequence[i]){
+        // 작은 화면에서는 긴 피드백이 악기 아래로 밀려도 손 옆에 한 줄이 남는다.
+        label.textContent=advanced()?(i+1)+'번째 박 · 다시 듣기':(i?'다음은 ':'처음은 ')+names[sequence[i]];
+        if(!advanced())pads[sequence[i]].classList.add('rs-again');
         status.textContent=advanced()?'여기서 한 번 더. 장단을 다시 들어 봐.':'이어서 '+names[sequence[i]]+'를 두드려 봐.';
         return;
       }
