@@ -59,7 +59,14 @@ async function run(browser,root,k){
       assert.equal(await q('.wf-near input').inputValue(),'0');
     }
     await image(id+'-현장');
-    await hit(q('.wf-tool [data-water="'+id+'"]'));
+    const open=q('.wf-tool [data-water="'+id+'"]');
+    if(!k){
+      const lens=await q('.wf-tool .wf-primary').boundingBox(),r=await open.boundingBox();
+      console.log(width,id,{lens,open:r});
+      assert(r.width>=44&&r.height>=44&&r.y+r.height<=height);
+      assert(Math.abs(lens.y-r.y)<4);
+    }
+    await hit(open);
     await status.waitFor();
   }
   async function leave(){

@@ -76,3 +76,8 @@
   .water-study .water-memory {font-size:.81rem}
   .water-study .water-end button{padding:3px;font-size:.8rem}
 }
+/* 가장 좁은 세로 화면에서도 렌즈와 그 옆 선택 놀이를 한눈에 찾을 수 있게 한다. */
+@media (max-width:379px){
+  .wf-tool:has(.water-open)>button {flex:1 1 0;min-width:0;margin:0;padding:4px;font-size:.87rem;word-break:keep-all;line-height:1.2}
+  .wf-tool:has(.water-open)>.wf-primary {flex-grow:1.13}
+}
