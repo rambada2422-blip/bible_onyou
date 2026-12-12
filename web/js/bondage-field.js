@@ -56,7 +56,11 @@
       selected.focus({preventScroll:true});
       if (selected!==content.querySelector('.wf-verse')) selected.scrollIntoView({block:'start'});
     } else selected.focus();
-    dialog.addEventListener('close',()=>{dialog.remove();onClose?.();if(previous?.isConnected)previous.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener('close',()=>{
+      dialog.remove();onClose?.();
+      // 브라우저는 닫을 때 초점을 먼저 돌린다. 그 뒤 사용자가 옮긴 초점은 늦게 온 close에서 되돌리지 않는다.
+      if(previous?.isConnected && document.activeElement===document.body)previous.focus({preventScroll:true});
+    },{once:true});
   }
   app.openFieldScroll=openFieldScroll;
   function scroll(ref,onClose){
