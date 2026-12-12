@@ -39,40 +39,67 @@
   const SORT_SWAP={keep:'이 조각은 모세의 대답(10:26)이에요. 바로가 남기라고 한 것은 10장 24절에 있어요.',
     reply:'이 조각은 바로의 말(10:24)이에요. 모세의 대답은 10장 26절에 있어요.'};
   const SORT_DONE='두 칸을 채웠어요. 바로는 양과 소를 남기라고 했고, 모세는 한 마리도 남길 수 없다고 대답했어요.';
-  function sortDone(marks){return SORT_PIECES.every(p=>!p.col||marks.sorted?.includes(p.id));}
-  function sortBoard(marks,status,onDone){
-    const placed=Array.isArray(marks.sorted)?marks.sorted:(marks.sorted=[]);
+  function sortBoard(marks,status,slot){
+    const required=SORT_PIECES.filter(p=>p.col);
+    const saved=Array.isArray(marks.sorted)?marks.sorted:[];
+    const placed=marks.sorted=required.filter(p=>saved.includes(p.id)).map(p=>p.id);
     let picked=null;
     const board=el('div',{class:'darkness-sort',role:'group','aria-label':'온우의 수첩 · 두 칸에 나누기'});
     const tray=el('div',{class:'darkness-sort-tray',role:'group','aria-label':'말 조각'});
+    const jump=el('button',{class:'btn darkness-help',type:'button',on:{click:()=>show(tray.querySelector('button'))}});
     const columns=SORT_COLUMNS.map(([key,name])=>{
-      const list=el('ul',{});
-      const head=el('button',{type:'button',class:'darkness-sort-col','data-sort-col':key,on:{click:()=>drop(key)}},name);
-      return {key,list,box:el('div',{class:'darkness-sort-box'},head,list)};
+      const list=el('ul',{}),count=el('span',{class:'darkness-count'});
+      const head=el('button',{type:'button',class:'darkness-sort-col','data-sort-col':key,on:{click:()=>drop(key)}},name,count);
+      return {key,list,head,count,box:el('div',{class:'darkness-sort-box'},head,list)};
     });
+    function show(control){
+      control.focus({preventScroll:true});
+      control.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    function choose(piece){
+      picked=picked===piece.id?null:piece.id;
+      for(const chip of tray.children)chip.setAttribute('aria-pressed',String(chip.dataset.sortPiece===picked));
+      status.textContent=picked?'“'+piece.text+'” · 이 조각을 놓을 칸을 골라요.':'놓을 말 조각을 하나 골라요.';
+      if(picked)show(columns[0].head);
+    }
     function paint(){
-      tray.replaceChildren();columns.forEach(c=>c.list.replaceChildren());
-      for(const piece of SORT_PIECES){
-        if(placed.includes(piece.id)){
-          columns.find(c=>c.key===piece.col).list.append(el('li',{},'“'+piece.text+'”'));continue;
-        }
-        const chip=el('button',{type:'button',class:'darkness-sort-piece','data-sort-piece':piece.id,
-          'aria-pressed':String(picked===piece.id),on:{click:()=>{picked=picked===piece.id?null:piece.id;paint();
-            status.textContent=picked?'이 조각을 놓을 칸을 눌러요.':'';}}},'“'+piece.text+'”');
-        tray.append(chip);
+      const done=placed.length===required.length;
+      tray.replaceChildren();
+      for(const c of columns){
+        c.list.replaceChildren();
+        const pieces=required.filter(p=>p.col===c.key);
+        for(const p of pieces)if(placed.includes(p.id))c.list.append(el('li',{},'“'+p.text+'”'));
+        c.count.textContent=c.list.childElementCount+'/'+pieces.length;
       }
-      board.dataset.sortDone=String(sortDone(marks));
+      if(!done)for(const piece of SORT_PIECES){
+        if(placed.includes(piece.id))continue;
+        tray.append(el('button',{type:'button',class:'darkness-sort-piece','data-sort-piece':piece.id,
+          'aria-pressed':'false',on:{click:()=>choose(piece)}},'“'+piece.text+'”'));
+      }
+      tray.hidden=done;
+      board.dataset.sortDone=String(done);
+      jump.textContent='말 조각 '+placed.length+'/'+required.length;
+      if(done)status.textContent=SORT_DONE;
+      // 본문을 만든 뒤 붙는 아래쪽 단추와 수첩을 함께 갱신한다.
+      queueMicrotask(()=>{
+        const next=slot.closest('.palace-screen')?.querySelector('.palace-foot .onpaper');
+        if(!next||!board.isConnected)return;
+        next.disabled=!done;
+        if(done)jump.remove();
+        else if(!jump.isConnected)next.before(jump);
+      });
     }
     function drop(key){
-      if(!picked){status.textContent='먼저 말 조각을 하나 골라요.';return;}
-      const piece=SORT_PIECES.find(p=>p.id===picked);
-      if(piece.col===key){
-        placed.push(piece.id);picked=null;app.save();paint();
-        status.textContent=sortDone(marks)?SORT_DONE:'맞는 칸이에요. · 출 '+piece.ref;
-        if(sortDone(marks))onDone();
-        return;
+      if(!picked){status.textContent='먼저 말 조각을 하나 골라요.';}
+      else{
+        const piece=SORT_PIECES.find(p=>p.id===picked);
+        if(piece.col===key){
+          placed.push(piece.id);picked=null;app.save();
+          status.textContent='맞는 칸이에요. · 출 '+piece.ref+' · 이제 '+(required.length-placed.length)+'개 더 놓아요.';
+          paint();
+        }else status.textContent=piece.wrong || SORT_SWAP[key];
       }
-      status.textContent=piece.wrong || SORT_SWAP[key];
+      status.scrollIntoView({block:'nearest',behavior:'instant'});
     }
     board.append(columns[0].box,columns[1].box,tray);paint();
     return board;
@@ -453,14 +480,9 @@
     hero.replaceChildren(photo(record.image,record.alt));
     if(older&&view==='reply'){
       // 14~19세: 두 말씀을 읽어야 수첩 두 칸을 채우고 다음으로 간다.
-      const status=el('p',{class:'pf-feedback',role:'status'},sortDone(marks)?SORT_DONE:'두 절을 읽고, 말 조각을 알맞은 칸에 놓아요. 어느 칸에도 맞지 않는 조각도 있어요.');
-      const lock=done=>queueMicrotask(()=>{
-        const next=slot.closest('.palace-screen')?.querySelector('.palace-foot .onpaper');
-        if(next)next.disabled=!done;
-      });
+      const status=el('p',{class:'pf-feedback',role:'status'},'두 절을 읽고 말 조각을 고른 뒤, 알맞은 칸을 눌러요. 어느 칸에도 맞지 않는 조각도 있어요.');
       tools.append(button(court.condition.name+' · 출 10:24',()=>read('condition','10:24')),
-        button(record.name+' · 출 '+record.ref,()=>read(view,record.ref)),status,sortBoard(marks,status,()=>lock(true)));
-      lock(sortDone(marks));
+        button(record.name+' · 출 '+record.ref,()=>read(view,record.ref)),status,sortBoard(marks,status,slot));
       return 'palace-court';
     }
     tools.append(button(record.name+' · 출 '+record.ref,()=>read(view,record.ref)));
