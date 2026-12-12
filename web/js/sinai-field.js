@@ -146,7 +146,7 @@
        '관측기 아래쪽 필름이 밀렸어요. 좌우로 밀어 경계에서 끊긴 산 능선을 이어 보세요.',
        '산에서 눈을 돌려 보세요. 멀리 모여 선 백성을 찾아 사진에 담으세요.'][phase];
     const status=el('p',{class:'sf-feedback',role:'status'});
-    const root=el('div',{class:'sf-game'});
+    const root=el('div',{class:'sf-game sf-ridge'});
     const board=el('div',{class:'sf-board','data-phase':String(phase)});
     const img=el('img',{class:'sf-world',src:source(key),alt:scene.alt,draggable:'false'});
     board.append(img);
@@ -188,9 +188,18 @@
       el('span',{},phase<2?'출애굽기 19장':'출애굽기 19–20장'),
       el('strong',{},key==='witness'?'시내산에 덮인 구름':repair?'셋째 날을 기다리며':'산 앞에 친 진영'));
     const photo=el('section',{class:'sf-scene','aria-label':'시내산 현장'},viewTitle,board);
+    // 단계가 바뀔 때 직전 조작이 키보드였으면 새 제목 다음의 Tab 한 번으로 관측창에 돌아간다.
+    const previous=document.activeElement;
+    const keyboard=previous?.closest('.sf-ridge')&&previous.matches(':focus-visible');
+    root.addEventListener('focusin',e=>{
+      if(!e.target.matches(':focus-visible')||e.target===head&&!keyboard)return;
+      root.classList.add('sf-keys');
+      e.target.scrollIntoView({block:e.target===head?'start':'nearest',inline:'nearest'});
+    });
     const tools=el('div',{class:'sf-tools'});
     let hintTarget;
     if(!complete&&!comparing){
+      if(keyboard)photo.insertBefore(head,board);
       board.tabIndex=0;board.setAttribute('role','group');
       board.setAttribute('aria-label',repair?'필름 정렬. 좌우 방향키로 필름을 움직이세요.':'현장 카메라. 방향키로 조준하고 엔터로 촬영하세요.');
       const reticle=el('span',{class:'sf-reticle','aria-hidden':'true'},el('i',{}),el('i',{}),el('i',{}),el('i',{}));
