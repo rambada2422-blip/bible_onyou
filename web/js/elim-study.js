@@ -43,7 +43,7 @@
     },'cs-step')):null;
     const feedback=el('p',{role:'status'});
     const compare=button('기록 대조',check,'cs-step');
-    const again=button('다시 세기',()=>{saved.symbols=0;app.save();render();feedback.textContent='원하는 묶음부터 세어 봐요.';},'cs-step');
+    const again=button('다시 세기',()=>{saved.symbols=0;app.save();render();feedback.textContent=young?'맨 위 물샘 한 줄부터 세어 봐요.':'원하는 묶음부터 세어 봐요.';},'cs-step');
     const guide=el('p',{},young?'한 줄씩 짚어 세어요.':'출 15:27을 따라 수첩에 옮긴 기호예요. 한 줄씩 짚으며 세어 봐요.');
     groups.append(legend,el('div',{class:'el-sheet'},guide,copy,collection,feedback,
       el('div',{class:'cs-actions'},compare,again)));

@@ -78,6 +78,19 @@ async function run(b,mode){
     assert.match(await q('.elim-count').innerText(),/물샘 · 12[\s\S]*종려나무 · 70/);
     await p.reload();await hit(q('.elim-groups summary'));await shot('수첩-복원');
     assert.equal(await q('.elim-row[aria-pressed=true]').count(),10);
+    if(!k){
+      await act('다시 세기');await shot('수첩-다시');
+      assert.match(await q('.el-sheet [role=status]').innerText(),/맨 위 물샘/);
+      const next=q('.elim-row:visible');
+      for(let i=0;i<10;i++){
+        assert.equal(await next.count(),1);
+        assert.equal(await next.getAttribute('aria-label'),i<3?'물샘 '+(i+1)+'번째 묶음 · 4개':'종려나무 '+(i-2)+'번째 묶음 · 10개');
+        await hit(next);
+      }
+      assert.equal(await next.count(),0);
+      await act('기록 대조');await shot('수첩-혼자셈');
+      assert.match(await q('.elim-count').innerText(),/물샘 · 12[\s\S]*종려나무 · 70/);
+    }
   }
   try{
     await p.goto(url+'#pillar');await hit(q('.tier').nth(k));await act('출발 준비 완료');
