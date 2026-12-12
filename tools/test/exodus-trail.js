@@ -50,6 +50,7 @@ async function walk(page, origin, output) {
   const titles = ['홍해 건너편', '광야의 샘', '시내산의 기록', '성막의 마지막 장'];
   const routes = [[4,5,1,2,6,7], [8,4,5,9,10,6,2,3], [0,4,8,9,5,6,10,11], [8,9,5,4,0,1,2,6,10,11]];
   const sides = ['위', '오른쪽', '아래', '왼쪽'];
+  const firstSide = {위:'위와', 오른쪽:'오른쪽과', 아래:'아래와', 왼쪽:'왼쪽과'};
   async function solve(route, i) {
     for (const [n, cell] of route.entries()) {
       const tile = page.locator('.xt-grid > *').nth(cell);
@@ -58,7 +59,8 @@ async function walk(page, origin, output) {
       const outgoing = n + 1 < route.length ? direction(route[n + 1]) : '오른쪽';
       for (let k = 0; k < 4; k++) {
         const label = await tile.getAttribute('aria-label');
-        if (label.includes(incoming + '와 ' + outgoing + ' 연결') || label.includes(outgoing + '와 ' + incoming + ' 연결')) break;
+        assert.match(label, /, (위와|아래와|오른쪽과|왼쪽과) (위|아래|오른쪽|왼쪽) 연결,/);
+        if (label.includes(firstSide[incoming] + ' ' + outgoing + ' 연결') || label.includes(firstSide[outgoing] + ' ' + incoming + ' 연결')) break;
         await tile.focus(); await page.keyboard.press('Enter');
       }
       if (i === 0 && n === 2) {

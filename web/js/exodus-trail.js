@@ -587,8 +587,9 @@
           node.classList.toggle('joined', i < joined);
           signs[i].hidden=i!==joined||(!tracing&&!hinted&&app.state.tier==='t3');
           node.classList.toggle('xt-hint',tracing&&i===joined);
+          const inlet=sides[(t.inlet+r)%4], outlet=sides[(t.outlet+r)%4];
           node.setAttribute('aria-label', (Math.floor(t.cell / 4) + 1) + '행 ' + (t.cell % 4 + 1) + '열, ' +
-            [sides[(t.inlet + r) % 4], sides[(t.outlet + r) % 4]].join('와 ') + ' 연결' +
+            inlet + (inlet.endsWith('쪽') ? '과 ' : '와 ') + outlet + ' 연결' +
             (pin >= 0 ? ', 기록 ' + (pin + 1) : '') + (i < joined ? ', 이어짐' : '') +
             (!signs[i].hidden?', 다음 '+guideNames[index]:'')+', 돌리기');
           // 완성된 판은 기록을 읽거나 다음 판으로 간다.
