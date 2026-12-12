@@ -361,3 +361,7 @@
 .xt-entry>.xt-action:last-child {margin-inline-end:0}
 .xt-play .xt-actions {gap:.4rem}
 @media(max-width:360px){.xt-actions .xt-action{font-size:.94rem;padding:6px}}
+.xt-screen .xt-memory.sf-crop {display:inline-block;width:3rem;height:2rem;vertical-align:middle}
+.xt-screen .xt-pin .xt-memory.sf-crop {width:100%;height:100%}
+.xt-scroll-cover {background:linear-gradient(115deg,#c8995c,#ffedb2 15% 85%,#c8995c);color:#4d3628}
+.xt-scroll-cover svg {width:100%;height:85%;display:block;margin-top:4%}

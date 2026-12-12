@@ -58,36 +58,44 @@
   function badge(index){
     return el('span',{class:'xt-mark xt-mark-'+spreads[index].theme,'aria-hidden':'true'},el('i'),el('i'));
   }
-  // 이미 찍은 사진·관찰한 풍경만 조각에 표시한다. 판을 맞춰도 현장 진도가 바뀌지 않는다.
-  function memory(entry,s){
+  // 조각에는 실제로 살핀 기록만, 수첩 제목에는 얻은 기록의 작은 삽화를 보여 준다.
+  function memory(entry,s,cover=false){
     const i=keyOf(entry);
     const wild=app.state.wilderness;
     const photo=(src,description)=>el('img',{class:'xt-memory',src,alt:'',title:description,'aria-hidden':'true',draggable:'false'});
-    const sea=key=>photo(BO.redSeaImages?.[key]||'./assets/red-sea/'+key+'.webp','홍해에서 살핀 모습');
-    if(i===0&&(s.coastNotes?.marked||app.state.redSea?.seen))return sea('shore');
+    const sea=key=>photo(BO.redSeaImages?.[key]||'./assets/red-sea/'+key+'.webp',entry[0]);
+    const thumbnail=(paint,region)=>{
+      const source=el('canvas',{}),thumb=el('canvas',{class:'xt-memory',width:144,height:96,'aria-hidden':'true'});
+      paint(source);
+      const [x,y,w,h]=region||[(source.width-1.5*source.height)/2,0,source.height*1.5,source.height];
+      thumb.getContext('2d')?.drawImage(source,x,y,w,h,0,0,144,96);
+      return thumb;
+    };
+    if(i===0&&(cover||s.coastNotes?.marked||app.state.redSea?.seen))return sea('shore');
     if(i===1&&app.state.redSeaPhotos)return photo('./assets/red-sea/crowd-21.webp','행렬 사진');
-    if(i===1&&(s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
-    if(i===2&&(s.miriamNotes?.beat===3||app.state.redSea?.beat===3))return sea('drum');
+    if(i===1&&(cover||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
+    if(i===2&&(cover||s.miriamNotes?.beat===3||app.state.redSea?.beat===3))return sea('drum');
     if(i===3||i===4){
       const id=i===3?'elim':'manna';
-      if((i===3?s.elimNotes?.water:s.mannaNotes?.grainMarked)||wild?.sketches?.[id]?.done){
-        const canvas=el('canvas',{class:'xt-memory','aria-hidden':'true'});
-        BO.drawWilderness(canvas,id,true);return canvas;
+      if(cover||(i===3?s.elimNotes?.water:s.mannaNotes?.grainMarked)||wild?.sketches?.[id]?.done||
+        wild?.earned?.[wild.stageIds?.indexOf(id)]){
+        return thumbnail(canvas=>BO.drawWilderness(canvas,id,true));
       }
     }
-    if(i===5&&wild?.earned?.[wild.stageIds?.indexOf('rock')])return photo(BO.rephidimImages?.stream||'./assets/rephidim/stream.webp','답사한 물길');
-    if(i===6||i===11){
-      const saved=i===6?s.sinaiNotes?.record:null;
-      const image=BO.sinaiField.point(saved,null)?BO.sinaiField.crop('witness',saved):
-        BO.returnVoyage.print(i===6?BO.returnVoyage.ownPhotos()[0]:s.tentRecord?.trip?.photo);
-      if(image){image.classList.add('xt-memory');image.setAttribute('aria-hidden','true');return image;}
+    if(i===5&&(cover||wild?.earned?.[wild.stageIds?.indexOf('rock')]))return photo(BO.rephidimImages?.stream||'./assets/rephidim/stream.webp','답사한 물길');
+    if(i===6){
+      const witness=BO.returnVoyage.ownPhotos().find(p=>p.scene==='witness');
+      const at=BO.sinaiField.point(s.sinaiNotes?.record,witness?.xy);
+      if(at||cover){
+        const image=BO.sinaiField.crop('witness',at||BO.sinaiField.views.witness.aim);
+        image.classList.add('xt-memory');image.setAttribute('aria-hidden','true');return image;
+      }
     }
-    if(i===8&&wild?.earned?.[wild.stageIds?.indexOf('calf')])return photo(BO.calfImages?.tablets||'./assets/calf/tablets.webp','산 아래 기록');
-    if(i===9&&s.tabletNotes?.marks?.length){
-      const canvas=el('canvas',{class:'xt-memory','aria-hidden':'true'});
-      BO.tabletArt.draw(canvas);return canvas;
-    }
-    if(i===10&&s.curtainNotes?.observed)return el('span',{class:'xt-memory xt-swatches','aria-hidden':'true'});
+    if(i===7&&(cover||s.covenantVerse))return el('span',{class:'xt-memory xt-scroll-cover','aria-hidden':'true'},app.icon('bookline'));
+    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.tablets||'./assets/calf/tablets.webp','산 아래 기록');
+    if(i===9&&(cover||s.tabletNotes?.marks?.length))return thumbnail(canvas=>BO.tabletArt.draw(canvas));
+    if(i===10&&(cover||s.curtainNotes?.observed))return el('span',{class:'xt-memory xt-swatches','aria-hidden':'true'});
+    if(i===11&&(cover||s.tentRecord?.campMark))return thumbnail(canvas=>BO.tabernacleRecord.drawMap(canvas,false),[179,75,261,174]);
     return null;
   }
   function markVisited(entry,s){
@@ -391,7 +399,7 @@
           const key=Number(detail.dataset.key),entry=spreads[Math.floor(key/3)].entries[key%3];
           const summary=detail.querySelector('summary');
           summary.querySelector('.xt-memory')?.remove();
-          const photo=memory(entry,s);if(photo)summary.prepend(photo);
+          const photo=memory(entry,s,true);if(photo)summary.prepend(photo);
           if(key===s.lastOpened)last=detail;
         }
         if(last){
