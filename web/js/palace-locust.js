@@ -99,7 +99,7 @@
     const words=BO.palaceChapters[7].beats[4].words;
     reading.before(el('p',{class:'wind-account'},words.slice(0,words.indexOf('.')+1)));
   }
-  function field(hero,slot,view,s,openBook,switchView,shutter){
+  function field(hero,slot,view,s,openBook,switchView,shutter,music,advance,openMediaDialog){
     const marks=app.state.palace.locustMarks ||= {};
     const young=app.palaceWatch.young(7);
     // 영상 뒤 처음 열리는 칸은 동풍부터 (아직 아무것도 기록하지 않았을 때만).
@@ -176,7 +176,10 @@
       status.textContent=guidance();
       tools.append(status);
       if(young)status.dataset.youngTask='';
-      else tools.append(button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
+      else{
+        if(app.locustNotebook)tools.append(app.locustNotebook(marks,false,openMediaDialog));
+        tools.append(button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
+      }
       return null;
     }
     if(view==='arrival'||view==='east'||view==='west'){
@@ -227,7 +230,9 @@
         sync();
       }
       slider.addEventListener('input',()=>move(Number(slider.value)));
-      sync();tools.append(track,status,step,compare);
+      sync();tools.append(track,status,step);
+      if(!young&&survey&&app.locustNotebook)tools.append(app.locustNotebook(marks,false,openMediaDialog));
+      tools.append(compare);
       if(young)track.dataset.youngTask='';
       else tools.append(button(wind+'의 기록 · 출 '+(east?'10:13':'10:19'),()=>openBook(east?'10:13':'10:19')));
       return east?'palace-locust-east':'palace-locust-west';
@@ -260,6 +265,9 @@
       el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,name])=>el('li',{},name))));
     if(marks.twig&&marks.basket)entry.append(el('div',{class:'locust-pair'},...[twig,basket].map(spot=>
       el('figure',{},photo(spot.detailPhoto,spot.name+' 확대'),el('figcaption',{},spot.name)))));
+    if(app.locustNotebook&&!app.palaceWatch.young(7)&&(marks.windNotebook||marks.east||marks.west||marks.twig||marks.basket)){
+      entry.append(app.locustNotebook(marks,true));
+    }
     if(marks.east&&marks.west){
       if(marks.windPair)entry.append(el('p',{},'✓ 두 바람 대조 · 출 10:13, 19'));
       entry.append(compareWinds(marks));
