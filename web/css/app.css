@@ -1108,3 +1108,86 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .lab-photos {margin-top:16px}
 .lab-photos .campaign-photo {color:#fff6e4}
 .journal-cards .vslot-mark {color:#43587b}
+
+/* 2팀 · 타임머신 모형과 탐험대의 세 가지 도구 */
+.entry-kit-ready {position:relative;display:flex;align-items:center;gap:4px;color:#ffdfa3;font:14px/1.25 var(--f-display);white-space:nowrap}
+.entry-kit-ready img {width:40px;height:40px;object-fit:contain}
+.entry-kit-ready svg {position:absolute;left:12px;top:12px;width:16px;height:16px;background:#ffe3a5;color:#153551;border-radius:50%}
+.entry-pin.entry-target .entry-seal {outline:3px solid #fff5a7;outline-offset:2px;box-shadow:0 0 16px 6px #ff8e26,0 2px 5px #73411f}
+.entry-kit-start {display:flex;align-items:center;text-align:left;width:100%;border-radius:14px;gap:12px;padding:12px;color:#ffe5a4;background:linear-gradient(105deg,#205154,#1c394f);border:1px solid #dbb77a9e}
+.entry-atlas + .entry-kit-start {margin-top:12px}
+.lab-kit {margin:8px 0 14px}
+.entry-kit-start>svg {width:42px;height:42px;flex:none;border-radius:50%;background:#ffe5ad;color:#303940}
+.entry-kit-start span:first-of-type {display:grid;gap:2px;flex:1}
+.entry-kit-start b {font:17px/1.2 var(--f-display)}
+.entry-kit-start small {font-size:14px;color:#fff4e0}
+.entry-kit-start span:last-child {font-weight:700;color:#0c3636;background:#ffdfa1;padding:9px 12px;border-radius:20px;font-size:15px}
+.entry-workbench {margin:auto;width:min(calc(100vw - 16px),420px);max-width:none;max-height:calc(100dvh - 18px);overflow:auto;overscroll-behavior:contain;border-radius:23px;border:2px solid #b18553;background:#fff3d9;color:#283239;padding:16px;text-align:center;box-shadow:0 20px 80px #08182f99;font:16px/1.45 var(--f-body);word-break:keep-all}
+.entry-workbench {box-sizing:border-box}
+.entry-workbench::backdrop {background:#071731c9}
+.kit-header,.kit-route,.kit-controls {display:flex;align-items:center;gap:8px;justify-content:center}
+.kit-header .avatar {width:46px;height:46px;flex:none}
+.kit-header h2 {font:21px/1.25 var(--f-display);flex:1;text-align:left}
+.entry-workbench button,.kit-route select {min-height:44px;padding:7px 12px;border-radius:12px;background:#174d4f;color:#fff7e1;display:inline-flex;align-items:center;justify-content:center;gap:3px;font:inherit;font-weight:700}
+.entry-workbench :is(button,select,input):focus-visible {outline:3px solid #be510d;outline-offset:2px}
+.kit-route {margin-top:10px;border-top:1px dashed #b8945b;padding-top:10px;justify-content:space-between}
+.kit-route select {background:#fffdf5;color:#143336;border:1px solid #9c783a;max-width:53%}
+.kit-task {margin:10px 0;color:#293b40}
+.kit-reply {min-height:2.8em;margin:10px 0 4px;color:#79401c;font-weight:700;font-size:15px}
+.kit-caption {color:#645338;font-size:13px}
+.kit-scene {position:relative;height:166px;display:grid;place-items:center;margin:8px auto 13px;border-radius:18px;background:radial-gradient(ellipse at 50% 95%,#216d6e,#0d243d 90%);box-shadow:inset 0 0 0 3px #243346,inset 0 0 0 5px #b29264}
+.kit-preview {color:#173643;display:grid;place-items:center}
+.kit-preview svg {width:54px;height:54px}
+.kit-gears .kit-socket {width:125px;height:125px;border-radius:50%;position:relative;background:radial-gradient(#fff3d2,#deb879);box-shadow:0 0 0 6px #b97932,0 0 0 10px #58331c}
+.kit-socket i {position:absolute;top:50%;left:50%;width:22px;height:21px;border:2px solid #f5c66d;background:#583821;box-shadow:inset 0 2px 1px 1px #211614;border-radius:6px;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-50px)}
+.kit-gears .kit-socket.kit-jam {box-shadow:0 0 0 6px #dd521e,0 0 0 10px #57251a}
+.kit-controls button {flex:1;min-width:0;padding:6px}
+.kit-controls svg {width:30px;height:30px}
+.kit-controls button[aria-pressed=true] {background:#8d4421;color:white}
+.kit-scene.kit-dial {height:194px;width:194px;border-radius:50%}
+.kit-bearing,.kit-needle,.kit-light,.kit-lamp .kit-preview {position:absolute}
+.kit-bearing {display:grid;place-items:center;border-radius:50%;width:42px;height:42px;transform:translate(-50%,-50%);background:#ecdfc4;color:#123338}
+.kit-bearing svg {width:37px;height:37px}
+.kit-bearing.kit-goal {box-shadow:0 0 0 4px #ffcb4a,0 0 14px 6px #efae30}
+.kit-bearing.kit-point {background:#8feedd}
+.kit-needle {width:16px;top:21%;height:39%;left:calc(50% - 8px);transform-origin:50% 74%;clip-path:polygon(50% 0,100% 38%,73% 35%,76% 100%,24% 100%,27% 35%,0 38%);background:linear-gradient(90deg,#ffebbb 50%,#f27d4b 50%)}
+.kit-lamp {overflow:hidden}
+.kit-light,.kit-lamp .kit-preview {top:50%;transform:translate(-50%,-50%)}
+.kit-lamp .kit-preview {border:2px dashed #e1be80;border-radius:50%;background:#cabb8f}
+.kit-light {width:66px;height:66px;border:3px solid #ffda78;border-radius:50%;box-shadow:inset 0 0 11px #ffa137,0 0 22px 12px #f5c44d69}
+.kit-lamp.lit .kit-preview {background:#fff6ad;border-style:solid;box-shadow:0 0 30px 10px #ffde7b}
+.kit-controls input {min-width:0;width:66%;height:44px;accent-color:#267669}
+.kit-arrived img {width:150px;height:148px;object-fit:contain}
+.kit-arrived .kit-preview svg {position:absolute;width:44px;height:44px;background:#ffe2ab;box-shadow:0 0 24px 7px #ffe291;border-radius:50%}
+@media (prefers-reduced-motion:no-preference) {
+ .entry-kit-ready svg,.kit-arrived svg {animation:kit-switch .65s ease-out}
+ .kit-needle {transition:transform .22s ease-out}
+ @keyframes kit-switch {from{transform:translateY(9px) rotate(-70deg) scale(.5)} 60%{transform:scale(1.3)}}
+}
+@media (max-width:365px) {
+ .entry-kit-ready {font-size:13px;gap:1px}
+ .entry-workbench {font-size:15px;padding:10px}
+ .entry-kit-start {gap:6px;padding:10px}
+ .entry-kit-start>svg {width:34px;height:34px}
+ .entry-kit-start b {font-size:15px}
+ .entry-kit-start small,.entry-kit-start span:last-child {font-size:13px}
+ .kit-controls button {font-size:14px}
+ .kit-controls svg {width:22px;height:22px}
+ .kit-header h2 {font-size:18px}
+}
+@media (max-height:470px) and (min-width:520px) {
+ .entry-workbench {width:min(98vw,640px);padding:8px 12px;font-size:14px}
+ .kit-header {float:left;max-width:54%}
+ .kit-header h2 {font-size:18px}
+ .kit-route {margin:0 0 4px auto;padding:0;border:0;width:43%}
+ .kit-play {clear:both;display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto auto;gap:0 12px}
+ .kit-scene {grid-column:1;grid-row:1/3;margin:4px auto;width:100%;height:145px}
+ .kit-scene.kit-dial {width:155px;height:155px}
+ .kit-bearing {width:34px;height:34px}
+ .kit-bearing svg {width:28px;height:28px}
+ .kit-task {align-self:end;margin:6px 0}
+ .kit-controls {align-self:start}
+ .kit-controls svg {width:22px;height:22px}
+ .kit-caption {font-size:12px}
+ .kit-reply {min-height:1.5em;margin:4px 0}
+}

@@ -610,6 +610,7 @@
     var ch = preset || app.state.char || (tier && C.tiers[index]?.char), picked = !!(preset || app.state.char);
     var detail = el('p', { class: 'tier-hint', 'aria-live': 'polite' });
     var line = el('p', { class: 'char-line', 'aria-live': 'polite' });
+    var ready = el('span', { class: 'entry-kit-ready', 'aria-live': 'polite' });
     var go = el('button', { class: 'btn wide', on: { click: function () {
       if (!tier || !ch) return;
       switchTier(tier, ch);
@@ -635,6 +636,9 @@
       ids.forEach(function (id, i) { charBtns[i].setAttribute('aria-pressed', String(id === ch)); });
       detail.textContent = choice ? choice.desc : '나이를 고르면 친구를 추천해요.';
       line.textContent = ch ? C.chars[ch].name + '  “' + C.chars[ch].line + '”' : '세 친구 중 누구든 고를 수 있어요.';
+      var part = equipment.find(p => p.friend === ch);
+      ready.replaceChildren(pic('timemachine','',''),icon(part ? part.icon : 'compass'),
+        el('span',{text:part ? part.name : '시간 나침반'}));
       go.disabled = !(tier && ch);
     }
     sync();
@@ -643,7 +647,7 @@
         el('button', { class: 'entry-back', on: { click: function () {
           if (fromTitle || !app.state.tier) { if (location.hash) markScene('#home'); renderTitle(); }
           else renderHub();
-        } } }, icon('back'), '돌아가기'), soundButton()),
+        } } }, icon('back'), '돌아가기'), ready, soundButton()),
       el('section', { class: 'entry-age' },
         el('h2', { text: '몇 살 탐험대인가요?' }),
         el('div', { class: 'tier-list' }, tierBtns), detail),
@@ -711,7 +715,7 @@
     var field = app.state.wilderness;
     function earned(id) { return !!field?.earned?.[field.stageIds?.indexOf(id)]; }
     function pin(id, title, art, done, go) {
-      return el('button', { class: 'entry-pin', 'data-place': id, on: { click: go } },
+      return el('button', { class: 'entry-pin'+(kitRecord(app.state.tier).last===id?' entry-target':''), 'data-place': id, on: { click: go } },
         el('span', { class: 'entry-seal' }, art,
           done ? el('span', { class: 'entry-done', role: 'img', 'aria-label': '기록 있음' }, icon('check')) : null),
         el('span', { text: title }));
@@ -736,19 +740,185 @@
         pin('sinai', '시내산', icon('cloud'), earned('sinai'), function () { app.openSinai(); }),
         pin('lab', '연구실', pic('timemachine', '', ''), campaign?.roadStatus().done.lab, function () { renderLab(renderHub); })));
   }
+  // 모형 시험표는 나이별로 남긴다. 원정 부품·도감과 다음 목적지는 건드리지 않는다.
+  var equipment = [
+    { friend: 'choeon', icon: 'gear', name: '톱니바퀴', from: 0, end: 3 },
+    { friend: 'hyu', icon: 'compass', name: '나침반 바늘', from: 3, end: 6 },
+    { friend: 'onwoo', icon: 'lens', name: '등불 유리', from: 6, end: 10 }
+  ];
+  var workStops = [
+    ['egypt','애굽 일터','brick',3], ['horeb','호렙','bushfire',6], ['sea','홍해','boat',4],
+    ['desert','광야','fruit',7], ['sinai','시내산','cloud',5]
+  ];
+  function kitRecord(tier) {
+    var card = app.state.kitCards?.[tier];
+    return card && typeof card==='object' && !Array.isArray(card) ? card : {};
+  }
+  function kitIndicator(tier, part, opener) {
+    var card = kitRecord(tier);
+    var spot = workStops.find(s=>s[0]===card[part.friend]);
+    opener.replaceChildren(icon(part.icon), el('span',{}, el('b',{text:C.chars[part.friend].name+'의 '+part.name}),
+      el('small',{text:spot ? '마지막 신호 · '+spot[1] : '타임머신에 신호 보내기'})), el('span',{text:'시험하기'}));
+    document.querySelectorAll('.entry-pin[data-place]').forEach(function(b) {
+      b.classList.toggle('entry-target',b.dataset.place===card.last);
+    });
+  }
+  function kitTrial(part,tier,opener) {
+    var card=kitRecord(tier);
+    var target=workStops.findIndex(s=>s[0]===card[part.friend]);
+    if (target<0) target=equipment.indexOf(part);
+    var dialog=el('dialog',{class:'entry-workbench','aria-labelledby':'kit-title'});
+    var picker=el('select',{id:'kit-stop','aria-label':'시험할 목적지',on:{change:function(){
+      target=picker.selectedIndex;
+      draw();
+    }}},workStops.map(s=>el('option',{value:s[0],text:s[1]})));
+    picker.selectedIndex=target;
+    var live=el('p',{class:'kit-reply',role:'status'});
+    var station=el('div',{class:'kit-play'});
+    var title=el('h2',{id:'kit-title',text:C.chars[part.friend].name+'의 '+part.name});
+    var close=el('button',{class:'kit-close',on:{click:()=>dialog.close()}},'닫기');
+    dialog.append(el('div',{class:'kit-header'},pic(part.friend+'-avatar','avatar',''),title,close),
+      el('div',{class:'kit-route'},el('label',{for:'kit-stop',text:'신호를 보낼 곳'}),picker),
+      station,live,el('p',{class:'kit-caption',text:'탐험대 이야기 · 모형 시험은 원정 조각과 따로 기록해요.'}));
+    function draw() {
+      var stop=workStops[target];
+      var hint=el('p',{class:'kit-task'});
+      var scene=el('div',{class:'kit-scene'});
+      var controls=el('div',{class:'kit-controls'});
+      var preview=el('div',{class:'kit-preview'},icon(stop[2]));
+      scene.append(preview);
+      live.textContent=card[part.friend]===stop[0] ? '지난번 신호를 다시 맞춰 보세요.' : '';
+      station.replaceChildren(hint,scene,controls);
+      function act(label,fn) {
+        var b=el('button',{on:{click:fn}},label);
+        controls.append(b);
+        return b;
+      }
+      function success() {
+        var book=app.state.kitCards;
+        if (!book || typeof book!=='object' || Array.isArray(book)) book=app.state.kitCards={};
+        card[part.friend]=stop[0];
+        card.last=stop[0];
+        book[tier]=card;
+        var saved=save();
+        kitIndicator(tier,part,opener);
+        live.textContent=stop[1]+' 신호를 받았어요! '+(saved===false ? '이번 화면에서만 보여요.' : '지도에 빛나는 고리를 남겼어요.');
+        preview.replaceChildren(pic('timemachine','',''),icon(stop[2]));
+        scene.replaceChildren(preview);
+        scene.classList.add('kit-arrived');
+        hint.textContent=part.name+' 시험 성공';
+        controls.replaceChildren();
+        act('다른 곳 시험',function(){
+          picker.selectedIndex=target=(target+1)%workStops.length;
+          draw(); picker.focus();
+        });
+        var atMap=!!opener.closest('.entry-map');
+        act(atMap?'지도에서 확인':'시험표 보기',function(){
+          dialog.close();
+          var marked=document.querySelector('.entry-pin.entry-target');
+          if (atMap && marked) { marked.focus(); marked.scrollIntoView({block:'nearest'}); }
+        }).focus({preventScroll:true});
+      }
+      if (part.friend==='choeon') {
+        hint.textContent='금빛 홈을 세어 봐요. 톱니 수가 맞는 바퀴를 골라 홈에 끼워요.';
+        var teeth=stop[3], chosen=0;
+        scene.classList.add('kit-gears');
+        var socket=el('button',{class:'kit-socket','aria-label':'홈 '+teeth+'개에 끼우기',on:{click:fit}},preview);
+        for (var i=0;i<teeth;i++) {
+          var hole=el('i',{'aria-hidden':'true'});
+          hole.style.setProperty('--angle',360*i/teeth+'deg');
+          socket.append(hole);
+        }
+        scene.append(socket);
+        function fit() {
+          if (!chosen) live.textContent='아래에서 톱니바퀴를 먼저 골라요.';
+          else if (chosen!==teeth) {
+            live.textContent=chosen<teeth?'빈 홈이 남아요. 톱니가 더 필요해요.':'톱니가 남아 걸렸어요. 작은 바퀴를 찾아요.';
+            socket.classList.add('kit-jam');
+          } else success();
+        }
+        [teeth-1,teeth,teeth+1].forEach(function(_,i,list){
+          var count=list[(i+target)%3];
+          var b=act(count+'개',function(){
+            chosen=count;
+            controls.querySelectorAll('button').forEach(v=>v.setAttribute('aria-pressed',String(v===b)));
+            socket.classList.remove('kit-jam');
+            preview.replaceChildren(icon('gear'));
+            live.textContent='톱니 '+count+'개를 골랐어요. 가운데 홈을 눌러요.';
+          });
+          b.setAttribute('aria-pressed','false');
+          b.prepend(icon('gear'));
+        });
+      } else if (part.friend==='hyu') {
+        hint.textContent='바늘을 돌려 '+stop[1]+' 표지를 가리키고 신호를 보내요.';
+        var cursor=(target+2)%5;
+        scene.classList.add('kit-dial');
+        var arrow=el('i',{class:'kit-needle','aria-hidden':'true'});
+        scene.replaceChildren(arrow);
+        var seals=workStops.map(function(s,i) {
+          var seal=el('span',{class:'kit-bearing',title:s[1]},icon(s[2]));
+          seal.style.left=50+40*Math.sin(i*Math.PI*.4)+'%';
+          seal.style.top=50-40*Math.cos(i*Math.PI*.4)+'%';
+          if (i===target) seal.classList.add('kit-goal');
+          scene.append(seal);
+          return seal;
+        });
+        function turn(d) {
+          cursor=(cursor+d+5)%5;
+          arrow.style.transform='rotate('+cursor*72+'deg)';
+          seals.forEach((v,i)=>v.classList.toggle('kit-point',i===cursor));
+          live.textContent='지금 바늘은 '+workStops[cursor][1]+' 쪽이에요.';
+        }
+        act('왼쪽',()=>turn(-1));
+        act('신호 보내기',()=>{
+          if (cursor===target) success();
+          else live.textContent=workStops[cursor][1]+' 신호예요. 금빛 고리 쪽으로 돌려 봐요.';
+        });
+        act('오른쪽',()=>turn(1));
+        turn(0);
+      } else {
+        hint.textContent='유리를 밀어 '+stop[1]+' 표지에 빛을 맞추고 등을 켜요.';
+        var goal=[70,25,90,50,10][target];
+        var lens=el('span',{class:'kit-light','aria-hidden':'true'});
+        var slide=el('input',{type:'range',min:0,max:100,step:5,value:goal<50?90:10,'aria-label':'등불 유리 위치',on:{input:align}});
+        scene.classList.add('kit-lamp');
+        preview.style.left=goal+'%';
+        scene.append(lens);
+        function align() {
+          var delta=goal-Number(slide.value);
+          lens.style.left=slide.value+'%';
+          var on=Math.abs(delta)<=5;
+          scene.classList.toggle('lit',on);
+          var tip=on?'표지에 불빛이 닿았어요.':(delta<0?'왼쪽으로':'오른쪽으로')+(Math.abs(delta)<25?' 조금만 더!':' 빛을 옮겨요.');
+          slide.setAttribute('aria-valuetext',slide.value+'% · '+tip);
+          live.textContent=tip;
+          return on;
+        }
+        controls.append(slide);
+        act('등불 켜기',()=>{ if (align()) success(); });
+        align();
+      }
+    }
+    draw();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.getElementById('app').append(dialog);
+    dialog.showModal();
+  }
+  function kitButton(part,tier) {
+    var opener=el('button',{class:'entry-kit-start',on:{click:()=>kitTrial(part,tier,opener)}});
+    kitIndicator(tier,part,opener);
+    return opener;
+  }
   // 부품은 원정의 기존 완료 기록을 읽기만 한다. 왕궁 이야기와 현장 탐험은 서로 다른 칸에 남긴다.
   function renderLab(back) {
     var status = campaign.status(campaign.tier() ?? app.state.tier), road = campaign.roadStatus(status.tier);
-    var group = [
-      { friend: 'choeon', icon: 'gear', name: '톱니바퀴', from: 0, end: 3 },
-      { friend: 'hyu', icon: 'compass', name: '나침반 바늘', from: 3, end: 6 },
-      { friend: 'onwoo', icon: 'lens', name: '등불 유리', from: 6, end: 10 }
-    ];
+    var group = equipment;
     var here = C.tiers[status.tier]?.id;
     var own = !here || here === app.state.tier;
     var panel = el('div', { class: 'lab-pages', 'aria-live': 'polite' });
     var machine = el('div', { class: 'lab-machine' }, pic('timemachine', '', ''));
     var intro = el('p', { class: 'lab-hint', 'aria-live': 'polite' });
+    var bench = el('div',{class:'lab-kit'});
     var slots = group.map(function (part) {
       var pieces = campaign.missions.slice(part.from, part.end);
       var total = pieces.filter(function (m) { return status.done[m.id]; }).length;
@@ -763,6 +933,7 @@
       var count = active.filter(function (m) { return status.done[m.id]; }).length;
       intro.textContent = C.chars[part.friend].name + '의 ' + part.name + ' · 조각 ' + count + '/' + active.length;
       machine.replaceChildren(pic('timemachine', '', ''), icon(part.icon));
+      bench.replaceChildren(kitButton(part,here || app.state.tier || 't1'));
       panel.replaceChildren.apply(panel, active.map(function (m, i) {
         var done = !!status.done[m.id];
         var seen = status.palaceChapters?.[part.from + i] === true;
@@ -791,7 +962,7 @@
           el('div', {}, el('h2', { text: '타임머신 연구실' }),
             el('p', { text: '친구를 눌러 조각을 살펴봐요.' }))),
         el('div', { class: 'lab-parts' }, slots),
-        intro, panel,
+        intro, bench, panel,
         el('p', { class: 'lab-count', text: '현장 도감 ' + status.entries + '/10 · 왕궁 이야기 ' + (status.palaceRead || 0) + '/10' }),
         road.open && road.done.lab ? el('button', { class: 'btn wide', on: { click: renderRoadEnd } }, '최현 박사에게 건넨 사진 보기')
           : campaignButton(),
@@ -858,6 +1029,7 @@
             return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
           })),
         routeMap(),
+        kitButton(equipment.find(p=>p.friend===app.state.char)||equipment[0],app.state.tier),
         el('section', { class: 'entry-timeline' },
         el('h3', { class: 'hub-kicker', text: '출애굽기 시간표' }),
         el('ol', { class: 'tl', id: 'journey-list' }, items),
