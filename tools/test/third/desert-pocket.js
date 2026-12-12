@@ -37,7 +37,26 @@ const {gameOrigin}=require('../game-server');
         await touch('touchEnd');
       }
       try{
-        await p.goto(root+'pillar');await act(q('.tier').first());await hit('출발 준비 완료','휴의 관찰경 열기');
+        await p.goto(root+'pillar');await act(q('.tier').first());await hit('출발 준비 완료');
+        if(small){
+          await p.setViewportSize({width:360,height:740});
+          for(const phase of ['cloud','fire']){
+            const point=await q('#ex09-'+phase).evaluate(n=>{
+              const pt=new DOMPoint(540,420).matrixTransform(n.getScreenCTM());
+              return {x:pt.x,y:pt.y};
+            });
+            await p.touchscreen.tap(point.x,point.y);
+            if(phase==='cloud')await hit('밤 풍경 보기');
+          }
+          assert.equal(await q('.pillar-stamp-cell.stamped').count(),2);
+          assert.equal(await btn('두 장 포개기').count(),0);
+          await shot('00-360-도장만');
+          const lens=await btn('휴의 관찰경 열기').boundingBox();
+          assert(lens.height>=44&&lens.y+lens.height<=(await q('.sheet-foot').boundingBox()).y+.5);
+          await hit('낮 풍경 보기');
+          await p.setViewportSize({width,height});
+        }
+        await hit('휴의 관찰경 열기');
         await slider('관찰경 시선').press('End');
         await hit('사진 찍기','광야로 돌아가기');
         assert.equal(await btn('두 장 포개기').count(),0);
@@ -63,7 +82,7 @@ const {gameOrigin}=require('../game-server');
         }
         await act(q('.wf-pin'));await hit('접사 렌즈로 살펴보기');
         await bar.waitFor();await p.waitForTimeout(small?0:1800);await shot('04-두날');
-        assert.match(await bar.innerText(),/두 몫 나누기.*사진 0\/2/s);assert(await btn('읽어 줘').isVisible());
+        assert.match(await bar.innerText(),/두 몫 나누기.*맞춘 사진 0\/2/s);assert(await btn('읽어 줘').isVisible());
         await act(bar);await btn('오늘 그릇').waitFor();await shot('05-몫');
         if(small){
           await drag(btn('오늘에서 한 몫'),btn('오늘 그릇'));await shot('05b-같은그릇');
@@ -73,7 +92,7 @@ const {gameOrigin}=require('../game-server');
         }
         if(keyboard)await hit('내일 그릇');else await drag(btn('오늘 그릇'),btn('내일 그릇'));
         await btn('두 날의 사진 맞추기').waitFor();await act(bar);
-        assert.match(await bar.innerText(),/두 몫 ✓.*사진 0\/2/s);await shot('06-사진전');
+        assert.match(await bar.innerText(),/두 몫 ✓.*맞춘 사진 0\/2/s);await shot('06-사진전');
         await act(bar);await hit('두 날의 사진 맞추기','거두는 사람들 고르기','일곱째 날 사진 놓기');
         assert.match(await q('.wf-live-panel .wf-game-message').innerText(),/거두/);await shot('07-다른날');
         if(keyboard)await hit('여섯째 날 사진 놓기');else await drag(btn('거두는 사람들 고르기'),btn('여섯째 날 사진 놓기'));

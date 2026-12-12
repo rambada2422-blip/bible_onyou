@@ -14,8 +14,8 @@
     }
     if(id==='sabbath'){
       const k=n(s.paired);
-      if(k<2&&s.pairedOnce===true)return before+'두 날 완료 ✓ · 다시 '+(s.packed?'사진 '+k+'/2':'두 몫 나누기');
-      return before+(s.packed?'두 몫 ✓':'두 몫 나누기')+' · 사진 '+k+'/2'+(k===2?' ✓':'');
+      if(k<2&&s.pairedOnce===true)return before+'두 날 완료 ✓ · 다시 '+(s.packed?'맞춘 사진 '+k+'/2':'두 몫 나누기');
+      return before+(s.packed?'두 몫 ✓':'두 몫 나누기')+' · 맞춘 사진 '+k+'/2'+(k===2?' ✓':'');
     }
     if(id==='rock'){
       const k=n(s.routes);

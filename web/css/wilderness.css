@@ -286,15 +286,15 @@
 .pillar-pair button span img {position:absolute;max-width:none;pointer-events:none}
 @media(max-width:380px){.pillar-pair .pillar-action {font-size:.94rem;padding-inline:.32rem}.pillar-pair button span {width:1.5rem}}
 
-/* 두 사진을 지닌 채 돌아오면 좁은 화면에서도 도장과 사진을 한눈에 본다. */
+/* 작은 화면에서는 첫 도장부터 관찰경과 사진을 한눈에 보여 준다. */
 @media(max-height:790px),(max-width:380px) {
-  .sheet-body.arrive:has(.pillar-pair) {gap:5px;padding-block:9px}
-  .sheet-body.arrive:has(.pillar-pair) :is(.kicker,h2+p:not(.look-prompt)) {display:none}
-  .sheet-body.arrive:has(.pillar-pair) h2 {font-size:1.35rem}
-  .sheet-body.arrive:has(.pillar-pair) .look-prompt {line-height:1.35}
-  .sheet-body.arrive:has(.pillar-pair) .pillar-stamp-cell {min-height:2.45rem;gap:.32rem;line-height:1.16;padding:.10rem .28rem}
-  .sheet-body.arrive:has(.pillar-pair) .pillar-stamp-mark {width:1.85rem;height:1.85rem}
-  .sheet-body.arrive:has(.pillar-pair) .pillar-stamp-mark svg {width:1.35rem;height:1.35rem}
+  .sheet-body.arrive:has(.pillar-open) {gap:5px;padding-block:9px}
+  .sheet-body.arrive:has(.pillar-open) :is(.kicker,h2+p:not(.look-prompt)) {display:none}
+  .sheet-body.arrive:has(.pillar-open) h2 {font-size:1.35rem}
+  .sheet-body.arrive:has(.pillar-open) .look-prompt {line-height:1.35}
+  .sheet-body.arrive:has(.pillar-open) .pillar-stamp-cell {min-height:2.45rem;gap:.32rem;line-height:1.16;padding:.10rem .28rem}
+  .sheet-body.arrive:has(.pillar-open) .pillar-stamp-mark {width:1.85rem;height:1.85rem}
+  .sheet-body.arrive:has(.pillar-open) .pillar-stamp-mark svg {width:1.35rem;height:1.35rem}
   .pillar-pair {display:grid;grid-template-columns:1fr 1.2fr;width:min(100%,22rem)}
   .pillar-pair .pillar-action {font-size:.94rem;padding-inline:.25rem;gap:.2rem}
   .pillar-pair .pillar-action:last-child {padding-inline:.2rem;gap:.15rem}
@@ -302,8 +302,8 @@
   .pillar-pair button span {width:1.45rem}
 }
 @media(max-height:640px) and (orientation:portrait) {
-  .sheet-body.arrive:has(.pillar-pair) {gap:4px;padding-block:7px}
-  .sheet-body.arrive:has(.pillar-pair) .look-prompt {font-size:.93rem}
+  .sheet-body.arrive:has(.pillar-open) {gap:4px;padding-block:7px}
+  .sheet-body.arrive:has(.pillar-open) .look-prompt {font-size:.93rem}
 }
 
 /* 지도·놀이를 연 자리에서 두 손길을 바로 잇는다. 아래의 큰 창과 본편 진행은 그대로 둔다. */
