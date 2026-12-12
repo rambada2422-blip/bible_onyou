@@ -817,6 +817,31 @@ button.openbible { font:inherit; }
 .campaign-photo > .sf-crop { border-radius:12px; }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
+#road-sinai-card .campaign-prints {grid-template-columns:repeat(var(--prints),minmax(0,1fr))}
+.campaign-pin {position:relative;min-width:0;border-radius:15px;border:2px solid #7786a6;background:#26395e;color:#fff6e4;
+  font:inherit;font-weight:700;line-height:1.4;word-break:keep-all;padding:4px 4px 7px;cursor:pointer}
+.campaign-pin > .sf-crop {border-radius:9px;margin-bottom:7px}
+.campaign-pin > span:last-child {display:block;text-wrap:balance}
+.campaign-pin[aria-pressed=true] {border-color:#fac568;color:#ffda8c;background:#384265}
+.campaign-pin[aria-pressed=true]::after {content:'✓';position:absolute;right:6px;top:6px;display:grid;place-items:center;
+  width:26px;height:26px;border-radius:50%;font-size:19px;color:#192640;background:#fac568;box-shadow:0 1px 4px #152340}
+.campaign-pin:focus-visible {outline:3px solid #fff;outline-offset:2px}
+.campaign-pin-note {min-height:3.2em;text-wrap:pretty}
+@media(max-width:380px){#road-sinai-card .campaign-pin {font-size:14px}}
+@media(min-width:520px) and (max-height:450px) {
+  #road-sinai-card {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(202px,1fr);
+    gap:7px 14px;align-content:safe center;padding:12px}
+  #road-sinai-card > .campaign-eyebrow {grid-area:1/1}
+  #road-sinai-card h2 {grid-area:2/1;font-size:20px}
+  #road-sinai-card .campaign-prints {grid-area:3/1;gap:5px}
+  #road-sinai-card .campaign-pin {font-size:14px}
+  #road-sinai-card #road-reward {grid-area:4/1/6;margin:0}
+  #road-sinai-card .campaign-pin-message {grid-area:1/2/4;align-self:center}
+  #road-sinai-card p {font-size:15px;line-height:1.45;word-break:keep-all}
+  #road-sinai-card > .btn {min-height:46px;font-size:16px;padding:6px}
+  #road-sinai-card #road-next {grid-area:4/2}
+  #road-sinai-card .btn.plain {grid-area:5/2}
+}
 .campaign-trip { margin:0; padding-left:1.2em; line-height:1.6; }
 
 /* 동시10-06: 구름 기둥과 불 기둥 · 관찰 일지의 낮 칸과 밤 칸 도장 */

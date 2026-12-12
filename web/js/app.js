@@ -249,16 +249,38 @@
   // 시내산을 마친 뒤: 직접 찍은 사진을 보여 주고 성막으로 간다.
   function renderSinaiReward(first) {
     markScene('#campaign');
-    var photos = BO.returnVoyage.ownPhotos();
+    var voyage = BO.returnVoyage, photos = voyage.ownPhotos();
+    var chosen = voyage.pinnedIndex(photos);
+    var canPick = photos.length > 1 && !voyage.roadBook().trip?.arrived;
+    var note = el('p', {class:'campaign-pin-note', role:'status'});
+    var list = el('div', {class:'campaign-prints', role:'group', 'aria-label':'시내산 사진', style:'--prints:'+photos.length});
+    function mark(saved) {
+      list.querySelectorAll('button').forEach(function (button,i) {
+        button.setAttribute('aria-pressed',String(chosen===i));
+      });
+      note.textContent = chosen<0 ? '사진을 눌러 연구실에 가져갈 한 장을 미리 골라요. 나중에 골라도 돼요.' :
+        '‘'+photos[chosen].label+'’ 사진을 챙겼어요. '+(saved===false?'이번 화면에서만 기억해요.':'다른 사진으로 바꿔도 돼요.');
+    }
+    photos.forEach(function (photo,i) {
+      if (!canPick) { list.append(photoFigure(photo,photo.label)); return; }
+      var pick = el('button', {type:'button',class:'campaign-photo campaign-pin',
+        'aria-label':photo.label+' 사진 챙기기',on:{click:function () {
+          chosen = chosen===i ? -1 : i;
+          mark(voyage.pinPhoto(photos[chosen]));
+        }}},voyage.print(photo),el('span',{text:photo.label}));
+      list.append(pick);
+    });
+    if (canPick) mark();
+    else note.textContent = photos.length?'세 친구가 시내산에서 찍은 사진이에요.':'성막에서 구름과 행렬을 살펴봐요.';
     show(settle(el('div', { class: 'screen sky hub campaign' },
       el('div', { class: 'hub-body pad campaign-card', id: 'road-sinai-card' },
         el('p', { class: 'campaign-eyebrow', text: '후반 원정 · 시내산' }),
         el('h2', { tabindex: '-1', text: '시내산에서 찍은 사진' }),
-        el('div', { class: 'campaign-prints' }, photos.map(function (photo) { return photoFigure(photo, photo.label); })),
-        el('p', { text: '『탐험대 이야기』 세 친구가 시내산에서 직접 찍은 사진이에요. 돌아갈 때 이 가운데 한 장을 골라 연구실로 가져가요.' }),
+        list,
+        el('div', {class:'campaign-pin-message'}, el('small', {class:'campaign-eyebrow', text:'『탐험대 이야기』'}),note),
         el('p', { class: 'hub-note', id: 'road-reward', 'data-first': String(first),
           text: (first ? '여정 기록 한 장을 얻었어요. ' : '이 구간의 여정 기록은 이미 받았어요. ') + roadRewardText() }),
-        el('button', { class: 'btn wide', id: 'road-next', on: { click: function () { startLeg('tent'); } } }, '성막으로 떠나기'),
+        el('button', { class: 'btn wide', id: 'road-next', on: { click: function () { startLeg('tent'); } } }, '성막에서 구름 살펴보기'),
         el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
   }
   // 연구실에 사진을 건넨 뒤: 수첩에 남은 사진 한 장과 세 친구가 걸어온 길.

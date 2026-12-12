@@ -53,6 +53,19 @@
   function locationName(cell) { return cell===4?'한가운데':rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
   const stations = {egypt:'애굽 일터',horeb:'호렙',sea:'홍해',desert:'광야',sinai:'시내산'};
   const samePhoto=(a,b)=>a.scene===b.scene && a.xy.every((n,i)=>n===b.xy[i]);
+  // 시내산에서 미리 고른 사진. 차례가 바뀌거나 다시 찍은 뒤에는 원본 좌표까지 대조한다.
+  // 이 표시만으로 성막 수첩이나 귀환 기록을 만들지 않는다.
+  function pinnedIndex(photos) {
+    const pin=roadBook().wilderness?.labPrint;
+    return validPhoto(pin) ? photos.findIndex(p=>samePhoto(p,pin)) : -1;
+  }
+  function pinPhoto(photo) {
+    const wild=roadBook().wilderness;
+    if (!wild) return false;
+    if (photo) wild.labPrint={scene:photo.scene,xy:[...photo.xy]};
+    else delete wild.labPrint;
+    return app.save();
+  }
   function photoTitle(photo,withCell=true,tier) {
     if (!validPhoto(photo)) return '';
     const shot=ownPhotos(tier).find(s=>samePhoto(s,photo));
@@ -421,15 +434,18 @@
       const young=app.state.tier==='t1', goHome=young?'연구실로 돌아가기':'귀환하기';
       function keep(photo) {
         trip.photo={scene:photo.scene,xy:[...photo.xy]}; trip.arrived=true; delete trip.filed; delete trip.delivered;
+        if (own.length) delete roadBook().wilderness.labPrint;
         fx('shutter'); next(()=>lab(true));
       }
       if (own.length) {
-        head('가져갈 사진 한 장','시내산에서 직접 찍은 사진 가운데 한 장을 골라요. 이 사진이 연구실까지 가요.','wild-clockwork');
+        const pin=pinnedIndex(own);
+        head('가져갈 사진 한 장',pin<0?'시내산에서 직접 찍은 사진 가운데 한 장을 골라요. 이 사진이 연구실까지 가요.':
+          '시내산에서 고른 사진을 꺼냈어요. 다른 사진으로 바꿔도 돼요.','wild-clockwork');
         tour.note('연구실로 가져갈 사진 고르기');
-        let chosen=Number.isInteger(trip.pick)&&trip.pick>=0&&trip.pick<own.length?trip.pick:0;
+        let chosen=pin>=0?pin:Number.isInteger(trip.pick)&&trip.pick>=0&&trip.pick<own.length?trip.pick:0;
         const list=el('div',{class:'rv-own',role:'group','aria-label':'시내산에서 찍은 내 사진'});
         const cards=own.map((photo,i)=>{
-          const card=button('',()=>{chosen=i;trip.pick=i;app.save();mark();},'rv-use');
+          const card=button('',()=>{chosen=i;trip.pick=i;pinPhoto(null);mark();},'rv-use');
           card.append(photoCard(photo,photoTitle(photo)));card.dataset.scene=photo.scene;list.append(card);return card;
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
@@ -572,5 +588,5 @@
     if(trip.arrived) lab(); else if(trip.fitted.length===3) camera(); else workshop();
     title.focus({preventScroll:true});
   }
-  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton,roadBook,labPhoto};
+  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton,roadBook,labPhoto,pinnedIndex,pinPhoto};
 })();
