@@ -1,5 +1,6 @@
 // 아홉 현장 화면만으로 진행. node tools/test/third/guided-play.js <증거 폴더> [판 HTML] [before|free|young|middle|older] [영상 폴더]
 // GUIDE_STAND=1은 받침을 만들고 활용한다. GUIDE_SHORT=1은 G1, G2와 G3 입구(선택 시 받침 확인)까지만 측정한다.
+// GUIDE_RIDGE=song|fight|skip은 산길에서 노랫소리·싸움·추측 건너뛰기와 그림 되짚기를 확인한다.
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { openOfflineBundle, watchOfflineRequests } = require('../game-server');
@@ -8,6 +9,9 @@ const touch = age !== 'older', before = age === 'before';
 const level = Math.max(0,['free','young','middle','older'].indexOf(age));
 const stand=level && process.env.GUIDE_STAND==='1';
 const quick=process.env.GUIDE_SHORT==='1';
+const ridge=level && process.env.GUIDE_RIDGE;
+const ear=ridge && ridge!=='skip' && level>1 ? level===2?1:0 : -1;
+const extra=Number(ear>=0);
 const position=['왼쪽','오른쪽','가운데'][level-1];
 const viewport = age === 'young' ? {width:320,height:568}
   : age === 'older' ? {width:1366,height:768} : {width:390,height:844};
@@ -81,6 +85,7 @@ const log = [], errors = [];
       await record(from+' 끌기 → '+to);
     };
     const shot = async name => {
+      if(ridge && chapter!==7 && name!=='산길수첩') return;
       await p.evaluate(() => document.fonts.ready);
       await p.screenshot({path:path.join(out,'G'+chapter+'-'+name+'.png'),fullPage:true,timeout:30000});
     };
@@ -275,13 +280,94 @@ const log = [], errors = [];
     await next();
     await steps('하나님이 말씀하신 까닭','모세가 한 말 듣기','모세의 첫 간구','산 아래로 내려가기',
       '먼 진영 소리 듣기');
+    if (ridge) await shot('능선');
     if (level) await choose('능선에서 듣기');
-    await steps('내 추측 남기기','노랫소리 같다','진영을 내려다보기');
+    if (extra) {
+      const mark=ear?'능선 담기':'먼 자리 담기';
+      await steps(mark,mark);
+      assert.equal(await by(mark).getAttribute('aria-pressed'),'false');
+      await choose(mark);
+      assert.equal(await by(mark).getAttribute('aria-pressed'),'true');
+      await shot('소리표식');
+    }
+    if (ridge!=='skip') await steps('내 추측 남기기',ridge==='fight'?'싸움 소리 같다':'노랫소리 같다');
+    await choose('진영을 내려다보기');
     if (level) {
       await steps('떠드는 소리','눈으로 봄');
       await shot('두칸');
       for (const cards of [['떠드는 소리','귀로 들음'],['송아지와 춤','눈으로 봄'],['싸움이라는 추측','추측']].slice(0,level))
         await pair(...cards);
+    }
+    if (ridge) {
+      const slider=p.getByRole('slider',{name:'산길 그림 앞뒤로 움직이기'}), report=p.locator('.ridge-kit [role=status]');
+      assert.equal(await slider.inputValue(),String(3+extra));
+      await shot('산길');
+      const go=async target=>{
+        const start=Number(await slider.inputValue());
+        if(level===1){
+          for(let i=0;i<Math.abs(start-target);i++) await choose(target>start?'뒤 그림':'앞 그림');
+        } else if (level===2) {
+          await slider.scrollIntoViewIfNeeded();
+          const r=await slider.boundingBox();
+          const move=(type,t)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:t==null?[]:[{
+            x:r.x+r.width*.05+17+(r.width*.90-34)*(start+t*(target-start))/(3+extra),y:r.y+r.height/2
+          }]});
+          await move('touchStart',0);
+          for(let i=1;i<=8;i++) await move('touchMove',i/8);
+          await move('touchEnd',null);
+          await record('손잡이 밀기 → '+target);
+        } else {
+          await slider.press('Home');
+          for(let i=0;i<target;i++) await slider.press('ArrowRight');
+          await record('Home과 방향키 → '+target);
+        }
+        assert.equal(await slider.inputValue(),String(target));
+        assert.ok((await slider.getAttribute('aria-valuetext')).startsWith(target+1+' / '+(4+extra)));
+      };
+      const matching=ridge==='fight'?1:2;
+      const order=level===1?[0,3]:level===2?[0,matching,3]:ridge==='skip'?[3,1,2,0]:[3,matching,3-matching,0];
+      await go(extra+(level===3?1:2));
+      await choose('이 그림 담기');
+      assert.match(await report.innerText(),level===3?/눈으로 보았어요/:/짐작하기 전/);
+      assert.equal(await p.locator('.ridge-strip li').count(),0);
+      await shot('엇갈림');
+      for(const [n,scene] of order.entries()) {
+        const target=extra && scene===0?ear:scene+extra;
+        if(extra && scene===0) {
+          await go(1-ear);
+          await choose('이 그림 담기');
+          assert.match(await report.innerText(),ear?/더 큰 소리 표식/:/더 작은 소리 표식/);
+          await shot('다른자리');
+        }
+        if(n===1&&level>1&&ridge!=='skip'){
+          assert.match(await p.locator('.ridge-kit strong').innerText(),/내 추측과 가까운 말/);
+          await go(3-scene+extra);
+          await choose('이 그림 담기');
+          assert.match(await report.innerText(),scene===1?/여호수아가 먼저/:/대답한 사람/);
+          await shot('다른말');
+        }
+        await go(target);
+        await choose('이 그림 담기');
+        assert.equal(await p.locator('.ridge-strip li').count(),n+1);
+        await shot('조각'+n);
+        if(!n){
+          await p.reload();
+          await choose('떠난 현장 이어가기 →');
+          assert.equal(await slider.inputValue(),String(target));
+          assert.equal(await p.locator('.ridge-strip li').count(),1);
+          await shot('산길복원');
+        }
+      }
+      assert.match(await p.locator('.ridge-kit strong').innerText(),/완성/);
+      assert.deepEqual(await p.locator('.ridge-strip li span').allTextContents(),[...order].sort().map(i=>
+        ['떠드는 소리','여호수아의 말','모세의 대답','직접 본 모습'][i]));
+      assert.deepEqual(await p.locator('.ridge-strip li small').allTextContents(),[...order].sort().map(i=>
+        ['출 32:17','출 32:17','출 32:18','출 32:19'][i]));
+      await choose('돌판까지 넓게 보기');
+      assert.equal(await slider.inputValue(),String(3+extra));
+      await choose('진영 가까이 보기');
+      await choose('문제로 바로 가기');
+      assert.match(await p.locator('.feedback-row:focus').innerText(),/모세가 돌판을 깨뜨리기/);
     }
     await choose('싸우는 군대');
     await shot('분류');
@@ -364,6 +450,15 @@ const log = [], errors = [];
     if (level) {
       assert.equal(await p.locator('.entry .guide-stamp').count(),9);
       assert.equal(await p.locator('.entry .guide-sky img').count(),4);
+      if(ridge){
+        const book=p.locator('.entry').nth(6);
+        assert.equal(await book.locator('.ridge-strip li').count(),level+1);
+        if(extra) assert.equal(await book.locator('.ridge-place').innerText(),'내 소리 표식 · '+(ear?'능선':'먼 자리'));
+        if(ridge==='skip') assert.doesNotMatch(await book.innerText(),/내 추측/);
+        else assert.match(await book.innerText(),ridge==='fight'?/싸움 소리 같다/:/노랫소리 같다/);
+        await book.scrollIntoViewIfNeeded();
+        await shot('산길수첩');
+      }
       if (stand) {
         assert.equal(await p.locator('.entry .guide-sky .guide-model').count(),1);
         assert.equal(await p.locator('.entry .guide-bank-record figure').count(),level===1?1:2);

@@ -1177,3 +1177,71 @@ details summary {
   .guide-load svg,.guide-block,.guide-bed {transition:rotate .15s,scale .18s}
 }
 @keyframes guide-model-settle {from {transform:translate(-50%,-64%) scale(.85);opacity:.5}}
+
+/* 산길을 걸으며 관찰했다가 같은 자리로 돌아가기. 두 거리의 차이는 무음에서도 보인다. */
+.guided .ridge-far .guide-wave {width:32%;aspect-ratio:1.4}
+.guided .ridge-near .guide-wave {width:53%;aspect-ratio:1.45;box-shadow:0 0 0 10px #fff0ba91,0 0 0 21px #ffe9a463}
+.guided .ridge-near .backdrop {transform:scale(1.5);transform-origin:70% 60%}
+.guided .ridge-review {touch-action:pan-y}
+.guided .ridge-review .place-tag,
+.guided .stage.ridge-review .meter {
+  left:50%;transform:translateX(-50%);text-align:center;font-weight:bold;white-space:nowrap;
+  background:#123c38f5;border:1px solid #ffe69c;border-radius:9px;line-height:1.25;
+  width:max-content;max-width:98%;font-size:clamp(13px,4.5cqw,17px);padding:6px 10px
+}
+.guided .ridge-review .place-tag {top:6px;color:#ffe69c}
+.guided .stage.ridge-review .meter {bottom:44px}
+.guided .ridge-review .pin {min-width:50px}
+.ridge-review[data-moment="0"] .backdrop {object-position:5% 50%}
+.ridge-review.ridge-second .backdrop {transform:scale(1.4);transform-origin:72% 62%;object-position:65% 50%}
+.ridge-signal {display:inline-flex;vertical-align:middle;align-items:center;gap:3px;height:29px;margin-right:5px}
+.ridge-signal i {width:3px;background:currentColor;border-radius:2px}
+.ridge-badge .ridge-signal {
+  height:54px;width:54px;margin:0;border:2px solid #794729;border-radius:50%;background:#ffedbb;
+  color:#154640;justify-content:center;box-shadow:0 2px 8px #2d181280
+}
+.ridge-listen {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.ridge-listen strong {grid-column:1/-1;font-size:15px}
+.guided .ridge-listen .action {font-size:14px;padding:6px 3px}
+.guided .ridge-listen .action[aria-pressed=true] {background:#15514a;color:white;outline:2px solid #ffbf5e}
+.guided .ridge-listen .action:focus-visible {outline:3px solid #d9790d;outline-offset:2px}
+.ridge-review[data-moment="1"] .backdrop {transform:scale(1.38);transform-origin:15% 65%;object-position:30% 50%}
+.ridge-review[data-moment="2"] .backdrop {transform:scale(1.55);transform-origin:84% 64%;object-position:77% 50%}
+.ridge-badge {position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);pointer-events:none}
+.ridge-badge .ridge-mark {display:block;width:clamp(50px,19cqw,86px);filter:drop-shadow(0 3px 8px #3429199c)}
+.ridge-review[data-moment="3"] .ridge-badge {display:none}
+.ridge-track {
+  position:absolute;left:0;bottom:0;width:100%;margin:0;appearance:none;cursor:ew-resize;
+  height:44px;background:#102d2dce;touch-action:none;border:0;padding:0 5%;outline-offset:-4px
+}
+.ridge-track:focus-visible {outline:3px solid #fff2b6}
+.ridge-track::-webkit-slider-runnable-track {background:linear-gradient(90deg,#ffda8b var(--done),#78a9a2 0);height:6px;border-radius:4px}
+.ridge-track::-moz-range-track {background:linear-gradient(90deg,#ffda8b var(--done),#78a9a2 0);height:6px;border-radius:4px}
+.ridge-track::-webkit-slider-thumb {
+  appearance:none;border-radius:50%;width:34px;height:34px;margin-top:-14px;
+  border:3px solid #ffdc81;background:radial-gradient(#1b4841 25%,#fff5c9 28% 51%,#1b4841 55%)
+}
+.ridge-track::-moz-range-thumb {
+  border-radius:50%;width:28px;height:28px;
+  border:3px solid #ffdc81;background:radial-gradient(#1b4841 25%,#fff5c9 28% 51%,#1b4841 55%)
+}
+.ridge-kit {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 6px;background:#e1eee2;
+  border:1px solid #b1cdb8;border-radius:12px;padding:8px;margin:9px 0 15px;word-break:keep-all;line-height:1.35}
+.ridge-kit .action {padding:8px 10px;min-height:44px}
+.guided .panel .ridge-jump {float:right;margin:0 0 6px 6px;padding:7px 8px;font-size:13px}
+.ridge-jump + p {min-height:45px;display:flex;align-items:center}
+.ridge-kit {clear:both}
+.ridge-kit>span,.ridge-kit>div {grid-column:1/-1;font-size:14px}
+.ridge-kit [role=status] {font-weight:bold;color:#733618;min-height:2.7em}
+.ridge-kit strong {font-size:16px}
+.ridge-kit:has(.action[hidden]) strong {grid-column:1/-1}
+.ridge-strip {display:flex;align-items:start;gap:4px;margin:0;list-style:none;padding:0}
+.ridge-strip li {display:grid;text-align:center;justify-items:center;max-width:74px;flex:1;
+  font-size:13px;line-height:1.35;word-break:keep-all;color:#163934}
+.ridge-strip .ridge-mark {width:34px;display:block}
+.ridge-strip small {font-size:12px;color:#553828;white-space:nowrap}
+.ridge-saved {display:block;color:#764023;margin:10px 0 6px;font-size:15px}
+@media(min-width:751px) {
+  .guided .stage-grid:has(.ridge-review) {overflow:visible}
+  .guided .ridge-review {position:sticky;align-self:start;top:6px;height:clamp(366px,68dvh,630px);border-radius:15px}
+}

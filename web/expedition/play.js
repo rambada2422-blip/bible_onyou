@@ -1576,6 +1576,197 @@ const mountainStops = [
 ];
 // 소리만 듣고 남기는 추측의 보기. 고른 문구를 그대로 저장한다.
 const campGuesses = ['싸움 소리 같다', '노랫소리 같다'];
+// 소리, 두 사람의 말, 본 모습. 맞힌 순서는 탐험 메모에 쓰고 그림은 사건 순서대로 보인다.
+const ridgeMoments = [
+  ['떠드는 소리', '먼 진영 · 소리', '백성이 떠드는 소리', '출 32:17'],
+  ['여호수아의 말', '여호수아 · 말', '싸우는 소리로 여김', '출 32:17'],
+  ['모세의 대답', '모세 · 대답', '노래하는 소리로 여김', '출 32:18'],
+  ['직접 본 모습', '진영 가까이', '송아지와 춤을 봄', '출 32:19']
+];
+const ridgePlaces=['먼 자리','능선'];
+function ridgeSignal(near) {
+  const bars=document.createElement('span');
+  bars.className='ridge-signal';
+  bars.setAttribute('aria-hidden','true');
+  for(const h of [4,9,14,7,3]) {
+    const bar=document.createElement('i');
+    bar.style.height=h*(near?2:1)+'px';
+    bars.append(bar);
+  }
+  return bars;
+}
+function ridgeListen(g) {
+  const board=document.createElement('div'), hint=document.createElement('strong');
+  board.className='ridge-listen';
+  board.setAttribute('role','group');
+  board.setAttribute('aria-label','탐험대 소리 표식');
+  hint.textContent='다시 찾을 자리 고르기 · 선택';
+  board.append(hint);
+  const controls=ridgePlaces.map((label,i)=>{
+    const b=g.action(label+' 담기',()=>{
+      if(g.p.ridgeEar===i) delete g.p.ridgeEar;
+      else g.p.ridgeEar=i;
+      update();
+      g.save();
+      g.tone(i?'ridge':'distant');
+      g.tell(g.p.ridgeEar===i?'소리 표식 · '+label+'에 남겼어요.':'소리 표식을 뺐어요.');
+    },true);
+    b.prepend(ridgeSignal(i));
+    if(!i) b.parentNode.after(board);
+    board.append(b);
+    return b;
+  });
+  function update(){
+    controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(g.p.ridgeEar===i)));
+  }
+  update();
+}
+function ridgeMark(i) {
+  const ink='#124741', cream='#ffedbb';
+  const icon = guideDrawing('0 0 64 64',[
+    [cream,'M32 2a30 30 0 1 0 .01 0Z'],
+    [ink,[
+      'M11 28h4v8h-4ZM20 20h4v24h-4ZM30 12h4v40h-4ZM40 23h4v18h-4ZM49 27h4v10h-4Z',
+      'M13 29l13-2-3-12 12 9 12-10-4 14 10 5-13 3 4 13-14-8-11 7 4-12Z',
+      'M22 22l23-7v22a7 5 0 1 1-4-5V23l-15 5v15a7 5 0 1 1-4-5Z',
+      'M9 32Q32 4 55 32Q32 60 9 32Z'
+    ][i]]
+  ]);
+  if(i===3) {
+    const eye=guideDrawing('0 0 64 64',[[cream,'M32 24a8 8 0 1 0 .01 0Z'],[ink,'M32 29a3 3 0 1 0 .01 0Z']]);
+    icon.append(...eye.children);
+  }
+  icon.classList.add('ridge-mark');
+  return icon;
+}
+function ridgeStrip(list) {
+  const strip=document.createElement('ol');
+  strip.className='ridge-strip';
+  strip.setAttribute('aria-label','모은 그림을 사건 순서로 보기');
+  ridgeMoments.forEach(([name,,,ref],i)=>{
+    if(!list.includes(i)) return;
+    const tile=document.createElement('li'), caption=document.createElement('span'), chapter=document.createElement('small');
+    caption.textContent=name;
+    chapter.textContent=ref;
+    tile.append(ridgeMark(i),caption,chapter);
+    strip.append(tile);
+  });
+  return strip;
+}
+function ridgeReview(g, guess) {
+  const {p,stage,level,save}=g;
+  const link=campGuesses.indexOf(guess)+1;
+  const ear=p.ridgeEar, extra=ear===0 || ear===1 ? 1 : 0;
+  const frameAt=pos=>Math.max(0,pos-extra);
+  // 빈 추측으로 넘어온 경우도 가능하다. 나중에 다른 사람의 말을 아이의 말로 기록하지 않는다.
+  const order=level===1 ? [0,3] : level===2 ? [0,link||2,3] : [3,link||1,link===2 ? 1 : 2,0];
+  const finds=(p.ridgeFinds ||= []);
+  const kit=document.createElement('div'), question=document.createElement('strong'),
+    result=document.createElement('span'), notes=document.createElement('div');
+  kit.className='ridge-kit';
+  result.setAttribute('role','status');
+  stage.classList.add('ridge-review');
+  const title=stage.querySelector('.place-tag'), caption=stage.querySelector('.meter');
+  const slider=document.createElement('input');
+  slider.type='range';
+  slider.min=0;
+  slider.max=3+extra;
+  slider.value=Number.isInteger(p.ridgeFocus)?p.ridgeFocus:slider.max;
+  slider.setAttribute('aria-label','산길 그림 앞뒤로 움직이기');
+  slider.className='ridge-track';
+  const marker=document.createElement('div');
+  marker.className='ridge-badge';
+  const back=g.pin('앞 그림',12,41,()=>turn(-1)), forward=g.pin('뒤 그림',88,41,()=>turn(1));
+  stage.append(marker,slider);
+  function show(pos) {
+    const i=frameAt(pos);
+    p.ridgeFocus=pos;
+    slider.value=pos;
+    stage.dataset.moment=i;
+    stage.classList.toggle('camp-close',i===3&&!p.wide);
+    g.art(i===3?'tablets':'sinai');
+    const [,who,event,ref]=ridgeMoments[i];
+    const listen=i===0 && extra;
+    const heading=listen?ridgePlaces[pos]+' · 소리':who;
+    marker.replaceChildren(listen?ridgeSignal(pos):ridgeMark(i));
+    stage.classList.toggle('ridge-second',!!listen && pos===1);
+    title.textContent=(pos+1)+' / '+(4+extra)+' · '+heading;
+    caption.textContent=event+' · '+ref;
+    slider.setAttribute('aria-valuetext',title.textContent+' · '+event+' · '+ref);
+    if (pos===0) back.remove();
+    else if (!back.isConnected) stage.insertBefore(back,forward.isConnected?forward:marker);
+    if (i===3) forward.remove();
+    else if (!forward.isConnected) stage.insertBefore(forward,marker);
+    slider.style.setProperty('--done',(pos*100/(3+extra))+'%');
+    result.textContent='';
+  }
+  function turn(dir) {
+    const i=Number(slider.value)+dir;
+    if(i<0 || i>3+extra) return;
+    const last=document.activeElement;
+    show(i);
+    if ((last===back || last===forward) && !last.isConnected) slider.focus({preventScroll:true});
+    save();
+    result.textContent=slider.getAttribute('aria-valuetext');
+  }
+  slider.addEventListener('input',()=>show(Number(slider.value)));
+  slider.addEventListener('change',save);
+  show(Number(slider.value));
+  const press=g.action('이 그림 담기',()=>{
+    const pos=Number(slider.value), i=frameAt(pos), goal=order[finds.length];
+    if(extra && goal===0 && i===0 && pos!==ear){
+      result.textContent=ear?'낮은 막대보다 더 큰 소리 표식을 찾아요.':'큰 막대보다 더 작은 소리 표식을 찾아요.';
+      return;
+    }
+    if(i!==goal) {
+      const clue=[
+        '다른 사람이 소리를 짐작하기 전이에요.',
+        '여호수아가 먼저 한 말을 찾아요.',
+        '여호수아에게 대답한 사람을 찾아요.',
+        '말을 나눈 다음에 눈으로 보았어요.'
+      ][goal];
+      result.textContent=ridgeMoments[i][0]+' · '+clue;
+      return;
+    }
+    finds.push(i);
+    save();
+    g.tone('photo');
+    refresh();
+    if(press.hidden) slider.focus({preventScroll:true});
+    result.textContent=ridgeMoments[i][0]+' · '+ridgeMoments[i][3]+' 기록';
+  });
+  function refresh() {
+    const count=finds.length, goal=order[count];
+    notes.replaceChildren(ridgeStrip(finds));
+    if(goal===undefined) {
+      question.textContent='산길 그림 완성 · 일어난 차례로 보자';
+      press.hidden=true;
+      return;
+    }
+    const need=goal===0 ? (extra?'내 소리 표식을 남긴 자리':'맨 먼저 들린 소리') : goal===3 ? '가까이 가서 본 모습' :
+      !link ? (goal===1?'먼저 한 말':'그 말에 대한 대답') :
+      goal===link ? '내 추측과 가까운 말' : '내 추측과 다른 말';
+    question.textContent=(count+1)+' / '+order.length+' · '+need;
+  }
+  kit.append(question,press,result,notes);
+  if(link && level>1) {
+    const memo=document.createElement('span');
+    memo.textContent='내 추측 · '+guess;
+    kit.prepend(memo);
+  }
+  const panel=stage.nextElementSibling;
+  const jump=g.action('문제로 바로 가기',()=>{
+    const line=panel.querySelector('.feedback-row');
+    line.tabIndex=-1;
+    line.focus({preventScroll:true});
+    line.scrollIntoView({block:'start'});
+  },true);
+  jump.classList.add('ridge-jump');
+  const instruction=panel.querySelector('h2 + p');
+  instruction.before(jump);
+  instruction.after(kit);
+  refresh();
+}
 function mountain(g) {
   const { p, art, task, pin, action, step, finish, meter } = g;
   const n = p.step,
@@ -1621,7 +1812,17 @@ function ridgeWitness(g, v, next) {
       g.evidence('산길 · 출 32:17–19',goal===2 ? v.said : goal===1 ? v.seen : v.caption);
       const bins = g.level === 3 ? [0,1,2] : [0,1];
       pairOnStage(g,[clue,50,32],bins.map(i=>[names[i],100*(i+.5)/bins.length,68]),i=>{
-        if (i!==goal) { tell('소리와 눈으로 본 장면, 사람이 짐작한 말은 다르다. 산길 기록을 다시 보자.'); return; }
+        if (i!==goal) {
+          // 분류를 틀리면 바로 그 그림에서, 그때 알 수 있었던 일로 돌아간다.
+          const before=goal!==1;
+          g.art(before ? 'sinai' : 'tablets');
+          stage.classList.toggle('camp-close',!before);
+          stage.querySelector('.place-tag').textContent=['송아지와 춤을 보기 전','진영 가까이','여호수아가 짐작한 말'][goal];
+          tell(['송아지와 춤을 보기 전이에요. 떠드는 소리는 어떻게 알았을까요?',
+            '진영 가까이에서 송아지가 보였어요. 무엇으로 확인했을까요?',
+            '여호수아는 싸우는 모습을 봤을까요? 소리를 듣고 짐작한 말이에요.'][goal]);
+          return;
+        }
         p.sorted = count+1;
         p.trailNote = '두 자리에서 들은 뒤 나눈 단서 · '+sources.slice(0,p.sorted).map(([,id])=>names[id]).join(' · ');
         saveAndShow(g,clue+' · '+names[goal]);
@@ -1629,13 +1830,15 @@ function ridgeWitness(g, v, next) {
       return;
     }
     task(
-      '들린 소리와 본 모습 구별하기',
-      '소리만 듣고 남긴 내 추측, 진영에 가까이 이르기 전에 두 사람이 한 말, 가까이 가서 본 모습을 나누어 읽자.'
+      g.level ? '산길 그림 모으기 · 선택' : '들린 소리와 본 모습 구별하기',
+      g.level ? '손잡이를 밀거나 앞뒤 단추를 눌러요.' : '소리만 듣고 남긴 내 추측, 진영에 가까이 이르기 전에 두 사람이 한 말, 가까이 가서 본 모습을 나누어 읽자.'
     );
-    stage.classList.toggle('camp-close', !p.wide);
+    if (g.level) ridgeReview(g,guess);
+    else stage.classList.toggle('camp-close', !p.wide);
     action(
       p.wide ? '진영 가까이 보기' : '돌판까지 넓게 보기',
       () => {
+        if (g.level) delete p.ridgeFocus;
         p.wide = !p.wide;
         g.save();
         g.render();
@@ -1660,6 +1863,7 @@ function ridgeWitness(g, v, next) {
       '들린 소리와 본 모습 구별하기',
       '모세가 두 판을 손에 들고 산에서 내려온다. 여호수아도 함께 있다. 진영에 가까이 이르기 전, 먼저 들려오는 소리에 귀를 기울이자.'
     );
+    if (g.level) stage.classList.add('ridge-far');
     g.prop('guide-wave',44,48);
     pin('먼 진영 소리 듣기', 44, 48, () => {
       p.heardCamp = true;
@@ -1671,10 +1875,11 @@ function ridgeWitness(g, v, next) {
   }
   if (g.level && !p.near) {
     task('두 번째 자리에서 듣기','능선 쪽으로 내려가 같은 소리에 다시 귀를 기울이자.');
+    stage.classList.add('ridge-near');
     g.prop('guide-wave',69,49);
     pin('능선에서 듣기',69,49,()=>{
       p.near = true;
-      g.tone('distant');
+      g.tone('ridge');
       saveAndShow(g,'자막 · '+v.caption);
     });
     return;
@@ -1724,11 +1929,12 @@ function ridgeWitness(g, v, next) {
   action(
     '소리 다시 듣기',
     () => {
-      g.tone('distant');
+      g.tone(g.level && p.ridgeEar!==0 ? 'ridge' : 'distant');
       tell('자막 · ' + v.caption);
     },
     true
   );
+  if(g.level>1) ridgeListen(g);
 }
 fieldGames.mountain = mountain;
 function cloud(g) {

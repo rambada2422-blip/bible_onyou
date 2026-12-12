@@ -81,9 +81,9 @@
       synth ||= new (window.AudioContext || window.webkitAudioContext)();
       if (synth.state === 'suspended') synth.resume().catch(() => {});
       const now = synth.currentTime;
-      if (kind === 'distant' || kind === 'croak') {
+      if (kind === 'distant' || kind === 'ridge' || kind === 'croak') {
         // 멀리서 나는 웅성거림과 개구리의 짧은 두 소리. 인물 대사를 재현하지 않는다.
-        const crowd = kind === 'distant',
+        const near = kind === 'ridge', crowd = near || kind === 'distant',
           length = crowd ? 1.15 : 0.14;
         const noise = synth.createBuffer(1, Math.ceil(synth.sampleRate * length), synth.sampleRate);
         const samples = noise.getChannelData(0);
@@ -96,10 +96,10 @@
           voice.buffer = noise;
           band.type = 'bandpass';
           band.Q.value = crowd ? 1.8 : 4.5;
-          band.frequency.setValueAtTime(crowd ? 480 : 740, t);
-          band.frequency.exponentialRampToValueAtTime(crowd ? 340 : 300, t + length);
+          band.frequency.setValueAtTime(near ? 610 : crowd ? 480 : 740, t);
+          band.frequency.exponentialRampToValueAtTime(near ? 430 : crowd ? 340 : 300, t + length);
           amp.gain.setValueAtTime(0.001, t);
-          amp.gain.exponentialRampToValueAtTime(crowd ? 0.15 : 0.22, t + length * 0.2);
+          amp.gain.exponentialRampToValueAtTime(near ? 0.19 : crowd ? 0.15 : 0.22, t + length * 0.2);
           amp.gain.exponentialRampToValueAtTime(0.001, t + length);
           voice.connect(band);
           band.connect(amp);
@@ -340,6 +340,8 @@
     if (p.wayNotes?.length) item.wayNotes = p.wayNotes.slice();
     if (index===0 && hasNotch(p.brickSlot)) item.brickSlot=p.brickSlot;
     if (index===1 && Array.isArray(p.bankPlates)) item.bankPlates=p.bankPlates.filter(i=>i===1||i===2).slice(0,2);
+    if (index===6 && p.ridgeFinds?.length) item.ridgeFinds=p.ridgeFinds.slice();
+    if (index===6 && (p.ridgeEar===0 || p.ridgeEar===1)) item.ridgeEar=p.ridgeEar;
     if (index === state.records.length) {
       state.records.push(item);
       state.progress = { step: 0 };
@@ -418,6 +420,14 @@
     headingFocus();
   }
   function fieldStamp(item, el) {
+    if (item.ridgeEar===0 || item.ridgeEar===1) {
+      const mark=node('div','ridge-saved ridge-place','내 소리 표식 · '+ridgePlaces[item.ridgeEar]);
+      mark.prepend(ridgeSignal(item.ridgeEar));
+      el.append(mark);
+    }
+    if (Array.isArray(item.ridgeFinds) && item.ridgeFinds.length) {
+      el.append(node('b', 'ridge-saved', '내가 모은 산길 그림 · 일어난 차례'), ridgeStrip(item.ridgeFinds));
+    }
     if (hasNotch(item.brickSlot)) {
       const record=node('figure','guide-model-record');
       record.append(fieldModel('brick',item.brickSlot),node('figcaption','','탐험대 모형 · '+pressNames[item.brickSlot]+' 홈'));
