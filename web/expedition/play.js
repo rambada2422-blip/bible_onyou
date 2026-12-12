@@ -993,7 +993,7 @@ function sea(g) {
       const first=echo.indexOf(false);
       task('친구에게 보낼 답장단','번호를 눌러 장단을 바꿔 보자.');
       g.meter('발걸음  '+show(p.stride)+'\n내 소고  '+show(p.rhythm));
-      g.status((matched?'친구와 나란히!':(first+1)+'번 발걸음은 '+(short(p.stride[first])?'짧게':'길게')+'!')+' 광야의 걸음도 달라진다.');
+      g.status((matched?'친구와 나란히!':(first+1)+'번 걸음은 '+(short(p.stride[first])?'짧게':'길게')+'!')+' 광야 걸음도 바뀐다.');
       const row = prop('guide-rhythm',50,32);
       for (const [i,d] of p.rhythm.entries()) {
         const span = document.createElement('span');
@@ -1465,7 +1465,8 @@ function caravan(g, longWalk) {
       spots[i][1] + (spots[i + 1][1] - spots[i][1]) * blend + (p.lane === 'shade' ? -4 : 2) + '%';
     if (time)
       time.textContent = distance ? '약 ' + Math.floor((distance / end) * 40) + '년째' : '여정의 시작';
-    meterEl.textContent = (isNight ? '별빛' : '볕') + ' · 열기 ' + heat + '/5 · 물 ' + water + '/2';
+    const sky = isNight ? '별빛' : g.level && !longWalk ? '낮' : '볕';
+    meterEl.textContent = sky + ' · 열기 ' + heat + '/5 · 물 ' + water + '/2';
     g.status(label + '  ' + distance + ' / ' + end + '걸음' +
       (!isNight && heat >= 2 ? ' · 친구가 뒤처져요' : ''));
     if (drumButton) {
