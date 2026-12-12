@@ -11,6 +11,7 @@ const paths=[
   ['부두','river-quay.html?tier=young&sound=off','#view','#enter','현장으로'],
   ['개구리','river-quay.html?tier=young&sound=off#frogs','#frogView','#frogsOpen','[data-frog-next]'],
   ['티끌','river-quay.html?tier=young&sound=off#dust8','#dustView','#dustOpen','[data-dust-next]'],
+  ['작업장','kiln-lookout.html#age=0&sound=0','#kilnCanvas','#kilnStart','[data-kiln-next]'],
   ['두목장','river-quay.html?tier=young&sound=off#pasture9','#pastureView','#pastureOpen','[data-pasture-next]']
 ];
 const median=ns=>ns.slice().sort((a,b)=>a-b)[Math.floor(ns.length/2)];
