@@ -25,7 +25,20 @@ async function check(b,width,height,grouped){
   async function place(id,col){
     await jump.tap();
     assert(await p.evaluate(()=>document.activeElement.matches('[data-sort-piece]')));
-    await loc('[data-sort-piece='+id+']').tap();
+    const chip=loc('[data-sort-piece='+id+']'),target=loc('[data-sort-col='+col+']');
+    const visible=await p.evaluate(()=>{
+      const area=document.querySelector('.palace-scroll').getBoundingClientRect();
+      return [...document.querySelectorAll('[data-sort-col]')].every(e=>{
+        const rect=e.getBoundingClientRect();return rect.top>=area.top&&rect.bottom<=area.bottom;
+      });
+    });
+    const before=await target.boundingBox();
+    await chip.tap();
+    const after=await target.boundingBox();
+    if(visible){
+      console.log(mode,id,'보이는 칸 이동',Math.abs(before.y-after.y));
+      assert(Math.abs(before.y-after.y)<=1);
+    }
     assert(await p.evaluate(()=>document.activeElement.matches('[data-sort-col]')));
     await loc('[data-sort-col='+col+']').tap();
   }

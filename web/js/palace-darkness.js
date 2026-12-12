@@ -57,10 +57,22 @@
       control.scrollIntoView({block:'center',behavior:'instant'});
     }
     function choose(piece){
+      // 칸이 이미 보일 때는 선택 문장의 길이가 달라져도 손가락 아래의 칸이 밀리지 않는다.
+      const scroll=board.closest('.palace-scroll');
+      const first=columns[0].head,last=columns[1].head,top=first.getBoundingClientRect().top;
       picked=picked===piece.id?null:piece.id;
       for(const chip of tray.children)chip.setAttribute('aria-pressed',String(chip.dataset.sortPiece===picked));
       status.textContent=picked?'“'+piece.text+'” · 이 조각을 놓을 칸을 골라요.':'놓을 말 조각을 하나 골라요.';
-      if(picked)show(columns[0].head);
+      if(scroll)scroll.scrollTop+=first.getBoundingClientRect().top-top;
+      if(!picked)return;
+      first.focus({preventScroll:true});
+      if(scroll){
+        const view=scroll.getBoundingClientRect(),a=first.getBoundingClientRect(),b=last.getBoundingClientRect();
+        if(a.top<view.top||b.bottom>view.bottom){
+          const room=Math.max(0,view.height-(b.bottom-a.top));
+          scroll.scrollTop+=a.top-view.top-Math.min(room,status.offsetHeight+16);
+        }
+      }
     }
     function paint(){
       const done=placed.length===required.length;
