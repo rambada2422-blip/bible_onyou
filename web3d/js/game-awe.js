@@ -642,7 +642,7 @@ BO3D.gameModules.awe = function (G) {
       document.body.appendChild(dialog);
       dialog.showModal();
       toggle.focus({preventScroll:true});
-    }, 'quiet');
+    });
     return opener;
   };
   // 처음 올려다보기와 마지막에 돌아오는 동안에는 실제 3D 풍경이 보인다.

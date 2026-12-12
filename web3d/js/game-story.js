@@ -376,7 +376,9 @@ BO3D.gameModules.story = function (G) {
       kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 기록' }), G.el('p', { text: c.prompt }), note));
       // 뜻과 삶의 적용을 묻는 질문은 목사님 감수 뒤에 이 자리에 넣는다. 감수 업무는 아이 화면에 적지 않는다 (8~10세 검증 고칠 곳 8).
     }
-    kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + G.dexCount() + ' / ' + G.DEX.length + '장을 담았어요. 더 둘러보며 남은 사진을 찍을 수 있어요.' })));
+    var photos = G.dexCount();
+    var nextPhoto = photos === G.DEX.length ? '도감을 모두 채웠어요.' : '더 둘러보며 남은 사진을 찍을 수 있어요.';
+    kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + photos + ' / ' + G.DEX.length + '장을 담았어요. ' + nextPhoto })));
     kids_.push(G.bushReviewButton());
     kids_.push(G.el('div', { class: 'closebox reward3' }, G.el('h3', { text: '탐험대 이야기' }), G.el('p', { text: (G.partsFound < G.PARTS.length ? '남은 부품 ' + (G.PARTS.length - G.partsFound) + '개를 찾아 타임머신으로 돌아가요. ' : '부품을 다 찾았으니 타임머신으로 돌아가요. ') + '아지트에서 탐험 모자를 쓸 수 있게 됐어요. 믿음의 점수가 아니라, 다녀온 곳을 기념하는 물건이에요.' })));
     sheetOverlay(kids_, [G.btn('처음부터', G.restart, 'plain'), G.btn('계속 탐험하기', freeExplore)]);

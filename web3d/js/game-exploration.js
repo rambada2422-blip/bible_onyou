@@ -251,7 +251,7 @@ BO3D.gameModules.exploration = function (G) {
     });
     var prevClass = G.overlay.className, prevKids = Array.prototype.slice.call(G.overlay.childNodes), wasHidden = G.overlay.hidden;
     G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '탐험 도감 ' + dexCount() + ' / ' + G.DEX.length }),
-      G.el('p', { class: 'q-prompt', text: '본 것을 사진으로 담아 도감을 채워요.' }),
+      G.el('p', { class: 'q-prompt', text: dexCount() === G.DEX.length ? '도감을 모두 채웠어요.' : '본 것을 사진으로 담아 도감을 채워요.' }),
       G.el('div', { class: 'dexgrid' }, cells), G.sceneDone ? G.bushReviewButton() : null],
       G.btn('닫기', function () { G.overlay.className = prevClass; G.overlay.replaceChildren.apply(G.overlay, prevKids); G.overlay.hidden = wasHidden; }));
   }
