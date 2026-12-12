@@ -89,56 +89,64 @@
     return el('span',{class:'by-prop','aria-hidden':'true',html:'<svg viewBox="0 0 92 65" stroke="#64391f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">'+props[name]+'</svg>'});
   }
   // 한 손 끌기, 두 번 누르기, 키보드가 모두 같은 놓기 판정을 사용한다.
-  function transfer(source,targets,onSelect,onDrop){
-    let drag=null,chosen=false,wasDrag=false;
-    function reset(){
-      drag=null;
-      source.style.transform='';
-      source.classList.remove('by-lifting');
-      targets.forEach(node=>node.classList.remove('by-near'));
-    }
-    function choose(){
-      chosen=true;source.setAttribute('aria-pressed','true');onSelect();
-    }
-    function drop(node){
-      reset();chosen=false;source.setAttribute('aria-pressed','false');onDrop(node);
-    }
-    function hit(e){
-      // 작은 화면의 인접한 두 칸 사이에서는 가까운 쪽을 고른다.
-      let best,dist=11;
-      targets.forEach(node=>{
-        const r=node.getBoundingClientRect();
-        const gap=Math.hypot(Math.max(0,r.left-e.clientX,e.clientX-r.right),Math.max(0,r.top-e.clientY,e.clientY-r.bottom));
-        if(gap<dist){best=node;dist=gap;}
+  function transfer(items,targets,onSelect,onDrop){
+    const sources=Array.isArray(items)?items:[items];
+    let active=null;
+    targets.forEach(node=>{
+      app.tapAfterDrag(node);
+      node.addEventListener('click',()=>active?active(node):onDrop(null));
+    });
+    sources.forEach(source=>bind(source));
+    function bind(source){
+      let drag=null,wasDrag=false;
+      function reset(){
+        drag=null;
+        source.style.transform='';
+        source.classList.remove('by-lifting');
+        targets.forEach(node=>node.classList.remove('by-near'));
+      }
+      function choose(){
+        sources.forEach(item=>item.setAttribute('aria-pressed',String(source===item)));
+        active=drop;onSelect(source);
+      }
+      function drop(node){
+        reset();active=null;source.setAttribute('aria-pressed','false');onDrop(node,source);
+      }
+      function hit(e){
+        // 작은 화면의 인접한 두 칸 사이에서는 가까운 쪽을 고른다.
+        let best,dist=11;
+        targets.forEach(node=>{
+          const r=node.getBoundingClientRect();
+          const gap=Math.hypot(Math.max(0,r.left-e.clientX,e.clientX-r.right),Math.max(0,r.top-e.clientY,e.clientY-r.bottom));
+          if(gap<dist){best=node;dist=gap;}
+        });
+        return best;
+      }
+      source.setAttribute('aria-pressed','false');
+      app.tapAfterDrag(source);
+      source.addEventListener('click',e=>{if(!e.detail||!wasDrag)choose();wasDrag=false;});
+      source.addEventListener('pointerdown',e=>{
+        if(!e.isPrimary||e.button!==0||drag)return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY};wasDrag=false;
+        source.setPointerCapture(e.pointerId);source.classList.add('by-lifting');
       });
-      return best;
+      source.addEventListener('pointermove',e=>{
+        if(drag?.id!==e.pointerId)return;
+        const x=e.clientX-drag.x,y=e.clientY-drag.y;
+        if(!wasDrag&&Math.hypot(x,y)<6)return;
+        if(!wasDrag){wasDrag=true;choose();}
+        source.style.transform='translate('+x+'px,'+y+'px)';
+        const over=hit(e);
+        targets.forEach(node=>node.classList.toggle('by-near',node===over));
+      });
+      source.addEventListener('pointerup',e=>{
+        if(drag?.id!==e.pointerId)return;
+        if(wasDrag)drop(hit(e));else reset();
+      });
+      for(const event of ['pointercancel','lostpointercapture'])source.addEventListener(event,e=>{
+        if(drag?.id===e.pointerId){reset();if(active===drop)active=null;source.setAttribute('aria-pressed','false');}
+      });
     }
-    source.setAttribute('aria-pressed','false');
-    app.tapAfterDrag(source);
-    targets.forEach(app.tapAfterDrag);
-    source.addEventListener('click',e=>{if(!e.detail||!wasDrag)choose();wasDrag=false;});
-    targets.forEach(node=>node.addEventListener('click',()=>chosen?drop(node):onDrop(null)));
-    source.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||drag)return;
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY};wasDrag=false;
-      source.setPointerCapture(e.pointerId);source.classList.add('by-lifting');
-    });
-    source.addEventListener('pointermove',e=>{
-      if(drag?.id!==e.pointerId)return;
-      const x=e.clientX-drag.x,y=e.clientY-drag.y;
-      if(!wasDrag&&Math.hypot(x,y)<6)return;
-      if(!wasDrag){wasDrag=true;choose();}
-      source.style.transform='translate('+x+'px,'+y+'px)';
-      const over=hit(e);
-      targets.forEach(node=>node.classList.toggle('by-near',node===over));
-    });
-    source.addEventListener('pointerup',e=>{
-      if(drag?.id!==e.pointerId)return;
-      if(wasDrag)drop(hit(e));else reset();
-    });
-    for(const event of ['pointercancel','lostpointercapture'])source.addEventListener(event,e=>{
-      if(drag?.id===e.pointerId){reset();chosen=false;source.setAttribute('aria-pressed','false');}
-    });
   }
   function workbench(actions,play,again){
     const tier=app.state.tier;
@@ -147,12 +155,13 @@
     const title=el('strong'),buddy=el('div',{class:'by-buddy'}),line=el('span',{role:'status'});
     const table=el('div',{class:'by-table'});
     const message=el('div',{class:'by-invite'},buddy,line);
-    const replay=button('다시 만들기',()=>{swap=!swap;step=0;turn=0;store();draw(true);});
+    const replay=button('다시 만들기',()=>{swap=!swap;step=0;turn=0;balance=0;store();draw(true);});
     const count=el('b');
     bench.append(el('div',{class:'by-work-head'},title,count),table,message);
     let {step,turn}=actions.work();
+    let balance=step>=5&&[1,2,3].includes(actions.work().balance)?actions.work().balance:0;
     const turns=tier==='t1'?1:tier==='t2'?2:3;
-    function store(){actions.work({step,turn});}
+    function store(){actions.work({step,turn,balance});}
     // 큰 아이는 용도를 보고 다음 도구를 고른다. 다시 만들 때는 놓인 순서가 바뀐다.
     let swap=false;
     const choices=[
@@ -163,6 +172,32 @@
       ['tray','작업판','이제 벽돌을 옮길 차례야.','혼자 들기엔 무거워. 손잡이를 함께 잡자.'],
       ['mold','나무틀','어디에 함께 내려놓을까?','이미 모양을 잡았어. 이제 햇볕이 필요해.']
     ];
+    // 두 손으로 수첩 속 모형을 든다. 기울기와 표정이 함께 움직이고 서두를 필요가 없다.
+    function lift(name,react,focus){
+      const partner=tier==='t1'?2:swap?1:3;
+      const range=el('input',{type:'range',min:0,max:4,step:1,value:0,'aria-label':'내 손 높이'});
+      const load=el('div',{class:'by-lift'},prop('loaded'));
+      const tryLift=button('함께 들기',()=>{
+        if(Number(range.value)!==partner){
+          play('wood');show(true);range.focus({preventScroll:true});return;
+        }
+        balance=partner;store();play('cup');draw(true);again();
+      });
+      const control=el('div',{class:'by-lift-control'},el('b',{},'내 손'),range,tryLift);
+      const stand=el('div',{class:'by-stand'},el('span',{},'나'),load,el('span',{},name));
+      table.replaceChildren(el('div',{class:'by-balance'},stand,control));
+      function show(retry){
+        const height=Number(range.value), delta=height-partner;
+        load.style.transform='translateY('+((4-height-partner)*4)+'px) rotate('+(delta*4)+'deg)';
+        range.setAttribute('aria-valuetext',height+'칸 · '+(delta===0?'같은 높이':delta<0?'친구보다 낮음':'친구보다 높음'));
+        const tip=delta===0?'두 손이 나란해요. 이제 함께 들어요.':
+          (retry||tier==='t1'?name+'의 손에 맞춰 내 손을 '+(delta<0?'높여요.':'낮춰요.'):
+            '막대로 내 손 높이를 바꿔 모형이 기울지 않게 해요.');
+        react(delta===0?'smile':retry?'surprised':'neutral',(retry?'짐이 기울었어요. ':'')+tip);
+      }
+      range.addEventListener('input',()=>show(false));show(false);
+      if(focus){range.focus({preventScroll:true});bench.scrollIntoView({block:'nearest'});}
+    }
     function draw(focus){
       const who=helpers[step<4?0:1],name=BO.content.chars[who].name;
       const left=step===2&&turn%2===1;
@@ -180,6 +215,10 @@
       }
       title.textContent='탐험대 이야기 · 모형 벽돌';
       count.textContent=step<6?(step+1)+' / 6':'함께 완성';
+      if(step===5&&!balance){
+        table.classList.remove('by-choice','by-reverse');
+        lift(name,react,focus);return;
+      }
       if(step===6){
         table.replaceChildren(prop('brick'),replay);
         react('smile','두 자리를 관찰경에 담고 부르짖음의 기록을 펼쳐요.');
@@ -411,7 +450,28 @@
         const toggle=button(past?'백성이 부르짖은 때로 돌아가기':'앞서 본 벽돌 일터',()=>{
           actions.review(!past);render(i,mask,!past);
         });
-        if(actions.work().step===6)scene.append(el('p',{class:'by-made'},prop('brick'),'탐험대 기록 · 친구와 만든 모형 벽돌'));
+        const work=actions.work();
+        if(work.step===6){
+          const record=el('details',{class:'by-model'},
+            el('summary',{class:'by-made'},prop('brick'),'탐험대 기록 · 친구와 만든 모형 벽돌'),
+            el('p',{},work.balance?'친구와 손 높이를 '+work.balance+'칸에 맞춰 모형을 날랐어요.':'친구와 모형을 날랐어요.'),
+            el('p',{},'출 1:14 · 앞서 살핀 일터의 기록과 견줘요.'));
+          const strip=el('div',{class:'by-recap'});
+          for(const id of ['mold','bricks']){
+            const spot=spots[id],print=el('span',{class:'by-sample','aria-hidden':'true'});
+            print.style.backgroundImage='url("'+image('clay')+'")';
+            print.style.backgroundPosition=spot.x+'% '+spot.y+'%';
+            strip.append(el('div',{},print,spot.name));
+          }
+          record.append(strip);scene.append(record);
+          record.addEventListener('toggle',()=>{if(record.open)record.scrollIntoView({block:'nearest'});});
+        }else if(work.step>0){
+          scene.append(button('모형 만들기 이어가기 · '+(work.step+1)+' / 6',()=>{
+            actions.prev();
+            const here=root.querySelector('.by-work');
+            here?.scrollIntoView({block:'center'});here?.querySelector('input,button')?.focus({preventScroll:true});
+          }));
+        }
         scene.append(toggle);
         if(!past)pin('hands',()=>openBook('2:23'));
         target=button(past?'일터의 원문 · 출 1:14':'하나님이 들으신 일 · 출 2:24',()=>openBook(past?'1:14':'2:24'),'by-seal');
