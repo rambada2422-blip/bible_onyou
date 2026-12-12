@@ -581,7 +581,8 @@
     const reading=panel.open&&(panel.querySelector('details[open]')||audio&&!audio.paused);
     if(walking){
       const speed=crouch?1.85:3.8;
-      s.x=clamp(s.x+dx*speed*dt,-9.6,9.6);s.z=clamp(s.z+dz*speed*dt,-2.45,4.8);heading=Math.atan2(dx,dz);
+      const step=BO.quayControls.approachStep(stage.mode,stickId,s,places[guideSite()],dx,dz,speed*dt);
+      s.x=clamp(s.x+dx*step,-9.6,9.6);s.z=clamp(s.z+dz*step,-2.45,4.8);heading=Math.atan2(dx,dz);
       renew();stampedWaterCrossing();if(now-lastSave>900){lastSave=now;save();}
     }else if((live&&['pulley','egypt','israel','shepherd'].includes(s.step)&&!extra)||(panel.open&&!reading&&['fact','divide'].includes(s.step))){
       idle+=dt;

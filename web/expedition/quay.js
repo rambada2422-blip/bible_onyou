@@ -455,7 +455,21 @@
   function partySpots(stage,leader){
     return [leader,...stage.companions].map((p,i)=>({x:p.x,z:p.z,y:.63,rx:.27,ry:.74,member:i}));
   }
-  window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots};
+  // 느린 3D 화면에서 스틱을 놓는 사이 목적지를 지나치지 않도록 긴 걸음만 줄인다.
+  // 진행선과 중심 사이의 거리와 남은 거리를 따로 본다. 지나가거나 옆으로 비키면 원래 속도다.
+  function approachStep(mode,pointer,actor,target,x,z,step){
+    if(mode!=='3d'||pointer===null||!target)return step;
+    const strength=Math.hypot(x,z),extra=strength*step-.08;
+    if(extra<=0)return step;
+    const u=target.x-actor.x,v=target.z-actor.z;
+    const ahead=(u*x+v*z)/strength,side=Math.abs(u*z-v*x)/strength;
+    if(ahead<=.6*side||ahead>=1.25||side>=.6)return step;
+    const fade=n=>{const a=clamp(n,0,1);return a*a*(3-2*a);};
+    const weight=fade((1.25-ahead)/.55)*fade((ahead-.6*side)/.17)*fade((.6-side)/.35);
+    // 스틱을 더 밀수록 실제 걸음도 늘어나며, 계속 밀면 중심을 통과한다.
+    return step*(1-weight*extra/(.2+extra));
+  }
+  window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots,approachStep};
 
   const stick=el('stick');
   keyboard(stick,()=>active&&!focus&&stickId===null,(x,z)=>{fx=x;fz=z;},interact,()=>el('hide').click());

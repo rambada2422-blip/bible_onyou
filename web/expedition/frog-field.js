@@ -531,7 +531,8 @@
     if(pointed&&clock>=hintTime)pointed='';
     if(walking){
       const speed=clock<recoverUntil?1.05:(crouched?1.9:3.8);
-      state.x=clamp(state.x+fx*speed*dt,-9.7,9.7);state.z=clamp(state.z+fz*speed*dt,-2.8,4.8);
+      const step=BO.quayControls.approachStep(stage.mode,pointer,state,places[guideSite()],fx,fz,speed*dt);
+      state.x=clamp(state.x+fx*step,-9.7,9.7);state.z=clamp(state.z+fz*step,-2.8,4.8);
       heading=Math.atan2(fx,fz);
       if(!state.shoes&&!crouched&&state.x>-3.3&&state.x<-2&&Math.abs(state.z-1.65)<1.25&&clock-lastHop>5){
         recoverUntil=clock+1;lastHop=clock;notice('젖은 나무 발판',2);
