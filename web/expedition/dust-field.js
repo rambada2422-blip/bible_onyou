@@ -471,7 +471,7 @@
     if(live)time+=dt;
     if(walking){
       const speed=crouch?1.8:3.8;
-      const step=BO.quayControls.approachStep(stage.mode,stickId,s,places[goalPlace()],dx,dz,speed*dt);
+      const step=BO.quayControls.approachStep(stage.mode,stickId,s,places[goalPlace()],dx,dz,speed*dt,true);
       s.x=clamp(s.x+dx*step,-9.6,9.6);s.z=clamp(s.z+dz*step,-3,5);heading=Math.atan2(dx,dz);
       renew();if(now-saveTime>900){saveTime=now;save();}
     }else if((live&&['search','lens','worker','stairs'].includes(s.step))||(panel.open&&['divide','link'].includes(s.step))){

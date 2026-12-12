@@ -513,7 +513,7 @@
   }
   // 느린 3D 화면에서 스틱을 놓는 사이 목적지를 지나치지 않도록 긴 걸음만 줄인다.
   // 진행선과 중심 사이의 거리와 남은 거리를 따로 본다. 지나가거나 옆으로 비키면 원래 속도다.
-  function approachStep(mode,pointer,actor,target,x,z,step){
+  function approachStep(mode,pointer,actor,target,x,z,step,easeLongSteps=false){
     if(mode!=='3d'||pointer===null||!target)return step;
     const strength=Math.hypot(x,z),extra=strength*step-.08;
     if(extra<=0)return step;
@@ -523,7 +523,10 @@
     const fade=n=>{const a=clamp(n,0,1);return a*a*(3-2*a);};
     const weight=fade((1.25-ahead)/.55)*fade((ahead-.6*side)/.17)*fade((.6-side)/.35);
     // 스틱을 더 밀수록 실제 걸음도 늘어나며, 계속 밀면 중심을 통과한다.
-    return step*(1-weight*extra/(.2+extra));
+    // 흙마당은 스틱을 놓은 입력이 몇 프레임 늦게 올 때가 있다. 초속 3.8칸 기준
+    // 20fps보다 느린 긴 걸음에서만 더 감속하고, 중심을 지나면 곧장 원래 속도로 걷는다.
+    const response=easeLongSteps ? .2-.08*fade((step-.19)/.19) : .2;
+    return step*(1-weight*extra/(response+extra));
   }
   window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots,approachStep,pauseSound};
 
