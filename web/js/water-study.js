@@ -302,14 +302,25 @@
       (board.querySelector('button:not([hidden])')||controls.querySelector('input')).focus();
     });
     tapAfterDrag(restart);
-    tapAfterDrag(box.previousElementSibling.querySelector("button"));
+    if(!box.classList.contains("water-study"))tapAfterDrag(box.previousElementSibling.querySelector("button"));
     const memory=el('small',{class:'water-memory'});
     const next=other&&choice(other.title,other.run);
     if(next)tapAfterDrag(next);
-    const footer=el('div',{class:'water-end'},restart,next);
+    const lens=!marah?tapAfterDrag(choice('셈그림 보기',()=>{
+      BO.elimLens.open({box,book,level,play,leave(){
+        mount({box,s,id,crew,play,refresh,other});
+        box.querySelector('.el-open')?.focus({preventScroll:true});
+      }});
+    })):null;
+    if(lens)lens.className='el-open';
+    const footer=el('div',{class:'water-end'},restart,lens,next);
     function buttons(){
       restart.hidden=book.done!==true||marah&&book.progress!==(level===0?3:5);
       if(next)next.hidden=book.done!==true;
+      if(lens){
+        lens.hidden=book.done!==true;
+        lens.textContent=book.reviewed?'셈그림 ✓':book.found?'셈그림 계속':'셈그림 보기';
+      }
     }
     function update(done){
       if(done){

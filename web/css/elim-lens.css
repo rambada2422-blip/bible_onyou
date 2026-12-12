@@ -1,0 +1,61 @@
+/* 탐험대와 함께 그린 셈그림. 초록 확인 도장과 주황 점선을 별개로 표시한다. */
+.water-study .water-end:has(.el-open:not([hidden])) {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.water-study .water-end button.el-open {background:#215648;color:#fff5d5;border-color:#1b463c}
+.wf-dialog:has(.el-active){max-height:97dvh;width:min(96vw,590px)}
+.wf-dialog-body.el-active {grid-template-columns:minmax(0,1fr);gap:7px;padding:10px}
+.wf-dialog-body.el-active p {margin:0;line-height:1.32;word-break:keep-all}
+.el-map {display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;box-sizing:border-box;border:3px solid #927042;border-radius:13px;box-shadow:0 2px 0 #bc9057}
+.el-map:focus-visible,.el-active button:focus-visible {outline:3px solid #155697;outline-offset:1px}
+.el-preview {display:grid;grid-template-columns:clamp(92px,27vw,146px) minmax(0,1fr);gap:8px;align-items:center}
+.el-preview section {display:grid;gap:6px;min-width:0}
+.el-detail {width:100%;height:auto;display:block;filter:drop-shadow(0 3px 2px #60341955)}
+.el-total {font-size:clamp(.86rem,3.8vw,1.07rem);color:#164f3e;letter-spacing:-.04em}
+.el-status {font-size:clamp(.84rem,3.9vw,1rem);color:#704222}
+.el-choices,.el-actions {display:flex;gap:6px}
+.el-active .el-choices button,.el-active .el-actions button {flex:1;min-width:0;min-height:44px;padding:5px 3px;margin:0;line-height:1.2;font-size:clamp(.85rem,3.8vw,.98rem);border-radius:11px;background:#fffdf1;color:#233e36}
+.el-active .el-actions .el-compare {background:#225a4e;color:#fff9dd}
+.el-active .el-choices button {background:#f8dfaa;border-color:#b77733}
+@media(max-width:390px){
+  .water-study .water-end:has(.el-open:not([hidden])) button {font-size:.84rem;padding:4px 2px;white-space:normal}
+  .wf-dialog-body.el-active {padding:8px;gap:6px}
+  .el-preview {gap:4px;grid-template-columns:86px minmax(0,1fr)}
+  .el-preview section {gap:3px}
+  .el-status {min-height:2.64em}
+  .el-guide {font-size:.92rem}
+}
+@media(min-width:500px) and (max-height:555px) {
+  .wf-dialog:has(.el-active){width:min(98vw,850px);max-height:98dvh}
+  .wf-dialog:has(.el-active) header {padding:3px 12px}
+  .wf-dialog-body.el-active {grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;align-items:center;padding:6px;gap:4px 8px}
+  .el-active .water-credit {grid-column:1;grid-row:1}
+  .el-map {grid-column:1;grid-row:2/4;max-width:calc((100dvh - 96px) * 1.78);margin:auto}
+  .el-guide,.el-preview,.el-actions {grid-column:2}
+  .el-preview {grid-template-columns:minmax(68px,32%) minmax(0,1fr);gap:5px}
+  .el-preview section {gap:2px}
+  .el-total,.el-active p {font-size:.82rem;letter-spacing:-.02em}
+  .el-choices,.el-actions {gap:4px}
+  .el-active .el-choices button,.el-active .el-actions button {font-size:.82rem}
+}
+/* 어린 독자는 한 묶음씩. 원래 수첩의 열 묶음 기록에 순서대로 이어 쓴다. */
+.elim-dialog:has(.el-oneline[open]) .ts-page > :not(.ts-nav,.ts-heading,.el-oneline),
+.elim-dialog:has(.el-oneline[open]) .ts-back,
+.elim-dialog .el-oneline [hidden] {display:none!important}
+.elim-dialog:has(.el-oneline[open]) .ts-nav {justify-content:flex-end}
+.elim-dialog .el-oneline summary {min-height:44px;box-sizing:border-box}
+.elim-dialog .el-oneline p {margin:6px 0;line-height:1.35;word-break:keep-all}
+.elim-dialog .el-oneline .elim-count {display:grid;gap:4px;margin-block:9px}
+.elim-dialog .el-oneline .elim-row {width:100%;background:#fffae6;border:2px solid #aa8660;border-radius:7px}
+.elim-dialog .el-oneline .elim-row:active {background:#cef1d3}
+.elim-dialog .el-oneline .el-sheet>.cs-step {width:100%;color:#f9f5dd;background:#255747}
+.elim-dialog .el-oneline .cs-actions button {flex:1}
+@media(min-width:500px) and (max-height:445px){
+  .elim-dialog:has(.el-oneline[open]) .ts-page {padding:6px 9px;position:relative}
+  .elim-dialog:has(.el-oneline[open]) .ts-nav {position:absolute;top:6px;right:9px}
+  .elim-dialog:has(.el-oneline[open]) .ts-heading {margin:0}
+  .elim-dialog:has(.el-oneline[open]) .ts-heading h1 {font-size:1.04rem}
+  .elim-dialog .el-oneline[open] {padding:3px 6px}
+  .elim-dialog .el-oneline[open] .el-sheet {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 9px;align-items:center;padding:.3rem}
+  .elim-dialog .el-oneline summary {grid-column:1/-1}
+  .elim-dialog .el-oneline .elim-count {grid-column:1;grid-row:2/4}
+  .elim-dialog .el-oneline .cs-actions {grid-column:2;margin-top:0}
+}

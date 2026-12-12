@@ -30,14 +30,23 @@
     const seal = button('말씀 펼치기 · 출 15:27', read, 'ts-seal');
     const back = button(returnLabel, () => dialog.close(), 'ts-back');
     // 그림 속 나무를 실제 수로 오해하지 않도록 출 15:27에 따른 기호를 따로 센다.
-    const groups=el('details',{class:'elim-groups'});
+    const young=app.state.tier==='t1';
+    const groups=el('details',{class:'elim-groups'+(young?' el-oneline':'')});
     const legend=el('summary',{},'물샘과 종려나무 세기');
     const collection=el('div',{class:'elim-count'});
+    const field=BO.elimLens.inventory();
+    const copy=field?app.tapAfterDrag(button('그늘막에서 센 묶음 옮기기',()=>{
+      saved.symbols|=field;
+      app.save();render();
+      if(young)compare.focus({preventScroll:true});
+      feedback.textContent='그늘막과 수첩에서 센 묶음을 합쳤어요. 같은 묶음은 한 번만 세요.';
+    },'cs-step')):null;
     const feedback=el('p',{role:'status'});
     const compare=button('기록 대조',check,'cs-step');
     const again=button('다시 세기',()=>{saved.symbols=0;app.save();render();feedback.textContent='원하는 묶음부터 세어 봐요.';},'cs-step');
-    groups.append(legend,el('p',{},'출 15:27을 따라 수첩에 옮긴 기호예요. 한 줄씩 짚으며 세어 봐요.'),collection,feedback,
-      el('div',{class:'cs-actions'},compare,again));
+    const guide=el('p',{},young?'한 줄씩 짚어 세어요.':'출 15:27을 따라 수첩에 옮긴 기호예요. 한 줄씩 짚으며 세어 봐요.');
+    groups.append(legend,el('div',{class:'el-sheet'},guide,copy,collection,feedback,
+      el('div',{class:'cs-actions'},compare,again)));
     saved.symbols=Number.isInteger(saved.symbols)?saved.symbols&1023:0;
     const rows=[],counts=[];
     for(const [name,shape,n,total] of [['물샘','spring',4,3],['종려나무','palm',10,7]]){
@@ -48,6 +57,7 @@
         const k=rows.length;
         const row=button('',()=>{
           saved.symbols^=1<<k;app.save();render();
+          if(young)(rows.find(b=>!b.hidden)||compare).focus({preventScroll:true});
           feedback.textContent=name+' '+(i+1)+'번째 묶음'+(saved.symbols&(1<<k)?'을 셌어요.':'을 다시 볼게요.');
           if(effectsEnabled&&score.button.dataset.muted!=='true')sound.play(shape==='spring'?'ripple':'leaves','elim');
         },'elim-row');
@@ -63,8 +73,17 @@
     }
     function render(){
       counts.forEach(f=>f());
+      if(copy)copy.disabled=(saved.symbols&field)===field;
       rows.forEach((b,i)=>{b.classList.remove('elim-missed');b.setAttribute('aria-pressed',String(!!(saved.symbols&(1<<i))));});
-      legend.textContent='물샘과 종려나무 세기'+(saved.symbols===1023?' ✓':'');
+      legend.textContent=young&&groups.open?'물가 그림으로 돌아가기':'물샘과 종려나무 세기'+(saved.symbols===1023?' ✓':'');
+      if(young){
+        const i=rows.findIndex((_,n)=>!(saved.symbols&(1<<n)));
+        rows.forEach((b,n)=>b.hidden=n!==i);
+        if(copy)copy.hidden=copy.disabled;
+        again.hidden=!!copy&&!copy.hidden;
+        guide.textContent=i<0?'다 셌어요. 온우의 기록과 맞춰 봐요.':
+          i<3?'물샘 네 곳씩 묶었어요. 한 줄만 짚어요.':'종려나무 열 그루씩 묶었어요. 한 줄만 짚어요.';
+      }
     }
     function check(){
       const missing=rows.find((b,i)=>!(saved.symbols&(1<<i)));
@@ -76,6 +95,9 @@
         if(effectsEnabled&&score.button.dataset.muted!=='true')sound.play('found','elim');
       }
     }
+    if(young)groups.addEventListener('toggle',()=>{
+      render();if(groups.open)dialog.scrollTop=0;
+    });
     render();
     const dialog = el('dialog', {class:'ts-dialog cs-dialog elim-dialog', 'aria-labelledby':'elim-study-title'},
       el('article', {class:'ts-page'},
