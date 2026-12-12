@@ -2,7 +2,7 @@
 BO3D.gameModules = BO3D.gameModules || {};
 BO3D.gameModules.loop = function (G) {
   'use strict';
-  var last, lastShadow = -Infinity;
+  var last, lastShadow = -Infinity, pausedView = null;
   var windowStart = null, windowFrames = 0, slowSince = null;
   var intervals = new Float64Array(300), nextInterval = 0, intervalCount = 0;
   var previousFrame = null, drawCalls = 0, perfLabel, lastLabelUpdate = 0;
@@ -20,6 +20,7 @@ BO3D.gameModules.loop = function (G) {
 
   function resetTimingWindow() {
     previousFrame = null;
+    last = performance.now();
     windowStart = null;
     windowFrames = 0;
     slowSince = null;
@@ -65,6 +66,7 @@ BO3D.gameModules.loop = function (G) {
     }
   }
   function resize() {
+    pausedView = null;
     var w = G.root.clientWidth, h = G.root.clientHeight;
     if (!w || !h) return;
     G.renderer.setSize(w, h, false);
@@ -75,14 +77,27 @@ BO3D.gameModules.loop = function (G) {
     watchQuality(t);
     var raw = Math.max(0, (t - last) / 1000), dt = Math.min(0.05, raw); last = t;
     // 선택 화면과 전면 그림 뒤에서는 보이지 않는 3D를 그리지 않는다.
-    if (G.state === 'menu' || G.state === 'route' || G.state === 'den' || G.root.classList.contains('awe-on')) {
+    if (document.hidden || G.state === 'menu' || G.state === 'route' ||
+        G.state === 'den' || G.aweCoversWorld() ||
+        (G.foundNote && G.foundNote.isConnected && !G.wantShot)) {
       previousFrame = null;
+      pausedView = null;
       return;
     }
-    // 긴 프레임에서도 한 번에 이동하는 거리는 최대 46cm로 제한한다.
-    // 보행과 시점은 실시간에 더 가깝게 움직이고, 기존 이야기 연출 속도는 유지한다.
-    var walkDt = G.lowQuality ? Math.min(0.10, raw) : dt;
-    G.now += dt;
+    // 도감·수첩·문답 위에서 읽는 동안 느린 기기는 마지막 풍경을 고정한다.
+    // 새 화면·회전·촬영은 다시 그리며 모세의 이동과 지켜보기는 멈추지 않는다.
+    var reading = !G.overlay.hidden || G.state === 'detector' || G.state === 'caption';
+    if (reading && G.lowQuality && !G.mosesWalking && G.state !== 'event' && !G.wantShot) {
+      var id = G.cur + ':' + G.state + ':' + G.canvas.width + 'x' + G.canvas.height;
+      if (pausedView === id) { previousFrame = null; return; }
+      pausedView = id;
+    } else pausedView = null;
+    // 느린 기기에서도 걷기·카메라는 실시간을 따라간다. 긴 이동은 한 번에
+    // 최대 46cm인 두 걸음으로 나눠 경계와 수집 조건을 중간에도 확인한다.
+    var walkDt = G.lowQuality ? Math.min(0.20, raw) : dt;
+    // 화면 안에서 관찰한 시간은 실제 프레임 간격까지만 센다.
+    // 사건, 말풍선, 카메라의 최소 관찰 시간은 그대로이며 숨겨진 탭의 시간은 세지 않는다.
+    G.now += walkDt;
     if (G.repairTick) G.repairTick(raw);
     var horeb = G.cur === 'horeb' || !G.JL;
     if (horeb) {
@@ -93,8 +108,10 @@ BO3D.gameModules.loop = function (G) {
     } else G.JL.update(dt, G.now);
     if (G.player) {
       if (G.canMove()) {
-        G.movePlayer(walkDt); G.moveFollowers(walkDt);
-        if (horeb) {
+        var count = walkDt > 0.10 ? 2 : 1;
+        for (var i = 0; i < count && G.canMove(); i++) {
+          G.movePlayer(walkDt/count); G.moveFollowers(walkDt/count);
+          if (!horeb) continue;
           G.partObjs.forEach(function (po, pi) {
             if (po.taken) return;
             po.mesh.rotation.y = G.now * 1.6; po.mesh.position.y = 0.95 + Math.sin(G.now * 2.2 + pi) * 0.1;
@@ -106,12 +123,12 @@ BO3D.gameModules.loop = function (G) {
           }
         }
       } else { G.pspeed = 0; G.followers.forEach(function (f) { f.spd = 0; }); }
-      if (horeb) G.moveMoses(dt);
-      if (G.player.update) G.player.update(dt, G.pspeed);
-      G.followers.forEach(function (f) { if (f.update) f.update(dt, f.spd || 0); });
+      if (horeb) G.moveMoses(walkDt);
+      if (G.player.update) G.player.update(walkDt, G.pspeed);
+      G.followers.forEach(function (f) { if (f.update) f.update(walkDt, f.spd || 0); });
       if (G.state === 'depart') G.updateDepart(dt);
       if (horeb) G.updateTracker();
-      G.updateCamera(G.canMove() ? walkDt : dt);
+      G.updateCamera(walkDt);
       var pp2 = G.player.group.position, sun = horeb ? G.env.sun : G.JL.sun;
       if (horeb) sun.position.set(pp2.x - 38, pp2.y + 46, pp2.z + 30); else sun.position.set(pp2.x + 30, pp2.y + 50, pp2.z + 34);
       sun.target.position.copy(pp2);

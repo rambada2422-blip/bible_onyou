@@ -183,7 +183,6 @@ BO3D.gameModules.ui = function (G) {
    * - 다른 말을 누르면 답을 보이지 않고, 남은 말이 든 문장을 '다시 읽을 구간'으로 표시한다.
    * - '단서가 필요해요'는 처음에 읽을 구간을, 4초가 지나 다시 누르면 남은 말을 반짝인다. */
   var READ_FIRST = 4000;
-  function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function findParts(text, words) {
     var hits = [];
     for (var k = 0; k < words.length; k++) {
@@ -247,7 +246,18 @@ BO3D.gameModules.ui = function (G) {
         zoneAt = 0;
         note.textContent = got === total ? '찾았어요!' : countWord(got) + ' 찾았어요. ' + countWord(total - got) + ' 남았어요.';
         if (G.FX) G.FX.audio.chime();
-        if (got === total) setTimeout(onAll, calm() ? 0 : 450);
+        if (got === total) {
+          // 느린 화면에서도 표시를 그린 뒤 읽을 시간을 둔다. 동작 줄이기에서도 글은 생략하지 않는다.
+          G.foundNote = note;
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              setTimeout(function () {
+                if (G.foundNote === note) G.foundNote = null;
+                if (node.isConnected) onAll();
+              }, 650);
+            });
+          });
+        }
         return;
       }
       if (e.target.closest('.w')) { zone(); note.textContent = '표시한 문장을 다시 읽어 보세요.'; }

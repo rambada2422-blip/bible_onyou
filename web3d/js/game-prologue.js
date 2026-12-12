@@ -93,8 +93,9 @@ BO3D.gameModules.prologue = function (G) {
     ],[G.btn('담던 풍경으로 돌아가기',field)]);
     readHelp(move+' '+shoot);
   }
+  let silence;
   function choose() {
-    const silence = G.btn(muted?'소리 켜기':'소리 끄기',()=>{
+    silence = G.btn(muted?'소리 켜기':'소리 끄기',()=>{
       muted = !muted; syncSound(); persist(); silence.textContent = muted?'소리 켜기':'소리 끄기';
     },'quiet');
     sheet('탐험대 이야기 · 최현 박사의 타임머신','창세기로 출발',[
@@ -177,6 +178,11 @@ BO3D.gameModules.prologue = function (G) {
     ],[G.btn('출 3:12 말씀 인장',()=>scripture(family),'quiet'),G.btn('첫째 재앙으로',()=>location.assign((location.pathname.includes('/web3d/')?'../web/goshen/index.html':'./goshen.html')+'?mission=riverbank'))]);
   }
   G.prologue = {
+    mute() {
+      muted = true;
+      syncSound();
+      if (silence?.isConnected) silence.textContent = '소리 켜기';
+    },
     captured() {
       G.state = 'caption'; run.photo = G.dex.sheep; run.marks = G.flockMarks;
       if (change('photo')) photo();

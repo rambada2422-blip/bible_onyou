@@ -30,6 +30,18 @@
   try { G.quietEntry = JSON.parse(localStorage.getItem('onyou.campaign.v1'))?.sound === false; }
   catch (_) { G.quietEntry = false; }
   if (G.quietEntry) G.setMuted(true);
+  function campaignMute() {
+    G.quietEntry = true;
+    G.setMuted(true);
+    if (G.prologue) G.prologue.mute();
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'onyou.campaign.v1') return;
+    try { if (JSON.parse(e.newValue)?.sound === false) campaignMute(); } catch (_) {}
+  });
+  window.addEventListener('onyou-soundchange', function (e) {
+    if (e.detail === false) campaignMute();
+  });
   G.resize();
   if (new URLSearchParams(location.search).get('mission') === 'prologue') modules.prologue(G);
   else G.menu();

@@ -181,7 +181,7 @@ BO3D.gameModules.scene = function (G) {
     var light = new URLSearchParams(location.search).get('q') === 'low';
     var touch = window.matchMedia('(pointer:coarse)').matches;
     try {
-      G.renderer = new G.T.WebGLRenderer({ canvas: G.canvas, antialias: !light && !touch, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.BO3D_TEST });
+      G.renderer = new G.T.WebGLRenderer({ canvas: G.canvas, antialias: !light && !touch && G.root.clientWidth >= 500, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.BO3D_TEST });
     } catch (error) {
       G.showWebGLNotice();
       return false;

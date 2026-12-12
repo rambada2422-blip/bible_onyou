@@ -645,6 +645,8 @@ BO3D.gameModules.awe = function (G) {
     }, 'quiet');
     return opener;
   };
+  // 처음 올려다보기와 마지막에 돌아오는 동안에는 실제 3D 풍경이 보인다.
+  G.aweCoversWorld = function () { return active && !stageEl.hidden; };
   G.startAwe = startAwe;
   G.stopAwe = stopAwe;
   G.aweNext = aweNext;
