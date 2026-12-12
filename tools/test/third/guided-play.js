@@ -147,7 +147,15 @@ const log = [], errors = [];
     await steps('집 안에서 기다리기','일행과 출발','뒤쪽 진영','바람 부는 물가','발자국 3','발자국 1','발자국 2','발자국 3');
     await shot('장단');
     if (level) { await choose('발걸음 다시 듣기'); await p.waitForTimeout(1100); }
-    await steps('소고 치기','소고 치기','소고 치기','내 소고 가락 다시 치기');
+    await steps('소고 치기','소고 치기','소고 치기');
+    if (level) {
+      const beatMark=await p.locator('.meter').innerText();
+      await steps('1번 간격 바꾸기','내 장단 듣기');
+      assert.notEqual(await p.locator('.meter').innerText(),beatMark);
+      await shot('장단편집');
+      await choose('친구에게 답장단 보내기');
+    }
+    await choose('내 소고 가락 다시 치기');
     await p.waitForTimeout(900);
     await next();
     await steps('햇볕 길 두 걸음','햇볕 길 두 걸음');
@@ -158,13 +166,35 @@ const log = [], errors = [];
       if (level===3) await choose('나란히 그늘에서 쉬기');
       else await pair('물통','친구 곁');
     } else await choose('물을 나누고 쉬기');
+    if (level) {
+      await choose('모래 고개');
+      if (level<3) {
+        await shot('갈림길');
+        await steps('그늘 샛길','그늘 길 한 걸음','햇볕 길 두 걸음');
+      }
+    }
     await steps('그늘 길 한 걸음','햇볕 길 두 걸음');
+    if (level) {
+      await steps('샘 사진','마라');
+      await shot('엘림');
+      await pair('샘 사진','엘림');
+    }
     await next();
     await steps('산 아래 진영으로','진영','금고리','산길');
     if (level) {
       await steps('조사 메모','산길');
       await shot('그림자');
-      for (const target of ['금고리','산길','진영'].slice(0,level)) await pair('조사 메모',target);
+      await pair('조사 메모','금고리');
+      if (level>=2) {
+        await steps('이 기록을 금고리 앞에 붙이기','뒤 기록');
+        await shot('산길기록');
+        await choose('이 기록을 금고리 앞에 붙이기');
+      }
+      if (level===3) {
+        await steps('진영','산길','금고리');
+        await shot('시간표');
+        await choose('진영');
+      }
     }
     await choose('성막 지을 천을 모아 달라');
     await shot('조사');
@@ -186,12 +216,30 @@ const log = [], errors = [];
     await next();
     if (level) {
       await choose('하늘 높이');
-      for (let i=0;i<8 && await by('장막 위').count();i++) {
+      let home='', camps=0;
+      for (let i=0;i<8 && await p.locator('.meter').count();i++) {
         const lifted = (await p.locator('.meter').innerText()).includes('떠오른다');
+        if (home) {
+          if (i===1) {
+            await p.reload();
+            await choose('떠난 현장 이어가기 →');
+            await choose('달 장막');
+            assert.match(log.at(-1).hint,/우리 짐이 없다/);
+            await shot('첫표식');
+          }
+          if (level>1) await choose('지난 야영 수첩 보기');
+          await choose(home);
+          if (lifted) {
+            await pair('짐','길');
+            home='';
+          }
+          continue;
+        }
         await choose(lifted ? '하늘 높이' : '장막 위');
         assert.match(log.at(-1).hint,/높이를 기록했다/);
         if (!i) { await steps('짐','길'); await shot('야영'); }
-        await pair('짐',lifted ? '길' : '장막');
+        home=camps++ ? '달 장막' : '해 장막';
+        await pair('짐',home);
       }
     } else {
       await steps('짐을 꾸려 떠나기','진을 치고 머물기','짐을 꾸려 떠나기');

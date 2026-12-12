@@ -295,7 +295,7 @@
     const tip = retreat>0 ? '친구들과 다시 모여요' :
       time<togetherUntil ? '셋이 보폭을 맞췄어요' :
       warning || wind>0.3 ? inLee ? '바위 그늘 · 잔잔해요' :
-        brace>.4 ? '함께 낮췄어요' : duty()===0 ? '옆바람 · 길게 꾹!' : '휴가 가방을 눌러요' :
+        brace>.4 ? '함께 낮췄어요' : duty()===0 ? '옆바람 · 길게 꾹!' : '휴와 함께 꾹!' :
       s.z<14 && !s.light ? '왼쪽 등불 ↙' : s.z>=70 && !s.traveler ? '나그네 곁으로 ↘' :
       s.z>85 && earned() ? '✓ '+duties[duty()][2] : '';
     sign.hidden = looking || !tip;

@@ -481,6 +481,27 @@
     function control(label, fn, cls) {
       const b = button(label, fn, cls);
       b.dataset.fieldControl = label;
+      // 끌어 놓은 직후 첫 탭의 합성 click이 생략되는 브라우저에서도 짧은 탭은 한 번만 받는다.
+      if (level) {
+        let down;
+        b.addEventListener('touchstart', e=>{
+          down=e.touches.length===1 ? e.touches[0] : null;
+        }, {passive:true});
+        b.addEventListener('touchcancel',()=>{ down=null; });
+        b.addEventListener('touchmove',e=>{
+          const t=e.touches[0];
+          if (down && (!t || Math.hypot(t.clientX-down.clientX,t.clientY-down.clientY)>5)) down=null;
+        },{passive:true});
+        b.addEventListener('touchend', e=>{
+          const from=down, t=e.changedTouches[0];
+          down=null;
+          if (!e.cancelable || !from || !t || from.identifier!==t.identifier || b.classList.contains('walkpad')) return;
+          if (Math.hypot(t.clientX-from.clientX,t.clientY-from.clientY)>5 || !b.contains(document.elementFromPoint(t.clientX,t.clientY))) return;
+          e.preventDefault();
+          b.focus({preventScroll:true});
+          b.click();
+        }, {passive:false});
+      }
       return b;
     }
     const opts = {

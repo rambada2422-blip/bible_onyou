@@ -714,6 +714,47 @@ function sea(g) {
     });
   } else {
     art('song');
+    const short = t => t < 600;
+    const show = beats => beats.map(t => short(t) ? '짧게' : '길게').join(' · ');
+    let timers = [];
+    function listen(beats, isDrum) {
+      timers.forEach(clearTimeout);
+      timers = [0,beats[0],beats[0]+beats[1]].map((ms,i) => setTimeout(() => {
+        tell((isDrum ? '소고 ' : '걸음 ') + ['● ○ ○','○ ● ○','○ ○ ●'][i]);
+        tone(isDrum ? 'drum' : 'tap');
+      },ms));
+    }
+    g.dispose(()=>timers.forEach(clearTimeout));
+    if (g.level && p.reply && p.rhythm?.length===2 && p.stride?.length===2) {
+      const echo=p.stride.map((t,i)=>short(t)===short(p.rhythm[i]));
+      const matched=echo.every(Boolean);
+      const first=echo.indexOf(false);
+      task('친구에게 보낼 답장단', matched ? '두 간격이 모두 맞았다. 이 장단을 보내거나 내 가락으로 바꿔 보자.' :
+        '발걸음과 내 장단을 비교해 보자. 사이를 짚어 길이를 바꿀 수 있다.');
+      g.meter('발걸음  '+show(p.stride)+'\n내 소고  '+show(p.rhythm));
+      g.status(matched?'친구와 발걸음이 나란해졌다.':(first+1)+'번째 사이가 다르다. 발걸음은 '+(short(p.stride[first])?'짧게':'길게')+'!');
+      const row = prop('guide-rhythm',50,32);
+      for (const [i,d] of p.rhythm.entries()) {
+        const span = document.createElement('span');
+        span.style.flexGrow = short(d) ? 1 : 2.4;
+        span.className = echo[i] ? 'matched' : '';
+        row.append(span);
+        const b=pin((i+1)+'번 · '+(short(d)?'짧게':'길게'),28+44*i,56,()=>{
+          p.rhythm[i]=short(d)?900:360;
+          tone('drum');
+          saveAndShow(g,(i+1)+'번째 간격을 바꿨다.');
+        });
+        b.setAttribute('aria-label',(i+1)+'번 간격 바꾸기');
+        b.classList.toggle('visited',echo[i]);
+      }
+      action('발걸음 다시 듣기',()=>listen(p.stride,false),true);
+      action('내 장단 듣기',()=>listen(p.rhythm,true),true);
+      action('친구에게 답장단 보내기',()=>{
+        p.trailNote=(matched?'걸음을 맞춘 답장단':'친구에게 보낸 내 장단')+' · '+show(p.rhythm);
+        finish();
+      });
+      return;
+    }
     task(
       '건너편에서 소고 울리기',
       '방금까지 들리던 바람 대신 소고가 울린다. 원하는 간격으로 세 번 두드려 일행과 기쁨을 나누자.'
@@ -722,18 +763,10 @@ function sea(g) {
     drum.src = assets.drum;
     drum.alt = '';
     if (p.stride?.length === 2) {
-      const show = beats => beats.map(t => t<600?'짧게':'길게').join(' · ');
       g.meter('발걸음  ' + show(p.stride));
       if (g.level) {
         g.status('발걸음을 따라 치거나 내 가락을 만들자. ' + (p.rhythm?.length ? '내 소고 '+show(p.rhythm) : ''));
-        action('발걸음 다시 듣기', () => {
-          const [a,b] = p.stride;
-          const timers = [0,a,a+b].map((ms,i) => setTimeout(() => {
-            tell('걸음 '+['● ○ ○','○ ● ○','○ ○ ●'][i]);
-            tone('tap');
-          },ms));
-          g.dispose(() => timers.forEach(clearTimeout));
-        },true);
+        action('발걸음 다시 듣기', () => listen(p.stride,false),true);
       }
     }
     const beat = () => {
@@ -743,6 +776,11 @@ function sea(g) {
       tone('drum');
       if (n === 6) {
         if (p.stride?.length === 2 && p.rhythm?.length === 2) {
+          if (g.level) {
+            p.reply=true;
+            saveAndShow(g,'세 번 울린 소고를 발걸음과 나란히 놓았다.');
+            return;
+          }
           const echo = p.stride.every((v,i) => (v<600)===(p.rhythm[i]<600));
           p.trailNote = echo ? '발걸음의 두 간격을 소고로 옮겼다.' : '발걸음과 다른 나만의 장단을 만들었다.';
         }
@@ -758,7 +796,7 @@ fieldGames.sea = sea;
 
 function caravan(g, longWalk) {
   const { p, stage, art, task, prop, meter, action, tell, render, save, finish, tone } = g;
-  const end = longWalk ? 12 : 7;
+  const end = longWalk ? 12 : (p.walkStop || 7);
   const label = longWalk ? '긴 여정' : '샘까지';
   if (longWalk && g.level && p.campsite) {
     const order = [0,2,3,7], next = p.memories?.length || 0;
@@ -828,6 +866,53 @@ function caravan(g, longWalk) {
     }, true);
     return;
   }
+  if (g.level && !longWalk && p.arrival) {
+    art('oasis');
+    task('샘 곁의 야영지에 표시하기', '마라에서 쓴 물을 만난 뒤, 샘 열둘과 종려나무가 있던 곳은 어디였을까? 사진에 장소를 붙여 보자.');
+    meter('탐험대의 길 · '+(p.shortcut ? '모래 고개' : '그늘 샛길')+' · 물 '+(p.water??2)+'/2');
+    const labels=g.level===1 ? [['마라',25,68],['엘림',75,68]] :
+      [['마라',17,68],['르비딤',50,68],['엘림',83,68]];
+    pairOnStage(g,['샘 사진',50,32],labels,i=>{
+      const name=labels[i][0];
+      if (name!=='엘림') {
+        tell(name==='마라'?'마라에서는 쓴 물을 만났다. 물샘과 종려나무 곁에서 진을 친 곳을 찾아보자.':
+          '르비딤은 뒤에 반석에서 물을 마신 곳이다. 출 15:27의 샘을 찾자.');
+        return;
+      }
+      p.trailNote=(p.trailNote||'친구와 길을 걸었다.')+' '+(p.shortcut?'물 두 몫을 나눠 모래 고개로':'물을 아끼며 그늘 샛길로')+' · 엘림 사진';
+      finish();
+    });
+    return;
+  }
+  if (g.level && !longWalk && !p.walkStop && (p.distance||0)>=4) {
+    art('desert');
+    const water=p.water??2;
+    meter('탐험대 · 열기 '+(p.heat||0)+'/5 · 물 '+water+'/2');
+    task('어떤 길로 갈까?', '친구와 마실 물 두 몫이 있으면 고개를 넘을 수 있다. 그늘을 따라 돌아가면 물통을 쓰지 않아도 된다.');
+    const fork=[[49,77],[24,39],[77,33]];
+    trail(g,fork,[],[[1,2],[0],[0]]);
+    const mark=prop('caravan',49,77);
+    for (let j=0;j<3;j++) mark.append(document.createElement('i'));
+    function pick(shortcut) {
+      if (shortcut && water<2) {
+        tell('고개를 넘으려면 물 두 몫이 필요하다. 남은 물은 '+water+'몫이다. 그늘로 돌아가자.');
+        return;
+      }
+      p.shortcut=shortcut;
+      p.walkStop=p.distance+(shortcut?3:5);
+      if(shortcut){
+        p.water=water-2;
+        p.shared=(p.shared||0)+1;
+        p.heat=0;
+      }
+      p.lane=shortcut?'sun':'shade';
+      saveAndShow(g,shortcut?'남은 물을 나눠 마시고 고개로 향했다.':'물을 아껴 그늘 사이의 길로 들어섰다.');
+    }
+    g.pin('모래 고개',24,39,()=>pick(true));
+    g.pin('그늘 샛길',77,33,()=>pick(false));
+    g.status('고개 · 물 2 / 3걸음　샛길 · 물 0 / 5걸음');
+    return;
+  }
   task(
     longWalk ? '여러 해를 함께 걷기' : '일행과 샘까지 걷기',
     '그림의 걷기 단추를 꾹 누르면 전진한다. 볕에 지치면 그늘로 방향을 바꾸거나 일행과 물을 나누자.'
@@ -867,7 +952,7 @@ function caravan(g, longWalk) {
       heat = p.heat || 0,
       water = p.water ?? 2,
       isNight = night();
-    const view = !longWalk && distance >= 5 ? 'oasis' : longWalk && isNight ? 'tents' : 'desert';
+    const view = !longWalk && distance >= end-2 ? 'oasis' : longWalk && isNight ? 'tents' : 'desert';
     if (stage.dataset.view !== view) {
       stage.dataset.view = view;
       art(view);
@@ -921,14 +1006,19 @@ function caravan(g, longWalk) {
       saveAndShow(g,'어느새 밤이다. 수첩 속 한 장을 꺼내자.');
       return;
     }
-    if (g.level && !longWalk && !p.helped && p.distance>=4 && (p.water??2)>0) {
+    if (g.level && !longWalk && !p.walkStop && p.distance>=4) {
       stop();
-      p.resting = true;
-      saveAndShow(g,'친구가 그늘에 앉았다.');
+      p.resting = !p.helped && (p.water??2)>0;
+      saveAndShow(g,p.resting?'친구가 그늘에 앉았다.':'물을 다 나누고 갈림길에 도착했다.');
       return;
     }
     if (p.distance === end) {
       stop();
+      if (g.level && !longWalk) {
+        p.arrival=true;
+        saveAndShow(g,'종려나무 곁에 도착했다. 사진에 담은 자리를 표시하자.');
+        return;
+      }
       finish();
       return;
     }
@@ -1060,22 +1150,65 @@ function camp(g) {
   const paired = p.paired || 0;
   if (g.level && found.length === 3 && paired < g.level) {
     const [goal,simple,deeper] = pairs[paired];
-    art(p.mismatch ? 'sinai' : campEvidence[goal].art);
-    if (p.mismatch) g.stage.classList.add('long-shadow');
+    const matched=()=>{
+      p.paired = paired+1;
+      delete p.recheck;
+      p.trailNote = '내 단서 · '+pairs.slice(0,p.paired).map(([n])=>campEvidence[n].name).join(' → ');
+      saveAndShow(g,'기록이 이어졌다. '+campEvidence[goal].ref);
+    };
+    if (paired===1) {
+      const pos = Number.isInteger(p.recheck) ? p.recheck : 1;
+      const place=campEvidence[pos];
+      art(place.art);
+      task('금고리 앞의 일 찾기','기록을 앞뒤로 움직여 사람들이 아론에게 모이는 까닭을 찾자.');
+      g.meter('조사한 순서 · '+found.map(i=>campEvidence[i].name).join(' → '));
+      g.evidence(place.name+' · '+place.ref,place.text);
+      const move=dir=>{
+        p.recheck=found[(found.indexOf(pos)+dir+3)%3];
+        saveAndShow(g,'내가 살펴본 자리로 돌아왔다.');
+      };
+      pin('앞 기록',18,51,()=>move(-1));
+      pin('뒤 기록',82,51,()=>move(1));
+      action('이 기록을 금고리 앞에 붙이기',()=>{
+        if (pos!==goal) { tell(pos===1?'금고리를 내기 전에 사람들은 누구를 기다리고 있었을까?':'이 모습은 송아지를 만든 뒤의 일이다. 기다리던 때를 살피자.'); return; }
+        matched();
+      });
+      return;
+    }
+    if (paired===2) {
+      const sequence=(p.chain ||= []);
+      art(campEvidence[sequence.at(-1) ?? 1].art);
+      task('시간에 맞춰 세 곳 잇기','처음에 조사한 순서와 실제 사건의 순서는 다를 수 있다. 백성이 기다리던 때부터 자리를 이어 보자.');
+      meter('사건 순서 · '+(sequence.map(i=>campEvidence[i].name).join(' → ')||'첫 자리'));
+      g.status('조사한 순서 · '+found.map(i=>campEvidence[i].name).join(' → '));
+      const places=[[50,30],[21,65],[78,65]];
+      trail(g,places,sequence,[[1,2],[0,2],[0,1]]);
+      campEvidence.forEach(({name,ref,text},i)=>{
+        const b=pin(name,...places[i],()=>{
+          if (i!==sequence.length) {
+            tell(ref+' · '+text);
+            return;
+          }
+          sequence.push(i);
+          if (sequence.length===3) matched();
+          else saveAndShow(g,'시간표에 이은 자리 · '+name+' · '+ref);
+        });
+        if (sequence.includes(i)) b.classList.add('visited');
+      });
+      return;
+    }
+    art(campEvidence[p.recheck ?? goal].art);
     task('조사 메모를 제자리에', g.level === 1 ? '메모를 잡아요. 손에 모은 금고리와 짝을 지어요.' :
       '메모를 읽고 그때의 일을 확인한 자리로 옮기자.');
     g.evidence('메모 '+(paired+1)+' / '+g.level, g.level===3 ? deeper : simple);
     const targets = campEvidence.map(({name},i)=>[name,[17,50,83][i],68]);
     pairOnStage(g,['조사 메모',50,31],targets,i=>{
       if (i!==goal) {
-        p.mismatch = true;
-        saveAndShow(g,'산 그림자가 달라졌다. '+campEvidence[i].name+'의 기록은 '+campEvidence[i].ref+'에서 다시 확인하자.');
+        p.recheck = i;
+        saveAndShow(g,campEvidence[i].name+' · '+campEvidence[i].ref+'에서 본 일이다. 아론이 받은 물건을 찾아보자.');
         return;
       }
-      p.paired = paired+1;
-      p.mismatch = false;
-      p.trailNote = '메모를 붙인 자리 · '+pairs.slice(0,p.paired).map(([n])=>campEvidence[n].name).join(' → ');
-      saveAndShow(g,'메모가 맞았다. '+campEvidence[goal].ref);
+      matched();
     });
     return;
   }
@@ -1316,6 +1449,18 @@ function cloud(g) {
     shape.style.boxShadow = '0 0 32px #ffb85e';
   }
   const sight = night ? '밤 · 성막 위에 보이는 불' : lifted ? '낮 · 구름이 위로 떠오른다' : '낮 · 구름이 장막을 덮는다';
+  // 표식과 짐은 탐험대의 야영 기록이다. 성막의 움직임과 구름의 순서는 바꾸지 않는다.
+  const flags = ['해', '달', '별'].slice(0, g.level === 1 ? 2 : 3);
+  const tent = flags.indexOf(p.storage);
+  const campCount = (p.camps || []).length;
+  const current = () => p.storage + ' 장막';
+  function tentPin(i,x,y,fn) {
+    const b = g.pin(flags[i]+' 장막', x, y, fn);
+    b.setAttribute('aria-label', flags[i]+' 장막');
+    b.classList.add('guide-tent');
+    b.dataset.flag = ['☀','☾','★'][i];
+    return b;
+  }
   meter((g.level ? (n+1)+'/'+pattern.length+' · ' : '')+sight);
   task('성막 위를 살피기', '일행이 짐을 챙길 때인지 진을 칠 때인지, 구름의 높이를 보고 결정하자.');
   function decide(leave) {
@@ -1329,9 +1474,40 @@ function cloud(g) {
     }
     p.marked = false;
     (p.skies ||= []).push(leave ? '출발' : '머묾');
-    p.trailNote = '내 관찰표 · '+p.skies.join(' → ');
+    if (leave) {
+      delete p.storage;
+      p.recovered = false;
+    }
+    p.trailNote = '내 관찰표 · '+p.skies.join(' → ') +
+      (p.camps ? ' / 짐을 맡긴 장막 · '+p.camps.join(' → ') : '');
     if (n === pattern.length-1) finish();
-    else step(leave ? '일행이 길을 나섰다. 새 야영지에 닿았다.' : '함께 진을 치고 다음 하늘을 기다렸다.');
+    else step(leave ? '일행이 길을 나섰다. 새 야영지에 닿았다.' :
+      p.storage ? current()+'에 짐을 두었다. 그 자리에서 하늘을 다시 살폈다.' : '함께 진을 치고 다음 하늘을 기다렸다.');
+  }
+  if (g.level && tent>=0 && !p.recovered) {
+    task(lifted ? '떠나기 전에 짐 찾기' : night ? '불빛 아래 내 짐 살피기' : '같은 자리에서 아침 맞기',
+      lifted ? '구름이 떠올랐다. 지난번에 짐을 둔 장막을 짚자.' :
+      '짐을 다시 옮길 필요가 없다. 우리 짐을 맡긴 장막을 찾아 '+(night?'등을 켜자.':'표식을 확인하자.'));
+    const clue = '야영 '+campCount+' · '+current()+'에 맡김';
+    if (g.level===1) g.status(clue);
+    else action('지난 야영 수첩 보기',()=>tell(clue),true);
+    flags.forEach((flag,i)=>{
+      // 같은 자리의 밤과 아침에도 표식 모양은 변하지 않는다.
+      const slot = (i + campCount - 1) % flags.length;
+      const b = tentPin(i,100*(slot+.5)/flags.length,68,()=>{
+        if (i!==tent) {
+          b.classList.add('turned');
+          tell(flag+' 장막에는 우리 짐이 없다. '+clue);
+          return;
+        }
+        if (!lifted) { p.lantern=night; decide(false); return; }
+        p.recovered=true;
+        p.marked=true;
+        saveAndShow(g, current()+'에서 짐을 찾았다. 길을 떠날 때다.');
+      });
+      if (p.lantern && i===tent) b.classList.add('lit');
+    });
+    return;
   }
   if (g.level && !p.marked) {
     task('지금 어느 높이에 있을까?',night?'밤에 보이는 불의 높이를 짚어 보자.' : '구름이 있는 높이를 짚어 보자.');
@@ -1347,6 +1523,25 @@ function cloud(g) {
   if (g.level) {
     task('짐을 어디에 둘까?',g.level===1 ? (lifted ? '짐을 집어 길로 옮겨요.' : '짐을 집어 장막에 놓아요.') :
       '구름의 위치에 맞춰 짐을 내려놓거나 길로 가져가자.');
+    if (!lifted) {
+      task('어느 장막에 맡길까?', '우리 짐을 둘 장막을 고르고 표식을 기억하자. 다음 관찰에도 같은 자리에서 찾아야 한다.');
+      const place = g.pin('짐',50,34,()=>{});
+      const bag = document.createElement('img');
+      bag.src = assets.basket;
+      bag.alt = '';
+      place.prepend(bag);
+      const all=flags.length+1;
+      const targets=flags.map((_,i)=>tentPin(i,100*((i+campCount)%flags.length+.5)/all,68,()=>{}));
+      targets.push(g.pin('길',100*(all-.5)/all,68,()=>{}));
+      carryAcross(g,place,targets,i=>{
+        if (i===flags.length) { decide(true); return; }
+        p.storage=flags[i];
+        p.lantern=night;
+        (p.camps ||= []).push(p.storage);
+        decide(false);
+      });
+      return;
+    }
     pairOnStage(g,['짐',50,64],[['장막',16,59],['길',84,59]],i=>decide(i===1));
     return;
   }

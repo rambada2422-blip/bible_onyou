@@ -1108,3 +1108,12 @@ details summary {
   .guided .pin {font-size:12px;padding-inline:4px}
   .guided .stage-head {margin-bottom:5px}
 }
+.guided .guide-tent {padding:4px 6px;border-radius:18px 18px 6px 6px;background:linear-gradient(#2d6c66,#143d34);min-width:54px}
+.guided .guide-tent::before {content:attr(data-flag);display:block;color:#ffe4a4;font:700 18px/1 sans-serif}
+.guided .guide-tent.lit {background:#7e4522;box-shadow:0 0 15px #ffcf64;border-color:#fffbd0}
+.guided .guide-tent.turned {border-color:#c48c68;background:#614739}
+.guide-rhythm {display:flex;gap:4px;align-items:center;width:74%;padding:8px 14px;background:#092e2de3;border-radius:20px}
+.guide-rhythm span {position:relative;height:6px;background:#ffd58a;border-radius:5px}
+.guide-rhythm span.matched {background:#7be8c4}
+.guide-rhythm span:before,.guide-rhythm span:last-child:after {content:"";position:absolute;top:-4px;left:-5px;width:13px;height:13px;border-radius:50%;background:#fffbe1}
+.guide-rhythm span:last-child:after {left:auto;right:-5px}
