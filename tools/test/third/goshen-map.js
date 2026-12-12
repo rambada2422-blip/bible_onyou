@@ -7,7 +7,9 @@ const web=file.startsWith('http://127.0.0.1:');
 (async()=>{
   const gl=kind==='switch',fallback=kind==='fallback';
   await fs.mkdir(out,{recursive:true});
-  const b=await chromium.launch({args:gl?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-webgl']});
+  const engine=process.env.CHROMIUM_PATH;
+  console.log('브라우저',engine||'Playwright Chromium','확인 항목',kind);
+  const b=await chromium.launch({executablePath:engine||undefined,args:gl?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-webgl']});
   try{
     const url=web?file:await gameOrigin(b)+'/goshen.html';
     const p=await b.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -15,7 +17,11 @@ const web=file.startsWith('http://127.0.0.1:');
     p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()]);});
     p.setDefaultTimeout(35000);
     if(!web)await p.route(/\/goshen\.html(\?|$)/,r=>r.fulfill({path:file,contentType:'text/html;charset=utf-8'}));
-    const shot=name=>p.screenshot({path:path.join(out,name+'.png')});
+    const shot=async name=>{
+      const t=Date.now();
+      await p.screenshot({path:path.join(out,name+'.png')});
+      console.log('화면 저장',name,Date.now()-t,'ms');
+    };
     const tap=name=>p.getByRole('button',{name,exact:typeof name==='string'}).tap();
     const seen=()=>p.evaluate(()=>JSON.parse(localStorage.bo_goshen_v1).run.seen);
     await p.goto(url,{waitUntil:'domcontentloaded'});
