@@ -5,7 +5,8 @@
   const fromJourney = location.hash === '#crossing-journey';
   // 후반 원정에서 들어온 길. 건너편에 닿으면 본편의 건너편 물가로 돌아가 소고를 만난다.
   // 길 고르기와 되짚는 걸음은 세 친구의 일이다. 바다가 갈라지고 닫히는 일은 본문대로다.
-  const tour = location.hash === '#crossing-campaign' && window.OnyouCampaign ? window.OnyouCampaign : null;
+  const settings = window.OnyouCampaign;
+  const tour = location.hash === '#crossing-campaign' ? settings : null;
   const tourTier = tour ? tour.tier() : null;
   const by = (id) => document.getElementById('cx-' + id);
   const root = document.getElementById('crossing');
@@ -26,8 +27,9 @@
     gusts: 0,
     ended: false,
     started: false,
-    sound: true,
-    friend: 1,
+    sound: settings.sound(),
+    sharedSound: true,
+    friend: settings.tier() ?? 1,
     track: [],
     trails: {},
     sync: 0,
@@ -44,10 +46,11 @@
         : !e.bag&&windActions.includes(e.action)&&Number.isSafeInteger(e.n)&&e.n>0));
   }
   function load() {
+    const first = fresh();
     try {
       const r = JSON.parse(localStorage.getItem(key));
       if (r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit) {
-        const restored = { ...fresh(), ...r, x: clamp(r.x, -1, 1) };
+        const restored = { ...first, ...r, x: clamp(r.x, -1, 1) };
         if (!Array.isArray(restored.track)) restored.track = [];
         if (!restored.trails || typeof restored.trails !== 'object' || Array.isArray(restored.trails)) restored.trails = {};
         restored.signals=checkedSignals(restored.signals);
@@ -56,13 +59,14 @@
           if(!trip||!Array.isArray(trip.track)){delete restored.trails[id];continue;}
           trip.signals=checkedSignals(trip.signals);
         }
-        if (![0,1,2].includes(restored.friend)) restored.friend = 1;
-        if (tour) restored.sound = tour.sound();
+        // 소리만 고르고 출발하지 않은 표지는 현재 나이를 따른다. 걷던 동료는 그대로 둔다.
+        if (!restored.started || ![0,1,2].includes(restored.friend)) restored.friend = first.friend;
+        // 이전 판에서 현장음만 끈 기록은 보존한다. 그 뒤의 소리는 지도에서 켜고 끈다.
+        restored.sharedSound = !!tour || r.sharedSound === true || r.sound !== false;
+        restored.sound = first.sound && restored.sharedSound;
         return restored;
       }
     } catch {}
-    const first = fresh();
-    if (tour) first.sound = tour.sound();
     return first;
   }
   let s = load(),
@@ -128,7 +132,7 @@
   // 후반 원정은 기존 원정 복귀와 건너편 물가로 이어지는 길을 유지한다.
   if (!tour) {
     const home = node('a', 'cx-home', '탐험 입구');
-    home.href = window.OnyouCampaign.home('home');
+    home.href = settings.home('home');
     root.querySelector('.cx-bar').prepend(home);
   }
   const mission = node('div','cx-mission'), promise = node('span','cx-task');
@@ -184,7 +188,7 @@
         windNode.buffer = buffer;
         windNode.loop = true;
         windVolume = audio.createGain();
-        windVolume.gain.value = 0.07;
+        windVolume.gain.value = mode === 'walk' ? 0.07 : 0;
         windNode.connect(windVolume).connect(audio.destination);
         windNode.start();
       }
@@ -222,6 +226,18 @@
   function soundButton() {
     by('sound').textContent = s.sound ? '소리 켬' : '소리 끔';
     by('sound').setAttribute('aria-pressed', String(s.sound));
+  }
+  function setSound(enabled) {
+    s.sharedSound = true;
+    if (s.sound === enabled) return;
+    s.sound = enabled;
+    soundButton();
+    if (!enabled) {
+      music.pause();
+      // 방금 울린 발걸음과 바람까지 끈다. 다시 켤 때 지난 소리가 이어지지 않는다.
+      if (audio) audio.close().catch(() => {});
+      audio = windNode = windVolume = null;
+    } else if (mode === 'walk' && !document.hidden) wakeSound();
   }
   function save() {
     try {
@@ -1080,13 +1096,14 @@
   by('look').onclick = look;
   by('start').onclick = begin;
   by('sound').onclick = () => {
-    s.sound = !s.sound;
-    if (tour) tour.enter(null,{sound:s.sound});
-    soundButton();
-    if (s.sound) wakeSound();
-    else quiet();
+    setSound(!s.sound);
+    settings.enter(null, { sound: s.sound });
     save();
   };
+  addEventListener('onyou-soundchange', e => setSound(e.detail === true));
+  addEventListener('pageshow', e => {
+    if (e.persisted && !settings.sound()) setSound(false);
+  });
   stage.onpointerdown = (e) => {
     if (mode !== 'walk' || looking || !e.isPrimary || e.button!==0) return;
     chosen = '';
