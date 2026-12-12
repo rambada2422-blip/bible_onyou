@@ -349,6 +349,7 @@
         const complete=stop.key==='tabletNotes'?n?.marks?.length===3:n?.observed;
         stop.button.textContent=stop.label+(complete?' ✓':'');
         stop.button.setAttribute('aria-description',complete?'관찰을 마쳤어요.':'');
+        if(stop.key==='curtainNotes')BO.curtainStudy.markStop?.(stop.button,n);
       }
     }
     function study(stop){
