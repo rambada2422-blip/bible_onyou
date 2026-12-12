@@ -51,7 +51,10 @@
       let first=true;
       const cards=[['동풍','서 ← 동','locust-swarm','들판을 덮은 메뚜기 떼'],['서풍','서 → 동','wind','풀이 눕고 바다 쪽 하늘이 열린다']].map(([wind,arrow,key,alt],i)=>{
         const card=el('button',{type:'button',class:'wind-card','aria-pressed':'false',on:{click:()=>{
-          cards.forEach((c,j)=>c.setAttribute('aria-pressed',String(i===j)));
+          cards.forEach((c,j)=>{
+            c.setAttribute('aria-pressed',String(i===j));
+            c.classList.toggle('wind-retry',i===j&&i!==(first?1:0));
+          });
           if(first){
             if(!i){feedback.textContent='들판 위에 떼가 보여요. 떠날 때의 바람을 다시 찾아봐요.';return;}
             feedback.textContent='서풍 · 출 10:19';

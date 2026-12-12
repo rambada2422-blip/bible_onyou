@@ -108,7 +108,11 @@ async function campaign({p,button,tap,next,shot,point}){
   await tap('바람 견주기');
   const cards=p.locator('.wind-card'),feedback=p.locator('.wind-compare [role=status]');
   await cards.first().tap();assert.match(await feedback.innerText(),/다시/);
-  await cards.last().tap();await cards.first().press('Enter');
+  await shot('08-다시');assert.equal(await cards.first().evaluate(c=>getComputedStyle(c).borderTopStyle),'dashed');
+  assert(await p.locator('.wind-compare').evaluate(d=>{const r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}));
+  await cards.last().tap();assert.equal(await p.locator('.wind-retry').count(),0);
+  await cards.last().tap();assert.equal(await cards.last().evaluate(c=>getComputedStyle(c).borderTopStyle),'dashed');
+  await cards.first().press('Enter');assert.equal(await p.locator('.wind-retry').count(),0);
   assert.match(await feedback.innerText(),/10:13.*10:19/);
   await shot('08-두바람');
   await tap('사진으로 돌아가기');
