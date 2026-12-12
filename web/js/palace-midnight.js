@@ -281,7 +281,7 @@
     if(typeof handle.destroy==='function')handle.destroy();
   }
 
-  function field(hero,slot,view,state,openBook,switchView,shutter,_setMusic,onRoad,openMediaDialog){
+  function field(hero,slot,view,state,openBook,switchView,shutter,_setMusic,onRoad,openMediaDialog,onPack){
     cleanup();
     const marks=app.state.palace.midnightMarks ||= {};
     hero.dataset.midnightView=view;simplify(hero,view);
@@ -342,9 +342,14 @@
       roadBtn.hidden=true;
       roadBtn.style.marginTop='.5rem';
       const packArea=el('div',{class:'midnight-pack-area',hidden:true,style:'flex-basis:100%;width:100%;min-width:0;'},packHost,roadBtn);
+      function focusPack(){
+        const action=packHost.querySelector('[data-pack-start]:not([hidden]),[data-pack-tie]:not([hidden])') || roadBtn;
+        action.focus({preventScroll:true});
+        action.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
       const enterBtn=button('세 친구 짐 꾸리기',()=>{
         if(!window.DeparturePack?.open)return;
-        if(!packArea.hidden && activePack){packArea.scrollIntoView({block:'nearest'});return;}
+        if(!packArea.hidden && activePack){focusPack();return;}
         cleanup();
         packArea.hidden=false;
         enterBtn.setAttribute('aria-expanded','true');
@@ -360,12 +365,20 @@
             if(snapshot && typeof snapshot==='object'){
               app.state.palace.midnightPack=JSON.parse(JSON.stringify(snapshot));
               app.save();
+              if(snapshot.status==='packing')focusPack();
             }
           },
-          onReady(){roadBtn.hidden=false;}
+          onReady(){
+            roadBtn.hidden=false;
+            onPack?.();
+            if(document.activeElement===document.body || packHost.contains(document.activeElement))focusPack();
+          }
         });
+        onPack?.();
         packArea.scrollIntoView({block:'nearest'});
+        focusPack();
       });
+      enterBtn.dataset.midnightPackOpen='';
       enterBtn.setAttribute('aria-expanded','false');
       tools.append(button('짐을 꾸린 백성 · 출 12:34',()=>read('bundle','12:34')),enterBtn,packArea);
       return 'palace-midnight-road';

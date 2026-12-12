@@ -216,7 +216,7 @@
         cue=photoChapter.field(hero,fieldSlot,view,s,openBook,showPhoto,()=>{
           // 셔터 소리는 유월절 방처럼 음악 단추를 따른다. 음악을 끈 아이(원정에서 소리를 끈 아이 포함)에게는 울리지 않는다.
           if (!narration && !bookOpen && !watchDialog.open && score?.button.dataset.muted!=='true') camera.play('shutter');
-        },music=>{cue=music;reelAction();syncScore();},()=>advance(),openMediaDialog);
+        },music=>{cue=music;reelAction();syncScore();},()=>advance(),openMediaDialog,packOpened);
         reelAction();
         if(theme==='midnight' && ['mourn','sheltered'].includes(view))next.textContent=view==='mourn'?'이스라엘 집으로':photoChapter.next;
         if(theme==='darkness' && ['room','light'].includes(view))next.textContent=view==='room'?'빛이 있는 거처로':photoChapter.next;
@@ -359,10 +359,21 @@
       const filmIndex = chapter.beats.findIndex(b => b.film);
       const quizBeforeFilm = beat.options && upcoming?.film;
       const watchLabel = '영상 보기 · ' + chapter.seconds + '초';
+      function packReady() {
+        return ['near','long'].includes(app.state.palace.midnightPack?.route);
+      }
+      function familyAction(open) {
+        return !tour || packReady() ? '출발 행렬 살펴보기' : open ? '짐끈으로 이동' : '짐 꾸리기 열기';
+      }
+      function packOpened() {
+        if (!tour) return;
+        next.textContent=familyAction(true);
+        if (packReady()) app.campaignNote?.(entryChapter,'출발 행렬 살펴보기');
+      }
       const nextLabel = tour && (final || nextChapter) ? '탐험 기록 받기' :
         final ? (revisit ? '하던 재앙으로 돌아가기' : '이야기 마치기') : nextChapter ? (revisit ? '하던 재앙으로 돌아가기' : '다음 재앙으로') :
         upcoming.film ? (theme==='midnight'?'그날 밤 현장으로':'현장으로 · ' + scene.place) : upcoming.options ? '단서 맞추기' :
-        theme==='midnight' && beat.options ? '출발 행렬 살펴보기' :
+        theme==='midnight' && beat.options ? familyAction(false) :
         upcoming.who ? upcoming.who + '의 말 읽기' : '그 뒤의 기록 읽기';
       // 원정에서는 현장에서 직접 남긴 기록이 있어야 다음으로 간다. 재앙과 구별은 본문대로 이미 일어났고,
       // 이 확인은 세 친구가 그 자리를 살폈는지만 본다.
@@ -390,7 +401,8 @@
         if (theme === 'midnight') {
           const m = p.midnightMarks || {};
           if (view === 'door' && !(m.left && m.top && m.right)) return '문에서 표식이 있는 세 곳을 모두 짚어요.';
-          if (view === 'family' && !(p.midnightPack && ['near', 'long'].includes(p.midnightPack.route))) return '세 친구의 짐을 꾸려요.';
+          // 정답을 다시 영상으로 보는 동안에는 사진의 view가 없다. 짐 기록을 기준으로 삼는다.
+          if (beat.options && s.choice===beat.answer && !packReady()) return '세 친구의 짐을 꾸려요.';
           if (view === 'road' && !(m.herd && m.children)) return '행렬에서 아이들과 가축을 찾아 짚어요.';
         }
         return '';
@@ -398,6 +410,11 @@
       const next = el('button', {class:'btn onpaper', on:{click:() => {
         const wind=hero.dataset.kilnView==='reel' && fieldSlot.querySelector('[data-wind-forward]:enabled');
         const need = tourNeed();
+        if (need && theme==='midnight' && beat.options) {
+          if (hero.dataset.midnightView!=='family') { stop(); showPhoto('family'); }
+          const pack=fieldSlot.querySelector('[data-midnight-pack-open]');
+          if (pack) { pack.click(); return; }
+        }
         tourNote.hidden = !need; tourNote.textContent = need ? '『탐험대 이야기』 ' + need : '';
         if (need) { fieldSlot.scrollIntoView({block:'nearest'}); return; }
         // 재앙 장면은 현장을 건너뛰지 않는다. 영상이나 사진으로 그 자리를 본 뒤에 이어 간다.
@@ -424,6 +441,7 @@
           const chosen = Number.isInteger(s.choice) && s.choice >= 0 && s.choice < beat.options.length;
           Array.from(options.children).forEach((b, i) => b.setAttribute('aria-pressed', String(chosen && i === s.choice)));
           next.disabled = !chosen || s.choice !== beat.answer;
+          if (theme==='midnight') next.textContent=familyAction(false);
           answer.textContent = chosen ? s.choice === beat.answer ? beat.evidence : beat.hint : '';
           listenToAnswer.replaceChildren();
           if (chosen && s.choice === beat.answer) listenToAnswer.append(el('p', {class:'palace-invite'}, quizBeforeFilm ? '그 뒤에 어떤 일이 일어났을까요? 영상에서 확인해 봐요.' : '이 답이 나온 순간을 영상에서 다시 찾아볼까요?'));
@@ -505,6 +523,7 @@
           stopNarration(); camera.stop();
           if(photoChapter){
             fieldSlot.replaceChildren(); delete hero.dataset[theme+'View'];
+            if(theme==='midnight' && beat.options)next.textContent=familyAction(false);
             if(theme==='locust')delete hero.dataset.locustSurvey;
             if(beat.film) {delete s[theme+'AfterFilm']; app.save(); prediction.hidden=true; invitation.hidden=true; next.textContent='글로 이어 보기';}
           }
@@ -663,6 +682,17 @@
       if (tour) app.campaignNote?.(entryChapter, tourNeed() || '읽던 곳 · ' + beat.ref);
       if (focus) heading.focus({preventScroll:true});
       else if (!tour) readingMode.focus({preventScroll:true});
+      // 집 사진으로 바로 돌아온 작은 화면에서는 하단 진행 줄이 쉬기를 가릴 수 있다.
+      if (focus && theme==='midnight' && beat.film && s.midnightAfterFilm && app.state.tier==='t1') {
+        const rest=fieldSlot.querySelector('.midnight-breathe');
+        if (rest) queueMicrotask(()=>{
+          if (!rest.isConnected || document.activeElement!==heading || startFilm) return;
+          if (rest.getBoundingClientRect().bottom>footer.getBoundingClientRect().top) {
+            rest.focus({preventScroll:true});
+            rest.scrollIntoView({block:'nearest',inline:'nearest'});
+          }
+        });
+      }
       watch.resume();
       if (startFilm) playFilm?.();
     }
