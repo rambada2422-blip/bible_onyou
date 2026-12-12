@@ -147,7 +147,8 @@
       const list=goals(),key=JSON.stringify(list);
       if(key!==goalKey){goalKey=key;world.setGoals(list);}
       // 화면 밖에 있는 금빛 고리는 화면 가장자리 화살표로 알려 준다.
-      const edges=list.map(g=>world.project(g.x,g.z)).filter(v=>v.x<.05||v.x>.95||v.y<.14||v.y>.86).map(v=>({x:+v.x.toFixed(2),y:+v.y.toFixed(2)}));
+      // ‘어디로?’가 한 곳을 짚는 동안 다른 목적지의 화살표가 반대 방향을 가리키지 않게 한다.
+      const edges=info?.pointing?[]:list.map(g=>world.project(g.x,g.z)).filter(v=>v.x<.05||v.x>.95||v.y<.14||v.y>.86).map(v=>({x:+v.x.toFixed(2),y:+v.y.toFixed(2)}));
       const patch={visible:true,edges,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||(list.length?'어디로?':'가까이 가기'),
         actionDisabled:!label&&!list.length,near:!!label,hidden,hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
         feedback:full?'이 기기의 저장 공간이 부족해요. 열린 탐사는 계속할 수 있어요.':now<until?feedback:'',timing:null};
@@ -265,7 +266,7 @@
     }
     function smell() {
       show('smell',{eyebrow:'『탐험대 이야기』 · 물가에서',title:'코 가까이 대 보기',
-        body:saved.tier==='young'?'아래 단추를 꾹 누르고 있어요.':'아래 단추를 길게 눌러 물가의 냄새를 맡아 봐요. 물은 만지지 않아요.',
+        body:saved.tier==='young'?'‘냄새 맡기’를 꾹 눌러요.':'‘냄새 맡기’를 길게 눌러 물가의 냄새를 맡아 봐요. 물은 만지지 않아요.',
         mount(box){
           const hold=document.createElement('button');hold.type='button';hold.className='gs-hold';hold.textContent='꾹 누르기 · 냄새 맡기';
           const note=document.createElement('p');note.className='gs-pick-hint';note.setAttribute('role','status');

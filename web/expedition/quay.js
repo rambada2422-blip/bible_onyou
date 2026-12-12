@@ -376,7 +376,8 @@
     const held=new Set(),axes={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],
       KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
     stick.tabIndex=0;stick.setAttribute('role','group');
-    stick.setAttribute('aria-label','방향키로 이동 · E로 관찰 · H로 숨기');
+    stick.title='방향키 또는 WASD로 이동 · E로 행동 · H로 숨기';
+    stick.setAttribute('aria-label',stick.title);
     function apply(){
       let x=0,z=0;
       for(const code of held){x+=axes[code][0];z+=axes[code][1];}

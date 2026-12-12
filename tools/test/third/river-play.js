@@ -73,6 +73,20 @@ async function pc(browser,origin){
   assert(to>from+.25);
   await p.close();
 }
+async function guide(browser,origin){
+  const p=await open(browser,origin,{width:390,height:844});
+  const edge=p.locator('.gs-edge:visible').first();
+  await edge.waitFor();
+  await button(p,'어디로?').tap();
+  await p.waitForFunction(()=>borderProbe.frame.pointing);
+  assert(!await edge.isVisible(),'바닥 화살표를 보일 때 다른 목적지의 화살표를 가린다');
+  await shot(p,'19-guide');
+  await p.waitForFunction(()=>!borderProbe.frame.pointing);
+  await edge.waitFor();
+  await shot(p,'20-other-goal');
+  console.log('390×844 바닥 화살표와 화면 가장자리 화살표 순서 확인');
+  await p.close();
+}
 async function pit(browser,origin){
   const p=await open(browser,origin,{width:390,height:844});
   await riverbank(p,0);
@@ -96,8 +110,7 @@ async function pit(browser,origin){
   const browser=await chromium.launch({proxy,executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});
   try{
     const origin=await gameOrigin(browser);
-    if(process.argv[3]!=='pit')await pc(browser,origin);
-    if(process.argv[3]!=='pc')await pit(browser,origin);
+    for(const run of [pc,guide,pit])if(!process.argv[3]||process.argv[3]===run.name)await run(browser,origin);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
