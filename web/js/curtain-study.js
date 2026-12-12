@@ -190,12 +190,173 @@
     const seal=button('',()=>read(views[view].ref),'cs-step');
     // 고리를 끈 직후 이어지는 짧은 탭도 한 번만 받는다.
     [free,up,down,revisit,whole,seal,...ends].forEach(app.tapAfterDrag);
+    // 서로 다른 높이와 세로 배율로 찍은 수첩 사진이다. 원래 천, 금 갈고리 수와 말씀 인장은 건드리지 않는다.
+    const tier=app.state.tier;
+    const age=['t1','t2','t3'].indexOf(tier);
+    const pairs=saved.pair && typeof saved.pair==='object' && !Array.isArray(saved.pair)?saved.pair:{};
+    const examples=age===1?[[0,-2],[2,0],[1,1],[-1,-1]]:[[1,1],[-2,2],[2,-1],[-1,-2]];
+    const validPair=p=>p?.age===age && [p.rise,p.space].every(n=>Number.isInteger(n)&&Math.abs(n)<=2) &&
+      Number.isInteger(p.round) && examples[p.round]!==undefined;
+    const inPlace=p=>p.rise===0 && p.space===0;
+    const align=app.tapAfterDrag(button('',openPair,'cs-align cs-step'));
+    align.setAttribute('aria-haspopup','dialog');
+    function labelPair(){
+      align.hidden=age<1||view!=='joined'||trying;
+      align.textContent=!validPair(pairs[tier])?'선택 · 두 끝까지 맞추기':
+        inPlace(pairs[tier])?'두 끝 대조 ✓ · 다시 보기':
+        (pairs[tier].kept?'대조 ✓ · ':'')+'두 끝 대조 계속하기';
+    }
+    function openPair(){
+      if(align.hidden || dialog.querySelector('.cs-pair'))return;
+      const fresh=round=>({age,round,rise:examples[round][0],space:examples[round][1],kept:round!==0});
+      saved.pair=pairs;
+      let pair=pairs[tier]=validPair(pairs[tier])?pairs[tier]:fresh(0);
+      let aid=typeof pair.aid==='boolean'?pair.aid:age===1, grip=null;
+      const again=app.tapAfterDrag(button('다른 기록',()=>{
+        const round=(pair.round+1)%examples.length;
+        pair=pairs[tier]={...fresh(round),kept:true};
+        aid=age===1;update();picture.focus({preventScroll:true});
+      },'cs-primary'));
+      again.setAttribute('aria-label','다른 기록 대조하기');
+      const help=app.tapAfterDrag(button('방향 보기',()=>{aid=!aid;pair.aid=aid;update();},'cs-step'));
+      const source=app.tapAfterDrag(button('말씀 펼치기 · 출 36:12',()=>read('36:12',source),'cs-step'));
+      const heading=el('h2',{id:'cs-pair-title'},'두 끝까지 맞추기');
+      const close=app.tapAfterDrag(button('천 기록으로',()=>page.close(),'cs-step'));
+      const picture=el('canvas',{class:'cs-pair-photo',width:820,height:464,role:'group',tabindex:0,
+        'aria-label':'오른쪽 기록 조절. 위아래 방향키로 높이, 좌우 방향키로 간격을 맞춰요.'});
+      const g=picture.getContext('2d');
+      const how=el('figcaption',{});
+      const status=el('p',{role:'status'});
+      const adjust=(name,key,step)=>app.tapAfterDrag(button(name,()=>change(key,pair[key]+step),'cs-step'));
+      const controls=el('div',{class:'cs-pair-pad'},
+        adjust('전체 위로','rise',-1),adjust('전체 아래로','rise',1),
+        adjust('간격 좁게','space',-1),adjust('간격 넓게','space',1));
+      const page=el('dialog',{class:'cs-pair','aria-labelledby':'cs-pair-title'},
+        el('header',{},el('div',{},el('small',{},'『탐험대 이야기』 · 두 확대 기록'),heading),score.button,close),
+        el('figure',{},picture,how),
+        el('section',{},status,controls),
+        el('footer',{},help,again,source));
+      const names=['위','가운데','아래'];
+      const rows=[-1,0,1];
+      const delta=i=>pair.rise+i*pair.space;
+      const level=i=>232+i*142;
+      const right=i=>level(i)+delta(i)*14;
+      function paintPair(){
+        g.fillStyle='#233e41';g.fillRect(0,0,820,464);
+        g.drawImage(sheets[0],-70,232-210-travel);
+        g.save();
+        g.translate(-70,232+pair.rise*14);
+        g.scale(1,1+pair.space*14/142);
+        const top=-210-travel, sheet=sheets[1];
+        // 줄여 본 사진의 위아래 여백에는 고리가 없는 직물 가장자리만 연장한다.
+        g.drawImage(sheet,0,0,width,24,0,top-54,width,54);
+        g.drawImage(sheet,0,sheet.height-24,width,24,0,top+sheet.height,width,54);
+        g.drawImage(sheet,0,top);
+        g.restore();
+        for(const i of rows){
+          const y=level(i),other=right(i),matched=!delta(i);
+          const accent=matched?'#90ffcb':'#ffd783';
+          g.lineWidth=4;g.strokeStyle=accent;
+          g.beginPath();g.moveTo(396,y);g.lineTo(424,other);g.stroke();
+          // 고리 끝과 나란한 수평 눈금은 색을 구별하지 않아도 읽을 수 있다.
+          g.setLineDash([8,7]);g.strokeStyle='#493524a8';g.lineWidth=3;
+          g.beginPath();g.moveTo(111,y);g.lineTo(319,y);g.moveTo(501,other);g.lineTo(652,other);g.stroke();
+          g.setLineDash([]);
+          function tag(x,v,w,label,lit){
+            g.fillStyle=lit?'#26534f':'#493528';
+            g.beginPath();g.roundRect(x,v-29,w,58,14);g.fill();
+            g.textAlign='center';g.textBaseline='middle';g.fillStyle=lit?'#cdffdf':'#fff0cb';
+            g.font='700 27px sans-serif';g.fillText(label,x+w/2,v+1);
+          }
+          tag(8,y,118,names[i+1]+(matched?' ✓':''),matched);
+          tag(645,other,160,inPlace(pair)?'맞음':i===0?'↕ 높이':'↕ 간격',matched);
+        }
+      }
+      function update(){
+        const done=inPlace(pair);
+        const count=rows.filter(i=>!delta(i)).length;
+        const lines=rows.map((i,j)=>names[j]+(delta(i)<0?' 높음':delta(i)>0?' 낮음':' ✓')).join(' · ');
+        const action=pair.rise?'전체를 '+(pair.rise>0?'위로':'아래로')+' '+Math.abs(pair.rise)+'칸 옮겨요.':
+          '간격을 '+Math.abs(pair.space)+'칸 '+(pair.space>0?'좁혀요.':'넓혀요.');
+        how.textContent=done&&!grip?'두 줄의 세 곳 모두 마주 보게 됐어요. 12절도 살펴봐요.':
+          '오른쪽 사진에서 가운데를 밀면 높이, 양끝을 밀면 간격이 바뀌어요.';
+        status.textContent=done?(grip?'지금 손을 떼어 확인해요.':'두 끝 대조 완료 · 3/3'):
+          aid?count+'/3 · '+action:'오른쪽 사진 · '+count+'/3\n'+lines;
+        picture.setAttribute('aria-description',done?'세 고리 대조 완료':rows.map((i,j)=>
+          names[j]+(delta(i)===0?' 맞음':delta(i)<0?' 고리가 더 높음':' 고리가 더 낮음')).join('. '));
+        for(const control of controls.children)control.disabled=done&&!grip;
+        help.hidden=done&&!grip;
+        again.hidden=!help.hidden;
+        help.textContent=aid?'방향 숨기기':'방향 보기';
+        help.setAttribute('aria-pressed',String(aid));
+        if(done&&!grip)pair.kept=true;
+        paintPair();labelPair();
+        if(!grip)app.save();
+      }
+      function finishPair(){
+        if(!inPlace(pair))return;
+        if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false&&!document.hidden)sound.play('found');
+        again.focus({preventScroll:true});
+      }
+      function change(key,n){
+        if(inPlace(pair)||grip)return;
+        if(Math.abs(n)>2){status.textContent='끝에 닿았어요. 반대쪽으로 바꿔 봐요.';return;}
+        pair[key]=n;update();finishPair();
+      }
+      picture.addEventListener('keydown',e=>{
+        const keys={ArrowUp:['rise',-1],ArrowDown:['rise',1],ArrowLeft:['space',-1],ArrowRight:['space',1]};
+        const input=keys[e.key];
+        if(!input || e.altKey || e.metaKey || e.ctrlKey)return;
+        e.preventDefault();change(input[0],pair[input[0]]+input[1]);
+      });
+      picture.addEventListener('pointerdown',e=>{
+        if(!e.isPrimary||e.button!==0||inPlace(pair))return;
+        const rect=picture.getBoundingClientRect();
+        if(e.clientX<rect.left+rect.width*.47){status.textContent='오른쪽 사진을 잡아 위아래로 밀어요.';return;}
+        const y=(e.clientY-rect.top)*464/rect.height;
+        const i=rows.reduce((best,next)=>Math.abs(right(next)-y)<Math.abs(right(best)-y)?next:best);
+        const key=i===0?'rise':'space';
+        grip={id:e.pointerId,key,start:pair[key],y:e.clientY,direction:i||1};
+        picture.setPointerCapture(e.pointerId);
+      });
+      picture.addEventListener('pointermove',e=>{
+        if(e.pointerId!==grip?.id)return;
+        const step=Math.max(9,picture.getBoundingClientRect().height*14/464);
+        const value=grip.start+Math.round((e.clientY-grip.y)*grip.direction/step);
+        // 한 번에 멀리 밀어도 처음 맞닿은 눈금에 걸린다.
+        pair[grip.key]=grip.start*value<0?0:Math.max(-2,Math.min(2,value));
+        update();
+      });
+      function release(e){
+        if(e.pointerId!==grip?.id)return;
+        if(e.type!=='pointerup')pair[grip.key]=grip.start;
+        grip=null;update();finishPair();
+      }
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])picture.addEventListener(type,release);
+      // 이어서 연 두 대화상자가 같은 Escape에 한꺼번에 닫히지 않게 한다.
+      page.addEventListener('keydown',e=>{
+        if(e.key!=='Escape')return;
+        e.preventDefault();e.stopPropagation();
+        if(!e.repeat)page.close();
+      });
+      page.addEventListener('cancel',e=>{if(saved.reading)e.preventDefault();});
+      page.addEventListener('close',()=>{
+        if(grip)pair[grip.key]=grip.start;
+        delete saved.pairOpen;
+        dialog.querySelector('.ts-nav').append(score.button);page.remove();labelPair();
+        app.save();align.focus({preventScroll:true});
+      },{once:true});
+      saved.pairOpen=tier;
+      dialog.append(page);page.showModal();update();
+      (inPlace(pair)?again:picture).focus({preventScroll:true});
+      return source;
+    }
     const dialog=el('dialog',{class:'ts-dialog cs-dialog','aria-labelledby':'cs-title'},
       el('article',{class:'ts-page'},
         el('nav',{class:'ts-nav'},button(returnLabel,()=>dialog.close(),'ts-back'),score.button),
         el('header',{class:'ts-heading'},el('small',{},'『탐험대 이야기』 · 출애굽기 36:8–13'),el('h1',{id:'cs-title'},'성막을 짓는 손길')),
         el('div',{class:'ts-help cs-help'},actor,el('div',{},role,status)),
-        el('figure',{class:'cs-card'},frame,caption),tool,
+        el('figure',{class:'cs-card'},frame,caption),tool,align,
         el('div',{class:'cs-actions'},flip,free,revisit,whole,seal)));
     function paint() {
       const shade=g.createLinearGradient(0,0,width,height);
@@ -227,6 +388,7 @@
       status.textContent=trying?'금 갈고리를 남은 ＋로 끌거나 ＋를 짚어요. '+(knots===1?'1':'2')+' / 3':
         view==='joined'&&knots===7?'세 곳을 이었어요. 전체 그림에서 50개를 확인해요.':prompt;
       if(view==='spread'&&saved.observed)caption.textContent='전체 그림 · 다섯 폭씩 두 묶음과 금 갈고리 50개';
+      labelPair();
       free.hidden=view!=='joined'||trying;
       free.textContent=knots===7?'세 곳 다시 잇기':knots===1?'위아래 고리도 걸어 보기':'남은 고리 이어 걸기';
       ends.forEach((node,i)=>{node.hidden=!trying||!!(knots&(i?4:2));});
@@ -289,14 +451,25 @@
       if(drag?.id===e.pointerId&&view==='spread')setView('edge',true);
     });
     frame.addEventListener('lostpointercapture',()=>{drag=null;frame.classList.remove('cs-lift');app.save();});
+    dialog.addEventListener('cancel',e=>{if(dialog.querySelector('.cs-pair'))e.preventDefault();});
     dialog.addEventListener('close',()=>{score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
     for(const type of ['pointerdown','keydown','click'])dialog.addEventListener(type,score.gesture,true);
     const resumeBand=BO.weaveStudy.mount({parent:dialog,saved,read,toneSound:key=>{
       if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false&&!document.hidden)sound.play(key);
     }});
     document.body.append(dialog);dialog.showModal();setView(view,false);
-    const bandSource=resumeBand();
+    const bandSource=saved.pairOpen===tier&&!align.hidden?openPair():resumeBand();
     if(Object.hasOwn(verses,saved.reading))read(saved.reading,bandSource||seal);
   }
-  BO.curtainStudy={open,markStop:BO.weaveStudy.markStop};
+  // 성막 구름 기록으로 돌아오면 이 연령에서 대조한 기록도 같은 수첩에 남긴다.
+  function markStop(node,saved){
+    BO.weaveStudy.markStop(node,saved);
+    const pair=saved?.pair?.[app.state.tier];
+    const badge=node.querySelector('.loom-progress');
+    if(!pair || !badge)return;
+    const text=pair.kept?'두 끝 대조 ✓':'두 끝 대조 중';
+    badge.append(' · '+text);
+    node.setAttribute('aria-description',badge.textContent);
+  }
+  BO.curtainStudy={open,markStop};
 })();
