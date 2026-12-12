@@ -334,3 +334,48 @@
 }
 
 .palace-screen[data-young] .pf-direct-photo {display:block;min-height:44px;margin:7px 0 0 auto;background:#e3efe2;color:#1e4842;border-color:#628279}
+
+/* 아홉째 예측에서만 작은 화면의 장 제목과 사진 설명을 옆으로 놓는다.
+   영상·관찰 지점이 열리면 원래 구도와 터치 위치를 그대로 쓴다. */
+@media (orientation:portrait) and (max-width:460px) and (max-height:720px),
+       (orientation:landscape) and (min-width:560px) and (max-height:440px) {
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) .palace-headline {
+    display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px;padding-block:5px;
+  }
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) .pf-header-tools {grid-column:1/-1}
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) {
+    display:grid;grid-template-columns:min(65%,240px) 1fr;align-items:center;background:#eee7d6;
+  }
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) .pf-tools {
+    justify-content:center;text-align:center;padding-inline:8px;word-break:keep-all;text-wrap:balance;
+  }
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:440px) {
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) {grid-template-columns:300px minmax(0,1fr)}
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) .palace-headline {grid-column:1;padding-inline:6px}
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) .palace-headline h1 {font-size:23px}
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) .watch-team {gap:2px}
+  .palace-screen[data-young] .palace-scroll:has([data-darkness-view=sky]) .watch-team img {width:20px;height:20px}
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) .pf-place {font-size:1rem}
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) + .palace-panel {
+    grid-column:2;grid-row:1/3;margin:3px 7px;
+  }
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) + .palace-panel .palace-question {
+    margin:0;font-size:1.04rem;line-height:1.32;
+  }
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) + .palace-panel .palace-options {margin-top:4px;gap:6px}
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view=sky]) + .palace-panel .pf-direct-photo {margin-top:4px}
+}
+
+
+/* 묶어 읽기에서는 같은 출처 단추에 제목이 이미 나온다. 그림과 함께 놓아 첫 말과 읽어 줘를 곧장 보인다. */
+@media (orientation:portrait) and (max-width:460px) and (max-height:720px) {
+  .palace-screen[data-young] .palace-scroll:has(.palace-turns) .pf-scene:has([data-darkness-view]) {
+    display:grid;grid-template-columns:56% 1fr;align-items:center;background:#eee7d6;
+  }
+  .palace-screen[data-young] .palace-scroll:has(.palace-turns) .pf-scene:has([data-darkness-view]) .pf-tools {
+    padding:4px;word-break:keep-all;text-wrap:balance;
+  }
+  .palace-screen[data-young] .palace-scroll:has(.palace-turns) .pf-scene:has([data-darkness-view]) .pf-place {display:none}
+  .palace-screen[data-young] .pf-scene:has([data-darkness-view]) + .palace-panel .palace-turns {margin-bottom:6px}
+}
