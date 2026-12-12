@@ -432,7 +432,10 @@ async function migration(browser,origin,profile,expected) {
     }
     summaries.push(await silentFirstVisit(browser,origin));
     await fs.writeFile(path.join(out,'플레이.json'),JSON.stringify(summaries,null,2));
-    await migration(browser,origin,{tier:'t3',profile:{age:14}},'middle');
+    // 3차의 연령 경계. 섞여 있는 예전 기호는 그대로 두고 숫자 나이로 판정한다.
+    for (const [age,expected] of [[10,'young'],[11,'middle'],[13,'middle'],[14,'older'],[17,'older'],[18,'older'],[19,'older']]){
+      await migration(browser,origin,{tier:'t3',profile:{age}},expected);
+    }
     await migration(browser,origin,{tier:'t3'},null);
     console.log('고센 04 · 세 연령, 경계 왕복, 소리·무음, 가족 사진, 이전 저장 · no errors');
   } finally {await browser.close();}

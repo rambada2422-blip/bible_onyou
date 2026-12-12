@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const key = 'bo_goshen_v1';
-  const tiers = {young:'8~10세', middle:'11~13세', older:'14~19세'};
+  const tiers = window.OnyouCampaign.tierLabels;
   const delays = {young:20000, middle:25000, older:30000};
   const windows = {young:.66, middle:.46, older:.30};
   const periods = {young:3000, middle:2300, older:1750};
@@ -30,8 +30,8 @@
     for (const name of ['bo_demo_v1','bo3d.save.v1']) {
       const old = oldSave(name);
       const value = old?.profile?.age ?? old?.age;
-      const age = typeof value==='string' && /^\d{1,2}$/.test(value) ? Number(value) : value;
-      if (Number.isInteger(age) && age>=8 && age<=19) return age<=10?'young':age<=13?'middle':'older';
+      const tier = window.OnyouCampaign.tierFromAge(value);
+      if (tier) return tier;
     }
     return null;
   }

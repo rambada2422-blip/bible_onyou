@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const key='bo_riverbank_v1';
-  const tiers={young:'8~10세',middle:'11~13세',older:'14~19세'};
+  const tiers=window.OnyouCampaign.tierLabels;
   const reading='모세와 아론이 하나님의 명령대로 하자 나일강 물이 피로 변했어요. 애굽 사람들은 마실 물을 구하려고 강 둘레를 팠어요.';
   const result='애굽 요술사들도 자기들의 요술로 그와 같이 하자, 바로의 마음이 완악하여 모세와 아론의 말을 듣지 않았어요. 여호와께서 말씀하신 대로였어요.';
   const familyQuestion='사람들은 왜 강 옆의 땅을 팠나요?';

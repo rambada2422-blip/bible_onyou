@@ -14,7 +14,18 @@
     ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' }
     : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' };
   var TIERS = ['young', 'middle', 'older'];
-  var AGES = ['8~10세', '11~13세', '14~19세'];
+  // 이전 숫자 나이는 읽기만 한다. 현재 원정의 0·1·2 또는 t1·t2·t3을 나이로 해석하지 않는다.
+  var AGE_BANDS = [[8,10],[11,13],[14,19]];
+  var AGES = AGE_BANDS.map(function (band) { return band[0] + '~' + band[1] + '세'; });
+  var TIER_LABELS = Object.freeze({young:AGES[0], middle:AGES[1], older:AGES[2]});
+  function tierFromAge(value) {
+    var age = typeof value==='string' && /^\d{1,2}$/.test(value) ? Number(value) : value;
+    if (!Number.isInteger(age)) return null;
+    for (var i=0; i<AGE_BANDS.length; i++) {
+      if (age>=AGE_BANDS[i][0] && age<=AGE_BANDS[i][1]) return TIERS[i];
+    }
+    return null;
+  }
   var missions = [
     { id: 'blood', ordinal: '첫째', title: '강기슭과 나일강 부두', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 물을 찾아 판 자리를 살피고, 나일강 부두로 가요.' },
     { id: 'frogs', ordinal: '둘째', title: '개구리가 들어온 집', ref: '출 8:1–15', page: 'quay', hash: 'frogs', intro: '개구리가 어디까지 들어왔는지 빵 굽는 마당에서 찾아요.' },
@@ -293,7 +304,7 @@
   var api = {
     warnStorage: warnStorage, keepUnreadable: keepUnreadable,
     missions: missions,
-    ages: AGES,
+    ages: AGES, tierLabels:TIER_LABELS, tierFromAge:tierFromAge,
     packed: packed,
     tier: function () { return load().tier; },
     tierName: function () { var t = load().tier; return t === null ? null : TIERS[t]; },
