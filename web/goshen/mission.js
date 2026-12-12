@@ -479,8 +479,8 @@
       else{
         const egypt=info.region==='egypt';
         if(egypt)run.packEgypt=true;else run.packGoshen=true;
-        message((egypt?'애굽 마을이에요. 가방 곁에서 날갯짓이 보여요.':'고센 밭길이에요. 가방 곁이 조용해요.')+
-          (run.packEgypt&&run.packGoshen?' 두 곳을 수첩에 남겼어요.':' 다시 걸으면 짐을 들어요.'),4100);
+        message((egypt?'애굽 마을 · 가방 곁에 파리가 보여요.':'고센 밭길 · 가방 곁이 조용해요.')+
+          (run.packEgypt&&run.packGoshen?' 두 곳을 수첩에 남겼어요.':' 걸으면 짐을 들어요.'),4100);
         progress();store();
       }
       paint();

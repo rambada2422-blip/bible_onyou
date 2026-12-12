@@ -7,6 +7,8 @@
     { a:[6.29,.045,1.13], b:[7.19,.085,2.05], height:.88, offset:.81 }
   ];
   const mix = (a,b,p) => a+(b-a)*p;
+  // 손가락이 닿는 동안 개구리가 뛰어도, 방금 있던 발판과 다음 착지점에서 같은 도약을 찾는다.
+  const hopEnds=landings.flatMap(({a,b},i)=>[a,b].map(([x,y,z])=>({x,y:y+.14,z,i,rx:.58,ry:.72})));
 
   // Both bowl photographs use the same lens position, scale and physical subject,
   // independent of frog position, device rotation, or restoration of the return visit.
@@ -337,7 +339,7 @@
       photo.getContext('2d').drawImage(src,cx-cropW/2,cy-cropH/2,cropW,cropH,0,0,260,150);
       return photo.toDataURL('image/jpeg',.80);
     }
-    return {mode:view.mode,bowl,screen:view.screen,jumping:view.jumping,cycle:view.cycle,render,capture,reset,resize:view.resize,setAftermath};
+    return {mode:view.mode,companions:followers,bowl,hopEnds,screen:view.screen,jumping:view.jumping,cycle:view.cycle,render,capture,reset,resize:view.resize,setAftermath};
   }
   window.FrogStage={create};
 })();

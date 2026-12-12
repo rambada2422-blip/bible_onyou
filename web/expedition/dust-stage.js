@@ -207,7 +207,7 @@
       view.draw(state,party,dt);
     }
     view.resize();
-    return {mode:view.mode,screen:view.screen,reset,render,resize:view.resize};
+    return {mode:view.mode,companions:party,screen:view.screen,reset,render,resize:view.resize};
   }
   window.DustStage={create:createStage};
 

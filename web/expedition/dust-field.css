@@ -60,7 +60,7 @@
 @media(max-width:400px) and (orientation:portrait){
   #landing{padding-top:50px;padding-bottom:56px}
   .episode-actions{display:grid;justify-items:start;gap:5px}
-  .episode-actions>button{min-height:39px;padding:6px 13px}
+  .episode-actions>button{min-height:44px;padding:6px 13px}
   .dust-cover #landing{background-position:center,center,63% 46%}
 }
 @media(max-height:400px) and (orientation:landscape){
@@ -68,7 +68,7 @@
   .cover-copy .lead{margin:.2rem 0 .45rem;line-height:1.3}
   .cover-copy h1{font-size:clamp(2.25rem,10vh,3.1rem)}
   .episode-actions button{padding:4px 9px;font-size:.88rem}
-  #adult{min-height:32px;padding:4px 9px}
+  #adult{min-height:44px;padding:4px 9px}
 }
 .dust-cover .cover-copy h1 {word-break:keep-all;text-wrap:balance}
 #dustBody .dust-photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px}
@@ -105,9 +105,9 @@
   height:calc(2.84em + 14px);line-height:1.42;overflow-wrap:anywhere}
 
 .dust-optics{display:flex;gap:4px;position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
-.dust-optics button{padding:6px 9px}
+.dust-optics button{min-width:44px;min-height:44px;padding:6px 9px}
 .dust-optics [aria-pressed=true],#dustBody .dust-evidence [aria-pressed=true]{background:#ffdf95;color:#253e35;box-shadow:inset 0 0 0 2px #315347}
 #dustBody .dust-evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#dustBody .dust-evidence button{padding:3px;color:#284139;background:#ede4c9;border:1px solid #af955c;overflow:hidden;align-self:stretch}
+#dustBody .dust-evidence button{display:flex;flex-direction:column;padding:3px;color:#284139;background:#ede4c9;border:1px solid #af955c;overflow:hidden;align-self:stretch}
 #dustBody .dust-evidence img{display:block;width:100%;height:clamp(54px,11dvh,92px);object-fit:cover;border-radius:5px}
 #dustBody .dust-evidence span{display:block;padding:4px;font-size:.84rem;word-break:keep-all}

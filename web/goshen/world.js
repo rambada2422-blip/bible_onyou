@@ -206,7 +206,7 @@
     box(b,'#b18e58',6.6,.13,-2.45,1.25,.26,.68);
     for(let i=0;i<5;i++)box(b,'#d2b17b',6.04+.28*i,.28,-2.45,.24,.05,.72);
     person(b,2.28,-2.06,.6,false);
-    for (const [x,z,h,seed] of [[1.1,-3.75,3.5,1],[7.55,-2.9,3.7,4],[8.8,2.3,2.95,2],[-8.5,-.6,2.95,6],[-2,-7.6,3,3],[4.9,-6.55,3.4,10],[1.15,4.7,2.45,8]])palm(b,x,z,h,seed);
+    for (const [x,z,h,seed] of [[1.1,-3.75,3.5,1],[7.55,-2.9,3.7,4],[8.8,2.3,2.95,2],[-8.5,-.6,2.95,6],[-2,-7.6,3,3],[4.9,-6.55,3.4,10],[2.9,6.2,2.45,8]])palm(b,x,z,h,seed);
     for(const [x0,z0,cols,rows] of [[1.48,2.16,5,5],[3.52,2.05,13,7],[3.55,-4.9,13,5]]){
       for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
         const x=x0+i*.38+rnd()*.08,z=z0+j*.34+rnd()*.05;
@@ -345,7 +345,7 @@
       rod(cloth,'#f6c575',point(-.16,.24,0),point(.16,.24,0),.047);
       parcel=pack.mesh(landscape.material);strap=cloth.mesh(landscape.material);
       strap.position.y=.21;parcel.add(strap,flap);scene.add(parcel);
-      parcel.position.set(.02,.26,1.6);parcelShadow=shadow(.02,1.6,1.25,.77);
+      parcel.position.set(.02,.26,2.22);parcelShadow=shadow(.02,2.22,1.25,.77);
     }
     const guardBuilder=new kit.Builder();person(guardBuilder,0,0,0,true);
     const guard=guardBuilder.mesh(landscape.material);guard.castShadow=false;scene.add(guard);
@@ -414,7 +414,9 @@
       return true;
     }
     function placeParty(instant,dt,moving,dx,dz) {
-      const companions=[[-.54,.55],[.53,.80]];
+      // 짐을 들고 내릴 때 오른쪽 친구가 가방과 덮개를 가리지 않도록 한 발 비켜 선다.
+      const packing=parcel&&(parcelPhase==='carry'||parcelPhase==='load');
+      const companions=packing?[[-.78,.48],[1.38,.56]]:[[-.54,.55],[.53,.80]];
       party.forEach((member,i)=>{
         const pos=member.group.position;
         const offset=i?companions[i-1]:[0,0],gap=hidden?.38:1;
@@ -542,8 +544,9 @@
         const bob=!reduced&&moving&&carrying?.045*Math.sin(time*12):0;
         const down=carrying&&resting&&!moving;
         const egypt=down&&p.x<0;
-        const x=carrying?(egypt?Math.min(-.46,p.x+.47):p.x+.47):delivered?4.12:.02;
-        const z=carrying?p.z+.23:delivered?1.25:1.6;
+        const dx=down?.25:.56;
+        const x=carrying?(egypt?Math.min(-.46,p.x+dx):p.x+dx):delivered?4.12:.02;
+        const z=carrying?p.z+(down?1.42:.38):delivered?1.25:2.22;
         const lift=carrying&&!down?(hidden?.5:.85):.26;
         const ease=reduced?1:1-Math.exp(-dt*14);
         parcel.position.set(x,parcel.position.y+(lift+bob-parcel.position.y)*ease,z);

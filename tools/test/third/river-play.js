@@ -26,8 +26,18 @@ async function pc(browser,origin){
   await walkTo(p,stick,0,-1.3,.35,'potter');
   await button(p,'토기장이의 손짓 보기').click();
   await button(p,'손짓을 따라가기').click();
-  await walkTo(p,stick,.75,-.8,.26);
-  await walkTo(p,stick,.63,-2.8,.25);
+  // 저속 렌더러에서는 조이스틱에 짧은 반대 입력을 연달아 보내면 이동이 흔들린다.
+  // 목표에 가까워질수록 천천히 밀고, 같은 물가에 멈출 때까지 화면의 행보를 읽는다.
+  const deadline=Date.now()+80000;
+  for(;;){
+    const {x,z,near}=await p.evaluate(()=>borderProbe.frame);
+    const dx=.63-x,dz=-2.85-z;
+    if(near==='water'&&Math.abs(dx)<.19&&z<-2.5)break;
+    assert(Date.now()<deadline,'계단 뒤에 도착하지 못함 '+JSON.stringify({x,z,near}));
+    const scale=Math.max(1.8,Math.hypot(dx,dz));
+    await stick.steer((dx*.981-dz*.194)/scale,(dz*.981+dx*.194)/scale);
+    await p.waitForTimeout(100);
+  }
   await stick.dispose();
   await p.waitForTimeout(750);
   const where=await p.evaluate(()=>[borderProbe.frame.x,borderProbe.frame.z]);
@@ -48,6 +58,19 @@ async function pc(browser,origin){
     await button(p,'물가 기록으로').click();
     await choose();
   }
+  await p.goto(origin+'/river-quay.html?tier=young&sound=off#frogs');
+  await p.locator('#frogsOpen').click();
+  await p.locator('[data-frog-next]').click();
+  const field=p.locator('#frogField');
+  await p.locator('#frogField[data-stage=search][data-x]').waitFor();
+  await shot(p,'17-frog-before');
+  const from=Number(await field.getAttribute('data-x'));
+  await p.keyboard.down('ArrowRight');await p.waitForTimeout(4200);
+  await p.keyboard.up('ArrowRight');await p.waitForTimeout(300);
+  const to=Number(await field.getAttribute('data-x'));
+  await shot(p,'18-frog-right');
+  console.log('1366×768 개구리 마당 → 4.2초',from,to);
+  assert(to>from+.25);
   await p.close();
 }
 async function pit(browser,origin){

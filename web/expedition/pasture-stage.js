@@ -350,7 +350,7 @@
       return photo.toDataURL('image/jpeg',.85);
     }
     resize();
-    return {mode:view.mode,screen:view.screen,render,reset,resize,capture};
+    return {mode:view.mode,companions:party,screen:view.screen,render,reset,resize,capture};
   }
   window.PastureStage={create};
 })();

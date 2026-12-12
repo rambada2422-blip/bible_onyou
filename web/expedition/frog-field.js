@@ -330,11 +330,22 @@
     if(!active||panel.open||event.button!==0||event.target.id!=='frogView')return;
     const frogs=aftermath()?[]:stage.jumping(clock).map(({x,z,y},i)=>({x,z,y:y+.1,i,rx:.43,ry:.48}));
     const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='bowl'?.68:.34,rx:.79,ry:.9}));
+    if(!focus){
+      spots.push(...BO.quayControls.partySpots(stage,state),...(aftermath()?[]:stage.hopEnds));
+      if(stage.mode==='3d')spots.push({id:'baker',x:3.67,z:-2.73,y:.73,rx:.42,ry:.91},
+        {id:'oven',x:8.22,z:1.16,y:.74,rx:1.16,ry:1.35});
+    }
     const hit=BO.quayControls.pick(event,stage.screen,[...frogs,...spots]);
     BO.quayControls.ripple(field,event);
     if(focus){
       if(hit?.i===places[focus].index||hit?.id===focus)shoot(takeFrame());
       else by('frogShutter').focus({preventScroll:true});
+      return;
+    }
+    if(hit?.member!==undefined)return [action,bag,quest][hit.member]();
+    if(hit?.id==='baker'||hit?.id==='house'){
+      hintTime=clock+9;
+      notice(aftermath()?goals.quiet:'빵 굽는 사람이 있는 마당이에요. 그릇 쪽으로 가요.');
       return;
     }
     const key=hit?.id||['canal','bowl','oven'][hit?.i];

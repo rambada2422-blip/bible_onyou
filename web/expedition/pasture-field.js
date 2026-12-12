@@ -471,8 +471,11 @@
     if(!active||panel.open||event.target.id!=='pastureView'||s.step==='witness')return;
     if(camera())return;
     const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='pulley'?1:.55,rx:1.05,ry:1.35}));
+    spots.push({...places.shepherd,id:'shepherd',x:7.62,z:-.39,y:.84,ry:1.1});
+    spots.push(...BO.quayControls.partySpots(stage,s));
     const hit=BO.quayControls.pick(event,stage.screen,spots);
     BO.quayControls.ripple(field,event);
+    if(hit?.member!==undefined)return [action,bag,quest][hit.member]();
     if(hit&&hit.id===near)return action();
     hintUntil=time+7;
     if(hit)note((hit.x>s.x?'→ ':'← ')+hit.label+' 가까이 가서 눌러요.');
@@ -558,9 +561,15 @@
   }
   window.PastureField={open,report,hasBottle:i=>load(i).bottle};
   window.addEventListener('resize',()=>{if(active){stage.resize();render(0);}});
-  window.addEventListener('blur',release);
-  window.addEventListener('pagehide',()=>{if(active){save();stopPanel();}});
-  document.addEventListener('visibilitychange',()=>{
-    if(active&&document.hidden){save();release();stopPanel();if(!panel.open)pause();}
+  function interrupt(){
+    if(!active)return;
+    save();release();stopPanel();if(!panel.open)pause();
+  }
+  window.addEventListener('blur',()=>{
+    if(active&&s.step==='witness')interrupt();else release();
   });
+  // 일부 브라우저는 숨김 통지 없이 탭을 동결하거나 이동 기록에 보관한다.
+  window.addEventListener('pagehide',interrupt);
+  document.addEventListener('freeze',interrupt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
 })();

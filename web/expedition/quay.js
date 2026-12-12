@@ -440,7 +440,11 @@
     }
     return {update,begin(time){start=performance.now()-time*1000;act.textContent='계속';update();}};
   }
-  window.BO.quayControls={keyboard,project,pick,ripple,observation};
+  // 세 친구도 이동 후 실제로 보이는 위치를 짚는다. 첫 아이는 현장 행동, 뒤따르는 친구는 단서와 수첩.
+  function partySpots(stage,leader){
+    return [leader,...stage.companions].map((p,i)=>({x:p.x,z:p.z,y:.63,rx:.27,ry:.74,member:i}));
+  }
+  window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots};
 
   const stick=el('stick');
   keyboard(stick,()=>active&&!focus&&stickId===null,(x,z)=>{fx=x;fz=z;},interact,()=>el('hide').click());

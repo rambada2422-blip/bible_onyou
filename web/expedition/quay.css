@@ -48,3 +48,15 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
 [data-stage=witness] .field-observation{display:block}
 .field-observation progress{width:min(37vw,220px);height:16px;accent-color:#f4d492;vertical-align:middle;margin:9px}
 .field-observation button{pointer-events:auto}
+.quest strong{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+#landing .cover-copy h1,#landing .lead{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+@media(max-height:430px) and (orientation:landscape){
+  #world #landing{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:safe center;gap:4px;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  #landing .brand{grid-area:1/1;align-self:center}
+  #landing #adult{grid-area:1/2}
+  #landing .cover-copy{grid-area:2/1/3/3;padding-top:0}
+  #landing .cover-copy h1{font-size:clamp(1.85rem,9vh,2.4rem)}
+  #landing .cover-copy .lead{font-size:.9rem;line-height:1.3;margin:3px 0 5px;max-width:38rem}
+  #landing .episode-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:min(88vw,500px);margin-top:4px}
+  #landing .episode-actions button{line-height:1.2}
+}
