@@ -128,6 +128,7 @@
 .tent-packing {color:#403729;background:#f5e5be;padding:.65rem .8rem;border:1px solid #c1a477;border-radius:.75rem;margin:.7rem 0}
 .tent-packing summary {cursor:pointer;padding:.65rem 0;font-weight:700}
 .tent-packing [hidden] {display:none}
+.tent-packing .xt-action {color:#fff8e6;background:#18353d}
 .tent-kit-world {position:relative;overflow:hidden;border-radius:.6rem;max-width:34rem;margin:auto}
 .tent-kit-world canvas {display:block;width:100%;height:auto}
 .tent-kit {position:absolute;left:8%;bottom:6%;width:24%;height:17%;background:repeating-linear-gradient(90deg,#bd572e 0 5%,#efc77f 5% 12%,#296966 12% 17%);border:2px solid #5c3820;border-radius:10%;transform:skewX(-25deg);box-shadow:2px 4px 3px #2e211e77;opacity:.5}

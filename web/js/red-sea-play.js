@@ -361,7 +361,7 @@
   function observe(container,selected,back){
     const young=app.state.tier==='t1',older=app.state.tier==='t3';
     const subject=subjects[selected];
-    const caption=el('strong',{tabindex:'-1'},older?'누구의 모습일까요? '+subject.clue:'‘'+subject.name+'’이 어디에 있을까요?');
+    const caption=el('strong',{tabindex:'-1'},older?'누구의 모습일까요? '+subject.clue:'‘'+subject.name+(subject.name==='양'?'’은':'’는')+' 어디에 있을까요?');
     const note=el('p',{role:'status'},older?'그림에서 직접 짚어 봐요.':subject.clue);
     const image=el('img',{src:still,alt:'두 마리 양과 소가 걷고 옷을 안은 아이가 따라가는 모습'});
     const frame=el('div',{class:'rs-closeup',role:'group','aria-label':'합류 장면에서 같은 모습 찾기'},image);
