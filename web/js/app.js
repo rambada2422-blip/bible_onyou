@@ -80,15 +80,19 @@
     if (journey) runScene(journey.id, journey);
     else renderHub();
   }
-  app.openGoshen = function () {
-    // 웹 폴더를 그대로 서비스할 때는 소스 입구, 배포판에서는 오프라인 묶음을 연다.
-    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
-    location.assign(source ? 'goshen/index.html' : 'goshen.html');
-  };
-  app.openRiverbank = function () {
-    const source = Array.from(document.scripts).some(script => script.src.endsWith('/js/app.js'));
-    location.assign((source ? 'goshen/index.html' : 'goshen.html') + '?mission=riverbank');
-  };
+  function openGoshenSite(river) {
+    var source = Array.from(document.scripts).some(function (script) { return script.src.endsWith('/js/app.js'); });
+    var link = new URL(source ? 'goshen/index.html' : 'goshen.html', location.href);
+    if (river) link.searchParams.set('mission', 'riverbank');
+    if (campaign) {
+      var age = app.state.tier ? C.tiers.findIndex(function (t) { return t.id === app.state.tier; }) : campaign.tier();
+      if (age !== null) link.searchParams.set('tier', ['young','middle','older'][age]);
+      if (!campaign.sound()) link.searchParams.set('sound', 'off');
+    }
+    location.assign(link.href);
+  }
+  app.openGoshen = function () { openGoshenSite(false); };
+  app.openRiverbank = function () { openGoshenSite(true); };
   function riverbankLink() {
     return el('button',{class:'btn wide',on:{click:app.openRiverbank}},'첫째 재앙 · 강물과 강기슭 탐사');
   }
@@ -105,28 +109,41 @@
   /* ════════════ 열 재앙 원정 (첫째 재앙부터 유월절의 출발까지 한 줄로) ════════════ */
   var campaign = window.OnyouCampaign;
   var campaignChapters = { hail: 6, locusts: 7, darkness: 8, passover: 9 };
-  // 원정에서 고른 나이를 이 화면에서도 쓴다. 주인공을 고른 적이 없으면 그 나이의 기본 주인공으로 둔다.
+  // 일지·카드는 기기 공통이다. 읽던 곳과 진행 중인 장비만 나이별로 바꿔 끼운다.
+  // 이전 판이 왕궁에 따로 남긴 campaignTier가 있으면 그 나이의 장비로 보관한다.
+  function switchTier(tier, character) {
+    var state = app.state, before = state.tier;
+    var kit = C.tiers.some(function (t) { return t.id === state.campaignTier; }) ? state.campaignTier : before;
+    function swap(keys, held) {
+      if (!held || held === tier) return;
+      if (!state.tierStash || typeof state.tierStash !== 'object' || Array.isArray(state.tierStash)) state.tierStash = {};
+      var stash = state.tierStash;
+      function slot(t) {
+        if (!stash[t] || typeof stash[t] !== 'object' || Array.isArray(stash[t])) stash[t] = {};
+        return stash[t];
+      }
+      var previous = slot(held), mine = slot(tier);
+      keys.forEach(function (key) {
+        if (Object.hasOwn(state, key)) previous[key] = state[key];
+        delete state[key];
+        if (Object.hasOwn(mine, key)) { state[key] = mine[key]; delete mine[key]; }
+      });
+    }
+    swap(['journey', 'pausedJourneys'], before);
+    swap(['palace', 'passover'], kit);
+    state.tier = tier; state.char = character;
+    if (kit && (kit !== tier || state.campaignTier)) state.campaignTier = tier;
+    if (before && before !== tier) adoptRoadTier(before);
+    else save();
+  }
   function adoptCampaignTier() {
     var index = campaign ? campaign.tier() : null;
     if (index === null) return;
     var tier = C.tiers[index];
-    if (app.state.tier === tier.id && app.state.char) return;
-    if (app.state.tier !== tier.id) { delete app.state.journey; delete app.state.pausedJourneys; }
-    app.state.tier = tier.id;
-    if (!app.state.char) app.state.char = tier.char;
-    save();
+    switchTier(tier.id, app.state.char || tier.char);
   }
-  // 일곱째~열째 재앙과 유월절 방의 저장은 기기에 한 칸뿐이다. 다른 나이가 원정을 이어 가면 장비와 표식을 새로 모은다.
-  // (그 나이가 이미 마친 재앙의 조각과 도감은 원정 기록에 나이별로 남아 있다.)
   function keepOneTravelerKit() {
-    var tier = app.state.tier;
-    if (app.state.campaignTier && app.state.campaignTier !== tier) {
-      var palace = app.state.palace;
-      if (palace) ['hailVisit', 'locustVisit', 'darknessVisit', 'midnightVisit', 'hailShade', 'hailMarks', 'locustMarks',
-        'darknessMarks', 'midnightMarks', 'midnightPack'].forEach(function (key) { delete palace[key]; });
-      if (app.state.passover) delete app.state.passover.tourRoom;
-    }
-    app.state.campaignTier = tier;
+    app.state.campaignTier = app.state.tier;
     save();
   }
   function passoverRoomSeen() {
@@ -144,6 +161,8 @@
     });
   }
   function startMission(id) {
+    // 예전 판의 2D 단계는 현장 출발을 확정할 때에만 원정에 이어 준다.
+    if (campaign.tier() === null && app.state.tier) campaign.enter(null, { tier: app.state.tier });
     if (Object.prototype.hasOwnProperty.call(campaignChapters, id)) {
       campaign.enter(id); adoptCampaignTier(); keepOneTravelerKit();
       markScene('#' + campaign.mission(id).hash);
@@ -428,8 +447,8 @@
   }
   function renderCampaign() {
     markScene('#campaign');
-    var status = campaign.status(), current = status.current;
-    var road = campaign.roadStatus(), leg = road.open ? road.current : null;
+    var status = campaign.status(campaign.tier() ?? app.state.tier), current = status.current;
+    var road = campaign.roadStatus(status.tier), leg = road.open ? road.current : null;
     var rows = campaign.missions.map(function (m, i) {
       var done = !!status.done[m.id], now = current && current.id === m.id, open = done || now;
       var cls = 'node ' + (open ? 'play' : 'locked') + (done ? ' done' : '') + (now ? ' next' : '');
@@ -439,7 +458,7 @@
       if (!open) return el('li', {}, el('div', { class: cls }, body));
       return el('li', {}, el('button', { class: cls, 'data-campaign-mission': m.id, on: { click: function () { startMission(m.id); } } }, body));
     });
-    var lead = !status.started ? '나일강에서 시작해 유월절의 밤을 지나 애굽을 떠나는 길까지, 세 친구와 차례로 따라가요.'
+    var lead = !status.started ? (status.tier === 0 ? '휴가 앞장서요. 돌계단과 물항아리를 찾아요.' : '강기슭은 휴가 앞장서요. 물항아리와 돌계단을 따라 걸어요.')
       : current ? (status.note ? '하던 일 · ' + status.note : current.intro)
       : status.departed ? (road.note ? '하던 일 · ' + road.note : leg ? leg.intro : '『탐험대 이야기』 세 친구가 사진 한 장을 들고 연구실로 돌아왔어요.')
       : '『탐험대 이야기』 열 재앙의 기록을 모두 남겼어요. 백성이 떠날 때 세 친구도 뒤따라요.';
@@ -476,12 +495,13 @@
       // 아홉째 재앙을 마친 뒤에는 보상 화면을 지나쳤어도 가족 카드를 다시 열 수 있다 (동시10-09).
       status.done.darkness && BO.darknessFamily ? el('button', { class: 'btn plain wide', id: 'campaign-family-again',
         on: { click: function () { renderDarknessFamily(false, true); } } }, '아홉째 재앙 · 1분 가족 카드') : null];
-    show(el('div', { class: 'screen sky hub campaign' + (brief ? ' campaign-brief' : ''),
+    show(el('div', { class: 'screen sky hub campaign entry-campaign' + (brief ? ' campaign-brief' : ''),
       on: brief ? { click: function (e) { if (!e.target.closest('.readbtn')) app.stopReading(); } } : {} },
       el('div', { class: 'hub-head pad' },
         el('div', { class: 'who' }, el('b', { text: legRows ? '출애굽 원정' : '열 재앙 원정' }),
-          el('span', { text: status.tier === null ? '나이는 첫째 재앙에서 골라요' : campaign.ages[status.tier] + ' 탐험대' })),
+          el('span', { text: status.tier === null ? '나이는 첫째 재앙에서 골라요' : campaign.ages[status.tier] + (app.state.char && C.tiers[status.tier].id === app.state.tier ? ' · ' + C.chars[app.state.char].name : ' 탐험대') })),
         el('div', { class: 'hub-actions' },
+          app.state.tier && app.state.char ? el('button', { class: 'pillbtn', on: { click: entrance } }, '탐험 지도') : null,
           el('button', { class: 'pillbtn', on: { click: function () { markScene('#home'); renderTitle(); } } }, '처음 화면'))),
       el('div', { class: 'hub-body pad' },
         el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
@@ -491,6 +511,7 @@
             brief ? el('p', { class: 'campaign-brief-line', text: briefLine }) : null,
             readStatus ? el('div', { class: 'route-read' }, app.readButton(lead + ' ' + briefLine, readStatus), readStatus) : null)),
         go,
+        !brief ? el('button', { class: 'entry-record-link', on: { click: function () { renderLab(renderCampaign); } } }, icon('journal'), '부품과 도감 보기') : null,
         brief ? roadRewards : null, brief ? campaignRewards : null,
         brief ? el('details', { class: 'title-more', id: 'campaign-more' },
           el('summary', { class: 'title-more-head' }, '지난 기록 보기'),
@@ -514,6 +535,31 @@
     if (hub) return { where: '출애굽기 시간표', go: renderHub };
     return null;
   }
+  function soundButton() {
+    if (!campaign) return null;
+    var b = el('button', { class: 'entry-sound', on: { click: function () {
+      campaign.enter(null, { sound: !campaign.sound() });
+      update();
+    } } });
+    function update() {
+      var on = campaign.sound();
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+      b.replaceChildren(icon('speaker'), on ? '소리 켬' : '소리 끔');
+    }
+    update(); return b;
+  }
+  // 제목의 탐험대와 타임머신도 누를 수 있다. 그림으로 친구를 먼저 고르면 나이를 골라도 유지한다.
+  function launchArt(main) {
+    var trio = ['choeon', 'onwoo', 'hyu'].map(function (id) {
+      return el('button', { 'aria-label': C.chars[id].name + ' 선택 화면 열기',
+        on: { click: function () { renderSetup(id); } } }, pic(id + '-full', '', ''));
+    });
+    return el('div', { class: 'launch-art' },
+      el('button', { class: 'launch-clock', 'aria-label': '타임머신 타기', on: { click: function () { main.click(); } } },
+        pic('timemachine', 'tm-hero', '')),
+      el('div', { class: 'trio' }, trio));
+  }
   function renderTitle() {
     var resume = titleResume();
     var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '탐험 시작')
@@ -529,22 +575,21 @@
       app.state.tier && app.state.char ? el('button', {class:'btn wide', on:{click:renderHub}}, '출애굽기 시간표') : null
     ].filter(Boolean);
     more.forEach(function (b) { b.classList.add('quiet'); });
-    show(el('div', { class: 'screen sky title-screen pad' },
+    show(el('div', { class: 'screen sky title-screen pad entry-title' },
+      el('div', { class: 'entry-mast' }, el('span', {}, '바이블 온유'), soundButton()),
       el('div', { class: 'title-top' },
-        el('div', { class: 'eyebrow', text: '출애굽기 편 · ' + C.version }),
+        el('div', { class: 'eyebrow', text: '출애굽기 편' }),
         el('h1', { class: 'game-title', text: '성경 탐험대' }),
         el('p', { class: 'game-sub', text: '타임머신을 타고 성경의 그 자리로' })),
-      el('div', {},
-        pic('timemachine', 'tm-hero', '타임머신'),
-        el('div', { class: 'trio' },
-          pic('choeon-full', '', '최온'), pic('onwoo-full', '', '온우'), pic('hyu-full', '', '휴'))),
+      launchArt(main),
       el('div', { class: 'title-actions' },
         firstButton(main), where,
-        el('details', { class: 'title-more', id: 'title-more' },
+        el('details', { class: 'title-more', id: 'title-more', on: { toggle: function (e) {
+          if (e.target.open) e.target.scrollIntoView({ block: 'nearest' });
+        } } },
           el('summary', { class: 'title-more-head' }, '다른 탐험'),
           el('div', { class: 'title-more-list' }, more)),
-        el('button', { class: 'linkbtn title-guide', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'),
-        el('p', { class: 'fine', text: '시범 화면이에요. 광야 답사에서는 말씀 두루마리를 펼쳐 볼 수 있어요.' }))));
+        el('button', { class: 'linkbtn title-guide', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'))));
   }
   // 처음 온 아이가 한 번에 찾도록, 지금 열려 있는 탐험 하나만 다른 단추보다 크게 보인다 (8~10세 놀이 검증 4번).
   function firstButton(button) {
@@ -553,15 +598,18 @@
   }
 
   /* ════════════ 단계·주인공 고르기 ════════════ */
-  function renderSetup() {
-    var tier = app.state.tier, ch = app.state.char, picked = !!app.state.char;
-    var line = el('p', { class: 'char-line' });
+  function renderSetup(friend) {
+    var fromTitle = !!document.querySelector('.entry-title');
+    var preset = typeof friend === 'string' ? friend : null;
+    var index = campaign && campaign.tier();
+    var tier = app.state.tier || (index != null && C.tiers[index].id);
+    var ch = preset || app.state.char || (tier && C.tiers[index]?.char), picked = !!(preset || app.state.char);
+    var detail = el('p', { class: 'tier-hint', 'aria-live': 'polite' });
+    var line = el('p', { class: 'char-line', 'aria-live': 'polite' });
     var go = el('button', { class: 'btn wide', on: { click: function () {
-      if (tier !== app.state.tier) {
-        delete app.state.journey;
-        delete app.state.pausedJourneys;
-      }
-      app.state.tier = tier; app.state.char = ch; save();
+      if (!tier || !ch) return;
+      switchTier(tier, ch);
+      if (campaign) campaign.enter(null, { tier: tier });
       if (location.hash === '#brickfield') depart('EX-00');
       else if (location.hash === '#horeb') openHoreb();
       else if (location.hash === '#pillar') depart('EX-09');
@@ -569,7 +617,7 @@
     } } }, '출발 준비 완료');
     var tierBtns = C.tiers.map(function (t) {
       return el('button', { class: 'tier', 'aria-pressed': 'false', on: { click: function () { tier = t.id; if (!picked) ch = t.char; sync(); } } },
-        el('span', { class: 'age', text: t.label }), el('span', { class: 'nm', text: t.name }), el('span', { class: 'ds', text: t.desc }));
+        el('span', { class: 'age', text: t.label }), el('span', { class: 'nm', text: t.name }));
     });
     var ids = ['choeon', 'hyu', 'onwoo'];
     var charBtns = ids.map(function (id) {
@@ -578,19 +626,27 @@
         pic(id + '-full', '', ''), el('span', { class: 'nm', text: c.name }), el('span', { class: 'ag', text: c.age + '살' }));
     });
     function sync() {
+      var choice = C.tiers.find(function (t) { return t.id === tier; });
       C.tiers.forEach(function (t, i) { tierBtns[i].setAttribute('aria-pressed', String(t.id === tier)); });
       ids.forEach(function (id, i) { charBtns[i].setAttribute('aria-pressed', String(id === ch)); });
-      line.textContent = ch ? C.chars[ch].name + ': “' + C.chars[ch].line + '”' : '함께 갈 친구를 골라 주세요.';
+      detail.textContent = choice ? choice.desc : '나이를 고르면 친구를 추천해요.';
+      line.textContent = ch ? C.chars[ch].name + '  “' + C.chars[ch].line + '”' : '세 친구 중 누구든 고를 수 있어요.';
       go.disabled = !(tier && ch);
     }
     sync();
-    show(el('div', { class: 'screen sky setup pad' },
-      el('h2', { text: '몇 살 탐험대인가요?' }),
-      el('p', { class: 'lead', text: '같은 장면을 보지만 질문과 성경 찾는 방법이 달라져요.' }),
-      el('div', { class: 'tier-list' }, tierBtns),
-      el('h2', { text: '누가 되어 탐험할까요?' }),
-      el('div', { class: 'char-row' }, charBtns),
-      line, go));
+    show(el('div', { class: 'screen sky setup pad entry-setup' },
+      el('div', { class: 'entry-mast' },
+        el('button', { class: 'entry-back', on: { click: function () {
+          if (fromTitle || !app.state.tier) { if (location.hash) markScene('#home'); renderTitle(); }
+          else renderHub();
+        } } }, icon('back'), '돌아가기'), soundButton()),
+      el('section', { class: 'entry-age' },
+        el('h2', { text: '몇 살 탐험대인가요?' }),
+        el('div', { class: 'tier-list' }, tierBtns), detail),
+      el('section', { class: 'entry-friend' },
+        el('h2', { text: '누가 되어 탐험할까요?' }),
+        el('div', { class: 'char-row' }, charBtns), line),
+      go));
   }
 
   /* ════════════ 시간표 ════════════ */
@@ -605,14 +661,18 @@
     var m = /(\d+):(\d+)/.exec(ref);
     return m ? [Number(m[1]), Number(m[2])] : null;
   }
-  function nowPlace(n, nextId) {
+  function linkedPlace(n) {
     var at = refStart(n.ref);
     var inside = at && LOCKED_ELSEWHERE.filter(function (r) {
       var after = at[0] > r.from[0] || (at[0] === r.from[0] && at[1] >= r.from[1]);
       var before = at[0] < r.to[0] || (at[0] === r.to[0] && at[1] <= r.to[1]);
       return after && before && (!r.need || r.need());
     })[0];
-    if (inside) return { label: inside.label, go: inside.go };
+    return inside;
+  }
+  function nowPlace(n, nextId) {
+    var inside = linkedPlace(n);
+    if (inside) return inside;
     if (nextId) return { label: C.scenes[nextId].title + ' 탐험하기', go: function () { depart(nextId); } };
     if (campaign) return { label: '열 재앙 원정으로 가기', go: function () { renderCampaign(); } };
     return null;
@@ -621,13 +681,14 @@
   function showLocked(n, nextId) {
     var trigger = document.activeElement, next = null, dialog;
     var place = nowPlace(n, nextId);
+    var linked = !!linkedPlace(n);
     var back = el('button', { type: 'button', class: 'btn wide quiet', on: { click: function () { dialog.close(); } } }, '시간표로 돌아가기');
     var go = place ? el('button', { type: 'button', class: 'btn wide', id: 'locked-go', on: { click: function () { next = place.go; dialog.close(); } } }, place.label) : null;
     dialog = el('dialog', { class: 'hub-dialog', id: 'locked-dialog', 'aria-labelledby': 'locked-title', 'aria-describedby': 'locked-what' },
-      el('div', { class: 'hub-dialog-lock' }, icon('lock')),
+      el('div', { class: 'hub-dialog-lock' }, icon(linked ? 'journal' : 'lock')),
       el('h2', { id: 'locked-title', text: n.title }),
       el('p', { class: 'hub-dialog-ref', text: n.ref }),
-      el('p', { id: 'locked-what', class: 'hub-dialog-say', text: '이 장면은 아직 준비 중이에요.' + (place ? ' 지금은 여기로 갈 수 있어요.' : '') }),
+      el('p', { id: 'locked-what', class: 'hub-dialog-say', text: linked ? '현장 탐험은 지금 갈 수 있어요. 이야기 카드는 아직 준비 중이에요.' : '이 이야기는 아직 준비 중이에요.' + (place ? ' 지금은 여기로 갈 수 있어요.' : '') }),
       el('div', { class: 'reset-actions' }, go, back));
     function closeOnBack() { if (dialog.open) dialog.close(); }
     dialog.addEventListener('close', function () {
@@ -641,8 +702,103 @@
     dialog.showModal();
     (go || back).focus();
   }
+  // 지리 지도와 구분되는 탐험대의 길. 사건을 바꾸거나 단계 잠금을 풀지 않고 기존 입구를 연다.
+  function routeMap() {
+    var field = app.state.wilderness;
+    function earned(id) { return !!field?.earned?.[field.stageIds?.indexOf(id)]; }
+    function pin(id, title, art, done, go) {
+      return el('button', { class: 'entry-pin', 'data-place': id, on: { click: go } },
+        el('span', { class: 'entry-seal' }, art,
+          done ? el('span', { class: 'entry-done', role: 'img', 'aria-label': '기록 있음' }, icon('check')) : null),
+        el('span', { text: title }));
+    }
+    var landscape = el('div', { class: 'entry-trail', 'aria-hidden': 'true', html:
+      '<svg viewBox="0 0 360 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M0 68Q40 55 112 82T265 52T380 37V220H0" fill="#edc883"/>' +
+      '<path d="M0 108Q55 83 114 119T243 87T372 106V220H0" fill="#f6d9a0"/>' +
+      '<path d="M218 -8 Q254 22 234 66 T258 140 T288 231" stroke="#fcf2ce" stroke-width="30" fill="none"/>' +
+      '<path d="M218 -8 Q254 22 234 66 T258 140 T288 231" stroke="#54acae" stroke-width="24" fill="none"/>' +
+      '<g fill="#b77646"><path d="M90 195l22-38 26 38z M114 190l22-31 20 31z M5 133l21-37 24 37z M305 33l15-26 29 26z"/></g>' +
+      '<path d="M90 195l22-38 5 38M114 190l22-31 -1 31M5 133l21-37 2 37M305 33l15-26 3 26" fill="#d99553"/>' +
+      '<path d="M60 44Q115 3 180 44T300 44C356 13 361 133 300 153Q240 199 180 153T60 153" fill="none" stroke="#804329" stroke-linecap="round" stroke-width="3" stroke-dasharray="5 7"/>' +
+      '<path d="M22 180q12-10 22 0m103-70q12-10 22 0m-51-85q8-6 13 0m143 173q12-10 19 0" stroke="#fff3cb" stroke-width="3" fill="none"/></svg>' });
+    return el('section', { class: 'entry-atlas', 'aria-labelledby': 'atlas-label' },
+      el('h3', { id: 'atlas-label', class: 'hub-kicker', text: '가고 싶은 곳을 눌러 봐요' }),
+      el('div', { class: 'entry-chart' }, landscape,
+        pin('egypt', '애굽 일터', icon('brick'), app.state.done['EX-00'], function () { depart('EX-00'); }),
+        pin('horeb', '호렙', icon('bushfire'), app.state.done['EX-01'], function () { depart('EX-01'); }),
+        pin('sea', '홍해', icon('boat'), app.state.redSea?.finished, function () { app.openRedSea(); }),
+        pin('desert', '광야', icon('fruit'), earned('marah'), function () { app.openWilderness(); }),
+        pin('sinai', '시내산', icon('cloud'), earned('sinai'), function () { app.openSinai(); }),
+        pin('lab', '연구실', pic('timemachine', '', ''), campaign?.roadStatus().done.lab, function () { renderLab(renderHub); })));
+  }
+  // 부품은 원정의 기존 완료 기록을 읽기만 한다. 왕궁 이야기와 현장 탐험은 서로 다른 칸에 남긴다.
+  function renderLab(back) {
+    var status = campaign.status(campaign.tier() ?? app.state.tier), road = campaign.roadStatus(status.tier);
+    var group = [
+      { friend: 'choeon', icon: 'gear', name: '톱니바퀴', from: 0, end: 3 },
+      { friend: 'hyu', icon: 'compass', name: '나침반 바늘', from: 3, end: 6 },
+      { friend: 'onwoo', icon: 'lens', name: '등불 유리', from: 6, end: 10 }
+    ];
+    var here = C.tiers[status.tier]?.id;
+    var own = !here || here === app.state.tier;
+    var panel = el('div', { class: 'lab-pages', 'aria-live': 'polite' });
+    var machine = el('div', { class: 'lab-machine' }, pic('timemachine', '', ''));
+    var intro = el('p', { class: 'lab-hint', 'aria-live': 'polite' });
+    var slots = group.map(function (part) {
+      var pieces = campaign.missions.slice(part.from, part.end);
+      var total = pieces.filter(function (m) { return status.done[m.id]; }).length;
+      return el('button', { class: 'lab-part', 'aria-pressed': 'false', on: { click: function () { select(part); } } },
+        pic(part.friend + '-avatar', 'avatar', ''), el('b', { text: C.chars[part.friend].name }),
+        el('span', { text: part.name }),
+        el('span', { class: 'lab-amount' }, icon(part.icon), total + '/' + pieces.length));
+    });
+    function select(part) {
+      slots.forEach(function (b, i) { b.setAttribute('aria-pressed', String(group[i] === part)); });
+      var active = campaign.missions.slice(part.from, part.end);
+      var count = active.filter(function (m) { return status.done[m.id]; }).length;
+      intro.textContent = C.chars[part.friend].name + '의 ' + part.name + ' · 조각 ' + count + '/' + active.length;
+      machine.replaceChildren(pic('timemachine', '', ''), icon(part.icon));
+      panel.replaceChildren.apply(panel, active.map(function (m, i) {
+        var done = !!status.done[m.id];
+        var seen = status.palaceChapters?.[part.from + i] === true;
+        var playable = done || status.current?.id === m.id;
+        var text = done ? '현장 기록' : playable ? '지금 갈 곳' : '앞 탐험 뒤';
+        return el(playable ? 'button' : 'div', { class: 'lab-entry', 'data-id': m.id,
+          on: playable ? { click: function () { startMission(m.id); } } : {} },
+          el('span', { class: 'lab-mark' }, icon(done ? 'check' : playable ? 'compass' : 'lock')),
+          el('span', {}, el('b', { text: m.ordinal + ' · ' + m.title }),
+            el('small', { text: m.ref + (seen ? ' · 왕궁 이야기 봄' : '') })),
+          el('span', { text: text }));
+      }));
+    }
+    var current = campaign.index(status.current?.id);
+    select(group.find(function (g) { return g.from <= current && current < g.end; }) || group[2]);
+    var photos = own ? BO.returnVoyage.ownPhotos() : [];
+    var album = photos.length ? el('section', { class: 'lab-photos' },
+      el('h3', { text: '시내산에서 찍은 사진' }),
+      el('div', { class: 'campaign-prints' }, photos.map(function (photo) { return photoFigure(photo, photo.label); }))) : null;
+    show(el('div', { class: 'screen sky hub entry-lab' },
+      el('div', { class: 'entry-mast pad' },
+        el('button', { class: 'entry-back', on: { click: back } }, icon('back'), '돌아가기'),
+        el('span', { text: '탐험대 이야기' }), soundButton()),
+      el('div', { class: 'hub-body pad' },
+        el('div', { class: 'lab-intro' }, machine,
+          el('div', {}, el('h2', { text: '타임머신 연구실' }),
+            el('p', { text: '친구를 눌러 조각을 살펴봐요.' }))),
+        el('div', { class: 'lab-parts' }, slots),
+        intro, panel,
+        el('p', { class: 'lab-count', text: '현장 도감 ' + status.entries + '/10 · 왕궁 이야기 ' + (status.palaceRead || 0) + '/10' }),
+        road.open && road.done.lab ? el('button', { class: 'btn wide', on: { click: renderRoadEnd } }, '최현 박사에게 건넨 사진 보기')
+          : campaignButton(),
+        own && darknessFamilyReady() ? el('button', { class: 'btn quiet wide', on: { click: function (e) {
+          openDarknessFamilyDialog(e.currentTarget);
+        } } }, '아홉째 재앙 · 1분 가족 카드') : null,
+        own && app.state.exodusTrail ? el('button', { class: 'btn quiet wide', on: { click: app.openExodusTrail } }, '출애굽기 수첩 열기') : null,
+        album)));
+  }
   function renderHub() {
-    if (['#pillar','#brickfield','#horeb'].includes(location.hash)) markScene('#home');
+    if (['#pillar','#brickfield','#horeb','#campaign'].includes(location.hash)) markScene('#home');
     var nextId = null;
     var detours = C.route.options.filter(function (option) {
       return C.scenes[option.to].alt && app.savedJourney(option.to);
@@ -650,9 +806,14 @@
     C.timeline.forEach(function (n) { if (!nextId && n.playable && !app.state.done[n.id]) nextId = n.id; });
     var items = C.timeline.map(function (n, i) {
       var done = !!app.state.done[n.id];
-      var cls = 'node ' + (n.playable ? 'play' : 'locked') + (done ? ' done' : '') + (n.id === nextId ? ' next' : '');
+      var link = !n.playable && linkedPlace(n);
+      var cls = 'node ' + (n.playable ? 'play' : link ? 'linked' : 'locked') + (done ? ' done' : '') + (n.id === nextId ? ' next' : '');
       var dot = el('span', { class: 'dot' }, done ? icon('check') : (n.playable ? String(i + 1) : icon('lock')));
       var status = n.playable ? (done ? '다시 보기' : '출발') : '준비 중';
+      if (link) {
+        dot.replaceChildren(icon('journal'));
+        status = link === LOCKED_ELSEWHERE[0] ? '원정으로' : '홍해로';
+      }
       if (n.playable && app.savedJourney(n.id)) status = '이어서 탐험하기';
       var body = [dot,
         el('span', { class: 'tt' }, el('b', { text: n.title }), el('span', { text: n.ref })),
@@ -662,6 +823,7 @@
     });
     var first = firstButton(campaignButton() || (nextId ? el('button', { class: 'btn wide', on: { click: function () { depart(nextId); } } }, C.scenes[nextId].title) : null));
     var others = [prologueLink(), riverbankLink(), goshenLink(),
+      el('button', {class:'btn wide', on:{click:openExpedition}}, '출애굽기 원정'),
       el('button', { class: 'btn wide', on: { click: function () { openPalace('hub'); } } }, '모세와 바로의 대화 · 열 재앙 영상'),
       el('button', {class:'btn wide', on:{click:app.openRedSea}}, '홍해 본편 · 바닷가에서 미리암의 노래까지'),
       el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 · 산 앞의 진영과 금송아지'),
@@ -671,31 +833,35 @@
     var c = C.chars[app.state.char], t = tierInfo();
     var entryCount = (app.state.wilderness?.earned?.filter?.(v => v === true).length || 0) + (app.state.redSea && app.state.redSea.finished ? 1 : 0) + app.state.cards.length + writtenNotes().length + (app.passover.completed() ? 1 : 0);
     C.route.options.forEach(function (option) { entryCount += app.journalClues(option.to).length; });
-    show(el('div', { class: 'screen sky hub' },
+    var progress = campaign?.status();
+    var road = campaign?.roadStatus();
+    var hint = progress?.started ? (progress.note || (road?.open && road.note) || '사진과 조각은 연구실에서 확인해요.')
+      : '휴와 함께 강기슭을 걸으며 사진을 찍어요.';
+    show(el('div', { class: 'screen sky hub entry-map' },
       el('div', { class: 'hub-head pad' },
         pic(app.state.char + '-avatar', 'avatar', ''),
         el('div', { class: 'who' }, el('b', { text: c.name + ' 탐험대원' }), el('span', { text: t.label + ' · ' + t.name })),
         el('div', { class: 'hub-actions' },
-          el('button', {class:'pillbtn', on:{click:openExpedition}}, '출애굽기 원정'),
+          soundButton(),
           el('button', { class: 'pillbtn', on: { click: function () { renderJournal(renderHub); } } }, icon('journal'), '일지 ' + entryCount),
           el('button', { class: 'pillbtn', on: { click: renderSetup } }, '단계'))),
       el('div', { class: 'hub-body pad' },
-        el('div', { class: 'hub-hero' },
-          pic('timemachine', '', ''),
-          el('div', {}, el('h2', { text: '출애굽기 시간표' }),
-            el('p', { text: '맨 위 단추를 누르면 바로 탐험을 시작해요.' }))),
         el('section', { class: 'hub-now', 'aria-labelledby': 'hub-now-title' },
-          el('h3', { class: 'hub-kicker', id: 'hub-now-title', text: '지금 갈 곳' }),
+          el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
+            el('div', {}, el('h2', { id: 'hub-now-title', text: '탐험 지도' }), el('p', { text: hint }))),
           first,
           detours.map(function (option) {
             return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
           })),
-        el('h3', { class: 'hub-kicker', text: '장면 순서' }),
+        routeMap(),
+        el('section', { class: 'entry-timeline' },
+        el('h3', { class: 'hub-kicker', text: '출애굽기 시간표' }),
         el('ol', { class: 'tl', id: 'journey-list' }, items),
-        el('p', { class: 'hub-note', text: '자물쇠 칸은 아직 준비 중이에요. 누르면 지금 갈 수 있는 곳을 알려 줘요.' }),
+        el('p', { class: 'hub-note', text: '자물쇠를 누르면 대신 갈 곳이 나와요.' })),
         el('section', { class: 'hub-more', 'aria-labelledby': 'hub-more-title' },
           el('h3', { class: 'hub-kicker', id: 'hub-more-title', text: '다른 탐험' }), others),
         el('div', { class: 'hub-links' },
+          el('button', { class: 'linkbtn', on: { click: renderTitle } }, '처음 화면'), ' · ',
           el('button', { class: 'linkbtn', on: { click: function () { app.state.routed = false; save(); renderRoute(); } } }, '목적지 다시 고르기'), ' · ',
           el('button', { class: 'linkbtn', on: { click: renderGuide } }, '구성 안내'), ' · ',
           el('button', { class: 'linkbtn', on: { click: confirmReset } }, '처음부터 다시')))));
@@ -799,6 +965,7 @@
     show(el('div', { class: 'screen page' },
       pageHead('탐험 일지', back, sceneId ? '말씀 카드로 돌아가기' : '돌아가기'),
       el('div', { class: 'page-body pad' },
+        campaign ? el('button', { class: 'btn wide onpaper', on: { click: function () { renderLab(function () { renderJournal(back, sceneId); }); } } }, '연구실 · 부품과 도감') : null,
         app.state.wilderness?.earned?.includes?.(true) ? el('button', {class:'btn wide onpaper', on:{click:() => app.openWilderness(true)}}, '광야 답사 기록과 말씀 인장') : null,
         app.state.redSea && app.state.redSea.finished ? el('details', {class:'po-record'}, el('summary', {}, '홍해 · 건너편에서 부른 노래'), app.refChip('출 14:30–31, 15:1, 15:20–21'), el('p', {}, '그날 하나님이 이스라엘을 애굽 사람의 손에서 구원하셨다. 모세와 이스라엘 자손이 하나님께 노래했다.')) : null,
         app.passover.completed() ? el('button', { class: 'btn wide onpaper', on: { click: function () { app.passover.open(function () { renderJournal(back, sceneId); }, '일지', true); } } }, '열 가지 재앙과 유월절 · 탐험 기록') : null,
