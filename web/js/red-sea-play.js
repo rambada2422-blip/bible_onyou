@@ -604,6 +604,11 @@
           el('b',{},'『탐험대 이야기』 행렬 속 사진 찍기'),
           el('p',{},'하나를 골라 합류하는 장면에서 찾아봐요.'),
           el('div',{class:'rs-film-row'},targets)));
+        sheet.append(BO.familyFilm.entry(()=>{
+          const playing=!video.paused;
+          video.pause();
+          return {muted:video.muted||video.volume===0,leave(){if(playing)play();}};
+        }));
         screen.append(lab);
       }else sheet.append(el('div',{class:'rs-film-row'},prev,next),el('h3',{},'장면 고르기'),pick);
       function markPhotos(){

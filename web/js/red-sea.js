@@ -540,7 +540,13 @@
           filmEntry.focus({preventScroll:true});
         },music.button.dataset.muted==='true',index);
       }
-      if(chapter===3){story.append(photos);showPhotos();}
+      if(chapter===3){
+        story.append(photos,BO.familyFilm.entry(()=>{
+          quiet();music.setPaused(true);
+          return {muted:music.button.dataset.muted==='true',leave(){music.setPaused(false);}};
+        }));
+        showPhotos();
+      }
       footer.append(filmEntry);
       if(sideTrip)footer.append(button('보던 탐험으로 돌아가기',()=>exit(app.openRedSea)));
       app.show(el('main',{class:'screen rs-screen',on:{click:music.gesture,keydown:music.gesture,pointerup:music.gesture}},el('nav',{class:'rs-nav'},button(tour?'원정 화면':'탐험 입구',()=>exit(leave),'rs-link'),music.button,el('span',{},tag)),

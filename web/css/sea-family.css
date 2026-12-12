@@ -1,0 +1,50 @@
+/* 재생 버튼과 촬영 단추는 사진을 덮지 않는다. */
+.sf-enter {display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:8px;color:#173c3f;background:#f7da99;border:2px solid #c3a46d;border-radius:11px;padding:8px;font:inherit;font-weight:700;min-height:46px;cursor:pointer}
+.sf-enter:before {content:'';box-sizing:border-box;width:22px;height:16px;background:radial-gradient(circle,#f7da99 2px,#173c3f 2.5px 4px,transparent 4.5px);border:2px solid;border-radius:4px;box-shadow:0 -6px 0 -3px}
+dialog.sf-dialog {color:#fff7dc;background:#13353d;border:1px solid #e3bb80;width:min(96vw,784px);max-width:none;margin:auto;inset:0;max-height:97dvh;padding:14px;border-radius:17px;overscroll-behavior:contain;box-shadow:0 16px 60px #0006;font:inherit;line-height:1.38;word-break:keep-all}
+dialog.sf-dialog,.sf-dialog * {box-sizing:border-box}
+.sf-dialog::backdrop {background:#061d26dc}
+.sf-dialog [hidden] {display:none!important}
+.sf-dialog :is(p,h2) {margin:0}
+.sf-dialog :is(header,.sf-track,.sf-tools) {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.sf-dialog header {padding:1px 1px 10px}
+.sf-dialog header small {color:#efd397;font-size:.82rem}
+.sf-dialog h2 {font-family:var(--f-display);font-size:clamp(1.15rem,4vw,1.45rem)}
+.sf-dialog button {display:block;min-height:44px;min-width:44px;padding:8px 11px;background:#284c52;border:1px solid #97bab9;color:inherit;font:inherit;border-radius:10px;touch-action:manipulation;cursor:pointer}
+.sf-dialog button:disabled {opacity:.6;cursor:default}
+.sf-dialog :focus-visible {outline:3px solid #ffda75;outline-offset:2px}
+.sf-dialog .sf-preview {background:#08252c;border-radius:10px;overflow:hidden}
+.sf-dialog video {display:block;width:100%;aspect-ratio:16/9;max-height:51dvh;object-fit:contain;background:#07232b}
+.sf-dialog .sf-caption {width:100%;border:none;color:#fbe6af;background:#08252c;text-align:center;padding:5px;font-size:clamp(.88rem,2.5vw,1rem)}
+.sf-dialog .sf-track {margin-top:6px;gap:12px}
+.sf-dialog input {flex:1;min-width:0;width:90px;min-height:44px;accent-color:#edce8b;cursor:pointer}
+.sf-dialog .sf-count {color:#fad996;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+.sf-dialog .sf-tip {display:grid;place-items:center;padding:.2em 0;min-height:3.3em;text-align:center;font-size:clamp(.9rem,3.6vw,1.05rem)}
+.sf-dialog .sf-tools {margin:6px 0 2px}
+.sf-dialog .sf-tools button {flex:1;font-weight:650;white-space:nowrap}
+.sf-dialog .sf-snap {background:#ffda86;color:#193940;border-color:#ffecb5}
+.sf-dialog .sf-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.sf-dialog .sf-photo {box-sizing:border-box;padding:4px;background:#fff4d8;color:#203538;position:relative}
+.sf-dialog .sf-photo canvas {display:block;border-radius:7px;width:100%;height:auto;max-height:21dvh;object-fit:contain;background:#122e33}
+.sf-dialog .sf-photo span {display:block;padding:5px 1px;font-size:clamp(.82rem,3vw,1rem)}
+.sf-dialog .sf-photo[aria-pressed=true] {background:#ace3cb;border-color:#90e1d2}
+.sf-dialog .sf-missed {outline:2px dashed #ffc884;outline-offset:1px}
+.sf-dialog.sf-album .sf-track {justify-content:center}
+@media (max-width:375px),(max-height:610px) {
+  dialog.sf-dialog {padding:9px}
+  .sf-dialog .sf-tools {gap:5px}
+  .sf-dialog .sf-tools button {padding-inline:5px;font-size:.92rem}
+  .sf-dialog .sf-caption {padding:6px}
+}
+@media (min-aspect-ratio:3/2) and (max-height:530px) {
+  dialog.sf-dialog[open] {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(211px,1fr);gap:0 12px;align-items:center}
+  .sf-dialog header {grid-column:1/-1;padding-bottom:6px}
+  .sf-dialog h2 {font-size:1.06rem}
+  .sf-dialog video {max-height:calc(96dvh - 125px)}
+  .sf-dialog .sf-tools {display:grid;grid-template-columns:1fr 1fr}
+  .sf-dialog .sf-tools .sf-menu {grid-column:1/-1}
+  .sf-dialog .sf-photo span {font-size:.79rem;padding:2px}
+  .sf-dialog .sf-grid {gap:6px}
+  .sf-dialog .sf-track,.sf-dialog .sf-tools {margin:3px 0}
+  .sf-dialog .sf-tip {font-size:.89rem}
+}
