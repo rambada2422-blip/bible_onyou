@@ -163,7 +163,8 @@
       }
     }
     const keys=new Set();
-    function release(){keys.clear();id=null;dx=dz=0;stick.firstElementChild.style.transform='';}
+    let approachingCamp=false;
+    function release(){keys.clear();id=null;approachingCamp=false;dx=dz=0;stick.firstElementChild.style.transform='';}
     function resetIdle(){idle=0;hinted=false;bag.classList.remove('beckon');}
     function dismiss(){stopMedia();if(panel.open)panel.close();cancel=null;highView=false;release();resetIdle();}
     function dialog(key,head,nodes,buttons,back=pause,style=''){
@@ -463,6 +464,7 @@
     for(const kind of ['keydown','keyup'])window.addEventListener(kind,drive,{signal:events.signal});
     stick.onpointerdown=e=>{
       if(!e.isPrimary||id!==null||!['camp','lookout','yard'].includes(s.step))return;
+      approachingCamp=age===0&&s.step==='camp'&&nearest()!=='camp';
       keys.clear();e.preventDefault();stick.setPointerCapture(e.pointerId);id=e.pointerId;steer(e);
     };
     stick.onpointermove=e=>{if(e.pointerId===id)steer(e);};
@@ -507,11 +509,21 @@
       if(document.hidden)return;
       const free=!panel.open;
       if(free||highView||panel.dataset.view==='strap')t+=dt;
-      const walking=free&&['camp','lookout','yard'].includes(s.step)&&Math.hypot(dx,dz)>.07;
+      let walking=free&&['camp','lookout','yard'].includes(s.step)&&Math.hypot(dx,dz)>.07;
       if(walking){
         const speed=(slow>0?1.45:crouch?1.8:3.65)*dt;
         const x=clamp(s.x+dx*speed,-6.9,6.3),z=clamp(s.z+dz*speed,-3.5,5.6);
-        if(onPath(x,s.z))s.x=x;if(onPath(s.x,z))s.z=z;
+        // 첫 거점에 닿은 어린이가 손을 떼기 전에 지나치지 않도록,
+        // 거점에서 다시 멀어지는 순간 그 손가락의 이동만 끝낸다.
+        const camp=places.camp;
+        if(approachingCamp&&near==='camp'&&
+            Math.hypot(x-camp.x,z-camp.z)>Math.hypot(s.x-camp.x,s.z-camp.z)){
+          release();walking=false;save();
+        }else{
+          if(onPath(x,s.z))s.x=x;if(onPath(s.x,z))s.z=z;
+        }
+      }
+      if(walking){
         heading=Math.atan2(dx,dz);resetIdle();
         if(!shook&&!s.strapped&&Math.hypot(s.x-1.78,s.z-1.28)<.75){
           shook=true;slow=.85;feedback('탐험대 가방이 흔들려요.');
@@ -548,7 +560,8 @@
         hint.hidden=!(age===0||hinted||s.step==='lookout');
         if(!hint.hidden){
           const direction=Math.round(Math.atan2(gz,gx)*4/Math.PI+8)%8;
-          const label=(Math.hypot(gx,gz)<.65?'':['→','↘','↓','↙','←','↖','↑','↗'][direction]+'　')+target.name;
+          const label=age===0&&s.step==='camp'&&near==='camp'?'거점 살피기를 눌러요':
+            (Math.hypot(gx,gz)<.65?'':['→','↘','↓','↙','←','↖','↑','↗'][direction]+'　')+target.name;
           if(hint.textContent!==label)hint.textContent=label;
         }
       }
