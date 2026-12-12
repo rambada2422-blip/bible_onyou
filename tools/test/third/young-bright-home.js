@@ -20,10 +20,10 @@ async function trip(b,width,height,markFirst){
     await p.locator('.palace-option').first().tap();
     await p.locator('.palace-screen').getByRole('button',{name:/사진으로 살펴보기/}).tap();
     await p.locator('[data-darkness-view=room]').waitFor();
-    for(const name of ['웅크리고 앉은 아이','벽에 기댄 사람']){
+    for(const name of ['웅크리고 앉은 아이','벽에 기댄 사람'].slice(0,markFirst?1:2)){
       await tap(name);await take.tap();
     }
-    assert.equal((await marks()).room.length,2);
+    assert.equal((await marks()).room.length,markFirst?1:2);
     await next();await p.locator('[data-darkness-view=light]').waitFor();
     const index=+markFirst;
     await tap(young[index]);await take.tap();
@@ -38,6 +38,20 @@ async function trip(b,width,height,markFirst){
     assert.deepEqual((await marks()).light,[index,1-index]);
     if(!markFirst)await tap('표식 놓기');
     assert.equal((await marks()).brightHomeMarked,true);
+    const back=button('어두운 방으로 돌아가기');
+    if(markFirst){
+      const r=await back.boundingBox();
+      assert(r.width>=44&&r.height>=44);
+      assert(await back.evaluate(b=>{
+        const s=b.getBoundingClientRect();
+        return [0.1,0.5,0.9].every(t=>b.contains(document.elementFromPoint(s.left+s.width*t,s.top+s.height/2)));
+      }));
+      await photo('돌아가기');await back.tap();await p.reload();
+      await p.locator('[data-darkness-view=room]').waitFor();
+      await tap('벽에 기댄 사람');await take.tap();await next();
+      await p.locator('[data-darkness-view=light]').waitFor();
+    }
+    assert.equal((await marks()).room.length,2);assert(await back.isHidden());
     await tap('탐험 일지');
     const prints=p.locator('.pf-entry .darkness-prints img');
     assert.equal(await prints.count(),4);await prints.first().scrollIntoViewIfNeeded();

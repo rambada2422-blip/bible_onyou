@@ -83,3 +83,11 @@
   .hidden-guide {min-height:64px;font-size:.9rem;margin-block:3px}
   .hidden-sample {width:68px;height:68px}
 }
+
+/* 8~10세가 빛이 있는 거처에 온 뒤 첫 방에 남은 사진을 다시 찾아갈 수 있다. */
+.palace-picture .darkness-revisit {
+  position:absolute;bottom:6px;left:50%;transform:translateX(-50%);min-height:44px;
+  padding:4px 10px;background:#173f3d;color:#fff8e1;border:1px solid #f7d89f;border-radius:10px;
+  font-size:14px;white-space:nowrap;
+}
+.palace-picture .darkness-revisit:active {transform:translateX(-50%) translateY(1px);}

@@ -410,13 +410,15 @@
           t.classList.toggle('darkness-taken',saved.includes(i));
         });
         if(youngLight)youngLight();
-        if(aim===null){status.textContent='사진에 담을 사람을 짚어 보세요.';return;}
+        if(aim===null){status.textContent=young?'찍을 사람을 짚어요.':'사진에 담을 사람을 짚어 보세요.';return;}
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';
-        status.textContent=spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
+        status.textContent=young?(saved.includes(aim)?'저장한 사진이에요.':spot.name)
+          :spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
         if(youngLight&&saved.includes(aim)){
           status.textContent=marks.brightHomeMarked?'탐험대 표식이에요.':'빛이 있는 집에 표시해요.';
-          if(saved.length===1)status.textContent='다른 사람도 톡!';
+          if(saved.length===1)status.textContent='한 장 더?';
+          else status.textContent='두 장 저장';
         }
       }
       let markBtn,youngLight,extra=[];
@@ -482,7 +484,17 @@
         extra=young?[markBtn,caseOpen,caseSlot]:[markBtn,caseSlot];
         renderBrightCase();
       }
-      hero.replaceChildren(img,lens,...targets,find,compare,tag);sync();
+      hero.replaceChildren(img,lens,...targets,find,compare,tag);
+      if(young&&view==='light'&&(marks.room?.length||0)<places.room.spots.length){
+        const revisit=button('어두운 방',()=>{
+          s.darknessPlace='room';app.save();switchView('room');
+          hero.querySelector('.pf-pin:not(.darkness-taken)')?.focus({preventScroll:true});
+        });
+        revisit.classList.add('darkness-revisit');
+        revisit.setAttribute('aria-label','어두운 방으로 돌아가기');
+        hero.append(revisit);
+      }
+      sync();
       img.onclick=e=>{
         const r=img.getBoundingClientRect(),x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;
         const i=place.spots.findIndex(spot=>Math.hypot(x-spot.x,y-spot.y)<17);
