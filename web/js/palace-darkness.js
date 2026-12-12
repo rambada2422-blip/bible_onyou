@@ -220,6 +220,8 @@
       frame.append(area);
       return {area,key};
     });
+    // 사진을 놓은 직후의 첫 탭도 받는다. 표본은 pointerup에서 직접 처리한다.
+    for(const control of [close,next,...points.values()])app.tapAfterDrag(control);
     function crop(row){
       // 각 사진의 좌표에서 같은 크기의 정사각형 표본을 잘라 낸다.
       const portrait=photo(row.place.image,'');
@@ -345,7 +347,7 @@
       const saved=marks[view] ||= [];
       const selected=s.darknessFocus?.[view];
       let aim=selected===0||selected===1?selected:null;
-      title.textContent=(young?'':'휴의 사진기 · ')+place.title;
+      title.textContent=young&&view==='light'?'이스라엘 자손':(young?'':'휴의 사진기 · ')+place.title;
       const tabs=el('div',{class:'darkness-tabs',role:'group','aria-label':'두 거처 둘러보기'});
       for(const [key,dest] of Object.entries(places)){
         const tab=button(dest.title,()=>{
@@ -375,7 +377,7 @@
         const slider=el('input',{type:'range',min:0,max:100,value:50,'aria-label':'어두운 방과 빛이 있는 거처 사진의 경계'});
         const frame=el('div',{class:'darkness-split'},photo(places.light.image,places.light.alt),photo(places.room.image,places.room.alt),slider);
         const caption=el('p',{role:'status'});
-        const close=button('사진으로 돌아가기',()=>dialog.close());
+        const close=app.tapAfterDrag(button('사진으로 돌아가기',()=>dialog.close()));
         const dialog=el('dialog',{class:'darkness-compare','aria-label':'두 거처 견주기'},
           el('b',{},'『탐험대 이야기』 휴의 두 사진'),frame,caption,close);
         function slide(){
@@ -390,6 +392,8 @@
         tools.append(dialog);dialog.showModal();slider.focus();
       });
       const find=button(young?'맞추기':'사진 맞추기',()=>hiddenPhotos(marks,find,openMediaDialog,updateCompare));
+      app.tapAfterDrag(find);
+      app.tapAfterDrag(compare);
       find.classList.add('darkness-find');
       find.setAttribute('aria-haspopup','dialog');
       const study=older&&app.darknessNotebook?.notebook(marks,photo,openBook,openMediaDialog);
@@ -418,9 +422,9 @@
         status.textContent=young?(saved.includes(aim)?'저장한 사진이에요.':spot.name)
           :spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
         if(youngLight&&saved.includes(aim)){
-          status.textContent=marks.brightHomeMarked?'탐험대 표식이에요.':'빛이 있는 집에 표시해요.';
-          if(saved.length===1)status.textContent='한 장 더?';
-          else status.textContent='두 장 저장';
+          // 표식을 놓기 전에는 한 장만 찍어도 바로 표시할 수 있다.
+          if(!marks.brightHomeMarked)status.textContent='빛이 있는 집';
+          else status.textContent=saved.length===1?'한 장 더?':'두 장 저장';
         }
       }
       let markBtn,youngLight,extra=[];
@@ -445,6 +449,7 @@
             renderBrightCase();
           }}
         },marks.brightHomeMarked===true?'밝은 집 표식 남김':'밝은 집에 표식 놓기');
+        app.tapAfterDrag(markBtn);
         // 8~10세: 장비함(선택 활동)은 화면 아래에 펼치지 않고, 단추 하나로 따로 연다.
         const caseOpen=button('장비함 열기',()=>{
           const dialog=el('dialog',{class:'darkness-case-dialog','aria-label':'여행자 장비함'});
