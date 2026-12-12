@@ -348,7 +348,7 @@
       }
       if(stage.frames||sinai()){
         const mountainCue=laterView()&&!p.backLook?'wild-sinai-witness':'wild-tents';
-        music.setPaused(!s.sound||Boolean(dialog?.querySelector('.wf-edition')));
+        music.setPaused(!s.sound||Boolean(dialog?.querySelector('.wf-edition, .sf-silent-story')));
         music.setCue(stage.frames?'wild-sabbath-'+(laterView()?'rest':'sixth'):mountainCue);
         music.button.disabled=!s.sound;
         return;
@@ -923,7 +923,7 @@
         const restart=()=>{s.stops[s.index]=freshStop();s.stops[s.index].beat=0;resetHints();draw(true);app.save();};
         const next=()=>{sound.stop();s.index++;resetHints();draw(true);app.save();};
         const scene=sinai()?BO.sinaiField:BO.calfField;
-        ui.camp=scene.mount({p,stage,s,advance,book:ref=>scrollText(s.index,ref),play,save:app.save,
+        ui.camp=scene.mount({p,stage,s,advance,openDialog,book:ref=>scrollText(s.index,ref),play,save:app.save,
           redraw:()=>draw(true),ask:()=>{hint=Math.min(3,hint+1);showHint();schedule();},
           refreshHints:resetHints,progress:()=>{resetHints();showHint();schedule();},next,restart,journal:()=>route(trail),
           recordExit:tour&&calf()?()=>route(tour.next):undefined,exitLabel:'성막으로 떠나기'});
