@@ -155,6 +155,9 @@
 .rs-footer .rs-film-entry {flex-basis:100%;color:#ffdc96;border-color:#c8af73;}
 .rs-photos:not(:empty){margin-top:9px;}
 .rs-photos b {display:block;margin-bottom:6px;}
+@media (max-width:739px) and (orientation:landscape) {
+  .crowd-screen .rs-film-frame .sea-film {max-height:calc(100dvh - 66px);}
+}
 @media (min-width:740px) and (orientation:landscape) {
   .app:has(.rs-film-screen) {max-width:1220px;}
   .rs-film-body {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);flex:1 0 auto;align-items:start;background:linear-gradient(90deg,#142f38 0 59.17%,#fbf4e3 59.17%);}

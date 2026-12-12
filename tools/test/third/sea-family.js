@@ -69,6 +69,8 @@ async function check(browser,mode){
     const mute=loc('.rs-nav [data-muted]').first();
     if(await mute.getAttribute('data-muted')!=='true')await press(mute);
     await enter();assert(!requests.length);
+    if(!await crowd.evaluate(v=>v.paused))await touch('.rs-play');
+    const pausedTime=await crowd.evaluate(v=>v.currentTime);
     if(mode==='off'){
       await p.route('**/family.mp4',r=>r.abort());
       await touch('.sf-enter');await p.getByRole('button',{name:'다시 열기'}).waitFor();
@@ -113,7 +115,13 @@ async function check(browser,mode){
     await p.keyboard.press('Escape');await ready();
     await p.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
     assert(await loc('.sf-enter').evaluate(e=>document.activeElement===e));
-    await p.reload();await enter();await restore();await touch('.sf-menu');await album();
+    assert(await crowd.evaluate((v,t)=>v.paused&&Math.abs(v.currentTime-t)<.12,pausedTime));
+    await p.reload();await enter();
+    if(await crowd.evaluate(v=>v.paused))await touch('.rs-play');
+    await p.waitForFunction(()=>!document.querySelector('.sea-film').paused);
+    await restore();
+    const playingTime=await crowd.evaluate(v=>v.currentTime);
+    await touch('.sf-menu');await album();
     const second=await hashes();assert.deepEqual(second,first);assert.equal((await save()).index,1);
     if(width===320){await p.setViewportSize({width:568,height:320});await bounds();}
     for(const i of shots[k].slice(1))await pick(i);
@@ -123,6 +131,14 @@ async function check(browser,mode){
     await pick(0);await ready();await touch('.sf-back');await dialog.waitFor({state:'detached'});
     assert.match(await loc('.sf-enter').innerText(),/✓/);
     assert.equal((await save()).index,n);
+    await p.waitForFunction(()=>document.activeElement===document.querySelector('.rs-play')&&!document.querySelector('.sea-film').paused);
+    const seen=await p.evaluate(()=>{
+      const v=document.querySelector('.sea-film'),r=v.getBoundingClientRect(),b=document.querySelector('.rs-play').getBoundingClientRect();
+      return {top:r.top,center:r.top+r.height/2,button:b.top,end:b.bottom,h:innerHeight,at:v.currentTime};
+    });
+    console.log('행렬로 복귀',seen);
+    assert(seen.center>0&&seen.center<seen.h&&seen.button>=0&&seen.end<=seen.h+1&&seen.at>=playingTime-.12);
+    await photo('06-행렬');await touch('.rs-play');assert(await crowd.evaluate(v=>v.paused));
     assert.deepEqual(errors,[]);
     console.log('통과',mode,k+1,'연령',first,second);
   }catch(e){

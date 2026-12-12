@@ -33,7 +33,7 @@
     const node=app.tapAfterDrag(el('button',{class:'sf-enter',type:'button',on:{click:()=>{
       if(document.querySelector('dialog.sf-dialog[open]'))return;
       const {muted,leave}=start();
-      open(node,k,muted,()=>{refresh();leave();});
+      open(node,k,muted,()=>{refresh();return leave();});
     }}}));
     refresh();return node;
   }
@@ -270,8 +270,13 @@
     },{capture:true,signal:sig});
     root.addEventListener('close',()=>{
       closing=true;ctr.abort();clearTimeout(waitForPicture);remember();frame.pause();frame.removeAttribute('src');frame.load();
-      album.clear();signal.close();root.remove();leave();
-      if(trigger.isConnected){trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest'});}
+      album.clear();signal.close();root.remove();
+      // 돌아간 뒤 움직이는 영상이 있으면 그 영상과 멈춤 단추를 함께 보여 준다.
+      const target=leave()||trigger;
+      if(target.isConnected){
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:target===trigger?'nearest':'end',inline:'nearest',behavior:'instant'});
+      }
     },{once:true});
     document.body.append(root);root.showModal();load();back.focus({preventScroll:true});
   }

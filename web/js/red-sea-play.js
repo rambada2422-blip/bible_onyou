@@ -607,7 +607,10 @@
         sheet.append(BO.familyFilm.entry(()=>{
           const playing=!video.paused;
           video.pause();
-          return {muted:video.muted||video.volume===0,leave(){if(playing)play();}};
+          return {muted:video.muted||video.volume===0,leave(){
+            if(!playing||closed||!video.isConnected)return;
+            play();return playPause;
+          }};
         }));
         screen.append(lab);
       }else sheet.append(el('div',{class:'rs-film-row'},prev,next),el('h3',{},'장면 고르기'),pick);
