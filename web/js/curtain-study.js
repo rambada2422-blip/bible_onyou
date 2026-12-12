@@ -106,8 +106,7 @@
     const art=el('canvas',{width,height,'aria-hidden':'true'}), g=art.getContext('2d');
     const sheets=[edgeSheet(true),edgeSheet(false)];
     const frame=el('div',{class:'cs-frame',role:'group',tabindex:'0','aria-label':'확대 기록 · 오른쪽 천 그림을 위아래로 밀기'},art);
-    const zoom=button('고리 있는 가장자리 확대',()=>setView('edge',true),'cs-zoom');
-    zoom.setAttribute('aria-label',zoom.textContent);
+    const zoom=el('button',{type:'button',class:'cs-zoom','aria-label':'고리 있는 가장자리 확대',on:{click:()=>setView('edge',true)}});
     frame.append(zoom);
     const caption=el('figcaption',{}),status=el('p',{role:'status'}),actor=el('span',{class:'cs-actor'}),role=el('strong',{});
     const up=button('위로',()=>shift(-12),'cs-step'), down=button('아래로',()=>shift(12),'cs-step');
