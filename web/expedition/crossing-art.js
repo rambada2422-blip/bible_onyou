@@ -230,6 +230,17 @@ function createCrossingArt(canvas) {
         }
         g.restore();
       }
+      // 연습한 신호만 지난 길의 해당 자리에 놓는다. 현재의 돌풍 판정과 별개다.
+      if(Array.isArray(v.reminders))for(const e of v.reminders){
+        const d=e.z-v.z;
+        if(!e.seen||d<1.8||d>16)continue;
+        const p=point(e.x/100,d),r=Math.min(w*.06,h*.05)*p.k;
+        g.save();g.globalAlpha=.83;
+        g.strokeStyle='#96f6d8';g.lineWidth=2;g.fillStyle='#0b2836cc';
+        g.beginPath();g.arc(p.x,p.y-r,r,0,Math.PI*2);g.fill();g.stroke();
+        sprite(e.bag?'basket':'streamer',p.x,p.y-r*.23,e.bag?r*1.18:r*1.63);
+        g.restore();
+      }
       for (const item of scatter) {
         const d = item.z - v.z;
         if (d < -4 || d > 77) continue;
@@ -475,5 +486,98 @@ function createCrossingArt(canvas) {
     const k = clamp((py - horizon) / Math.max(1, h * 0.95 - horizon), 0.4, 1);
     return { x: clamp(eye + (px - w * 0.5) / (lens * k), -1, 1), person: false };
   }
-  return { ready, draw, rockRows, pick };
+  // 앞선 4 m 간격 발자국과 그 자리에 있던 신호를 함께 그린다.
+  function signalTrail(canvas,events,index,track){
+    const c=canvas.getContext('2d');
+    c.fillStyle='#0a222a';c.fillRect(0,0,800,140);
+    const x=z=>43+714*z/128, y=a=>70+clamp(a,-100,100)*.4;
+    c.lineWidth=2;c.strokeStyle='#254852';
+    for(let i=0;i<=8;i++){c.beginPath();c.moveTo(x(i*16),0);c.lineTo(x(i*16),140);c.stroke();}
+    c.beginPath();c.lineWidth=6;c.strokeStyle='#5fa79c';c.lineJoin='round';
+    track.slice(0,33).forEach((a,i)=>{if(Number.isFinite(a))c.lineTo(x(i*4),y(a));});
+    c.stroke();
+    const here=events[index];
+    for(const e of [...events.filter(item=>item!==here),here]){
+      const centre=x(e.z);
+      const nearby=e.bag&&events.some(p=>!p.bag&&Math.abs(e.z-p.z)<8&&Math.abs(e.x-p.x)<100);
+      const yy=y(e.x)+(nearby?(e.x>0?-38:38):0);
+      if(nearby){
+        c.beginPath();c.moveTo(centre,yy);c.lineTo(centre,y(e.x));
+        c.strokeStyle='#ffd491';c.lineWidth=4;c.stroke();
+      }
+      c.save();c.translate(centre,yy);
+      if(e===here){
+        c.beginPath();c.arc(0,0,25,0,2*Math.PI);c.strokeStyle='#fff';c.lineWidth=5;c.stroke();
+      }
+      c.fillStyle=e.seen?'#65e1c6':e.bag?'#ffa857':'#f4e6c2';
+      if(e.bag)c.fillRect(-15,-15,30,30);
+      else{c.beginPath();c.arc(0,0,16,0,2*Math.PI);c.fill();}
+      if(e.seen){
+        c.strokeStyle='#073435';c.lineWidth=5;c.beginPath();
+        c.moveTo(-9,0);c.lineTo(-2,7);c.lineTo(9,-7);c.stroke();
+      }
+      c.restore();
+    }
+  }
+  // 본편 원화 그대로, 손으로 낮춘 시점과 함께 들어 올리는 바구니를 연습한다.
+  function signalScene(canvas,e,route,t,hint){
+    const c=canvas.getContext('2d'),p=smooth(t);
+    const lean=e.bag?0:p, offset=e.x*.57;
+    const background=e.z<51?'mouth':e.z>92?'morning':'narrows';
+    c.fillStyle='#19424a';c.fillRect(0,0,800,412);
+    if(images[background].naturalWidth)c.drawImage(images[background],-100-offset,-71-57*lean,1000,563);
+    const actor=(name,center,bottom,height,shadow=true)=>{
+      const image=images[name];
+      if(!image?.naturalWidth)return;
+      const width=image.naturalWidth/image.naturalHeight*height;
+      if(shadow){
+        c.fillStyle='#24150d70';c.beginPath();
+        c.ellipse(center,bottom-3,width*.48,height*.045,-.08,0,Math.PI*2);c.fill();
+      }
+      c.drawImage(image,center-width/2,bottom-height,width,height);
+    };
+    if(route==='shelf')actor('basalt',64,347-lean*74,162);
+    else actor('slab',54,300-lean*61,51);
+    actor('walk1',460-offset*.5,269-lean*56,136);
+    actor('walk3',405-offset*.5,242-lean*53,105);
+    if(e.bag){
+      actor('traveler',296,349,310);
+      actor('rib',736,319,84);
+      actor('carry',665,437-118*p,201,false);
+    }else{
+      actor('companion',524,329-lean*72,240);
+      actor('streamer',249,372-lean*104,314);
+      c.save();
+      c.translate(0,-lean*160);
+      for(let i=1;i<23;i++){
+        const x=880*noise(i+190)-70,y=37+210*noise(i+93);
+        c.beginPath();c.strokeStyle='rgba(225,247,248,'+(.42+.52*noise(i))+')';
+        c.lineWidth=i%3+2;c.moveTo(x,y);c.quadraticCurveTo(x+47,y-15,x+124,y-9);c.stroke();
+      }
+      c.restore();
+      actor('rock',52,545-149*lean,208,false);
+      actor('rib',702,500-114*lean,164,false);
+      if(lean>.12){
+        c.save();c.globalAlpha=lean;
+        for(let i=0;i<3;i++)for(const lane of [-1,0,1]){
+          const y=396-i*43;
+          c.beginPath();c.ellipse(400+lane*(64-i*11)+(i%2?7:-7),y,8-i,15-i,-.27,0,2*Math.PI);
+          c.fillStyle=lane?'#ffdf92':'#9bf9e7';c.fill();
+        }
+        c.restore();
+      }
+    }
+    const r=c.createRadialGradient(410,173,120,410,173,510);
+    r.addColorStop(0,'#051a2000');r.addColorStop(1,'#051a209c');
+    c.fillStyle=r;c.fillRect(0,0,800,412);
+    if(!hint)return;
+    const y=e.bag?300-p*150:108+p*150;
+    c.save();c.translate(126,y);c.rotate(e.bag?Math.PI:0);
+    c.fillStyle='#0b2328cc';c.beginPath();c.arc(0,0,45,0,Math.PI*2);c.fill();
+    c.lineWidth=5;c.strokeStyle=t>=1?'#96f6d8':'#ffe5af';c.stroke();
+    c.lineWidth=9;c.lineJoin='round';c.lineCap='round';
+    c.beginPath();c.moveTo(0,-21);c.lineTo(0,21);c.moveTo(-18,4);c.lineTo(0,23);c.lineTo(18,4);c.stroke();
+    c.restore();
+  }
+  return { ready, draw, rockRows, pick, signalScene, signalTrail };
 }

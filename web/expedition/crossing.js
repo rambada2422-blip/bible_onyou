@@ -30,8 +30,19 @@
     friend: 1,
     track: [],
     trails: {},
-    sync: 0
+    sync: 0,
+    signals: []
   });
+  // 예전 지도는 합계만 있다. 그 합계로 지나간 자리나 반응을 추측하지 않는다.
+  const windActions=['low','rock','pass','back'];
+  function checkedSignals(list) {
+    if (!Array.isArray(list)) return [];
+    const coord=x=>Number.isInteger(x)&&x>=0&&x<=limit;
+    return list.slice(-24).filter(e=>e && coord(e.z) && Number.isInteger(e.x) && Math.abs(e.x)<=100 &&
+      (e.bag===true
+        ? Number.isSafeInteger(e.tries)&&e.tries>=0&&(e.lift==null||coord(e.lift))
+        : !e.bag&&windActions.includes(e.action)&&Number.isSafeInteger(e.n)&&e.n>0));
+  }
   function load() {
     try {
       const r = JSON.parse(localStorage.getItem(key));
@@ -39,6 +50,12 @@
         const restored = { ...fresh(), ...r, x: clamp(r.x, -1, 1) };
         if (!Array.isArray(restored.track)) restored.track = [];
         if (!restored.trails || typeof restored.trails !== 'object' || Array.isArray(restored.trails)) restored.trails = {};
+        restored.signals=checkedSignals(restored.signals);
+        for(const id of ['open','shelf']){
+          const trip=restored.trails[id];
+          if(!trip||!Array.isArray(trip.track)){delete restored.trails[id];continue;}
+          trip.signals=checkedSignals(trip.signals);
+        }
         if (![0,1,2].includes(restored.friend)) restored.friend = 1;
         if (tour) restored.sound = tour.sound();
         return restored;
@@ -409,10 +426,10 @@
     s.trails[s.route] = {
       track:s.track.slice(0,33), light:s.light, school:!!s.school, traveler:s.traveler,
       sync:s.sync, gusts:s.gusts, back:s.back||0, stamp:earned()?duties[duty()][2]:'',
-      song:s.song
+      song:s.song, signals:s.signals.map(e=>({...e}))
     };
   }
-  function showTrail() {
+  function showTrail(event) {
     clearEcho();
     const end = mode==='end';
     const controls = [end ? ['건너편으로 돌아가기',ending] : ['멈춘 길로 돌아가기',()=>{
@@ -440,7 +457,7 @@
       const current=s.route===id;
       const trip=current?s:record;
       const track=current?s.track:record?.track;
-      const item=node('section','cx-trip'+(record?' done':'')+(current?' current':''));
+      const item=node('section','cx-trip '+id+(record?' done':'')+(current?' current':''));
       item.append(node('h3','',label),node('small','',id==='shelf'?'왼쪽 바위가 바람을 막아 줘요.':'바람이 쉴 때 더 빨리 달려요.'));
       if (trip) {
         const marks=[trip.light&&'등불',trip.school&&'물고기',trip.traveler&&'짐 나눔'].filter(Boolean);
@@ -450,6 +467,18 @@
         if (tour) item.append(node('span','','되돌아간 길 '+(trip.back||0)+' m'));
         const badge=current ? earned() && duties[duty()][2] : trip.stamp;
         if (badge) item.append(node('strong','','✓ '+badge));
+        const events=trip.signals;
+        if(events?.length){
+          const low=events.filter(e=>e.action==='low').map(e=>e.n);
+          const bag=events.find(e=>e.bag);
+          if(low.length)item.append(node('span','cx-stamp',low.join('·')+'번째에 몸 낮춤'));
+          if(bag?.tries)item.append(node('span','cx-stamp',bag.lift==null?'짐을 내려놓음':'짐을 다시 들어 줌'));
+          const open=node('button','cx-study','신호 짚기 · '+events.filter(e=>e.seen).length+'/'+events.length);
+          open.setAttribute('aria-label',label+' 신호 짚기');
+          open.setAttribute('aria-description',open.textContent);
+          open.onclick=()=>showSignals(id,trip);
+          item.append(open);
+        }
       } else item.append(node('span','','다음에 걸어 볼 길'));
       map.append(item);
       c.strokeStyle=current?'#ffd482':record?'#85e8dc':'#d3dee795';
@@ -465,8 +494,169 @@
         if(current&&!end&&i===Math.floor(s.z/4)) break;
       }
       c.stroke();
+      for (const e of trip?.signals||[]) {
+        c.fillStyle=e.seen?'#9af8c4':e.bag?'#ffcd79':'#fff8e9';
+        const x=24+e.z*19/4,y=81+e.x*.52;
+        c.beginPath();
+        if(e.bag)c.rect(x-8,y-8,16,16);
+        else c.arc(x,y,8,0,Math.PI*2);
+        c.fill();c.strokeStyle='#0c242a';c.lineWidth=3;c.stroke();
+      }
     }
     by('choices').before(map);
+    if(event?.detail===0)map.querySelector('.cx-study')?.focus();
+    if (end&&map.querySelector('.cx-study')) by('detail').textContent='다시 걸을 때 연습한 자리가 보여요.';
+  }
+  function signal(record) {
+    // 길을 오래 멈춰도 처음과 마지막 바람, 짐을 들었던 곳은 남긴다.
+    if(s.signals.length>=24)s.signals.splice(s.signals[10].bag?11:10,1);
+    const e={z:Math.floor(s.z),x:Math.round(s.x*100),...record};
+    s.signals.push(e);
+    return e;
+  }
+  function baggage(raised) {
+    const e=s.signals.find(p=>p.bag)||signal({bag:true,tries:0});
+    if(raised)e.lift=Math.floor(s.z);
+    else e.tries++;
+  }
+  function recall(e) {
+    if(e.bag){
+      if(e.lift==null)return '짐을 들다가 잠깐 놓았어요.';
+      return e.tries ? '짐을 '+e.tries+'번 놓았다가 다시 들었어요.' : '한 번에 나그네와 짐을 들었어요.';
+    }
+    return {
+      low:'세 친구가 함께 몸을 낮췄어요.',rock:'바위 뒤에서 바람을 피했어요.',
+      back:'보따리를 주우러 되돌아갔어요.',pass:'바람을 그대로 맞았어요.'
+    }[e.action];
+  }
+  // 되짚기는 별도 연습이다. 당시의 동행, 걸음과 통과 조건은 손대지 않는다.
+  function showSignals(id,trip) {
+    const events=trip.signals;
+    let index=Math.max(0,events.findIndex(e=>!e.seen)),drag=null;
+    panel(routes[id],'걸어온 자리를 좌우로 짚고 그림을 위아래로 움직여요.',
+      '탐험대 이야기 · 발자국 연습',[['두 길 지도로',()=>{
+        showTrail();
+        by('panel').querySelector('.cx-trip.'+id+' .cx-study')?.focus();
+      }]]);
+    // 고를 자리가 있을 때만 이 길에서 실제로 겪은 한 순간을 찾는다.
+    const challenges=[];
+    const bag=events.find(e=>e.bag&&e.lift!=null),low=events.find(e=>e.action==='low');
+    if(bag)challenges.push({target:bag,clue:bag.tries?'놓았다가 다시 든 짐을 찾아요.':'나그네와 한 번에 든 짐을 찾아요.'});
+    if(low)challenges.push({target:low,clue:'처음 함께 몸을 낮춘 바람을 찾아요.'});
+    if(duty()>0)challenges.reverse();
+    let challenge=null;
+    const page=node('section','cx-map cx-memory');
+    const shot=node('canvas','cx-shot'),path=node('canvas','cx-scrub');
+    shot.width=800;shot.height=412;shot.setAttribute('role','img');
+    path.width=800;path.height=140;path.tabIndex=0;
+    path.setAttribute('role','slider');
+    path.setAttribute('aria-label','발자국의 신호');
+    path.setAttribute('aria-valuemin','1');path.setAttribute('aria-valuemax',events.length);
+    const ribbon=node('div','cx-ribbon'),status=node('div','cx-log');
+    const legend=node('strong','cx-position'),actual=node('p','cx-then'),now=node('p','cx-now');
+    status.setAttribute('role','status');
+    function key(text,run,label) {
+      const b=node('button','',text);
+      if(label)b.setAttribute('aria-label',label);
+      b.onclick=run;
+      return b;
+    }
+    let nextQuestion=0;
+    const quest=key('기억으로 찾기',()=>{
+      if(challenge) {
+        challenge=null;quest.textContent='기억으로 찾기';switchTo(index);
+      }else{
+        challenge=challenges.find(q=>!q.target.found)||challenges[nextQuestion++%challenges.length];
+        quest.textContent='기록 펼치기';
+        switchTo(0);
+      }
+      path.focus();
+    });
+    if(events.length>1&&challenges.length)by('choices').append(quest);
+    function switchTo(i) {
+      const e=events[index=(i+events.length)%events.length];
+      drag=null;
+      const title=(limit-e.z)+' m 남음 · '+(e.bag?'나그네의 짐':e.n+'번째 바람');
+      legend.textContent=title;
+      path.setAttribute('aria-valuenow',index+1);
+      path.setAttribute('aria-valuetext',title+' · '+(index+1)+'/'+events.length);
+      actual.textContent=challenge?challenge.clue:'그때 · '+recall(e);
+      shot.setAttribute('aria-label',e.bag?'나그네의 짐이 모래에 있어요.':'붉은 천이 팽팽해져요.');
+      now.textContent=challenge?(duty()===0?'옆 화살표로 자리를 골라요.':'발자국을 짚고 그때처럼 움직여요.'):e.seen?'✓ 다시 짚은 자리예요. 한 번 더 해 볼까요?':
+        duty()===0?(e.bag?'짐을 위로 들어 봐요.':'아래로 내려 몸을 낮춰요.'):
+        '연습 · 친구들과 어떻게 움직일까요?';
+      draw(0);
+    }
+    function draw(amount){
+      art.signalScene(shot,events[index],id,amount,!challenge||duty()===0);
+      art.signalTrail(path,events,index,trip.track);
+    }
+    function tryMove(up){
+      const e=events[index];
+      if(challenge&&challenge.target!==e){
+        const direction=events.indexOf(challenge.target)<index?'앞':'뒤';
+        now.textContent=duty()===0?'다른 자리예요. '+direction+'의 신호를 찾아요.':'그때 · '+recall(e)+' 다른 자리예요.';
+        draw(0);note(137,.12,.08);return;
+      }
+      if(up!==!!e.bag){
+        now.textContent=e.bag?'바닥에 놓인 짐을 위로 들어요.':'바람이 불어요. 아래로 몸을 낮춰요.';
+        draw(0);note(167,.12,.08);
+        return;
+      }
+      const found=!!challenge;
+      if(found){
+        e.found=true;challenge=null;quest.textContent='기억으로 찾기';
+        actual.textContent='그때 · '+recall(e);
+      }
+      e.seen=true;
+      if(trip===s&&s.ended)keepTrail();
+      save();draw(1);
+      now.textContent=found?'✓ 그 자리예요! 다음 걸음에 표시해 둘게요.':
+        up?'✓ 함께 들었어요. 길에서는 단추를 길게 눌러요.':'✓ 몸을 낮췄어요. 길에서는 붉은 천을 봐요.';
+      shot.setAttribute('aria-label',up?'나그네와 짐을 들었어요.':'바람이 머리 위를 지나가요.');
+      note(up?421:304,.17,.12);
+    }
+    ribbon.append(key('‹',()=>switchTo(index-1),'앞 신호'),path,key('›',()=>switchTo(index+1),'다음 신호'));
+    const controls=node('div','cx-gesture');
+    controls.append(key('↓ 몸 낮추기',()=>tryMove(false)),key('↑ 짐 들기',()=>tryMove(true)));
+    status.append(legend,actual,now);
+    const figure=node('div','cx-signal-art'),story=node('div','cx-signal-story');
+    figure.append(shot,ribbon);story.append(status,controls);
+    page.append(figure,story);
+    by('choices').before(page);
+    function seek(e) {
+      const r=path.getBoundingClientRect(),z=clamp((e.clientX-r.left)/r.width*1.12-.06,0,1)*limit;
+      const next=events.reduce((n,p,i)=>Math.abs(p.z-z)<Math.abs(events[n].z-z)?i:n,0);
+      if(next!==index)switchTo(next);
+    }
+    path.onpointerdown=e=>{
+      if(e.button||!e.isPrimary)return;
+      path.setPointerCapture(e.pointerId);seek(e);
+    };
+    path.onpointermove=e=>{if(path.hasPointerCapture(e.pointerId))seek(e);};
+    path.onkeydown=e=>{
+      const keys={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:events.length-1};
+      if(!Object.hasOwn(keys,e.key))return;
+      e.preventDefault();switchTo(clamp(keys[e.key],0,events.length-1));
+    };
+    shot.onpointerdown=e=>{
+      if(e.button||!e.isPrimary)return;
+      shot.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY};
+      draw(0);
+    };
+    const difference=e=>(drag.y-e.clientY)/Math.max(44,shot.getBoundingClientRect().height*.42);
+    shot.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      draw(clamp(difference(e)*(events[index].bag?1:-1),0,1));
+    };
+    shot.onpointerup=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const dy=difference(e);drag=null;
+      if(Math.abs(dy)>.56)tryMove(dy>0);
+      else{now.textContent='그림을 위아래로 길게 밀거나 단추를 눌러요.';draw(0);}
+    };
+    shot.onlostpointercapture=shot.onpointercancel=()=>{if(drag){drag=null;draw(0);}};
+    switchTo(index);path.focus({preventScroll:true});
   }
   function stroke(rim, reply = false) {
     beat = 1;
@@ -585,7 +775,11 @@
   }
   function actUp() {
     heldAction = false;
-    if (grip > 0 && grip < 1) say('조금만 더. 단추에서 손을 떼지 말고 길게 눌러 보자.', 2.7);
+    if (grip > 0 && grip < 1) {
+      baggage(false);
+      say('조금만 더. 단추에서 손을 떼지 말고 길게 눌러 보자.', 2.7);
+      save();
+    }
     grip = 0;
   }
   function squall(dt) {
@@ -614,7 +808,16 @@
       art.rockRows.some(([x, z]) => s.z > z && s.z - z < 5.8 && Math.abs(s.x - x) < 0.46);
     inLee = lee;
     const together = heldAction && context() === '몸 낮추기';
-    if (wind > 0.6 && prevWind <= 0.6 && (lee || heldAction)) {
+    const gust=wind>0.6 && prevWind<=0.6;
+    const pushed=tour && warnedAt===Math.floor((timeline+1.2)/9.2) &&
+        s.z>42 && s.z<116 && !(s.z>=72&&!s.traveler);
+    // 짐을 드느라 단추가 바뀐 자리에는 몸을 낮출 기회가 없었다.
+    if (gust && (together||lee||s.z<72||s.traveler)) {
+      let n=1;
+      for(const e of s.signals)if(!e.bag)n=e.n+1;
+      signal({n,action:together?'low':lee?'rock':pushed&&!heldAction?'back':'pass'});
+    }
+    if (gust && (lee || heldAction)) {
       s.gusts++;
       if (together) {
         s.sync++;
@@ -623,8 +826,7 @@
       }
       say(lee ? '바위가 바람을 막아 준다.' : '몸을 낮추자 바람이 머리 위로 지나간다.', 2.1);
       save();
-    } else if (tour && wind > 0.6 && prevWind <= 0.6 && warnedAt === Math.floor((timeline + 1.2) / 9.2) &&
-        s.z > 42 && s.z < 116 && !(s.z >= 72 && !s.traveler)) {
+    } else if (gust && pushed) {
       // 나그네에게 다가가면 행동 단추가 짐 들기로 바뀐다. 예고를 듣고 피할 수 있던 돌풍만 센다.
       // 바람을 그대로 맞으면 보따리가 굴러가 되짚어 걷는다. 세 친구의 수고일 뿐, 바닷길은 그대로 열려 있다.
       retreat = 5;
@@ -633,7 +835,7 @@
       say('옆바람에 보따리가 굴러갔다. 되돌아가 주워 온다.', 3.4);
       note(140, 0.3, 0.1, 0.5, 'triangle', 0.6);
       save();
-    }
+    } else if(gust) save();
     const target = together ? 1 : 0;
     brace += (target - brace) * Math.min(1, dt * 8);
     if (windVolume && audio && s.sound)
@@ -694,6 +896,7 @@
       grip = Math.min(1, grip + dt / 1.15);
       if (grip >= 1) {
         s.traveler = true;
+        baggage(true);
         grip = 0;
         heldAction = false;
         say('짐이 가벼워졌다. 이제 함께 걸을 수 있다.', 3.6);
@@ -793,7 +996,8 @@
         wind: mode === 'walk' ? wind : 0,
         warning: mode==='walk' && warning,
         forecast: mode==='walk' && !s.route && s.z>=19,
-        trail: s.lastRoute && s.trails[s.lastRoute]?.track,
+        trail: (s.route&&s.trails[s.route]?.track)||s.trails[s.lastRoute]?.track,
+        reminders: mode==='walk' ? s.trails[s.route||s.lastRoute]?.signals : null,
         together: time < togetherUntil,
         still: still.matches,
         light: s.light,
@@ -911,7 +1115,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k===' ' && e.target.closest?.('.cx-branch')) return;
-    if (mode === 'pause' && k === 'escape') {
+    if ((mode === 'pause' || mode==='end' && by('panel').querySelector('.cx-memory')) && k === 'escape') {
       by('choices').querySelector('button').click();
       return;
     }
