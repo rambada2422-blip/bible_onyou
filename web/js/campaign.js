@@ -113,7 +113,10 @@
     tip.setAttribute('role','status');
     tip.className = 'onyou-muted-tip';
     tip.style.cssText = 'position:fixed;z-index:99999;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(90vw,360px);pointer-events:none;border:1px solid #d5ba83;border-radius:12px;background:#122e32f5;color:#fff8dd;padding:10px 15px;font:600 15px/1.45 sans-serif;text-align:center;';
-    tip.textContent = '전체 소리가 꺼져 있어요. 원정 화면에서 소리를 먼저 켜 주세요.';
+    var toggle = document.querySelector('.rs-music[data-muted="true"]');
+    var nearby = host === document.body && toggle && !toggle.disabled && toggle.getClientRects().length;
+    tip.textContent = nearby ? '전체 소리가 꺼져 있어요. 화면의 ‘음악 켜기’를 먼저 눌러 주세요.' :
+      '전체 소리가 꺼져 있어요. 먼저 소리 설정에서 켜 주세요.';
     host.appendChild(tip); soundTip=tip;
     tipTimer=setTimeout(clearTip,3700);
   }
