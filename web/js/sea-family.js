@@ -83,7 +83,13 @@
       play.textContent=failed?'다시 열기':frame.ended?'다시 보기':frame.paused?'재생':'멈춤';
       snap.disabled=!ready;
       caption.disabled=!ready;
-      if(!frame.paused)described=false;
+      const seeking=!failed&&!settling&&frame.seeking;
+      preview.setAttribute('aria-busy',String(seeking));
+      if(seeking){
+        caption.textContent='장면을 찾고 있어요.';
+        rail.setAttribute('aria-valuetext',clock(position())+' · 이동 중');
+      }
+      if(!frame.paused||seeking)described=false;
       menu.disabled=failed||!savedCount()||!ready;
       menu.textContent=record.index===n?'내 사진 ✓':savedCount()===n?'이어 보기':'내 사진';
       count.textContent=savedCount()+' / '+n;
@@ -110,6 +116,7 @@
     function seek(f){
       if(!Number.isFinite(frame.duration))return;
       frame.pause();frame.currentTime=(f+.35)/24;rail.value=f;
+      if(!viewing&&!settling){prompt();display();}
     }
     function toggle(){
       if(failed){load();return;}
@@ -131,7 +138,7 @@
       const f=position(),i=shot(f);
       if(!targets.includes(i)){
         const goal=targets.find(j=>record.photos[j]===null)??targets[0];
-        status.textContent=name(i)+' · '+(goal<i?'앞으로 감아요.':'조금 더 보세요.');
+        status.textContent=name(i)+' · '+(goal<i?'막대를 왼쪽으로 옮겨요.':'막대를 오른쪽으로 옮겨요.');
         return;
       }
       const again=record.photos[i]!==null;

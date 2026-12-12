@@ -90,8 +90,12 @@ async function check(browser,mode){
     }
     if(k===0){
       await seek(1);await touch('.sf-snap');assert.equal(await loc('.sf-count').innerText(),'0 / 2');
+      assert.match(await loc('.sf-tip').innerText(),/왼쪽/);
       await photo('02-한번더');
     }
+    await loc('.sf-track input').press('End');
+    await ready();
+    assert.equal(await loc('.sf-preview').getAttribute('aria-busy'),'false');
     for(const i of shots[k].slice().reverse()){
       await seek(i);const before=await frame();await touch('.sf-snap');
       const s=await save();assert.equal(s.photos[i],before);
