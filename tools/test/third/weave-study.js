@@ -37,7 +37,23 @@ const {gameOrigin}=require('../game-server');
         assert.equal(await q('.cs-frame').getAttribute('data-aligned'),'true');await shot('02-한번정렬');
         await hit('금 갈고리');await shot('03-한고리');await hit('구름 기록으로');
         await title.scrollIntoViewIfNeeded();const seen=await title.innerText();console.log(width,'첫 관찰의 표시',seen);await shot('04-구름에서');
-        await hit('성막 천 살펴보기','위아래 고리도 걸어 보기','아래 고리 걸기');await shot('05-진행');
+        await hit('성막 천 살펴보기','위아래 고리도 걸어 보기');
+        if(!before&&width===320){
+          const hook=q('.cs-hook'),target=btn('아래 고리 걸기');
+          await hook.scrollIntoViewIfNeeded();
+          const current=await target.boundingBox(),a=await hook.boundingBox(),b=await q('.cs-frame').boundingBox();
+          await shot('04b-고리전');
+          const cdp=await p.context().newCDPSession(p);
+          for(const [type,x,y] of [['touchStart',a.x+a.width/2,a.y+a.height/2],['touchMove',b.x+b.width/2,b.y+b.height/2],['touchEnd']]){
+            await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+          }
+          await cdp.detach();await shot('04c-가운데오답');
+          assert.match(await q('.cs-help p').innerText(),/비어 있는/);
+          const after=await target.boundingBox();
+          console.log('아래 고리 y',current.y,after.y);
+          assert(Math.abs(after.y-current.y)<1,'고리 좌표 유지');
+        }
+        await hit('아래 고리 걸기');await shot('05-진행');
         await hit('구름 기록으로');await title.scrollIntoViewIfNeeded();
         const half=await title.innerText();console.log(width,'부분 도전의 표시',half);await shot('06-구름에서');
         await hit('성막 천 살펴보기','위 고리 걸기');await shot('07-세고리');
@@ -100,6 +116,10 @@ const {gameOrigin}=require('../game-server');
         await hit('수첩 열기');
         const stamp=q('.xt-study-visit .loom-stamp');
         await stamp.scrollIntoViewIfNeeded();assert.match(await stamp.innerText(),new RegExp(label.slice(0,-1)));await shot('17-띠수첩');
+        const pressStamp=()=>age===2?stamp.press('Enter'):stamp.locator('canvas').tap();
+        await pressStamp();await q('.loom-list').waitFor();await shot('17b-띠에서찾기');
+        await hit('천 기록으로','기록으로 돌아가기');await q('.cs-dialog').waitFor({state:'detached'});
+        assert(await stamp.evaluate(b=>b===document.activeElement));
         await hit('천 가장자리 살펴보기');await entry.tap();await shot('18-무늬문제');
         const matches=q('.loom-list button');
         const find=async good=>{
@@ -117,7 +137,13 @@ const {gameOrigin}=require('../game-server');
         await hit('띠를 수첩에 꽂고 돌아가기','기록으로 돌아가기');
         await q('.cs-dialog').waitFor({state:'detached'});await stamp.filter({hasText:'찾음'}).waitFor();
         await stamp.scrollIntoViewIfNeeded();assert.match(await stamp.innerText(),/찾음/);await shot('22-붙인띠');
-        await hit('천 가장자리 살펴보기');await entry.tap();await hit('다른 실로 새로 짜기',labels[(age+1)%3]);
+        await pressStamp();await q('.loom-frame .loom-sample').waitFor();
+        assert.equal(await caption.innerText(),expected);await shot('22b-띠직접');
+        await hit('다른 실로 새로 짜기',labels[(age+1)%3]);
+        await hit('천 기록으로','기록으로 돌아가기');await q('.cs-dialog').waitFor({state:'detached'});
+        await pressStamp();await q('.loom-frame .loom-sample').waitFor();
+        assert.equal(await caption.innerText(),expected);await shot('22c-지난무늬');
+        await hit('짜던 띠 이어 하기');
         await hit('방향 바꾸기');
         for(let i=0;i<count;i++)await hit(i%2?'위로 통과':'아래로 통과');
         assert.match(await caption.innerText(),new RegExp(labels[(age+1)%3]));await shot('23-다른무늬');

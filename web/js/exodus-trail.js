@@ -242,7 +242,13 @@
     if (study) {
       const link=btn(study.label,()=>openStudy(study,s,source,link),study.css);
       link.setAttribute('aria-haspopup','dialog');
-      return el('div',{class:'ts-record-entry'},app.refChip(entry[1]),link);
+      const card=el('div',{class:'ts-record-entry'},app.refChip(entry[1]),link);
+      if(study.notes==='calfNotes'){
+        const note='시내산 본편과 따로 기록해요.';
+        link.setAttribute('aria-description',note);
+        card.append(el('span',{class:'xt-activity'},note));
+      }
+      return card;
     }
     if (entry !== covenant) return app.refChip(entry[1]);
     const seal = btn('', read, 'xt-covenant-seal');
@@ -395,7 +401,7 @@
         }, 'xt-primary'));
       }
       // 직접 찾아본 활동은 길 잇기에서 얻는 열두 장의 수를 바꾸지 않는다.
-      function studyNote(key){
+      function studyNote(key,action){
         if(key===9&&s.tabletNotes?.marks?.length){
           return '온우의 사진 · '+s.tabletNotes.marks.length+'/3　빈칸 · '+(s.tabletNotes.fields?.length||0)+'/3';
         }
@@ -403,7 +409,13 @@
           const c=s.curtainNotes,knots=c?.knots;
           const hooks=c?.observed?'금 갈고리 · '+(knots===7?'세 곳':knots===3?'가운데와 위':knots===5?'가운데와 아래':'가운데'):'';
           const band=BO.weaveStudy.finishedOf(c);
-          return band?[hooks,BO.weaveStudy.record(band)]:hooks;
+          if(!action)return hooks||band;
+          if(!band)return hooks;
+          return [hooks,BO.weaveStudy.record(band,()=>{
+            c.ribbonPage=band.found?'kept':'remember';
+            action.dataset.fromBand='true';
+            action.click();
+          })];
         }
         return '';
       }
@@ -447,9 +459,13 @@
           if(key===s.lastOpened)last=detail;
         }
         for(const action of list.querySelectorAll('.ts-entry,.cs-entry')){
-          const note=studyNote(action.classList.contains('ts-entry')?9:10);
+          const note=studyNote(action.classList.contains('ts-entry')?9:10,action);
           action.parentNode.querySelector('.xt-activity')?.remove();
           if(note)action.after(el('span',{class:'xt-activity'},note));
+          if(action.dataset.fromBand){
+            delete action.dataset.fromBand;
+            action.parentNode.querySelector('.loom-stamp')?.focus();
+          }
         }
         if(last){
           shortcut=btn('이어서 보기 · '+last.querySelector('summary').textContent,()=>{

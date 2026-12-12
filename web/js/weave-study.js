@@ -127,9 +127,13 @@
     const image=el('canvas',{class:'loom-sample',width:400,height:190,'aria-hidden':'true'});
     paint(image,item,null,true);return image;
   }
-  function record(item){
-    const span=el('span',{class:'loom-stamp'},sample(item),el('span',{},colors[item.tone][0]+' 띠'+(item.found?' · 찾음':'')));
-    span.setAttribute('aria-label','내 수첩 띠 · '+describe(item));return span;
+  function record(item,open){
+    const stamp=make('',open,'loom-stamp');
+    stamp.append(sample(item),el('span',{},colors[item.tone][0]+' 띠'+(item.found?' · 찾음':'')));
+    stamp.setAttribute('aria-label','내 수첩 띠 · '+describe(item));
+    stamp.setAttribute('aria-haspopup','dialog');
+    stamp.setAttribute('aria-description',item.found?'다시 열어 보기':'같은 무늬 찾기');
+    return stamp;
   }
   function markStop(node,saved){
     if(!saved)return;
@@ -296,7 +300,7 @@
       function kept(){
         const main=el('figure',{class:'loom-frame'},sample(item),el('figcaption',{},describe(item)));
         const done=make('띠를 수첩에 꽂고 돌아가기',()=>dialog.close(),'loom-main');
-        const next=make('다른 실로 새로 짜기',()=>makeBand());
+        const next=make(draft?'짜던 띠 이어 하기':'다른 실로 새로 짜기',()=>makeBand());
         const again=make('내 띠 다시 찾기',()=>remember());
         describeState.textContent=item.found?'내 띠를 찾았어요. 수첩과 구름 기록에 같은 무늬가 남아요.':
           '수첩에 남겼어요. 다음에 다른 띠들 사이에서 찾을 수 있나요?';
@@ -332,7 +336,8 @@
         delete saved.ribbonPage;save();badge();dialog.remove();
         if(trigger.isConnected){trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest',inline:'nearest'});}
       },{once:true});
-      if(draft||!item)makeBand();
+      // 전에 완성한 띠와 새로 짜던 띠가 함께 있으면 선택한 쪽을 펼친다.
+      if(!item||draft&&(!resume||saved.ribbonPage==='make'))makeBand();
       else if(resume?saved.ribbonPage==='remember':!item.found)remember();
       else kept();
       dialog.showModal();name.focus({preventScroll:true});

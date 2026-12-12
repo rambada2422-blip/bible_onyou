@@ -139,6 +139,8 @@
 .cs-dialog [hidden] {display:none}
 .cs-actor img {display:block;width:42px;height:42px}
 .cs-help p {margin:.12rem 0;line-height:1.4}
+/* 손을 놓은 순간에도 다음 걸 곳이 옮겨지지 않게 안내 두 줄을 잡아 둔다. */
+.cs-dialog:has(.cs-fastener:not([hidden])) .cs-help p {min-height:2.8em}
 .cs-card {margin:0;border-radius:12px;overflow:hidden;background:#254642;color:#fff5de}
 .cs-frame {position:relative;isolation:isolate}
 .cs-frame canvas {display:block;width:100%;height:auto}
@@ -378,7 +380,7 @@
 .ts-picture .ts-sightline {position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
 .ts-frame .ts-write,.ts-actions .ts-follow {min-height:44px;padding:.3rem .8rem;border-radius:8px;color:#193331;background:#ffdf97;border:1px solid #a37b49;font:700 .94rem/1.25 var(--f-body)}
 .ts-actions .ts-follow {background:#315d58;color:#fff6d8;border-color:#173c37}
-.ts-sheet {width:min(94vw,570px);max-height:94dvh;padding:0;border:1px solid #997342;border-radius:14px;color:#293d39;background:#fff6e4;box-shadow:0 0 45px #091e20a8;overflow:auto;overscroll-behavior:contain}
+.ts-sheet {margin-block:3dvh auto;width:min(94vw,570px);max-height:94dvh;padding:0;border:1px solid #997342;border-radius:14px;color:#293d39;background:#fff6e4;box-shadow:0 0 45px #091e20a8;overflow:auto;overscroll-behavior:contain}
 .ts-sheet::backdrop {background:#102727bf}
 .ts-sheet [hidden] {display:none}
 .ts-sheet header,.ts-sheet footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem;padding:.45rem .75rem}
