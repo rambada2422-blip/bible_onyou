@@ -134,7 +134,7 @@
   function inFrame(key,xy){
     return inside(views[key],xy)||(key==='witness'&&inside(landmarks[0],xy));
   }
-  function mount({p,stage,s,advance,book,play,save,redraw,ask,refreshHints,next,restart}){
+  function mount({p,stage,s,advance,openDialog,book,play,save,redraw,ask,refreshHints,next,restart}){
     const phase=p.phase, complete=phase===3, repair=phase===1;
     const comparing=phase===2&&!!point(p.crowdPhoto,null);
     const key=phase<2||phase===2&&p.backLook&&!comparing||complete&&p.reviewEarly?'arrival':'witness', scene=views[key];
@@ -309,6 +309,9 @@
     if(phase===1){
       const kept=button('',()=>book('19:2'),'sf-kept');
       kept.append(crop('arrival',photoFor('arrival')),el('span',{},'보관한 첫 사진 · 산 앞의 장막'));note.append(kept);
+    }
+    if(phase>=2&&key==='witness'&&BO.sinaiStory&&openDialog){
+      photo.append(BO.sinaiStory.entry({p,save,openDialog,board,photo}));
     }
     if(!comparing)photo.append(reading(complete?'20:18':phase===0?'19:2':phase===1?'19:11':'20:2'));
     if(phase>=2)note.append(button('십계명 원문 펼치기 · 출 20:1–17',()=>book('20:1'),'sf-verse'));

@@ -1,0 +1,61 @@
+/* 선택 관찰을 열어도 시내산 원래 사진과 조작판은 유지한다. */
+.sf-scene .sf-story-open {
+  display:flex;align-items:center;justify-content:flex-start;gap:9px;
+  padding:8px 11px;margin:6px auto;width:calc(100% - 12px);min-height:46px;
+  color:#fff4d7;background:#303e42;border:1px solid #9e906f;border-radius:7px;
+  font:inherit;cursor:pointer;line-height:1.4;text-align:left;
+}
+.sf-story-open>span {display:grid;place-items:center;background:#f2cc81;border-radius:50%;width:26px;height:26px;color:#132729;flex:none}
+.sf-story-open>small {color:#f7d68e;margin-left:auto;font-size:.88rem}
+.sf-story-open>strong {font-size:.95rem}
+.sf-story-open:focus-visible,.sf-story-window :focus-visible {outline:3px solid #d7601d;outline-offset:-4px;box-shadow:0 0 0 2px #fff1bc}
+.wf-dialog.sf-story-window {
+  box-sizing:border-box;max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);width:min(95vw,920px,max(425px,calc((100dvh - 298px)*1.6)));
+  padding:0;background:#ffefd1;border:1px solid #ead5b0;color:#202e2e;overscroll-behavior:contain;
+}
+.sf-story-window::backdrop {background:#101421ed}
+.sf-story-window header {background:#172a2b;color:#fff2d1;padding:6px 10px;border:0;gap:6px}
+.sf-story-window header h2 {font-size:clamp(1rem,4vw,1.28rem);line-height:1.35}
+.sf-story-window header small {display:block;font:400 .8rem/1.35 var(--f-body);color:#f3d49d}
+.sf-story-window button {
+  min-width:44px;min-height:44px;background:#fff9ed;border:1px solid #715235;
+  padding:5px 10px;line-height:1.35;font-size:.96rem;color:#2e2d25;touch-action:manipulation;
+}
+.sf-story-window header button {background:#254746;color:#fff4df;border-color:#d3cba7;flex:none}
+.sf-story-window .wf-dialog-body {padding:0}
+.sf-film-art {
+  display:grid;place-items:center;position:relative;min-width:0;min-height:0;
+  background:#3c3545;color:#ffe1af;width:100%;aspect-ratio:8/5;overflow:hidden;
+}
+.sf-film-art>p {margin:0;padding:10px;font-size:.92rem}
+.sf-film-art canvas {display:block;position:absolute;inset:0;width:100%;height:100%}
+.sf-film-keys {display:grid;gap:6px;padding:0 10px 10px}
+.sf-film-bar,.sf-film-line,.sf-film-looks {display:flex;align-items:center;gap:6px}
+.sf-film-bar input {accent-color:#23433e;flex:1;min-width:0;cursor:ew-resize;height:44px;margin:0}
+.sf-film-bar span {font-size:.9rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sf-film-line button {flex:1}
+.sf-story-window .sf-film-toggle {font-weight:700;background:#204840;color:#fffae9;border-color:#214d41}
+.sf-film-return {display:flex;align-items:center;gap:6px;justify-content:center}
+.sf-film-return .sf-crop {width:46px;border-radius:4px;flex:none}
+.sf-story-window .sf-film-look {position:relative;flex:1}
+.sf-film-look[data-seen=true]::after {content:'';width:7px;height:7px;background:#235846;border-radius:50%;position:absolute;top:4px;right:5px}
+.sf-film-look[aria-pressed=true] {font-weight:700;background:#f6cd7f;border:2px solid #865024}
+.sf-story-window button:disabled {cursor:default;opacity:.65}
+.sf-film-help {margin:0;min-height:1.5em;font-size:.94rem;line-height:1.5}
+@media(max-width:374px){
+  .sf-film-keys {padding:0 6px 7px}
+  .sf-story-window button {padding-inline:6px;font-size:.89rem}
+  .sf-film-help {font-size:.89rem}
+  .sf-story-open>strong {font-size:.9rem}
+}
+@media(max-height:558px) and (min-width:520px) {
+  .wf-dialog.sf-story-window {width:min(948px,calc(100vw - 12px))}
+  .sf-story-window header h2 {display:flex;gap:9px;align-items:center;font-size:1rem}
+  .sf-story-window header {padding:4px 8px}
+  .sf-silent-story {display:grid;grid-template-columns:minmax(0,1fr) clamp(248px,40%,320px);align-items:center;background:#241e25}
+  .sf-film-art {max-width:calc((100dvh - 72px)*1.6);justify-self:center}
+  .sf-film-keys {background:#ffefd1;align-content:center;align-self:stretch;gap:4px;padding:2px 6px 7px}
+  .sf-story-window button {padding-inline:4px;font-size:.89rem}
+  .sf-film-line .sf-film-return {flex:1.4}
+  .sf-film-help {font-size:.9rem}
+}
