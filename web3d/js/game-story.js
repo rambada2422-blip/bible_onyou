@@ -48,13 +48,13 @@ BO3D.gameModules.story = function (G) {
     sync();
     G.overlay.className = 'overlay3 menu3 pad';
     G.overlay.replaceChildren(
-      G.el('div', { class: 'eyebrow', text: '요단강과 호렙 · 3D 체험판' }),
+      G.entryLabel('요단강과 호렙 · 3D 체험판'),
       G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
       G.el('p', { class: 'game-sub', text: '앞 이야기 · 세 친구는 애굽에서 이스라엘 사람들이 벽돌을 만드는 모습을 보았어요.' }),
       G.el('h2', { text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb),
       G.el('h2', { text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
       G.btn('탐험 시작', function () { G.S.tier = tier; G.S.ch = ch; if (G.C3 && BO3D.jordan) G.route(); else begin(); }, 'wide'),
-      G.el('p', { class: 'fine', text: '감수 전 샘플입니다. 그래픽은 단순한 3D이며, 탐험하는 구조를 확인하기 위한 것입니다.' }), G.mapLink());
+      G.el('p', { class: 'fine', text: '감수 전 샘플입니다. 그래픽은 단순한 3D이며, 탐험하는 구조를 확인하기 위한 것입니다.' }));
     G.overlay.hidden = false;
   }
 

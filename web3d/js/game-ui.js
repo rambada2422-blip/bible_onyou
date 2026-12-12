@@ -6,10 +6,16 @@ BO3D.gameModules.ui = function (G) {
 
   // 지도에서 들어온 경우에만 돌아갈 길을 둔다. WebGL 초기화가 실패해도 쓸 수 있다.
   G.fromMap = new URLSearchParams(location.search).get('from') === 'home';
-  G.mapLink = function () {
-    if (!G.fromMap) return null;
+  G.mapLink = function (small) {
+    // replaceChildren은 비어 있는 자리에 null을 주면 글자 그대로 표시한다.
+    if (!G.fromMap) return document.createDocumentFragment();
     var path = location.pathname.includes('/web3d/') ? '../web/index.html' : './preview.html';
-    return G.el('a', { class: 'btn quiet', href: path + '#home', text: '탐험 입구로 돌아가기' });
+    return G.el('a', { class: small ? 'map-back' : 'btn quiet', href: path + '#home',
+      'aria-label': '탐험 입구로 돌아가기', text: small ? '탐험 입구로' : '탐험 입구로 돌아가기' });
+  };
+  G.entryLabel = function (text) {
+    var label = G.el('div', { class: 'eyebrow', text: text });
+    return G.fromMap ? G.el('div', { class: 'map-head' }, G.mapLink(true), label) : label;
   };
 
   function hideLoading() {

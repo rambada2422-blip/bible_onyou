@@ -153,7 +153,7 @@ BO3D.gameModules.travel = function (G) {
     });
     G.overlay.className = 'overlay3 den3ov pad';
     G.overlay.replaceChildren(
-      G.el('div', { class: 'eyebrow', text: '탐험대 이야기' }),
+      G.entryLabel('탐험대 이야기'),
       G.el('h1', { class: 'den-title', text: G.C3.route.title }),
       G.el('p', { class: 'den-lead', text: G.C3.route.lead }),
       G.el('div', { class: 'route-q' },
@@ -161,6 +161,7 @@ BO3D.gameModules.travel = function (G) {
         G.el('p', { class: 'ask', text: G.tx(G.C.route.prompt) })),
       G.el('div', { class: 'route-opts' }, opts),
       G.el('p', { class: 'den-msg', text: G.C3.route.hint }));
+    G.overlay.scrollTop = 0;
     G.overlay.hidden = false;
   }
   function warpTo(title, fn) {
