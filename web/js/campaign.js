@@ -478,9 +478,12 @@
     desertLines: function (walk) {
       if (!isObject(walk)) return [];
       var left = walk.water > 0 ? '남은 물은 ' + walk.water + '모금이었다.' : '물은 한 모금도 남지 않았다.';
-      var lines = [walk.waits > 0
-        ? '바위 그늘이 옮겨 오기를 ' + walk.waits + '번 기다렸다. ' + walk.turns + '걸음 만에 닿았고, ' + left
-        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ' + walk.turns + '걸음 만에 닿았고, ' + left];
+      // 이전 저장의 turns에는 제자리에서 기다린 횟수도 들어 있다. waits가 없으면 모두 걸음이다.
+      var waits = Number.isSafeInteger(walk.waits) && walk.waits > 0 ? walk.waits : 0;
+      var steps = Number.isSafeInteger(walk.turns) && walk.turns >= waits ? (walk.turns - waits) + '걸음 만에 닿았고, ' : '';
+      var lines = [(walk.shared ? '차양에서 최온과 짐 속의 물을 나눴다. ' : '') + (waits > 0
+        ? '바위 그늘이 옮겨 오기를 ' + waits + '번 기다렸다. '
+        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ') + steps + left];
       lines.push(walk.tired ? '마라에 닿았을 때 세 친구는 지쳐서, 진영 끝 그늘막에서 먼저 쉬어야 했다.'
         : '마라에 닿았을 때 세 친구는 기운이 남아, 물가 가까이에 자리를 잡았다.');
       return lines;
