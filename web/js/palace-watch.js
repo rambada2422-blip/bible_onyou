@@ -92,6 +92,7 @@ BO.plagueCluePhoto = (function () {
       const toggle = button(label, () => {
         if (film) { stopFilm(); render(); return; }
         const player = el('video', {controls:true, playsinline:true, 'aria-label':chapter.title+' 영상'});
+        player.defaultMuted = player.muted = window.OnyouCampaign?.sound() === false;
         film = player; photo.replaceChildren(player);
         toggle.textContent = '사진으로 돌아가기'; status.textContent = '';
         function restore(message) {

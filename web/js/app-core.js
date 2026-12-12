@@ -27,24 +27,35 @@
         return Object.prototype.hasOwnProperty.call(C.scenes, id) && typeof saved.notes[id] === 'string';
       });
   }
-  var previousSave = null;
+  var previousSave = null, damagedSave = false;
   function load() {
     try {
       previousSave = localStorage.getItem(KEY);
       var saved = JSON.parse(previousSave);
       if (validSave(saved)) return saved;
     } catch (e) { /* 저장 값이 깨졌거나 저장소를 열 수 없는 환경 */ }
+    damagedSave = previousSave !== null;
     return fresh();
   }
   function save() {
     try {
       // 오래 열어 둔 탭이 다른 탭의 새 탐험을 덮지 않게 한다.
-      if (localStorage.getItem(KEY) !== previousSave) return;
+      if (localStorage.getItem(KEY) !== previousSave) {
+        window.OnyouCampaign?.warnStorage('stale');
+        return false;
+      }
       var data = JSON.stringify(app.state);
-      if (data === previousSave) return;
+      if (data === previousSave) return true;
+      if (damagedSave && !window.OnyouCampaign?.keepUnreadable(KEY, previousSave)) throw Error('기존 기록 보존');
       localStorage.setItem(KEY, data);
       previousSave = data;
-    } catch (e) { /* 저장이 막혀 있어도 현재 화면에서 계속 탐험한다. */ }
+      if (damagedSave) window.OnyouCampaign.warnStorage('damaged');
+      damagedSave = false;
+      return true;
+    } catch (e) {
+      window.OnyouCampaign?.warnStorage('full');
+      return false;
+    }
   }
 
   /* ── 작은 도구 ── */

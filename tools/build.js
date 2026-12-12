@@ -200,7 +200,7 @@ for (let chapter = 1; chapter <= 10; chapter++) {
 fs.writeFileSync(path.join(root, 'dist/preview.html'), page);
 
 // 물길 단독 입구는 공통 저장과 본문을 그대로 쓰고, 왕궁 음성·그림·글꼴은 왕궁에 들어갈 때만 불러온다.
-const riverScripts = ['content', 'icons', 'app-core', 'palace-story', 'nile-routes', 'nile-art', 'nile-rapids', 'nile-game'];
+const riverScripts = ['content', 'icons', 'campaign', 'app-core', 'palace-story', 'nile-routes', 'nile-art', 'nile-rapids', 'nile-game'];
 const riverPage = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',

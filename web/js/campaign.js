@@ -58,19 +58,75 @@
   function freshSlot() { return { done: {}, note: {}, at: null, departed: false }; }
   function fresh() { return { v: 1, tier: null, sound: true, slots: {} }; }
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  var volatileSave = null, announced = {};
+  function warnStorage(kind) {
+    if (announced[kind] || !document.body) return;
+    announced[kind] = true;
+    var messages = {
+      stale:'다른 창에서 기록이 바뀌었어요. 이 창에서는 저장을 멈췄어요. 새로 열면 다른 창의 기록으로 이어져요.',
+      damaged:'예전 기록을 읽지 못해 따로 보관했어요. 새 기록은 이 기기에 남아요.',
+      full:'저장할 수 없어요. 이 화면을 떠나면 방금 한 탐험이 사라질 수 있어요.'
+    };
+    var box = document.getElementById('onyou-save-warning') || document.createElement('aside');
+    box.id = 'onyou-save-warning';
+    box.setAttribute('role','status');
+    box.style.cssText = 'position:fixed;inset:max(6px,env(safe-area-inset-top)) 6px auto;z-index:99999;box-sizing:border-box;max-width:440px;margin:auto;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff3d6;color:#422714;border:2px solid #a65a1b;border-radius:12px;font:600 15px/1.45 sans-serif;box-shadow:0 4px 18px #1f151244';
+    var close = document.createElement('button');
+    close.type = 'button'; close.textContent = '확인';
+    close.style.cssText = 'min-width:52px;min-height:44px;border-radius:8px;background:#593315;color:white;font:600 15px sans-serif';
+    close.onclick = function () { box.remove(); };
+    box.replaceChildren(messages[kind],close);
+    document.body.appendChild(box);
+  }
+  // 손상된 원문을 이 기기에만 한 부 남긴다. 보관할 수 없으면 원문에 쓰지 않는다.
+  function keepUnreadable(key, raw) {
+    var backup = key + '.unreadable';
+    var kept = localStorage.getItem(backup);
+    if (kept !== null && kept !== raw) return false;
+    if (kept === null) localStorage.setItem(backup,raw);
+    return localStorage.getItem(backup) === raw;
+  }
+  function validCampaign(data) { return isObject(data) && data.v === 1 && isObject(data.slots); }
+  function parsed(raw) { try { return JSON.parse(raw); } catch (_) { return null; } }
   function load() {
-    var data = null;
-    try { data = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 저장을 쓸 수 없는 탭 */ }
-    if (!isObject(data) || data.v !== 1 || !isObject(data.slots)) data = fresh();
+    var data = volatileSave ? parsed(volatileSave) : null;
+    if (!data) {
+      try { data = parsed(localStorage.getItem(KEY)); } catch (_) { /* 첫 변경 전까지는 읽기만 한다. */ }
+    }
+    if (!validCampaign(data)) data = fresh();
     if (![0, 1, 2].includes(data.tier)) data.tier = null;
     data.sound = data.sound !== false;
     return data;
   }
   // 다른 창이 그 사이에 적은 기록을 덮지 않도록, 읽고 고치고 쓰는 일을 한 번에 한다.
+  function soundChanged(enabled) {
+    if (!enabled) {
+      document.querySelectorAll('video, audio').forEach(function (media) { media.muted = true; });
+    }
+    window.dispatchEvent(new CustomEvent('onyou-soundchange', {detail: enabled}));
+  }
+  window.addEventListener('storage', function (event) {
+    if (event.key !== KEY || !event.newValue) return;
+    try {
+      var before = JSON.parse(event.oldValue), current = JSON.parse(event.newValue);
+      if (current && (before || {}).sound !== current.sound) soundChanged(current.sound !== false);
+    } catch (_) { /* 손상된 외부 저장으로 소리를 바꾸지 않는다. */ }
+  });
   function update(change) {
-    var data = load();
+    var data = load(), wasOn = data.sound;
     var result = change(data);
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) { /* 이 창에서는 계속 진행한다 */ }
+    var next = JSON.stringify(data);
+    try {
+      if (volatileSave !== null) volatileSave = next;
+      else {
+        var raw = localStorage.getItem(KEY);
+        var broken = raw !== null && !validCampaign(parsed(raw));
+        if (broken && !keepUnreadable(KEY, raw)) throw Error('기존 기록 보존');
+        if (raw !== next) localStorage.setItem(KEY, next);
+        if (broken) warnStorage('damaged');
+      }
+    } catch (_) { volatileSave = next; warnStorage('full'); }
+    if (wasOn !== data.sound) soundChanged(data.sound);
     return result;
   }
   function slotOf(data, tier) {
@@ -101,6 +157,32 @@
   function stored(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
   }
+  // 새 왕궁 기록은 읽은 장과 직접 다녀온 현장을 따로 남긴다.
+  // 기존 저장에서만 옛 판정으로 얻던 7~10장 보상을 한 번 보존한다.
+  function palaceHistory(tier) {
+    var demo = stored('bo_demo_v1'), id = ['t1', 't2', 't3'][tier] || null;
+    var history = {read:{}, credit:{}};
+    if (!isObject(demo)) return history;
+    var active = tierIndex(demo.campaignTier) === null ? demo.tier : demo.campaignTier;
+    var kit = active === id ? demo : isObject(demo.tierStash) && demo.tierStash[id];
+    if (!isObject(kit) || !isObject(kit.palace)) return history;
+    var p = kit.palace, room = kit.passover;
+    if (isObject(p.readChapters)) {
+      order.forEach(function (key, i) {
+        if (p.readChapters[i] === true) history.read[i] = true;
+        if (i >= 6 && isObject(p.legacyCredit) && p.legacyCredit[key] === true) history.credit[key] = true;
+      });
+    } else {
+      var left = p.finished === true || (isObject(room) && (room.recorded === true || room.step === 12));
+      var through = left ? order.length : Number.isInteger(p.chapter) && p.chapter >= 0 && p.chapter < order.length ? p.chapter : 0;
+      order.slice(0, through).forEach(function (key, i) {
+        if (i >= 6) history.credit[key] = true;
+      });
+      // 옛 장 번호만으로 앞 장을 모두 보았다고 단정할 수 없다.
+      if (p.finished === true) history.read[9] = true;
+    }
+    return history;
+  }
   function earlier(tier) {
     var found = {}, name = TIERS[tier];
     var river = stored('bo_riverbank_v1');
@@ -115,16 +197,7 @@
     if (pasture && pasture.completed === true) found.livestock = true;
     var kiln = stored('onyou.kiln-lookout.v1.' + tier);
     if (kiln && kiln.completed === true) found.boils = true;
-    // 일곱째~열째 재앙은 예전에 왕궁 이야기로 읽었다. 그 나이로 그 장을 지나갔으면 마친 것으로 센다.
-    var demo = stored('bo_demo_v1');
-    if (isObject(demo) && demo.tier === ['t1', 't2', 't3'][tier] && isObject(demo.palace)) {
-      var chapter = demo.palace.chapter, room = demo.passover;
-      var left = demo.palace.finished === true || (isObject(room) && (room.recorded === true || room.step === 12));
-      if (left || chapter > 6) found.hail = true;
-      if (left || chapter > 7) found.locusts = true;
-      if (left || chapter > 8) found.darkness = true;
-      if (left) found.passover = true;
-    }
+    Object.assign(found, palaceHistory(tier).credit);
     return found;
   }
 
@@ -173,12 +246,14 @@
 
   var lastNote = '';
   var api = {
+    warnStorage: warnStorage, keepUnreadable: keepUnreadable,
     missions: missions,
     ages: AGES,
     packed: packed,
     tier: function () { return load().tier; },
     tierName: function () { var t = load().tier; return t === null ? null : TIERS[t]; },
     sound: function () { return load().sound; },
+    palaceHistory: function (tier) { return palaceHistory(tierIndex(tier)); },
     mission: mission,
     index: function (id) { return order.indexOf(id); },
     next: function (id) { return missions[order.indexOf(id) + 1] || null; },
@@ -246,7 +321,9 @@
       var count = Object.keys(done).length;
       var note = current ? slot.note[current.id] || '' : '';
       if (current && current.id === 'blood' && blood.stage === 'quay' && !note) note = QUAY_NOTE;
-      return { tier: t, done: done, count: count, parts: count, entries: count, current: current,
+      var read = palaceHistory(t).read;
+      return { palaceChapters: read, palaceRead: Object.keys(read).length,
+        tier: t, done: done, count: count, parts: count, entries: count, current: current,
         note: note, started: count > 0 || !!slot.at || blood.river, at: slot.at || null,
         finished: !current, departed: slot.departed === true, firstStage: blood.stage };
     },

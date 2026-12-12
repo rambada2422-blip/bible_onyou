@@ -22,12 +22,14 @@
   function audio() {
     let ctx, bed;
     function stopBed(){if(bed){bed.stop();bed.disconnect();bed=null;}}
-    function stop(){stopBed();if(ctx){ctx.close().catch(()=>{});ctx=null;}}
+    function mute(event){if(event.detail===false)stop();}
+    function stop(){window.removeEventListener('onyou-soundchange',mute);stopBed();if(ctx){ctx.close().catch(()=>{});ctx=null;}}
     function play(key,place){
+      if(window.OnyouCampaign?.sound()===false || document.hidden){stop();return;}
       const Type=window.AudioContext||window.webkitAudioContext;
       if(!Type)return;
       try {
-        if(!ctx)ctx=new Type();
+        if(!ctx){ctx=new Type();window.addEventListener('onyou-soundchange',mute);}
         if(ctx.state==='suspended')ctx.resume().catch(()=>{});
         const t=ctx.currentTime;
         if(!bed && (place || key!=='shutter')){

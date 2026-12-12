@@ -20,7 +20,12 @@
   }
   function open(from, leave, entryChapter) {
     let s = app.state.palace;
-    if (!valid(s)) s = app.state.palace = {chapter:entryChapter ?? 0, beat:0};
+    if (!valid(s)) s = app.state.palace = {chapter:entryChapter ?? 0, beat:0, readChapters:{}};
+    if (!s.readChapters || typeof s.readChapters !== 'object' || Array.isArray(s.readChapters)) {
+      const history = window.OnyouCampaign?.palaceHistory(app.state.campaignTier || app.state.tier);
+      s.readChapters = history?.read || {};
+      if (history && Object.keys(history.credit).length) s.legacyCredit = history.credit;
+    }
     const main = s;
     // 열 재앙 원정에서 들어오면 그 재앙 한 장만 본다. 읽던 자리는 재앙마다 따로 남기고, 끝에서 탐험 기록으로 간다.
     const tour = from==='campaign' && entryChapter!==undefined && typeof app.campaignChapterDone==='function';
@@ -62,6 +67,11 @@
         const wasPlaying = narration && narration.button === button;
         stopNarration();
         if (wasPlaying) return;
+        if (window.OnyouCampaign?.sound() === false) {
+          status.hidden = false;
+          status.textContent = '소리가 꺼져 있어요. 음악 켜기를 누르면 목소리도 들을 수 있어요.';
+          return;
+        }
         if (video) video.pause();
         camera.stop();
         status.hidden = true;
@@ -90,6 +100,8 @@
       watchDialog?.querySelector('video')?.pause();
     }
     function hide() { if (document.hidden) pauseMedia(); }
+    function quiet(event) { if (!event.detail) { stopNarration(); camera.stop(); } }
+    window.addEventListener('onyou-soundchange', quiet);
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', pauseMedia);
     window.addEventListener('blur', pauseMedia);
@@ -117,6 +129,7 @@
     }
     function detach() {
       stop();
+      window.removeEventListener('onyou-soundchange', quiet);
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', pauseMedia);
       window.removeEventListener('blur', pauseMedia);
@@ -231,7 +244,14 @@
       }
       panel.append(sources, readStatus);
 
+      function markRead() {
+        if (s.beat === chapter.beats.length - 1 && !main.readChapters[s.chapter]) {
+          main.readChapters[s.chapter] = true;
+          app.save();
+        }
+      }
       function advance() {
+        markRead();
         if (tour && (final || s.beat + 1 >= chapter.beats.length)) {
           // 기록을 먼저 남긴 뒤 화면을 바꾼다. 이 순간 앱이 닫혀도 조각과 도감은 한 번만 남는다.
           detach(); s.active = false; s.beat = 0; app.save(); app.campaignChapterDone(entryChapter);
@@ -295,7 +315,7 @@
         if (theme === 'locust' && hero.dataset.locustSurvey) {
           const m = p.locustMarks || {}, bare = m.twig || m.basket;
           if (view === 'east' && !m.east) return '손잡이를 옮겨 동풍의 방향을 기록해요.';
-          if (view === 'field' && !bare) return '지나간 밭에서 줄기와 바구니를 짚어 봐요.';
+          if (view === 'field' && !bare) return '줄기나 바구니 하나를 짚어 보세요.';
           if (view === 'west') return !m.west ? '손잡이를 옮겨 서풍의 방향을 기록해요.' : !m.east ? '‘날아온 떼’ 칸에서 동풍도 기록해요.' : !bare ? '‘지나간 밭’ 칸도 살펴봐요.' : '';
         }
         if (theme === 'darkness') {
@@ -407,6 +427,7 @@
           app.stopReading();
           if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
           const player = el('video', {controls:true, playsinline:true, preload:'none', tabindex:'0', 'aria-label':chapter.title + ' 영상'});
+          player.defaultMuted = player.muted = window.OnyouCampaign?.sound() === false;
           video = player;
           syncScore();
           if(fieldChapter && beat.film){
@@ -515,9 +536,9 @@
       if(filmFooter)footer.classList.add('palace-cinema-foot');
       if (final && !tour) {
         panel.append(el('button', {class:'btn onpaper', on:{click:function () {
-          detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom(revisit);
+          markRead(); detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom(revisit);
         }}}, '유월절을 준비한 집 살펴보기'));
-        if(!revisit)panel.append(el('button', {class:'palace-restart', on:{click:() => go(0, 0)}}, '첫 대화 다시 읽기'));
+        if(!revisit)panel.append(el('button', {class:'palace-restart', on:{click:() => {markRead();go(0, 0);}}}, '첫 대화 다시 읽기'));
       }
       const when = beat.film ? '재앙 장면' : s.beat < filmIndex ? '재앙이 일어나기 전' : '재앙이 일어난 뒤';
       const section = el('main', {class:'palace-scroll'}, el('div', {class:'palace-headline'},
