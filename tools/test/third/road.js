@@ -64,13 +64,40 @@ async function play(browser,origin){
       await sketch(1);
     }
     await act.tap();await tap('한 수 되돌리기');
-    await walk('e');await act.tap();await tap('손으로 고르게 누르기');
+    if (!before) {
+      // 390×844 첫 수레 위를 짚어 반대쪽, 화살표 쪽으로 각각 한 번 민다.
+      const canvas = p.locator('#rd-world');
+      const box = await canvas.boundingBox();
+      const touch = await p.context().newCDPSession(p);
+      const drag = async sign=>{
+        const point=f=>({x:box.x+box.width*(.56+sign*.11*f),y:box.y+box.height*(.57+sign*.05*f)});
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]});
+        for(const f of [.4,.7,1])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(f)]});
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await p.waitForTimeout(240);
+      };
+      const initial=await canvas.getAttribute('aria-label');
+      await drag(-1);check.match(await note.innerText(),/화살표/);
+      check.equal(await canvas.getAttribute('aria-label'),initial);
+      await drag(1);await touch.detach();check.match(await note.innerText(),/작업대에 닿았다/);
+      await shot('01-끌기');
+    } else await walk('e');
+    await act.tap();await tap('손으로 고르게 누르기');
     for(let i=0;i<3;i++)await tap('흙을 한 겹 누르기');
     await walk('ee');await shot('02-가로막힘');await walk('senwnee');
     await act.tap();await tap('여분 물병');await next();
     await walk('nnnne');await sketch(2);await act.tap();await shot('03-강둑');
     await p.reload();await act.waitFor();check.match(await status.innerText(),/1\/2/);
-    await walk('eeeees');await act.tap();await shot('04-두자리');await next();
+    await walk('eeeees');await act.tap();await shot('04-두자리');
+    if(!before){
+      const lens=dialog.locator('.rd-river input');
+      await lens.press('Home'); check.match(await dialog.locator('.rd-river figcaption').innerText(),/물결/);
+      await shot('04-발판');
+      await dialog.locator('.rd-river canvas').tap({position:{x:250,y:48}});
+      check.match(await dialog.locator('.rd-river figcaption').innerText(),/누이/);
+      await shot('04-둑');
+    }
+    await next();
     await walk('nnnnen');await sketch(3);await act.tap();await shot('05-웅크림');
     if(!before){
       check.match(await note.innerText(),/이르다/);
@@ -133,6 +160,7 @@ async function play(browser,origin){
       await walk(route);if(n===1)await sketch(7);
       await act.tap({timeout:10000});
       if(!before){
+        if((await status.innerText()).includes('떠오른다'))check.doesNotMatch(await note.innerText(),/진을 쳤다|아직 머문다/);
         if(n===1)await pressWatch();
         else await act.press('Space',{delay:2450});
         check.doesNotMatch(await note.innerText(),/길을 나선다/);

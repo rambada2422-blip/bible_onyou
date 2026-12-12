@@ -584,13 +584,19 @@ function makeRoadArt(canvas, redraw) {
     ctx.restore();
   }
   // 같은 강둑을 낮은 발판과 둑 위 시선으로 각각 절반씩 그려, 직접 걸은 순서대로 붙인다.
-  function reedsPair(order) {
+  function reedsPair(order, ratio = 50) {
+    ctx.clearRect(0,0,540,156);
+    const cut = Math.round(270 + (50-ratio)*4.2);
     (order?.length === 2 ? order : ['J', 'S']).forEach((id,i) => {
       ctx.save();
-      ctx.translate(270 * i,0);
+      const width = i===0 ? cut-2 : 540-cut;
+      const scale = Math.max(1,width/268);
+      ctx.translate(i===0 ? 0 : cut,0);
       ctx.beginPath();
-      ctx.rect(0,0,268,156);
+      ctx.rect(0,0,width,156);
       ctx.clip();
+      ctx.translate((width-268*scale)/2, -(scale-1)*(id==='J'?108:80));
+      ctx.scale(scale,scale);
       const sky = ctx.createLinearGradient(0,0,0,156);
       sky.addColorStop(0,'#eabe87');
       sky.addColorStop(0.42,'#8ab9ae');
@@ -610,11 +616,16 @@ function makeRoadArt(canvas, redraw) {
         reeds(0.45,0);
       } else {
         poly([[0,26],[90,68],[166,48],[268,55],[268,0],[0,0]],'#cfa36e');
+        const bank=22*(scale-1)/scale;
+        // 누이 발아래까지 높은 둑을 이어 물 위에 서 있는 듯 보이지 않게 한다.
+        poly([[170,40],[268,40],[268,62+3.4*bank],[213,65+3.4*bank],[187,60+3.4*bank]],'#cfa36e');
+        oval(216,58+3.4*bank,23,4,'#b28454');
         ctx.translate(80,110);
         ctx.scale(3.4,3.4);
         reeds(0.25,0);
         basket();
-        ctx.translate(39,-16);
+        // 둑 쪽을 확대해도 누이의 머리와 상자 밑면이 함께 보이게 한다.
+        ctx.translate(39,-16+bank);
         ctx.scale(0.65,0.65);
         person(0,0,'#7c998b',-1,0,false,false);
       }

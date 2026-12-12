@@ -472,10 +472,12 @@
     const waitHint = costly ? (s.water > 0 ? '기다리면 물 한 모금이 줄어든다.' : '물이 없다. 더 기다리면 걸음이 멈춘다.') : '';
     waitButton.setAttribute('aria-description', waitHint);
     const preview = cartPreview();
+    canvas.classList.toggle('rd-pushable',!!preview && !game.finished);
     let hint = '';
     if (costly) hint = waitHint;
     else if (map.id === 'desert' && game.lastDesert) hint = '점선은 지난번에 걸은 길이다.';
     else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
+    else if (preview) hint = '수레를 화살표 쪽으로 밀어 한 칸 움직일 수 있다.';
     else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';
     else if (map.id === 'years' && !near('E') && available('XY').length) {
       const camp = available('XY')[0];
@@ -1258,7 +1260,8 @@
           spendTurn();
           save();
           refresh();
-          say('구름이 머물러 진을 쳤다. 다음 하늘을 살피자.');
+          say(cloudUp() ? '진을 친 뒤 구름이 떠올랐다. 다시 누르면 출발한다.' :
+            '구름이 머물러 진을 쳤다. 다음 하늘을 살피자.');
           break;
         }
         if (cloudUp()) {
@@ -1268,7 +1271,8 @@
           spendTurn();
           save();
           refresh();
-          say('구름이 아직 머문다. 한 차례 기다렸다.');
+          say(cloudUp() ? '기다리던 구름이 떠올랐다. 다시 누르면 출발한다.' :
+            '구름이 아직 머문다. 한 차례 기다렸다.');
         }
         break;
       }
@@ -1340,8 +1344,31 @@
     image.width = 540; image.height = 156;
     image.setAttribute('role','img');
     image.setAttribute('aria-label','낮은 발판 앞 물결과 높은 둑에서 갈대 사이 상자를 지켜보는 누이');
-    makeRoadArt(image).reedsPair(order);
-    fig.append(image, newEl('figcaption', order.map(id => roadMaps[1].signs[id]).join('    →    ')));
+    const riverArt = makeRoadArt(image);
+    const positions = order?.length === 2 ? order : ['J','S'];
+    const slide = newEl('input');
+    slide.type='range'; slide.min=0; slide.max=100; slide.value=50;
+    slide.setAttribute('aria-label','두 시점을 견주는 관찰경');
+    const status = newEl('figcaption');
+    const pair = positions.map(id => roadMaps[1].signs[id]).join(' → ');
+    function redraw() {
+      const x = Number(slide.value);
+      const id = x<40 ? positions[0] : x>60 ? positions[1] : '';
+      riverArt.reedsPair(positions,x);
+      status.textContent = id==='J' ? '낮은 발판 · 갈대 사이의 물결' :
+        id==='S' ? '높은 둑 · 상자와 지켜보는 누이' : pair+' · 막대로 견주기';
+      slide.setAttribute('aria-valuetext',status.textContent);
+    }
+    slide.addEventListener('input',redraw);
+    image.addEventListener('pointerdown',e=>{
+      if (e.button!==0 || !e.isPrimary) return;
+      const r = image.getBoundingClientRect();
+      const side=(e.clientX-r.left)<r.width/2 ? '0' : '100';
+      slide.value = side===slide.value ? '50' : side;
+      redraw();
+    });
+    redraw();
+    fig.append(image, status, slide);
     return fig;
   }
   function journal() {
@@ -1590,7 +1617,40 @@
     zoom = !zoom;
     $('rd-zoom').setAttribute('aria-pressed', String(zoom));
   };
+  // 수레에서 시작한 드래그만 따로 읽는다. 한 번에 한 칸, 판정은 방향키와 같다.
+  let pull = null, pushed = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button!==0) return;
+    pushed = false;
+    pull = null;
+    const target = cartPreview();
+    if (!target || game.finished || dialog.open || !art.cellAt(e.clientX,e.clientY)) return;
+    const box = canvas.getBoundingClientRect();
+    const start = art.projected(s.cart.x,s.cart.y), end = art.projected(target.x,target.y);
+    const vx = end.x-start.x, vy = end.y-start.y;
+    if (Math.hypot(e.clientX-box.left-start.x,e.clientY-box.top-start.y+7) > Math.max(19,Math.abs(vx)*.58)) return;
+    stop();
+    pull = {id:e.pointerId,x:e.clientX,y:e.clientY,vx,vy,cart:s.cart,dx:s.cart.x-s.x,dy:s.cart.y-s.y};
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!pull || e.pointerId!==pull.id) return;
+    const {x,y,vx,vy,cart,dx,dy}=pull;
+    pull=null;
+    const ax=e.clientX-x, ay=e.clientY-y;
+    const d=Math.hypot(ax,ay);
+    if (d<10) return;
+    pushed=true;
+    if (cart!==s.cart || cart.x!==s.x+dx || cart.y!==s.y+dy || dialog.open) return;
+    if (ax*vx+ay*vy < .74*d*Math.hypot(vx,vy)) {
+      say('수레 뒤에 서서 화살표 쪽으로 밀어 보자.');
+      return;
+    }
+    move(dx,dy);
+  });
+  canvas.addEventListener('lostpointercapture', e=>{ if (e.pointerId===pull?.id) pull=null; });
   canvas.addEventListener('click', (e) => {
+    if (pushed && e.detail) { pushed=false; return; }
     const p = art.cellAt(e.clientX, e.clientY);
     if (p && findable() && dist(p, map.sketch) === 0) discover();
     else if (p) enqueue(p);

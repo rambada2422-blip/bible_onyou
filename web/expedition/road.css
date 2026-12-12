@@ -606,3 +606,7 @@ body.on-road {
 #rd-dialog .rd-jumps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #rd-dialog .rd-jumps figure {margin:0;text-align:center;font-size:14px}
 #rd-dialog .rd-jumps img {display:block;width:100%;margin:4px 0}
+#rd-world.rd-pushable { touch-action: pan-y pinch-zoom; cursor: grab; }
+#rd-world.rd-pushable:active { cursor: grabbing; }
+#rd-dialog .rd-river input { display: block; width: 95%; margin: 0 auto; height:44px; accent-color:#f8d394; cursor: ew-resize; }
+#rd-dialog .rd-river canvas { cursor: zoom-in; }
