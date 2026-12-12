@@ -1301,3 +1301,74 @@ details summary {
   .guided .stage:has(.guide-ticket,.guide-knot) + .panel .actions {margin-top:5px}
   .guided .stage:has(.guide-ticket,.guide-knot) + .panel .notice {line-height:1.3;margin-top:4px}
 }
+
+/* 벽돌 홈에 맞춘 그림과 전체 풍경을 한 자리에서 견준다. */
+.guided .stage .guide-pick-view {width:62px;padding:3px;line-height:1.25;border-radius:14px}
+.guide-pick-view::after {display:block;content:attr(data-view);color:#ffde99;font-size:12px}
+.guided .stage .guide-view-toggle {
+  padding:0;
+  color:#fff;
+  max-width:440px;
+}
+.guide-view-toggle > span:last-child {
+  position:absolute;
+  right:0;
+  bottom:-20px;
+  padding:6px 12px;
+  border-radius:18px;
+  background:#153f3c;
+  border:2px solid #fff3d6;
+}
+.guide-focus-back {position:absolute;inset:0;background-size:cover;background-position:inherit}
+.guide-focus-box {
+  stroke:#fff69a;
+  stroke-width:2.5;
+  fill:none;
+  filter:drop-shadow(0 0 2px #251107);
+}
+@media(max-height:470px) and (orientation:landscape) {
+  .guided .stage .guide-view-toggle {max-width:max(265px,calc(160dvh - 245px))}
+}
+.guide-song-lights {
+  background:#143934;
+  color:#ffeaae;
+  padding:4px 9px;
+  font-weight:bold;
+  font-size:14px;
+  border-radius:16px;
+  white-space:nowrap;
+}
+.guide-rhythm[data-beat="0"] span:first-child:before,
+.guide-rhythm[data-beat="1"] span:last-child:before,
+.guide-rhythm[data-beat="2"] span:last-child:after {
+  scale:1.32;
+  background:#ffd15d;
+  box-shadow:0 0 0 2px #17352d,0 0 0 4px #fff;
+}
+.guided .stage .guide-pace,
+.guided .stage .guide-flask {
+  line-height:1.25;
+  padding:5px 10px;
+  font-size:13px;
+  font-weight:bold;
+  white-space:pre-line;
+  border-radius:16px;
+  background:#123e44;
+  border:2px solid #aceed8;
+  color:#fff;
+}
+.guided .stage .guide-pace {min-width:97px}
+.guided .stage .guide-pace.guide-fast {background:#793317;border-color:#ffe0a6}
+.guided .stage .guide-flask {display:flex;align-items:center;gap:4px;white-space:pre;width:107px;justify-content:center}
+.guided .stage .guide-flask svg {width:23px;height:34px}
+.guided .panel .guide-audition {flex:1;padding:5px 4px;font-size:14px;white-space:nowrap}
+.guided .panel:has(.guide-audition) h2 {margin:2px 0}
+.guided .panel:has(.guide-audition) p {margin:2px 0}
+@media (max-width:360px), (max-height:440px) and (min-width:540px) {
+  .guided .panel:has(.guide-audition) {padding-top:5px}
+  .guided .panel:has(.guide-audition) .feedback-row {margin-top:2px;line-height:1.3}
+  .guided .panel:has(.guide-audition) h2 {font-size:20px}
+}
+.guided .panel:has(.guide-audition) .feedback-row {font-size:13px}
+.guided .panel:has(.guide-audition) .actions {margin-top:6px}
+.guided .guide-audition + .action:not(.guide-audition) {flex-basis:100%}

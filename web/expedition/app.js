@@ -342,6 +342,7 @@
     if (index===0 && hasNotch(p.brickSlot)) item.brickSlot=p.brickSlot;
     if (index===1 && Array.isArray(p.bankPlates)) item.bankPlates=p.bankPlates.filter(i=>i===1||i===2).slice(0,2);
     if (item.bankPlates && p.bankFits) item.bankFits={...p.bankFits};
+    if (index===4 && level && [0,1,2].includes(p.water??2)) item.waterLeft=p.water??2;
     if (index===6 && p.ridgeFinds?.length) item.ridgeFinds=p.ridgeFinds.slice();
     if (index===6 && (p.ridgeEar===0 || p.ridgeEar===1)) item.ridgeEar=p.ridgeEar;
     if (index === state.records.length) {
@@ -440,7 +441,7 @@
       for (const spot of item.bankPlates) {
         if (spot!==1 && spot!==2) continue;
         const record=node('figure');
-        record.append(bankPlate(spot),node('figcaption','',spot===2?'갈대 틈의 상자':'높은 둑의 발걸음'));
+        record.append(bankPlate(spot,item.bankFits?.[spot]),node('figcaption','',spot===2?'갈대 틈의 상자':'높은 둑의 발걸음'));
         strips.append(record);
       }
       el.append(strips);

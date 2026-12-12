@@ -154,12 +154,20 @@ function fieldModel(kind, slot) {
   fig.classList.add('guide-model',kind);
   return fig;
 }
-function bankPlate(spot) {
+// 옛 수첩은 원경이다. 현재 벽돌을 바꾸어도 먼저 붙인 그림의 초점은 옮기지 않는다.
+function bankPlate(spot,slot,wide=false) {
+  const crop = hasNotch(slot) ? (spot===2 ?
+    [[5,10,79,46],[33,24,75,44],[64,8,76,45]] :
+    [[11,38,75,44],[31,16,80,47],[57,2,83,49]])[slot] : null;
   const pic=document.createElement('span');
   pic.className='guide-plate '+(spot===2?'reeds':'ridge');
-  pic.style.backgroundImage='url("'+assets.nile+'")';
+  // 배경 사진과 그림을 같은 사각형으로 잘라야 원경의 금빛 틀과 근경이 일치한다.
+  const backdrop=document.createElement('span');
+  backdrop.className='guide-focus-back';
+  backdrop.style.backgroundImage='url("'+assets.nile+'")';
   pic.setAttribute('aria-hidden','true');
-  pic.append(guideDrawing('0 0 140 82',spot===2 ? [
+  const view = crop && !wide ? crop.join(' ') : '0 0 140 82';
+  const drawing=guideDrawing(view,spot===2 ? [
     ['#85532d','M35 30Q67 20 107 29L104 60Q72 76 38 63Z'],
     ['#c48c51','M35 29L55 19Q80 16 108 28L100 36Q60 31 35 36Z'],
     ['#e6bb75','M34 33Q66 28 109 33L108 38Q63 34 35 39Z'],
@@ -172,7 +180,20 @@ function bankPlate(spot) {
     ['#f1ce96','M64 17L73 24 72 49 65 50Z'],
     ['#895f46','M93 17a5 5 0 1 1-10 0 5 5 0 1 1 10 0M84 23L91 23 100 50H79Z'],
     ['#f2dcc0','M54 57l6 1-2 3-6-1Zm14 4 5 1-2 3-5-1Zm-26 7 7 1-2 4-7-1Z']
-  ]));
+  ]);
+  if (crop && wide) {
+    const frame=document.createElementNS(drawing.namespaceURI,'rect');
+    ['x','y','width','height'].forEach((key,i)=>frame.setAttribute(key,crop[i]));
+    frame.setAttribute('class','guide-focus-box');
+    drawing.append(frame);
+  } else if (crop) {
+    const [x,y,w,h]=crop;
+    backdrop.style.left=-100*x/w+'%';
+    backdrop.style.top=-100*y/h+'%';
+    backdrop.style.width=100*140/w+'%';
+    backdrop.style.height=100*82/h+'%';
+  }
+  pic.append(backdrop,drawing);
   return pic;
 }
 function recordPlate(g,spot,slot) {
@@ -196,15 +217,31 @@ function modelStand(g,spot) {
     saveAndShow(g,'탐험대로 돌아왔다.');
   }
   if (fitting && p.bankPlates?.includes(spot)) {
-    task(name,origin+'으로 관찰창을 받쳤다. 이 그림은 탐험 수첩에 남는다.');
-    prop('guide-view-card',50,52).append(bankPlate(spot));
+    const fit=p.bankFits?.[spot];
+    if (hasNotch(fit)) {
+      const focus=(spot===2 ? ['상자 모서리','엮은 무늬','오른쪽 갈대'] : ['발자국','옷자락','뒤쪽 사람'])[fit];
+      let wide=false;
+      const card=g.pin('전체 그림 보기',50,50,()=>{wide=!wide; draw();});
+      card.classList.add('guide-view-card','guide-view-toggle');
+      const tag=document.createElement('span');
+      function draw() {
+        task(name,wide ? '노란 선 안이 '+pressNames[fit]+' 홈에서 본 부분이다. 다시 누르면 커진다.' :
+          pressNames[fit]+' 홈 · '+focus+' 확대. 그림을 눌러 전체와 견줘 보자.');
+        tag.textContent=wide ? focus+' 확대' : '전체 그림 보기';
+        card.replaceChildren(bankPlate(spot,fit,wide),tag);
+      }
+      draw();
+    } else {
+      task(name,'받침으로 관찰창을 받쳤다. 이 그림은 탐험 수첩에 남는다.');
+      prop('guide-view-card',50,52).append(bankPlate(spot));
+    }
     action('강둑 길로 돌아가기',leave);
     return;
   }
   task(fitting ? origin+'으로 관찰대 받치기' : '탐험대의 모형 벽돌',
     fitting ? (level===1 ? '관찰대 다리를 '+pressNames[notch]+'에 놓아요.' :
       '벽돌 윗면에 있는 노란 테두리의 홈을 찾아 관찰대 다리를 끼우자.') :
-      '모형에 짚대를 눌러 홈을 내자. 다음 강가에서 관찰대를 받치는 자리다.');
+      '강가에서 가까이 볼 곳을 고르자. 짚대를 눌러 관찰대 홈을 내면 된다.');
   const base=prop('guide-block',50,58);
   base.append(fieldModel('brick',fitting ? notch : slot));
   const tool=g.pin(fitting?'관찰대 다리':'짚대',50,fitting?16:21,()=>{});
@@ -214,7 +251,15 @@ function modelStand(g,spot) {
     places[Math.min(2,Math.floor(3*(e.clientX-r.left)/r.width))]?.click();
   });
   if (fitting) tool.classList.add('guide-tripod');
-  else tool.prepend(fieldModel('straw'));
+  else {
+    tool.prepend(fieldModel('straw'));
+    places.forEach((b,i)=>{
+      b.dataset.view=['모서리','무늬','갈대'][i];
+      b.setAttribute('aria-label',pressNames[i]);
+      b.setAttribute('aria-description','강가에서 '+b.dataset.view+' 확대');
+      b.classList.add('guide-pick-view');
+    });
+  }
   carryAcross(g,tool,places,i=>{
     if (!fitting) {
       p.brickSlot=i;
@@ -289,7 +334,9 @@ function brick(g) {
     ['벽돌', '말림터']
   ];
   const [source, dest] = names[n];
-  task(...guide[n]);
+  if (g.level && n===3 && hasNotch(p.brickSlot)) {
+    task(guide[n][0], pressNames[p.brickSlot]+' 홈에서는 '+['상자 모서리가','엮은 무늬가','갈대 잎이'][p.brickSlot]+' 잘 보인다. 벽돌을 오른쪽 말림터로 옮기자.');
+  } else task(...guide[n]);
   const moved = () => {
     tone('tap');
     if (n === 3) {
@@ -476,7 +523,7 @@ function river(g) {
       saveAndShow(g,'탐험대의 관찰창으로 살펴보자.');
     });
     view.classList.add('guide-board');
-    view.prepend(bankPlate(at));
+    view.prepend(bankPlate(at,p.bankFits?.[at]));
     // 다른 자리에서 실제로 맞춘 홈이 지금 쓰는 모형과 같을 때만 설치를 재사용한다.
     const slot=g.records[0]?.brickSlot, other=high?2:1;
     const fits=record=>record?.bankPlates?.includes(other) && record.bankFits?.[other]===slot;
@@ -525,7 +572,7 @@ function river(g) {
   if (!g.level) prop('basket', 59, 45);
   else if (p.views?.length) {
     const view=(high || low) ? at : p.views.at(-1);
-    prop('guide-window',12,17).append(bankPlate(view));
+    prop('guide-window',12,17).append(bankPlate(view,p.bankFits?.[view]));
   }
   trail(g, bankPoints, path, bankEdges);
   const details = [
@@ -765,11 +812,11 @@ function frogs(g) {
     const stand=action('강가 받침에 관찰창 놓기',()=>{
       target(goal);
       const old=stage.querySelector('.guide-compare');
-      if (!old) prop('guide-compare',78,17).append(bankPlate(spot));
+      if (!old) prop('guide-compare',78,17).append(bankPlate(spot,g.records[1]?.bankFits?.[spot]));
       tell('강가에서 쓴 받침을 놓았다. 개구리가 고리 위로 뛰면 찍자.');
     },true);
     stand.classList.add('guide-board');
-    stand.prepend(bankPlate(spot));
+    stand.prepend(bankPlate(spot,g.records[1]?.bankFits?.[spot]));
   }
   stage.addEventListener('click', (e) => {
     if (e.target.closest('button')) return;
@@ -923,11 +970,19 @@ function sea(g) {
     art('song');
     const short = t => t < 600;
     const show = beats => beats.map(t => short(t) ? '짧게' : '길게').join(' · ');
-    let timers = [];
+    let timers = [], lights;
     function listen(beats, isDrum) {
+      if (!lights) {
+        lights=prop('guide-song-lights',72,13);
+        lights.setAttribute('aria-hidden','true');
+      }
       timers.forEach(clearTimeout);
       timers = [0,beats[0],beats[0]+beats[1]].map((ms,i) => setTimeout(() => {
-        tell((isDrum ? '소고 ' : '걸음 ') + ['● ○ ○','○ ● ○','○ ○ ●'][i]);
+        const signal=(isDrum ? '소고 ' : '걸음 ') + ['● ○ ○','○ ● ○','○ ○ ●'][i];
+        lights.textContent=signal;
+        const row=g.stage.querySelector('.guide-rhythm');
+        if (row) row.dataset.beat=isDrum ? String(i) : '';
+        tell(signal);
         tone(isDrum ? 'drum' : 'tap');
       },ms));
     }
@@ -936,10 +991,9 @@ function sea(g) {
       const echo=p.stride.map((t,i)=>short(t)===short(p.rhythm[i]));
       const matched=echo.every(Boolean);
       const first=echo.indexOf(false);
-      task('친구에게 보낼 답장단', matched ? '두 간격이 모두 맞았다. 이 장단을 보내거나 내 가락으로 바꿔 보자.' :
-        '발걸음과 내 장단을 비교해 보자. 사이를 짚어 길이를 바꿀 수 있다.');
+      task('친구에게 보낼 답장단','번호를 눌러 장단을 바꿔 보자.');
       g.meter('발걸음  '+show(p.stride)+'\n내 소고  '+show(p.rhythm));
-      g.status(matched?'친구와 발걸음이 나란해졌다.':(first+1)+'번째 사이가 다르다. 발걸음은 '+(short(p.stride[first])?'짧게':'길게')+'!');
+      g.status((matched?'친구와 나란히!':(first+1)+'번 발걸음은 '+(short(p.stride[first])?'짧게':'길게')+'!')+' 광야의 걸음도 달라진다.');
       const row = prop('guide-rhythm',50,32);
       for (const [i,d] of p.rhythm.entries()) {
         const span = document.createElement('span');
@@ -954,8 +1008,8 @@ function sea(g) {
         b.setAttribute('aria-label',(i+1)+'번 간격 바꾸기');
         b.classList.toggle('visited',echo[i]);
       }
-      action('발걸음 다시 듣기',()=>listen(p.stride,false),true);
-      action('내 장단 듣기',()=>listen(p.rhythm,true),true);
+      action('발걸음 다시 듣기',()=>listen(p.stride,false),true).classList.add('guide-audition');
+      action('내 장단 듣기',()=>listen(p.rhythm,true),true).classList.add('guide-audition');
       action('친구에게 답장단 보내기',()=>{
         p.trailNote=(matched?'걸음을 맞춘 답장단':'친구에게 보낸 내 장단')+' · '+show(p.rhythm);
         finish();
@@ -1236,6 +1290,35 @@ function guidedCampMemory(g) {
     remember(label+(last?'다시 찾은 ':'새로 정한 ')+flags[i]+' 장막');
   });
 }
+// 탐험대의 물통을 건드리면 광야 출발 때와 엘림 사진을 찍던 때가 바뀐다.
+// 지난 기록을 보는 놀이여서 실제로 마신 물과 진도에는 영향을 주지 않는다.
+function compareFlask(g,left) {
+  if (![0,1,2].includes(left)) return;
+  let start=false;
+  const bottle=g.pin('탐험대 물통',78,16,()=>{
+    start=!start;
+    draw();
+    g.stage.querySelector('.place-tag').textContent=start?'광야 출발 · 물 가득':['두 몫 다 마심','한 몫 나누어 마심','두 몫 모두 아낌'][left];
+    g.tell(start ? '출발할 때는 두 몫이었다. 다시 눌러 엘림에서 남은 물을 보자.' :
+      ['두 몫을 다 나눠 마셨다.','한 몫을 나누고 한 몫이 남았다.','그늘을 지나 두 몫이 그대로 남았다.'][left]);
+    g.tone('tap');
+  });
+  bottle.classList.add('guide-flask');
+  function draw() {
+    const water=start?2:left;
+    const name=(start?'출발':'엘림')+' '+water+'/2';
+    const fig=guideDrawing('0 0 36 52',[
+      ['#f5d291','M12 3H24V13Q32 16 32 25V47Q18 52 4 47V25Q4 16 12 13Z'],
+      ['#fff6dd','M7 21H29V45H7Z'],
+      ['#ac6644','M9 4H27V10H9Z'],
+      ...(water ? [['#23b8c8',water===1?'M7 33H29V45H7Z':'M7 21H29V45H7Z']] : []),
+      ['none','M7 33H29']
+    ]);
+    bottle.replaceChildren(fig,'내 물통 ↔\n'+name);
+    bottle.setAttribute('aria-label','내 물통 '+name+' · '+(start?'엘림':'출발')+'과 견주기');
+  }
+  draw();
+}
 function caravan(g, longWalk) {
   const { p, stage, art, task, prop, meter, action, tell, render, save, finish, tone } = g;
   const end = longWalk ? 12 : (p.walkStop || 7);
@@ -1269,8 +1352,9 @@ function caravan(g, longWalk) {
   }
   if (g.level && !longWalk && p.arrival) {
     art('oasis');
+    compareFlask(g,p.water??2);
     task('샘 곁의 야영지에 표시하기', '마라에서 쓴 물을 만난 뒤, 샘 열둘과 종려나무가 있던 곳은 어디였을까? 사진에 장소를 붙여 보자.');
-    meter('탐험대의 길 · '+(p.shortcut ? '모래 고개' : '그늘 샛길')+' · 물 '+(p.water??2)+'/2');
+    meter('탐험대의 길 · '+(p.shortcut ? '모래 고개' : '그늘 샛길')+' · 남은 물 '+(p.water??2)+'/2');
     const labels=g.level===1 ? [['마라',25,68],['엘림',75,68]] :
       [['마라',17,68],['르비딤',50,68],['엘림',83,68]];
     pairOnStage(g,['샘 사진',50,32],labels,i=>{
@@ -1280,7 +1364,7 @@ function caravan(g, longWalk) {
           '르비딤은 뒤에 반석에서 물을 마신 곳이다. 출 15:27의 샘을 찾자.');
         return;
       }
-      p.trailNote=(p.trailNote||'친구와 길을 걸었다.')+' '+(p.shortcut?'물 두 몫을 나눠 모래 고개로':'물을 아끼며 그늘 샛길로')+' · 엘림 사진';
+      p.trailNote=(p.trailNote||'친구와 길을 걸었다.')+' '+(p.shortcut?'물 두 몫을 나눠 모래 고개로':'그늘 샛길로')+' · 엘림 사진 · 남은 물 '+(p.water??2)+'/2';
       finish();
     });
     return;
@@ -1314,9 +1398,14 @@ function caravan(g, longWalk) {
     g.status('고개 · 물 2 / 3걸음　샛길 · 물 0 / 5걸음');
     return;
   }
+  const placeTag=stage.querySelector('.place-tag');
+  const placeName=placeTag.textContent;
+  const rhythm = !longWalk && g.level && g.records[3]?.rhythm;
+  const withDrum = Array.isArray(rhythm) && rhythm.length===2 && rhythm.every(t=>Number.isFinite(t) && t>0);
   task(
     longWalk ? '여러 해를 함께 걷기' : '일행과 샘까지 걷기',
     longWalk && g.level ? '두 번 천천히 걸으면 야영지에서 친구가 메모를 펼쳐 줘요. 꾹 눌러 빨리 가면 직접 수첩을 열어 봐요.' :
+      withDrum ? '꾹 눌러 걷거나 내 소고를 짚자. 짧으면 그늘 한 걸음, 길면 볕으로 두 걸음이다.' :
       '그림의 걷기 단추를 꾹 누르면 전진한다. 볕에 지치면 그늘로 방향을 바꾸거나 일행과 물을 나누자.'
   );
   const haze = prop('heat'),
@@ -1341,6 +1430,7 @@ function caravan(g, longWalk) {
   const meterEl = meter('');
   let timer,
     walkButton,
+    drumButton,
     turnButton,
     fastButton,
     slowButton,
@@ -1378,6 +1468,13 @@ function caravan(g, longWalk) {
     meterEl.textContent = (isNight ? '별빛' : '볕') + ' · 열기 ' + heat + '/5 · 물 ' + water + '/2';
     g.status(label + '  ' + distance + ' / ' + end + '걸음' +
       (!isNight && heat >= 2 ? ' · 친구가 뒤처져요' : ''));
+    if (drumButton) {
+      placeTag.textContent=placeName;
+      const slot=p.pace===1?1:0;
+      const fast=rhythm[slot]>=600;
+      drumButton.textContent='내 소고 '+(slot+1)+'번\n'+(fast?'길게 · 볕 2':'짧게 · 그늘 1');
+      drumButton.classList.toggle('guide-fast',fast);
+    }
     turnButton.textContent = p.lane === 'shade' ? '햇볕 길로 ↗' : '그늘 길로 ↗';
     turnButton.setAttribute('aria-pressed', String(p.lane === 'shade'));
     walkButton.textContent = p.lane === 'shade' ? '그늘로 꾹 걷기' : '앞으로 꾹 걷기';
@@ -1389,13 +1486,18 @@ function caravan(g, longWalk) {
     running = false;
     stage.classList.remove('walking');
   }
-  function move(fast) {
+  function move(fast, drum=false) {
     const heat = p.heat || 0,
       isNight = night();
     if (heat >= 4 && fast && !isNight) {
       stop();
+      if (drumButton) placeTag.textContent='그늘 한 걸음 먼저!';
       tell('발걸음이 느려졌다. 그늘에서 한 걸음 걷거나 물을 나누자.');
       return;
+    }
+    if (drum) {
+      p.pace=p.pace===1?0:1;
+      p.lane=fast?'sun':'shade';
     }
     p.distance = Math.min(end, (p.distance || 0) + (fast ? 2 : 1));
     p.heat = Math.min(5, Math.max(0, heat + (isNight ? -1 : fast ? 2 : -1)));
@@ -1403,7 +1505,7 @@ function caravan(g, longWalk) {
       p.shade = (p.shade || 0) + 1;
       if (g.level && longWalk) p.easySteps=(p.easySteps || 0)+1;
     }
-    tone('tap');
+    tone(drum?'drum':'tap');
     if (g.level && longWalk && p.distance >= 3*((p.memories?.length||0)+1)) {
       stop();
       p.distance = 3*((p.memories?.length||0)+1);
@@ -1436,6 +1538,14 @@ function caravan(g, longWalk) {
           ? '뜨거운 바람을 맞으며 두 걸음 나아갔다.'
           : '그늘에서 숨을 고르며 한 걸음 나아갔다.'
     );
+  }
+  // 한 번에 한 간격만 사용한다. 열기에 막히면 그늘에서 쉬고 같은 박자로 다시 출발한다.
+  if (withDrum) {
+    drumButton=g.pin('내 소고',23,34,()=>{
+      stop();
+      move(rhythm[p.pace===1?1:0]>=600,true);
+    });
+    drumButton.classList.add('guide-pace');
   }
   turnButton = g.pin('그늘 길로 ↗', 79, 19, () => {
     p.lane = p.lane === 'shade' ? 'sun' : 'shade';
@@ -1533,6 +1643,7 @@ function camp(g) {
   const { p, art, task, pin, action, tell, save, render, finish, meter } = g;
   if (!p.covenant) {
     art('tents');
+    if (g.level) compareFlask(g,g.records[4]?.waterLeft);
     task(
       '산 앞에 진을 치기',
       '애굽에서 나온 셋째 달에 이 산에 닿았다. 백성은 다른 신을 섬기지 말라는 말씀을 듣고 언약을 맺었다. 산 위에 올라간 모세는 사십 주야를 머물렀다.'
