@@ -50,6 +50,8 @@
 
     function guide() {
       const got = stamps(), now = night ? 1 : 0;
+      if (!got[0] && !got[1] && Array.isArray(app.state.pillarPhotos) && app.state.pillarPhotos.some(v=>Number.isInteger(v)&&v>=72&&v<=100))
+        return '지난 사진은 관찰경에 있어요. 이번 도장은 기둥을 누르거나 다시 찍어 모아요.';
       if (got[0] && got[1]) return '두 칸이 다 찼어요. 낮에는 구름 기둥, 밤에는 불 기둥이 백성 앞에 있었어요.';
       if (got[now]) return times[now] + ' 칸은 찼어요. ' + times[1-now] + ' 풍경으로 바꿔 보세요.';
       return '지금은 ' + times[now] + '이에요. 백성 앞에 있는 기둥을 눌러 ' + times[now] + ' 칸에 도장을 찍어요.';
@@ -178,7 +180,7 @@
         const button = action('', () => {
           if (Boolean(i) !== isNight()) toggleNight();
           aim(recordings[i]);updateTime();rememberPosition(position);
-          report.textContent = name + ' 사진을 다시 보고 있어요.';
+          report.textContent = name + (stamps()[i] ? ' 사진을 다시 보고 있어요.' : ' · 사진 찍기를 누르면 이번 도장이 찍혀요.');
         });
         button.append(el('span',{class:'pillar-print-thumb'},thumb),label);
         prints.append(button);
@@ -233,7 +235,7 @@
         app.state.pillarPhotos = recordings.slice();
         const got = stamps(); got[night ? 1 : 0] = true; app.state.pillarStamps = got;
         app.save(); showShots(); paintJournal();
-        report.textContent = (night ? '불 기둥' : '구름 기둥') + ' 사진을 기록했어요.';
+        report.textContent = (night ? '불 기둥' : '구름 기둥') + ' 사진을 남기고 '+times[night?1:0]+' 칸에 도장을 찍었어요.';
         if (score.button.dataset.muted !== 'true') sound.play('shutter');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate?.([{opacity:.65},{opacity:1}], {duration:140});
       }
