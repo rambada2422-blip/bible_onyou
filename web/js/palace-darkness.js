@@ -392,7 +392,9 @@
       const find=button(young?'맞추기':'사진 맞추기',()=>hiddenPhotos(marks,find,openMediaDialog,updateCompare));
       find.classList.add('darkness-find');
       find.setAttribute('aria-haspopup','dialog');
+      const study=older&&app.darknessNotebook?.notebook(marks,photo,openBook,openMediaDialog);
       function updateCompare(){
+        if(study)study.hidden=!app.darknessNotebook.eligible(marks);
         compare.hidden=!marks.room?.length||!marks.light?.length;
         find.hidden=compare.hidden;
         const n=located(marks).length;
@@ -504,7 +506,11 @@
       if(young){
         tabs.hidden=true;take.dataset.youngTask='';
         tools.append(tabs,status,take,...extra);
-      }else tools.append(tabs,status,take,button('두 거처의 기록 · 출 10:23',()=>read('homes','10:23')),strip,...extra);
+      }else{
+        tools.append(tabs,status,take,button('두 거처의 기록 · 출 10:23',()=>read('homes','10:23')));
+        if(study)tools.append(study);
+        tools.append(strip,...extra);
+      }
       return 'palace-darkness-'+view;
     }
     const record=court[view];title.textContent=young?record.name:'온우의 왕궁 수첩';
@@ -530,6 +536,7 @@
         marks.condition||marks.reply||marks.decision||marks.last)) return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'사흘의 어둠 · 두 거처의 사진첩'),
       el('p',{},'『탐험대 이야기』 현장에서 찍은 사진'),album(marks));
+    if(app.darknessNotebook?.eligible(marks))entry.append(app.darknessNotebook.notebook(marks,photo,openBook));
     const matches=located(marks);
     if(matches.length){
       const note=el('div',{class:'hidden-note'},el('b',{},'휴와 찾은 자리 · '+matches.length+'/4'));
