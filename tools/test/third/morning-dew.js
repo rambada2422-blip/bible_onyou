@@ -99,7 +99,23 @@ async function check(browser,mode){
     if(!(await el('.wf-map-stop [data-game=manna]').isVisible()))await act(map);
     assert.equal(await el('.wf-stops').evaluate(e=>e.open),true);
     await seen(el('.wf-map-stop [data-game=manna]'));
+    async function stripes(selector){
+      const bowls=el(selector+' .wf-bowl');
+      await seen(bowls.first());
+      const marks=await bowls.evaluateAll(nodes=>nodes.map(e=>({
+        saved:e.classList.contains('dew-pattern'),
+        visible:getComputedStyle(e).backgroundImage.includes('rgb(35, 78, 80)'),
+        described:e.getAttribute('aria-label')?.includes('푸른 두 줄 무늬')
+      })));
+      assert.equal(marks.length,3);
+      assert(marks.every(m=>m.saved===!slow && m.visible===!slow && m.described===!slow),
+        selector+' 그릇에 남은 두 줄 '+JSON.stringify(marks));
+      console.log(mode,selector,'표시와 설명 일치',marks.filter(m=>m.visible).length);
+    }
+    await stripes('.wf-live-panel');
+    await shot('04b-지도그릇');
     await act(el('.wf-map-stop [data-game=manna]'));
+    await stripes('.wf-dialog');
     await seen(el('.wf-bowl').first());
     assert.equal(await el('.wf-bowl.dew-pattern').count(),slow?0:3);
     for(const who of ['최온','휴','온우'])await tap(who+' 그릇');
