@@ -30,7 +30,7 @@
   var HAIRS = ['#2B211C', '#33261E', '#3D2B20', '#241C1A'];
   var BEARDS = ['#2B211C', '#3A2A20', '#4A372A', '#5E5650', '#33261E'];
 
-  function makeIsraelite(seed) {
+  function makeIsraelite(seed, portrait) {
     seed = seed | 0;
     var R = rng(seed * 7 + 4001), sm = mat('smooth');
     var pick = function (a) { return a[Math.min(a.length - 1, Math.floor(R() * a.length))]; };
@@ -57,6 +57,9 @@
     group.add(rig);
     group.userData.height = H;
     group.userData.kind = kind;
+    // 촬영 도구에서만 사용한다. 탐험의 기존 인물 구조·색·걸음은 그대로 둔다.
+    if (portrait === true) group.userData.portrait={skin:SK,shade:SK_SH,hem:hemY,waist:waistY,
+      shoulder:shY,cloth:CLOTH,belt:SASH,carry:carry,cloak:hasCloak};
 
     /* --- 몸: 통옷, 허리띠, 겉옷, 머리를 mesh 하나로 --- */
     var b = new Builder();
@@ -96,27 +99,47 @@
     var ON = function (a, yf, lift, sx, sy, sz) { return onEll(0, headY, 0, hx, hy, hz, a, yf, lift, sx, sy, sz); };
     b.add(ball(8, 4), SK, HM(0, 0, 0, 0, 0, 0, hx, hy, hz));
     [-1, 1].forEach(function (s) { b.add(new T.CircleGeometry(1, 5), EYE, ON(s * 18, child ? -0.06 : 0.02, 0.05, hx * 0.115, hy * (child ? 0.13 : 0.115), 1)); });
+    // 근접 촬영본은 머릿수건 아래 가장자리가 어깨와 팔 뒤로 드리워지도록 펼친다.
+    function scarf(opts) {
+      if (portrait !== true) return hairCap(hx, hy, hz, opts);
+      opts.nu = 24;
+      opts.nv = 7;
+      opts.ths = [0, 0, 136, 114, 90, 58, 30, 0];
+      opts.shape = function (v, ca, sa) {
+        var drape = clamp((-v.y / hy - 0.45) / 1.1, 0, 1);
+        if (sa < 0) v.z += drape * (sa * 0.078 - 0.012 * Math.cos(18 * ca)) * k;
+        if (Math.abs(ca) > 0.42) {
+          var shoulder = clamp((-v.y/hy - 0.37) / 0.76, 0, 1);
+          v.x += shoulder * ca * (carry === 'head' && ca < 0 ? 0.022 : 0.115) * k;
+          if (sa > 0) v.z += shoulder * sa * 0.064 * k;
+        }
+      };
+      return hairCap(hx, hy, hz, opts);
+    }
     if (man) {
       // 머리쓰개와 머리띠, 수염
-      b.add(hairCap(hx, hy, hz, { s: 1.13, sEdge: 1.16, front: 54, side: 158, back: 184, d1: 30, d2: 50, b1: 70, b2: 130, hang: 1, flare: 0.16, flareX: 1.5, backOut: 1.06, nu: 8, nv: 4, ths: [0, 0, 54, 28, 0], tuck: 0.92 }),
+      b.add(scarf({ s: 1.13, sEdge: 1.16, front: 54, side: 158, back: 184, d1: 30, d2: 50, b1: 70, b2: 130, hang: 1, flare: 0.16, flareX: 1.5, backOut: 1.06, nu: 8, nv: 4, ths: [0, 0, 54, 28, 0], tuck: 0.92 }),
         CLOTH, HM(0, 0, 0), [headY - hy * 2.4, headY - hy * 0.2, 0.84]);
       var bandC = pick(['#8A4B34', '#3F4C66', '#6B4526', '#59683C']);
-      b.add(loft([[headY + hy * 0.36, hx * 1.1, hz * 1.11], [headY + hy * 0.6, hx * 0.98, hz * 0.99]], 8), bandC);
+      if (portrait === true) b.add(loft([[headY + hy * 0.36, hx * 1.15, hz * 1.15], [headY + hy * 0.6, hx * 1.04, hz * 1.04]], 24), bandC);
+      else b.add(loft([[headY + hy * 0.36, hx * 1.1, hz * 1.11], [headY + hy * 0.6, hx * 0.98, hz * 0.99]], 8), bandC);
       b.add(ball(5, 3), pick(BEARDS), HM(0, -hy * 0.7, hz * 0.3, 0.2, 0, 0, hx * 0.84, hy * (0.46 + R() * 0.2), hz * 0.62));
     } else if (woman || girl) {
       // 어깨까지 내려오는 머릿수건
       var L = girl ? 0.8 : 1;
-      b.add(hairCap(hx, hy, hz, { s: 1.13, sEdge: 1.17, front: 50, side: 90 + 98 * L, back: 90 + 116 * L, d1: 28, d2: 54, hang: 1, flare: 0.26, flareX: 1.8, backOut: 1.04, nu: 8, nv: 4, ths: [0, 0, 54, 28, 0], tuck: 0.92 }),
+      b.add(scarf({ s: 1.13, sEdge: 1.17, front: 50, side: 90 + 98 * L, back: 90 + 116 * L, d1: 28, d2: 54, hang: 1, flare: 0.26, flareX: 1.8, backOut: 1.04, nu: 8, nv: 4, ths: [0, 0, 54, 28, 0], tuck: 0.92 }),
         CLOTH, HM(0, 0, 0), [headY - hy * 3, headY - hy * 0.3, 0.84]);
     } else {
       // 사내아이: 맨머리
-      b.add(hairCap(hx, hy, hz, { s: 1.12, sEdge: 1.08, front: 52, side: 96, back: 122, d1: 36, d2: 66, hang: 0.3, zig: 3, nu: 8, nv: 4, ths: [0, 0, 52, 27, 0], tuck: 0.9 }), pick(HAIRS), HM(0, 0, 0));
+      var hair = { s: 1.12, sEdge: 1.08, front: 52, side: 96, back: 122, d1: 36, d2: 66, hang: 0.3, zig: 3, nu: 8, nv: 4, ths: [0, 0, 52, 27, 0], tuck: 0.9 };
+      if (portrait === true) hair = ext(hair,{nu:24,nv:7,ths:[0,0,106,94,78,52,27,0]});
+      b.add(hairCap(hx, hy, hz, hair), pick(HAIRS), HM(0, 0, 0));
     }
 
     /* --- 짐 --- */
     var SACK = pick(['#C9B58A', '#B9A27A', '#A98C62', '#D9C7A0']);
     if (carry === 'sack') {
-      b.add(displace(ball(5, 3), lumpy(R, 0.1)), function (x, y, z, nx, ny) { return ny < -0.3 ? shade(SACK, 0.78) : SACK; },
+      b.add(portrait === true ? ball(16, 10) : displace(ball(5, 3), lumpy(R, 0.1)), function (x, y, z, nx, ny) { return ny < -0.3 ? shade(SACK, 0.78) : SACK; },
         TR(-0.1 * q, shY - 0.14 * k, -0.25 * q, 0.2, 0, 0.15, 0.2 * k, 0.25 * k, 0.16 * k));
     } else if (carry === 'head') {
       b.add(displace(ball(6, 4), lumpy(R, 0.1)), function (x, y, z, nx, ny) { return ny < -0.3 ? shade(SACK, 0.78) : SACK; },
@@ -136,10 +159,17 @@
       var ab = new Builder(), U = V(s * 0.11, -1, 0.02), F = V(s * 0.04, -1, 0.17);
       var idx = s > 0 ? 0 : 1;
       if (carry === 'baby') { U = V(s * 0.1, -1, 0.2); F = V(-s * 0.72, s > 0 ? 0.1 : 0.42, 0.66); swing[idx] = 0; }
+      else if (portrait === true && carry === 'head') {
+        // 카메라 가까운 쪽의 손바닥이 보따리 옆을 받친다.
+        if (s < 0) {
+          var grip = solveArm(V(-sw,shY,0), V(-0.226*k,H+0.072*k,-0.016*k), ua, fa, V(-1,0,-0.32));
+          U = grip.U; F = grip.F; swing[idx] = 0;
+        }
+      }
       else if (carry === 'head' && s > 0) { U = V(0.62, 0.72, 0.08); F = V(-0.62, 0.78, -0.02); swing[idx] = 0; }
       else if (carry === 'sack' && s < 0) { U = V(-0.12, -1, 0.22); F = V(0.3, 0.92, 0.22); swing[idx] = 0; }
       else if (carry === 'staff' && s < 0) { U = V(-0.1, -1, 0.3); F = V(0.04, -0.28, 1); swing[idx] = 0.28; }
-      var a = addArm(ab, { ua: ua, fa: fa, U: U, F: F, r0: 0.07 * q, r1: 0.062 * q, r2: 0.058 * q, nu: 5, cut: 0.97, sleeve: SLEEVE, inner: S_IN, skin: SK, hand: 0.042 * k });
+      var a = addArm(ab, { ua: ua, fa: fa, U: U, F: F, r0: 0.07 * q, r1: 0.062 * q, r2: 0.058 * q, rw: 0.032 * q, nu: portrait === true ? 9 : 5, cut: portrait === true && carry === 'head' && s < 0 ? 0.68 : 0.97, sleeve: SLEEVE, inner: S_IN, skin: SK, hand: 0.042 * k });
       if (carry === 'staff' && s < 0) {
         var hx_ = a.W.x + a.F.x * 0.03 * k, hz_ = a.W.z + a.F.z * 0.03 * k;
         ab.add(tubeAlong([V(hx_, -shY + 0.02, hz_ + 0.02), V(hx_, a.W.y + 0.34 * k, hz_ - 0.01)], 0.017 * k, 0.014 * k, 4, true), '#6B4526');
@@ -155,7 +185,7 @@
     var footX = 0.085 * q;
     function makeFoot(s) {
       var fb = new Builder();
-      addFoot(fb, k, SK, SK_SH, woman ? 0 : hemY + 0.1 * k, false);
+      addFoot(fb, k, SK, SK_SH, portrait === true || woman ? 0 : hemY + 0.1 * k, portrait === true);
       var m = fb.mesh(sm);
       m.rotation.y = s * 0.16;
       group.add(m);

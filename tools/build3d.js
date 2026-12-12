@@ -37,14 +37,14 @@ fs.writeFileSync(path.join(root, 'web3d/js/sharondata.js'),
 
 const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
 const fontCss = require('./font-css');
-const scripts = ['web/js/content.js', 'web/js/horeb-scripture.js', 'web3d/js/content3d.js', 'web/js/icons.js', 'web/js/order-question.js', 'web/js/reference-input.js', 'web3d/js/avatars.js', 'web3d/js/sharondata.js', 'web3d/js/models.js', 'web3d/js/models-kids.js', 'web3d/js/models-horeb-cast.js', 'web3d/js/models-bush-props.js', 'web3d/js/models-machine.js', 'web3d/js/models_jordan.js', 'web3d/js/models_jordan-people.js', 'web3d/js/models_jordan-ark-water.js', 'web3d/js/models_jordan-world.js', 'web3d/js/glbdata.js', 'web3d/js/world.js', 'web3d/js/jordan.js', 'web3d/js/fx.js', 'web3d/js/fx-audio.js', 'web3d/js/game-scene.js', 'web3d/js/game-ui.js', 'web3d/js/game-awe.js', 'web3d/js/game-exploration.js', 'web3d/js/game-travel.js', 'web3d/js/game-jordan.js', 'web3d/js/game-story.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js', 'web3d/js/game-debug.js', 'web3d/js/game-save.js', 'web3d/js/game-prologue.js', 'web3d/js/game.js'];
+const scripts = ['web/js/content.js', 'web/js/horeb-scripture.js', 'web3d/js/content3d.js', 'web/js/icons.js', 'web/js/order-question.js', 'web/js/reference-input.js', 'web3d/js/avatars.js', 'web3d/js/sharondata.js', 'web3d/js/models.js', 'web3d/js/models-kids.js', 'web3d/js/models-horeb-cast.js', 'web3d/js/models-bush-props.js', 'web3d/js/models-machine.js', 'web3d/js/models_jordan.js', 'web3d/js/models_jordan-people.js', 'web3d/js/models_jordan-ark-water.js', 'web3d/js/models_jordan-world.js', 'web3d/js/glbdata.js', 'web3d/js/world.js', 'web3d/js/jordan.js', 'web3d/js/fx.js', 'web3d/js/fx-audio.js', 'web3d/js/game-scene.js', 'web3d/js/game-ui.js', 'web3d/js/game-awe.js', 'web3d/js/game-exploration.js', 'web3d/js/game-travel.js', 'web3d/js/jordan-story.js', 'web3d/js/game-jordan.js', 'web3d/js/game-story.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js', 'web3d/js/game-debug.js', 'web3d/js/game-save.js', 'web3d/js/game-prologue.js', 'web3d/js/game.js'];
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
   '<title>성경 탐험대 3D</title>',
   '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + Buffer.from(read('web/assets/char/timemachine.svg')).toString('base64') + '">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
-  '<style>\n' + read('web/css/app.css') + '\n' + read('web3d/css/game.css') + '\n</style>',
+  '<style>\n' + read('web/css/app.css') + '\n' + read('web3d/css/game.css') + '\n' + read('web3d/css/jordan-story.css') + '\n</style>',
   '</head><body>',
   '<div id="game" class="g3 app"><div id="loading3" class="loading3" role="status" aria-live="polite"><span class="loading3-dot" aria-hidden="true"></span><span>불러오는 중이에요</span></div><canvas id="c"></canvas><div id="ui"></div></div>',
   '<script>\n' + esc(read('web3d/vendor/three.min.js')) + '\n</script>',
@@ -56,5 +56,8 @@ const page = [
   '</body></html>'
 ].join('\n');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+const observation = 'assets/jordan-observation.mp4';
+fs.mkdirSync(path.join(root, 'dist/assets'), { recursive:true });
+fs.copyFileSync(path.join(root, 'web3d', observation),path.join(root, 'dist', observation),fs.constants.COPYFILE_FICLONE);
 fs.writeFileSync(path.join(root, 'dist/preview3d.html'), page);
 console.log('avatars.js 생성 · dist/preview3d.html', (Buffer.byteLength(page) / 1024).toFixed(0) + 'KB');

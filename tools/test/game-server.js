@@ -51,6 +51,9 @@ async function serve(req, res) {
       file = path.join(root, 'dist', path.basename(pathname));
     } else if (pathname === '/dist/assets/red-sea/crowd-21.webp') {
       file = path.join(root, 'dist/assets/red-sea/crowd-21.webp');
+    } else if (/^\/(?:dist\/|web3d\/)?assets\/jordan-observation\.mp4$/.test(pathname)) {
+      const folder = pathname.startsWith('/web3d/') ? web3d : path.join(root, 'dist');
+      return await serveFilm(req, res, path.join(folder, 'assets/jordan-observation.mp4'));
     } else if (/^\/(?:dist\/|web\/)?assets\/red-sea\/(?:red-sea|crossing-crowd)\.mp4$/.test(pathname)) {
       const folder = pathname.startsWith('/web/') ? web : path.join(root, 'dist');
       return await serveFilm(req, res, path.join(folder, 'assets/red-sea', path.basename(pathname)));

@@ -120,7 +120,23 @@ window.BO3D = window.BO3D || {};
         normal: NORMAL.master, muted: muted, held: held, musicOn: padOn, musicStarts: musicStarts, running: ctx.state
       };
     }
-    return { start: start, setFire: setFire, chime: chime, shutter: shutter, rise: rise, pad: pad, mute: mute, isMuted: function () { return muted; },
+    // 수첩 영상에서 샌들이 모래를 밟는 한 걸음. 기존 master를 지나고 정지할 때 즉시 끊는다.
+    function sandStep(soft) {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      var t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf(0.19);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(soft ? 850 : 1150, t);
+      f.frequency.exponentialRampToValueAtTime(170, t + 0.14);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(soft ? 0.21 : 0.28, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.175);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.onended = function () { src.disconnect(); f.disconnect(); g.disconnect(); };
+      src.start(t);
+      return function () { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.value = 0; src.stop(); };
+    }
+    return { start: start, sandStep: sandStep, setFire: setFire, chime: chime, shutter: shutter, rise: rise, pad: pad, mute: mute, isMuted: function () { return muted; },
       fireLevel: fireLevel, glide: glide, hold: hold, levels: levels, NORMAL: NORMAL };
   })();
 

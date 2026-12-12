@@ -277,7 +277,7 @@ BO3D.gameModules.jordan = function (G) {
   function openClues() {
     G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '추리 수첩 ' + clueN() + ' / ' + G.JD.clues.length }),
       G.el('p', { class: 'q-prompt', text: '찍은 사진이 단서예요. 장절을 성경책에서 찾아보면 더 알 수 있어요.' }),
-      pairRecord(), riverMap(), G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
+      pairRecord(), BO3D.jordanStory?.button(G), riverMap(), G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
       G.btn('닫기', function () { G.overlay.hidden = true; }));
   }
   /* 견주기를 맞히면 2D 일지처럼 같은 기록(pair.record)을 추리 수첩에 남긴다. */
