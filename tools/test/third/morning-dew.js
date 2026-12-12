@@ -79,7 +79,9 @@ async function check(browser,mode){
       assert(Math.abs((await frame()).seconds-n)<.07);
       await tap('이슬');await tap('알갱이');
       await p.waitForFunction(()=>{const v=document.querySelector('.dew-view video');return v.currentTime>8&&!v.seeking;});
-      await tap('무늬 찾기');await tap('노란 세모');
+      await tap('무늬 찾기');
+      assert.match(await el('.dew-stamp strong').innerText(),/흰 테 바로 밑/);
+      await tap('노란 세모');
       assert.match(await el('.dew-clue').innerText(),/바로 밑/);
       await area('다시');await shot('03-무늬');
       assert.equal(await p.evaluate(()=>BO.app2d.state.wilderness.dewStripe===true),false);
@@ -93,8 +95,10 @@ async function check(browser,mode){
     const slider=p.getByRole('slider',{name:'이슬 전후 사진 비교선'});
     await slider.press('End');await tap('알갱이 위치 기록');
     await el('.wf-dialog').waitFor({state:'detached'});
-    const map=p.getByText('지도·놀이',{exact:true});
+    const map=el('.wf-stops > summary').filter({hasText:'지도·놀이'});
     if(!(await el('.wf-map-stop [data-game=manna]').isVisible()))await act(map);
+    assert.equal(await el('.wf-stops').evaluate(e=>e.open),true);
+    await seen(el('.wf-map-stop [data-game=manna]'));
     await act(el('.wf-map-stop [data-game=manna]'));
     await seen(el('.wf-bowl').first());
     assert.equal(await el('.wf-bowl.dew-pattern').count(),slow?0:3);
