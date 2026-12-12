@@ -177,9 +177,34 @@
         if(aim===null)return;
         if(!saved.includes(aim))saved.push(aim);
         shutter();app.save();sync();
-        status.textContent=young?'『탐험대 이야기』 사진을 남겼어요.':place.spots[aim].name+' 사진을 남겼어요. · '+saved.length+'/2';
+        status.textContent=young?'『탐험대 이야기』 사진 저장':place.spots[aim].name+' 사진을 남겼어요. · '+saved.length+'/2';
         const updated=album(marks);strip.replaceWith(updated);strip=updated;
+        updateCompare();
       });
+      // 두 거처의 기록을 한 관측틀에 겹친다. 손잡이는 사진만 가리고 실제 방의 밝기는 바꾸지 않는다.
+      const compare=button('견주기',()=>{
+        const slider=el('input',{type:'range',min:0,max:100,value:50,'aria-label':'어두운 방과 빛이 있는 거처 사진의 경계'});
+        const frame=el('div',{class:'darkness-split'},photo(places.light.image,places.light.alt),photo(places.room.image,places.room.alt),slider);
+        const caption=el('p',{role:'status'});
+        const close=button('사진으로 돌아가기',()=>dialog.close());
+        const dialog=el('dialog',{class:'darkness-compare','aria-label':'두 거처 견주기'},
+          el('b',{},'『탐험대 이야기』 휴의 두 사진'),frame,caption,close);
+        function slide(){
+          const x=Number(slider.value);
+          frame.style.setProperty('--divide',x+'%');
+          slider.setAttribute('aria-valuetext','어두운 방 '+x+'%, 빛이 있는 거처 '+(100-x)+'%');
+          caption.textContent=x<20?places.light.title+' · 출 10:23':x>80?places.room.title+' · 출 10:22':'손잡이를 밀어 두 사진을 견주어 봐요.';
+        }
+        slider.addEventListener('input',slide);
+        slide();
+        dialog.addEventListener('close',()=>{dialog.remove();compare.focus({preventScroll:true});},{once:true});
+        tools.append(dialog);dialog.showModal();slider.focus();
+      });
+      function updateCompare(){
+        compare.hidden=!marks.room?.length||!marks.light?.length;
+      }
+      updateCompare();
+      compare.classList.add('darkness-compare-open');
       let strip=album(marks);
       function sync(){
         take.disabled=aim===null;
@@ -208,7 +233,7 @@
             app.save();
             markBtn.setAttribute('aria-pressed','true');
             markBtn.textContent='밝은 집 표식 남김';
-            status.textContent=young?'『탐험대 이야기』 표식을 놓았어요.':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
+            status.textContent=young?'『탐험대 이야기』 표식 완료':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
             if(young){take.hidden=true;markBtn.hidden=true;delete markBtn.dataset.youngTask;}
             renderBrightCase();
           }}
@@ -247,7 +272,13 @@
         extra=young?[markBtn,caseOpen,caseSlot]:[markBtn,caseSlot];
         renderBrightCase();
       }
-      hero.replaceChildren(img,lens,...targets);sync();
+      hero.replaceChildren(img,lens,...targets,compare);sync();
+      img.onclick=e=>{
+        const r=img.getBoundingClientRect(),x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;
+        const i=place.spots.findIndex(spot=>Math.hypot(x-spot.x,y-spot.y)<17);
+        if(i>=0)focus(i);
+        else status.textContent='사람이 있는 쪽을 다시 짚어 봐요.';
+      };
       if(young){
         tabs.hidden=true;take.dataset.youngTask='';
         tools.append(tabs,status,take,...extra);

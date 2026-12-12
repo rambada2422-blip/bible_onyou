@@ -46,6 +46,7 @@
     const left=button('왼쪽 살피기',()=>pan(position-25)),right=button('오른쪽 살피기',()=>pan(position+25));
     const count=()=>Number(!!marks.herd)+Number(!!marks.children);
     const labels=['herd','children'];
+    const recordAt=[];
     roadClues.forEach((spot,i)=>{
       const key=labels[i];
       // 170% 확대된 사진을 높이 65% 지점을 중심으로 잘랐을 때 보이는 위치.
@@ -55,6 +56,7 @@
         status.textContent=spot.note+' · '+count()+'/2';
       }
       const ring=pin(spot.name,spot.x,1.7*spot.y-45.5,record);
+      recordAt.push(record);
       // 모바일 브라우저가 밀기 직후의 합성 click을 생략해도 짧은 터치는 기록한다.
       let touch=null;
       ring.addEventListener('pointerdown',e=>{
@@ -82,13 +84,23 @@
     let drag=null;
     viewport.addEventListener('pointerdown',e=>{
       if(e.button!==0 || e.target.closest('button'))return;
-      drag={id:e.pointerId,x:e.clientX,from:position};viewport.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,from:position};viewport.setPointerCapture(e.pointerId);
     });
     viewport.addEventListener('pointermove',e=>{
       if(drag?.id!==e.pointerId)return;
       pan(drag.from+(drag.x-e.clientX)*100/(.7*viewport.clientWidth),false);
     });
-    function finish(e){if(drag?.id===e.pointerId){drag=null;pan(position);}}
+    function finish(e){
+      if(drag?.id!==e.pointerId)return;
+      const tap=e.type==='pointerup'&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9;
+      const from=drag.from;drag=null;pan(tap?from:position);
+      if(!tap)return;
+      // 같은 행렬에 보이는 다른 아이도 같은 기록 한 칸에 담긴다.
+      const r=panorama.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      if(x>=.07&&x<=.235&&y>=.43&&y<=.85)recordAt[0]();
+      else if((x>=.376&&x<=.47&&y>.48)||(x>=.58&&x<.69&&y>.57))recordAt[1]();
+      else status.textContent='행렬을 옆으로 밀면 다른 가족도 보여요. · '+count()+'/2';
+    }
     viewport.addEventListener('pointerup',finish);viewport.addEventListener('pointercancel',finish);
     viewport.addEventListener('keydown',e=>{
       if(e.key==='ArrowRight' || e.key==='ArrowLeft'){e.preventDefault();pan(position+(e.key==='ArrowRight'?25:-25));}
@@ -174,6 +186,29 @@
       }
       tools.append(group,egypt?button('큰 부르짖음 · 출 12:29–30',()=>read('mourn','12:29')):
         button('넘어가신 집 · 출 12:27',()=>read('sheltered','12:27')));
+      if(egypt){
+        // 조용히 머물러도 자동 전환하지 않는다. 본문·보상·통과 조건과 분리된 탐험대의 쉼.
+        const stay=button('친구들과 잠시 쉬기',()=>{
+          const note=el('p',{role:'status'},'준비되면 돌아가요.');
+          const close=button('돌아가기',()=>dialog.close());
+          const friends=el('div',{class:'midnight-friends'});
+          const dialog=el('dialog',{class:'midnight-rest','aria-label':'친구들과 잠시 쉬기'},
+            el('b',{},'『탐험대 이야기』'),el('p',{},'지금 곁에 두고 싶은 친구를 골라요.'),friends,note,close);
+          for(const [id,friend] of Object.entries(BO.content.chars)){
+            if(id===app.state.char)continue;
+            const seat=button(friend.name,()=>{
+              for(const other of friends.children)other.setAttribute('aria-pressed',String(other===seat));
+              note.textContent=friend.name+' 곁에서 쉬어요. 준비되면 돌아가요.';
+            });
+            seat.setAttribute('aria-pressed','false');
+            seat.prepend(app.pic(id+'-avatar','',''));
+            friends.append(seat);
+          }
+          dialog.addEventListener('close',()=>{dialog.remove();stay.focus({preventScroll:true});},{once:true});
+          tools.append(dialog);dialog.showModal();
+        });
+        tools.append(stay);
+      }
       return egypt?null:'palace-midnight-house';
     }
     if(view==='road'){

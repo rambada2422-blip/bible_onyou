@@ -162,7 +162,8 @@
         clip.onended=clip.onerror=null;clip.pause();clip.removeAttribute('src');clip.load();clip=null;
       }
     }
-    function release(){id=null;dx=dz=0;stick.firstElementChild.style.transform='';}
+    const keys=new Set();
+    function release(){keys.clear();id=null;dx=dz=0;stick.firstElementChild.style.transform='';}
     function resetIdle(){idle=0;hinted=false;bag.classList.remove('beckon');}
     function dismiss(){stopMedia();if(panel.open)panel.close();cancel=null;highView=false;release();resetIdle();}
     function dialog(key,head,nodes,buttons,back=pause,style=''){
@@ -185,16 +186,29 @@
     function startFilm(){
       const video=elem('video'),status=text('p','','kiln-film-status');
       const toAfter=()=>{if(running&&s.step==='film'){s.observed=true;go('after');}};
-      video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=true;video.controls=true;video.preload='metadata';
+      video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=!matchMedia('(prefers-reduced-motion:reduce)').matches;video.controls=true;video.preload='metadata';
       video.setAttribute('aria-label','소리와 자막이 없는 작업장 관찰 영상');
       status.setAttribute('role','status');const retry=button('','영상 다시 불러오기',()=>{
-        status.textContent='';retry.hidden=true;video.src=filmUrl;video.load();video.play().catch(()=>{});
+        status.textContent='';retry.hidden=true;toggle.hidden=restart.hidden=false;video.src=filmUrl;video.load();play();
       });retry.hidden=true;
+      function play(){video.play().catch(()=>{if(!video.error&&clip===video)status.textContent='재생 단추를 눌러 주세요.';});}
+      const toggle=button('kilnFilmToggle','재생',()=>video.paused?play():video.pause());
+      const restart=button('kilnFilmRestart','처음부터',()=>{video.currentTime=0;play();});
       const forward=next('장면 건너뛰기',toAfter);
-      dialog('','작업장 바깥',[video,status],[retry,forward],pause,'film');
-      clip=video;video.onended=toAfter;video.onerror=()=>{
+      dialog('','작업장 바깥',[video,status],[toggle,restart,retry,forward],pause,'film');
+      const observe=window.BO?.fieldObservations?.button('06',age,()=>video.pause());
+      if(observe)choices.insertBefore(observe,forward);
+      clip=video;
+      video.onplay=()=>{toggle.textContent='잠깐 멈춤';status.textContent='';forward.textContent='장면 건너뛰기';};
+      video.onpause=()=>{toggle.textContent='이어 보기';};
+      video.onended=()=>{
         if(clip!==video)return;
-        status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;forward.textContent='현장 그림으로 계속';
+        toggle.textContent='다시 보기';forward.textContent='전망으로';
+        status.textContent='손이 향한 쪽을 보았나요? 준비되면 전망으로 가요.';
+      };
+      video.onerror=()=>{
+        if(clip!==video)return;
+        status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;toggle.hidden=restart.hidden=true;forward.textContent='현장 그림으로 계속';
       };video.src=filmUrl;
     }
     function pickPhoto(){
@@ -433,9 +447,23 @@
       const x=(e.clientX-b.left-b.width/2)/r,z=(e.clientY-b.top-b.height/2)/r,n=Math.max(1,Math.hypot(x,z));
       dx=x/n;dz=z/n;stick.firstElementChild.style.transform='translate('+dx*r*.67+'px,'+dz*r*.67+'px)';
     }
+    const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    function drive(e){
+      if(!running||panel.open||id!==null||!['camp','lookout','yard'].includes(s.step))return;
+      const key=({KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight'})[e.code]||e.key;
+      if(!Object.hasOwn(directions,key)||e.altKey||e.metaKey||e.ctrlKey)return;
+      e.preventDefault();
+      if(e.type==='keydown')keys.add(key);else keys.delete(key);
+      dx=dz=0;
+      for(const key of keys){dx+=directions[key][0];dz+=directions[key][1];}
+      const length=Math.hypot(dx,dz)||1;
+      dx/=length;dz/=length;
+      stick.firstElementChild.style.transform='translate('+dx*21+'px,'+dz*21+'px)';
+    }
+    for(const kind of ['keydown','keyup'])window.addEventListener(kind,drive,{signal:events.signal});
     stick.onpointerdown=e=>{
       if(!e.isPrimary||id!==null||!['camp','lookout','yard'].includes(s.step))return;
-      e.preventDefault();stick.setPointerCapture(e.pointerId);id=e.pointerId;steer(e);
+      keys.clear();e.preventDefault();stick.setPointerCapture(e.pointerId);id=e.pointerId;steer(e);
     };
     stick.onpointermove=e=>{if(e.pointerId===id)steer(e);};
     for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,e=>{
@@ -517,8 +545,12 @@
         act.textContent=({camp:'거점 살피기',bench:'작업대',high:'전망 보기',lookout:'관찰하기',yard:'뜰 관측틀 펼치기'})[near]||'살피기';
         act.classList.toggle('young',age===0&&Boolean(near));
         const target=guide(),gx=target.x-s.x,gz=target.z-s.z;
-        hint.hidden=!(age===0||hinted);
-        if(!hint.hidden)hint.textContent=(Math.abs(gx)+Math.abs(gz)<1?'':Math.abs(gx)>Math.abs(gz)?(gx>0?'→　':'←　'):(gz>0?'↓　':'↑　'))+target.name;
+        hint.hidden=!(age===0||hinted||s.step==='lookout');
+        if(!hint.hidden){
+          const direction=Math.round(Math.atan2(gz,gx)*4/Math.PI+8)%8;
+          const label=(Math.hypot(gx,gz)<.65?'':['→','↘','↓','↙','←','↖','↑','↗'][direction]+'　')+target.name;
+          if(hint.textContent!==label)hint.textContent=label;
+        }
       }
       if(t>=noticeTime)note.textContent='';draw(walking);
     }

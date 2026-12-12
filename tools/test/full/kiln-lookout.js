@@ -360,7 +360,16 @@ async function play(browser,age,viewport){
     await verifyFilm(p);
     if(age===1)await p.setViewportSize(viewport);
     // One full natural ending, others exercise the accessible skip control.
-    if(age!==0)await next();
+    if(age===0){
+      await p.waitForFunction(()=>document.querySelector('#kilnField video')?.ended===true);
+      assert.equal(await field.getAttribute('data-step'),'film','재생이 끝나도 직접 넘길 때까지 관찰을 계속한다');
+      await shot('06-영상끝');
+      await tap('kilnFilmRestart');
+      await p.waitForFunction(()=>document.querySelector('#kilnField video')?.currentTime>.1);
+      await tap('kilnFilmToggle');
+      assert(await panel.locator('video').evaluate(v=>v.paused&&!v.ended));
+    }
+    await next();
     await goal('after');
     assert.doesNotMatch(await field.innerText(),/모세가 날린 것은 화덕의 재였어요/);
     if(age===2)await shot('01-작업장전망');

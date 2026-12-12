@@ -24,16 +24,15 @@
   };
   const [barley,ice]=BO.palaceWatchScenes[6].clues;
   const fields={
-    field:{image:'barley',name:'우박이 내린 들판',alt:'꺾인 보리 이삭 아래 흙 위에 흰 우박 알갱이가 남아 있다',
+    field:{image:'hail-07-egypt',name:'우박이 내린 들판',alt:'꺾인 보리 이삭 아래 흙 위에 흰 우박 알갱이가 남아 있다',
       spots:[{...barley,key:'barley'},{...ice,key:'ice'}],cue:'palace-hail-storm'},
-    goshen:{image:'goshen',name:'고센의 밭',alt:'고센 마을의 집 앞에 보리와 채소가 자라고 있다',
+    goshen:{image:'hail-07-goshen',name:'고센의 밭',alt:'고센 밭에 온전한 보리 이삭이 줄기에 달려 서 있다',
       spots:[{key:'crop',name:'고센의 보리밭',x:35,y:54,note:'고센의 밭을 관찰 기록에 담았어요.'}],cue:'palace-hail-goshen'}
   };
   const labels={shelter:'가축이 들어간 집',outside:'들에 남은 사람과 가축의 기록',storm:'처마 밖의 우박',barley:barley.name,ice:ice.name,crop:'고센의 보리밭',
     goshenVerse:'고센의 기록',plea:'바로가 한 부탁',moses:'모세가 전한 말',cleared:'우박이 멎은 뒤',king:'바로의 마지막 반응'};
   const button=(text,action)=>el('button',{type:'button',class:'pf-action',on:{click:action}},text);
   function pic(key,alt){
-    if(key==='goshen')return app.pic('plague-goshen','',alt);
     return el('img',{src:BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg',alt,draggable:'false'});
   }
   function page(ref,close){app.openFieldScroll('9:18–35',verses,ref,close);}
@@ -121,7 +120,39 @@
         pic(here.image,here.alt),glass);
       const count=el('span',{class:'kiln-counter','aria-hidden':'true'});
       hero.replaceChildren(surface,count);
+      const drops=[];
+      if(view==='field'&&!marks.lensClear){
+        // 물방울은 관측창에만 붙고 작은 이삭과 우박 자체를 덮지 않는다.
+        for(const [left,top] of [[12,35],[37,62],[57,35],[73,72],[83,42]]){
+          const drop=el('i',{class:'hail-droplet','aria-hidden':'true',style:'left:'+left+'%;top:'+top+'%'});
+          drops.push({left,top,drop});surface.append(drop);
+        }
+      }
+      const wipe=button('닦기',()=>clear(true));
+      wipe.classList.add('hail-wipe');
+      wipe.setAttribute('aria-label','관측창 물방울 닦기');
+      if(drops.length)hero.append(wipe);
+      function clear(all=false){
+        if(!drops.length)return;
+        for(const point of drops){
+          if(all || Math.hypot(x-point.left,y-point.top)<17)point.drop.remove();
+        }
+        if(drops.some(item=>item.drop.parentElement))return;
+        drops.length=0;
+        if(document.activeElement===wipe)surface.focus({preventScroll:true});
+        wipe.remove();remember('lensClear');
+        feedback.textContent='창이 맑아졌어요. 이삭과 흙을 살펴봐요.';
+      }
       const capture=button('흔적 찍기',take);
+      const review=button('6초 영상',()=>{
+        const film=BO.plagueEvidenceFilm.show(11,{hold:true,onContinue:()=>dialog.close()});
+        const dialog=el('dialog',{class:'hail-replay','aria-label':'처마 밖 우박 관찰'},film);
+        dialog.addEventListener('close',()=>{dialog.remove();review.focus({preventScroll:true});},{once:true});
+        tools.append(dialog);dialog.showModal();
+      });
+      review.classList.add('hail-review');
+      review.hidden=view!=='field'||!BO.plagueEvidenceFilm||!(marks.ice||marks.barley);
+      hero.append(review);
       const hint=button('단서 따라가기',()=>{
         const spot=here.spots.find(p=>!marks[p.key]) || here.spots[0];
         move(spot.x,spot.y);saveAim();capture.focus({preventScroll:true});
@@ -140,10 +171,11 @@
       function saveAim(){s[key]={x,y};app.save();}
       function take(){
         const hit=match();
-        if(!hit){feedback.textContent=young?'다른 곳을 짚어 보세요.':'다른 곳을 짚어 보세요. 단서 따라가기를 눌러도 돼요.';return;}
+        if(!hit){feedback.textContent=young?'다른 곳을 짚어 보세요.':view==='field'?'다른 곳을 짚어 보세요. 흙에 남은 흰 알이 보이나요?':'다른 곳을 짚어 보세요. 이삭이 달린 줄기를 찾아봐요.';return;}
         saveAim();remember(hit.key);shutter();move(x,y);feedback.textContent=(young?hit.name:hit.note)+' · '+count.textContent;
+        if(view==='field'&&BO.plagueEvidenceFilm)review.hidden=false;
       }
-      function point(e){const r=surface.getBoundingClientRect();move((e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height);}
+      function point(e){const r=surface.getBoundingClientRect();move((e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height);clear();}
       surface.addEventListener('pointerdown',e=>{
         if(!e.isPrimary||e.button!==0)return;
         surface.setPointerCapture(e.pointerId);point(e);saveAim();
@@ -152,7 +184,7 @@
       surface.addEventListener('lostpointercapture',saveAim);
       surface.addEventListener('keydown',e=>{
         const delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];
-        if(delta){e.preventDefault();move(x+delta[0],y+delta[1]);saveAim();}
+        if(delta){e.preventDefault();move(x+delta[0],y+delta[1]);clear();saveAim();}
         if(e.key==='Enter'||e.key===' '){e.preventDefault();take();}
       });
       move(x,y);
@@ -166,7 +198,8 @@
     if(view==='bench'){
       const stage=app.state.palace.hailShade || '';
       title.textContent=young?'등불 가리개':'집 안 작업대 · 등불 가리개';
-      hero.replaceChildren(shadeSvg(stage));
+      const bench=shadeSvg(stage);
+      hero.replaceChildren(bench);
       function setShade(nextStage,focusAction){
         app.state.palace.hailShade=nextStage;
         app.save();
@@ -183,6 +216,25 @@
       returnBtn.dataset.shadeAction='return';
       returnBtn.hidden=stage!=='crafted';
       returnBtn.disabled=stage!=='crafted';
+      // SVG의 천과 등불도 아래 큰 단추와 같은 작업을 한다. 끌기와 두 번 짚기를 모두 지원한다.
+      const svg=bench.querySelector('svg');
+      svg.style.touchAction='none';
+      const at=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      svg.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        const start=at(e);
+        svg.setPointerCapture(e.pointerId);
+        svg.onpointerup=end=>{
+          if(e.pointerId!==end.pointerId)return;
+          const dest=at(end);
+          const cloth=start.x>25&&start.x<165&&start.y>37&&start.y<137;
+          const lamp=dest.x>192&&dest.x<322&&dest.y>34&&dest.y<140;
+          if(stage==='crafted'){feedback.textContent='가리개를 두른 등불이에요.';return;}
+          if(lamp&&(stage==='cloth'||cloth)){setShade('crafted','return');return;}
+          if(cloth&&stage!=='cloth'){takeBtn.click();return;}
+          feedback.textContent=stage==='cloth'?'천을 오른쪽 등불에 맞춰요.':'왼쪽에 접힌 천부터 집어 봐요.';
+        };
+      };
       const backBtn=button('문간으로',()=>{
         switchView('shelter');
         slot.querySelector('.pf-action')?.focus({preventScroll:true});
@@ -205,6 +257,7 @@
       const shelter=view==='shelter';
       title.textContent=shelter?'경고를 들은 사람들':'처마에서 바라본 들';
       hero.replaceChildren(pic(shelter?'hail-shelter':'hail-storm',shelter?'사람이 줄을 잡고 소를 집 안으로 들인다':'처마 밖 들판에 우박이 쏟아진다'));
+      if(!shelter)hero.append(el('span',{class:'hail-fall','aria-hidden':'true'}));
       // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 처마 밖 핀은 영상 뒤 현장에서 대신한다.
       if(young&&!shelter)return 'palace-hail-storm';
       const spot=el('button',{type:'button',class:'pf-pin','aria-label':shelter?'문간의 가축 살펴보기':'처마 밖 우박 살펴보기',

@@ -277,6 +277,14 @@
         return;
       }
       if(seeking>=0 && !t.moved && Math.hypot(e.clientX-t.x,e.clientY-t.y)<=12){spotPoint(t.x,t.y);ghost={target:frame,at:Date.now()};return;}
+      if(portrait && index===-1 && !t.moved){
+        // 관찰경의 방 전체 그림도 직접 짚을 수 있다. 확대만 하고 발견 기록은 남기지 않는다.
+        const r=frame.getBoundingClientRect(),x=100*(t.x-r.left)/r.width,y=100*(t.y-r.top)/r.height;
+        const found=clues.findIndex(({crop:[l,top,w,h]})=>x>=l&&x<=l+w&&y>=top&&y<=top+h);
+        if(found!==-1){aim(found,true);ghost={target:frame,at:Date.now()};}
+        else subject.textContent='문과 식탁, 오른쪽 벽을 살펴봐요.';
+        return;
+      }
       const dx=e.clientX-t.x;
       if(Math.abs(dx)>24)aim(Math.max(0,Math.min(2,index<0?(dx<0?0:2):index+(dx<0?1:-1))),true);
     });

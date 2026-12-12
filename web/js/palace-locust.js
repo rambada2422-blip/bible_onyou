@@ -84,14 +84,34 @@
       title.textContent=young?'수확할 것이 남았을까?':'최온의 현장 수첩 · 수확할 것이 남았을까?';
       hero.replaceChildren(photo('twig','농부가 잎 없는 줄기를 들고 있고 아래쪽 바구니가 비어 있다'));
       const count=()=>Number(!!marks.twig)+Number(!!marks.basket);
+      // 첫 단서로 이동할 수 있다. 확대 중에도 다른 자리와 다음 단추를 가리지 않는다.
+      const guidance=()=>[
+        '줄기나 바구니 하나를 짚어요. 더 찾기는 선택!',
+        '기록 완료 · 한 곳 더 볼 수 있어요.',
+        '두 모습을 수첩에 나란히 담았어요. · 2/2'
+      ][count()];
+      const inset=el('button',{type:'button',class:'locust-inset',hidden:true});
+      hero.append(inset);
       for(const [key,spot] of [['twig',twig],['basket',basket]]){
         const ring=pin(spot.name,spot.x,spot.y,()=>{
           mark(key);ring.setAttribute('aria-pressed','true');shutter();
-          status.textContent=spot.note+' · 발견 '+count()+'/2';
+          inset.replaceChildren(photo(spot.detailPhoto,spot.name+' 확대'));
+          inset.setAttribute('aria-label',spot.name+' 크게 보기');
+          inset.hidden=false;
+          inset.onclick=()=>{
+            const close=button('들판으로',()=>dialog.close());
+            const dialog=el('dialog',{class:'locust-photo','aria-label':spot.name},
+              photo(spot.detailPhoto,spot.name+' 확대'),el('p',{},spot.note),close);
+            dialog.addEventListener('close',()=>{
+              dialog.remove();inset.hidden=true;ring.focus({preventScroll:true});
+            },{once:true});
+            tools.append(dialog);dialog.showModal();
+          };
+          status.textContent=(young?'':spot.note+' ')+guidance();
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
-      status.textContent='줄기와 바구니 안을 짚어 보세요. · 발견 '+count()+'/2';
+      status.textContent=guidance();
       tools.append(status);
       if(young)status.dataset.youngTask='';
       else tools.append(button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
@@ -106,18 +126,36 @@
       // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 바람 기록은 영상 뒤 현장에서 한다.
       if(young&&view==='arrival'){title.textContent='날아오는 메뚜기 떼';return 'palace-locust-east';}
       // 바람은 본문대로 흐른다. 플레이어는 관측 손잡이만 움직인다.
-      const trace=el('div',{class:'locust-trace '+side,'aria-hidden':'true'},el('span',{},east?'서 ← 동':'서 → 동'));
-      hero.append(trace);
+      const clue=el('span',{},east?'서 ← 동':'서 → 동');
+      const trace=el('div',{class:'locust-trace '+side,'aria-hidden':'true'},clue);
+      // 동풍 때는 왼쪽으로, 서풍 때는 오른쪽으로 휘는 관측 깃발. 정지 모드에서도 방향을 읽을 수 있다.
+      const vane=el('span',{class:'locust-vane '+side,'aria-hidden':'true'},el('i',{}));
+      const map=el('div',{class:'locust-map','aria-hidden':'true'},vane,trace);
+      hero.append(map);
       const instruction=east?'동쪽에서 서쪽으로':'서쪽에서 동쪽으로';
       const slider=el('input',{type:'range',min:0,max:4,step:1,value,'aria-label':wind+' 관측 손잡이'});
-      const track=el('div',{class:'locust-track'},el('span',{},'서'),slider,el('span',{},'동'));
+      const sides=[0,4].map((edge,i)=>{
+        const arrow=button(i?'동 →':'← 서',()=>{
+          if(edge===end){move(edge);return;}
+          clue.hidden=false;
+          map.classList.add('retrace');
+          status.textContent=young?'깃발 끝이 향한 쪽을 짚어요.':'깃발과 반대예요. 바람이 불어오는 곳과 가는 곳을 구별해 봐요.';
+        });
+        arrow.setAttribute('aria-label',(i?'동':'서')+'쪽으로 기록');
+        return arrow;
+      });
+      const track=el('div',{class:'locust-track'},sides[0],slider,sides[1]);
       const step=button('한 칸 따라가기',()=>move(value+(east?-1:1)));
       function sync(){
         slider.value=String(value);
         const progress=Math.abs(value-start);
         slider.setAttribute('aria-valuetext',instruction+' · '+progress+'/4');
         step.disabled=value===end;
-        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':young?'바람이 불어 가는 '+(east?'서쪽':'동쪽')+'으로 손잡이를 옮겨 보세요. · '+progress+'/4':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
+        map.classList.remove('retrace');
+        vane.style.left=(16+value*17)+'%';
+        clue.hidden=!(young&&east||value===end);
+        status.textContent=value===end?(young?'방향을 기록했어요.':wind+' · '+instruction+' 기록했어요.'):
+          young?'깃발을 보고 방향을 골라요.':app.state.tier==='t3'?'바람의 이름은 어디에서 따왔을까요? 떼가 갈 쪽을 골라요.':'깃발을 보고 떼가 갈 쪽을 고르거나 손잡이를 끌어요.';
       }
       function move(to){
         value=Math.min(4,Math.max(0,to));s[key]=value;
@@ -134,7 +172,7 @@
       question:['왕궁에 불려 온 두 사람','audience','왕궁에 선 모세와 아론','10:8',null],
       company:['누가 함께 갈까?','flock','왕좌의 바로가 가리키는 쪽에 모세와 아론이 서 있다','10:9','palace-court'],
       limit:['바로가 내건 조건','throne','왕좌에 앉아 있는 바로','10:11','palace-court'],
-      shore:['서풍 뒤의 바다','wind','서풍이 지나간 바닷가와 풀','10:19','palace-locust-west'],
+      shore:['서풍 뒤의 바다','locust-empty-shore','왼쪽에 갈대가 보이고 메뚜기가 떠난 바다 위로 빈 수평선이 이어진다','10:19','palace-locust-west'],
       king:['그 뒤 왕궁에서','hail-end','왕궁 문 쪽을 바라보는 바로와 신하들','10:20',null]
     };
     const [heading,key,alt,ref,cue]=views[view];title.textContent=(young?'':view==='question'?'최온과 찾기 · ':'온우의 기록 · ')+heading;
@@ -156,6 +194,8 @@
     if(!marks||!Object.keys(marks).length)return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'메뚜기가 온 들과 두 바람'),el('p',{},'『탐험대 이야기』 관찰 기록'),
       el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,name])=>el('li',{},name))));
+    if(marks.twig&&marks.basket)entry.append(el('div',{class:'locust-pair'},...[twig,basket].map(spot=>
+      el('figure',{},photo(spot.detailPhoto,spot.name+' 확대'),el('figcaption',{},spot.name)))));
     if(marks.shore&&marks.king)entry.append(button('말씀 인장 · 출 10:19–20',()=>openBook('10:20')));
     return entry;
   }

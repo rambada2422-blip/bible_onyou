@@ -44,12 +44,13 @@
     function mark(key) { marks[key]=true;app.save(); }
     if(view==='ash'){
       const frame=frames[0], spot=frame.spots[0];
+      const pile=BO.plagueCluePhoto.detail('ash');
       hero.replaceChildren(picture(frame.image,frame.alt),pin(spot.label+' 살펴보기',spot.x,spot.y,()=>{
-        mark('ash');openBook('9:8');
+        mark('ash');pile.open=true;openBook('9:8');
       }));
       title.textContent='최온의 발견 · 화덕 곁의 재';
       feedback.textContent=frame.prompt;
-      tools.append(feedback);
+      tools.append(feedback,pile,BO.plagueCluePhoto.detail('hands'));
       return null;
     }
     if(view==='reel'){
@@ -60,7 +61,8 @@
       next.dataset.windForward='';
       const controls=el('div',{class:'kiln-reel'},previous,slider,next);
       const count=el('span',{class:'kiln-counter'});
-      tools.append(controls,feedback);
+      const enlarged=el('div',{class:'kiln-details'});
+      tools.append(controls,feedback,enlarged);
       function drawFrame(){
         const frame=frames[index];
         title.textContent='휴의 기록 필름 · '+frame.name;
@@ -73,13 +75,37 @@
         }
         updateCount();
         hero.replaceChildren(picture(frame.image,frame.alt),count);
+        function inspect(active){
+          const photos=frame.spots.filter(spot=>marks[spot.key]&&spot.key!=='beast')
+            .map(spot=>BO.plagueCluePhoto.detail(spot.key,spot.key===active));
+          if(index===0)photos.push(BO.plagueCluePhoto.detail('hands'));
+          enlarged.replaceChildren(...photos);
+        }
+        inspect();
         for(const spot of frame.spots){
           const target=pin(spot.label,spot.x,spot.y,()=>{
             mark(spot.key);shutter();target.setAttribute('aria-pressed','true');updateCount();
             feedback.textContent=spot.note+' · '+count.textContent;
+            inspect(spot.key);
           });
           target.setAttribute('aria-pressed',String(!!marks[spot.key]));hero.append(target);
         }
+        // 기록 필름을 손으로 밀어 두 사진을 연결한다. 사진 속 인물에게는 손대지 않는다.
+        const image=hero.querySelector('img');
+        image.style.touchAction='pan-y';
+        image.onpointerdown=e=>{
+          if(!e.isPrimary||e.button!==0)return;
+          image.setPointerCapture(e.pointerId);
+          const from=e.clientX;
+          image.onpointerup=end=>{
+            if(end.pointerId!==e.pointerId)return;
+            const dx=end.clientX-from;
+            if(Math.abs(dx)<36){feedback.textContent='사진을 옆으로 밀어 보세요.';return;}
+            const to=index+(dx<0?1:-1);
+            if(!frames[to]){feedback.textContent=to<0?'첫 사진이에요. 왼쪽으로 밀어 보세요.':'마지막 사진이에요. 오른쪽으로 밀면 되돌아가요.';return;}
+            wind(to);
+          };
+        };
         feedback.textContent=frame.prompt;
       }
       function wind(to){

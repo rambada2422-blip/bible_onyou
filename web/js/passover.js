@@ -135,7 +135,18 @@
         pin.textContent = known ? '✓' : '✦';
         pin.setAttribute('aria-label', known ? row[0] + ' 단서 다시 보기' : positions[j] + ' 단서 살펴보기');
         pin.setAttribute('aria-pressed', String(j === i));
-        chips.children[j].textContent = known ? '✓ ' + row[0] : '미발견';
+        var card = chips.children[j].firstElementChild;
+        card.textContent = known ? '✓ ' + row[0] : '미발견';
+        card.setAttribute('aria-label', (known ? row[0] : positions[j] + ' 빈칸') + ' 확대하기');
+        if (known) {
+          var thumb = app.pic('ex07-room', '', '');
+          var crop = field.clues[j].crop;
+          thumb.style.width = 10000 / crop[2] + '%';
+          thumb.style.height = 10000 / crop[3] + '%';
+          thumb.style.left = -100 * crop[0] / crop[2] + '%';
+          thumb.style.top = -100 * crop[1] / crop[3] + '%';
+          card.prepend(el('span', {class:'po-room-thumb', 'aria-hidden':'true'}, thumb));
+        }
         chips.children[j].classList.toggle('found', known);
       });
       if (i >= 0) {
@@ -192,14 +203,20 @@
         if (attireOn && !(s.seen & (1 << i))) openLens(i); else observe(i, true);
       }, 'po-pin');
       pins.append(pin);
-      chips.append(el('li'));
+      var card = el('button', {type:'button', class:'po-room-card', on:{click:function () {
+        if (attireOn) openLens(i); else pin.click();
+      }}});
+      chips.append(el('li', {}, card));
     });
     // 그림의 세 문 표시와 구운 양도 각각 해당 단서 핀과 같은 행동을 한다.
     var pictureTargets = [
       {clue:0, left:.05, top:.35, right:.12, bottom:.44},
       {clue:0, left:.15, top:.17, right:.29, bottom:.24},
       {clue:0, left:.32, top:.36, right:.38, bottom:.44},
-      {clue:1, left:.48, top:.585, right:.62, bottom:.69}
+      {clue:1, left:.31, top:.58, right:.71, bottom:.78},
+      {clue:2, left:.74, top:.29, right:.85, bottom:.78},
+      {clue:2, left:.84, top:.51, right:.96, bottom:.82},
+      {clue:2, left:.69, top:.77, right:.87, bottom:.88}
     ];
     pins.addEventListener('click', function (event) {
       if (event.target !== pins) return;
@@ -208,7 +225,12 @@
       var hit = pictureTargets.find(function (area) {
         return x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
       });
-      if (hit) pins.children[hit.clue].click();
+      if (hit) { pins.children[hit.clue].click(); return; }
+      var circle = el('span', {class:'po-ripple','aria-hidden':'true'});
+      circle.style.left = x * 100 + '%';
+      circle.style.top = y * 100 + '%';
+      pins.append(circle);
+      setTimeout(function () { circle.remove(); }, 700);
     });
     land.append(pins);
     body.append(chips, detail, next, el('div', {class:'po-field-bar'},
