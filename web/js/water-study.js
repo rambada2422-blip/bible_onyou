@@ -38,13 +38,16 @@
     const canvas=el('canvas',{width:776,height:488,role:'img','aria-label':'마라의 나중 사진 · 물결 속 나무'});
     board.append(canvas);
     const g=canvas.getContext('2d');
-    const turns=level===0?[.82,.5,.18]:[.82,.5,.18,-.37,-.63];
+    // 새로 그릴 때 작은 물결을 확대한다. 옛 저장에는 큰 물결의 좌표를 유지한다.
+    const inner=level>0&&book.inner===true;
+    const turns=level===0?[.82,.5,.18]:inner?[.82,1.37,1.63,2.18,2.5]:[.82,.5,.18,-.37,-.63];
+    const zoom=inner?84/48:1,ry=inner?10.5*zoom:18;
     const total=turns.length;
     const mirror=book.reverse===true;
     const angle=a=>Math.PI*(mirror?1-a:a);
     // wilderness-landscape.js의 그림 (800×396) 안에서 관찰한 중심과 반지름.
     function at(a){
-      const x=84*Math.cos(a),y=18*Math.sin(a),r=-.055;
+      const x=84*Math.cos(a),y=ry*Math.sin(a),r=-.055;
       return [(97+x*Math.cos(r)-y*Math.sin(r))/194,(61+x*Math.sin(r)+y*Math.cos(r))/122];
     }
     const marks=turns.map(v=>at(angle(v)));
@@ -60,14 +63,30 @@
       dot.setAttribute('aria-label',name+' · '+(x<.4?'왼쪽':x>.6?'오른쪽':'가운데'));
       board.append(dot);return dot;
     });
+    if(!stamp&&level){
+      // 사물의 위치 순서로 움직인다. Tab 순서가 답안이 되지 않게 묶어 둔다.
+      const order=dots.map((_,i)=>i).sort((a,b)=>marks[a][0]-marks[b][0]);
+      board.setAttribute('role','group');
+      board.setAttribute('aria-label','물결의 점 · 좌우 방향키로 이동하고 Enter로 이어요.');
+      function select(i){dots.forEach((dot,j)=>dot.tabIndex=i===j?0:-1);}
+      select(0);
+      board.addEventListener('focusin',e=>{if(dots.includes(e.target))select(dots.indexOf(e.target));});
+      board.addEventListener('keydown',e=>{
+        const i=order.indexOf(dots.indexOf(e.target));
+        if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const j=e.key==='Home'?0:e.key==='End'?order.length-1:(i+(e.key==='ArrowLeft'?-1:1)+order.length)%order.length;
+        dots[order[j]].focus();
+      });
+    }
     function paint(){
       const n=progress();
-      g.drawImage(source,225,201,194,122,0,0,776,488);
+      g.drawImage(source,322-97/zoom,262-61/zoom,194/zoom,122/zoom,0,0,776,488);
       if(n>=2){
         g.lineCap='round';
         for(const [width,color] of [[14,'#182f368c'],[7,'#fff3ab']]){
           g.beginPath();g.lineWidth=width;g.strokeStyle=color;
-          g.ellipse(388,244,336,72,-.055,angle(turns[0]),angle(turns[n-1]),!mirror);g.stroke();
+          g.ellipse(388,244,336,4*ry,-.055,angle(turns[0]),angle(turns[n-1]),mirror===inner);g.stroke();
         }
       }
       if(stamp)return;
@@ -78,11 +97,13 @@
         b.textContent=i<n?'✓':level===0?String(i+1):i===n&&(hint||n<2)?'◎':'·';
         b.hidden=goal();
       });
-      guide.textContent=goal()?'내 그림 · 나무를 감싼 물결':level===0?
+      const side=mirror?'오른쪽':'왼쪽';
+      guide.textContent=goal()?(inner?'내 그림 · 나무에 가까운 물결':'내 그림 · 나무를 감싼 물결'):level===0?
         '1부터 차례로 잇거나 점을 하나씩 눌러요.':
-        '금빛 점부터 나무 바깥의 큰 물결을 따라가요. '+(mirror?'오른쪽':'왼쪽')+' 아래에서 시작해요.';
+        (inner?'안쪽 물결을 키웠어요. ':'큰 물결을 따라가요. ')+side+' 아래부터 이어요. 짚거나 ← → 와 Enter로 골라요.';
       note.textContent=goal()?'나무 곁에 번진 파문을 수첩에 그렸어요.':n+' / '+total+' · '+
-        (!n?'손으로 그리거나 점을 눌러요.':n<3?'아래쪽 곡선을 따라가요.':'위쪽으로 돌아가요.');
+        (inner?(n<2?'위쪽으로 돌아가요.':n===2?'나무 위를 지나가요.':'아래쪽 물결로 돌아와요.'):
+          !n?'손으로 그리거나 점을 눌러요.':n<3?'아래쪽 곡선을 따라가요.':'위쪽으로 돌아가요.');
     }
     if(stamp){paint();return canvas;}
     function check(i){
@@ -91,7 +112,7 @@
       if(i!==n){
         hint=true;paint();
         note.textContent=i===total?'물결은 나무를 감싸고 있어요. 더 가까운 점을 찾아요.':
-          i===total+1?'여긴 모래톱이에요. 물 안쪽으로 돌아가요.':'선이 끊겼어요. 금빛 점부터 이어 봐요.';
+          i===total+1?(inner?'나무에서 멀어졌어요. 안쪽 물결을 찾아요.':'여긴 모래톱이에요. 물 안쪽으로 돌아가요.'):'선이 끊겼어요. 금빛 점부터 이어 봐요.';
         play('tap');return;
       }
       hint=false;book.progress=n+1;paint();update(goal());
@@ -297,6 +318,7 @@
     const controls=el('div',{class:'water-lines'});
     const restart=choice(marah?'반대쪽부터 그리기':'햇빛 방향 바꾸기',()=>{
       book.reverse=!book.reverse;book.progress=0;delete book.line0;delete book.line1;
+      if(marah&&level)book.inner=!book.inner;
       if(!marah&&level===2)book.short=true;
       save();refresh();render();
       (board.querySelector('button:not([hidden])')||controls.querySelector('input')).focus();
@@ -325,7 +347,7 @@
     function update(done){
       if(done){
         book.done=true;
-        book.last={reverse:book.reverse===true,short:book.short===true,progress:book.progress,line0:book.line0,line1:book.line1};
+        book.last={reverse:book.reverse===true,inner:book.inner===true,short:book.short===true,progress:book.progress,line0:book.line0,line1:book.line1};
       }
       save();
       buttons();

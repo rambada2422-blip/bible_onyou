@@ -599,7 +599,14 @@
       if(right&&near&&ui.frames&&p.phase===2)ui.frames[p.frame].focus();
     }
     function showFace(i,expression){
-      ui.talk.replaceChildren(BO.wildFeel.portrait(crew[i].id,expression),el('div',{},el('b',{},'『탐험대 이야기』 '+crew[i].name),el('span',{},crew[i].lines[s.mode])));
+      // 다른 도구를 든 친구도 지금 필요한 관찰을 알려 준다.
+      let line=crew[i].lines[s.mode];
+      if(!young()&&p.phase<3&&i!==p.phase){
+        const first=stage.id==='marah'?'최온을 불러 물결 속을 들여다보자.':
+          stage.id==='elim'?'최온과 함께 샘 주변을 살펴보자.':'최온의 렌즈로 작은 흔적을 보자.';
+        line=[first,'휴를 불러 장비 눈금을 맞추자.','온우와 풍경을 수첩에 옮기자.'][p.phase];
+      }
+      ui.talk.replaceChildren(BO.wildFeel.portrait(crew[i].id,expression),el('div',{},el('b',{},'『탐험대 이야기』 '+crew[i].name),el('span',{},line)));
     }
     function currentEvidence(){
       if(stage.groundPoint&&p.phase===1){const view=stage.observations[1];return [view.caption,view.verse];}

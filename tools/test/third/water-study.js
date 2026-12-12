@@ -57,7 +57,12 @@ async function run(browser,root,k){
   const status=q('.water-note'),dots=q('.water-dot');
   async function enter(id){
     await p.goto(root+'#'+id);
-    if(k)await hit(q('.wf-role').first());
+    if(k){
+      await hit(q('.wf-role').nth(1));
+      assert.match(await q('.wf-talk span').innerText(),/최온/);
+      await image(id+'-다른친구');
+      await hit(q('.wf-role').first());
+    }
     await hit(q('.wf-pin'));
     if(!k){
       await q('.wf-near-pair figure').last().tap();
@@ -110,6 +115,42 @@ async function run(browser,root,k){
       for(let i=1;i<(k===0?3:5);i++)await hit(dots.nth(i));
     }
     await image('파문-완성');
+    if(k){
+      await hit(btn('반대쪽부터 그리기'));
+      await image('안쪽-시작');
+      assert.match(await q('.water-guide').innerText(),/안쪽/);
+      const focused=q('.water-dot:focus');
+      const name=()=>focused.getAttribute('aria-label',{timeout:3000});
+      assert.match(await name(),/아래 물결 · 오른쪽/);
+      await p.keyboard.press('Enter');
+      await p.keyboard.press('Tab');
+      assert.equal(await focused.count(),0);
+      await p.keyboard.press('Shift+Tab');
+      assert.match(await name(),/아래 물결 · 오른쪽/);
+      async function link(target){
+        for(let t=0;t<7;t++){
+          if(target.test(await name())){await p.keyboard.press('Enter');return;}
+          await p.keyboard.press('ArrowLeft');
+        }
+        assert.fail('선택할 수 없는 점');
+      }
+      await link(/위 물결 · 오른쪽/);
+      assert.match(await status.innerText(),/2 \/ 5/);
+      await p.reload();
+      await hit(q('.wf-tool [data-water=marah]'));
+      await p.setViewportSize({width:568,height:320});
+      await image('안쪽-가로');
+      assert.match(await q('.water-guide').innerText(),/안쪽/);
+      assert.equal(await q('.water-dot.marked').count(),2);
+      await dots.first().focus();
+      if(k===2){await link(/사진 아래/);assert.match(await status.innerText(),/멀어졌어요/);}
+      await link(/위 물결 · 왼쪽/);
+      await link(/아래 물결 · 왼쪽/);
+      await link(/아래 물결 · 가운데/);
+      await image('안쪽-완성');
+      assert.match(await q('.water-guide').innerText(),/가까운 물결/);
+      await p.setViewportSize({width,height});
+    }
     assert.match(await status.innerText(),/파문/);
     await leave();
     assert(await btn('접사 렌즈로 살펴보기').isVisible());

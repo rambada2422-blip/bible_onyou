@@ -73,6 +73,7 @@ async function run(b,mode){
     }
     await act('그늘막에서 센 묶음 옮기기');
     assert(await load.isDisabled());
+    assert(await btn('기록 대조').evaluate(e=>e===document.activeElement));
     assert.equal(await q('.elim-row[aria-pressed=true]').count(),10);
     await act('기록 대조');await shot('수첩-모음');
     assert.match(await q('.elim-count').innerText(),/물샘 · 12[\s\S]*종려나무 · 70/);
