@@ -1,4 +1,6 @@
 /* 최현 박사의 연구실 · 시내산에서 가져온 사진에 탐험대의 장비 자국을 남긴다. */
+/* 첫 조각을 들기 전에도 두 줄을 비워 둬서 끄는 동안 홈의 높이가 바뀌지 않게 한다. */
+.rv-page:has(.rv-machine) .rv-feedback {display:block;min-height:3em}
 .rp-open {display:block;margin:12px auto;min-height:46px;padding:8px 16px;background:#f7cf85;border:2px solid #946838;border-radius:15px;color:#332514;font:700 16px/1.4 var(--f-body)}
 .rp-album {box-sizing:border-box;width:min(610px,98vw);max-width:none;max-height:97dvh;margin:auto;padding:0 15px 15px;overflow:auto;overscroll-behavior:contain;color:#173c3e;background:#fff4dc;border:2px solid #cba874;border-radius:20px;text-align:left;word-break:keep-all;font:16px/1.4 var(--f-body)}
 .rp-album::backdrop {background:#051526c9}

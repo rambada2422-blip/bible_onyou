@@ -73,7 +73,8 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
     await R.tabernacle(p);
     await tap(R.words(age).ready);
     await shot('02-조립전');
-    await R.assemble(p);
+    if(age===0 && !before)await workshop(p,shot);
+    else await R.assemble(p);
     await shot('03-사진선택');
     assert.equal(await p.locator('.rv-use').count(),age===2?2:3);
     const label=age===2?'멀리 선 백성':'내가 고른 풍경';
@@ -104,6 +105,42 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
     throw e;
   } finally {await ctx.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function workshop(p,shot) {
+  // 390에서 홈이 오답 안내와 함께 21px 움직였던 경로. 첫 위치를 읽은 뒤 같은 자리로 재시도한다.
+  await p.setViewportSize({width:390,height:844});
+  const get=name=>p.getByRole('button',{name,exact:true});
+  const center=async name=>{
+    const r=await get(name).boundingBox();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  };
+  const gear=await center('최온의 톱니바퀴'),hole=await center('톱니바퀴 홈');
+  const cdp=await p.context().newCDPSession(p);
+  async function drag(to) {
+    const touch=(type,t)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:t==null?[]:[{
+      x:gear.x+(to.x-gear.x)*t,y:gear.y+(to.y-gear.y)*t
+    }]});
+    await touch('touchStart',0);
+    for(let i=1;i<=10;i++)await touch('touchMove',i/10);
+    await touch('touchEnd');
+  }
+  await shot('02a-조립대');
+  await drag(await center('등불 유리 홈'));
+  await shot('02b-거절');
+  const current=await center('톱니바퀴 홈');
+  console.log('첫 홈 → 잘못 끼운 뒤',hole,current);
+  assert.deepEqual(current,hole);
+  assert.match(await p.locator('.rv-feedback').innerText(),/모양/);
+  await drag(hole);
+  await get('휴의 나침반 바늘').tap();
+  assert.equal(await get('휴의 나침반 바늘').getAttribute('aria-pressed'),'true');
+  await get('나침반 바늘 홈').tap();
+  assert.match(await p.locator('.rv-counter').innerText(),/2 \/ 3/);
+  await shot('02c-한번에');
+  await get('온우의 등불 유리').tap();
+  await get('등불 유리 홈').tap();
+  await p.setViewportSize(viewport);
+}
 
 async function tryAlbum({p,age,tap,shot,data,road}) {
   const opener='세 친구의 사진첩 열기';
@@ -154,7 +191,8 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
   await shot('11-세친구');
   const markers=await studio.locator('.rp-sheet small').allTextContents();
   console.log('사진 도장',markers);
-  await press('닫기');
+  await press('사진첩 닫기');
+  await studio.waitFor({state:'detached'});
   await p.reload();
   await p.locator('#road-album').tap();
   await tap(opener);

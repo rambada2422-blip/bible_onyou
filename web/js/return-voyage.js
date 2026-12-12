@@ -186,6 +186,7 @@
     }
     function collect() {
       if (solved) {
+        if (photos.every(stampOf)) { dialog.close(); return; }
         photo=photos[(photos.indexOf(photo)+1)%photos.length];
         tool=parts[(parts.indexOf(tool)+1)%parts.length];
         update();
@@ -212,7 +213,7 @@
       marker.style.left=Math.max(8,Math.min(92,photo.xy[0]))+'%';
       marker.style.top=Math.max(16,Math.min(84,photo.xy[1]))+'%';
       note.textContent=photoTitle(photo,true,tier)+' · '+tool.who+'의 도장을 찍었어요.'+(saved===false?' 이 화면에서만 보여요.':'');
-      keep.textContent=photos.length>1?'다음 사진에 도장 찍기':'다른 친구와 다시 해 보기';
+      keep.textContent=photos.every(stampOf)?'사진첩 닫기':'다음 사진에 도장 찍기';
     }
     showSheet(); update();
     dialog.addEventListener('close',()=>{dialog.remove();if(opener.isConnected)opener.focus({preventScroll:true});},{once:true});
@@ -342,7 +343,8 @@
           workshop(); feedback.textContent=p.name+(p.id==='needle'?'을':'를')+' 끼웠어요.';
           content.querySelector('.rv-part:not(:disabled)').focus({preventScroll:true});
         },'rv-socket rv-'+p.id);
-        slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈')); machine.append(slot);
+        slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈'));
+        machine.append(app.tapAfterDrag(slot));
         const item=button('',()=>{
           selected=p.id;
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
@@ -354,7 +356,7 @@
         item.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.symbol+' '+p.name),el('small',{},p.who+(fitted?' · 조립됨':'')));
         if(showPieces)item.append(ribbon(p));
         if(!fitted)draggable(item,p,machine);
-        tray.append(item);
+        tray.append(app.tapAfterDrag(item));
       }
     }
     function camera() {
