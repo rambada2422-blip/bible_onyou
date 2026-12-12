@@ -191,7 +191,9 @@
       const places=tabs([['field','우박 맞은 밭'],['goshen','고센 밭']],'hailPlace','휴가 살필 장소');
       // 8~10세는 칸 단추 없이 아래 '다음' 단추로 밭을 옮긴다 (단추는 숨겨 두고 그대로 쓴다).
       if(young){places.hidden=true;capture.dataset.youngTask='';hint.textContent='찾아 줘';}
-      tools.append(places,capture,hint,feedback);
+      tools.append(places,capture,hint);
+      if(BO.hailWindow&&openMediaDialog)tools.append(BO.hailWindow.trigger(tools,openMediaDialog,shutter,view));
+      tools.append(feedback);
       if(view==='goshen'&&!young)tools.append(button('고센의 기록 · 출 9:26',()=>read('goshenVerse','9:26')));
       return here.cue;
     }
@@ -303,9 +305,11 @@
   }
   function journal(openBook){
     const marks=app.state.palace.hailMarks;
-    if(!marks||!Object.keys(marks).length)return null;
+    const windows=BO.hailWindow?.journal();
+    if(!marks||!windows&&!Object.keys(marks).length)return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'우박이 내린 들과 고센'),
       el('p',{},'『탐험대 이야기』 관찰 기록'),el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,label])=>el('li',{},label))));
+    if(windows)entry.append(windows);
     if(marks.cleared&&marks.king)entry.append(button('말씀 인장 · 출 9:33–35',()=>openBook('9:35')));
     return entry;
   }

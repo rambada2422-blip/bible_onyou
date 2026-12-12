@@ -91,3 +91,65 @@
   font-size:14px;white-space:nowrap;
 }
 .palace-picture .darkness-revisit:active {transform:translateX(-50%) translateY(1px);}
+
+/* 창가 관찰. 기존 확대경의 조준 영역 밖에서 여는 별도 수첩. */
+.pf-tools .hw-open {background:#275954;color:#fff5d8;border-color:#163c36}
+.hw-open[data-kept=true] {box-shadow:inset 0 -4px #ffd381}
+.palace-screen[data-young] .pf-tools:has(.hw-open) {column-gap:6px}
+.palace-screen[data-young] .pf-tools:has(.hw-open) .pf-action {padding-inline:8px}
+.hw-window {box-sizing:border-box;margin:auto;background:#faf0d6;border:1px solid #e1cf9c;color:#292d25;
+  width:min(94vw,616px);max-width:none;max-height:96dvh;overflow:auto;border-radius:15px;padding:0;
+  font:500 1rem/1.4 var(--f-body);word-break:keep-all;overscroll-behavior:contain}
+.hw-window::backdrop {background:#0c1822e6}
+.hw-window header {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;
+  color:#fff2c9;background:#1c3d38;position:sticky;top:0;z-index:1}
+.hw-window h2 {font:1.22rem/1.25 var(--f-display)}
+.hw-window h2 small {display:block;font:500 .87rem/1.3 var(--f-body);color:#fcdb9d}
+.hw-window button {min-height:44px;min-width:44px;box-sizing:border-box;cursor:pointer;
+  color:#273831;border:1px solid #8c7654;border-radius:9px;padding:4px 8px;background:#fffbef;font:700 .97rem/1.28 var(--f-body)}
+.hw-window button[aria-pressed=true],.hw-window .hw-snap {color:#fff8e4;background:#28524e;border-color:#18463c;box-shadow:inset 0 -3px #e1b363}
+.hw-window .hw-compare {background:#ffe4a5;color:#47301a}
+.hw-window .hw-compare:focus-visible,.hw-window :focus-visible {outline:3px solid #d3661b;outline-offset:-3px;box-shadow:inset 0 0 0 5px #fff}
+.hw-body,.hw-work,.hw-rack {display:grid;gap:7px;min-width:0;align-content:start}
+.hw-body {padding:9px}
+.hw-switch,.hw-levels,.hw-pan,.hw-guess {display:flex;gap:6px;align-items:stretch}
+.hw-switch button,.hw-levels button,.hw-guess button {flex:1 1 0}
+.hw-pan input {flex:1;min-width:0;height:44px;accent-color:#1f5347}
+.hw-board {background:#543b2a;padding:5px;box-shadow:inset 0 0 0 2px #956d46;border-radius:13px;overflow:hidden}
+.hw-board canvas,.hw-pairs canvas {display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:9px}
+.hw-board canvas {touch-action:none;cursor:crosshair;user-select:none}
+.hw-window p {margin:0}
+.hw-hint {min-height:2.75em;font-size:.96rem;padding-inline:3px}
+.hw-result {background:#254b46;color:#fff3d6;padding:6px 9px;min-height:3.55em;border-radius:9px}
+.hw-pairs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.hw-pairs :is(figure,.hw-space) {border-radius:8px;background:#eddcb4;margin:0;padding:4px;text-align:center;color:#352919;font-size:.94rem}
+.hw-pairs figcaption {font-weight:700;padding:5px 0 2px}
+.hw-space {display:grid;align-content:center}
+.hw-pairs>p {grid-column:1/-1;text-align:center;margin-block:24px}
+.hw-journal summary {min-height:44px;cursor:pointer;padding:11px 1px;color:#215044;font-weight:700}
+.hw-journal .hw-pairs {margin:5px 0}
+@media(max-width:360px),(max-height:410px){
+  .hw-window {width:min(97vw,620px)}
+  .hw-body {padding:6px}
+  .hw-body,.hw-rack,.hw-work {gap:5px}
+  .hw-window button {font-size:.91rem;padding-inline:4px}
+  .hw-body p {font-size:.92rem}
+}
+@media(orientation:landscape) and (max-height:490px){
+  .hw-window {width:min(97vw,850px)}
+  .hw-window header {padding:3px 9px}
+  .hw-window h2 {display:flex;align-items:center;gap:8px;font-size:1.1rem}
+  .hw-body {grid-template-columns:1fr 1fr}
+  .hw-rack {align-self:center}
+  .hw-board {max-width:min(100%,calc((96dvh - 125px)*1.7778));justify-self:center}
+  .hw-work {align-content:center}
+  .hw-body.hw-album {grid-template-columns:1fr 1fr;align-content:start}
+  .hw-album .hw-pairs {grid-row:1/4;grid-column:1;max-height:calc(96dvh - 70px);overflow:auto}
+  .hw-album :is(.hw-guess,.hw-result,.hw-hint) {grid-column:2}
+}
+@media(min-height:491px),(orientation:portrait){
+  .hw-album .hw-pairs {max-height:calc(96dvh - 273px);overflow:auto}
+}
+@media(min-height:491px) and (max-height:740px){
+  .hw-board {width:min(100%,max(275px,calc((96dvh - 390px)*1.7778)));justify-self:center}
+}
