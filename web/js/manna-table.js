@@ -25,6 +25,16 @@
     const n=record(s);
     return n&&ok(n.mark)&&n.mark<3?families[n.mark]:'';
   }
+  // 다시 나누는 중에도 수첩에 붙은 무늬는 직전에 마친 장막을 가리킨다.
+  // 원래 수첩에 남긴 무늬가 없거나 손상된 경우 연습용 배치만 읽는다.
+  function dayMemo(s){
+    const levels=rounds[s.mode], n=record(s);
+    const names=families.slice();
+    if(!ribbon(s))return {practice:true,mark:2,slot:levels.length*names.length,names,sizes:levels[0][0].slice()};
+    const complete=n.have.every((v,i)=>v===levels[n.plan][0][i]);
+    const index=complete?n.plan:(n.plan+levels.length-1)%levels.length;
+    return {practice:false,mark:n.mark,slot:index*names.length+n.mark,names,sizes:levels[index][0].slice()};
+  }
   function fresh(s,previous){
     const plan=previous?(previous.plan+1)%rounds[s.mode].length:0;
     return {plan,have:[...rounds[s.mode][plan][1]],steps:0,mark:previous?.mark??null,active:true};
@@ -156,5 +166,5 @@
       level?'두 곳을 차례로 짚거나 끌어요.':'바구니에서 장막까지 옮겨요.';
     remember();
   }
-  BO.mannaTable={mount,record,ribbon};
+  BO.mannaTable={mount,record,ribbon,dayMemo};
 })();

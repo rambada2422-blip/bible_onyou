@@ -62,6 +62,8 @@
   function provisions(ctx){
     const {work,store,checkpoints,crew,st,lead,message,world,feedback,complete,button,save,dewStripe}=ctx;
     const two=st.id==='sabbath';
+    const trip=two?dayTrip(ctx):null;
+    if(two&&store.packed&&trip.resume())return;
     function family(){
       BO.mannaTable.mount(ctx,carry,()=>{
         provisions(ctx);
@@ -107,6 +109,7 @@
       grain.textContent=two?'오늘에서 한 몫':'한 몫씩 · '+(3-bowls.filter((b,i)=>store.given&(1<<i)).length)+'몫 남음';
       tents.hidden=two||store.given!==7;
       open.hidden=!two||!packed;
+      if(trip)trip.entry.hidden=!packed;
       if(two&&store.paired===3)open.textContent='두 날의 사진 다시 보기';
       work.classList.toggle('wf-packed',grain.disabled);
       lead.textContent=two?(packed?'여섯째 날에 거둔 두 몫이에요.':
@@ -133,7 +136,9 @@
     for(const source of two?[art,grain,bowls[0]]:[art,grain]){
       carry(work,source,bowls,()=>el('span',{class:'wf-carry-grain','aria-hidden':'true'}),()=>!grain.disabled,serve);
     }
-    work.replaceChildren(art,grain,dish,open,tents);draw();
+    work.replaceChildren(art,grain,dish,open,tents);
+    if(two)work.append(trip.entry);
+    draw();
     if(two&&store.sorting&&store.packed){daybook(ctx,false);return;}
     if(two&&checkpoints.manna?.done)message.textContent=stamp?'장막에서 남긴 '+stamp+' 무늬예요.':'만나를 나누던 수첩 속 그릇이에요.';
     if(!two&&checkpoints.elim?.done){
@@ -152,6 +157,7 @@
       b.setAttribute('aria-label',day+' 사진 놓기');
       days.append(b);return b;
     });
+    const trip=dayTrip(ctx);
     const order=store.order===1?[0,1]:[1,0];
     const photos=st.photoCrops.map((crop,i)=>{
       const photo=el('canvas',{role:'img','aria-label':st.trail[i][0],width:336,height:185});
@@ -177,6 +183,7 @@
     function draw(){
       const finished=store.paired===3;
       lead.textContent=finished?'두 날의 풍경을 모두 찾았어요.':'사진을 맞는 날로 끌어요. 사진과 날짜를 차례로 짚어도 돼요.';
+      trip.entry.hidden=!finished;
       cards.hidden=finished;again.hidden=!finished;replay.hidden=true;
       for(const [i,b] of photos.entries()){
         const fixed=!!(store.paired&(1<<i));
@@ -206,8 +213,209 @@
       else photos[1-i].focus({preventScroll:true});
     }
     cards.append(...order.map(i=>photos[i]));
-    message.textContent='';work.replaceChildren(cards,days,el('div',{class:'wf-day-keys'},again,back));draw();
+    message.textContent='';work.replaceChildren(cards,days,el('div',{class:'wf-day-keys'},again,back),trip.entry);draw();
     if(focus)(photos[order.find(i=>!photos[i].disabled)]||again).focus();
+  }
+  // 탐험대 수첩에서만 하는 이틀 살림 놀이. 광야 답사와 원래의 두 몫·두 사진은 건드리지 않는다.
+  function dayTrip(ctx){
+    const {camp,button,save}=ctx;
+    const memo=BO.mannaTable.dayMemo(camp);
+    const {practice,slot,mark,names}=memo;
+    const level=camp.mode;
+    const raw=camp.dayTrips?.[level]?.[slot];
+    const valid=k=>Number.isInteger(k)&&k>=0&&k<=2&&(level===0||k!==mark);
+    const home=(valid(raw?.home)||raw?.home===-1)?raw.home:(level?-1:mark);
+    const mask=level?7^(1<<mark):7;
+    const wins=Number.isInteger(raw?.wins)&&raw.wins>0&&raw.wins<=7?(raw.wins&mask):0;
+    const note={home,wins,open:raw?.open===true,rest:raw?.rest===true,put:raw?.put};
+    function remember(){
+      if(!Array.isArray(camp.dayTrips))camp.dayTrips=[];
+      if(!Array.isArray(camp.dayTrips[level]))camp.dayTrips[level]=[];
+      camp.dayTrips[level][slot]=note;
+      save();
+    }
+    const title=practice?'연습':names[mark];
+    const count=[0,1,2].filter(k=>wins&(1<<k)).length;
+    const limit=level?2:3;
+    const done=count?' '+count+'/'+limit+(count===limit?' ✓':''):'';
+    const entry=tapAfterDrag(button('선택 · '+title+' 장막의 이틀'+done,()=>{
+      note.open=true;openTrip(ctx,memo,note,remember,true);
+    },'wf-trip-open'));
+    return {entry,resume:()=>{if(note.open)openTrip(ctx,memo,note,remember,false);return note.open;}};
+  }
+  function openTrip(ctx,memo,note,remember,focus){
+    const {work,camp,world,lead,message,feedback,button,replay,store}=ctx;
+    const {practice,mark,names,sizes}=memo;
+    const level=camp.mode;
+    const here=level?mark:note.home;
+    const crew=level?[mark,note.home]:[here];
+    const family=sizes[here]||0,neighbor=level?sizes[note.home]||0:0;
+    const n=family+neighbor;
+    // 중간 연령은 우리 장막만 이미 먹은 상태. 높은 연령은 두 집 합계가 맞아도 한 집에 모자란다.
+    const total=2*n-(level===1?family:0);
+    const shift=note.home===(mark+1)%3?Math.min(2,neighbor-1):-Math.min(2,family-1);
+    const start=level===2?[family+shift,neighbor-shift]:[level?family:0];
+    const sum=a=>a.reduce((v,k)=>v+k,0);
+    const enough=()=>level===2?note.put[0]===family&&note.put[1]===neighbor:note.put[0]===n;
+    const action=(text,run,cls)=>tapAfterDrag(button(text,run,cls));
+    const back=action(store.sorting?'사진으로':'그릇으로',()=>{
+      note.open=false;remember();
+      work.classList.remove('wf-trip');
+      replay.hidden=false;message.textContent='';
+      provisions(ctx);
+      work.querySelector('.wf-trip-open').focus();
+    },'wf-trip-back');
+    const same=()=>openTrip(ctx,memo,note,remember,true);
+    const choose=action('장막 고르기',()=>{note.home=-1;note.rest=false;delete note.put;same();},'wf-trip-change');
+    const icon=k=>el('span',{class:'mt-'+k,'aria-hidden':'true'},el('span',{class:'mt-symbol'}));
+    function people(k,have=sizes[k]){
+      return el('span',{class:'mt-people','aria-hidden':'true'},Array.from({length:sizes[k]},(_,j)=>
+        el('span',{class:'mt-person mt-p'+(j%3)+(j>=have?' mt-hand':'')},el('i',{}))));
+    }
+    function cups(amount,places=0){
+      return el('span',{class:'mt-portions','aria-hidden':'true'},Array.from({length:Math.max(amount,places)},(_,i)=>
+        el('span',{class:'mt-cup'+(i>=amount?' mt-empty':camp.dewStripe?' mt-blue':'')})));
+    }
+    function tent(k,have){
+      return el('span',{class:'wf-trip-tent mt-'+k},el('b',{},icon(k),names[k]+' '+sizes[k]+'명'),people(k,have));
+    }
+    const panel=el('div',{class:'wf-trip-panel'});
+    const controls=el('div',{class:'wf-trip-controls'});
+    const reason=el('strong',{class:'wf-trip-reason',role:'status'});
+    const choosing=note.home===-1;
+    if(choosing){
+      note.rest=false;delete note.put;
+    }else if(!Array.isArray(note.put)||note.put.length!==start.length||
+        !note.put.every(k=>Number.isInteger(k)&&k>=0&&k<=total)||sum(note.put)>total){
+      note.rest=false;note.put=start;
+    }
+    const rest=note.rest;
+    const scene=el('figure',{class:'wf-trip-scene'},world(rest),el('figcaption',{},
+      (practice?'연습 · ':'')+(rest?'일곱째 날 · 남은 '+sum(note.put)+'몫':'여섯째 날 · 두 배')));
+    work.classList.remove('wf-packed');
+    work.classList.add('wf-trip');replay.hidden=true;
+    work.replaceChildren(scene,panel,controls);
+    message.textContent='';
+    if(choosing){
+      lead.textContent=level?names[mark]+' 장막과 함께 나눌 이웃을 골라요.':'다른 장막에서도 해 볼까요?';
+      const choices=el('div',{class:'wf-trip-homes'});
+      for(const k of [0,1,2]){
+        if(level&&k===mark)continue;
+        const b=action('',()=>{note.home=k;same();},'wf-trip-house');
+        const share=sizes[k]+(level?sizes[mark]:0);
+        b.append(tent(k),el('small',{},note.wins&(1<<k)?share+'몫씩 ✓':level?'함께하기':'나누기'));
+        choices.append(b);
+      }
+      panel.append(choices);controls.append(back);
+    }else if(rest){
+      const won=enough();
+      const yesterday=2*n-sum(note.put);
+      lead.textContent='일곱째 날에는 거둘 수 없어요.';
+      const rows=el('div',{class:'wf-trip-homes'});
+      for(const [i,k] of crew.entries()){
+        let portion=note.put[i];
+        if(level===1)portion=i?Math.max(0,note.put[0]-family):Math.min(family,note.put[0]);
+        rows.append(el('div',{class:'wf-trip-review'},tent(k,portion),cups(portion,sizes[k]),
+          el('b',{},names[k]+' '+portion+'몫')));
+      }
+      if(won){
+        note.wins|=1<<note.home;
+        reason.textContent='하루 '+n+'몫씩, 두 날 모두 맞았어요!';
+        message.textContent='여섯째 날엔 두 배, 일곱째 날엔 쉼 · 출 16:22–30';
+      }else if(yesterday<n)reason.textContent='어제 '+(n-yesterday)+'몫이 모자랐어요.';
+      else if(level===2){
+        const index=note.put[0]<family?0:1;
+        reason.textContent=names[crew[index]]+' 장막에 '+(sizes[crew[index]]-note.put[index])+'몫이 모자라요.';
+      }else reason.textContent='오늘 '+(n-sum(note.put))+'몫이 모자라요.';
+      panel.append(rows,reason);
+      const rewind=action('여섯째 날로',()=>{note.rest=false;same();},'wf-trip-rewind');
+      const follow=won?choose:rewind;
+      follow.setAttribute('aria-description',reason.textContent);
+      controls.append(follow,back);
+      if(focus)feedback(message.textContent,won?'clear':'tap');
+    }else{
+      const todaySlot=el('span',{}),tomorrowSlot=el('span',{});
+      const readout=el('div',{class:'wf-trip-counts','aria-live':'polite'},todaySlot,tomorrowSlot);
+      const next=action('하루 넘기기',()=>{note.rest=true;same();},'wf-trip-next');
+      function show(){
+        const today=total-sum(note.put);
+        todaySlot.replaceChildren((level===1?'오늘 '+names[note.home]+' ':'오늘 ')+today+'몫',cups(today));
+        tomorrowSlot.replaceChildren('내일 '+sum(note.put)+'몫',cups(sum(note.put)));
+      }
+      if(!level){
+        lead.textContent='내일 몫을 끌거나 짚어 봐요.';
+        const bowls=el('div',{class:'wf-trip-bowls'});
+        const amount=[family-1,family,family+1];
+        const order=amount.slice(family%3).concat(amount.slice(0,family%3));
+        const options=order.map(k=>{
+          const b=action('',()=>reserve(k),'wf-trip-amount');
+          b.append(cups(k),el('b',{},k+'몫'));bowls.append(b);
+          return b;
+        });
+        function draw(){
+          show();
+          options.forEach((b,j)=>b.setAttribute('aria-pressed',String(note.put[0]===order[j])));
+        }
+        function reserve(k){
+          note.put=[k];draw();remember();feedback('','cup');
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            tomorrowSlot.lastElementChild.animate?.([{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:240});
+          }
+        }
+        draw();
+        for(const [i,b] of options.entries()){
+          carry(work,b,[tomorrowSlot],()=>el('span',{class:'mt-carry','aria-hidden':'true'},order[i]+'몫'),
+            ()=>true,j=>j===0?reserve(order[i]):feedback('내일 그릇까지 끌거나 한 번 짚어요.'));
+        }
+        panel.append(tent(here),readout,bowls);
+      }else{
+        const form=el('div',{class:'wf-trip-adjust'});
+        let heads;
+        if(level===1){
+          lead.textContent=names[here]+' 장막은 벌써 먹었어요. 이웃의 오늘 몫과 두 집의 내일 몫을 나눠요.';
+          heads=el('div',{class:'wf-trip-homes'},crew.map(k=>tent(k)));
+        }else{
+          lead.textContent='거둔 양을 보고 내일 몫을 나눠요. 장막을 짚으면 식구 메모가 보여요.';
+          let reading=false;
+          heads=action('',()=>{reading=!reading;reveal();feedback('','tap');},'wf-trip-memo');
+          function reveal(){
+            heads.setAttribute('aria-pressed',String(reading));
+            heads.setAttribute('aria-label',crew.map(k=>names[k]+' '+(reading?sizes[k]+'명':2*sizes[k]+'몫')).join(' · ')+
+              (reading?' · 거둔 양 보기':' · 식구 메모 보기'));
+            heads.replaceChildren(...crew.map(k=>reading?tent(k):el('span',{class:'wf-trip-tent'},
+              el('b',{},icon(k),names[k]+' '+(2*sizes[k])+'몫'),cups(2*sizes[k]))));
+          }
+          reveal();
+        }
+        const sliders=note.put.map((value,i)=>{
+          const name=level===1?'두 집':names[crew[i]]+' 장막';
+          const scale=el('input',{type:'range',min:0,max:total,step:1,value,'aria-label':name+' 내일 몫'});
+          const label=el('b',{});
+          const update=()=>{
+            scale.max=total-sum(note.put)+note.put[i];
+            label.textContent=name+' '+note.put[i]+'몫';
+            scale.setAttribute('aria-valuetext',note.put[i]+'몫');
+          };
+          scale.addEventListener('input',()=>{
+            note.put[i]=Number(scale.value);sliders.forEach(refresh=>refresh());show();remember();
+          });
+          scale.addEventListener('change',()=>feedback('','cup'));
+          form.append(el('label',{},label,scale));
+          return update;
+        });
+        sliders.forEach(refresh=>refresh());show();
+        panel.append(heads,readout,form);
+      }
+      controls.append(next);if(level)controls.append(choose);controls.append(back);
+    }
+    remember();
+    if(focus){
+      const target=work.querySelector('button,input');
+      target?.focus({preventScroll:true});
+      const dialog=work.closest('dialog');
+      if(dialog)dialog.scrollTop=0;
+      else work.parentElement.scrollIntoView({block:'start'});
+    }
   }
   function stream({work,store,lead,message,button,save,feedback,complete,hand,replay,quiet}){
     const path=BO.rephidimField.path();
