@@ -190,9 +190,13 @@
       if(s.completed)window.OnyouCampaign?.complete('boils',age);
       show();
     }
-    function startFilm(){
+    function startFilm(backToPhotos){
       const video=elem('video'),status=text('p','','kiln-film-status');
-      const toAfter=()=>{if(running&&s.step==='film'){s.observed=true;go('after');}};
+      const toAfter=()=>{
+        if(!running||clip!==video)return;
+        if(backToPhotos){backToPhotos();return;}
+        if(s.step==='film'){s.observed=true;go('after');}
+      };
       video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=!matchMedia('(prefers-reduced-motion:reduce)').matches;video.controls=true;video.preload='metadata';
       video.setAttribute('aria-label','소리와 자막이 없는 작업장 관찰 영상');
       status.setAttribute('role','status');const retry=button('','영상 다시 불러오기',()=>{
@@ -201,21 +205,22 @@
       function play(){video.play().catch(()=>{if(!video.error&&clip===video)status.textContent='재생 단추를 눌러 주세요.';});}
       const toggle=button('kilnFilmToggle','재생',()=>video.paused?play():video.pause());
       const restart=button('kilnFilmRestart','처음부터',()=>{video.currentTime=0;play();});
-      const forward=next('장면 건너뛰기',toAfter);
-      dialog('','작업장 바깥',[video,status],[toggle,restart,retry,forward],pause,'film');
+      const jump=backToPhotos?'세 물건으로':'장면 건너뛰기';
+      const forward=next(jump,toAfter);
+      dialog('','작업장 바깥',[video,status],[toggle,restart,retry,forward],backToPhotos||pause,'film');
       const observe=window.BO?.fieldObservations?.button('06',age,()=>video.pause());
       if(observe)choices.insertBefore(observe,forward);
       clip=video;
-      video.onplay=()=>{toggle.hidden=false;toggle.textContent='잠깐 멈춤';restart.textContent='처음부터';status.textContent='';forward.textContent='장면 건너뛰기';};
+      video.onplay=()=>{toggle.hidden=false;toggle.textContent='잠깐 멈춤';restart.textContent='처음부터';status.textContent='';forward.textContent=jump;};
       video.onpause=()=>{toggle.textContent='이어 보기';};
       video.onended=()=>{
         if(clip!==video)return;
-        toggle.hidden=true;restart.textContent='다시 보기';forward.textContent='전망으로';
-        status.textContent='손이 향한 쪽을 보았나요? 준비되면 전망으로 가요.';
+        toggle.hidden=true;restart.textContent='다시 보기';forward.textContent=backToPhotos?jump:'전망으로';
+        status.textContent=backToPhotos?'손이 향한 쪽을 떠올리며 세 물건을 다시 살펴봐요.':'손이 향한 쪽을 보았나요? 준비되면 전망으로 가요.';
       };
       video.onerror=()=>{
         if(clip!==video)return;
-        status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;toggle.hidden=restart.hidden=true;forward.textContent='현장 그림으로 계속';
+        status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;toggle.hidden=restart.hidden=true;forward.textContent=backToPhotos?jump:'현장 그림으로 계속';
       };video.src=filmUrl;
     }
     function pickPhoto(){
@@ -227,12 +232,15 @@
           response.textContent=manuscript[k];
           const ref=k==='frog'?'출 8:6':'출 7:20';response.append(text('small','　'+ref,'credit'));
         });
-        b.dataset.kilnPhoto=k;b.setAttribute('aria-label',e.alt);
+        b.dataset.kilnPhoto=k;b.setAttribute('aria-label',e.name);b.setAttribute('aria-description',e.alt);
         const img=elem('img');img.src=e.src;img.alt=e.alt;img.draggable=false;
         const thumb=elem('span','','kiln-thumb');thumb.append(img);b.append(thumb,text('span',e.name));row.append(b);
       }
       const h=button('','샤론의 단서',()=>hintTo(response));h.className='kiln-inline-hint';
-      dialog('현장 수첩','모세가 날린 것 찾기',[manuscript.question,row,response],[h,button('','말 없는 장면 다시 보기',()=>go('film'))],pause,'photos');
+      // 관측틀은 이미 마쳤다. 필름을 다시 보더라도 순서·응답과 사진을 고르던 저장 위치를 유지한다.
+      const replay=button('','말 없는 장면 다시 보기',()=>startFilm(present));
+      function present(){dialog('현장 수첩','모세가 날린 것 찾기',[manuscript.question,row,response],[h,replay],pause,'photos');}
+      present();
     }
     function found(){
       const nodes=[manuscript.found];

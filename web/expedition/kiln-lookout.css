@@ -163,3 +163,23 @@ button:disabled { opacity: .55; cursor: default; }
 }
 /* 2차-03: 카드가 떠 있는 동안 뒤의 조이스틱·큰 단추를 감춘다 (모달 뒤라 눌러도 아무 일이 없다) */
 #kilnField[data-panel] :is(#kilnStick,.kiln-actions){visibility:hidden}
+/* 관찰을 끝낸 뒤에도 오답·샤론의 단서와 돌아갈 자리가 함께 보이게 한다. */
+@media(orientation:landscape) and (max-height:480px){
+  #kilnPanel[data-view=lens] {width:min(685px,calc(100% - 12px));max-height:calc(100dvh - 8px);padding:7px 11px;}
+  #kilnPanel[data-view=lens] #kilnTag {display:inline;margin:0;font-size:.84rem;}
+  #kilnPanel[data-view=lens] #kilnTitle {display:inline;margin:0 0 0 6px;font-size:1.12rem;}
+  #kilnPanel[data-view=lens] #kilnBody p {margin:2px 0;line-height:1.28;font-size:.92rem;}
+  #kilnPanel[data-view=lens] .kiln-lens {display:grid;grid-template-columns:min(40%,60dvh) 1fr;gap:3px 9px;align-items:center;margin-block:4px;}
+  #kilnPanel[data-view=lens] .kiln-lens-frame {grid-column:1;grid-row:1/3;width:100%;margin:0;}
+  #kilnPanel[data-view=lens] .kiln-lens-controls {align-self:start;}
+  #kilnPanel[data-view=lens] .kiln-lens-controls span {line-height:1.2;}
+  #kilnPanel[data-view=lens] #kilnChoices {margin:4px 0 0;justify-content:center;}
+  #kilnPanel[data-view=lens] button:not(.kiln-lens-frame) {font-size:.91rem;padding-inline:9px;min-height:44px;}
+}
+@media(orientation:landscape) and (max-height:340px) {
+  #kilnPanel[data-view=film] {width:min(645px,calc(100% - 12px));max-height:calc(100dvh - 8px);padding:7px 10px;}
+  #kilnPanel[data-view=film] #kilnTitle {margin:0 0 6px;font-size:1.16rem;}
+  #kilnPanel[data-view=film] #kilnChoices {margin-top:6px;gap:5px;justify-content:center;}
+  #kilnPanel[data-view=film] #kilnChoices button {font-size:.91rem;padding-inline:7px;}
+  #kilnPanel[data-view=film] #kilnBody p {margin:3px 0;font-size:.9rem;}
+}
