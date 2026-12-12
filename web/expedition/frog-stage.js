@@ -154,7 +154,8 @@
         }
         renderer.render(scene,camera);
       }
-      return { mode:'3d', canvas, draw, resize, cycle:court.cycle, setAftermath:court.setAftermath,
+      return { mode:'3d', screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos),
+        jumping:()=>court.frogs.map(f=>f.position), canvas, draw, resize, cycle:court.cycle, setAftermath:court.setAftermath,
         reset(){positioned=false;},
         beforeCapture(){renderer.render(scene,camera);} };
     } catch(error) {
@@ -283,7 +284,7 @@
       });
       hops.forEach(frog);
     }
-    return {mode:'map',canvas,draw,resize,cycle:mapHop,setAftermath(value){quiet=value;},reset(){positioned=false;}};
+    return {mode:'map',screen:point,jumping:t=>landings.map((_,i)=>mapHop(t,i)),canvas,draw,resize,cycle:mapHop,setAftermath(value){quiet=value;},reset(){positioned=false;}};
   }
 
   function create(canvas) {
@@ -336,7 +337,7 @@
       photo.getContext('2d').drawImage(src,cx-cropW/2,cy-cropH/2,cropW,cropH,0,0,260,150);
       return photo.toDataURL('image/jpeg',.80);
     }
-    return {mode:view.mode,cycle:view.cycle,render,capture,reset,resize:view.resize,setAftermath};
+    return {mode:view.mode,bowl,screen:view.screen,jumping:view.jumping,cycle:view.cycle,render,capture,reset,resize:view.resize,setAftermath};
   }
   window.FrogStage={create};
 })();

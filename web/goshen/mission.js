@@ -31,7 +31,7 @@
       const old = oldSave(name);
       const value = old?.profile?.age ?? old?.age;
       const age = typeof value==='string' && /^\d{1,2}$/.test(value) ? Number(value) : value;
-      if (Number.isInteger(age) && age>=8 && age<=17) return age<=10?'young':age<=14?'middle':'older';
+      if (Number.isInteger(age) && age>=8 && age<=19) return age<=10?'young':age<=13?'middle':'older';
     }
     return null;
   }
@@ -46,6 +46,10 @@
     try { saved=JSON.parse(raw); } catch (_) {}
     if (!saved || saved.v!==1 || !saved.run || !Object.hasOwn(tiers,saved.tier) || !(phases.includes(saved.run.phase)||oldPhases.includes(saved.run.phase))) {
       saved={v:1,tier:null,run:freshRun(),gear:{},reward:null};
+    }
+    const incoming=new URLSearchParams(location.search).get('tier');
+    if(Object.hasOwn(tiers,incoming)&&saved.tier&&saved.tier!==incoming){
+      saved=GoshenUI.selectRecord(saved,incoming,()=>({v:1,tier:null,run:freshRun(),gear:{},reward:null}));
     }
     let run=saved.run;
     saved.gear ||= {};
@@ -69,7 +73,7 @@
     if (run.phase==='complete' && !saved.reward) {run.phase='album';run.album=GoshenAlbum.repair(run.album,saved.tier);}
     const oldMarks=oldSave('bo_demo_v1')?.palace?.fliesMarks;
     const hasOldPicture=Boolean(oldMarks?.house && oldMarks?.goshen && content.legacyImage);
-    let info=null, panel='', disposed=false, conflict=false, storageWarning=false;
+    let info=null, panel='', disposed=false, conflict=false, storageWarning=false,resting=false;
     const album=GoshenAlbum.create({sources:content.albumImages,tier:()=>saved.tier,get:()=>run.album,
       show:view=>show('album',{eyebrow:'『탐험대 이야기』 · 휴의 두 장 사진첩',title:view.title,mount:view.mount,
         onClose:view.onClose?()=>{progress();back();}:null}),
@@ -142,7 +146,8 @@
       show('age',{eyebrow:'『탐험대 이야기』',title:'휴와 담길을 걸어요',body:'최현 박사의 타임머신에서 휴의 관찰 수첩을 가져왔어요. 왼손으로 걷고, 오른손으로 가까운 곳을 살펴요.',choices});
     }
     function begin(tier) {
-      run=saved.run=freshRun();saved.tier=tier;
+      if(saved.tier&&saved.tier!==tier)saved=GoshenUI.selectRecord(saved,tier,()=>({v:1,tier,run:freshRun(),gear:{},reward:null}));
+      run=saved.run=freshRun();saved.tier=tier;resting=false;
       info=null;lastRegion=null;stoppedAt=null;samplesSinceStop=0;tensionStart=null;graceUntil=performance.now()+1500;
       run.startedMuted=Boolean(sound.muted);
       hidden=false;world.setTier(tier);world.hide(false);world.restore(run.pos);
@@ -163,7 +168,8 @@
         if(age) begin(age); else ageMenu();
         return;
       }
-      window.OnyouCampaign?.enter('flies',{tier:saved.tier});
+      if(Object.hasOwn(tiers,arrived))store();
+      window.OnyouCampaign?.enter('flies',{tier:saved.tier,sound:!sound.muted});
       if(saved.reward)window.OnyouCampaign?.complete('flies',saved.reward.tier);
       world.setTier(saved.tier);world.restore(run.pos);
       if(run.phase==='complete') { family();return; }
@@ -193,6 +199,7 @@
       if(near==='lookout' && !saved.gear.lookout) return '샛길 전망 기록';
       if(run.phase==='load' && near==='pack') return '짐 들어 올리기';
       if(run.phase==='carry' && near==='field') return '짐 내려놓기';
+      if(run.phase==='carry'&&near!=='resident')return resting?'다시 들기':'가방 살피기';
       if(run.phase==='album') return '휴의 카메라';
       if(run.phase==='read') {
         if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민에게 길 묻기':'';
@@ -213,8 +220,9 @@
       const now=performance.now(), act=action();
       const timing=tensionStart===null?null:pulse(now);
       if(timing!==null) displayedNeedle=timing;
+      world.parcel(run.phase,timing,resting);
       const status=now<feedbackUntil?feedback:'';
-      const hud={tier:saved.tier,visible:true,objective:objective(),action:act||'살펴보기',actionDisabled:!act,
+      const hud={tier:saved.tier,visible:true,objective:objective(),action:act||'어디로?',actionDisabled:false,
         near:Boolean(act),feedback:storageWarning?'기기에 기록을 저장할 공간이 부족해요.':status,
         actor:'휴',bagGlow,muted:sound.muted,hidden,timing,timingMin:(1-tolerance())/2,timingMax:(1+tolerance())/2};
       const signature=JSON.stringify(hud);
@@ -226,6 +234,8 @@
       sound.frame(latest);
       if(isPoint(latest)) run.pos=point(latest.x,latest.z);
       if(latest.region!==lastRegion) {
+        if(run.phase==='carry'&&lastRegion)message(latest.region==='goshen'?
+          '담을 건넜어요. 이제 밭 옆에 가방을 내려놓아요.':'가방끈을 잡고 담 너머 밭으로 가요.');
         lastRegion=latest.region;
         if(lastRegion==='goshen') {
           const first=!run.events.some(e=>e.key==='firstGoshenEntry');
@@ -233,6 +243,7 @@
         }
       }
       if(latest.moving) {
+        resting=false;
         stoppedAt=null;
         if(latest.region==='goshen')samplesSinceStop++;
         else samplesSinceStop=0;
@@ -426,6 +437,8 @@
           pageIds.length?'사진첩 기록 '+pageIds.length+'개 · '+pageIds.map(id=>GoshenAlbum.subjects[id]).join(', '):'',
           saved.gear.cloak?'모래 망토 · 짐을 나를 때 평소 걸음으로 이동할 수 있어요.':saved.gear.material?'샛길에서 찾은 망토 천 · 가방 곁에서 묶을 수 있어요.':'',
           saved.gear.lookout?'선택 기록 · 담 너머 전망을 찾았어요.':'',
+          run.packEgypt?'가방 옆에서 본 애굽 마을 · 파리 떼':'',
+          run.packGoshen?'가방 옆에서 본 고센 밭길 · 조용한 길':'',
           reward?.bonus?'근거 주석 · 출 8:22 · '+content.verseEnd:'',reward?content.ending:''].filter(Boolean).join('\n'),
         choices});
     }
@@ -444,8 +457,51 @@
       show('hint',{eyebrow:'『탐험대 이야기』 · 가방 속 샤론',title:'샤론의 길 안내',body:text,choices});
       if(saved.tier==='young' && !sound.muted && voice.canSay(text))voice.say(text);
     }
+    const places=[
+      {id:'house',x:-5.6,z:-1.58,height:1.5},{id:'house',x:-4.8,z:-1,rx:1.5,rz:1.45,y:.5},
+      {id:'field',x:5.25,z:2.56,rx:2.4,rz:1.35},{id:'field',x:4.38,z:1.57,height:.9},
+      {id:'material',x:-6.15,z:2.64,height:.6},{id:'lookout',x:6.6,z:-2.45,rx:.86,rz:.66},
+      {id:'resident',x:2.28,z:-2.06,height:1.5}
+    ];
+    const waypoints={
+      house:{x:-4.8,z:0,label:'집'},field:{x:4.5,z:0,label:'밭'},pack:{x:0,z:1.4,label:'가방'},
+      material:{x:-6,z:2.5,label:'천'},lookout:{x:6.5,z:-2.3,label:'전망'},resident:{x:2.2,z:-1.8,label:'주민'}
+    };
+    function guide(id){
+      const target=waypoints[id]||waypoints[run.phase==='load'?'pack':run.phase==='read'?'resident':
+        run.phase==='scout'&&!run.seen.house?'house':'field'];
+      world.pointTo(target,3);
+      message(target.label+' 쪽으로 걸어가서 다시 눌러요.');
+    }
+    function lookAtPack(){
+      resting=!resting;world.move(0,0);sound.effect('pack');
+      if(!resting)message('다시 들었어요. 담 너머 밭으로 가요.');
+      else{
+        const egypt=info.region==='egypt';
+        if(egypt)run.packEgypt=true;else run.packGoshen=true;
+        message((egypt?'애굽 마을이에요. 가방 곁에서 날갯짓이 보여요.':'고센 밭길이에요. 가방 곁이 조용해요.')+
+          (run.packEgypt&&run.packGoshen?' 두 곳을 수첩에 남겼어요.':' 다시 걸으면 짐을 들어요.'),4100);
+        progress();store();
+      }
+      paint();
+    }
+    function inspect(event){
+      if(panel||!info||tensionStart!==null)return;
+      const id=world.pick(event,places)?.id;
+      if(id==='guard'){message('숨기를 눌러 담 뒤로 지나가요.');return;}
+      if(id==='onwoo')return journal();
+      if(id==='hyu')return act();
+      if(id==='pack'&&run.phase==='carry'){
+        if(info.near==='field')return act();
+        return lookAtPack();
+      }
+      if(id==='pack'&&run.phase==='scout'){guide();message('집과 밭을 살핀 뒤 가방끈을 당겨요.');return;}
+      if(id&&id===info.near&&action())return act();
+      guide(id);
+    }
     function act() {
-      if(panel||!info||!action())return;
+      if(panel||!info)return;
+      if(!action()){guide();return;}
       const now=performance.now(),near=info.near;lastAction=now;
       if(tensionStart!==null) {
         // 느린 휴대폰에서도 마지막으로 보인 눈금에서 입력을 판정한다.
@@ -468,7 +524,8 @@
         run.phase='album';run.album=GoshenAlbum.fresh(saved.tier);tensionStart=null;
         progress();log('delivered');log('camera',true);message('탐험대 짐이 밭 곁에 도착했어요.');store();
         if(!conflict){travel(run.album.place);album.open();}
-      } else if(run.phase==='album') openCamera();
+      } else if(run.phase==='carry'&&near!=='resident')lookAtPack();
+      else if(run.phase==='album') openCamera();
       else if(run.phase==='read') {
         if(saved.tier==='middle'&&!run.translated)resident();else study();
       }
@@ -505,7 +562,7 @@
     ui.bind({
       move(x,y){if(panel||disposed||tensionStart!==null)return;const speed=run.phase==='carry'&&!saved.gear.cloak?0.8:1;world.move(x*speed,y*speed);},
       hide(value){if(panel)return;clearTimeout(hiddenRestore);setHidden(value);paint();},
-      act,hint,notes:journal,
+      act,inspect,hint,notes:journal,
       mute(){sound.setMuted(!sound.muted);if(sound.muted)voice.stop();hudKey='';paint();}
     });
     const timer=setInterval(clock,100);

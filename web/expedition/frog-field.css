@@ -29,3 +29,17 @@
 /* 2차-03: 세 칸은 조각을 놓아도 높이가 그대로다 */
 .frog-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;
   height:calc(4.05em + 16px);line-height:1.35;overflow-wrap:anywhere}
+
+#frogPace{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));color:#ffefcf;border-color:#ffe7a6}
+#frogPace[aria-pressed=true]{background:#ffefcf;color:#29483c}
+#frogBody .frog-comparison{text-align:center;max-width:340px;margin:auto;padding-bottom:6px}
+#frogBody .frog-comparison button{margin-top:6px}
+#frogBody .frog-comparison img.frog-empty{height:min(27dvh,190px);max-height:none}
+@media(max-height:430px){#frogLens .lens-bottom{display:flex;align-items:center;gap:6px;justify-content:center;bottom:6px}#frogLens .lens-bottom p{margin:0}}
+.frog-spot{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;border:2px dashed #ffe6a0;box-shadow:0 0 0 1px #643a25ad}
+.frog-spot.ready{border:3px solid #c4ffb1}
+#frogHud,#frogLens{z-index:2}
+#frogHud{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+#frogHud .frog-top{position:static}
+#frogHint{position:static;transform:none;margin:8px auto 0}
+@media(max-width:460px){.frog-top .quest{font-size:.88rem;padding:6px 10px}.frog-top .quest strong{font-size:.92rem}}

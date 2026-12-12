@@ -94,7 +94,7 @@
     const k=target(), refs=k==='dock'?[20,21]:k==='boatman'?[24]:age===2?[22,23,24]:[24];
     const child=k==='dock'?'모세와 아론이 하나님이 말씀하신 대로 했어요. 강물이 피로 변해서 마실 수 없었어요.':'사람들은 강가를 파서 마실 물을 찾았어요.';
     const nodes=verseNodes(refs,child);if(age===0)nodes.push(textNode('p',k==='dock'?'≈　붉은 물결 그림':'⛏　삽자국 그림','trail-icon'));
-    nodes.push(...waterLines().map(line=>textNode('p',line,'water-line')));
+    nodes.push(...riverClue(),...waterLines().map(line=>textNode('p',line,'water-line')));
     show('퀘스트 수첩','부두에서 끊긴 물길',nodes,[button('듣기',()=>age===0?speak(k==='dock'?scriptLines.dock:scriptLines.bank,k==='dock'?'dock':'bank'):readVerses(refs)),button('현장으로',dismiss,true)]);
   }
   function bag(){
@@ -227,11 +227,11 @@
   // 물고기 무리의 화면 좌표 (CSS 픽셀). 3D가 없으면 평면 지도의 좌표.
   function fishScreen(){
     const r=(renderer?canvas:planCanvas).getBoundingClientRect(),list=[];
-    for(const f of fishSpots){
+    for(const f of renderer?fishMeshes.map(g=>g.position):fishSpots){
       let x,y;
       if(renderer){const v=new window.THREE.Vector3(f.x,-.24,f.z).project(camera);x=(v.x+1)/2*r.width;y=(1-v.y)/2*r.height;}
       else{const W=planCanvas.width,H=planCanvas.height,k=Math.min(W/14,H/8.5);x=(W/2+(f.x-camX)*k)*r.width/W;y=(H*.52+(f.z-camZ)*k*.82)*r.height/H;}
-      if(x>8&&x<r.width-8&&y>8&&y<r.height-8)list.push([x+r.left,y+r.top]);
+      if(x>=0&&x<=r.width&&y>=0&&y<=r.height)list.push([x+r.left,y+r.top]);
     }
     return list;
   }
@@ -242,10 +242,49 @@
     fishing=false;chime('found');
     if(age===0)waterNote('fish');else if(age===1)pickWord('fish');else pickVerse('fish');
   }
-  canvas.addEventListener('pointerdown',tapWater);
+  // 물가의 사진과 단서는 수첩에서 가져온다. 목격한 내용을 덧붙일 뿐 부두의 조건을 대신하지 않는다.
+  function riverClue(){
+    try{
+      const save=JSON.parse(localStorage.getItem('bo_riverbank_v1'));
+      const tier=['young','middle','older'][age],record=save?.tier===tier?save:save?.otherTiers?.[tier];
+      const water=record?.water;
+      if(!water?.fish&&!water?.smell)return [];
+      const nodes=[textNode('p','강기슭 기록 · 출 7:21 · '+[water.fish?'물고기 사진':'',water.smell?'냄새 기록':''].filter(Boolean).join(' · '),'water-line')];
+      if(water.fish&&/^data:image\/jpeg;base64,/.test(water.shot?.image)){
+        const img=new Image();img.src=water.shot.image;img.alt='휴가 강기슭에서 찍은 물고기';img.className='panel-photo';nodes.unshift(img);
+      }
+      return nodes;
+    }catch(_){return [];}
+  }
+  function pickQuay(event){
+    if(!active||panel.open||focus||!event.isPrimary||event.button!==0)return;
+    ripple(world,event);
+    if(fishing){tapWater(event);return;}
+    if(fishScreen().some(([x,y])=>Math.hypot(x-event.clientX,y-event.clientY)<30)){
+      if(near==='water')waterside();
+      else say('물고기가 떠 있어요. 붉은 물가 끝으로 걸어가요.',4);
+      return;
+    }
+    const screen=renderer?(x,z,y)=>project(canvas,camera,x,z,y):(x,z)=>{
+      const w=planCanvas.width,h=planCanvas.height,k=Math.min(w/14,h/8.5);
+      return [w/2+(x-camX)*k,h*.52+(z-camZ)*k*.82];
+    };
+    const people=[s,...companions,guard].map((p,i)=>({x:p.x,z:p.z,y:.73,ry:1,id:['lead','hint','notes','guard'][i]}));
+    const hit=pick(event,screen,[...people,...Object.entries(sites).map(([id,spot])=>({...spot,id})),
+      {id:'boatman',x:-4.53,z:1.5,y:.76,ry:1},{id:'palace',x:3.7,z:-2.94,y:.8,ry:1},
+      {id:'palace',x:2.42,z:-2.94,y:.76,ry:1},{id:'palace',x:4.91,z:-3.19,y:.76,ry:1}]);
+    if(hit?.id==='lead'||hit?.id===near)return interact();
+    if(hit?.id==='notes')return quest();
+    if(hit?.id==='guard')return say('옹기 뒤에서 숨기를 눌러요.',3);
+    hintUntil=t+7;
+    if(!hit||hit.id==='hint')return say(sites[target()]?sites[target()].name+' 쪽으로 걸어가요.':'수첩에서 물길을 이어요.',3);
+    const dx=hit.x-s.x,dz=hit.z-s.z;
+    say((Math.abs(dx)>Math.abs(dz)?dx<0?'←':'→':dz<0?'↑':'↓')+' '+sites[hit.id].name+' 가까이 가서 다시 눌러요.',4);
+  }
+  canvas.addEventListener('pointerdown',pickQuay);
   // 자동 조작 시험이 화면에 보이는 물고기 한 마리를 찾는다.
   window.__quayFish=Object.assign(()=>fishScreen().sort((a,b)=>Math.abs(a[0]-innerWidth/2)-Math.abs(b[0]-innerWidth/2))[0]||null,{all:fishScreen});
-  world.addEventListener('pointerdown',e=>{if(e.target!==canvas&&e.target.id==='plan-view')tapWater(e);});
+  world.addEventListener('pointerdown',e=>{if(e.target!==canvas&&e.target.id==='plan-view')pickQuay(e);});
   function smell(){
     fishing=false;
     const hold=button('꾹 누르기 · 냄새 맡기',()=>{});hold.className='hold';
@@ -307,7 +346,7 @@
     if(!k){if(s.bank){drawMap(age===2&&s.completed&&s.palace&&!s.bonus);return;}say('단서 곁으로 조금 더 다가가 보자.');return;}
     if(k==='dock'){if(!s.dock)focusOn(k);else quest();return;}
     if(k==='boatman'){
-      s.talk=true;progress();show('뱃사공 · 샤론의 통역','빈 물항아리',['“여기서 길을 수가 없어서, 항아리를 그대로 들고 갔지.”',textNode('p','휴가 강둑 쪽으로 이어진 발자국을 살핀다.','controls-tip')],[button('발자국 따라가기',dismiss,true)]);return;
+      s.talk=true;progress();show('뱃사공 · 샤론의 통역','빈 물항아리',[...riverClue(),'“여기서 길을 수가 없어서, 항아리를 그대로 들고 갔지.”',textNode('p','휴가 강둑 쪽으로 이어진 발자국을 살핀다.','controls-tip')],[button('발자국 따라가기',dismiss,true)]);return;
     }
     if(k==='bank'){
       if(!s.dock || (age===1&&!s.talk)){say(!s.dock?'물길을 잇기 전에 부두에서 강물의 흔적을 담아 보자.':'빈 항아리의 주인을 찾아 그가 본 길도 확인하자.');return;}
@@ -332,7 +371,79 @@
     ]);
   }
   el('pause').onclick=pause;
+  // 네 현장의 조이스틱과 같은 이동량. 창 전환·대화·손가락 입력이 시작되면 키를 놓는다.
+  function keyboard(stick,enabled,move,act,hide){
+    const held=new Set(),axes={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],
+      KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
+    stick.tabIndex=0;stick.setAttribute('role','group');
+    stick.setAttribute('aria-label','방향키로 이동 · E로 관찰 · H로 숨기');
+    function apply(){
+      let x=0,z=0;
+      for(const code of held){x+=axes[code][0];z+=axes[code][1];}
+      const len=Math.max(1,Math.hypot(x,z));
+      move(x/len,z/len);
+      stick.firstElementChild.style.transform='translate('+x/len*21+'px,'+z/len*21+'px)';
+    }
+    function stop(){if(held.size){held.clear();apply();}}
+    window.addEventListener('keydown',e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented||!enabled()||document.querySelector('dialog[open]'))return;
+      if(axes[e.code]){e.preventDefault();held.add(e.code);apply();return;}
+      if(e.repeat)return;
+      if(e.code==='KeyH'||e.code==='KeyE'||(e.code==='Space'&&!e.target.closest('button,a,input'))){
+        e.preventDefault();stop();if(e.code==='KeyH')hide();else act();
+      }
+    });
+    window.addEventListener('keyup',e=>{if(held.delete(e.code))apply();});
+    window.addEventListener('blur',stop);
+    document.addEventListener('visibilitychange',stop);
+    document.addEventListener('pointerdown',stop,true);
+    document.addEventListener('focusin',e=>{if(e.target.closest('dialog'))stop();});
+  }
+  function project(canvas,camera,x,z,y=0){
+    const v=new THREE.Vector3(x,y,z).project(camera);
+    return [(v.x+1)*canvas.clientWidth/2,(1-v.y)*canvas.clientHeight/2];
+  }
+  // 포인터가 닿은 화면에서 월드의 물체와 사람을 고른다. 로우 사양의 평면 지도도 자체 투영을 넘긴다.
+  function pick(event,screen,items){
+    const r=event.target.getBoundingClientRect();
+    const x=event.clientX-r.left,y=event.clientY-r.top;
+    let match=null,best=1;
+    for(const spot of items){
+      const [u,v]=screen(spot.x,spot.z,spot.y||0);
+      const [right]=screen(spot.x+(spot.rx||.52),spot.z,spot.y||0);
+      const [,top]=screen(spot.x,spot.z,(spot.y||0)+(spot.ry||.55));
+      const score=((x-u)/Math.max(24,Math.abs(right-u)))**2+((y-v)/Math.max(24,Math.abs(v-top)))**2;
+      if(score<best){match=spot;best=score;}
+    }
+    return match;
+  }
+  function ripple(field,event){
+    const ring=document.createElement('i');ring.className='quay-ripple';ring.setAttribute('aria-hidden','true');
+    ring.style.left=event.clientX+'px';ring.style.top=event.clientY+'px';field.append(ring);
+    setTimeout(()=>ring.remove(),640);
+  }
+  // 셋째와 다섯째 현장 관찰은 보행 속도와 별개의 실제 경과 시간으로 진행한다.
+  // 일시 정지나 탭 전환 때 마지막으로 본 위치에서 이어 가고, 완료는 직접 선택한다.
+  function observation(prefix,duration,restart){
+    const progress=document.createElement('progress'),again=document.createElement('button');
+    progress.max=duration;progress.setAttribute('aria-label','현장 관찰');
+    again.textContent='장면 다시 보기';again.onclick=restart;
+    const strip=document.createElement('div');strip.className='field-observation';
+    strip.append(progress,again);el(prefix+'Hud').append(strip);
+    const act=el(prefix+'Act');
+    let start=0;
+    function update(){
+      const elapsed=Math.min(duration,Math.max(0,(performance.now()-start)/1000));
+      const waiting=elapsed<duration;
+      progress.value=elapsed;progress.hidden=!waiting;again.hidden=waiting;act.disabled=waiting;
+      return elapsed;
+    }
+    return {update,begin(time){start=performance.now()-time*1000;act.textContent='계속';update();}};
+  }
+  window.BO.quayControls={keyboard,project,pick,ripple,observation};
+
   const stick=el('stick');
+  keyboard(stick,()=>active&&!focus&&stickId===null,(x,z)=>{fx=x;fz=z;},interact,()=>el('hide').click());
   function setStick(e){const b=stick.getBoundingClientRect(),r=b.width*.38,dx=(e.clientX-b.left-b.width/2)/r,dz=(e.clientY-b.top-b.height/2)/r,mag=Math.max(1,Math.hypot(dx,dz));
     fx=dx/mag;fz=dz/mag;stick.firstElementChild.style.transform='translate('+fx*r*.67+'px,'+fz*r*.67+'px)';}
   stick.addEventListener('pointerdown',e=>{if(stickId!==null)return;e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e);});

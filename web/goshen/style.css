@@ -208,3 +208,7 @@ button:disabled {cursor:default}
 .gs-edge {position:absolute;z-index:1;width:2.6rem;height:2.6rem;margin:-1.3rem 0 0 -1.3rem;display:grid;place-items:center;border-radius:50%;background:#2c2015d9;color:#ffc933;font-size:1.45rem;line-height:1;box-shadow:0 0 0 2px #ffc93399;transform:rotate(var(--edge-turn,0rad));animation:gs-edge-nudge 1.2s ease-in-out infinite}
 @keyframes gs-edge-nudge {50% {box-shadow:0 0 0 5px #ffc93366}}
 @media (prefers-reduced-motion:reduce) {.gs-edge {animation:none}}
+.gs-photo-focus{position:relative;overflow:hidden;margin-top:.55rem;border-radius:8px}
+.gs-photo-focus .gs-photo{margin:0}
+.gs-photo-focus i{position:absolute;pointer-events:none;border:2px solid #ffe9a8;outline:1px solid #613b21;width:36px;height:28px;transform:translate(-50%,-50%);border-radius:50%}
+.gs-photo-focus .expanded+i{display:none}

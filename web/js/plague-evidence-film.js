@@ -30,7 +30,8 @@
     player.setAttribute('aria-label', replay ? '결말 뒤 왕궁 기록' : '글자와 소리가 없는 6초 관찰 영상');
     player.playsInline = true;
     player.controls = true;
-    player.autoplay = true;
+    const hold = !replay && options.hold === true;
+    player.autoplay = !hold || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     player.preload = 'metadata';
     player.defaultMuted = player.muted = !replay || options.muted === true;
     player.style.cssText = 'width:100%;height:clamp(120px,37dvh,320px);object-fit:contain;background:#162523;border-radius:8px;';
@@ -42,6 +43,12 @@
     const nextLabel = replay ? '가족 카드로' : '장면 건너뛰기';
     const next = button(nextLabel);
     next.dataset.frogNext = '';
+    const controls = document.createElement('div');
+    controls.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-block:6px';
+    const toggle = button('재생'), restart = button('처음부터');
+    toggle.dataset.filmToggle = restart.dataset.filmRestart = '';
+    controls.append(toggle, restart);
+    for (const b of controls.children) b.style.cssText = 'flex:1;min-height:44px;white-space:nowrap;padding:6px';
     let finished = false;
     let failed = false;
     let observer;
@@ -62,11 +69,30 @@
       failed = false;
       retry.hidden = message.hidden = true;
       player.hidden = false;
+      controls.style.display = 'flex';
+      toggle.disabled = false;
+      toggle.textContent = '재생';
       next.textContent = nextLabel;
       player.src = source(file);
     }
 
+    function play() {
+      player.play().catch(() => {
+        if (failed || finished || !player.paused) return;
+        message.hidden = false;
+        message.textContent = '영상의 재생 단추를 눌러 주세요.';
+      });
+    }
+    toggle.onclick = () => player.paused ? play() : player.pause();
+    restart.onclick = () => { player.currentTime = 0; play(); };
+    player.addEventListener('pause', () => { toggle.textContent = '이어 보기'; });
     player.addEventListener('play', () => {
+      if (hold) {
+        options.onReplay?.();
+        toggle.textContent = '잠깐 멈춤';
+        message.hidden = true;
+        next.textContent = nextLabel;
+      }
       if (observer) return;
       observer = new MutationObserver(() => {
         if (!shell.isConnected) {
@@ -76,10 +102,17 @@
       });
       observer.observe(document.body, { childList: true, subtree: true });
     });
-    player.addEventListener('ended', () => finish('ended'));
+    player.addEventListener('ended', () => {
+      if (finished || !shell.isConnected) return;
+      if (!hold) return finish('ended');
+      toggle.textContent = '다시 보기';
+      next.textContent = options.continueLabel || '돌아가기';
+      options.onEnded?.();
+    });
     player.addEventListener('error', () => {
       if (finished || !player.hasAttribute('src')) return;
       failed = true;
+      controls.style.display = 'none';
       player.hidden = true;
       retry.hidden = message.hidden = false;
       message.textContent = options.unavailableText || '이 기기에서 영상을 재생하지 못했어요. 현장 기록으로 이어갈 수 있어요.';
@@ -87,8 +120,17 @@
     });
 
     retry.onclick = load;
-    next.onclick = () => finish(failed ? 'unavailable' : 'skipped');
-    shell.append(player, message, retry, next);
+    next.onclick = () => finish(failed ? 'unavailable' : player.ended ? 'ended' : 'skipped');
+    shell.append(player, message, retry);
+    if (hold) {
+      shell.append(controls);
+      const observe = window.BO.fieldObservations?.button(number, options.age, () => {
+        player.pause();
+        options.onReplay?.();
+      });
+      if (observe) shell.append(observe);
+    }
+    shell.append(next);
     load();
     return shell;
   }

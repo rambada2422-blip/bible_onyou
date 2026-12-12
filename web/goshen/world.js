@@ -197,7 +197,7 @@
       box(b,'#c2a97a',x,.27,z,.25,.035,.38);
     }
     // Travellers' parcels: a packed satchel at the crossing and folded cloth in the side lane.
-    for(const [x,z,ink] of [[.02,1.6,'#a56847'],[-6.15,2.64,'#b5955b']]){
+    for(const [x,z,ink] of [[-6.15,2.64,'#b5955b']]){
       orb(b,ink,x,.25,z,.43,.25,.28);
       box(b,'#dbbd82',x-.14,.28,z,.07,.39,.48);box(b,'#dbbd82',x+.14,.28,z,.07,.39,.48);
     }
@@ -268,12 +268,20 @@
     for(const [cx,cz,n,reach] of [[-4.8,-.9,38,1.05],[-6,.47,20,.85],[-3.2,.37,39,1.08],[-1.24,.45,34,.79],[-3.2,-1.55,15,.85]]){
       for(let i=0;i<n;i++)cells.push([cx+(rnd()-.5)*reach*1.65,.35+rnd()*1.6,cz+(rnd()-.5)*reach*1.6,rnd()*tau,.85+rnd()*1.4]);
     }
-    const positions = new Float32Array(cells.length*3);
+    const visitors=7;
+    const positions = new Float32Array((cells.length+visitors)*3);
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
     const material=new T.PointsMaterial({map:swarmImage(),size:1,transparent:true,depthWrite:false,sizeAttenuation:false});
     const flock=new T.Points(geometry,material);flock.frustumCulled=false;scene.add(flock);
-    return {setSize(w,width){material.size=clamp(w/width*.215,3.9,9);},update(t){
+    return {setSize(w,width){material.size=clamp(w/width*.215,3.9,9);},update(t,bag){
+      geometry.setDrawRange(0,cells.length+(bag?visitors:0));
+      if(bag)for(let i=0;i<visitors;i++){
+        const a=t*(2.4+i*.46)+i*3.13,offset=(cells.length+i)*3;
+        positions[offset]=Math.min(-.18,bag.x+.32*Math.cos(a));
+        positions[offset+1]=bag.y+.43+.14*Math.cos(a*1.6);
+        positions[offset+2]=bag.z+.32*Math.sin(a);
+      }
       for(let i=0;i<cells.length;i++){
         const [x,y,z,phase,speed]=cells[i],a=t*speed+phase;
         positions[3*i]=Math.min(-.18,x+.27*Math.cos(a*2.2)+.08*Math.sin(a*4.7));
@@ -321,6 +329,24 @@
       kid.group.traverse(part=>{if(part.isMesh){part.castShadow=false;part.receiveShadow=true;}});
       scene.add(kid.group);kid.shadow=shadow(0,0,1.02,.61);return kid;
     });
+    // 담길에서는 하나의 실제 가방을 들고 간다. 대화판이 열려도 옮기기 전 가방이 남지 않는다.
+    let parcel,parcelShadow,strap,flap,resting=false,parcelPhase='scout',tension=null;
+    if(!field){
+      const pack=new kit.Builder(),cloth=new kit.Builder();
+      box(pack,'#804d38',0,0,0,.82,.43,.46);
+      box(pack,'#bf7441',0,.09,0,.88,.29,.53);
+      const lid=new kit.Builder();
+      box(lid,'#337b71',0,0,.225,.85,.07,.47);
+      box(lid,'#92b99a',0,.01,.444,.86,.07,.041);
+      flap=lid.mesh(landscape.material);flap.position.set(0,.222,-.138);
+      for(const x of [-.23,.23])box(pack,'#ebc57a',x,.02,0,.082,.50,.58);
+      box(pack,'#ffdc88',0,.045,.29,.15,.12,.05);
+      for(const side of [-1,1])rod(cloth,'#694029',point(.24*side,0,0),point(.16*side,.24,0),.042);
+      rod(cloth,'#f6c575',point(-.16,.24,0),point(.16,.24,0),.047);
+      parcel=pack.mesh(landscape.material);strap=cloth.mesh(landscape.material);
+      strap.position.y=.21;parcel.add(strap,flap);scene.add(parcel);
+      parcel.position.set(.02,.26,1.6);parcelShadow=shadow(.02,1.6,1.25,.77);
+    }
     const guardBuilder=new kit.Builder();person(guardBuilder,0,0,0,true);
     const guard=guardBuilder.mesh(landscape.material);guard.castShadow=false;scene.add(guard);
     const guardShadow=shadow(0,0,.83,.48);
@@ -405,8 +431,8 @@
           // 최온이 코를 막고 강물에서 돌아선다 (출 7:21). 소리를 꺼도 몸짓으로 보인다.
           const diff=Math.atan2(Math.sin(-member.group.rotation.y),Math.cos(-member.group.rotation.y));
           member.group.rotation.y+=diff*(1-Math.exp(-dt*9));
-        }else if(moving) {
-          const head=Math.atan2(dx,dz);
+        }else if(moving||time<pointerUntil&&pointerTarget) {
+          const head=moving?Math.atan2(dx,dz):Math.atan2(pointerTarget.x-pos.x,pointerTarget.z-pos.z);
           const diff=Math.atan2(Math.sin(head-member.group.rotation.y),Math.cos(head-member.group.rotation.y));
           member.group.rotation.y+=diff*(instant?1:1-Math.exp(-dt*10));
         }
@@ -488,14 +514,14 @@
           ring.scale.set(sx,sz,1);rim.scale.set(sx,sz,1);glow.scale.set(sx,sz,1);beam.scale.set(sx,1,sz);
           ring.material.opacity=.7+.3*pulse;rim.material.opacity=.55;glow.material.opacity=.14+.14*pulse;beam.material.opacity=.10+.08*pulse;
         });
-        pointer.visible=Boolean(pointerTarget)&&time<pointerUntil;
-        if(pointer.visible){
-          const tx=pointerTarget.x-p.x,tz=pointerTarget.z-p.z,len=Math.hypot(tx,tz)||1;
-          const lead=1.35+.2*Math.sin(time*(reduced?2:7));
-          pointer.position.set(p.x+tx/len*lead,.05,p.z+tz/len*lead);pointer.rotation.y=Math.atan2(tx,tz);
-          const fade=Math.min(1,(pointerUntil-time)/.4);
-          pointerMesh.material.opacity=.95*fade;pointerEdge.material.opacity=.8*fade;
-        }
+      }
+      pointer.visible=Boolean(pointerTarget)&&time<pointerUntil;
+      if(pointer.visible){
+        const tx=pointerTarget.x-p.x,tz=pointerTarget.z-p.z,len=Math.hypot(tx,tz)||1;
+        const lead=1.35+.2*Math.sin(time*(reduced?2:7));
+        pointer.position.set(p.x+tx/len*lead,.05,p.z+tz/len*lead);pointer.rotation.y=Math.atan2(tx,tz);
+        const fade=Math.min(1,(pointerUntil-time)/.4);
+        pointerMesh.material.opacity=.95*fade;pointerEdge.material.opacity=.8*fade;
       }
       const bump=time-edgeAt;
       edgeRing.visible=Boolean(field?.shore)&&bump<.9;
@@ -510,7 +536,25 @@
         look.lerp(point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55),1-Math.exp(-dt*4.5));
         camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
       }
-      atmosphere.update(time*(reduced?.6:1));
+      let visitedBag=null;
+      if(parcel){
+        const carrying=parcelPhase==='carry',delivered=['album','read','complete'].includes(parcelPhase);
+        const bob=!reduced&&moving&&carrying?.045*Math.sin(time*12):0;
+        const down=carrying&&resting&&!moving;
+        const egypt=down&&p.x<0;
+        const x=carrying?(egypt?Math.min(-.46,p.x+.47):p.x+.47):delivered?4.12:.02;
+        const z=carrying?p.z+.23:delivered?1.25:1.6;
+        const lift=carrying&&!down?(hidden?.5:.85):.26;
+        const ease=reduced?1:1-Math.exp(-dt*14);
+        parcel.position.set(x,parcel.position.y+(lift+bob-parcel.position.y)*ease,z);
+        if(egypt)visitedBag=parcel.position;
+        const angle=down?(egypt?-.14*(reduced?1:1+Math.sin(time*9)):-.71):0;
+        flap.rotation.x+=(angle-flap.rotation.x)*ease;
+        parcel.rotation.z=carrying&&!down?-.10:tension===null?0:(tension-.5)*.34;
+        strap.scale.y=carrying?1:tension===null?.6:.6+tension;
+        parcelShadow.position.set(x,.016,z);
+      }
+      atmosphere.update(time*(reduced?.6:1),visitedBag);
       renderer.render(scene,camera);
       onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
@@ -531,18 +575,36 @@
     size();atmosphere.update(0);renderer.render(scene,camera);
     frame=requestAnimationFrame(animate);
     return {
+      parcel(phase,pull,down=false){parcelPhase=phase;tension=pull;resting=down;},
       move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
       gesture(){gestureUntil=time+2.4;},
       // 2차-01: 강 현장의 길잡이. 고센 현장(field 없음)에서는 아무 일도 하지 않는다.
       setGoals(list){goals=field&&Array.isArray(list)?list.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).slice(0,goalRings.length):[];},
       pointTo(target,seconds=2){
-        if(!field||!target)return;
+        if(!target)return;
         pointerTarget={x:target.x,z:target.z};pointerUntil=time+seconds;
       },
       alarm(seconds=.9){if(field)alarmUntil=time+seconds;},
       // 땅 위 한 점이 화면의 어디에 있는지 (0~1). 화면 밖 장소에 가장자리 화살표를 그릴 때 쓴다.
-      project(x,z){const v=point(x,.1,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},
+      // 현재 카메라와 같은 좌표계에서, 사람은 발~머리, 물건은 바닥 너비까지 짚을 수 있다.
+      pick(event,spots=field?.landmarks||places){
+        const bounds=canvas.getBoundingClientRect(), w=bounds.width,h=bounds.height;
+        const px=event.clientX-bounds.left,py=event.clientY-bounds.top;
+        const scale=w*camera.zoom/(camera.right-camera.left);
+        let match=null,best=1;
+        const characters=party.map(({group},i)=>({id:['hyu','choeon','onwoo'][i],...group.position,height:1.55*group.scale.y}));
+        for(const item of [...characters,{id:'guard',...guard.position,height:1.46},...spots,
+          ...(parcel?[{id:'pack',x:parcel.position.x,z:parcel.position.z,y:parcel.position.y,rx:.52,rz:.65}]:[])]){
+          const v=this.project(item.x,item.z,item.height?item.height*.54:item.y??.1);
+          const dx=(v.x*w-px)/Math.max(22,(item.rx||.34)*scale+5);
+          const dy=(v.y*h-py)/Math.max(22,(item.height ? .5*item.height:(item.rz||.4)*.65)*scale+6);
+          const d=dx*dx+dy*dy;
+          if(d<best){match=item;best=d;}
+        }
+        return match;
+      },
+      project(x,z,y=.1){const v=point(x,y,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},
       restore,
       inspectBowl(value,angle=0){
         insideBowl=Boolean(value);angleOffset=clamp(angle,-1.05,1.05);input.x=0;input.y=0;
@@ -559,7 +621,7 @@
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
         return shot.toDataURL('image/jpeg',.83);
       },
-      captureEvidence(target,recordSubjects=false) {
+      captureEvidence(target,recordSubjects=false,subjects=[]) {
         // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.
         size();renderer.render(scene,camera);
         const polygon=this.photoTarget(target);
@@ -571,7 +633,16 @@
         shot.width=Math.round(Math.min(cw,800));shot.height=Math.round(shot.width*ch/cw);
         shot.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,shot.width,shot.height);
         const result={image:shot.toDataURL('image/jpeg',.85),outline:polygon.map(([x,y])=>[(x*w-left)/cw,(y*h-top)/ch])};
-        if(recordSubjects){
+        if(subjects.length){
+          // 같은 셔터의 카메라와 오려 낸 영역만 사용한다. 사진이 회전·축소되어도 다시 투영하지 않는다.
+          result.subjects=subjects.map(item=>this.photoTarget(item).map(([x,y])=>
+            [Math.round((x*w-left)/cw*10000)/10000,Math.round((y*h-top)/ch*10000)/10000]
+          )).filter(poly=>poly.some(([x,y])=>x>=0&&x<=1&&y>=0&&y<=1));
+          // 이전 수첩을 읽는 쪽에도 무리 사이의 빈 공간 대신 중앙에 가까운 한 마리를 준다.
+          const distance=poly=>Math.min(...poly.map(([x,y])=>Math.hypot(x-.5,y-.55)));
+          result.subjects.sort((a,b)=>distance(a)-distance(b));
+          if(result.subjects.length)result.outline=result.subjects[0];
+        }else if(recordSubjects){
           // 저장한 사진 좌표에 그 순간 실제로 그린 동물들의 외곽을 함께 기록한다.
           result.subjects=[];
           const axes=Array.from({length:12},(_,i)=>[Math.cos(i*tau/12),Math.sin(i*tau/12)]);

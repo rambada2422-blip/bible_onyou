@@ -79,3 +79,14 @@ button.pasture-token:active{cursor:grabbing}
 /* 2차-03: 사실·결정 칸은 조각을 놓아도 높이가 그대로다. 긴 말씀은 두 줄에서 줄임표로 끊는다 */
 .pasture-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
   height:calc(2.84em + 16px);line-height:1.42;overflow-wrap:anywhere}
+
+.pasture-compare{position:relative;width:100%;max-height:49dvh;aspect-ratio:12/7;overflow:hidden;border:3px solid #78543b;border-radius:9px;touch-action:none;cursor:ew-resize}
+.pasture-compare img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:cover}
+.pasture-compare img:first-child{z-index:1;clip-path:inset(0 calc(100% - var(--divide)) 0 0)}
+.pasture-compare span{position:absolute;z-index:2;left:var(--divide);top:0;bottom:0;width:3px;background:#ffe7a1;box-shadow:0 0 4px #332014}
+.pasture-slide{display:block;width:100%;height:44px;accent-color:#305445}
+#pasturePanel .pasture-pin.recheck{outline:2px dashed #9d622b;outline-offset:2px}
+#pasturePanel [aria-pressed=true]{background:#d2e6be;color:#1c4c39}
+.pasture-clock.tilt-left{transform:rotate(-1.5deg)}
+.pasture-clock.tilt-right{transform:rotate(1.5deg)}
+@media(prefers-reduced-motion:reduce){.pasture-clock:is(.tilt-left,.tilt-right){transform:none}}

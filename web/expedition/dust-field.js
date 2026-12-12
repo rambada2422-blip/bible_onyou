@@ -33,7 +33,7 @@
     const d=stored(key(i));if(!d||typeof d!=='object')return s;
     if(steps.includes(d.step))s.step=d.step;
     else if(d.completed===true)s.step='family';
-    for(const k of ['started','wick','lamp','overlook','kitReturned','completed','bonus'])s[k]=d[k]===true;
+    for(const k of ['started','wick','lamp','overlook','kitReturned','completed','bonus','cited'])s[k]=d[k]===true;
     if(Number.isFinite(d.x))s.x=clamp(d.x,-9.6,9.6);
     if(Number.isFinite(d.z))s.z=clamp(d.z,-3,5);
     if(jpeg(d.photo))s.photo=d.photo;
@@ -43,7 +43,7 @@
   let age=1,s=load(1),opts={},stage,loupe,active=false,frame=0,previous=0,time=0,saveTime=0;
   let audio=null,heading=0,crouch=false,stickId=null,dx=0,dz=0,near='',idle=0,hintIndex=0;
   let hintFlashed=false,hintUntil=0,noticeUntil=0,modalBack=null,witnessTime=0,saveFailed=false;
-  let u=.33,v=.55,locked=false,gesture=null,stillTime=0;
+  let u=.33,v=.55,power=4,locked=false,gesture=null,stillTime=0;
   const canvas=by('dustLoupe'),stick=by('dustStick');
   function save(){try{localStorage.setItem(key(age),JSON.stringify(s));saveFailed=false;}catch(_){saveFailed=true;}}
   function stopVoice(){if(audio){audio.pause();audio=null;}}
@@ -99,7 +99,8 @@
   }
   function comparison(){
     const river=stored('bo_riverbank_v1');
-    const bank=river?.tier===['young','middle','older'][age]?river.photo?.image:null;
+    const tier=['young','middle','older'][age];
+    const bank=(river?.tier===tier?river:river?.otherTiers?.[tier])?.photo?.image;
     const recent=stored('onyou.frog-court.v2.'+age)?.photos?.bowl;
     const bowl=jpeg(recent)?recent:stored('onyou.frog-court.v1.'+age)?.photos?.bowl;
     const row=el('div','','dust-photos');
@@ -108,7 +109,20 @@
         '첫째 재앙 · 출 7:20'+(jpeg(bank)?'':' · 대표 관찰 그림')),
       picture(jpeg(bowl)?bowl:'assets/palace-watch/frog-bank.jpg','둘째 재앙 현장 사진',
         '둘째 재앙 · 출 8:6'+(jpeg(bowl)?'':' · 대표 관찰 그림')));
-    return row;
+    // 바로 전 현장의 사진도 직접 견준다. 선택 기록은 다음 수첩에만 붙는다.
+    const page=el('section'),status=el('p',s.cited?'✓ 흙마당 사진을 붙였어요.':'흙에서 찾은 사진을 골라 보세요.');
+    status.setAttribute('role','status');row.classList.add('dust-evidence');
+    row.append(photograph());
+    [...row.children].forEach((photo,i)=>{
+      const select=btn('',()=>{
+        if(i!==2){status.textContent='강과 물에서 시작한 기록이에요. 다른 사진도 살펴봐요.';return;}
+        s.cited=true;save();select.setAttribute('aria-pressed','true');
+        status.textContent='✓ 흙마당 사진을 붙였어요.';
+      });
+      select.setAttribute('aria-pressed',String(i===2&&s.cited===true));
+      photo.replaceWith(select);select.append(photo.querySelector('img'),el('span',photo.textContent));
+    });
+    page.append(status,row);return page;
   }
   function hintGroup(){return ['link','divide'].includes(s.step)?s.step:'search';}
   function sayHint(group,out){
@@ -139,6 +153,9 @@
     if(s.completed)window.OnyouCampaign?.complete('gnats',age);
     show();
   }
+  const observation=BO.quayControls.observation('dust',witnessDuration,()=>{
+    witnessTime=0;observation.begin(0);render(0);
+  });
   function show(){
     field.dataset.stage=s.step;by('dustGoal').textContent=stepGoal();
     window.OnyouCampaign?.note('gnats',s.completed?'':stepGoal(),age);
@@ -151,7 +168,7 @@
         if(child)voice(clips.arrive);break;
       case 'search':case 'worker':case 'stairs':case 'done':dismiss();break;
       case 'lens':
-        dismiss();gesture=null;locked=false;u=.33;v=.55;by('dustCue').textContent=c.question;
+        dismiss();gesture=null;locked=false;u=.33;v=.55;power=4;resetOptics();by('dustCue').textContent='확대경을 끌고 안에서 움직이는 것을 눌러요.';
         by('dustShutter').disabled=true;loupe.resize();drawLoupe();break;
       case 'found':case 'film':case 'reading':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:16–17 장면과 말씀은 '다시 보기'로 따로 본다.
@@ -164,7 +181,7 @@
         dialog('수첩 앞 장 · 출 7:20, 8:6, 8:17','첫째·둘째 재앙',[comparison(),c.compare],[advance('worker','현장으로')]);
         if(child)voice(clips.compare);break;
       case 'witness':
-        dismiss();witnessTime=0;by('dustAct').textContent='계속';by('dustAct').disabled=true;
+        dismiss();observation.begin(witnessTime);
         by('dustHint').hidden=true;by('dustNote').textContent='';render(0);break;
       case 'link':case 'divide':puzzle();break;
       case 'linked':
@@ -193,7 +210,8 @@
       });b.dataset.dustFragment=ids[i];b.disabled=i<s.placed;choices.append(b);
     }
     const h=btn('샤론의 단서',()=>sayHint(group,feedback));h.className='dust-inline-hint';
-    dialog('온우의 수첩 · 출 8:'+(middle?'18–19':'19'),stepGoal(),[c[group],slots,choices,el('p',credit,'credit'),scroll(group),feedback],[h]);
+    const evidence=el('details');evidence.append(el('summary','휴가 붙인 흙마당 사진 · 출 8:17'),photograph());
+    dialog('온우의 수첩 · 출 8:'+(middle?'18–19':'19'),stepGoal(),[c[group],...(s.cited?[evidence]:[]),slots,choices,el('p',credit,'credit'),scroll(group),feedback],[h]);
   }
   function bonus(){
     const row=el('div','','dust-fragments'),feedback=el('p');feedback.setAttribute('role','status');
@@ -214,7 +232,7 @@
       dialog('다시 보기 · 출 8:16–17','땅의 티끌',child?c.arise:[...caption([16,17]),words([16,17])],[btn('돌아가기',backToFound,true)],backToFound);
       if(child)voice(clips.arise);
     };
-    const movie=window.BO.plagueEvidenceFilm.show(8,{onContinue:()=>{if(active&&s.step==='found')words1617();}});
+    const movie=window.BO.plagueEvidenceFilm.show(8,{hold:true,age,continueLabel:'장면 글 읽기',onContinue:()=>{if(active&&s.step==='found')words1617();}});
     dialog('다시 보기 · 출 8:16–17','땅의 티끌',[movie],[],backToFound);
   }
   function replay(){
@@ -234,11 +252,42 @@
     if(age===0)voice(clips.family);
   }
   function drawLoupe(){
-    loupe.render({t:locked?stillTime:time,u,v,age});
+    loupe.render({t:locked?stillTime:time,u,v,age,power,marked:locked});
     const p=loupe.point();
     canvas.dataset.targetX=p.x.toFixed(1);canvas.dataset.targetY=p.y.toFixed(1);
     canvas.dataset.targetVisible=String(p.visible);canvas.dataset.locked=String(locked);
   }
+  const optics=el('div','','dust-optics');
+  const powers=[2,4,6];
+  const magnifiers=powers.map(zoom=>{
+    const lens=btn(zoom+'배',()=>{
+      if(locked)return;
+      power=zoom;resetOptics();drawLoupe();renew();
+    });
+    optics.append(lens);return lens;
+  });
+  const focusMark=btn('가운데 짚기',()=>lockAt(...loupe.center()));
+  optics.append(focusMark);by('dustLens').append(optics);
+  function resetOptics(){
+    magnifiers.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(power===powers[i])));
+    optics.hidden=locked;
+  }
+  function lockAt(x,y,alreadyHit=false){
+    if(locked||s.step!=='lens')return;
+    if(!alreadyHit&&!loupe.hit(x,y)){by('dustCue').textContent=c.miss;return;}
+    locked=true;resetOptics();stillTime=time;by('dustCue').textContent='사진 찍기';by('dustShutter').disabled=false;
+    drawLoupe();by('dustShutter').focus({preventScroll:true});
+  }
+  window.addEventListener('keydown',event=>{
+    if(!active||panel.open||s.step!=='lens'||event.altKey||event.ctrlKey||event.metaKey)return;
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.code];
+    if(delta&&!locked){
+      event.preventDefault();const b=canvas.getBoundingClientRect(),step=event.shiftKey?3:12;
+      u=clamp(u+delta[0]*step/b.width,0,1);v=clamp(v+delta[1]*step/b.height,0,1);drawLoupe();renew();
+    }else if(event.code==='KeyE'&&!event.repeat){
+      if(locked)by('dustShutter').click();else lockAt(...loupe.center());
+    }else if(event.code==='Escape')by('dustFold').click();
+  });
   canvas.addEventListener('pointerdown',e=>{
     if(!active||s.step!=='lens'||locked||gesture||!e.isPrimary)return;
     e.preventDefault();canvas.setPointerCapture(e.pointerId);
@@ -257,8 +306,7 @@
     if(!gesture||gesture.id!==e.pointerId)return;
     drag(e);const wasDrag=gesture.drag,touched=gesture.hit;gesture=null;
     if(wasDrag)return;
-    if(!touched&&!loupe.hit(e.clientX,e.clientY)){by('dustCue').textContent=c.miss;return;}
-    locked=true;stillTime=time;by('dustCue').textContent='사진 찍기';by('dustShutter').disabled=false;drawLoupe();
+    lockAt(e.clientX,e.clientY,touched);
   });
   for(const ev of ['pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>{gesture=null;});
   by('dustShutter').onclick=()=>{if(s.step==='lens'&&locked){s.photo=loupe.sample();go('found');}};
@@ -333,6 +381,17 @@
   });
   stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)steer(e);});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(stickId===e.pointerId)release();});
+  BO.quayControls.keyboard(stick,()=>active&&stickId===null&&!by('dustHud').hidden,(x,z)=>{dx=x;dz=z;},action,()=>by('dustHide').click());
+  field.addEventListener('click',event=>{
+    if(!active||panel.open||event.target.id!=='dustView'||s.step==='witness')return;
+    const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='worker'?.8:.15,rx:id==='worker'?.64:1.12,ry:1.15}));
+    const hit=BO.quayControls.pick(event,stage.screen,spots);
+    BO.quayControls.ripple(field,event);
+    if(hit&&hit.id===near)return action();
+    hintUntil=time+7;
+    if(hit)note((hit.x>s.x?'→ ':'← ')+hit.label+' 가까이 가서 눌러요.');
+    else note(stepGoal());
+  });
   function nearest(){
     let radius=limits[age].near,k='';
     for(const [id,p] of Object.entries(places)){
@@ -370,7 +429,7 @@
     if(s.step==='lens'){drawLoupe();return;}
     near=nearest();field.dataset.near=near;field.dataset.x=s.x.toFixed(2);field.dataset.z=s.z.toFixed(2);
     if(s.step==='witness'){
-      witnessTime+=dt;by('dustAct').disabled=witnessTime<witnessDuration;by('dustAct').textContent='계속';
+      witnessTime=observation.update();
       by('dustHint').hidden=true;render(dt);return;
     }
     const guide=(age===0||hintUntil>time)?places[goalPlace()]:null;

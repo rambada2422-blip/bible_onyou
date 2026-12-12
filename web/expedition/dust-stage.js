@@ -67,7 +67,7 @@
         previousWitness = watching;
         placed = true;
       }
-      return {mode:'3d', draw, resize, reset(){placed=false;}};
+      return {mode:'3d', screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos), draw, resize, reset(){placed=false;}};
     } catch (error) {
       renderer?.dispose();
       throw error;
@@ -180,7 +180,7 @@
       }
       positioned=true;lastWitness=watching;
     }
-    return {mode:'map',draw,resize,reset(){positioned=false;}};
+    return {mode:'map',screen:p,draw,resize,reset(){positioned=false;}};
   }
 
   function createStage(canvas) {
@@ -207,7 +207,7 @@
       view.draw(state,party,dt);
     }
     view.resize();
-    return {mode:view.mode,reset,render,resize:view.resize};
+    return {mode:view.mode,screen:view.screen,reset,render,resize:view.resize};
   }
   window.DustStage={create:createStage};
 
@@ -331,10 +331,10 @@
       g.setTransform(d,0,0,d,0,0);
       optic.setTransform(d,0,0,d,0,0);
     }
-    function render({t,u,v,age}) {
+    function render({t,u,v,age,power,marked=false}) {
       if(w<2 || h<2)resize();
       cx=clamp(u*w,r+6,w-r-6);cy=clamp(v*h,r+8,h-r-8);
-      zoom=age===0?3.9:3.65;
+      zoom=power||(age===0?3.9:3.65);
       const short=Math.min(w,h), span=clamp(short*.048,14,29);
       // An irregular oval keeps the subject in the patch. Legs, shadow, and
       // heading move together; the surrounding texture never drifts with it.
@@ -384,7 +384,14 @@
         g.beginPath();g.arc(Math.cos(a)*(r+2.6),Math.sin(a)*(r+2.6),2,0,TAU);
         g.fillStyle='#ddbd77';g.fill();
       }
+      // 조준점은 사진 밖에 그려 실제 확대경 표본을 가리지 않는다.
+      g.beginPath();g.arc(0,0,tolerance,0,TAU);
+      g.strokeStyle=marked?'#173a32':'#513617aa';g.lineWidth=3;g.stroke();
+      g.strokeStyle=marked?'#bef7b3':'#fff0c5';g.lineWidth=1.5;g.setLineDash([5,5]);g.stroke();
       g.restore();
+    }
+    function center(){
+      const rect=canvas.getBoundingClientRect();return [cx+rect.left,cy+rect.top];
     }
     function point() {
       const rect=canvas.getBoundingClientRect();
@@ -403,7 +410,7 @@
       return frame.toDataURL('image/jpeg',.86);
     }
     resize();
-    return {resize,render,hit,point,sample};
+    return {resize,render,hit,point,center,sample};
   }
 
   let referencePhoto;

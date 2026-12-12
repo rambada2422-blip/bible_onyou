@@ -78,7 +78,7 @@
         }
         renderer.render(scene,camera);
       }
-      return {mode:'3d',canvas,views:art.views,resize,draw,beforePhoto:()=>renderer.render(scene,camera)};
+      return {mode:'3d',screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos),canvas,views:art.views,resize,draw,beforePhoto:()=>renderer.render(scene,camera)};
     } catch(err) {
       renderer.dispose();
       throw err;
@@ -284,7 +284,7 @@
         }
       }
     }
-    return {mode:'map',canvas,views:defaults,resize,draw};
+    return {mode:'map',screen:(x,z,y)=>screen(x,y,z),canvas,views:defaults,resize,draw};
   }
 
   function create(canvas) {
@@ -350,7 +350,7 @@
       return photo.toDataURL('image/jpeg',.85);
     }
     resize();
-    return {mode:view.mode,render,reset,resize,capture};
+    return {mode:view.mode,screen:view.screen,render,reset,resize,capture};
   }
   window.PastureStage={create};
 })();

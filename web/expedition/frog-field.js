@@ -205,13 +205,9 @@
   }
   function replayArise(){
     const child=age===0;
-    const clip=window.BO.plagueEvidenceFilm.show(7,{onContinue:reason=>{
-      if(!active||state.step!=='photoResult')return;
-      if(reason!=='ended'||!child||!options.sound){backToPhoto();return;}
-      // The six-second observation stays silent. Let the reading finish after the film.
-      dialog('다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[copy.arise],[button('돌아가기',backToPhoto,true)],backToPhoto);
-      listen(readings.arise,backToPhoto);
-    }});
+    const clip=window.BO.plagueEvidenceFilm.show(7,{hold:true,age,onReplay:stopVoice,
+      onEnded:()=>{if(active&&state.step==='photoResult'&&child&&options.sound)listen(readings.arise);},
+      onContinue:backToPhoto});
     dialog('다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[clip,...(child?[copy.arise]:[...passage([5,6]),glossary([5,6])])],[],backToPhoto);
   }
   function replay(){
@@ -281,7 +277,18 @@
       case 'empty':{
         const body=[copy.empty];
         if(state.photos.empty){
-          const img=node('img','','frog-empty');img.src=state.photos.empty;img.alt=goals.quiet;body.unshift(img);
+          const img=node('img','','frog-empty');img.src=state.photos.empty;img.alt=goals.quiet;
+          if(state.photos.bowl){
+            const compare=node('figure','','frog-comparison');
+            const toggle=button('처음 찍은 사진 보기',()=>{
+              const first=img.getAttribute('src')===state.photos.empty;
+              img.src=first?state.photos.bowl:state.photos.empty;
+              img.alt=first?copy.photoCaption:goals.quiet;
+              toggle.textContent=first?'다시 찍은 사진 보기':'처음 찍은 사진 보기';
+              toggle.setAttribute('aria-pressed',String(first));
+            });
+            compare.append(img,toggle);body.unshift(compare);
+          }else body.unshift(img);
         }
         dialog(copy.emptyTag,goals.quiet,body,[advance(age===2?'chain':'ending')]);break;
       }
@@ -296,12 +303,57 @@
       case 'family':family();break;
     }
   }
-  let shutterFrame=null;
+  let shutterFrame=null,slow=false,missUntil=0,tracking=null;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const pace=button('천천히 보기',()=>setPace(!slow));
+  pace.id='frogPace';by('frogLens').append(pace);
+  const ring=node('i','','frog-spot');
+  ring.hidden=true;ring.setAttribute('aria-hidden','true');field.prepend(ring);
+  // 사진에는 포함하지 않고 실제 위치에만 표시한다. 선택한 개구리와 그릇을 따라간다.
+  function markSpot(){
+    const aim=focus==='bowl'&&!aftermath();
+    const target=aim?stage.bowl:tracking&&!aftermath()?stage.jumping(clock)[tracking.i]:null;
+    ring.hidden=!target||panel.open;
+    if(ring.hidden)return;
+    const [x,y]=stage.screen(target.x,target.z,target.y);
+    const [edge]=stage.screen(target.x+(aim?.47:.30),target.z,target.y);
+    const width=Math.max(36,Math.abs(x-edge)*2);
+    ring.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+width*.48+'px';
+    ring.classList.toggle('ready',aim&&inWindow());
+  }
+  function setPace(value){
+    slow=value;pace.setAttribute('aria-pressed',String(value));
+    pace.textContent=value?'원래 빠르기':'천천히 보기';
+  }
+  // 실제 도약 위치를 짚으면 최온이 방향을 보여 준다. 거리가 가까워야 관측틀을 연다.
+  function inspect(event){
+    if(!active||panel.open||event.button!==0||event.target.id!=='frogView')return;
+    const frogs=aftermath()?[]:stage.jumping(clock).map(({x,z,y},i)=>({x,z,y:y+.1,i,rx:.43,ry:.48}));
+    const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='bowl'?.68:.34,rx:.79,ry:.9}));
+    const hit=BO.quayControls.pick(event,stage.screen,[...frogs,...spots]);
+    BO.quayControls.ripple(field,event);
+    if(focus){
+      if(hit?.i===places[focus].index||hit?.id===focus)shoot(takeFrame());
+      else by('frogShutter').focus({preventScroll:true});
+      return;
+    }
+    const key=hit?.id||['canal','bowl','oven'][hit?.i];
+    if(key&&nearby===key)return action();
+    if(hit?.i!==undefined){
+      tracking={i:hit.i,until:clock+2.8};
+      chirp(true);
+      if(!key){notice('고리가 개구리를 따라가요. 숨기로 몸을 낮추거나 돌아가요.');return;}
+    }
+    if(!key){hintTime=clock+6;notice(aftermath()?goals.quiet:goals.search);return;}
+    const dx=hit.x-state.x,dz=hit.z-state.z;
+    notice((Math.abs(dx)>Math.abs(dz)?dx<0?'←':'→':dz<0?'↑':'↓')+' '+places[key].label+' 가까이 걸어가요.');
+  }
+  field.addEventListener('click',inspect);
   function closeLens(){
     shutterFrame=null;focus=null;by('frogLens').hidden=true;by('frogHud').hidden=false;release();idle=0;
   }
   function lens(k){
-    stopVoice();release();focus=k;by('frogHud').hidden=true;by('frogLens').hidden=false;
+    stopVoice();release();tracking=null;missUntil=0;setPace(reduce.matches);focus=k;by('frogHud').hidden=true;by('frogLens').hidden=false;
     by('frogShutter').textContent='사진 찍기';by('frogShutter').dataset.window='closed';
     by('frogCue').textContent='◒';sync();
   }
@@ -329,7 +381,9 @@
   function shoot(frame){
     if(!focus)return;
     if(!frame||frame.place!==focus){
-      by('frogCue').textContent=focus==='bowl'?'그릇 안을 사진으로 찍기':'다음 도약을 기다려요.';chirp(false);return;
+      setPace(true);missUntil=clock+1.2;
+      by('frogCue').textContent=focus==='bowl'?'조금 천천히 볼게요. 그릇 안에 내려앉을 때 찰칵!':'물가에서 뛰어오를 때 찍어요.';
+      chirp(false);return;
     }
     const {place:k,image:img}=frame;
     closeLens();chirp(true);
@@ -381,7 +435,7 @@
   }
   function backHome(){
     write();dismiss();closeLens();active=false;cancelAnimationFrame(frameId);
-    field.hidden=true;by('world').hidden=false;lastFrame=0;by('frogsOpen').focus();
+    ring.hidden=true;field.hidden=true;by('world').hidden=false;lastFrame=0;by('frogsOpen').focus();
   }
   function endVisit(label,after){
     if(state.completed&&state.shoes){
@@ -411,6 +465,13 @@
   stick.addEventListener('pointerdown',e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);steer(e);});
   stick.addEventListener('pointermove',e=>{if(pointer===e.pointerId)steer(e);});
   for(const type of ['pointercancel','pointerup','lostpointercapture'])stick.addEventListener(type,e=>{if(pointer===e.pointerId)release();});
+  BO.quayControls.keyboard(stick,()=>active&&!focus&&pointer===null,(x,z)=>{fx=x;fz=z;},action,()=>by('frogHide').click());
+  window.addEventListener('keydown',event=>{
+    if(!active||!focus||panel.open||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.code==='KeyE'||event.code==='Escape'){
+      event.preventDefault();by(event.code==='Escape'?'frogFold':'frogShutter').click();
+    }
+  });
   function nearest(){
     let id='',radius=levels[age].reach;
     for(const [key,p] of Object.entries(places)){
@@ -424,13 +485,21 @@
     if(document.hidden)return;
     const live=!panel.open;
     const walking=live&&!focus&&Math.hypot(fx,fz)>.08;
-    if(live)clock+=dt*levels[age].rate;
+    if(live)clock+=dt*levels[age].rate*(focus&&slow?.55:1);
+    if(tracking&&clock>=tracking.until)tracking=null;
     if(walking){
       const speed=clock<recoverUntil?1.05:(crouched?1.9:3.8);
       state.x=clamp(state.x+fx*speed*dt,-9.7,9.7);state.z=clamp(state.z+fz*speed*dt,-2.8,4.8);
       heading=Math.atan2(fx,fz);
       if(!state.shoes&&!crouched&&state.x>-3.3&&state.x<-2&&Math.abs(state.z-1.65)<1.25&&clock-lastHop>5){
         recoverUntil=clock+1;lastHop=clock;notice('젖은 나무 발판',2);
+      }
+      if(tracking&&!crouched&&!aftermath()){
+        const hop=stage.jumping(clock)[tracking.i];
+        if(hop&&hop.y<.22&&Math.hypot(hop.x-state.x,hop.z-state.z)<.55){
+          // 탐험대 발만 멈춘다. 개구리의 위치, 시간과 사건은 바꾸지 않는다.
+          release();tracking=null;notice('잠깐 멈췄어요. 옆으로 돌아가거나 숨기로 몸을 낮춰요.');
+        }
       }
       if(now-lastSave>1000){lastSave=now;write();}
     }
@@ -459,14 +528,17 @@
     if(clock>=toastTime)by('frogNote').textContent='';
     if(focus){
       const ready=inWindow();by('frogShutter').dataset.window=ready?'open':'closed';by('frogLens').classList.toggle('air',ready);
-      by('frogCue').textContent=ready?'사진 찍기':focus==='bowl'?goals.photo:'도약을 기다려요.';
+      const sample=stage.cycle(clock,places[focus].index);
+      const forward=Number.isInteger(sample.count)?sample.count%2===0:sample.facing>0;
+      if(ready||clock>=missUntil)by('frogCue').textContent=ready?'지금 사진 찍기':focus==='bowl'?
+        (forward?'그릇으로 뛰어가요. 착지를 기다려요.':'다시 뛰어올 때까지 기다려요.'):'도약을 기다려요.';
     }
-    render(dt,walking);
+    render(dt,walking);markSpot();
   }
   function open(i,settings){
     if(active)return;
     age=i;options=settings;state=read(age);state.started=true;
-    active=true;by('world').hidden=true;field.hidden=false;
+    active=true;tracking=null;by('world').hidden=true;field.hidden=false;
     stage??=window.FrogStage.create(by('frogView'));stage.resize();stage.reset(state.x,state.z);
     field.dataset.renderer=stage.mode;clock=lastFrame=lastSave=idle=hintTime=toastTime=recoverUntil=0;
     hintIndex=0;lastHop=-10;heading=0;crouched=false;closeLens();

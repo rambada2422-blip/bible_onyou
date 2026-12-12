@@ -18,6 +18,21 @@
     }
     return inside;
   }
+  function touchesFish(shot,x,y,bounds,young){
+    // 작은 꼬리 끝을 누른 손가락은 받아 주되, 무리 사이 물이나 모래를 통째로 인정하지 않는다.
+    const pad=young?15:11;
+    let best=Infinity,chosen=null;
+    for(const poly of shot.subjects||[shot.outline]){
+      const cx=poly.reduce((sum,p)=>sum+p[0],0)/poly.length;
+      const cy=poly.reduce((sum,p)=>sum+p[1],0)/poly.length;
+      const dist=Math.hypot((cx-x)*bounds.width,(cy-y)*bounds.height);
+      if(dist>=best)continue;
+      if(!matchesGround(poly,x,y)&&!poly.some(([u,v])=>Math.hypot((u-x)*bounds.width,(v-y)*bounds.height)<=pad))continue;
+      best=dist;chosen=[Math.max(0,Math.min(1,cx)),Math.max(0,Math.min(1,cy))];
+    }
+    shot.mark=chosen;
+    return Boolean(chosen);
+  }
   function validShot(shot) {
     return shot && /^data:image\/jpeg;base64,/.test(shot.image) && Array.isArray(shot.outline) &&
       shot.outline.length>=3 && shot.outline.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
@@ -33,6 +48,13 @@
     let raw=null, saved=null, conflict=false, full=false, disposed=false;
     try {raw=localStorage.getItem(key); saved=JSON.parse(raw);} catch (_) {}
     if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
+    const url=new URL(location.href),arrived=url.searchParams.get('tier');
+    const entering=Object.hasOwn(tiers,arrived);
+    if(entering){
+      saved=GoshenUI.selectRecord(saved,arrived,fresh);
+      if(!Array.isArray(saved.seen))saved=fresh(arrived);
+    }
+    if(url.searchParams.has('sound'))sound.setMuted(url.searchParams.get('sound')==='off');
     if (saved && !validShot(saved.photo)) {saved.photo=null;saved.phase='field';saved.reward=null;}
     if(saved?.photo && !Array.isArray(saved.photo.refs))saved.photo.refs=[];
     if(saved && (!saved.water || typeof saved.water!=='object'))saved.water=water();
@@ -201,7 +223,7 @@
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
       const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
       show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...['river','bank'].map(focusLine).filter(Boolean),...waterLines()],
-        photo:saved.water.fish?saved.water.shot?.image:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
+        photo:saved.water.fish?saved.water.shot?.image:null,photoMark:saved.water.shot?.mark,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
         choices:[choose('탐사 계속',back),...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
     }
     function waterLines() {
@@ -209,6 +231,7 @@
       if(saved.water.fish)lines.push('물가 · 죽은 물고기 (출 7:21)');
       if(saved.water.smell)lines.push('물가 · 나쁜 냄새, 마실 수 없는 물 (출 7:21)');
       if(saved.water.fish&&saved.water.smell)lines.push('애굽 사람들은 이 물을 마실 수 없어서 강가를 두루 파서 물을 찾았어요 (출 7:24).');
+      if(saved.jarClue)lines.push('『탐험대 이야기』 빈 항아리와 이은 단서 · '+(saved.jarClue==='fish'?'물고기 사진':'냄새 기록'));
       return lines;
     }
     function waterside() {
@@ -226,12 +249,12 @@
     function fishPhoto() {
       sound.effect('shutter');
       const at=info?{x:info.x,z:info.z}:saved.pos;
-      saved.water.shot=world.captureEvidence(RiverScenery.fishNear(at.x));
+      saved.water.shot=world.captureEvidence(RiverScenery.fishNear(at.x),false,RiverScenery.fishTargets);
       if(!save())return;
       const young=saved.tier==='young';
       show('fish',{eyebrow:'휴가 찍은 물가',title:'사진에서 물고기를 짚어 봐요',body:young?'물 위에 떠 있는 물고기를 눌러요.':'붉은 물 위에 떠 있는 것을 사진에서 찾아 짚어요.',
         pickPhoto:{src:saved.water.shot.image,label:'내 사진에서 물 위의 물고기 짚기',alt:'휴가 물가에서 찍은 붉은 강물 사진',miss:'다시 살펴봐요. 물 위에 하얀 물고기가 떠 있어요.',
-          test:(x,y)=>{if(!matchesGround(saved.water.shot.outline,x,y))return false;fishFound();return true;}},
+          test:(x,y,bounds)=>{if(!touchesFish(saved.water.shot,x,y,bounds,young))return false;fishFound();return true;}},
         choices:[choose('물가로 돌아가기',waterside)],onClose:waterside});
     }
     function fishFound() {
@@ -289,6 +312,8 @@
     }
     function record(kind) {
       saved.water[kind]=true;
+      // 항아리를 먼저 짚어도 나중에 발견한 수첩 기록과 이어진다.
+      if(saved.jarSeen&&!saved.jarClue)saved.jarClue=kind;
       if(kind==='fish'&&!saved.seen.includes('river'))saved.seen.push('river');
       if(!save())return;
       sound.effect('pack');
@@ -296,9 +321,12 @@
       const body=fish?(young?'강의 물고기가 죽었어요.':'피로 변한 강에서 물고기가 죽었어요. 휴가 그 사진을 수첩에 끼웠어요.')
         :(young?'최온이 코를 막았어요. 물에서 나쁜 냄새가 나서 마실 수 없어요.':'최온은 악취 때문에 코를 막고 돌아섰어요. 애굽 사람들은 이 물을 마실 수 없었어요.');
       show('water-note',{eyebrow:'휴의 탐험 수첩 · 물가 기록',title:fish?'물 위의 물고기':'마실 수 없는 물',body,
-        photo:fish?saved.water.shot.image:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
+        photo:fish?saved.water.shot.image:null,photoMark:fish?saved.water.shot.mark:null,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
         verse:young?undefined:verses['7:21'],source:young?'출 7:21':'출애굽기 7:21 · '+credit,
-        choices:[choose('물가 기록으로',waterside),...(young?[choose('듣기',()=>sound.voice.say(body))]:[]),choose('다시 걷기',back)],onClose:back});
+        choices:[choose('물가 기록으로',waterside),...(saved.jarSeen?[choose('빈 항아리와 이은 곳 보기',()=>{
+          back();world.pointTo(RiverScenery.goalSpots.bank,4);
+          say(saved.seen.includes('bank')?'강기슭에서 파낸 땅을 다시 찾아봐요.':'항아리에 담을 물을 어디서 찾았을까요?');
+        })]:[]),...(young?[choose('듣기',()=>sound.voice.say(body))]:[]),choose('다시 걷기',back)],onClose:back});
     }
     function askPhoto() {
       const young=saved.tier==='young';
@@ -340,6 +368,12 @@
       const young=saved.tier==='young';
       const choices=[choose('출 7:24 말씀 인장',()=>scroll('7:24',family)),choose('그 뒤 바로의 반응',ending)];
       if(young)choices.push(choose('쉬운 풀이 듣기',()=>sound.voice.say(reading)));
+      choices.push(choose('구덩이 상세 사진 보기',()=>{
+        show('pit-detail',{eyebrow:'탐험 수첩 · 이전 현장 촬영 자료',title:'강기슭의 구덩이',
+          photo:window.RiverPitDetail || '../assets/plague-details/river-pit.png',
+          photoAlt:'이전 탐사에서 촬영한 강기슭 구덩이 확대 사진',
+          choices:[choose('내 가족 카드로 돌아가기',family)],onClose:family});
+      }));
       if(saved.tier==='older')choices.push(choose('도감 보너스 · 표징의 목적',()=>scroll('7:17',family)));
       show('family',{eyebrow:'1분 가족 카드 · 휴의 탐험 수첩',title:'강기슭에 남긴 한 장',photo:saved.photo.image,
         photoAlt:'휴의 사진에 담긴, 애굽 사람들이 파낸 땅',body:'타임머신 부속 조각 1개 · 강기슭 도감 1개',
@@ -389,6 +423,36 @@
           saved.lookout=true;sound.effect('find');if(save())say('샛길에서 바라본 물결을 수첩에 표시했어요.');break;
       }
     }
+    function inspect(event) {
+      if(!info||panel||!saved||conflict)return;
+      const hit=world.pick(event);
+      if(!hit){showWay(2);say('금빛 고리를 따라가요. 사람이나 물고기도 짚어 보세요.');return;}
+      const {id}=hit;
+      if(id==='onwoo')return journal();
+      if(id==='hyu'&&action())return act();
+      if(id==='guard'){say('지켜보는 사람이에요. 숨기를 눌러요.');return;}
+      if(id==='choeon'||id==='hyu'){showWay(3);say(objective());return;}
+      if(id==='jar'){
+        saved.jarSeen=true;
+        const water=saved.water;
+        if(water.fish||water.smell){
+          saved.jarClue=water.fish?'fish':'smell';
+          if(!save())return;
+          world.pointTo(RiverScenery.goalSpots.bank,4);
+          say((water.fish?'물고기 사진':'냄새 기록')+'과 빈 항아리를 이었어요. 물을 찾은 자리는 어디일까요?');
+        }else{
+          if(!save())return;
+          world.pointTo(RiverScenery.goalSpots.river,3);
+          say('빈 항아리예요. 물가 끝에서 물고기나 냄새를 기록해 봐요.');
+        }
+        sound.effect('pack');return;
+      }
+      if(info.near===id)return act();
+      const label={water:'물고기',bank:'땅을 파는 사람들',potter:'토기장이'};
+      world.pointTo(id==='water'?hit:RiverScenery.goalSpots[id],3);
+      nextNudge=performance.now()+9000;sound.effect('find');
+      say(label[id]+' 쪽으로 걸어가서 다시 눌러 봐요.');
+    }
     function frame(next) {
       info=next;if(!saved || panel || document.hidden || disposed)return;
       sound.frame(next);
@@ -408,7 +472,7 @@
       if(performance.now()-lastSave>1800)save();
       paint();
     }
-    ui.bind({move:(x,y)=>world.move(x,y),hide(value){hidden=value;world.hide(value);},act,notes:journal,hint:hints,
+    ui.bind({inspect,move:(x,y)=>world.move(x,y),hide(value){hidden=value;world.hide(value);},act,notes:journal,hint:hints,
       mute(){sound.setMuted(!sound.muted);paint();}});
     const events=new AbortController(),options={signal:events.signal};
     document.addEventListener('visibilitychange',()=>{world.move(0,0);sound.pause(document.hidden||!!panel);if(document.hidden)save();},options);
@@ -416,7 +480,11 @@
     window.addEventListener('storage',e=>{if(e.key===key && saved)save();},options);
     if(saved) {
       checkpoint=saved.checkpoint||{...RiverScenery.start};world.setTier(saved.tier);world.restore(saved.pos);
-      window.OnyouCampaign?.enter('blood',{tier:saved.tier});
+      if(entering&&save()&&!full){
+        url.searchParams.delete('tier');url.searchParams.delete('sound');
+        try{history.replaceState(history.state,'',url.href);}catch(_){}
+      }
+      window.OnyouCampaign?.enter('blood',{tier:saved.tier,sound:!sound.muted});
       if(saved.reward)window.OnyouCampaign?.complete('blood',saved.tier);
       if(saved.phase==='family')family();
       else if(saved.phase==='photo')askPhoto();

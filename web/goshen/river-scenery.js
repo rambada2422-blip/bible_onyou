@@ -41,6 +41,21 @@
   }
   // 물 위에 떠 있는 물고기 무리. 물가 어디에 서도 화면 안에 한 무리가 보이게 2~3칸마다 둔다.
   const fishSchools = [-6.4,-4.2,-1.7,.9,3.2,5.9].map((x,i)=>({x,z:shore(x)-.95-(i%2)*.15}));
+  // 실제로 그린 몸통과 꼬리의 위치를 촬영과 현장 짚기에도 쓴다.
+  const fish=[[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]];
+  for(const school of fishSchools){
+    if(Math.abs(school.x+4.2)<.1)continue;
+    fish.push([school.x-.28,school.z+.06,.86],[school.x+.31,school.z-.13,.74]);
+  }
+  const fishTargets=fish.map(([x,z,s])=>({id:'water',x:x-.065*s,y:.09,z,rx:.345*s,rz:.19*s}));
+  const jars=[[-6.68,1.78,1.18],[-6.32,2.1,.90],[-7.15,2.29,1.21],[-7.26,1.71,.72],
+      [-5.68,-.64,1.09],[-5.12,-.81,.78],[-.26,-2.16,.76],[.68,-1.89,.94],[.88,-1.51,.55]];
+  const landmarks=[
+    ...jars.map(([x,z,s])=>({id:'jar',x,z,height:s*.85})),
+    {id:'potter',x:-.73,z:-1.85,height:1.52},
+    {id:'bank',x:3.49,z:-1.78,height:1.4},{id:'bank',x:5.65,z:-1.72,height:1.4},
+    {id:'bank',...target}, ...fishTargets
+  ];
   function fishNear(x) {
     let best=fishSchools[0];
     for(const school of fishSchools)if(Math.abs(school.x-x)<Math.abs(best.x-x))best=school;
@@ -234,8 +249,7 @@
     }
     // Keep the middle of the frame clear so the group can see both landmarks from the fork.
     canopy(b,-8,2.55,2.25,1.4);
-    for(const [x,z,s] of [[-6.68,1.78,1.18],[-6.32,2.1,.90],[-7.15,2.29,1.21],[-7.26,1.71,.72],
-      [-5.68,-.64,1.09],[-5.12,-.81,.78],[-.26,-2.16,.76],[.68,-1.89,.94],[.88,-1.51,.55]]){
+    for(const [x,z,s] of jars){
       pot(b,x,z,s,s>.95?'#b86a3f':'#c98d59');
     }
     person(b,-.73,-1.85,-.1,false);
@@ -294,11 +308,6 @@
       }
     }
     // Pale, still fish lying at the surface can be seen from the water stop.
-    const fish=[[-4.15,-3.10,1],[-3.45,-3.48,.79],[-5.02,-3.61,.82]];
-    for(const school of fishSchools){
-      if(Math.abs(school.x+4.2)<.1)continue;
-      fish.push([school.x-.28,school.z+.06,.86],[school.x+.31,school.z-.13,.74]);
-    }
     for (const [x,z,s] of fish){
       orb(b,'#c8bd9d',x,.076,z,.23*s,.065*s,.091*s);
       tri(b,'#a89b81',point(x-.17*s,.082,z),point(x-.38*s,.07,z-.12*s),point(x-.35*s,.12,z+.08*s));
@@ -359,5 +368,5 @@
       for(const motion of motions)motion(t);
     }};
   }
-  window.RiverScenery={build,terrain,animate,places,goalSpots,start,allows,shadows,target,patrolOrigin,shore,waterside,fishSchools,fishNear};
+  window.RiverScenery={build,terrain,animate,places,goalSpots,start,allows,shadows,target,patrolOrigin,shore,waterside,fishSchools,fishNear,fishTargets,landmarks};
 })();

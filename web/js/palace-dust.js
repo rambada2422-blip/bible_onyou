@@ -39,14 +39,16 @@
     } else if(view==='pen') {
       const names=['shepherd','goat'];
       const prints=el('div',{class:'dust-prints','aria-label':'휴의 관찰 사진첩'});
-      function develop() {
+      const photos=BO.plagueCluePhoto,keys=['shoulder','goat'],enlarged=el('div');
+      function develop(selected) {
         prints.replaceChildren(...clues.map((clue,i)=>{
           const name=names[i], found=!!marks[name];
           const frame=el('figure',{class:'dust-print'});
-          if(found)frame.append(el('img',{src:image(key),alt:'',style:'object-position:'+clue.x+'% '+clue.y+'%'}));
+          if(found)frame.append(photos.image(keys[i]));
           frame.append(el('figcaption',{},found?clue.name:['목자 찾기','염소 찾기'][i]));
           return frame;
         }));
+        enlarged.replaceChildren(...keys.flatMap((key,i)=>marks[names[i]]?[photos.detail(key,i===selected)]:[]));
         pins.forEach((p,i)=>p.setAttribute('aria-pressed',String(!!marks[names[i]])));
         const last=names.indexOf(s.dustLast);
         const instruction=last<0 ? '휴의 사진첩이 비었어요. 목자의 어깨와 염소가 닿은 기둥을 찍어 보세요.' : clues[last].note;
@@ -54,9 +56,9 @@
         feedback.textContent=instruction+' · 사진 '+count+'/2'+(count===2?' · 이제 왕궁에서 요술사들의 말을 들어 보세요.':'');
       }
       const pins=clues.map((clue,i)=>pin(clue.name,clue.x,clue.y,()=>{
-        s.dustLast=names[i];remember(names[i]);shutter();develop();
+        s.dustLast=names[i];remember(names[i]);shutter();develop(i);
       }));
-      tools.append(prints);develop();
+      tools.append(prints,enlarged);develop();
     } else {
       const king=view==='king';
       feedback.textContent=king ? '온우와 19절에서 바로가 그 말을 듣고 어떻게 했는지 확인해 보세요.' :

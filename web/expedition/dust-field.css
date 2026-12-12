@@ -103,3 +103,11 @@
 /* 2차-03: 두 칸은 조각을 놓아도 높이가 그대로다 */
 #dustBody .dust-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
   height:calc(2.84em + 14px);line-height:1.42;overflow-wrap:anywhere}
+
+.dust-optics{display:flex;gap:4px;position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
+.dust-optics button{padding:6px 9px}
+.dust-optics [aria-pressed=true],#dustBody .dust-evidence [aria-pressed=true]{background:#ffdf95;color:#253e35;box-shadow:inset 0 0 0 2px #315347}
+#dustBody .dust-evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#dustBody .dust-evidence button{padding:3px;color:#284139;background:#ede4c9;border:1px solid #af955c;overflow:hidden;align-self:stretch}
+#dustBody .dust-evidence img{display:block;width:100%;height:clamp(54px,11dvh,92px);object-fit:cover;border-radius:5px}
+#dustBody .dust-evidence span{display:block;padding:4px;font-size:.84rem;word-break:keep-all}

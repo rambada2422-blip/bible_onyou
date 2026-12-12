@@ -39,3 +39,12 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
 #content .hold.holding{background-size:100% 100%;transition:background-size .7s linear}
 #content .water-line{color:#5b3d22;font-weight:650}
 @media (prefers-reduced-motion:reduce){#content .hold.holding{transition:none}}
+
+.quay-ripple{position:fixed;z-index:1;pointer-events:none;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid #ffeda9;box-shadow:0 0 0 1px #543e32;animation:quay-touch .62s ease-out forwards}
+@keyframes quay-touch{from{transform:scale(.6)}to{transform:scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.quay-ripple{animation:none;opacity:.8}}
+.top-actions button{white-space:nowrap;min-width:44px}
+.field-observation{display:none;position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));max-width:48%;background:#183c37e6;border-radius:12px}
+[data-stage=witness] .field-observation{display:block}
+.field-observation progress{width:min(37vw,220px);height:16px;accent-color:#f4d492;vertical-align:middle;margin:9px}
+.field-observation button{pointer-events:auto}

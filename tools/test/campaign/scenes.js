@@ -64,8 +64,12 @@ async function tapAtSignal(page, selector, matches) {
 /* 1 피 · 강물과 강기슭 */
 async function riverbank(p, age) {
   await p.waitForURL(/mission=riverbank/);
-  await button(p, TIERS[age]).tap();
+  // 원정이 이미 연령을 전하면 즉시 시작한다. 단독 입구에서는 기존 연령 선택을 거친다.
+  await p.locator('#gs-field:visible, #gs-panel[open]').first().waitFor();
+  if(await button(p, TIERS[age]).isVisible())await button(p, TIERS[age]).tap();
   await p.waitForFunction(() => window.borderProbe.frame);
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('bo_riverbank_v1')).tier),
+    ['young','middle','older'][age], '선택한 원정 단계로 강기슭을 시작한다');
   const stick = await joystick(p);
   try {
     const go = place => {
