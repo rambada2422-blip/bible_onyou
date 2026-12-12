@@ -37,6 +37,12 @@
     if(!Array.isArray(s.earned))s.earned=[];
     s.earned=stages.map((_,i)=>s.earned[i]===true);
     if(typeof s.sound!=='boolean')s.sound=true;
+    if(!s.sketches||typeof s.sketches!=='object'||Array.isArray(s.sketches))s.sketches={};
+    for(const key of ['marah','elim','manna','sabbath']){
+      const record=s.sketches[key];
+      if(!record||typeof record!=='object'||Array.isArray(record))delete s.sketches[key];
+      else for(const field of ['rest','given'])if(!inRange(record[field],0,7))delete record[field];
+    }
     if(!inRange(s.baseCount,0,6+stages.length))s.baseCount=0;
     stages.forEach((_,i)=>{
       const p=s.stops[i];
@@ -159,7 +165,7 @@
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
-    const play=key=>{if(s.sound&&!document.hidden)sound.play(key,stage.id);};
+    const play=key=>{if(s.sound&&music?.button.dataset.muted!=='true'&&!document.hidden)sound.play(key,stage.id);};
     function pause(){
       clearTimeout(timer);
       if(startTime!==null)elapsed+=performance.now()-startTime;
@@ -420,6 +426,10 @@
       play(surface[1]);
       ui.sprite.classList.remove('wf-walk');void ui.sprite.offsetWidth;ui.sprite.classList.add('wf-walk');
       ui.status.textContent=surface[0]+' · '+(p.pos===target()?spotName()+'에 도착했어요.':'한 걸음 옮겼어요.');
+      if(!young()&&p.pos===target()&&!resting()&&s.actor!==p.phase){
+        ui.status.textContent+=' '+crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
+        ui.roles[p.phase].classList.add('wf-called');
+      }
       position();
     }
     function saveDayPhoto(){
@@ -454,6 +464,7 @@
     function position(){
       ui.sprite.style.left=x(p.pos);ui.pin.style.left=x(target());placeCrew();
       ui.pin.textContent=spotName();
+      for(const b of ui.roles)if(p.pos!==target()||s.actor===p.phase)b.classList.remove('wf-called');
       ui.left.disabled=p.pos===0;ui.right.disabled=p.pos===8;
       ui.field.setAttribute('aria-label',stage.title+'의 탐사로. 현재 '+(p.pos+1)+'번째 칸.');
       ui.track.textContent=p.pos===target()?'도착 · '+spotName():(p.pos<target()?'오른쪽':'왼쪽')+' '+Math.abs(target()-p.pos)+'칸 · '+spotName();
@@ -630,13 +641,208 @@
         render();
       });
     }
+    // 탐험대 수첩의 작은 놀이. 본편의 관문, 물통, 사진 및 답사 진도와 따로 남긴다.
+    const games={marah:'달라진 물결 찾기',elim:'그늘에서 모이기',manna:'세 친구의 그릇',sabbath:'두 날의 기록'};
+    function studio(id){
+      if(!Object.hasOwn(games,id))return;
+      const st=stages.find(scene=>scene.id===id);
+      const checkpoints=s.sketches;
+      const store=checkpoints[id] ||= {};
+      openDialog(games[id],box=>{
+        const lead=el('p',{class:'wf-game-tip'});
+        const message=el('p',{class:'wf-game-message',role:'status'});
+        const work=el('div',{class:'wf-sketch'});
+        const replay=button('다시 해 보기',()=>{
+          const done=store.done;
+          checkpoints[id]={done,routes:store.routes};
+          const d=dialog;d.addEventListener('close',()=>studio(id),{once:true});d.close();app.save();
+        });
+        const credit=el('small',{},'『탐험대 이야기』 기록 놀이 · 출 '+st.range);
+        box.append(credit,lead,work,message,replay);
+        function feedback(text,key='tap'){message.textContent=text;play(key);}
+        function complete(text){
+          store.done=true;app.save();feedback(text,'clear');
+          ui.screen.querySelectorAll('[data-game="'+id+'"]').forEach(b=>b.textContent=games[id]+' ✓');
+        }
+        function world(later){
+          const canvas=el('canvas',{class:'wf-game-art',role:'img','aria-label':st.title+(later?' · 나중':' · 처음')});
+          BO.drawWilderness(canvas,id,later);return canvas;
+        }
+        if(id==='marah'){
+          lead.textContent='두 사진을 겹쳐 봐요. 새로 보이는 물결 한가운데를 짚어요.';
+          const late=world(true);
+          const area=el('div',{class:'wf-check-water'},world(false),late);
+          const slider=el('input',{type:'range',min:'0',max:'100',value:'0','aria-label':'마라의 전후 사진 비교선'});
+          const focus=button('',()=>{
+            if(store.split<44){feedback('비교선을 더 오른쪽으로 밀어 봐요.');return;}
+            focus.classList.add('wf-checked');store.ripple=true;
+            complete('물결 속 나무를 찾았어요! 엘림의 샘에서도 푸른 물빛을 찾아봐요.');
+          },'wf-loupe-point');
+          focus.setAttribute('aria-label','물결 속 나무 확인');
+          const decoy=button('',()=>feedback('사람들이 서 있는 곳이에요. 물 가운데 무엇이 보이나요?'),'wf-loupe-point wf-decoy');
+          decoy.setAttribute('aria-label','물가의 사람들 확인');
+          function adjust(value){
+            store.split=Math.max(0,Math.min(100,Math.round(value)));
+            slider.value=String(store.split);
+            late.style.clipPath='inset(0 '+(100-store.split)+'% 0 0)';
+            area.style.setProperty('--split',store.split+'%');
+            focus.hidden=decoy.hidden=store.split<30;app.save();
+          }
+          slider.addEventListener('input',()=>adjust(Number(slider.value)));
+          area.addEventListener('pointerdown',e=>{
+            if(!e.isPrimary||e.target.closest('button'))return;
+            area.setPointerCapture(e.pointerId);
+            const r=area.getBoundingClientRect();adjust((e.clientX-r.left)/r.width*100);
+          });
+          area.addEventListener('pointermove',e=>{
+            if(area.hasPointerCapture(e.pointerId)){
+              const r=area.getBoundingClientRect();adjust((e.clientX-r.left)/r.width*100);
+            }
+          });
+          area.append(focus,decoy);
+          work.append(area,el('label',{},'처음 ↔ 나중',slider));adjust(inRange(store.split,0,100)?store.split:0);
+          if(store.ripple){focus.classList.add('wf-checked');message.textContent='찾은 물결을 다시 살펴봐요.';}
+        }else if(id==='elim'){
+          const change=button('',()=>{
+            store.shelter=!store.shelter;store.rest=0;app.save();render();
+            feedback(store.shelter?'휴가 샘 곁에 그늘막을 폈어요. 오른쪽으로 모여요.':'이번에는 종려나무 아래로 가요.');
+          });
+          const shelter=el('i',{class:'wf-canopy','aria-hidden':'true'});
+          const field=el('div',{class:'wf-check-water'},world(true));
+          const shade=el('span',{class:'wf-branch-shade','aria-hidden':'true'});
+          const pieces=crew.map(({name,id},i)=>{
+            const token=button('',()=>move(i,true),'wf-traveler');
+            token.setAttribute('aria-label',name+' 그늘로 부르기');
+            token.append(app.pic(id+'-full','',''));
+            let drag;
+            token.addEventListener('pointerdown',e=>{
+              if(!e.isPrimary||e.button!==0)return;
+              drag={x:e.clientX,y:e.clientY};token.setPointerCapture(e.pointerId);
+            });
+            token.addEventListener('pointermove',e=>{
+              if(!drag||!token.hasPointerCapture(e.pointerId))return;
+              const r=field.getBoundingClientRect();
+              token.style.left=Math.max(8,Math.min(92,100*(e.clientX-r.left)/r.width))+'%';
+            });
+            token.addEventListener('pointerup',e=>{
+              if(!drag)return;
+              if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){
+                drag.moved=true;const r=field.getBoundingClientRect();
+                const x=(e.clientX-r.left)/r.width;
+                move(i,(store.shelter?x>.63:x<.37)&&x>=0&&x<=1&&e.clientY>=r.top&&e.clientY<=r.bottom);
+              }
+            });
+            token.addEventListener('pointercancel',()=>{drag=null;render();});
+            token.addEventListener('click',e=>{if(drag?.moved&&e.detail)e.stopImmediatePropagation();drag=null;},true);
+            return token;
+          });
+          function render(){
+            field.classList.toggle('wf-shaded-right',!!store.shelter);
+            shelter.hidden=!store.shelter;
+            change.textContent=store.shelter?'종려나무로 길 바꾸기':'샘에 그늘막 펴기';
+            change.hidden=store.rest===7;
+            lead.textContent=store.shelter?'오른쪽 그늘막에 모여요. 친구를 짚거나 끌어 봐요.':
+              (checkpoints.marah?.done?'마라에서 온 ':'')+'친구를 짚거나 끌어서 그늘로 옮겨요.';
+            pieces.forEach((b,i)=>{
+              const arrived=!!(store.rest&(1<<i));
+              const x=arrived?8+11*i:54+18*i;
+              b.style.left=(store.shelter?100-x:x)+'%';
+              b.disabled=arrived;
+            });
+          }
+          function move(i,ok){
+            if(ok)store.rest=(store.rest||0)|(1<<i);
+            render();app.save();
+            if(store.rest===7){
+              store.routes=(store.routes||0)|(store.shelter?2:1);
+              complete('세 친구가 '+(store.shelter?'샘 곁 그늘막':'종려나무 그늘')+'에 모였어요. 함께 쉴 자리를 수첩에 표시했어요.');
+            }
+            else if(ok)feedback(crew[i].name+(i?'가':'이')+' 그늘에 도착했어요.','leaves');
+            else feedback('해가 비쳐요. '+(store.shelter?'오른쪽 그늘막':'왼쪽 종려나무')+' 아래로 가 볼까요?');
+          }
+          field.append(shade,shelter,...pieces);work.append(field,change);render();
+          if(store.rest===7)message.textContent='그늘에서 잠깐 쉬는 세 친구예요.';
+          else message.textContent=store.shelter?'오른쪽 그늘막을 찾아봐요.':'왼쪽 종려나무 아래의 그늘을 찾아봐요.';
+        }else{
+          const two=id==='sabbath';
+          lead.textContent=two?'여섯째 날의 두 몫 중 하나를 내일 칸에 나눠 놓아요.':
+            '수첩 속 알갱이 그림을 세 친구에게 한 몫씩 나눠요. 그릇을 짚거나 그림을 끌어요.';
+          const labels=two?['오늘','내일']:crew.map(a=>a.name);
+          const dish=el('div',{class:'wf-dishes'});
+          const grain=button('한 몫',()=>feedback('빈 그릇을 짚어 봐요.'),'wf-handful');
+          const art=world(!!two&&!!store.packed);
+          const bowls=labels.map((name,i)=>{
+            const b=button('',()=>serve(i),'wf-dish');
+            b.setAttribute('aria-label',name+' 그릇');
+            dish.append(b);return b;
+          });
+          function draw(){
+            bowls.forEach((b,i)=>{
+              const supplied=two?(store.packed?1:i===0?2:0):Number(!!(store.given&(1<<i)));
+              b.replaceChildren(two?el('b',{},labels[i]):app.pic(crew[i].id+'-avatar','',''),
+                el('span',{class:'wf-bowl',role:'img','aria-label':supplied+'몫'},'●'.repeat(supplied)),
+                el('span',{},two?(supplied+'몫'):labels[i]));
+              b.classList.toggle('wf-supplied',!!supplied);
+            });
+            grain.disabled=two?!!store.packed:store.given===7;
+            grain.textContent=grain.disabled?'모두 나눴어요':two?'오늘에서 한 몫':'한 몫씩 · '+(3-bowls.filter((b,i)=>store.given&(1<<i)).length)+'몫 남음';
+          }
+          function serve(i){
+            if(grain.disabled)return;
+            if(two){
+              if(!i){feedback('오늘 그릇에는 벌써 두 몫이 있어요.');return;}
+              store.packed=true;BO.drawWilderness(art,id,true);draw();
+              complete('내일 몫을 남겼어요. 일곱째 날 사진에서 달라진 곳을 찾아봐요.');
+            }else{
+              if(store.given&(1<<i)){feedback(labels[i]+'의 몫은 있어요. 빈 그릇을 찾아봐요.');return;}
+              store.given=(store.given||0)|(1<<i);draw();app.save();
+              if(store.given===7)complete('친구 셋에게 한 몫씩 나눴어요. 다음 날 기록에도 이 그릇을 써요.');
+              else feedback(labels[i]+'의 그릇에 한 몫을 놓았어요.','cup');
+            }
+          }
+          let dragging=false;
+          grain.addEventListener('pointerdown',e=>{
+            if(e.button!==0||!e.isPrimary)return;
+            dragging=true;grain.setPointerCapture(e.pointerId);
+          });
+          function drag(e){
+            const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('.wf-dish');
+            bowls.forEach(b=>b.classList.toggle('wf-aim',node===b));return bowls.indexOf(node);
+          }
+          grain.addEventListener('pointermove',e=>{if(dragging)drag(e);});
+          grain.addEventListener('pointerup',e=>{
+            if(!dragging)return;
+            const index=drag(e);
+            if(index>=0){serve(index);grain.addEventListener('click',e=>e.stopImmediatePropagation(),{capture:true,once:true});}
+          });
+          grain.addEventListener('lostpointercapture',()=>{dragging=false;bowls.forEach(b=>b.classList.remove('wf-aim'));});
+          work.append(art,grain,dish);draw();
+          if(two&&checkpoints.manna?.done)message.textContent='만나를 나누던 수첩 속 그릇이에요.';
+          if(!two&&checkpoints.elim?.done){
+            const spot=checkpoints.elim.shelter?'샘 곁 그늘막':'종려나무 그늘';
+            message.textContent=spot+'에서 쉬던 세 친구의 그릇이에요.';
+          }
+        }
+      });
+    }
     function stopList(){
       const regionName=mountain?'시내산':'광야';
-      const stops=el('details',{class:'wf-stops'},el('summary',{},regionName+' 답사 경로'));
+      const stops=el('details',{class:'wf-stops'},el('summary',{},mountain?regionName+' 답사 경로':'지도·놀이'));
+      const map=el('div',{class:'wf-camp-map'});
+      stops.append(map);
       stages.forEach((st,i)=>{
         if(i<start||i>end)return;
         const b=button(st.title+(s.earned[i]?' · 기록 있음':''),()=>{sound.stop();s.index=i;resetHints();draw(true);app.save();});
-        b.disabled=i!==start&&!s.earned[i-1]&&!s.stops[i].available&&!s.earned[i];stops.append(b);
+        b.disabled=i!==start&&!s.earned[i-1]&&!s.stops[i].available&&!s.earned[i];
+        if(i===s.index)b.setAttribute('aria-current','step');
+        const line=el('div',{class:'wf-map-stop'},el('span',{'aria-hidden':'true'},String(i-start+1)),b);
+        if(games[st.id]&&s.earned[i]){
+          const game=button(games[st.id]+(s.sketches?.[st.id]?.done?' ✓':''),()=>studio(st.id));
+          game.dataset.game=st.id;line.append(game);
+          const paths=s.sketches.elim?.routes;
+          if(st.id==='elim'&&paths)line.append(el('small',{},'내 길 · '+['','종려나무','샘 곁 그늘막','종려나무와 샘 곁 그늘막'][paths]));
+        }
+        map.append(line);
       });
       return stops;
     }
@@ -644,7 +850,7 @@
       s[bookmark]=s.index;stage=stages[s.index];p=s.stops[s.index];ui={};
       const complete=p.phase===3, heading=el('h1',{tabindex:'-1'},stage.title);
       if(stage.observations||stage.frames||mountain||rock()){
-        if(!music)music=BO.sceneMusic.create();
+        if(!music)music=BO.sceneMusic.create({campaign:!!tour});
         updateScore();
       }else if(music){music.close();music=null;}
       if(tour){
@@ -740,6 +946,12 @@
           mark.setAttribute('aria-label',name+' 관찰');mark.style.left=cx+'%';mark.style.top=cy+'%';
           ui.field.append(mark);return mark;
         });
+        if(!small){
+          ui.friends.forEach((node,i)=>{
+            node.classList.add('wf-callable');
+            node.addEventListener('click',event=>{event.stopPropagation();call(i);});
+          });
+        }
         ui.field.addEventListener('click',event=>{
           if(event.target.closest('button'))return;
           const r=ui.field.getBoundingClientRect();walk(Math.max(0,Math.min(8,Math.round(((event.clientX-r.left)/r.width*100-8)/10.5))));
@@ -812,6 +1024,10 @@
           const steps=tour.mark('marahSteps',p.steps);
           reward.append(el('p',{class:'wf-effort',id:'road-marah-steps','data-steps':String(steps)},'『탐험대 이야기』 '+
             (tour.effort.tired?'그늘막에 들러 쉬느라 ':'물가 가까이에 자리를 잡아 ')+'마라에서 '+steps+'칸을 걸었다.'));
+        }
+        if(!small&&games[stage.id]){
+          const activity=button(games[stage.id]+(s.sketches?.[stage.id]?.done?' ✓':''),()=>studio(stage.id));
+          activity.dataset.game=stage.id;reward.append(activity);
         }
         content.append(reward,next);
         if(small){

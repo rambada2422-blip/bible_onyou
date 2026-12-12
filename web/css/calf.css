@@ -40,3 +40,17 @@
 .cf-inspect summary { min-height:44px; padding:9px 12px; color:#f4d49c; cursor:pointer; }
 .cf-crop { aspect-ratio:3/1; background-size:400% auto; background-position:88.7% 37%; background-repeat:no-repeat; }
 .cf-caption { margin:0; padding:9px 12px; line-height:1.45; background:#36302c; color:#f8edd7; word-break:keep-all; overflow-wrap:anywhere; }
+
+.cf-pocket {padding:.55rem .7rem;background:#f6e6c0;color:#392d22;border-radius:.7rem;border:1px solid #a6855c}
+.cf-pocket summary {font-size:1rem;cursor:pointer;padding:.6rem 0;font-weight:700}
+.cf-pocket [hidden] {display:none}
+.cf-pocket p {margin:.5rem 0}
+.cf-pocket .cf-slip {font-weight:700;font-size:1.05rem;background:#fff9e5;padding:.75rem;border-left:.3rem solid #934a37}
+.cf-options,.cf-bridge {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+.cf-sorted {padding:0}
+.cf-sorted li {list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid #d3b37d;padding:.35rem 0}
+.cf-sorted b {color:#265045}
+.cf-bridge b {flex-basis:100%}
+.cf-pocket .sf-verse {color:#623416;text-decoration-color:#a26032}
+.cf-pocket {margin-top:.6rem}
+.cf-pocket .sf-verse:focus-visible {outline:3px solid #33554b;outline-offset:2px}

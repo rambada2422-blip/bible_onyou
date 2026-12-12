@@ -31,6 +31,26 @@
       const b=button(clue.name,()=>{aim(clue.x,clue.y);savePosition();},'ts-location');
       locations.append(b);return b;
     });
+    const photos=el('section',{class:'ts-memory','aria-label':'온우와 맞춘 세 장의 확대 기록'});
+    function develop(){
+      photos.hidden=marks.size===0;
+      photos.replaceChildren(el('strong',{},'온우의 관찰 순서 · '+marks.size+' / 3'));
+      const order=el('div',{class:'ts-memory-strip'});
+      for(const id of marks){
+        const c=clues.find(item=>item.id===id);
+        const view=button('',()=>{
+          aim(c.x,c.y);savePosition();picture.focus({preventScroll:true});
+          picture.scrollIntoView({block:'nearest'});
+          status.textContent=c.name+'을 다시 살펴봐요. 출 '+c.ref+'에서 확인할 수 있어요.';
+        },'ts-memory-card');
+        const crop=el('canvas',{width:180,height:158,'aria-hidden':'true'});
+        crop.getContext('2d')?.drawImage(art,c.x*art.width/100-80,c.y*art.height/100-70,160,140,0,0,180,158);
+        view.setAttribute('aria-label',c.name+' 사진 다시 보기');
+        const description={tablets:'손에 들린 두 판',face:'빛나는 얼굴',people:'산 아래 사람들'}[id];
+        view.append(crop,el('span',{},description),el('small',{},'출 '+c.ref));order.append(view);
+      }
+      photos.append(order);
+    }
     const close=button(returnLabel,()=>dialog.close(),'ts-back');
     const dialog=el('dialog',{class:'ts-dialog','aria-labelledby':'ts-title'},
       el('article',{class:'ts-page'},
@@ -39,7 +59,7 @@
           el('h1',{id:'ts-title'},'두 돌판을 들고 내려오는 모세')),
         el('p',{class:'ts-lead'},'그림 위를 손가락으로 밀어 보세요. 렌즈가 금빛이 되면 그 자리를 수첩에 찍을 수 있어요.'),
         el('figure',{class:'ts-frame'},picture,el('figcaption',{},el('span',{},'탐험대가 그린 관찰 그림'),count)),
-        locations, el('div',{class:'ts-help'},role,el('div',{},roleName,status)), el('div',{class:'ts-actions'},capture,seal)));
+        locations, el('div',{class:'ts-help'},role,el('div',{},roleName,status)), el('div',{class:'ts-actions'},capture,seal),photos));
     function savePosition(){saved.x=x;saved.y=y;app.save();}
     function aim(nextX,nextY) {
       x=Math.max(0,Math.min(100,nextX));y=Math.max(0,Math.min(100,nextY));
@@ -76,7 +96,8 @@
     function stamp() {
       if(!active||marks.has(active.id))return;
       marks.add(active.id);saved.marks=Array.from(marks);savePosition();
-      sound.play('shutter');aim(x,y);seal.focus({preventScroll:true});
+      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('shutter');
+      develop();aim(x,y);seal.focus({preventScroll:true});
     }
     // 관찰경을 민 직후 일부 터치 브라우저가 다음 탭의 click을 생략한다.
     // 스크롤로 취소된 탭이나 단추 밖에서 손을 뗀 경우는 기록하지 않는다.
@@ -112,9 +133,9 @@
       closed=true;score.close();sound.stop();delete saved.reading;dialog.remove();leave();
     },{once:true});
     for (const event of ['pointerdown','keydown','click']) dialog.addEventListener(event,score.gesture,true);
-    document.body.append(dialog);dialog.showModal();BO.tabletArt.draw(art);aim(x,y);
+    document.body.append(dialog);dialog.showModal();BO.tabletArt.draw(art);aim(x,y);develop();
     const landscape=new Image();
-    landscape.onload=()=>{if(!closed){BO.tabletArt.draw(art,landscape);aim(x,y);}};
+    landscape.onload=()=>{if(!closed){BO.tabletArt.draw(art,landscape);aim(x,y);develop();}};
     landscape.src=BO.sinaiImages?.arrival || 'assets/sinai/arrival.webp';
     if(Object.hasOwn(verses,saved.reading))scroll(saved.reading);
   }

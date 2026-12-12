@@ -2,7 +2,7 @@
 .wf-screen [hidden] { display:none; }
 .wf-scroll { overflow:auto; flex:1; min-height:0; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
 .wf-nav { display:flex; justify-content:space-evenly; background:#1b403d; flex:none; }
-.wf-nav button { padding:5px 7px; color:#fff4dd; background:transparent; border:0; }
+.wf-nav button { min-width:44px; min-height:44px; padding:5px 7px; color:#fff4dd; background:transparent; border:0; }
 .wf-screen button,.wf-screen summary,.wf-screen select,.wf-dialog button { cursor:pointer; min-height:44px; font-family:inherit; }
 .wf-screen :focus-visible { outline:3px solid #b26c14; outline-offset:2px; }
 .wf-heading { padding:12px 16px 9px; }
@@ -176,3 +176,56 @@
 }
 .rp-screen .wf-relay li{background:rgba(255,255,255,.1)}
 .rp-screen .wf-relay li.wf-relay-mine{outline-color:#f2cf86}
+
+/* 답사 뒤 다시 여는 지도와 수첩 놀이 */
+.wf-field .wf-callable {pointer-events:auto;cursor:pointer;}
+.wf-camp-map {display:grid;gap:7px;padding-bottom:10px;}
+.wf-map-stop {display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.wf-map-stop>span {display:grid;place-items:center;width:1.65rem;aspect-ratio:1;border-radius:50%;background:#30544a;color:#fff9e0;}
+.wf-map-stop button[aria-current] {border:2px solid #32624e;}
+.wf-map-stop button[data-game],.wf-prize button[data-game] {background:#f5d797;color:#44351e;}
+.wf-game-tip,.wf-game-message {margin:8px 0;line-height:1.5;}
+.wf-game-message {color:#70421f;font-weight:bold;}
+.wf-sketch input {width:100%;min-height:44px;accent-color:#15564d;}
+.wf-check-water {position:relative;overflow:hidden;touch-action:pan-y;}
+.wf-game-art {display:block;width:100%;height:auto;border-radius:9px;}
+.wf-game-art+.wf-game-art {position:absolute;inset:0;}
+.wf-check-water:has(.wf-loupe-point)::after {content:'';position:absolute;inset-block:0;left:var(--split);border-left:3px solid #fff4b7;pointer-events:none;}
+.wf-sketch button.wf-loupe-point {position:absolute;left:40%;top:66%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:2px solid #fff1bb;box-shadow:0 0 0 2px #50312975;background:transparent;}
+.wf-sketch button.wf-loupe-point.wf-checked {box-shadow:0 0 0 180vw #162f3977;border-color:white;}
+.wf-sketch button.wf-loupe-point.wf-decoy {left:81%;top:56%;}
+.wf-branch-shade {position:absolute;left:0;bottom:5%;width:37%;height:16%;background:#18372fd1;border-radius:50%;border:2px dashed #fff2a3;}
+.wf-sketch button.wf-traveler {position:absolute;bottom:10%;transform:translateX(-50%);background:transparent;padding:0;border:0;width:14%;height:42%;min-height:44px;touch-action:none;cursor:grab;}
+.wf-sketch .wf-traveler img {width:100%;height:100%;object-fit:contain;pointer-events:none;}
+.wf-sketch .wf-traveler:disabled {opacity:1;filter:brightness(.82);}
+.wf-sketch button.wf-handful {display:block;margin:8px auto;touch-action:none;background:#245248;color:#fff4d2;}
+.wf-dishes {display:flex;gap:8px;}
+.wf-sketch button.wf-dish {flex:1;display:grid;place-items:center;gap:5px;}
+.wf-sketch button.wf-dish.wf-supplied {background:#dcebdd;}
+.wf-sketch button.wf-dish.wf-aim {outline:3px solid #cf7d34;}
+.wf-dish img {width:42px;height:42px;border-radius:50%;background:#f2dca4;}
+.wf-bowl {display:block;width:48px;line-height:18px;height:20px;background:#9a5732;border-radius:2px 2px 50% 50%;border-bottom:4px solid #6b3922;color:#fff5c8;box-shadow:inset 0 2px #d7a773;}
+
+/* EX-09 · 두 사진을 같은 위치에서 비교할 때만 좌우로 움직인다. */
+.pillar-lens [hidden] {display:none}
+.pillar-frame.pillar-compare {cursor:ew-resize}
+.pillar-compare .pillar-reticle {display:none}
+.pillar-compare .pillar-overlay {clip-path:inset(0 0 0 var(--day))}
+.pillar-compare::after {content:"";position:absolute;inset:0 auto 0 var(--day);width:3px;transform:translateX(-50%);background:#ffe3a0;box-shadow:0 0 4px #3e2c12;pointer-events:none}
+.wf-role.wf-called {outline:3px solid #ca7725;outline-offset:2px}
+.wf-sketch .wf-canopy {position:absolute;right:0;bottom:12%;width:37%;height:48%;background:repeating-linear-gradient(90deg,#894227 0 5%,#f6bb67 5% 15%,#306457 15% 21%);clip-path:polygon(50% 0,100% 22%,94% 22%,94% 100%,90% 100%,90% 22%,10% 22%,10% 100%,6% 100%,6% 22%,0 22%)}
+.wf-shaded-right .wf-branch-shade {left:auto;right:0}
+.wf-sketch>.wf-check-water+button {margin-top:8px}
+.wf-check-water[hidden],.wf-sketch [hidden] {display:none}
+
+.elim-groups {padding:.65rem .5rem;border-radius:.7rem;background:#fff1c9;color:#382b20}
+.elim-groups summary {font-weight:700;cursor:pointer;padding:.6rem .3rem}
+.elim-count {display:flex;flex-wrap:wrap;gap:.65rem}
+.elim-stack {display:grid;flex:1 1 12rem;min-width:0;align-content:start;gap:.3rem}
+.elim-stack:first-child {flex-basis:7rem}
+.elim-stack button.elim-row {display:flex;align-items:center;justify-content:space-around;gap:.18rem;min-height:44px;padding-inline:.3rem;background:#f5dfac;border:1px solid #a2885e}
+.elim-stack button.elim-row[aria-pressed=true] {background:#d4e3bd;box-shadow:inset 0 0 0 2px #3d6954}
+.elim-stack .elim-row.elim-missed {outline:3px solid #993f21;outline-offset:1px}
+.elim-spring {width:1rem;height:1rem;background:#2a8492;transform:rotate(45deg);border-radius:12% 55% 65% 55%;box-shadow:inset -3px -2px #165663}
+.elim-palm {display:block;position:relative;width:1rem;height:1.55rem;background:linear-gradient(90deg,transparent 39%,#8a5229 40% 60%,transparent 61%)}
+.elim-palm::before {content:'';display:block;position:absolute;inset:0 0 35%;background:#315c42;clip-path:polygon(0 65%,24% 28%,10% 13%,40% 21%,50% 0,64% 21%,95% 10%,75% 30%,100% 65%,65% 48%,83% 100%,49% 60%,12% 100%,36% 50%)}

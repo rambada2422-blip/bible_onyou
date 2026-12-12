@@ -29,19 +29,67 @@
     const caption = el('figcaption');
     const seal = button('말씀 펼치기 · 출 15:27', read, 'ts-seal');
     const back = button(returnLabel, () => dialog.close(), 'ts-back');
+    // 그림 속 나무를 실제 수로 오해하지 않도록 출 15:27에 따른 기호를 따로 센다.
+    const groups=el('details',{class:'elim-groups'});
+    const legend=el('summary',{},'물샘과 종려나무 세기');
+    const collection=el('div',{class:'elim-count'});
+    const feedback=el('p',{role:'status'});
+    const compare=button('기록 대조',check,'cs-step');
+    const again=button('다시 세기',()=>{saved.symbols=0;app.save();render();feedback.textContent='원하는 묶음부터 세어 봐요.';},'cs-step');
+    groups.append(legend,el('p',{},'출 15:27을 따라 수첩에 옮긴 기호예요. 한 줄씩 짚으며 세어 봐요.'),collection,feedback,
+      el('div',{class:'cs-actions'},compare,again));
+    saved.symbols=Number.isInteger(saved.symbols)?saved.symbols&1023:0;
+    const rows=[],counts=[];
+    for(const [name,shape,n,total] of [['물샘','spring',4,3],['종려나무','palm',10,7]]){
+      const count=el('strong',{});
+      const stack=el('section',{class:'elim-stack'},count);
+      const start=rows.length;
+      for(let i=0;i<total;i++){
+        const k=rows.length;
+        const row=button('',()=>{
+          saved.symbols^=1<<k;app.save();render();
+          feedback.textContent=name+' '+(i+1)+'번째 묶음'+(saved.symbols&(1<<k)?'을 셌어요.':'을 다시 볼게요.');
+          if(effectsEnabled&&score.button.dataset.muted!=='true')sound.play(shape==='spring'?'ripple':'leaves','elim');
+        },'elim-row');
+        row.setAttribute('aria-label',name+' '+(i+1)+'번째 묶음 · '+n+'개');
+        for(let j=0;j<n;j++)row.append(el('i',{class:'elim-'+shape,'aria-hidden':'true'}));
+        stack.append(row);rows.push(row);
+      }
+      counts.push(()=>{
+        const checked=rows.slice(start,start+total).filter((_,i)=>saved.symbols&(1<<(start+i))).length;
+        count.textContent=name+' · '+(checked*n);
+      });
+      collection.append(stack);
+    }
+    function render(){
+      counts.forEach(f=>f());
+      rows.forEach((b,i)=>{b.classList.remove('elim-missed');b.setAttribute('aria-pressed',String(!!(saved.symbols&(1<<i))));});
+      legend.textContent='물샘과 종려나무 세기'+(saved.symbols===1023?' ✓':'');
+    }
+    function check(){
+      const missing=rows.find((b,i)=>!(saved.symbols&(1<<i)));
+      if(missing){
+        feedback.textContent='아직 세지 않은 줄이 있어요. 테두리 안의 기호를 짚어 봐요.';
+        missing.classList.add('elim-missed');missing.focus();
+      }else{
+        feedback.textContent='물샘 12곳, 종려나무 70그루예요. 출 15:27에서 확인해요.';
+        if(effectsEnabled&&score.button.dataset.muted!=='true')sound.play('found','elim');
+      }
+    }
+    render();
     const dialog = el('dialog', {class:'ts-dialog cs-dialog elim-dialog', 'aria-labelledby':'elim-study-title'},
       el('article', {class:'ts-page'},
         el('nav', {class:'ts-nav'}, back, score.button),
         el('header', {class:'ts-heading'}, el('small', {}, '『탐험대 이야기』 · 출애굽기 15:27'),
           el('h1', {id:'elim-study-title'}, '엘림의 샘과 종려나무')),
         el('div', {class:'ts-help cs-help'}, actor, el('div', {}, role, status)),
-        el('figure', {class:'cs-card'}, frame, caption), tools, el('div', {class:'cs-actions'}, seal)));
+        el('figure', {class:'cs-card'}, frame, caption), tools, el('div', {class:'cs-actions'}, seal),groups));
     function describe() {
       const campVisible = percent >= 72;
       target.dataset.spot = saved.water ? 'tent' : 'water';
       target.hidden = saved.water && !campVisible || saved.tent === true;
       target.setAttribute('aria-label', saved.water ? '물가의 장막 짚기' : '물결이 보이는 샘 짚기');
-      tools.hidden = !saved.water;
+      tools.hidden = !saved.water;groups.hidden=!saved.tent;
       const who = saved.tent ? 'onwoo' : saved.water ? 'hyu' : 'choeon';
       if (actor.dataset.who !== who) {
         actor.dataset.who = who;
@@ -78,7 +126,7 @@
       const first = !saved.water;
       if (first) saved.water = true;
       else saved.tent = true;
-      if (effectsEnabled) sound.play(first ? 'ripple' : 'shutter', 'elim');
+      if (effectsEnabled && score.button.dataset.muted!=='true') sound.play(first ? 'ripple' : 'shutter', 'elim');
       const moveFocus = document.activeElement === target;
       app.save(); paint(); describe();
       if (moveFocus) (first ? slider : seal).focus({preventScroll:true});

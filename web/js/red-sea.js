@@ -275,7 +275,9 @@
             status.textContent='『탐험대 이야기』 '+partner+' '+(index?'발밑':'물벽')+'을 살피고 나란히 섰어요.';
           },'rs-companion');
           call.setAttribute('aria-label',partner+' 함께 보기');
-          call.append(app.pic(id+'-avatar','',''),el('span',{},partner+' 함께'));
+          const face=el('i',{'aria-hidden':'true'});
+          face.style.backgroundImage='url("'+app.pic(id+'-avatar','','').src+'")';
+          call.append(face,el('span',{},partner+' 함께'));
           return {start,call};
         });
         observation.append(tally,...lookButtons);

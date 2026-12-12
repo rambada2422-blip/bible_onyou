@@ -187,8 +187,8 @@
 .rs-explore[data-left]::before {left:9px;content:"‹ " attr(data-left);}
 .rs-explore[data-left]::after {right:9px;content:attr(data-right) " ›";}
 .rs-companion {position:absolute;left:56%;bottom:6%;display:flex;align-items:center;gap:5px;min-height:46px;padding:3px 10px 3px 3px;border-radius:26px;background:#fff2ce;color:#15343b;box-shadow:0 3px 8px #15262987;}
-.rs-companion img {width:38px;height:38px;}
+.rs-companion i {width:38px;height:38px;background:center/contain no-repeat;}
 @media (prefers-reduced-motion:no-preference) {
-  .rs-companion img {animation:rs-signal 1.4s ease-in-out infinite alternate;}
+  .rs-companion i {animation:rs-signal 1.4s ease-in-out infinite alternate;}
   @keyframes rs-signal {to {transform:translateY(-3px);}}
 }

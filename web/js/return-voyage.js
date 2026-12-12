@@ -45,7 +45,7 @@
     camp:[['구름', [38,30]], ['장막 사이', [21,53]], ['기다리는 사람들', [44,60]]],
     road:[['떠오른 구름', [48,18]], ['앞서 가는 사람들', [76,44]], ['뒤따르는 사람들', [48,79]]]
   };
-  function locationName(cell) { return rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
+  function locationName(cell) { return cell===4?'한가운데':rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
   // tour: 후반 원정. 시내산에서 찍은 사진 한 장이 연구실까지 간다. 건넨 사진은 원정 기록(수첩)에 남는다.
   function open({trip, maps, host, music, fx, back, finish, bookLabel, tour}) {
     trip.fitted = parts.filter(p=>Array.isArray(trip.fitted) && trip.fitted.includes(p.id)).map(p=>p.id);
@@ -94,23 +94,79 @@
     function next(render) {
       app.save(); render(); dialog.scrollTop=0; title.focus({preventScroll:true});
     }
+    // 조각의 출처만 읽는다. 독립 입구의 부품함을 잠그거나 조각 보상을 소모하지 않는다.
+    const campaign=window.OnyouCampaign;
+    const collected=campaign?.status(app.state.tier)?.done||{};
+    const segments=[[0,3],[3,6],[6,10]];
+    function ribbon(part){
+      const [start,end]=segments[parts.indexOf(part)];
+      const entries=campaign.missions.slice(start,end);
+      const amount=entries.filter(m=>collected[m.id]).length;
+      const label='원정 '+(start+1)+'~'+end+'번째 조각 '+amount+'/'+entries.length;
+      return el('span',{class:'rv-fragments',role:'img','aria-label':label,title:label},
+        entries.map((m,i)=>el('i',{class:collected[m.id]?'rv-got':'',title:m.title},String(i+start+1))));
+    }
+    function draggable(item,part,machine){
+      let start,ghost,over,consumed=false;
+      function cleanup(){
+        ghost?.remove();ghost=null;start=null;
+        over?.classList.remove('rv-hover');over=null;
+      }
+      item.addEventListener('pointerdown',e=>{
+        if(!e.isPrimary||e.button!==0||item.disabled)return;
+        consumed=false;start={id:e.pointerId,x:e.clientX,y:e.clientY};
+        item.setPointerCapture(e.pointerId);
+      });
+      item.addEventListener('pointermove',e=>{
+        if(start?.id!==e.pointerId)return;
+        if(!ghost&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<7)return;
+        if(!ghost){
+          ghost=el('span',{class:'rv-drag','aria-hidden':'true'},part.symbol);
+          dialog.append(ghost);item.click();
+        }
+        ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+        const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.rv-socket');
+        over?.classList.remove('rv-hover');over=null;
+        if(hit&&machine.contains(hit)&&!hit.disabled){over=hit;over.classList.add('rv-hover');}
+      });
+      item.addEventListener('pointerup',e=>{
+        if(start?.id!==e.pointerId)return;
+        consumed=!!ghost;
+        const target=over;cleanup();
+        if(target)target.click();
+        else if(consumed)feedback.textContent='부품함에 두었어요. 같은 모양의 홈을 짚어도 돼요.';
+      });
+      item.addEventListener('lostpointercapture',cleanup);
+      item.addEventListener('click',e=>{if(consumed&&e.detail){e.stopImmediatePropagation();consumed=false;}},true);
+    }
     function workshop() {
-      head('시간 나침반 조립','부품을 하나 고른 뒤, 타임머신에서 같은 모양을 찾아 끼워요.','wild-clockwork');
+      head('시간 나침반 조립','부품을 같은 모양의 홈으로 끌거나, 부품과 홈을 차례로 짚어요.','wild-clockwork');
       tour?.note('시간 나침반 조립 · 끼운 부품 '+trip.fitted.length+'/3');
       const machine=el('div',{class:'rv-machine'},app.pic('timemachine','','타임머신'));
       const tray=el('div',{class:'rv-tray',role:'group','aria-label':'세 아이의 부품함'});
       const progress=el('p',{class:'rv-counter'},'끼운 부품 '+trip.fitted.length+' / 3');
+      const showPieces=campaign&&campaign.missions.some(m=>collected[m.id]);
       content.append(machine,progress,tray);
+      if(showPieces){
+        const log=el('details',{class:'rv-sources'},el('summary',{},'세 부품에 들어간 원정 조각 보기'));
+        parts.forEach((part,i)=>{
+          const list=campaign.missions.slice(...segments[i]).filter(m=>collected[m.id]);
+          if(list.length)log.append(el('p',{},el('b',{},part.who+'의 '+part.name+' · '),list.map(m=>m.title).join(' / ')));
+        });
+        content.append(log);
+      }
       for (const p of parts) {
         const fitted=trip.fitted.includes(p.id);
         const slot=button(p.symbol,()=>{
           if (selected!==p.id) {
+            if(selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches)slot.animate?.([
+              {rotate:'0deg'},{rotate:'-12deg'},{rotate:'12deg'},{rotate:'0deg'}],{duration:300});
             feedback.textContent=selected?'고른 부품과 홈의 모양을 맞춰 보세요.':'아래 부품함에서 먼저 하나를 골라 보세요.';
             return;
           }
           trip.fitted.push(p.id); selected=null; fx('found'); app.save();
           if (trip.fitted.length===3) { next(camera); return; }
-          workshop(); feedback.textContent=p.name+'를 끼웠어요.';
+          workshop(); feedback.textContent=p.name+(p.id==='needle'?'을':'를')+' 끼웠어요.';
           content.querySelector('.rv-part:not(:disabled)').focus({preventScroll:true});
         },'rv-socket rv-'+p.id);
         slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈')); machine.append(slot);
@@ -118,10 +174,13 @@
           selected=p.id;
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
           feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
+          machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',app.state.tier==='t1'&&b===slot));
           machine.querySelector('button:not(:disabled)').focus({preventScroll:true});
         },'rv-part');
         item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
         item.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.symbol+' '+p.name),el('small',{},p.who+(fitted?' · 조립됨':'')));
+        if(showPieces)item.append(ribbon(p));
+        if(!fitted)draggable(item,p,machine);
         tray.append(item);
       }
     }
@@ -183,11 +242,50 @@
         '가져온 사진을 보고, 풍경에서 사진을 찍었던 자리를 짚어요.','wild-homecoming');
       const label=Object.hasOwn(field.views,photo.scene)?'시내산':'성막';
       tour?.note(trip.delivered?'':trip.filed?'연구실에서 최현 박사에게 사진 건네기':'연구실에서 사진을 찍은 자리 찾기');
-      const dock=el('div',{class:'rv-dock'+(landing?' rv-landing':''),'aria-label':'연구실에 돌아온 타임머신과 세 아이',role:'img'},
-        app.pic('timemachine','rv-cabin',''), el('div',{class:'rv-team'},parts.map(p=>app.pic(p.actor+'-full','',''))));
+      const friends=el('div',{class:'rv-team'});
+      const dock=el('div',{class:'rv-dock'+(landing?' rv-landing':''),'aria-label':'연구실에 돌아온 타임머신과 세 아이',role:'group'},
+        app.pic('timemachine','rv-cabin',''),friends);
       const print=photoCard(photo,label+'에서 가져온 내 사진');
+      const position=cellFor(photo.xy);
+      if(trip.filed)friends.append(...parts.map(p=>app.pic(p.actor+'-full','','')));
+      else{
+        const help=el('p',{class:'rv-help'});
+        dock.append(help);
+        const crew=parts.map((p,i)=>{
+          const choice=button('',()=>{
+            trip.helper=i;app.save();showHelper();fx('tap');
+            const hints=[
+              '두 사진의 가장자리와 닮은 곳을 찾아보자.',
+              '사진을 찍을 때 렌즈는 '+rows[Math.floor(position/3)]+' 줄을 향했어.',
+              '수첩에 그려 둔 건 '+columns[position%3]+' 세로줄이야.'
+            ];
+            feedback.textContent=p.who+' · '+hints[i];
+          },'rv-helper');
+          choice.setAttribute('aria-label',p.who+(i?'와':'과')+' 촬영 위치 찾기');
+          choice.append(app.pic(p.actor+'-full','',''));friends.append(choice);return choice;
+        });
+        function showHelper(){
+          const who=parts[trip.helper]?.who;
+          help.textContent=who?who+' · 함께 찾는 중':'친구를 짚어 도움받기';
+          crew.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===trip.helper)));
+        }
+        showHelper();
+      }
       const board=contactSheet(photo.scene,'촬영 위치 짚기',i=>{
-        if (cellFor(photo.xy)!==i) {feedback.textContent='사진 속 모양을 다시 보고 다른 칸을 짚어 보세요.';return;}
+        if(position!==i){
+          const cells=board.querySelectorAll('button');
+          cells.forEach((b,k)=>b.classList.toggle('rv-probe',k===i));
+          const shift=Math.floor(position/3)-Math.floor(i/3);
+          const direction=shift===0?(i<position?'오른쪽':'왼쪽'):shift>0?'아래쪽':'위쪽';
+          const closeView={scene:photo.scene,xy:[(i%3+.5)*100/3,(Math.floor(i/3)+.5)*100/3]};
+          const pair=photoCard(closeView,locationName(i)+' · 지금 짚은 칸');
+          pair.classList.add('rv-compare-shot');
+          print.parentNode.querySelector('.rv-compare-shot')?.remove();print.after(pair);
+          const clues=['두 사진의 가장자리를 살펴봐.','새로 짚은 칸의 높이를 살펴봐.','전체 풍경과 수첩을 비교해 보자.'];
+          const helper=parts[trip.helper]||parts[0];
+          feedback.textContent=helper.who+' · '+clues[parts.indexOf(helper)]+' '+direction+' 풍경은 어떨까?';
+          fx('tap');return;
+        }
         trip.filed=true; fx('found'); next(lab);
       });
       if (trip.filed) {
@@ -195,13 +293,23 @@
         cells.forEach(b=>{b.disabled=true;});
         const mark=cells[cellFor(photo.xy)];mark.textContent='✓';mark.classList.add('rv-pinned');
       }
-      content.append(dock,el('div',{class:'rv-lab'},print,el('div',{},el('h2',{},views[photo.scene]),board)));
+      content.append(dock,el('div',{class:'rv-lab'},el('div',{class:'rv-inspect'},print),el('div',{},el('h2',{},views[photo.scene]),board)));
       if (trip.filed) {
-        content.append(el('p',{class:'rv-route'},label+' 촬영지 → 타임머신 → 최현 박사의 연구실'));
+        content.append(el('p',{class:'rv-route'},label+' · '+locationName(position)+' → 타임머신 → 최현 박사의 연구실'));
         if (trip.delivered) {
           if (tour) content.append(el('p',{class:'rv-route',id:'road-reward','data-first':String(!!handed)},
             (handed?'여정 기록 한 장을 얻었어요. ':'')+tour.progress()));
-          // 건네기를 빠르게 두 번 누른 둘째 누름이 같은 자리에 새로 뜬 이 단추를 누르지 않게 한다.
+          const signatures=el('div',{class:'rv-signed'},
+            el('span',{},'사진 전달 완료'),
+            el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+views[photo.scene]:views[photo.scene]));
+          content.append(signatures);
+          const recalled=ownPhotos().filter(other=>other.scene!==photo.scene||other.xy.some((v,i)=>v!==photo.xy[i]));
+          if(recalled.length){
+            const more=el('details',{class:'rv-sources'},el('summary',{},'수첩의 다른 사진 '+recalled.length+'장 다시 보기'));
+            more.append(el('div',{class:'rv-inspect'},recalled.map(shot=>photoCard(shot,shot.label+' · '+locationName(cellFor(shot.xy))))));
+            content.append(more);
+          }
+          // 건네기 직후 같은 자리에 겹쳐 누른 탭은 무시한다.
           content.append(button(bookLabel,event=>{
             if (event.detail>1 && performance.now()-handedAt<900) return;
             toBook=true;dialog.close();

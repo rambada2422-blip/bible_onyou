@@ -171,7 +171,7 @@
       const count=[1,2].includes(saved.cases)?saved.cases:0;
       departing=count===0;
       const photo=departing?right:left;
-      // Keep the same viewpoint for both observations; leave the party below the crop.
+      // 같은 시점의 윗부분을 비교해 행렬보다 구름을 보게 한다.
       snapshot.getContext('2d')?.drawImage(photo,40,0,540,220,0,0,540,220);
       snapshot.setAttribute('aria-label',departing?'성막 위 높이 떠오른 구름':'성막에 낮게 머무는 구름');
       bag.classList.toggle('packed',count===1);

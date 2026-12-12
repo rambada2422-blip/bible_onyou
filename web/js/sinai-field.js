@@ -67,7 +67,7 @@
         const col=['왼쪽','가운데','오른쪽'][Math.min(2,Math.floor(shot.xy[0]*.03))];
         const row=['위','가운데','아래'][Math.min(2,Math.floor(shot.xy[1]*.03))];
         personal.classList.remove('sf-empty-print');
-        personal.replaceChildren(crop(shot.scene,shot.xy),el('figcaption',{},'내가 고른 풍경 · '+row+' '+col));
+        personal.replaceChildren(crop(shot.scene,shot.xy),el('figcaption',{},'내가 고른 풍경 · '+(row===col?'한가운데':row+' '+col)));
       }else{
         personal.classList.add('sf-empty-print');
         personal.replaceChildren(el('figcaption',{},'연구실 사진 한 장 · 다른 곳을 찍어도 여기에 남아요.'));

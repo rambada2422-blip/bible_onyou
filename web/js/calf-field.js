@@ -163,6 +163,48 @@
         recordExit?null:el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin),
         recordExit?button(exitLabel,recordExit,'sf-shutter'):button('시내산 수첩으로',journal,'sf-shutter'),button('이 장소 다시 답사',restart));
     }
+    if(done){
+      // 수첩의 목격·소리 기록만 구분한다. 사진 세 장의 진도와 본문은 그대로 둔다.
+      const notes=[
+        {name:'여호수아 · 백성이 떠드는 소리',ref:'32:17',seen:false},
+        {name:'모세 · 송아지와 춤추는 모습',ref:'32:19',seen:true},
+        {name:'모세 · 노래하는 소리',ref:'32:18',seen:false}
+      ];
+      const pocket=el('details',{class:'cf-pocket'});
+      const title=el('summary',{},'온우의 기록 · 들은 일과 본 일');
+      const task=el('p',{class:'cf-slip'}),hint=el('p',{role:'status'});
+      const heard=button('귀로 들은 일',()=>pick(false)), seen=button('눈으로 본 일',()=>pick(true));
+      const evidence=button('',()=>book(currentNote().ref),'sf-verse');
+      const trace=el('ol',{class:'cf-sorted'});
+      const redo=button('다시 나누기',()=>{p.testimony=0;save();sync();heard.focus();});
+      const bridge=el('div',{class:'cf-bridge'},el('b',{},'모세의 두 간구를 비교해 봐요.'),
+        button('산에서 · 출 32:11',()=>book('32:11'),'sf-verse'),
+        button('다음 날 · 출 32:32',()=>book('32:32'),'sf-verse'));
+      pocket.append(title,task,el('div',{class:'cf-options'},heard,seen),hint,evidence,trace,bridge,redo);
+      if(!Number.isInteger(p.testimony)||p.testimony<0||p.testimony>3)p.testimony=0;
+      function currentNote(){return notes[Math.min(p.testimony,2)];}
+      function pick(bySight){
+        if(p.testimony>=3)return;
+        const n=currentNote();
+        if(bySight!==n.seen){
+          hint.textContent='출 '+n.ref+'에서 무엇으로 알게 되었는지 다시 확인해 봐요.';
+          play('tap');evidence.focus({preventScroll:true});return;
+        }
+        p.testimony++;save();sync();play('found');
+      }
+      function sync(){
+        const done=p.testimony===notes.length;
+        title.textContent='온우의 기록 · 들은 일과 본 일 '+p.testimony+' / 3';
+        heard.hidden=seen.hidden=evidence.hidden=done;
+        task.textContent=done?'귀로 들은 소리와 눈으로 본 모습을 나눴어요.':currentNote().name;
+        evidence.textContent='근거 확인 · 출 '+currentNote().ref;
+        hint.textContent=done?'두 기록의 앞뒤에 놓인 간구도 살펴봐요.':'이 기록은 어느 칸에 놓을까요?';
+        trace.replaceChildren(...notes.slice(0,p.testimony).map(n=>
+          el('li',{},el('b',{},n.seen?'본 일':'들은 일'),n.name,button('출 '+n.ref,()=>book(n.ref),'sf-verse'))));
+        bridge.hidden=redo.hidden=!done;
+      }
+      sync();panel.append(pocket);
+    }
     addReading(current.verse);
     if(!done)panel.append(feedback,button('동료에게 묻기',ask,'sf-hint'));
     const ending=el('div',{class:'cf-ending'});

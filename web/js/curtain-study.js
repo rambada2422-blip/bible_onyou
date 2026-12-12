@@ -113,9 +113,44 @@
     const up=button('위로',()=>shift(-12),'cs-step'), down=button('아래로',()=>shift(12),'cs-step');
     const slider=el('input',{type:'range',min:-travel,max:travel,step:1,'aria-label':'오른쪽 확대 기록 높이'});
     const tool=el('div',{class:'cs-tools'},up,slider,down);
+    let rig,links=3,timer;
+    const hook=button('금 갈고리',revealConnection,'cs-hook');
+    const loop=el('i',{class:'cs-loop','aria-hidden':'true'});
+    frame.append(hook,loop);
+    hook.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      e.stopPropagation();hook.setPointerCapture(e.pointerId);
+      rig={x:e.clientX,y:e.clientY,id:e.pointerId};
+    });
+    function hover(e){
+      const r=frame.getBoundingClientRect();
+      const x=e.clientX-r.left,y=e.clientY-r.top;
+      hook.style.transform='translate('+(e.clientX-rig.x)+'px,'+(e.clientY-rig.y)+'px)';
+      const over=Math.hypot(x-r.width*.5,y-r.height*.5)<Math.max(27,r.width*.068);
+      loop.classList.toggle('cs-lit',over);return over;
+    }
+    hook.addEventListener('pointermove',e=>{if(rig?.id===e.pointerId)hover(e);});
+    hook.addEventListener('pointerup',e=>{
+      if(rig?.id!==e.pointerId||Math.hypot(e.clientX-rig.x,e.clientY-rig.y)<7)return;
+      rig.moved=true;
+      if(hover(e))revealConnection();
+      else status.textContent='두 고리가 마주 보는 가운데에 놓아 봐요.';
+    });
+    hook.addEventListener('lostpointercapture',()=>{hook.style.transform='';loop.classList.remove('cs-lit');});
+    hook.addEventListener('click',e=>{if(rig?.moved&&e.detail)e.stopImmediatePropagation();rig=null;},true);
     function revealConnection() {
       if(view!=='edge'||offset!==0)return;
-      saved.observed=true;sound.play('shutter');setView('joined',true);
+      saved.observed=true;
+      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('shutter');
+      setView('joined',true);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        links=1;paint();
+        function next(){
+          links++;paint();
+          if(links<3)timer=setTimeout(next,260);
+        }
+        timer=setTimeout(next,260);
+      }
     }
     const flip=app.tapAfterDrag(button('연결된 자리 펼치기',revealConnection,'cs-primary'));
     const revisit=button('고리 다시 살피기',()=>setView('edge',true),'cs-step');
@@ -134,15 +169,16 @@
       g.fillStyle=shade;g.fillRect(0,0,width,height);
       if(view==='spread'){drawSpread(g,saved.observed===true);return;}
       g.drawImage(sheets[0],0,-travel);g.drawImage(sheets[1],0,-travel+(view==='joined'?0:offset));
-      if(view==='joined')for(const y of [68,210,352])clasp(g,y);
+      if(view==='joined')for(const y of [210,68,352].slice(0,links))clasp(g,y);
     }
     function describe(){
       slider.value=offset;
       const aligned=offset===0;
       slider.setAttribute('aria-valuetext',aligned?'두 줄의 높이가 맞음':(offset<0?'왼쪽보다 위':'왼쪽보다 아래'));
-      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 확대해요.':view==='joined'?'금 갈고리가 두 고리를 어떻게 잇는지 말씀에서 찾아요.':
-        aligned?'두 줄이 맞았어요. 연결된 자리를 펼쳐요.':offset<0?'오른쪽 기록을 아래로 밀어 파란 고리를 맞춰요.':'오른쪽 기록을 위로 밀어 파란 고리를 맞춰요.';
+      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 확대해요.':view==='joined'?'금 갈고리 50개 중 세 곳을 확대했어요. 말씀에서 확인해요.':
+        aligned?'두 줄이 맞았어요. 금 갈고리를 가운데 고리로 끌거나 눌러 보세요.':offset<0?'오른쪽 기록을 아래로 밀어 파란 고리를 맞춰요.':'오른쪽 기록을 위로 밀어 파란 고리를 맞춰요.';
       if(status.textContent!==prompt)status.textContent=prompt;
+      hook.hidden=loop.hidden=view!=='edge'||!aligned;
       flip.disabled=!aligned;frame.dataset.aligned=String(aligned);
     }
     function shift(delta) {
@@ -154,7 +190,7 @@
       saved.offset=offset;describe();paint();
     }
     function setView(next,focus) {
-      view=next;saved.view=view;app.save();
+      clearTimeout(timer);links=3;view=next;saved.view=view;app.save();
       const spec=views[view];
       actor.replaceChildren(BO.wildFeel.portrait(spec.actor,view==='joined'?'smile':'neutral'));role.textContent=spec.name;
       caption.textContent=spec.caption;frame.dataset.view=view;frame.setAttribute('aria-label',view==='edge'?'오른쪽 확대 기록을 위아래로 밀기':spec.caption);frame.tabIndex=view==='edge'?0:-1;
@@ -184,7 +220,7 @@
       if(drag?.id===e.pointerId)setOffset(drag.offset+(e.clientY-drag.y)*height/frame.getBoundingClientRect().height);
     });
     frame.addEventListener('lostpointercapture',()=>{drag=null;app.save();});
-    dialog.addEventListener('close',()=>{score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
+    dialog.addEventListener('close',()=>{clearTimeout(timer);score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
     for(const type of ['pointerdown','keydown','click'])dialog.addEventListener(type,score.gesture,true);
     document.body.append(dialog);dialog.showModal();setView(view,false);
     if(Object.hasOwn(verses,saved.reading))read(saved.reading);
