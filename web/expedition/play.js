@@ -71,6 +71,14 @@ function pairOnStage(g, source, targets, match) {
     bag.alt = '';
     piece.prepend(bag);
   }
+  if (source[0] === '관찰창') {
+    piece.classList.add('guide-lens');
+    piece.prepend(guideDrawing('0 0 50 50',[
+      ['#c48942','M30 29L47 41 42 47 26 33Z'],
+      ['#edc279','M38 20a18 18 0 1 1-36 0 18 18 0 1 1 36 0'],
+      ['#91d4cb','M33 20a13 13 0 1 1-26 0 13 13 0 1 1 26 0']
+    ]));
+  }
   carryAcross(g, piece, places, match);
 }
 function guideDrawing(viewBox, parts) {
@@ -274,13 +282,12 @@ function river(g) {
   if (g.level && (low || high) && !p.views?.includes(at)) {
     task(high ? '둑 위에서 시선 옮기기' : '갈대 사이 들여다보기',
       high ? '멀리 다가오는 발걸음이 있다. 망원경을 발걸음 쪽으로 옮기자.' :
-        '누이가 지켜보는 곳이다. 갈대 잎을 잡아 왼쪽으로 밀어 틈을 내자.');
-    if (low) prop('basket',60,51);
-    pairOnStage(g, [high ? '망원경' : '갈대 잎',high ? 24 : 62,60],
+        '누이가 지켜보는 곳이다. 관찰창을 왼쪽으로 밀어 갈대 틈을 살피자.');
+    pairOnStage(g, [high ? '망원경' : '관찰창',high ? 24 : 62,60],
       [[high ? '발걸음' : '왼쪽 틈',high ? 74 : 21,50]], () => {
         (p.views ||= []).push(at);
         p.trailNote = p.views.length > 1 ? '갈대 속 상자와 둑에서 본 발걸음을 이어 봤다.' :
-          high ? '높은 둑에서 물가로 오는 사람을 먼저 봤다.' : '갈대가 벌어지며 상자가 드러났다.';
+          high ? '높은 둑에서 물가로 오는 사람을 먼저 봤다.' : '갈대 틈으로 상자가 보였다.';
         saveAndShow(g, p.trailNote);
       });
     g.action('강둑으로 돌아가기', () => {
@@ -289,7 +296,7 @@ function river(g) {
     },true);
     return;
   }
-  if (low) g.stage.classList.add('parted');
+  if (low) g.stage.classList.add('bank-view');
   if (at === 6) {
     const scenes = [
       [
@@ -328,7 +335,7 @@ function river(g) {
   const details = [
     '강둑에서 출발했다.',
     '높은 둑 너머, 갈대 사이의 상자가 보인다.',
-    '갈대가 흔들리며 바구니 가장자리가 드러난다.',
+    '물가를 바라보니 갈대 사이에 작은 틈이 보인다.',
     '물소리를 따라 굽은 길에 닿았다.',
     '물에서 한 걸음 물러선 모래턱이다.',
     '그늘 사이로 누이가 지켜보는 자리가 보인다.'

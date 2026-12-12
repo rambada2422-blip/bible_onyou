@@ -46,7 +46,17 @@ const log = [], errors = [];
     };
     const choose = async name => {
       const b = by(name);
-      if (touch) await b.tap();
+      if (session) {
+        // 11~13세 터치의 탭과 끌기를 하나의 입력 세션으로 보낸다.
+        await b.scrollIntoViewIfNeeded();
+        const r = await b.boundingBox();
+        const point = {x:r.x+r.width/2, y:r.y+r.height/2};
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+        await p.waitForTimeout(80);
+        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await p.waitForTimeout(80);
+      }
+      else if (touch) await b.tap();
       else { await b.focus(); await p.keyboard.press(log.length % 2 ? 'Enter' : 'Space'); }
       await record(String(name));
     };
@@ -98,7 +108,9 @@ const log = [], errors = [];
     await next();
     await steps('누이 곁','갈대 틈');
     if (level) {
-      await pair('갈대 잎','왼쪽 틈');
+      await shot('관찰창');
+      await pair('관찰창','왼쪽 틈');
+      assert.match(log.at(-1).hint,/갈대 틈으로 상자가 보였다/);
       await shot('갈대');
       if (level>1) {
         await steps('강둑','높은 둑','망원경','발걸음');
@@ -177,6 +189,7 @@ const log = [], errors = [];
       for (let i=0;i<8 && await by('장막 위').count();i++) {
         const lifted = (await p.locator('.meter').innerText()).includes('떠오른다');
         await choose(lifted ? '하늘 높이' : '장막 위');
+        assert.match(log.at(-1).hint,/높이를 기록했다/);
         if (!i) { await steps('짐','길'); await shot('야영'); }
         await pair('짐',lifted ? '길' : '장막');
       }
