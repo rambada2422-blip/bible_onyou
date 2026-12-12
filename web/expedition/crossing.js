@@ -26,13 +26,23 @@
     gusts: 0,
     ended: false,
     started: false,
-    sound: true
+    sound: true,
+    friend: 1,
+    track: [],
+    trails: {},
+    sync: 0
   });
   function load() {
     try {
       const r = JSON.parse(localStorage.getItem(key));
-      if (r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit)
-        return { ...fresh(), ...r, x: clamp(r.x, -1, 1) };
+      if (r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit) {
+        const restored = { ...fresh(), ...r, x: clamp(r.x, -1, 1) };
+        if (!Array.isArray(restored.track)) restored.track = [];
+        if (!restored.trails || typeof restored.trails !== 'object' || Array.isArray(restored.trails)) restored.trails = {};
+        if (![0,1,2].includes(restored.friend)) restored.friend = 1;
+        if (tour) restored.sound = tour.sound();
+        return restored;
+      }
     } catch {}
     const first = fresh();
     if (tour) first.sound = tour.sound();
@@ -81,6 +91,59 @@
   let audio = null,
     windNode = null,
     windVolume = null;
+  const duties = [
+    ['최온 · 8~10세','왼쪽 등불에 답하기','돌아본 불빛'],
+    ['휴 · 11~13세','옆바람에 함께 몸 낮추기','맞춘 발걸음'],
+    ['온우 · 14~19세','물고기 떼를 찾고 동료와 바람 피하기','물벽 관찰과 동행']
+  ];
+  let nextFriend = s.friend;
+  const duty = () => tourTier ?? s.friend;
+  const earned = () => [s.light, s.sync > 0, s.school && s.light && s.gusts>0][duty()];
+  const routes = {shelf:'바위 그늘길',open:'트인 모랫길'};
+  let chosen = '', warning = false, inLee = false, togetherUntil = 0, warnedAt = -1;
+  const node = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const mission = node('div','cx-mission'), promise = node('span','cx-task');
+  if (tour || s.started && !s.ended) mission.append(node('b','',duties[duty()][0]));
+  else {
+    const person = node('select','cx-person');
+    person.setAttribute('aria-label','탐험대 이야기 · 동료별 도전');
+    duties.forEach(([name],i) => person.append(new Option(name,i)));
+    person.value = s.friend;
+    person.onchange = () => {
+      nextFriend = Number(person.value);
+      promise.textContent = duties[nextFriend][1];
+    };
+    mission.append(person);
+  }
+  promise.textContent = duties[duty()][1];
+  mission.append(promise);
+  by('cover').append(mission);
+  const sign = node('div','cx-signal');
+  const fork = node('div','cx-fork');
+  fork.setAttribute('role','group');
+  fork.setAttribute('aria-label','어느 길로 갈까?');
+  for (const [id,label] of Object.entries(routes)) {
+    const b = node('button','cx-branch '+id);
+    b.append(node('b','',label),node('span','',id==='shelf'?'왼편 바위가 바람막이':'오른편은 빠른 지름길'));
+    b.dataset.path = id;
+    b.onclick = () => {
+      if (mode !== 'walk' || looking || s.route) return;
+      chosen = id;
+      say(label+' 쪽으로 간다. 방향 단추로 바꿔도 돼.',2.7);
+    };
+    fork.append(b);
+  }
+  by('play').append(sign,fork);
+  sign.hidden = fork.hidden = true;
+  const saveAlert = node('span','cx-unsaved','이 창에서만 이어갈 수 있어요.');
+  saveAlert.setAttribute('role','status');
+  saveAlert.hidden = true;
+  root.append(saveAlert);
   function wakeSound() {
     if (!s.sound) return;
     try {
@@ -139,7 +202,8 @@
   function save() {
     try {
       localStorage.setItem(key, JSON.stringify(s));
-    } catch {}
+      saveAlert.hidden = true;
+    } catch { saveAlert.hidden = false; }
   }
   function resetInput() {
     left = right = dash = heldAction = false;
@@ -169,10 +233,22 @@
     by('look').setAttribute('aria-pressed', String(looking));
     by('look').textContent = '물벽 올려보기';
   }
+  let shownMessage='', chariotUntil=0;
+  function paintMessage() {
+    // 본문 기록을 조작 예고와 분리해 바위와 돌풍을 만나도 끝까지 읽을 수 있게 한다.
+    const verse = tour && s.chariots && !looking && (s.z<111 || time<chariotUntil)
+      ? '애굽의 말과 병거와 마병이 뒤따라 바다 가운데로 들어왔다. (출 14:23)' : '';
+    if (shownMessage===verse+'\n'+caption) return;
+    shownMessage=verse+'\n'+caption;
+    const message=by('message');
+    message.replaceChildren();
+    if (verse) message.append(node('span','cx-verse',verse));
+    if (caption) message.append(document.createTextNode(caption));
+  }
   function say(text, seconds = 3.6) {
     caption = text;
     captionUntil = time + seconds;
-    if (caption !== by('message').textContent) by('message').textContent = text;
+    paintMessage();
   }
   function place() {
     if (s.z < 32) return '바닷길 어귀';
@@ -207,6 +283,24 @@
     const pace = autoDash || dash ? '걷기' : '달리기';
     if (by('pace').textContent !== pace) by('pace').textContent = pace;
     if (caption && time > captionUntil) say('', 0);
+    paintMessage();
+    const atFork = !looking && !s.route && s.z>=19 && s.z<36;
+    fork.hidden = !atFork;
+    if (atFork) {
+      for (const b of fork.children) {
+        const pressed = String(chosen === b.dataset.path);
+        if (b.getAttribute('aria-pressed')!==pressed) b.setAttribute('aria-pressed',pressed);
+      }
+    }
+    const tip = retreat>0 ? '친구들과 다시 모여요' :
+      time<togetherUntil ? '셋이 보폭을 맞췄어요' :
+      warning || wind>0.3 ? inLee ? '바위 그늘 · 잔잔해요' :
+        brace>.4 ? '함께 낮췄어요' : duty()===0 ? '옆바람 · 길게 꾹!' : '휴가 가방을 눌러요' :
+      s.z<14 && !s.light ? '왼쪽 등불 ↙' : s.z>=70 && !s.traveler ? '나그네 곁으로 ↘' :
+      s.z>85 && earned() ? '✓ '+duties[duty()][2] : '';
+    sign.hidden = looking || !tip;
+    if (sign.textContent!==tip) sign.textContent = tip;
+    sign.classList.toggle('warn',warning && !inLee && brace<.4);
   }
   function tourNote() {
     if (tour && s.started && !s.ended)
@@ -218,6 +312,8 @@
     location.assign(tour.home(hash));
   }
   function panel(title, body, kicker, buttons) {
+    by('panel').querySelector('.cx-map')?.remove();
+    by('panel').firstElementChild.scrollTop = 0;
     by('eyebrow').textContent = kicker;
     by('heading').textContent = title;
     by('detail').textContent = body;
@@ -238,9 +334,10 @@
   function begin() {
     const resume = s.started && !s.ended;
     if (s.ended) {
-      const sound = s.sound;
+      keepTrail();
+      const {sound,friend,trails,route} = s;
       s = fresh();
-      s.sound = sound;
+      Object.assign(s,{sound,friend,trails,lastRoute:route});
       timeline = 0;
       lastFoot = -1;
       lastSave = -1;
@@ -249,6 +346,11 @@
       wind = oldWind = brace = retreat = 0;
       lastWait = -10;
     }
+    if (!resume && !tour) s.friend = nextFriend;
+    chosen = '';
+    warning = inLee = false;
+    warnedAt = -1;
+    togetherUntil = 0;
     clearEcho();
     s.started = true;
     showMode('walk');
@@ -275,6 +377,7 @@
         }
       ],
       ['조작 보기', instructions],
+      ['걸어온 길 보기', showTrail],
       tour ? ['원정 화면으로', () => leaveTour('campaign')] : ['일곱 현장 원정', () => road()]
     ]);
     tourNote();
@@ -299,6 +402,71 @@
   function clearEcho() {
     echoTimers.forEach(clearTimeout);
     echoTimers = [];
+  }
+  // 4 m마다 가로 위치 하나를 보관한다. 두 길 모두 가장 최근 기록만 남긴다.
+  function keepTrail() {
+    if (!s.ended || !Object.hasOwn(routes,s.route)) return;
+    s.trails[s.route] = {
+      track:s.track.slice(0,33), light:s.light, school:!!s.school, traveler:s.traveler,
+      sync:s.sync, gusts:s.gusts, back:s.back||0, stamp:earned()?duties[duty()][2]:'',
+      song:s.song
+    };
+  }
+  function showTrail() {
+    clearEcho();
+    const end = mode==='end';
+    const controls = [end ? ['건너편으로 돌아가기',ending] : ['멈춘 길로 돌아가기',()=>{
+      showMode('walk');
+      pause();
+    }]];
+    if (end) controls.push(['다른 길로 다시 걷기',begin]);
+    const previousSong = s.song || s.trails[s.lastRoute]?.song;
+    if (end && !tour && previousSong?.length===3) controls.push(['지난 소고 듣기',()=>{
+      wakeSound();
+      echo(previousSong);
+    }]);
+    panel('두 갈래 발자국',end?'다시 걸으면 지난 발자국이 모래에 비친다.' :
+      s.route?'잠시 멈춘 자리까지 표시했어요.':'아직 두 길이 갈라지기 전이에요.',
+      '탐험대 이야기 · 128 m',controls);
+    const map=node('div','cx-map');
+    const canvas=node('canvas','cx-tracks');
+    canvas.width=660;
+    canvas.height=162;
+    canvas.setAttribute('aria-hidden','true');
+    const c=canvas.getContext('2d');
+    map.append(canvas);
+    for (const [id,label] of Object.entries(routes)) {
+      const record=s.trails[id];
+      const current=s.route===id;
+      const trip=current?s:record;
+      const track=current?s.track:record?.track;
+      const item=node('section','cx-trip'+(record?' done':'')+(current?' current':''));
+      item.append(node('h3','',label),node('small','',id==='shelf'?'왼쪽 바위가 바람을 막아 줘요.':'바람이 쉴 때 더 빨리 달려요.'));
+      if (trip) {
+        const marks=[trip.light&&'등불',trip.school&&'물고기',trip.traveler&&'짐 나눔'].filter(Boolean);
+        item.append(node('span','',marks.join(' · ')||'걸음 기록 중'),
+          node('span','','바람 피하기 '+trip.gusts+'회'),
+          node('span','','함께 낮추기 '+(trip.sync||0)+'회'));
+        if (tour) item.append(node('span','','되돌아간 길 '+(trip.back||0)+' m'));
+        const badge=current ? earned() && duties[duty()][2] : trip.stamp;
+        if (badge) item.append(node('strong','','✓ '+badge));
+      } else item.append(node('span','','다음에 걸어 볼 길'));
+      map.append(item);
+      c.strokeStyle=current?'#ffd482':record?'#85e8dc':'#d3dee795';
+      c.lineWidth=current?6:4;
+      c.setLineDash(record||current?[]:[8,9]);
+      c.beginPath();
+      for(let i=0;i<=32;i++) {
+        const x=24+i*19;
+        const y=81+(Number.isFinite(track?.[i])?track[i]*.52:
+          (id==='shelf'?-48:48)*Math.max(0,Math.min(1,(i-4)/5,(23-i)/5)));
+        if(i===0) c.moveTo(x,y);
+        else c.lineTo(x,y);
+        if(current&&!end&&i===Math.floor(s.z/4)) break;
+      }
+      c.stroke();
+    }
+    by('choices').before(map);
   }
   function stroke(rim, reply = false) {
     beat = 1;
@@ -344,6 +512,7 @@
     by('eyebrow').textContent = '내 소고   ' + rhythm.map((h) => (h.rim ? '딱' : '둥')).join('  ');
     if (rhythm.length === 3) {
       s.song = rhythm.map(({ rim, at }) => ({ rim, at }));
+      keepTrail();
       save();
       echo(s.song);
       by('detail').textContent =
@@ -353,6 +522,8 @@
   function ending() {
     s.z = limit;
     s.ended = true;
+    s.track[32] = Math.round(s.x*100);
+    keepTrail();
     save();
     showMode('end');
     rhythm = [];
@@ -367,6 +538,7 @@
         '출애굽기 14:22 · 바다 가운데를 마른 땅으로',
         [
           ['건너편 물가로 올라서기', () => leaveTour('road-sea')],
+          ['걸어온 길 보기', showTrail],
           ['다른 길로 다시 건너기', begin]
         ]
       );
@@ -381,6 +553,7 @@
       [
         ['소고 두드리기', () => drum(false)],
         ['테두리 치기', () => drum(true)],
+        ['걸어온 길 보기', showTrail],
         [fromJourney ? '원정에서 계속' : '일곱 현장 원정', () => road(fromJourney)],
         ['다른 길로 건너기', begin],
         [
@@ -419,27 +592,40 @@
     const prevWind = wind;
     const phase = (timeline + 1.2) % 9.2;
     const inPass = s.z > 28 && s.z < 117;
+    warning = inPass && phase>4.1 && phase<5.6 && !(s.z>=72 && !s.traveler);
     wind = inPass ? Math.max(0, Math.min((phase - 5.6) / 0.75, 1, (8.8 - phase) / 0.8)) : 0;
     if (inPass && phase > 4.1 && phase < 5.6 && activeGust !== Math.floor((timeline + 1.2) / 9.2)) {
       activeGust = Math.floor((timeline + 1.2) / 9.2);
-      if (!heldAction && !(s.z >= 72 && !s.traveler))
+      if (!heldAction && !(s.z >= 72 && !s.traveler)) {
+        warnedAt = activeGust;
         say(
-          tourTier === 0
+          duty() === 0
             ? '붉은 천이 팽팽해진다. 몸 낮추기를 길게 누르거나 바위 뒤로!'
-            : tourTier === 2
+            : duty() === 2
               ? '붉은 천이 팽팽해진다.'
               : '천이 팽팽해진다. 곧 옆바람이 온다.',
           1.6
         );
+      }
       note(91, 0.65, 0.08, -0.7, 'sine', 0.75);
     }
     const lee =
       (s.route === 'shelf' && s.z < 65 && s.x < -0.34) ||
       art.rockRows.some(([x, z]) => s.z > z && s.z - z < 5.8 && Math.abs(s.x - x) < 0.46);
+    inLee = lee;
+    const together = heldAction && context() === '몸 낮추기';
     if (wind > 0.6 && prevWind <= 0.6 && (lee || heldAction)) {
       s.gusts++;
+      if (together) {
+        s.sync++;
+        togetherUntil = time + 2.1;
+        note(416,0.17,0.07,0,'triangle',.95);
+      }
       say(lee ? '바위가 바람을 막아 준다.' : '몸을 낮추자 바람이 머리 위로 지나간다.', 2.1);
-    } else if (tour && wind > 0.6 && prevWind <= 0.6 && s.z > 42 && s.z < 116 && !(s.z >= 76 && !s.traveler)) {
+      save();
+    } else if (tour && wind > 0.6 && prevWind <= 0.6 && warnedAt === Math.floor((timeline + 1.2) / 9.2) &&
+        s.z > 42 && s.z < 116 && !(s.z >= 72 && !s.traveler)) {
+      // 나그네에게 다가가면 행동 단추가 짐 들기로 바뀐다. 예고를 듣고 피할 수 있던 돌풍만 센다.
       // 바람을 그대로 맞으면 보따리가 굴러가 되짚어 걷는다. 세 친구의 수고일 뿐, 바닷길은 그대로 열려 있다.
       retreat = 5;
       s.back = (s.back || 0) + 5;
@@ -448,7 +634,7 @@
       note(140, 0.3, 0.1, 0.5, 'triangle', 0.6);
       save();
     }
-    const target = heldAction && context() === '몸 낮추기' ? 1 : 0;
+    const target = together ? 1 : 0;
     brace += (target - brace) * Math.min(1, dt * 8);
     if (windVolume && audio && s.sound)
       windVolume.gain.setTargetAtTime(0.08 + wind * (lee ? 0.13 : 0.72), audio.currentTime, 0.22);
@@ -464,6 +650,7 @@
     by('look').setAttribute('aria-pressed', String(looking));
     by('play').querySelector('.cx-controls').hidden = looking;
     music.volume = looking ? 0.14 : 0.32;
+    refresh();
     say(looking ? '물벽 안쪽에 무언가 움직인다.' : '', 2.2);
   }
   function advance(dt) {
@@ -481,6 +668,8 @@
     }
     timeline += dt;
     let axis = (right ? 1 : 0) - (left ? 1 : 0) + steering;
+    if (axis) chosen = '';
+    if (chosen) aim = chosen === 'shelf' ? -.86 : .99;
     if (axis) aim = null;
     if (aim !== null && !axis) {
       const step = dt * 1.9,
@@ -513,7 +702,8 @@
       }
     } else grip = 0;
     if (!s.route && s.z >= 36) {
-      s.route = s.x < 0 ? 'shelf' : 'open';
+      s.route = chosen || (s.x < 0 ? 'shelf' : 'open');
+      chosen = '';
       say(
         s.route === 'shelf'
           ? '바위 그늘길. 왼편에 붙으면 바람이 잦아든다.'
@@ -555,6 +745,8 @@
     if (!s.traveler) next = Math.min(next, 80.6);
     const old = s.z;
     s.z = next;
+    const sample = Math.floor(s.z/4);
+    if (s.track[sample]==null) s.track[sample] = Math.round(s.x*100);
     if (old < 28.3 && s.z >= 28.3) say('왼쪽 붉은 천은 바위 그늘길. 오른쪽은 탁 트인 지름길이다.', 5.5);
     if (old < 70 && s.z >= 70) {
       say('오른쪽에서 짐 내려놓는 소리가 났다.', 4);
@@ -562,7 +754,7 @@
     }
     if (tour && !s.chariots && old < 99 && s.z >= 99) {
       s.chariots = true;
-      say('애굽의 말과 병거와 마병이 뒤따라 바다 가운데로 들어왔다. (출 14:23)', 4.6);
+      chariotUntil = time + 5.6;
       note(58, 0.9, 0.12, -0.2, 'sawtooth', 0.8);
     }
     if (old < 111 && s.z >= 111) {
@@ -599,6 +791,10 @@
         x: s.x,
         time,
         wind: mode === 'walk' ? wind : 0,
+        warning: mode==='walk' && warning,
+        forecast: mode==='walk' && !s.route && s.z>=19,
+        trail: s.lastRoute && s.trails[s.lastRoute]?.track,
+        together: time < togetherUntil,
         still: still.matches,
         light: s.light,
         traveler: s.traveler,
@@ -626,15 +822,15 @@
     const el = by(id);
     let skipClick = false;
     el.onpointerdown = (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || looking || mode!=='walk') return;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       skipClick = true;
       down();
     };
     el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => up();
-    el.onclick = () => {
-      if (skipClick) {
+    el.onclick = (e) => {
+      if (skipClick && e.detail) {
         skipClick = false;
         return;
       }
@@ -674,24 +870,27 @@
   by('start').onclick = begin;
   by('sound').onclick = () => {
     s.sound = !s.sound;
+    if (tour) tour.enter(null,{sound:s.sound});
     soundButton();
     if (s.sound) wakeSound();
     else quiet();
     save();
   };
   stage.onpointerdown = (e) => {
-    if (mode !== 'walk') return;
+    if (mode !== 'walk' || looking || !e.isPrimary || e.button!==0) return;
+    chosen = '';
     stage.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, moved: false };
+    drag = { x: e.clientX, y: e.clientY, id:e.pointerId, moved: false };
   };
   stage.onpointermove = (e) => {
-    if (drag !== null) {
+    if (drag?.id===e.pointerId) {
       const dx = e.clientX - drag.x;
       if (Math.abs(dx) > 8) drag.moved = true;
       steering = clamp(dx / Math.min(innerWidth * 0.19, 92), -1, 1);
     }
   };
   stage.onpointerup = (e) => {
+    if (drag?.id!==e.pointerId) return;
     if (drag && !drag.moved) {
       const target = art.pick(e.clientX, e.clientY);
       aim = target.x;
@@ -707,9 +906,11 @@
     drag = null;
     steering = 0;
   };
+  stage.onlostpointercapture = stage.onpointercancel;
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    if (k===' ' && e.target.closest?.('.cx-branch')) return;
     if (mode === 'pause' && k === 'escape') {
       by('choices').querySelector('button').click();
       return;

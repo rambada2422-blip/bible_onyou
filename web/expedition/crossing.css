@@ -203,6 +203,13 @@ body.on-crossing {
 #cx-message:empty {
   display: none;
 }
+#cx-message .cx-verse {
+  display:block;
+  color:#ffe4a8;
+  font-size:clamp(14px,1.7vw,19px);
+  line-height:1.5;
+  margin-bottom:4px;
+}
 .cx-controls {
   position: absolute;
   left: clamp(16px, 4vw, 72px);
@@ -394,4 +401,118 @@ body.on-crossing {
     min-height: 44px;
     padding: 8px 11px;
   }
+}
+
+/* 탐험대의 약속과 갈림길, 걸어온 발자국. */
+.cx-mission,.cx-signal,.cx-fork,.cx-unsaved {
+  position:absolute;z-index:2;font-family:Dodum,system-ui,sans-serif;
+  text-shadow:0 1px 4px #031013;word-break:keep-all
+}
+.cx-mission,.cx-signal {
+  top:calc(max(16px, env(safe-area-inset-top)) + 54px);left:clamp(16px,4vw,72px);
+  background:#0c2329d9;color:#fff1cf;border:1px solid #c9d9cd55;border-radius:14px;
+  display:flex;align-items:center;gap:10px;padding:4px 12px;font-size:15px;
+}
+.cx-mission {pointer-events:auto}
+.cx-task {color:#e5f6f4;font-size:14px}
+.cx-person {
+  font:inherit;min-height:44px;border:0;color:#ffdb97;background:#0a1c21;
+  border-radius:10px;cursor:pointer;padding:4px 7px;margin-left:-7px
+}
+.cx-person:focus-visible {outline:3px solid #f7d384}
+.cx-signal {color:#bbebdc;font-size:14px;pointer-events:none}
+.cx-route {white-space:nowrap}
+#crossing button {-webkit-tap-highlight-color:transparent}
+.cx-signal.warn {border-color:#e6a260;background:#582d1cee;color:#ffeab8}
+.cx-signal.warn:before {content:"";width:10px;height:12px;background:#fccc87;clip-path:polygon(0 0,100% 15%,73% 48%,100% 83%,20% 70%,16% 100%,0 100%)}
+.cx-fork {
+  top:calc(max(16px, env(safe-area-inset-top)) + 107px);left:50%;transform:translateX(-50%);
+  display:flex;justify-content:space-between;gap:8px;width:min(90%,600px);pointer-events:none
+}
+#crossing .cx-branch {
+  color:#fff0ce;background:#101e24df;border:1px solid #fff3cfad;border-radius:12px;min-height:54px;
+  min-width:44px;flex:1;max-width:206px;font-size:16px;padding:7px 8px;pointer-events:auto
+}
+.cx-branch b:before {
+  content:"";display:inline-block;background:#ff9f66;width:15px;height:13px;margin-right:6px;
+  clip-path:polygon(0 0,100% 10%,70% 44%,100% 74%,14% 64%,14% 100%,0 100%)
+}
+.cx-branch.open b:before {background:#81e8ed}
+.cx-branch span {display:block;margin-top:3px;color:#def2f0;font-size:13px}
+#crossing .cx-branch[aria-pressed=true] {border-color:#ffda87;background:#274a42ed;box-shadow:0 0 0 2px #ffda87}
+.cx-unsaved {bottom:8px;right:8px;padding:5px;color:#ffe6b8;background:#122d30;font-size:13px}
+.cx-panel:has(.cx-map) {background:linear-gradient(90deg,#08191ef5,#071c228c 68%,#061a20a8)!important}
+.cx-panel:has(.cx-map) h2 {font-size:clamp(28px,4vw,54px);margin:6px 0 10px}
+.cx-panel:has(.cx-map) #cx-detail {font-size:15px;margin-bottom:8px}
+.cx-map {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,580px);
+  font-size:15px;line-height:1.4;word-break:keep-all;margin-bottom:14px
+}
+.cx-tracks {
+  grid-column:1/-1;width:100%;max-height:88px;border-radius:10px;
+  background:repeating-linear-gradient(90deg,#19323cc7 0,#19323cc7 calc(12.5% - 1px),#5c808486 calc(12.5% - 1px),#5c808486 12.5%);
+}
+.cx-trip {padding:10px;border-radius:10px;background:#081c22de;border:1px dashed #b5d0ce98}
+.cx-trip.done {border:1px solid #85e8dc}
+.cx-trip.current {border-color:#ffd482}
+.cx-trip h3 {font-size:17px;color:#bdeae6;margin:0}
+.cx-trip.current h3,.cx-trip strong {color:#ffd482}
+.cx-trip small {color:#c7d8d5}
+.cx-trip span,.cx-trip strong {display:block;font-size:14px;margin-top:5px}
+.cx-panel .cx-links button,.cx-panel .cx-links a {word-break:keep-all}
+@media (max-width:520px) {
+  #crossing[data-mode=walk] .cx-brand {display:none}
+  #crossing[data-mode=walk] .cx-bar>div {width:100%;justify-content:space-between}
+  .cx-signal {left:10px;font-size:12px;padding:5px 7px;gap:4px}
+  .cx-route {right:10px;top:70px;gap:5px;font-size:12px;padding:5px 7px}
+  .cx-line {width:32px}
+  .cx-mission {max-width:calc(100% - 56px);gap:8px}
+  .cx-task {font-size:13px}
+  .cx-mission b {white-space:nowrap}
+  #cx-message {box-sizing:border-box;padding-inline:14px;word-break:keep-all}
+  .cx-panel {padding-inline:16px}
+  .cx-panel h2 {font-size:30px;margin:8px 0}
+  .cx-panel #cx-detail {font-size:15px;margin-bottom:10px;word-break:keep-all}
+  .cx-trip {padding:8px}
+  .cx-trip span,.cx-trip strong {font-size:13px}
+  .cx-panel .cx-links {gap:5px 12px}
+  .cx-panel .cx-links button {font-size:14px}
+  #crossing .cx-links .cx-primary {padding:10px 14px}
+}
+@media (max-width:360px) {
+  .cx-mission {left:12px;top:64px}
+  .cx-mission b,.cx-person {font-size:13px}
+  .cx-task {font-size:12px}
+  .cx-cover {padding-inline:16px;padding-bottom:6vh}
+  .cx-cover h1 {font-size:49px}
+  .cx-cover .cx-lead {margin-bottom:10px}
+  .cx-do button {padding:5px 7px}
+  .cx-do,.cx-steer {gap:4px}
+  .cx-controls {left:8px;right:8px;gap:6px}
+  #cx-use {min-width:92px;max-width:120px}
+  .cx-bar button {padding:7px 8px}
+  .cx-fork {width:94%}
+  #crossing .cx-branch {font-size:14px}
+  .cx-branch span {font-size:12px}
+  .cx-signal {max-width:120px}
+  .cx-route {padding-inline:5px;gap:4px}
+  .cx-line {width:24px}
+}
+@media (max-height:480px) {
+  .cx-cover {padding:58px 4vw 12px}
+  .cx-cover h1 {font-size:42px}
+  .cx-cover .cx-lead {font-size:14px;line-height:1.4}
+  .cx-cover .cx-links {gap:4px 16px}
+  .cx-mission {left:auto;right:4vw;top:67px;max-width:45%;display:grid;gap:2px}
+  .cx-fork {top:105px;width:95%;max-width:none}
+  #crossing .cx-branch {min-height:44px;padding:5px;font-size:14px;max-width:157px}
+  .cx-branch span {font-size:12px}
+  .cx-signal {font-size:12px}
+  #cx-message {font-size:14px}
+  .cx-panel > div {width:100%;max-height:calc(100dvh - 90px)}
+  .cx-panel h2 {font-size:26px}
+  .cx-panel .cx-links {gap:2px 12px}
+  .cx-panel .cx-links button {font-size:14px}
+  .cx-panel #cx-detail {font-size:14px}
+  .cx-tracks {max-height:56px}
 }

@@ -210,6 +210,26 @@ function createCrossingArt(canvas) {
         });
       });
       for (const [x, z] of posts) items.push({ type: 'streamer', x, z, scale: 0.81 });
+      if (v.forecast) items.push({type:'streamer',x:1.05,z:36,scale:.81,blue:true});
+      // 지난번 모래 위의 발자국. 이동 판정과 분리해 길을 다시 고를 수 있다.
+      if (Array.isArray(v.trail)) {
+        g.save();
+        for (let z=3;z<127;z+=1.4) {
+          const d=z-v.z;
+          if (d<1 || d>29) continue;
+          const i=Math.floor(z/4),a=v.trail[i],b=v.trail[i+1];
+          if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+          const sign=Math.floor(z/1.4)%2 ? 1 : -1;
+          const p=point((a+(b-a)*(z/4-i))/100+sign*.046,d);
+          const size=Math.min(w*.037,h*.023)*p.k;
+          g.fillStyle='rgba(150,255,233,'+(.28+.54*p.k)+')';
+          g.beginPath();
+          g.ellipse(p.x,p.y,size*.38,size*.72,sign*.26,0,Math.PI*2);
+          g.ellipse(p.x-sign*size*.16,p.y+size,size*.3,size*.34,sign*.26,0,Math.PI*2);
+          g.fill();
+        }
+        g.restore();
+      }
       for (const item of scatter) {
         const d = item.z - v.z;
         if (d < -4 || d > 77) continue;
@@ -283,6 +303,7 @@ function createCrossingArt(canvas) {
           Math.PI * 2
         );
         g.fill();
+        if (item.blue) g.filter='hue-rotate(168deg) saturate(1.5) brightness(1.6)';
         sprite(
           item.image || item.type,
           p.x,
@@ -290,6 +311,20 @@ function createCrossingArt(canvas) {
           height,
           item.type === 'rock' && item.x > 0
         );
+        if (item.blue) g.filter='none';
+        if (item.type==='streamer' && (v.warning || v.wind>.4)) {
+          const y=p.y-height*.82;
+          const reach=height*.3;
+          g.strokeStyle='rgba(255,239,186,.9)';
+          g.lineWidth=Math.max(1,reach*.03);
+          g.beginPath();
+          for (const n of [-1,0,1]) {
+            const delta=n*reach*.1;
+            g.moveTo(p.x,y+delta);
+            g.quadraticCurveTo(p.x+reach*.35,y+delta-6,p.x+reach,y+delta);
+          }
+          g.stroke();
+        }
         if (!item.friend && person && d >= -3 && d < 39) {
           hitAreas.unshift({
             x: item.x,
@@ -311,13 +346,32 @@ function createCrossingArt(canvas) {
         }
       }
       g.globalAlpha = 1;
-      if (v.z > 23 && v.z < 36) {
-        for (const [x, title] of [
-          [-0.88, '바위 그늘길'],
-          [0.88, '트인 모랫길']
-        ]) {
-          const p = point(x, 38 - v.z);
-          marker(p.x, p.y - h * 0.17 * p.k, title);
+      if (v.forecast) {
+        for (const side of [-1,1]) {
+          g.strokeStyle=side<0?'#f3a674':'#81e8ed';
+          g.lineWidth=2.5;
+          g.setLineDash([3,6]);
+          const p=point(side*.82,37-v.z);
+          const near=point(side*.22,2);
+          g.beginPath();
+          g.moveTo(near.x,near.y);
+          g.quadraticCurveTo(p.x,(p.y+near.y)/2,p.x,p.y);
+          g.stroke();
+          g.setLineDash([]);
+        }
+      }
+      if (v.together && !v.silent) {
+        // 세 친구의 보폭이 같은 간격으로 모래 위에 찍힌다.
+        for (let i=0;i<5;i++) {
+          const d=3+i*1.7-(v.z%1.7);
+          for (const lane of [-1,0,1]) {
+            const p=point(v.x+lane*.24+(i%2?.034:-.034),d);
+            const r=Math.min(h*.016,w*.024)*p.k;
+            g.fillStyle=['#ffdb91','#b9ffe6','#ffdb91'][lane+1];
+            g.beginPath();
+            g.ellipse(p.x,p.y,r*.47,r*.78,i%2?.35:-.35,0,Math.PI*2);
+            g.fill();
+          }
         }
       }
       if (v.blocked) {
@@ -345,7 +399,7 @@ function createCrossingArt(canvas) {
           const cw = Math.min(w * 0.48, h * 0.64),
             ch = (cw * im.naturalHeight) / im.naturalWidth;
           const up = v.traveler ? 1 : smooth(v.grip);
-          const n = v.still ? 0 : Math.sin(v.z * 3.3) * ch * 0.027;
+          const n = (v.still ? 0 : Math.sin(v.z * 3.3) * ch * 0.027) + ch*.12*v.brace;
           g.drawImage(im, w - cw * 0.94, h - ch * 0.79 * up + n, cw, ch);
         }
       }
