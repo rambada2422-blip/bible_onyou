@@ -78,13 +78,18 @@
     }
     function marks(seed,count,x,y,w,h,k=1){
       const r=random(seed);
+      const flecks=[new Path2D(),new Path2D()];
       for(let i=0;i<count;i++){
         const u=r(x,x+w),v=r(y,y+h),s=r(.2,1.4)*k;
-        stroke([u,v,u+r(.7,4)*s,v+r(-1,1)*s],i%3?'#32142b21':'#ffeda735',s);
+        const layer=flecks[i%3?0:1];
+        layer.moveTo(u,v);layer.lineTo(u+r(.7,4)*s,v+r(-1,1)*s);
       }
+      paint(flecks[0],null,'#32142b21',k);
+      paint(flecks[1],null,'#ffeda735',k);
     }
     function palm(x,y,s,angle=0){
-      transform(x,y,s,angle,()=>{
+      const tree=stock('palm',224,228,()=>{
+        c.translate(108,220);
         ink('M-6 0Q-11 -73 1 -154L8 -154Q0 -65 8 0Z','#654641');
         ink('M1 -151 Q-10 -55 -5 -1L-1 -3Q-6 -64 5 -148Z','#c7814c');
         for(let j=0;j<22;j++)stroke([-5-2*sin(j*.25),-j*6.8,4,-j*6.8+3],'#311c257d',2.1);
@@ -101,7 +106,8 @@
           }
           c.restore();
         }
-      });
+      },Math.min(1,res*1.45));
+      transform(x,y,s,angle,()=>c.drawImage(tree,-108,-220,224,228));
     }
     function clayWall(x,y,w,h,tilt,face,rows,seed){
       c.save();c.translate(x,y);c.transform(w,tilt,0,h,0,0);
@@ -113,7 +119,7 @@
           const a=Math.max(i,0),b=Math.min(1,i+dw),t=top+dh*r(-.04,.05),m=dh*.1;
           if(b-a<.005)continue;
           const red=Math.floor((face?175:118)+r(-13,13));
-          const brick='rgb('+red+','+Math.floor(red*.605)+','+Math.floor(red*(face?.31:.50))+')';
+          const brick='rgb('+red+','+Math.floor(red*.605)+','+Math.floor(red*(face ? .31 : .50))+')';
           poly([a,t+m,a+dw*.05,t,b-dw*.05,t,b,t+m,b,bottom-m,b-dw*.05,bottom,a+dw*.07,bottom,a,bottom-m],brick);
           poly([a,t+m,a+dw*.05,t,b,t,b,t+.04*dh,a+.04*dw,t+m,a+.03*dw,bottom-m],face?'#ffd4849f':'#d58b5484');
           poly([b-dw*.07,bottom-dh*.12,b,t+m,b,bottom,a+.08*dw,bottom],face?'#5f30215d':'#3b202e69');
@@ -364,7 +370,7 @@
         c.translate(42,31);
         head(!lead,style!==4,style===1?'#973c24':style===3?'#46534c':null);
       },Math.max(1.7,res*2.4));
-      transform(hx,hy,lead?.98:1.05,(lead?.28:.1)+wave*.055+bend*.17,()=>c.drawImage(face,-42,-31,68,64));
+      transform(hx,hy,lead ? .98 : 1.05,(lead ? .28 : .1)+wave*.055+bend*.17,()=>c.drawImage(face,-42,-31,68,64));
       const grip=fist;
       if(paired){
         rope(sx-16,sy+4,sx+3,sy-8,5);
@@ -424,7 +430,7 @@
       const bob=standing?0:3*Math.abs(cos(phase));
       transform(x,y+s*bob,s,0,()=>{
         const lead=style%2!==0;
-        c.scale(style===3?1.2:style===4?.86:1,1);
+        c.scale(style===3 ? 1.2 : style===4 ? .86 : 1,1);
         if(standing)c.scale(style%2?1:-1,1);
         const sx=(lead?20:11)+2*sin(phase)+17*bend;
         const sy=(lead?-65:-71)+12*bend;
@@ -626,8 +632,8 @@
         const length=[65,82,92,83][i],w=[9,11,11.6,10][i];
         const base=1.58-i*.078-closed*.48;
         for(let j=0;j<3;j++){
-          const a=base-closed*j*.68-.09*j+(i===0?.23:0);
-          const d=length*[.435,.322,.243][j]*(1-(i===0?.1:0)*closed);
+          const a=base-closed*j*.68-.09*j+(i===0 ? .23 : 0);
+          const d=length*[.435,.322,.243][j]*(1-(i===0 ? .1 : 0)*closed);
           const X=x+d*cos(a),Y=y+d*sin(a);
           phalanx(x,y,X,Y,w*(1-j*.105),w*(.9-j*.09),j===2&&closed>.68);
           if(j===2){
@@ -729,16 +735,16 @@
     function texture(){
       // 얇은 종이의 요철은 한 번만 만든다.
       const r=random(997);
-      const film=c.createImageData(c.canvas.width,c.canvas.height);
+      const film=c.createImageData(256,192);
       const d=film.data;
       for(let i=0;i<d.length;i+=4){
         const noise=r()-.5;
         d[i]=noise>0?255:32;
         d[i+1]=noise>0?231:16;
         d[i+2]=noise>0?176:12;
-        d[i+3]=Math.abs(noise)*37;
+        d[i+3]=Math.abs(noise)*28;
       }
-      c.putImageData(film,0,0);
+      for(let y=0;y<c.canvas.height;y+=film.height)for(let x=0;x<c.canvas.width;x+=film.width)c.putImageData(film,x,y);
       const vignette=c.createRadialGradient(578,340,350,610,346,727);
       vignette.addColorStop(0,'#3b122100');vignette.addColorStop(1,'#220d1b68');
       rect(0,0,W,H,vignette);
@@ -765,6 +771,7 @@
       c.restore();
       return basket;
     }
+    drawScene.prepareCloseup=()=>stock('mix',W,H,mixingTable);
     return drawScene;
   }
   // PLAYER
@@ -839,15 +846,16 @@
   const workerName='애굽 일터 · 탐험대의 관찰';
   function entry({board,scene,stage,update,marks,hold,muted}) {
     const el=BO.app2d.el;
-    const button=(label,action,style)=>el('button',{type:'button',class:style,on:{click:action}},label);
+    const button=(label,action,style='')=>el('button',{type:'button',class:style,on:{click:action}},label);
     const badge=el('div',{class:'by-yard-signs','aria-hidden':'true'});
     const reply=el('span',{class:'by-yard-reply',role:'status'});
     const launch=button('일터 장면 보기 · 8초',open,'by-yard-launch');
     const note=el('div',{class:'by-yard-line'},launch,reply);
     board.append(badge);
     if(stage<0)scene.append(note);
-    let playing=null;
+    let playing=null,render=null,canvas=null;
     function marked(){
+      board.classList.toggle('by-yard-seen',!!(marks&1));
       badge.replaceChildren();
       for(const item of choices){
         if(!(marks&item.mask)||(stage===0&&item.mask===1))continue;
@@ -871,7 +879,7 @@
       const audio=button('',toggleSound);
       audio.hidden=!effects.available;
       const heading=el('div',{class:'by-story-top'},el('h2',{},'애굽 일터'),audio,skip);
-      const canvas=el('canvas',{role:'img','aria-label':workerName});
+      if(!canvas)canvas=el('canvas',{role:'img','aria-label':workerName});
       const image=el('div',{class:'by-story-art'},canvas);
       const area=el('div',{class:'by-story-area'},image);
       const captionText=el('p',{class:'by-story-caption'});
@@ -894,7 +902,7 @@
       const line=el('div',{class:'by-story-line'},timebar,stamp);
       const actions=el('div',{class:'by-story-actions'},play,replay,captions,mode);
       const controls=el('div',{class:'by-story-panel'},captionText,line,actions,note);
-      const dialog=el('dialog',{class:'by-story','aria-label':workerName},heading,area,controls);
+      const dialog=el('dialog',{class:'by-story','aria-label':workerName,'aria-busy':'true'},heading,area,controls);
       playing=dialog;
       const pins=choices.map(item=>{
         const pin=button('',()=>{
@@ -907,6 +915,9 @@
           portrait.replaceChildren(BO.wildFeel.portrait('choeon','smile'));
         },'by-story-pin');
         pin.setAttribute('aria-label',item.label+' 표시하기');
+        pin.addEventListener('pointerdown',e=>{
+          if(e.isPrimary&&e.button===0)pin.setPointerCapture(e.pointerId);
+        });
         pin.style.left=item.x+'%';pin.style.top=item.y+'%';
         image.append(pin);
         return pin;
@@ -936,7 +947,6 @@
         else if(running){effects.ready();effects.start(time);}
         soundLabel();
       }
-      let render=null;
       function draw(){
         const xy=render(time);
         pins[0].style.left=xy[0]/W*100+'%';
@@ -961,7 +971,7 @@
       }
       function tick(now){
         if(!running||stopped)return;
-        const elapsed=(now-clock)/1000;
+        const elapsed=Math.max(0,(now-clock)/1000);
         if(elapsed>=end){
           time=end;draw();pause();
           response.textContent=marks?'표시한 곳을 일터에서 이어서 살펴봐요.':'마지막 그림에서도 표시할 수 있어요.';
@@ -1005,7 +1015,6 @@
         removeEventListener('onyou-soundchange',soundChange);
         document.removeEventListener('visibilitychange',suspend);
         reduce.removeEventListener('change',reduceChanged);
-        render=null;canvas.width=canvas.height=0;
         dialog.remove();playing=null;
         hold(false);
         if(launch.isConnected)launch.focus({preventScroll:true});
@@ -1018,22 +1027,45 @@
       document.body.append(dialog);
       checkPins();soundLabel();labels();initialNote();
       dialog.showModal();
-      if(!still&&!mutedHere)effects.ready();
-      const width=image.getBoundingClientRect().width;
-      const density=Math.min(2,window.devicePixelRatio||1);
-      canvas.width=Math.round(Math.min(W,Math.max(640,width*density))/16)*16;
-      canvas.height=canvas.width*9/16;
-      render=studio(canvas);
-      render(cut);draw();loaded=true;
-      play.focus({preventScroll:true});
-      if(!still)run();
+      // 먼저 건너뛰기와 그림 준비 안내를 그린다. 첫 숏이 보인 뒤에 둘째 숏을
+      // 데운다. 장면 밖으로 나가면 두 숏의 캐시도 함께 놓아준다.
+      const locked=[play,replay,timebar,mode,...pins];
+      locked.forEach(b=>{b.disabled=true;});
+      captionText.textContent='일터 그림을 준비하고 있어요.';
+      function begin(){
+        if(stopped||!dialog.open)return;
+        if(!still)render.prepareCloseup();
+        loaded=true;
+        locked.forEach(b=>{b.disabled=false;});
+        labels();
+        dialog.removeAttribute('aria-busy');
+        if(document.activeElement===audio||document.activeElement===dialog)play.focus({preventScroll:true});
+        if(!still&&document.hasFocus())run();
+      }
+      function setup(){
+        if(stopped||!dialog.open)return;
+        if(render){draw();begin();return;}
+        const width=image.getBoundingClientRect().width;
+        const density=Math.min(2,window.devicePixelRatio||1);
+        canvas.width=Math.round(Math.min(W,Math.max(640,width*density))/16)*16;
+        canvas.height=canvas.width*9/16;
+        render=studio(canvas);
+        draw();
+        requestAnimationFrame(begin);
+      }
       addEventListener('blur',pause);
       addEventListener('pagehide',pause);
       addEventListener('onyou-soundchange',soundChange);
       document.addEventListener('visibilitychange',suspend);
       reduce.addEventListener('change',reduceChanged);
+      if(!still&&!mutedHere)effects.ready();
+      requestAnimationFrame(()=>requestAnimationFrame(setup));
     }
-    return ()=>{playing?.close();};
+    return ()=>{
+      playing?.close();
+      render=null;
+      if(canvas){canvas.width=canvas.height=0;canvas=null;}
+    };
   }
   BO.brickyardStory={entry};
 })();
