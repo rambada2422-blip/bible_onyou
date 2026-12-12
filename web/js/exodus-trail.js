@@ -399,9 +399,11 @@
         if(key===9&&s.tabletNotes?.marks?.length){
           return '온우의 사진 · '+s.tabletNotes.marks.length+'/3　빈칸 · '+(s.tabletNotes.fields?.length||0)+'/3';
         }
-        if(key===10&&s.curtainNotes?.observed){
-          const knots=s.curtainNotes.knots;
-          return '금 갈고리 · '+(knots===7?'세 곳':knots===3?'가운데와 위':knots===5?'가운데와 아래':'가운데');
+        if(key===10){
+          const c=s.curtainNotes,knots=c?.knots;
+          const hooks=c?.observed?'금 갈고리 · '+(knots===7?'세 곳':knots===3?'가운데와 위':knots===5?'가운데와 아래':'가운데'):'';
+          const band=BO.weaveStudy.finishedOf(c);
+          return band?[hooks,BO.weaveStudy.record(band)]:hooks;
         }
         return '';
       }

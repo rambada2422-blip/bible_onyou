@@ -1,0 +1,83 @@
+/* 성막의 도해와 별도로 수첩에 꽂아 두는 탐험대 표시 */
+.cs-dialog .loom-open {
+  width:100%;background:#224b4c;color:#fff7e5;border:1px solid #b48a4a;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;gap:.65rem;padding:.38rem .7rem;margin-top:.56rem;
+  font:650 1rem/1.36 var(--f-body);word-break:keep-all;
+}
+.loom-open::before {
+  content:"";display:block;width:2.4rem;height:1.35rem;border-block:3px double #ffda90;
+  background:repeating-linear-gradient(90deg,transparent 0 4px,#ecd89d7a 4px 5px),linear-gradient(#4899be 33%,#a9689c 33% 66%,#d66a52 66%);
+}
+.loom-open:has(canvas)::before {display:none}
+.loom-open .loom-sample,.loom-stamp .loom-sample,.loom-progress .loom-sample {display:block;width:78px;height:auto;border-radius:3px}
+.loom-stamp,.loom-progress {display:flex;flex-wrap:wrap;align-items:center;gap:5px;line-height:1.32}
+.loom-progress {justify-content:center;font-size:.8rem;color:#ffe39e;margin-top:.22rem}
+.loom-stamp {margin-top:.35rem;font-size:.92rem}
+.cs-dialog .loom-dialog {
+  margin:auto;border:1px solid #cca56d;border-radius:14px;max-width:100vw;padding:0;overflow:auto;
+  width:min(96vw,895px);max-height:98vh;max-height:98dvh;overscroll-behavior:contain;background:#faf2dc;
+  color:#163b38;text-align:left;word-break:keep-all;
+}
+.loom-dialog::backdrop {background:#0f2326f9}
+.loom-dialog * {box-sizing:border-box}
+.loom-dialog>header {display:flex;align-items:center;justify-content:space-between;gap:.35rem;padding:.54rem .85rem;background:#193d3c;color:#fff3d5}
+.loom-dialog small {color:#f3cc83;font-size:.8rem}
+.loom-dialog h2 {font:600 clamp(1.12rem,3.8vw,1.6rem)/1.22 var(--f-verse);margin:.06rem 0;color:inherit}
+.loom-dialog .loom-close {background:#285250;color:#fff5da;border-color:#d8b66c;flex:none}
+.loom-body {display:grid;gap:.66rem;align-items:start;padding:clamp(.5rem,2vw,1rem)}
+.loom-frame {background:#193c3c;border-radius:10px;margin:0;overflow:hidden}
+.loom-frame canvas,.loom-list canvas,.loom-look canvas {width:100%;height:auto;display:block;min-width:0}
+.loom-frame .loom-ready {touch-action:none;cursor:crosshair}
+.loom-frame figcaption {padding:.4rem .5rem;color:#fff2d6;text-align:center;font-size:.94rem}
+.loom-dialog button,.loom-look summary {
+  min-height:44px; min-width:44px; border:1px solid #a18e65; border-radius:9px;
+  color:#203f3d;background:#fffbef;padding:.42rem .56rem;cursor:pointer;font-weight:600;line-height:1.36;
+}
+.loom-dialog :is(button,summary,.loom-art):focus-visible,.cs-dialog .loom-open:focus-visible {outline:3px solid #d06718;outline-offset:-4px}
+.loom-dialog .loom-art:focus-visible {outline-color:#ffcf57}
+.loom-dialog button:active {background:#f2d69a;color:#31281c}
+.loom-tools,.loom-side {display:grid;gap:.55rem;min-width:0}
+.loom-note {line-height:1.42;min-height:2.84em;margin:0;font-weight:650;font-size:1rem}
+.loom-source {border-top:1px solid #c7a269;padding-top:.46rem}
+.loom-credit {line-height:1.37;font-size:.88rem;color:#5a523c;margin:0 0 .45rem}
+.loom-source>div,.loom-colors,.loom-route {display:grid;grid-template-columns:1fr 1fr;gap:.44rem}
+.loom-route button:not(:first-child,:nth-child(2)) {grid-column:span 2;background:#f3e7ca}
+.loom-dialog .loom-main,.loom-route button:nth-child(-n+2) {color:#fff7de;background:#154d4b}
+.loom-source button {font-size:.9rem;padding:.28rem}
+.loom-colors {grid-template-columns:repeat(3,1fr)}
+.loom-colors button {padding:.45rem .26rem}
+.loom-colors button>span {margin:0 auto .32rem;display:block;width:51px;height:25px;border-radius:7px;
+  background:repeating-linear-gradient(83deg,transparent 0 4px,var(--dark) 4px 5px),linear-gradient(var(--dark),var(--light) 25%,var(--thread) 55%,var(--dark));
+  box-shadow:-6px 0 #c59556,6px 0 #c59556;}
+.loom-dialog .loom-used {box-shadow:inset 0 0 0 2px #ac4c24;background:#fae6d8}
+.loom-list {display:grid;gap:.45rem;}
+.loom-list button {display:flex;align-items:center;justify-content:space-around;gap:.36rem;padding:.34rem}
+.loom-list canvas {width:61%;max-width:245px;border-radius:6px}
+.loom-list span {min-width:4.8rem;font-size:.93rem}
+.loom-look summary {padding:.57rem}
+.loom-look canvas {max-width:245px;margin:.48rem auto}
+.loom-look span {font-size:.88rem}
+@media(max-width:365px) {
+  .cs-dialog .loom-dialog {width:100%}
+  .loom-dialog>header {padding:.38rem .56rem}
+  .loom-note {font-size:.95rem}
+  .loom-tools,.loom-side,.loom-body {gap:.4rem}
+  .loom-list button {padding:.2rem}
+  .loom-list canvas {width:52%}
+}
+@media(min-width:750px),(min-width:515px) and (orientation:landscape) {
+  .loom-body {grid-template-columns:minmax(0,1.55fr) minmax(216px,1fr)}
+}
+@media(max-height:400px) and (orientation:landscape){
+  .cs-dialog .loom-dialog {width:min(100%,740px)}
+  .loom-body {padding:.42rem;gap:.43rem;grid-template-columns:minmax(0,1fr) minmax(234px,42%)}
+  .loom-dialog>header {padding:.22rem .7rem}
+  .loom-dialog>header div {display:flex;align-items:center;gap:.4rem}
+  .loom-note {font-size:.92rem;line-height:1.33;min-height:2.66em}
+  .loom-credit {font-size:.8rem;line-height:1.3}
+  .loom-side,.loom-tools,.loom-route,.loom-colors,.loom-list {gap:.26rem}
+  .loom-dialog button {padding:.26rem .17rem;font-size:.92rem}
+  .loom-list button {padding:.17rem}
+  .loom-list canvas {width:min(52%,132px)}
+  .loom-frame figcaption {font-size:.85rem}
+}

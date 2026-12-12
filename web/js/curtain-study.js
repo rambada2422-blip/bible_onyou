@@ -112,17 +112,17 @@
     const up=button('위로',()=>shift(-12),'cs-step'), down=button('아래로',()=>shift(12),'cs-step');
     const slider=el('input',{type:'range',min:-travel,max:travel,step:1,'aria-label':'오른쪽 확대 기록 높이'});
     const tool=el('div',{class:'cs-tools'},up,slider,down);
-    let rig,links=3,timer;
+    let rig;
     const hook=button('금 갈고리',revealConnection,'cs-hook');
     const loop=el('i',{class:'cs-loop','aria-hidden':'true'});
     frame.append(hook,loop);
     // 처음에는 가운데 한 쌍을 잇는다. 원하면 나머지 두 곳도 골라 직접 걸어 볼 수 있다.
     let trying=view==='joined'&&saved.practice===true;
     let knots=[1,3,5,7].includes(saved.knots)?saved.knots:1;
-    if(knots===7)trying=false;
+    if(knots===7){trying=false;saved.allHooks=true;}
     const free=button('',()=>{
-      clearTimeout(timer);links=3;trying=true;knots=1;saved.practice=true;saved.knots=1;
-      app.save();describe();paint();ends[0].focus({preventScroll:true});
+      trying=true;if(knots===7)knots=1;saved.practice=true;saved.knots=knots;
+      app.save();describe();paint();ends.find(node=>!node.hidden)?.focus({preventScroll:true});
       frame.scrollIntoView({block:'nearest'});
     },'cs-primary');
     const ends=['위','아래'].map((where,i)=>{
@@ -135,13 +135,13 @@
       const bit=i?4:2;
       if(knots&bit)return;
       knots|=bit;saved.knots=knots;
-      if(knots===7){trying=false;delete saved.practice;}
+      if(knots===7){trying=false;saved.allHooks=true;delete saved.practice;}
       app.save();paint();describe();spark(i?352:68);
       const target=trying?ends[1-i]:whole;
       target.focus({preventScroll:true});
     }
-    function spark(y){
-      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false&&!document.hidden)sound.play('found');
+    function spark(y,key='found'){
+      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false&&!document.hidden)sound.play(key);
       if(matchMedia('(prefers-reduced-motion: reduce)').matches||!frame.animate)return;
       const ring=el('i',{class:'cs-spark','aria-hidden':'true'});frame.append(ring);
       ring.style.top=y/height*100+'%';
@@ -179,17 +179,10 @@
     function revealConnection() {
       if(trying){status.textContent='그림에서 ＋가 보이는 고리를 짚어요.';return;}
       if(view!=='edge'||offset!==0)return;
-      saved.observed=true;
-      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('shutter');
+      saved.observed=true;saved.knots=knots;
+
       setView('joined',true);
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        links=1;paint();
-        function next(){
-          links++;paint();
-          if(links<3)timer=setTimeout(next,260);
-        }
-        timer=setTimeout(next,260);
-      }
+      spark(210,'shutter');
     }
     const flip=app.tapAfterDrag(button('연결된 자리 펼치기',revealConnection,'cs-primary'));
     const revisit=button('고리 다시 살피기',()=>setView('edge',true),'cs-step');
@@ -221,20 +214,21 @@
         g.drawImage(sheets[0],0,-travel);g.drawImage(sheets[1],0,-travel+(view==='joined'?0:offset));
       }
       if(view==='joined')for(const [i,y] of [210,68,352].entries()){
-        if(trying?(knots&(1<<i)):i<links)clasp(g,y);
+        if(knots&(1<<i))clasp(g,y);
       }
     }
     function describe(){
       slider.value=offset;
       const aligned=offset===0;
       slider.setAttribute('aria-valuetext',aligned?'두 줄의 높이가 맞음':(offset<0?'왼쪽보다 위':'왼쪽보다 아래'));
-      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 짚거나 천을 밀어 봐요.':view==='joined'?'금 갈고리 50개 중 세 곳을 확대했어요. 말씀에서 확인해요.':
+      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 짚거나 천을 밀어 봐요.':view==='joined'?(knots===1?'가운데 한 곳을 이었어요. 고리 세 곳 중 1/3.':
+          '두 곳을 이었어요. 남은 고리도 걸어 볼까요?'):
         aligned?'두 줄이 맞았어요. 금 갈고리를 가운데 고리로 끌거나 눌러 보세요.':offset<0?'오른쪽 기록을 아래로 밀어 파란 고리를 맞춰요.':'오른쪽 기록을 위로 밀어 파란 고리를 맞춰요.';
       status.textContent=trying?'금 갈고리를 남은 ＋로 끌거나 ＋를 짚어요. '+(knots===1?'1':'2')+' / 3':
         view==='joined'&&knots===7?'세 곳을 이었어요. 전체 그림에서 50개를 확인해요.':prompt;
       if(view==='spread'&&saved.observed)caption.textContent='전체 그림 · 다섯 폭씩 두 묶음과 금 갈고리 50개';
       free.hidden=view!=='joined'||trying;
-      free.textContent=knots===7?'세 곳 다시 잇기':'위아래 고리도 걸어 보기';
+      free.textContent=knots===7?'세 곳 다시 잇기':knots===1?'위아래 고리도 걸어 보기':'남은 고리 이어 걸기';
       ends.forEach((node,i)=>{node.hidden=!trying||!!(knots&(i?4:2));});
       loop.hidden=view!=='edge'||!aligned;hook.hidden=loop.hidden&&!trying;
       flip.disabled=!aligned;frame.dataset.aligned=String(aligned);
@@ -250,7 +244,7 @@
       if(before!==0&&offset===0)spark(210);
     }
     function setView(next,focus) {
-      clearTimeout(timer);links=3;view=next;saved.view=view;
+      view=next;saved.view=view;
       if(view!=='joined'){trying=false;delete saved.practice;}
       app.save();
       const spec=views[view];
@@ -266,8 +260,8 @@
         if(nextFocus.matches(':focus-visible'))nextFocus.scrollIntoView({block:'nearest',inline:'nearest'});
       }
     }
-    function read(ref) {
-      saved.reading=ref;app.save();sound.stop();score.setPaused(true);seal.focus({preventScroll:true});
+    function read(ref,opener=seal) {
+      saved.reading=ref;app.save();sound.stop();score.setPaused(true);opener.focus({preventScroll:true});
       app.openFieldScroll('36:8–13',verses,ref,()=>{delete saved.reading;app.save();score.setPaused(false);});
     }
     slider.addEventListener('input',()=>setOffset(Number(slider.value)));
@@ -295,10 +289,14 @@
       if(drag?.id===e.pointerId&&view==='spread')setView('edge',true);
     });
     frame.addEventListener('lostpointercapture',()=>{drag=null;frame.classList.remove('cs-lift');app.save();});
-    dialog.addEventListener('close',()=>{clearTimeout(timer);score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
+    dialog.addEventListener('close',()=>{score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
     for(const type of ['pointerdown','keydown','click'])dialog.addEventListener(type,score.gesture,true);
+    const resumeBand=BO.weaveStudy.mount({parent:dialog,saved,read,toneSound:key=>{
+      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false&&!document.hidden)sound.play(key);
+    }});
     document.body.append(dialog);dialog.showModal();setView(view,false);
-    if(Object.hasOwn(verses,saved.reading))read(saved.reading);
+    const bandSource=resumeBand();
+    if(Object.hasOwn(verses,saved.reading))read(saved.reading,bandSource||seal);
   }
-  BO.curtainStudy={open};
+  BO.curtainStudy={open,markStop:BO.weaveStudy.markStop};
 })();
