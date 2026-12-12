@@ -1,0 +1,75 @@
+/* 성막 관찰경은 선택할 때만 뜨고, 닫은 뒤 원래 위치의 그림 지도에 남는다. */
+.tent-page .cl-open {
+  min-height:46px;display:flex;align-items:center;gap:.65rem;justify-content:center;
+  margin:.5rem auto;width:100%;padding:.5rem .75rem;border-radius:10px;border:1px solid #d7b984;
+  color:#ffebbc;background:#143838;font:700 1rem/1.25 var(--f-body);
+}
+.tent-page .cl-open::before {
+  content:"";width:1.2rem;height:.86rem;border:2px solid;border-radius:4px;
+  background:radial-gradient(circle,#ffda8d 26%,transparent 30%),linear-gradient(#f4cca7,#f4cca7) 92% 12% / 3px 2px no-repeat;
+}
+.cl-view {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(720px,calc(100vw - 18px));
+  padding:0;max-width:none;max-height:calc(100dvh - 14px);overflow:auto;overscroll-behavior:contain;
+  color:#153834;background:#fbf3df;border:1px solid #c0aa84;border-radius:16px;
+  line-height:1.38;box-shadow:0 18px 60px #19110c63;
+}
+.cl-view::backdrop {background:#09191dcc}
+.cl-view button {
+  display:flex;justify-content:center;align-items:center;min-height:44px;min-width:44px;
+  font:700 .96rem/1.3 var(--f-body);padding:5px 9px;border-radius:10px;background:#e5dbc0;color:#233d37;
+  border:1px solid #9d885d;cursor:pointer;word-break:keep-all;
+}
+.cl-view button:disabled {cursor:default;opacity:.72}
+.cl-view :focus-visible {outline:3px solid #e7682a;outline-offset:-3px}
+.cl-bar {
+  position:sticky;z-index:1;top:0;background:#123c39;color:#fff2d2;display:flex;
+  align-items:center;justify-content:space-between;gap:6px;padding:5px 9px 5px 13px;
+}
+.cl-bar strong {font-size:.98rem}
+.cl-bar .cl-close {background:transparent;border:1px solid #b6c7af;color:#fff9dc}
+.cl-film {position:relative;background:#0f2b2d}
+.cl-film video {display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:40dvh;object-fit:contain}
+.cl-time {
+  position:absolute;bottom:5px;right:6px;color:#fff;background:#182729db;padding:3px 8px;
+  border-radius:12px;font-variant-numeric:tabular-nums;font-size:.9rem;pointer-events:none;
+}
+.cl-side {padding:0 12px 12px}
+.cl-view .cl-side input {min-width:0;width:100%;min-height:44px;margin:0;display:block;accent-color:#225b54;cursor:pointer}
+.cl-control,.cl-cuts {display:flex;align-items:stretch;gap:6px}
+.cl-control button,.cl-cuts button {flex:1 1 0}
+.cl-control .cl-play {color:#fff8df;background:#20524b;border-color:#20524b}
+.cl-prompt {margin:7px 0;min-height:2.76em;font-size:1rem;line-height:1.38;word-break:keep-all}
+.cl-side .cl-snap {width:100%;background:#f6bd5b;color:#412e19;border-color:#af742a}
+.cl-cuts {margin-top:8px}
+.cl-cuts .cl-print {
+  display:grid;grid-template-columns:1fr;gap:4px;padding:4px;background:#fffaf0;overflow:hidden;
+  font-size:.85rem;min-width:0;
+}
+.cl-print canvas {display:block;min-width:0;width:100%;max-height:115px;aspect-ratio:16/9;object-fit:contain;background:#f0e3c7;border-radius:6px}
+.cl-print[data-photo=false] canvas {background:repeating-linear-gradient(135deg,#dfd5b9 0 2px,#f7eacf 2px 10px)}
+@media(min-width:670px), (min-aspect-ratio:7/5) and (min-width:500px){
+  .cl-view {width:min(1010px,calc(100vw - 16px))}
+  .cl-body {display:grid;grid-template-columns:minmax(0,1.38fr) minmax(266px,1fr)}
+  .cl-film {display:flex;align-items:center}
+  .cl-film video {max-height:calc(100dvh - 77px)}
+  .cl-time {bottom:auto;top:6px}
+}
+@media(max-height:440px) and (min-width:500px){
+  .cl-view .cl-bar {padding-block:2px}
+  .cl-side {padding:0 7px 5px}
+  .cl-control button {padding:2px 5px}
+  .cl-prompt {font-size:.89rem;line-height:1.32;min-height:2.64em;margin:2px 0}
+  .cl-cuts {margin-top:3px}
+  .cl-cuts .cl-print {display:flex;gap:3px;flex-wrap:wrap;font-size:.78rem}
+  .cl-print canvas {width:46px;max-height:32px}
+}
+@media(max-width:365px){
+  .cl-view .cl-bar {padding:3px 7px}
+  .cl-bar strong {font-size:.875rem}
+  .cl-view .cl-close {font-size:.875rem;padding-inline:7px}
+  .cl-side {padding:0 8px 6px}
+  .cl-prompt {font-size:.9rem;margin:3px 0;min-height:4.14em}
+  .cl-cuts {margin-top:5px}
+  .cl-print canvas {max-height:58px}
+}

@@ -475,7 +475,7 @@
       el('div',{class:'xt-scroll'},el('article',{class:'tent-page'},
         el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
         el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
-        packing.block,detours,el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
+        packing.block,BO.cloudLift.entry(saved,fx),detours,el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
         slider,packing.match,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
         el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),tour?'xt-action':'xt-primary')))));
