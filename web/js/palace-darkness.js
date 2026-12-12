@@ -175,12 +175,14 @@
       const targets=place.spots.map((spot,i)=>pin(spot,()=>focus(i)));
       const take=button('사진 남기기',()=>{
         if(aim===null)return;
-        if(!saved.includes(aim))saved.push(aim);
-        shutter();app.save();sync();
-        status.textContent=young?'『탐험대 이야기』 사진 저장':place.spots[aim].name+' 사진을 남겼어요. · '+saved.length+'/2';
+        if(!saved.includes(aim)){saved.push(aim);shutter();app.save();}
+        sync();
+        if(!young)status.textContent=place.spots[aim].name+' 사진을 남겼어요. · '+saved.length+'/2';
+        else if(view==='room')status.textContent='『탐험대 이야기』 사진 저장';
         const updated=album(marks);strip.replaceWith(updated);strip=updated;
         updateCompare();
       });
+      take.classList.add('darkness-take');
       // 두 거처의 기록을 한 관측틀에 겹친다. 손잡이는 사진만 가리고 실제 방의 밝기는 바꾸지 않는다.
       const compare=button('견주기',()=>{
         const slider=el('input',{type:'range',min:0,max:100,value:50,'aria-label':'어두운 방과 빛이 있는 거처 사진의 경계'});
@@ -219,8 +221,11 @@
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';
         status.textContent=spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
+        if(young&&view==='light'&&saved.length&&!marks.brightHomeMarked)status.textContent='빛이 있는 집에 표시해요.';
       }
       let markBtn,extra=[];
+      const tag=el('span',{class:'darkness-tag','aria-label':'탐험대가 남긴 밝은 집 표식'},'☀');
+      tag.hidden=view!=='light'||!marks.brightHomeMarked;
       if(view==='light'){
         const caseSlot=el('div',{class:'darkness-bright-case'});
         markBtn=el('button',{
@@ -229,8 +234,10 @@
           'data-mark-bright-home':'',
           'aria-pressed':String(marks.brightHomeMarked===true),
           on:{click:()=>{
+            if(marks.brightHomeMarked)return;
             marks.brightHomeMarked=true;
             app.save();
+            tag.hidden=false;
             markBtn.setAttribute('aria-pressed','true');
             markBtn.textContent='밝은 집 표식 남김';
             status.textContent=young?'『탐험대 이야기』 표식 완료':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
@@ -272,7 +279,7 @@
         extra=young?[markBtn,caseOpen,caseSlot]:[markBtn,caseSlot];
         renderBrightCase();
       }
-      hero.replaceChildren(img,lens,...targets,compare);sync();
+      hero.replaceChildren(img,lens,...targets,compare,tag);sync();
       img.onclick=e=>{
         const r=img.getBoundingClientRect(),x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;
         const i=place.spots.findIndex(spot=>Math.hypot(x-spot.x,y-spot.y)<17);

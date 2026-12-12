@@ -42,6 +42,60 @@
   // 2차-04: 8~10세는 칸 단추 없이 아래 '다음' 단추 하나로 동풍 → 지나간 밭 → 서풍을 차례로 본다.
   const SURVEY=['east','field','west'];
   function youngNext(marks,here){return SURVEY.find(key=>key!==here&&(key==='field'?!(marks.twig||marks.basket):!marks[key])) || 'west';}
+  function compareWinds(marks){
+    const trigger=button('바람 견주기',()=>{
+      const dialog=el('dialog',{class:'wind-compare','aria-label':'두 바람의 사진'});
+      const question=el('h2',{});
+      const pair=el('div',{class:'wind-pair'});
+      const feedback=el('p',{role:'status'});
+      let first=true;
+      const cards=[['동풍','서 ← 동','locust-swarm','들판을 덮은 메뚜기 떼'],['서풍','서 → 동','wind','풀이 눕고 바다 쪽 하늘이 열린다']].map(([wind,arrow,key,alt],i)=>{
+        const card=el('button',{type:'button',class:'wind-card','aria-pressed':'false',on:{click:()=>{
+          cards.forEach((c,j)=>c.setAttribute('aria-pressed',String(i===j)));
+          if(first){
+            if(!i){feedback.textContent='들판 위에 떼가 보여요. 떠날 때의 바람을 다시 찾아봐요.';return;}
+            feedback.textContent='서풍 · 출 10:19';
+            first=false;question.textContent='메뚜기가 날아온 때는 어느 쪽인가요?';
+          }else{
+            if(i){feedback.textContent='서풍에 메뚜기가 떠났어요. 날아온 때의 사진을 찾아봐요.';return;}
+            question.textContent='온 때와 떠난 때를 모두 찾았어요.';
+            feedback.textContent='동풍 · 날아온 때 · 출 10:13 / 서풍 · 떠난 때 · 출 10:19';
+            if(!marks.windPair){marks.windPair=true;app.save();}
+            cards.forEach(c=>{c.disabled=true;c.setAttribute('aria-pressed','true');});
+            close.focus({preventScroll:true});
+          }
+        }}},photo(key,alt),el('b',{},wind),el('span',{},arrow));
+        pair.append(card);
+        return card;
+      });
+      const close=button('사진으로 돌아가기',()=>dialog.close());
+      question.textContent='메뚜기가 떠난 때는 어느 쪽인가요?';
+      dialog.append(el('strong',{},'『탐험대 이야기』 휴의 두 사진'),question,pair,feedback,close);
+      dialog.addEventListener('close',()=>{dialog.remove();trigger.focus({preventScroll:true});},{once:true});
+      trigger.after(dialog);dialog.showModal();
+    });
+    trigger.classList.add('wind-button');
+    return trigger;
+  }
+  // 영상의 대사와 낭독은 동풍(10:12–15)이다. 서풍 사진에는 다음 장면의 첫 문장을 표시한다.
+  function alignStory(hero,view){
+    const panel=hero.closest('.palace-screen')?.querySelector('.palace-panel');
+    const reading=panel?.querySelector('details.palace-reading');
+    if(!reading)return;
+    const summary=reading.querySelector('summary');
+    const bar=panel.querySelector('.young-bar');
+    panel.querySelector('.wind-account')?.remove();
+    if(view!=='west'){
+      if(bar&&reading.contains(bar))reading.before(bar);
+      if(summary.dataset.windLabel)summary.textContent=summary.dataset.windLabel;
+      return;
+    }
+    summary.dataset.windLabel ||= summary.textContent;
+    summary.textContent='동풍 때의 글과 낭독';
+    if(bar)summary.after(bar);
+    const words=BO.palaceChapters[7].beats[4].words;
+    reading.before(el('p',{class:'wind-account'},words.slice(0,words.indexOf('.')+1)));
+  }
   function field(hero,slot,view,s,openBook,switchView,shutter){
     const marks=app.state.palace.locustMarks ||= {};
     const young=app.palaceWatch.young(7);
@@ -68,6 +122,7 @@
     const survey=['field','east','west'].includes(view);
     if(survey){
       hero.dataset.locustSurvey='true';
+      queueMicrotask(()=>{if(hero.dataset.locustView===view)alignStory(hero,view);});
       const group=tabs([['east','날아온 떼'],['field','지나간 밭'],['west','떠난 떼']],'locustPlace','휴의 현장 기록');
       if(young){
         group.hidden=true;
@@ -94,7 +149,8 @@
       hero.append(inset);
       for(const [key,spot] of [['twig',twig],['basket',basket]]){
         const ring=pin(spot.name,spot.x,spot.y,()=>{
-          mark(key);ring.setAttribute('aria-pressed','true');shutter();
+          if(!marks[key]){mark(key);shutter();}
+          ring.setAttribute('aria-pressed','true');
           inset.replaceChildren(photo(spot.detailPhoto,spot.name+' 확대'));
           inset.setAttribute('aria-label',spot.name+' 크게 보기');
           inset.hidden=false;
@@ -121,7 +177,7 @@
       const east=view!=='west', side=east?'east':'west', wind=east?'동풍':'서풍';
       const start=east?4:0, end=east?0:4, key=east?'locustEastDial':'locustWestDial';
       let value=Number.isInteger(s[key]) && s[key]>=0 && s[key]<=4?s[key]:start;
-      title.textContent=(young?'':'휴의 바람 기록계 · ')+wind;
+      title.textContent=(young?'':'휴의 바람 기록계 · ')+wind+(east?'':' · 출 10:19');
       hero.replaceChildren(east?photo('locust-swarm','들판 위 하늘을 덮으며 날아오는 메뚜기 떼'):photo('wind','풀잎이 눕고 바다 쪽 하늘이 열린다'));
       // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 바람 기록은 영상 뒤 현장에서 한다.
       if(young&&view==='arrival'){title.textContent='날아오는 메뚜기 떼';return 'palace-locust-east';}
@@ -146,11 +202,13 @@
       });
       const track=el('div',{class:'locust-track'},sides[0],slider,sides[1]);
       const step=button('한 칸 따라가기',()=>move(value+(east?-1:1)));
+      const compare=compareWinds(marks);
       function sync(){
         slider.value=String(value);
         const progress=Math.abs(value-start);
         slider.setAttribute('aria-valuetext',instruction+' · '+progress+'/4');
         step.disabled=value===end;
+        compare.hidden=!(marks.east&&marks.west);
         map.classList.remove('retrace');
         vane.style.left=(16+value*17)+'%';
         clue.hidden=!(young&&east||value===end);
@@ -163,7 +221,7 @@
         sync();
       }
       slider.addEventListener('input',()=>move(Number(slider.value)));
-      sync();tools.append(track,status,step);
+      sync();tools.append(track,status,step,compare);
       if(young)track.dataset.youngTask='';
       else tools.append(button(wind+'의 기록 · 출 '+(east?'10:13':'10:19'),()=>openBook(east?'10:13':'10:19')));
       return east?'palace-locust-east':'palace-locust-west';
@@ -196,6 +254,10 @@
       el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,name])=>el('li',{},name))));
     if(marks.twig&&marks.basket)entry.append(el('div',{class:'locust-pair'},...[twig,basket].map(spot=>
       el('figure',{},photo(spot.detailPhoto,spot.name+' 확대'),el('figcaption',{},spot.name)))));
+    if(marks.east&&marks.west){
+      if(marks.windPair)entry.append(el('p',{},'✓ 두 바람 대조 · 출 10:13, 19'));
+      entry.append(compareWinds(marks));
+    }
     if(marks.shore&&marks.king)entry.append(button('말씀 인장 · 출 10:19–20',()=>openBook('10:20')));
     return entry;
   }

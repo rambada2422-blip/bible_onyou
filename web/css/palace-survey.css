@@ -1,0 +1,29 @@
+/* 메뚜기의 두 바람과 두 거처에 표시를 남기는 탐험대 기록. */
+.wind-account{padding:.4rem .25rem;font:700 1.05rem/1.4 var(--f-body);color:#203d36;}
+.palace-screen:has([data-locust-view=west]) .palace-status > :is(p,strong,.ref){display:none;}
+.palace-screen:has([data-locust-view=west]) .palace-reading .young-line{display:none;}
+.wind-compare{margin:auto;padding:1rem;color:#243d38;background:#f8f0da;border-radius:1rem;
+  max-width:94vw;width:31rem;max-height:94dvh;overflow:auto;border:2px solid #d8ae5e;}
+.wind-compare::backdrop{background:#14263ddd;}
+.wind-compare h2{font:1.24rem/1.4 var(--f-display);margin:.5rem 0;}
+.wind-compare .wind-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+.wind-compare .wind-card{display:grid;gap:.25em;align-items:start;padding:.35rem .35rem .55rem;background:#fffbef;border:2px solid #bea27d;border-radius:.65rem;cursor:pointer;}
+.wind-compare .wind-card[aria-pressed=true]{border-color:#1e6655;background:#deefdc;}
+.wind-card img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.45rem;}
+.wind-compare .wind-card b{font-size:1.1rem;color:#25483d;}
+.wind-compare p{line-height:1.55;padding:.7em .1em;}
+.wind-compare .pf-action{width:100%;}
+.wind-button{margin-left:auto;}
+.palace-screen[data-young] .wind-button{font-size:.92rem;}
+.palace-screen[data-young] :is(.locust-track,.pf-tools) > .pf-action.wind-button{background:#e4f1e6;}
+.darkness-tag{position:absolute;top:.5rem;left:.5rem;background:#fff1bd;color:#432f18;
+  pointer-events:none;border-radius:.35rem;padding:.26em .55em;border:1.5px solid #9c6828;box-shadow:0 2px 4px #1f180f70;}
+.palace-screen[data-young] .pf-tools [data-mark-bright-home],
+.palace-screen[data-young] .pf-tools .darkness-take:enabled{background:#205045;color:#fffbdf;border-color:#1a4d44;}
+.palace-screen[data-young]:has(.darkness-take:not([hidden]),[data-mark-bright-home]:not([hidden])) .palace-foot button.onpaper{
+  background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
+/* 무음 안내가 낭독 단추 옆에서 본문 너비를 가져가지 않도록 별도 줄에 둔다. */
+.palace-panel .young-bar{flex-wrap:wrap;}
+.palace-panel .young-bar .young-line{flex:1 1 9em;}
+.palace-panel .young-bar .palace-status{flex:1 0 100%;margin-top:0;background:#eee7d6;padding:.35em .55em;border-radius:.45em;}
+.wind-button[hidden],.darkness-tag[hidden]{display:none;}
