@@ -12,6 +12,7 @@ BO3D.gameModules.jordan = function (G) {
     if (!G.JL) { G.JL = BO3D.jordan.build(); G.loadJordanGlb(); G.JL.addUpdate(updateSignal); }
     help = null; G.track.hidden = true; focusAt=-9;focusPoint=null;
     G.cur = 'jordan'; G.overlay.hidden = true; G.clue = record ? record.clues : {}; pairDone = !!(record && record.stage === 'return' && pairQ()); dedReady = clueN() >= G.JD.need[G.S.tier];
+    G.riverPins = record?.riverPins || [];
     G.spawnKids(); G.hudMode();
     G.camYaw = Math.PI; G.snapCamera();
     G.clueCount.textContent = '단서 ' + clueN() + ' / ' + G.JD.clues.length; G.dexLabel.textContent = '추리 수첩 ' + clueN() + ' / ' + G.JD.clues.length;
@@ -121,7 +122,9 @@ BO3D.gameModules.jordan = function (G) {
     if (fresh.length) {
       if (G.FX) G.FX.audio.chime();
       G.clueCount.classList.remove('pulse'); void G.clueCount.offsetWidth; G.clueCount.classList.add('pulse');
-      G.toast('단서를 찾았어요: ' + fresh.map(function (f) { return f.c.name; }).join(', '));
+      var firstMap = clueN() === fresh.length && fresh.some(function (f) { return G.mapPhoto(G.clue[f.c.id]); });
+      G.toast('단서를 찾았어요: ' + fresh.map(function (f) { return f.c.name; }).join(', ') +
+        (firstMap ? ' · 추리 수첩에서 사진을 지도에 붙여 보세요.' : ''));
     } else {
       // 수첩에서 도움을 요청했다면 기존 연령별 신호를 기다린다.
       var next=G.JD.clues.find(function(c){return !(c.id in G.clue);});
@@ -203,10 +206,78 @@ BO3D.gameModules.jordan = function (G) {
       has ? G.refChip(c.ref) : null,
       has && c.aside ? G.el('span', { class: 'aside', text: c.aside }) : null);
   }
+  // 실제 촬영한 사진을 꺼내 본 장소별로 정리한다. 이 지도의 다섯 자리는
+  // 탐험대가 본 방향을 재구성한 것으로, 원래 단서 판정과 추리는 그대로 둔다.
+  function riverMap() {
+    var shots = G.JD.clues.filter(function (c) { return G.mapPhoto(G.clue[c.id]); });
+    if (!shots.length) return null;
+    var places = [
+      ['jericho','먼 건너편',59,15],
+      ['people','건너는 길',18,48],
+      ['ark','강 한가운데',51,49],
+      ['bed','오른쪽 강바닥',83,49],
+      ['leader','둑의 왼쪽',25,82]
+    ];
+    var summary = G.el('summary');
+    var current = G.el('div',{class:'map-current3'});
+    var note = G.el('p',{role:'status',class:'map-feedback3'});
+    var area = G.el('div',{class:'map-pins3',role:'group','aria-label':'사진에 담긴 자리'},
+      G.el('div',{class:'map-ink3','aria-hidden':'true',html:
+        '<svg viewBox="0 0 300 190" preserveAspectRatio="none">' +
+        '<path fill="#a6b87b" d="M0 0H300V190H0Z"/>' +
+        '<path fill="#dfc48c" d="M0 0H300V42Q224 50 173 45T0 51Z"/>' +
+        '<path fill="#987550" d="M0 51Q120 39 175 45T300 42V137Q208 143 126 136T0 139Z"/>' +
+        '<path fill="#c6a179" d="M0 63Q108 50 180 57T300 55V128Q214 135 132 127T0 129Z"/>' +
+        '<path fill="none" stroke="#dbc391" stroke-width="23" d="M35 190Q74 131 58 95T83 0"/>' +
+        '<path fill="none" stroke="#7c5135" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8" d="M35 190Q74 131 58 95T83 0"/>' +
+        '<path fill="#3e5844" d="M234 171l9 -18 9 18z M250 169l11 -25 11 25z"/>' +
+        '<circle cx="170" cy="153" r="7" fill="#276b75" stroke="#fbe2a9" stroke-width="3"/>' +
+        '<text x="170" y="180" fill="#23324a" text-anchor="middle" font-size="12" font-weight="bold">우리</text></svg>'}));
+    var page = G.el('details',{class:'river-map3'},summary,
+      G.el('p',{class:'map-tip3',text:'탐험대가 그린 지도예요. 사진에 보이는 자리를 누르세요.'}),
+      current,area,note);
+    var target;
+    function paint(message) {
+      target = shots.find(function (c) { return !G.riverPins.includes(c.id); });
+      var count = shots.filter(function (c) { return G.riverPins.includes(c.id); }).length;
+      summary.textContent = '탐험대 사진 지도 · ' + count + '/' + shots.length;
+      current.replaceChildren();
+      if (target) {
+        current.append(G.albumPhoto(G.clue[target.id],target.name),
+          G.el('b',{text:target.name}));
+      } else current.append(G.el('b',{text:'찍은 사진을 모두 붙였어요. 지도에서 사진을 눌러 크게 보세요.'}));
+      note.textContent = message || '';
+      area.querySelectorAll('.map-pin3').forEach(function (button) { button.remove(); });
+      places.forEach(function (place) {
+        var id = place[0], label = place[1];
+        var marked = shots.find(function (c) { return c.id === id && G.riverPins.includes(id); });
+        var pin = marked ? G.albumPhoto(G.clue[id],marked.name)
+          : G.el('button',{type:'button',text:label,disabled:!target,on:{click:function () {
+            if (!target) return;
+            if (id !== target.id) {
+              note.textContent = '이 자리에서는 다르게 보여요. ' + G.tx(target.hint);
+              return;
+            }
+            G.riverPins.push(id);
+            G.checkpoint();
+            if (G.FX) G.FX.audio.chime();
+            paint(label + '에 사진을 붙였어요.');
+            (current.querySelector('button') || summary).focus({preventScroll:true});
+          }}});
+        pin.classList.add('map-pin3');
+        pin.style.left = place[2]+'%';
+        pin.style.top = place[3]+'%';
+        if (marked) pin.setAttribute('aria-label',label+' · '+marked.name+' 사진 크게 보기');
+        area.append(pin);
+      });
+    }
+    paint();
+    return page;
+  }
   function openClues() {
     G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '추리 수첩 ' + clueN() + ' / ' + G.JD.clues.length }),
       G.el('p', { class: 'q-prompt', text: '찍은 사진이 단서예요. 장절을 성경책에서 찾아보면 더 알 수 있어요.' }),
-      pairRecord(), G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
+      pairRecord(), riverMap(), G.el('div', { class: 'dexgrid' }, G.JD.clues.map(clueCell))],
       G.btn('닫기', function () { G.overlay.hidden = true; }));
   }
   /* 견주기를 맞히면 2D 일지처럼 같은 기록(pair.record)을 추리 수첩에 남긴다. */

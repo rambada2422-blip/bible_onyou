@@ -10,6 +10,40 @@ BO3D.gameModules.save = function (G) {
   var repairKey = 'bo3d.repair.v1', repairS = null, REPAIR_KEEP = 6;
   G.horebNote = '';
   G.flockMarks = [];
+  G.riverPins = [];
+  // 기존 수첩의 단서 수와 사진 유무는 바꾸지 않는다. 사진 지도에는 앱이 찍어 보관한
+  // 220×220 JPEG만 재사용하고 중복이나 과도한 목록은 읽을 때 걸러낸다.
+  G.mapPhoto = function (data) {
+    if (typeof data !== 'string' || data.length > 256 * 1024 ||
+        !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(data)) return false;
+    // 시작 표식 뒤에서 크기 헤더만 읽는다. 누락되거나 길이가 맞지 않으면 건너뛴다.
+    try {
+      var raw = atob(data.slice(data.indexOf(',') + 1));
+      function size(i) { return raw.charCodeAt(i) * 256 + raw.charCodeAt(i+1); }
+      if (size(raw.length-2) !== 0xffd9) return false;
+      for (var pos=2; pos+9 < raw.length && raw.charCodeAt(pos) === 255;) {
+        var code = raw.charCodeAt(pos+1), len = size(pos+2);
+        if (len < 2 || pos + 2 + len > raw.length) return false;
+        if (code === 0xc0 || code === 0xc1 || code === 0xc2)
+          return len >= 8 && size(pos+5) === 220 && size(pos+7) === 220;
+        pos += len + 2;
+      }
+    } catch (_) {}
+    return false;
+  };
+  function mapPins(value, album) {
+    if (!Array.isArray(value) || !G.JD) return [];
+    var known = G.JD.clues;
+    if (value.length > known.length) return [];
+    return known.filter(function (c) {
+      return value.includes(c.id) && G.mapPhoto(album[c.id]);
+    }).map(function (c) { return c.id; });
+  }
+  function attachMap(data) {
+    var pins = mapPins(G.riverPins,data.clues);
+    if (pins.length) data.riverPins = pins;
+    else delete data.riverPins;
+  }
   var stages = ['route', 'horeb', 'watch', 'gates', 'reward', 'free', 'end', 'jordan', 'deduce', 'return'];
 
   function photos(value, entries) {
@@ -36,6 +70,7 @@ BO3D.gameModules.save = function (G) {
       if (s.stage !== 'horeb' || !s.signal || s.signal.part !== s.parts ||
           !['question', 'reference', 'sharon', 'search'].includes(s.signal.step) || (s.parts > 0 && s.signal.step === 'question')) delete s.signal;
       s.dex = photos(s.dex, G.DEX); s.clues = photos(s.clues, G.JD.clues);
+      s.riverPins = mapPins(s.riverPins,s.clues);
       s.flockMarks = s.dex.sheep && Array.isArray(s.flockMarks) ? s.flockMarks.slice(0, 32).filter(function (p) {
         return Array.isArray(p) && p.length === 3 && p.every(Number.isInteger) &&
           p[0] >= 0 && p[0] <= 1000 && p[1] >= 0 && p[1] <= 1000 && p[2] > 0 && p[2] <= 200;
@@ -77,7 +112,7 @@ BO3D.gameModules.save = function (G) {
   G.repairInfo = function () { return { running: repairS, records: repairRecords() }; };
 
   G.chooseRoute = function (destination) {
-    chosen = destination; G.clue = {};
+    chosen = destination; G.clue = {}; G.riverPins = [];
     G.checkpoint(chosen === 'ALT-02' ? 'jordan' : 'horeb');
   };
 
@@ -104,6 +139,7 @@ BO3D.gameModules.save = function (G) {
       parts: G.cur === 'horeb' && stage !== 'route' && G.state !== 'route' ? G.partsFound : 0,
       flagColor: G.flagColor, hatOn: (stage === 'free' || stage === 'end') && G.hatOn,
       dex: G.dex, clues: G.clue, muted: !!(G.FX && G.FX.audio.isMuted()) };
+    attachMap(data);
     if (stage === 'gates' || stage === 'deduce') data.question = question;
     if (stage === 'horeb' && signal && signal.part === data.parts) data.signal = signal;
     if (G.horebNote) data.horebNote = G.horebNote;
@@ -127,12 +163,14 @@ BO3D.gameModules.save = function (G) {
           return kept;
         }
         data.dex = reduced(G.dex, old.dex); data.clues = reduced(G.clue, old.clues);
+        attachMap(data);
         if (!data.dex.sheep) delete data.flockMarks;
         raw = JSON.stringify(data);
         try { localStorage.setItem(key, raw); }
         catch (again) {
           if (again.name !== 'QuotaExceededError') return;
           data.dex = reduced(G.dex); data.clues = reduced(G.clue);
+          delete data.riverPins;
           delete data.flockMarks;
           raw = JSON.stringify(data); localStorage.setItem(key, raw);
         }
@@ -143,6 +181,7 @@ BO3D.gameModules.save = function (G) {
 
   G.restart = function () {
     G.flockMarks = [];
+    G.riverPins = [];
     stage = null; question = 0; signal = null; chosen = null; previous = null; G.horebNote = ''; repairS = null; G.dex = {}; G.clue = {};
     G.setFlag(null); G.setHat(false);
     try { localStorage.removeItem(key); } catch (e) { /* 기기 저장이 꺼져 있다. */ }
@@ -172,6 +211,7 @@ BO3D.gameModules.save = function (G) {
     var s = G.readProgress();
     if (!s) { G.menu(); return; }
     stage = s.stage; chosen = s.route === 'ALT-02' ? 'ALT-02' : 'EX-01';
+    G.riverPins = s.riverPins || [];
     G.S.tier = s.tier; G.S.ch = s.ch; G.dex = s.dex; G.clue = s.clues;
     G.flockMarks = s.flockMarks;
     signal = s.signal || null;

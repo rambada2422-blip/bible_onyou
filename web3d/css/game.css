@@ -300,3 +300,17 @@ button.dexcell.ask:active { transform: scale(.98); }
 .bush-review3 p {margin:10px 0}
 .photo-dialog3 .btn,.bush-review3>.btn {margin:auto;width:100%}
 .photo-dialog3 .btn {background:var(--brass);color:var(--ink)}
+/* 수첩에 실제로 찍은 사진을 붙인 지도 */
+.g3 .river-map3 {border:1px solid #ad8245;border-radius:12px;background:#fae8bf;color:#29364b;padding:0 10px}
+.g3 .river-map3 summary {padding:12px 0;min-height:44px;cursor:pointer;font-weight:700}
+.g3 .river-map3 summary:focus-visible,.g3 .map-pin3:focus-visible {outline:3px solid #1a5970;outline-offset:2px}
+.g3 .river-map3 .map-tip3 {margin:0 0 8px;font-size:14px;line-height:1.45;color:#4c3d27}
+.g3 .map-current3 {display:flex;gap:12px;align-items:center;min-height:65px;font-size:15px}
+.g3 .map-current3 .view-shot3 {flex:none;width:60px;height:60px}
+.g3 .map-current3 .view-shot3 img,.g3 .map-pins3 .view-shot3 img {width:100%;height:100%;object-fit:cover}
+.g3 .map-pins3 {position:relative;width:100%;max-width:420px;height:200px;margin:8px auto;border-radius:10px;overflow:hidden}
+.g3 .map-ink3,.g3 .map-ink3 svg {display:block;width:100%;height:100%}
+.g3 .map-pins3 .map-pin3 {position:absolute;transform:translate(-50%,-50%);padding:3px;width:29%;max-width:85px;min-height:44px;border-radius:8px;border:1px solid #ffeac0;background:#26364c;color:#fff5db;line-height:1.2;font-size:13px;font-weight:700;cursor:pointer;word-break:keep-all}
+.g3 .map-pins3 button:disabled {opacity:.7;cursor:default}
+.g3 .map-pins3 .view-shot3 {width:48px;height:48px;padding:0;border:2px solid white}
+.g3 .map-feedback3 {font-size:14px;line-height:1.35;margin:7px 0;color:#4c3d27}
