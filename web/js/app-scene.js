@@ -776,7 +776,7 @@
       // 사진에서 절을 견준 다음에는 원래 그림 안의 두 자리에 관찰 표시를 놓을 수 있다.
       // 두 개의 표시만 저장한다. 새 단서나 관문 정답을 만들어 내지 않는다.
       function markPalace(parent,refresh) {
-        const back=el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'사진으로');
+        const back=app.tapAfterDrag(el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'사진으로'));
         const close=excerpt([240,457,428,375]);
         const board=el('div',{class:'by-palace-board'},close);
         const buttons=el('div',{class:'by-notes'});
