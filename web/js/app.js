@@ -986,10 +986,10 @@
     }
     var current = campaign.index(status.current?.id);
     select(group.find(function (g) { return g.from <= current && current < g.end; }) || group[2]);
-    var photos = own ? BO.returnVoyage.ownPhotos() : [];
+    var photos = BO.returnVoyage.ownPhotos(here);
     var album = photos.length ? el('section', { class: 'lab-photos' },
       el('h3', { text: '시내산에서 찍은 사진' }),
-      el('div', { class: 'campaign-prints' }, photos.map(function (photo) { return photoFigure(photo, photo.label); }))) : null;
+      el('div', { class: 'campaign-prints' }, photos.map(function (photo) { return BO.returnVoyage.labPhoto(photo, here); }))) : null;
     show(el('div', { class: 'screen sky hub entry-lab' },
       el('div', { class: 'entry-mast pad' },
         el('button', { class: 'entry-back', on: { click: back } }, icon('back'), '돌아가기'),

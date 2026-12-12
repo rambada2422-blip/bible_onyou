@@ -71,7 +71,21 @@
     const prior=validPhoto(sent) && shots.find(v=>samePhoto(v,sent));
     return button('내 수첩의 시내산 사진첩 열기',e=>openAlbum(prior || shots[0],e.currentTarget,tier,prior?'원정 때 전달':'내 수첩'),'rp-open');
   }
-  function openAlbum(delivered,opener,tier,firstLabel) {
+  function labPhoto(shot,tier=app.state.tier) {
+    const b=button('',()=>{
+      const trip=roadBook(tier).trip;
+      const sent=window.OnyouCampaign?.roadStatus(tier)?.marks?.photo;
+      const matches=p=>validPhoto(p) && ownPhotos(tier).some(v=>samePhoto(v,p));
+      const prior=matches(sent) ? sent : trip?.delivered && matches(trip.photo) ? trip.photo : null;
+      openAlbum(prior || shot,b,tier,prior?'박사에게 전달':'내 수첩',shot);
+    },'campaign-photo rp-thumbnail');
+    b.dataset.xy=shot.xy.join(',');
+    b.dataset.scene=shot.scene;
+    b.setAttribute('aria-label',shot.label+' 사진첩 열기');
+    b.append(print(shot),el('strong',{},shot.label),el('small',{},'사진첩 열기'));
+    return b;
+  }
+  function openAlbum(delivered,opener,tier,firstLabel,selected=delivered) {
     const photos=[delivered,...ownPhotos(tier).filter(v=>!samePhoto(v,delivered))];
     const signals=app.state.kitCards?.[tier] || {};
     const recorded=parts.find(p=>Object.hasOwn(stations,signals[p.actor]));
@@ -87,11 +101,35 @@
     const note=el('p',{class:'rp-status',role:'status'});
     const keep=app.tapAfterDrag(button('사진에 도장 찍기',collect,'rp-keep'));
     const counter=el('small',{class:'rp-total'});
-    dialog.append(el('header',{},el('h2',{id:'rp-heading'},'시내산 사진첩'),counter,close),
+    const zoom=button('크게',inspect,'rp-zoom');
+    zoom.setAttribute('aria-label','선택한 사진 크게 보기');
+    dialog.append(el('header',{},el('h2',{id:'rp-heading'},'시내산 사진첩'),counter,zoom,close),
       el('div',{class:'rp-work'},el('section',{},sheet,choices,caption),
         el('section',{},task,stage,note,keep)));
-    let photo=delivered, tool=recorded || parts.find(p=>p.actor===app.state.char) || parts[0];
+    let photo=photos.find(v=>samePhoto(v,selected)) || delivered;
+    let tool=parts.find(p=>p.actor===stampOf(photo)?.actor) || recorded || parts.find(p=>p.actor===app.state.char) || parts[0];
     let place=-1, solved=false;
+    function inspect() {
+      const view=el('dialog',{class:'rp-view','aria-labelledby':'rp-view-title'});
+      const image=print(photo);
+      const label=photoTitle(photo,!!stampOf(photo),tier);
+      image.setAttribute('aria-label',label+' 확대');
+      const back=button('사진첩으로',()=>view.close());
+      const normal=image.style.backgroundPosition;
+      const toggle=button('두 배 확대',()=>{
+        const enlarge=toggle.getAttribute('aria-pressed')!=='true';
+        toggle.setAttribute('aria-pressed',String(enlarge));
+        toggle.textContent=enlarge?'원래 크기':'두 배 확대';
+        image.style.backgroundSize=enlarge?'500% 500%':'';
+        // 배율이 바뀌어도 찍은 지점이 가운데 오도록 한다. 화면 끝에서는 사진의 경계를 지킨다.
+        image.style.backgroundPosition=enlarge ? photo.xy.map(n=>Math.max(0,Math.min(100,(n-10)/.8))+'%').join(' ') : normal;
+      });
+      toggle.setAttribute('aria-pressed','false');
+      view.append(el('h3',{id:'rp-view-title'},label),image,el('div',{},toggle,back));
+      view.addEventListener('close',()=>{view.remove();zoom.focus({preventScroll:true});},{once:true});
+      dialog.append(view);
+      view.showModal();
+    }
     function showSheet() {
       const count=photos.filter(p=>stampOf(p)).length;
       counter.textContent='도장 '+count+' / '+photos.length;
@@ -525,5 +563,5 @@
     if(trip.arrived) lab(); else if(trip.fitted.length===3) camera(); else workshop();
     title.focus({preventScroll:true});
   }
-  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton,roadBook};
+  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton,roadBook,labPhoto};
 })();

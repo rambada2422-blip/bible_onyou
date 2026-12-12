@@ -250,6 +250,11 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
   assert.equal(progress.entries,10);
   assert.equal(progress.parts,10);
   console.log('사진, 여정 5/5, 조각과 도감 10/10, 도장 보존');
+  await tryLab({p,age,tap,shot,markers});
+  if(!age){
+    await p.setViewportSize(viewport);
+    await tryLab({p,age,tap,shot,markers,prefix:'17'});
+  }
   if (age===1) {
     // 보조 저장 시험. 지도에서 다른 나이로 이동한 뒤 별도 원정 창에서 원정 나이만 이전 것으로 바뀐 경우.
     const path=p.url().split('#')[0];
@@ -282,5 +287,43 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
     assert.equal(book.researchPhotos.t3,undefined);
     assert.equal(Object.values(book.researchPhotos.t2).filter(s=>s.actor==='onwoo').length,2);
     console.log('원정 나이만 전환한 뒤 사진과 장비 표식 복원');
+    await press('닫기');
+    await tryLab({p,age,tap,shot,alternate:true});
   }
+}
+
+async function tryLab({p,age,tap,shot,markers,alternate=false,prefix=alternate?'16':'15'}){
+  const path=p.url().split('#')[0];
+  await p.goto('about:blank');
+  await p.goto(path+'#home');
+  await p.locator('[data-place=lab]').tap();
+  const cards=p.locator('.lab-photos button.campaign-photo');
+  assert.equal(await cards.count(),age===2?2:3);
+  await cards.last().scrollIntoViewIfNeeded();
+  await shot(prefix+'a-연구실');
+  const state=async()=>p.evaluate(()=>JSON.parse(localStorage.getItem('bo_demo_v1')).researchPhotos);
+  const before=await state();
+  for(let i=0;i<await cards.count();i++){
+    const card=cards.nth(i),image=await R.cropOf(card);
+    if(age===2)await card.press('Enter');else await card.tap();
+    const album=p.locator('.rp-album');
+    assert.equal(await R.cropOf(album.locator('.rp-sheet [aria-pressed=true]')),image);
+    if(markers)assert.deepEqual(await album.locator('.rp-sheet small').allTextContents(),markers);
+    if(!i)await shot(prefix+'b-바로열기');
+    await tap('선택한 사진 크게 보기');
+    const view=p.locator('.rp-view');
+    assert.equal(await R.cropOf(view),image);
+    await tap('두 배 확대');
+    assert.equal(await view.locator('.sf-crop').evaluate(e=>e.style.backgroundSize),'500% 500%');
+    assert(await view.evaluate(e=>e.scrollHeight<=e.clientHeight+1),'제목부터 닫기까지 확대창 세로 잘림 없음');
+    await shot(prefix+'c-확대'+i);
+    await tap('원래 크기');
+    assert.equal(await R.cropOf(view),image);
+    if(age===2)await p.keyboard.press('Escape');else await tap('사진첩으로');
+    await view.waitFor({state:'detached'});
+    await tap('닫기');
+    await album.waitFor({state:'detached'});
+  }
+  assert.deepEqual(await state(),before);
+  console.log('연구실 사진과 선택·확대·복귀 일치, 도장 불변',await cards.count(),alternate);
 }
