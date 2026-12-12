@@ -22,8 +22,12 @@ async function serve(dir, port=0) {
     res.setHeader('Content-Type',types[ext]);
     res.setHeader('Cache-Control','no-store');
     if(ext==='html' && /\bgzip\b/.test(req.headers['accept-encoding']||'')){
-      if(!zipped.has(f))zipped.set(f,zlib.gzipSync(fs.readFileSync(f),{level:6}));
-      const bytes=zipped.get(f);
+      // 같은 경로로 다시 빌드해도 직전 HTML의 압축본을 내보내지 않는다.
+      const revision=[st.ino,st.ctimeMs,st.mtimeMs,st.size].join('/');
+      if(zipped.get(f)?.revision!==revision){
+        zipped.set(f,{revision,bytes:zlib.gzipSync(fs.readFileSync(f),{level:6})});
+      }
+      const {bytes}=zipped.get(f);
       res.writeHead(200,{'Content-Length':bytes.length,'Content-Encoding':'gzip','Vary':'Accept-Encoding'});
       return res.end(req.method==='HEAD'?undefined:bytes);
     }
