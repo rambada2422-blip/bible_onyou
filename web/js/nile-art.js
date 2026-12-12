@@ -214,16 +214,203 @@
     ctx.restore();
   }
 
+  // 두 지도를 오갈 때와 같은 모양을 쓴다. 작은 칸에서도 갈대와 배를 색 이외에 실루엣으로 구분한다.
+  function postage(ctx,marks){
+    for(const p of marks){
+      const reed=p.bit===1, pair=marks.length===2&&marks[0].x===marks[1].x&&marks[0].y===marks[1].y;
+      ctx.save();ctx.translate(p.x+.5+(pair?(reed?-.21:.21):0),p.y+.29);
+      const scale=pair ? .64 : .78;ctx.scale(scale,scale);
+      ctx.rotate(reed?-.12:.12);
+      ctx.fillStyle='#ffe5a9';ctx.fillRect(-.31,-.28,.62,.56);
+      ctx.fillStyle=reed?'#2e5142':'#183c5d';ctx.fillRect(-.27,-.24,.54,.48);
+      if(reed){
+        for(const i of [-1,0,1]){
+          line(ctx,[0,.15,i*.13,-.09+Math.abs(i)*.06],'#dfe688',.028);
+          oval(ctx,i*.15,-.135+Math.abs(i)*.06,.035,.071,'#ffce6b',i*.55);
+        }
+      }else{
+        shape(ctx,[-.015,-.2,-.015,.045,-.185,.045],'#fff7c2');
+        shape(ctx,[.025,-.15,.025,.045,.16,.045],'#f4b560');
+        shape(ctx,[-.2,.08,.19,.08,.11,.17,-.12,.17],'#ffcd7a');
+      }
+      ctx.restore();
+    }
+  }
+
+  // 샛길의 첫 그림은 배를 대는 자리다. 노를 저을수록 잎과 수심, 반영, 불빛이 달라진다.
+  function branchGuide(ctx,branch){
+    const {kind,cells,step}=branch;
+    const count=cells.length,done=step===count;
+    const here=cells[Math.min(step,count-1)];
+    function shine(color,size){
+      const glow=ctx.createRadialGradient(0,0,0,0,0,size);
+      glow.addColorStop(0,color);glow.addColorStop(1,'#ffb54800');
+      ctx.fillStyle=glow;ctx.fillRect(-size,-size,size*2,size*2);
+    }
+    for(const [i,p] of cells.entries()){
+      ctx.save();ctx.translate(p.x+.5,p.y+.5);
+      if(kind===1){
+        oval(ctx,0,0,.44,.37,['#99e0c58a','#57bab9ae','#185870b0'][i]);
+        for(let k=0;k<3-i;k++)oval(ctx,-.15+k*.13,.18-k*.04,.055,.04,'#fff1bc');
+      }else if(kind===2){
+        line(ctx,[-.27,.13,.05,.10,.30,.14],'#94f1dc',.026);
+        line(ctx,[-.13,.20,.17,.18],'#c1fcf2',.022);
+      }else if(kind===3&&i<count-1){
+        if(i<=step)shine('#ffbc65ee',.68);
+        oval(ctx,0,0,.075,.09,i<=step?'#fff3a2':'#d3eabc');
+      }
+      if(i<count-1){
+        const q=cells[i+1], current=step===i+1||(!step&&!i);
+        ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x));
+        const ink=i<step-1?'#f5df8e':current?'#dcfffc':'#8be0db';
+        line(ctx,[.25,0,.78,0],'#113f53',.11);
+        line(ctx,[.25,0,.78,0],ink,.046);
+        line(ctx,[.52,-.115,.65,0,.52,.115],'#14394b',.118);
+        line(ctx,[.52,-.115,.65,0,.52,.115],ink,.055);
+      }
+      ctx.restore();
+    }
+    ctx.save();ctx.translate(here.x+.5,here.y+.5);
+    const gold='#ffe3a3';
+    oval(ctx,0,.052,.373,.378,'#0d3d4dd4');
+    oval(ctx,0,0,.355,.355,done?gold:'#8de8e8');
+    oval(ctx,0,0,.31,.31,'#123f50');
+    if(kind===0){
+      ctx.rotate(step<2?-.78:-2.35);
+      ctx.fillStyle='#c9df65';ctx.beginPath();ctx.moveTo(-.245,.04);
+      ctx.quadraticCurveTo(-.11,-.23,.26,-.055);
+      ctx.quadraticCurveTo(.08,.19,-.245,.04);ctx.fill();
+      line(ctx,[-.25,.047,.15,-.025],'#678844',.03);
+      line(ctx,[-.19,.14,-.03,.18,.11,.13],'#b0f4ed',.025);
+    }else if(kind===1){
+      const depth=.19-.13*Math.min(2,step);
+      ctx.save();ctx.rotate(.22);
+      line(ctx,[0,-.24,0,depth],'#ffe1a2',.074);
+      for(let k=-.15;k<depth;k+=.1)line(ctx,[-.032,k,.032,k],'#a16642',.032);
+      ctx.restore();
+      line(ctx,[-.22,depth,-.12,depth-.035,0,depth,.14,depth-.035,.22,depth],'#78e5d0',.05);
+    }else if(kind===2){
+      oval(ctx,0,-.095,.085,.085,gold);
+      line(ctx,[-.17,.042,.16,.042],'#baf2e0',.026);
+      line(ctx,[-.065,.10,.065,.10],gold,.037);
+      for(const sign of [-1,1]){
+        line(ctx,[.208*sign,-.06,.208*sign,-.155,.115*sign,-.155],'#d9ffed',.037);
+        line(ctx,[.208*sign,.085,.208*sign,.166,.115*sign,.166],'#d9ffed',.037);
+      }
+    }else{
+      shine('#ffca52ff',.43);
+      shape(ctx,[-.19,-.12,.19,-.12,.1,.14,-.115,.14],'#af542f');
+      line(ctx,[-.20,-.12,.19,-.12],gold,.047);
+      oval(ctx,0,-.062,.069,.136,'#ffffbd',.17);
+      line(ctx,[-.08,.20,.072,.20],gold,.031);
+    }
+    if(done)line(ctx,[.115,.255,.22,.35,.405,.13],'#fff3b7',.075);
+    ctx.restore();
+  }
+
+  // 배가 실제로 저은 칸으로 그림을 정한다. 막대를 되감으면 같은 방식으로 잎, 눈금, 사진, 불빛도 되감긴다.
+  function study(canvas,kind,step){
+    const c=canvas.getContext('2d');
+    c.setTransform(canvas.width/256,0,0,canvas.height/64,0,0);
+    c.lineCap=c.lineJoin='round';
+    const night=kind===3, horizon=kind<2?0:33;
+    const wash=c.createLinearGradient(0,0,0,64);
+    wash.addColorStop(0,night?'#2b355b':'#72beba');
+    wash.addColorStop(.5,night?'#936477':'#ffdda0');
+    wash.addColorStop(.52,night?'#31446b':'#5faaa3');
+    wash.addColorStop(1,night?'#112d4b':'#0c5963');
+    c.fillStyle=kind===0?'#207b77':wash;c.fillRect(0,0,256,64);
+    if(kind===0){
+      // 모래턱과 잎의 이동을 위에서 본다.
+      for(const [y,color] of [[70,'#bfe4bc'],[73,'#bd874d'],[76,'#ebc585']])oval(c,68,y,95,47,color);
+      for(const [x,y,k] of [[8,53,82],[42,55,46],[119,55,34]])reeds(c,x,y,k,x);
+      if(step){
+        const [x,y,a]=[[205,42,-1.3],[185,19,-2.7],[102,14,-3]][step-1];
+        c.save();c.translate(x,y);c.rotate(a);
+        for(const sign of [-1,1]){
+          c.beginPath();c.moveTo(-43,sign*11);c.quadraticCurveTo(-31,sign*8,-22,sign*2);
+          c.strokeStyle='#8edac2';c.lineWidth=1.7;c.stroke();
+        }
+        oval(c,-1,2,19,8,'#163f40');
+        c.fillStyle='#c8d958';c.beginPath();c.moveTo(-19,0);
+        c.quadraticCurveTo(-1,-17,19,0);c.quadraticCurveTo(-2,16,-19,0);c.fill();
+        line(c,[-24,0,14,0],'#486b45',1.3);
+        for(const k of [-11,-4,3])for(const s of [-1,1])line(c,[k,0,k+5,s*4],'#739244',1);
+        c.restore();
+      }
+    }else if(kind===1){
+      // 물 위로 보이는 눈금은 같은 길이의 막대를 바닥에 댄 만큼 달라진다.
+      c.fillStyle='#ffe1ae';c.fillRect(0,0,256,31);
+      shape(c,[0,42,45,42,120,49,195,59,256,59,256,64,0,64],'#ddb678');
+      for(let i=0;i<36;i++){
+        const x=noise(1,i,33)*256;
+        oval(c,x,44+Math.min(x*.08,16)+noise(i,12,8)*6,3,1,'#aa815b');
+      }
+      reeds(c,11,39,80,23);
+      if(step){
+        const x=step*76-19,y=[39,49,59][step-1];
+        c.fillStyle='#805032';c.fillRect(x-5,y-42,10,42);
+        for(let j=0;j<4;j++)line(c,[x-3,y-40+10*j,x+3,y-40+10*j],'#fff2bb',4);
+        c.fillStyle='#48c4cc7e';c.fillRect(x-5,31,10,y-31);
+        line(c,[x-16,31,x-7,30,x,32,x+10,31,x+14,32],'#fffce0',1.5);
+      }
+    }else{
+      oval(c,168,18,10,10,night?'#ffdfad':'#fff7b5');
+      if(night)oval(c,164,14,9,9,'#544366');
+      shape(c,[0,33,0,25,26,23,61,28,90,19,120,24,144,31,193,24,220,26,256,20,256,33],night?'#413052':'#c88c5b');
+      for(const x of [3,22,87,119,138,207,234,254]){
+        c.save();c.translate(x,33);c.scale(1,-.85);c.globalAlpha=.48;
+        reeds(c,0,0,40+x%30,x);c.restore();
+        reeds(c,x,33,40+x%30,x);
+      }
+      if(kind===2){
+        for(let i=0;i<3;i++){
+          if(i>=step){c.fillStyle='#123540cb';c.fillRect(86*i,0,86,64);}
+          if(i)line(c,[86*i,0,86*i,64],step===3?'#fff0':'#fff4ba',1.4);
+        }
+      }else{
+        for(const [j,x] of [62,194].entries()){
+          line(c,[x,16,x,36],'#352739',4);
+          shape(c,[x-8,13,x+8,13,x+4,20,x-4,20],'#bf7f55');
+          if(step>=(j===1?1:2)){
+            const glow=c.createRadialGradient(x,11,1,x,11,29);
+            glow.addColorStop(0,'#fff9b8');glow.addColorStop(.28,'#ffa02a94');glow.addColorStop(1,'#fe9a2900');
+            c.fillStyle=glow;c.fillRect(x-29,-18,58,58);
+            oval(c,x,9,3,6,'#fff5ab',.14);
+            for(let k=0;k<step*2;k++)oval(c,x+Math.sin(k)*3,36+3.5*k,8-.7*k,.95,'#ffca70');
+          }
+        }
+        if(step===4)line(c,[62,38,71,39,118,56,160,53,194,38],'#ffe8b57d',1.4);
+      }
+    }
+    for(let i=0;i<48;i++){
+      const x=noise(i,12,24)*258,y=horizon+noise(i,8,22)*(64-horizon);
+      if(kind===0&&x<157&&y>23||kind===1&&(y<31||y>42+x*.06))continue;
+      line(c,[x,y,x+2+noise(i,1,9)*10,y-.7],night?'#bfd6fa47':'#cff6ec66',.9);
+    }
+  }
+
+  function earlierRoute(ctx,points) {
+    ctx.save();
+    ctx.strokeStyle='#f1c388';ctx.lineWidth=.046;ctx.setLineDash([.08,.13]);
+    ctx.beginPath();
+    for(const p of points)ctx.lineTo(p.x+.39,p.y+.42);
+    ctx.stroke();ctx.restore();
+  }
+
   // 갈림길에서 일행이 남긴 흔적. 배가 움직이는 동안에만 노와 물결이 움직인다.
   function observations(ctx, board) {
     const {marker:m, boat:p, pulse, trail, preview, gates} = board;
+    if(board.previous?.length>1)earlierRoute(ctx,board.previous);
     if (trail?.length > 1) {
       ctx.save();
-      ctx.strokeStyle = '#dcc389'; ctx.lineWidth = .055; ctx.setLineDash([.015,.14]);
+      ctx.strokeStyle = board.previous?'#b1fff3':'#dcc389'; ctx.lineWidth = board.previous ? .08 : .055; ctx.setLineDash([.015,.14]);
       ctx.beginPath(); ctx.moveTo(trail[0].x+.5, trail[0].y+.5);
       for(const v of trail.slice(1)) ctx.lineTo(v.x+.5,v.y+.5);
       ctx.stroke();ctx.restore();
     }
+    if(board.branch)branchGuide(ctx,board.branch);
+    if(board.postmarks)postage(ctx,board.postmarks);
     if(m){
       ctx.save();
       ctx.translate(m.x+.5,m.y+.5);
@@ -531,6 +718,7 @@
   }
 
   window.BO = window.BO || {};
+  window.BO.drawNileStudy = study;
   window.BO.drawNileBoard = function (ctx, board) {
     const {rows, boat, reed, dock:landing, found, direction, gateOpen = false, tide} = board;
     const width = rows[0].length, height = rows.length;
@@ -552,6 +740,9 @@
     if (tide) drawRapids(ctx, scenery.rapids, tide);
     drawReedMarker(ctx, reed, found);
     observations(ctx,board);
+    if(board.pace&&(board.pace.x!==boat.x||board.pace.y!==boat.y)){
+      ctx.save();ctx.globalAlpha=.56;skiff(ctx,board.pace,board.pace.direction);ctx.restore();
+    }
     skiff(ctx, boat, direction, board.stroke);
     if (tide && tide.shield) anchorMark(ctx, boat);
     ctx.restore();

@@ -176,26 +176,79 @@
 .courier-heading,.courier-received,.courier-choices {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .courier-heading {position:sticky;top:-12px;background:#163c3d;padding:4px 0;z-index:1}
 .courier-heading h2 {font-size:clamp(18px,5vw,24px);margin:0}
-.courier-spool {text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
-.courier-spool canvas {display:block;width:min(100%,36dvh);margin:4px auto 8px;border-radius:8px}
+.courier-spool {text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.courier-spool canvas {display:block;width:min(100%,32dvh);margin:4px auto 8px;border-radius:8px}
+.courier-spool output {display:block}
+.courier-stop {margin:0 auto 8px;color:#f9dfab;font-size:14px;line-height:1.35;text-wrap:balance}
 .courier-spool input {display:block;width:100%;min-height:44px;accent-color:#efc374;cursor:ew-resize}
 .courier-card {padding:12px;background:#f7e7bd;border-radius:5px;box-shadow:inset 0 0 0 4px #e7ca83;color:#1f3940;overflow-wrap:anywhere}
 .courier-card p,.courier-album p {font:400 16px/1.55 var(--f-body,sans-serif);margin:5px 0;text-align:left;text-wrap:pretty}
 .courier-card p,.courier-card .ref {color:#183d42}
 .courier-card .ref {background:#f1d596}
-.courier-choices {margin-top:12px}
-.courier-choice {display:flex;flex:1;align-items:center;flex-direction:column;row-gap:5px;color:#fff4d7;border:1px solid #acd9d1;border-radius:9px;padding:7px;background:#214e52}
+.courier-choices {margin:4px 0}
+.courier-choice {display:flex;flex:1;align-items:center;justify-content:center;gap:6px;min-height:48px;font-size:15px;color:#fff4d7;border:1px solid #acd9d1;border-radius:9px;padding:4px;background:#214e52}
 .courier-choice[aria-pressed=true] {background:#f9d899;border-color:#f9d899;color:#153b43}
-.courier-choice canvas,.courier-received canvas {width:62px;height:47px;pointer-events:none}
-.courier-received canvas {transform:rotate(-6deg)}
+.courier-choice canvas {width:40px;height:30px;pointer-events:none}
+.courier-received canvas {width:62px;height:47px;pointer-events:none;transform:rotate(-6deg)}
 .courier-received {justify-content:flex-start;gap:12px}
-.courier-album [role=status] {min-height:3.2em;margin-top:9px;color:#f9e5af}
+.courier-album [role=status] {margin:6px 0;min-height:2.8em;font-size:15px;line-height:1.4;color:#f9e5af}
 @media (orientation:landscape) and (min-width:540px) and (max-height:500px){
-  .courier-mail[open] {max-width:760px;display:grid;gap:8px 16px;grid-template-columns:1fr 1.2fr;align-items:start}
+  .courier-mail[open] {max-width:760px;display:grid;gap:4px 12px;grid-template-columns:1fr 1.08fr;align-items:start}
   .courier-heading {grid-column:1 / -1}
-  .courier-spool canvas {width:min(100%,52dvh)}
+  .courier-mail .courier-spool {grid-area:2 / 1 / 4 / 2;position:sticky;top:44px}
+  .courier-spool canvas {width:min(100%,42dvh);margin:0 auto 4px}
+  .courier-mail .courier-card {grid-area:3 / 2;padding:8px}
+  .courier-mail .courier-choice {font-size:14px;gap:3px}
+  .courier-album [role=status] {margin:3px 0}
+  .courier-mail .courier-heading {padding:0}
+  .courier-stop {font-size:13px;margin-bottom:0}
 }
 .courier-forecast:not(:empty) {display:flex;gap:.4em;align-items:center;color:#ffdd92}
 .courier-forecast:not(:empty)::before {content:'';width:.32em;height:1em;border-radius:50%;background:#f3cc7f;box-shadow:0 .4em 0 -.1em #b7cc75;transform:rotate(38deg);transform-origin:bottom center}
 .courier-forecast.courier-next-left::before {transform:rotate(-38deg)}
 .courier-forecast:empty {display:none}
+
+/* 두 항로를 같은 한 수에 놓아 비교한다. */
+.river-result .river-branch-result {font-size:15px;color:#b6eddf;margin-top:8px}
+.river-branch-review {display:grid;min-width:0;gap:6px;padding:10px;background:#0b3038;border:1px solid #7fbfba;border-radius:10px;margin:12px 0}
+.river-branch-review strong {color:#a9f4ea}
+.river-branch-review canvas {margin:auto;width:100%;max-width:248px;height:auto;border-radius:6px}
+.river-branch-review input {scroll-margin:min(246px,44dvh) 0 100px;width:100%;min-width:0;min-height:44px;accent-color:#99e6da;cursor:ew-resize}
+.river-branch-review p {font-size:15px;line-height:1.45;margin:0;text-wrap:pretty}
+.river-log-list li:has(.river-branch-review) {grid-template-columns:minmax(0,1fr) auto}
+.river-view {display:block;width:100%;max-width:280px;height:auto;margin:8px auto;border-radius:8px}
+.river-branch-review .river-view {margin:0 auto}
+@media (max-height:370px) and (orientation:landscape) {
+  .river-branch-review canvas:not(.river-view) {max-width:130px}
+  .river-branch-review input {scroll-margin:140px 0 90px}
+  .river-branch-review {gap:3px}
+  .river-branch-review .river-view {max-width:176px}
+}
+@media (max-width:360px) and (max-height:600px){
+  .river-result {padding:9px}
+  .river-result h2 {font-size:22px}
+  .river-result .river-primary {margin-top:6px}
+  .river-result .river-branch-result {font-size:14px;margin-top:3px}
+}
+
+/* 샛길에서 노를 젓는 동안 안내와 관찰 그림이 모두 방향키 위에 머문다. */
+.river-channels .river-goal {min-height:3em;align-content:center}
+@media (orientation:portrait) and (max-height:715px) and (max-width:479px) {
+  .river-channels .river-cockpit:has(> .river-view) {
+    display:grid;grid-template-columns:1.06fr 1fr;column-gap:5px;align-items:center
+  }
+  .river-channels .river-cockpit > .river-view {margin:0}
+  .river-channels .river-cockpit > :is(.river-controls,.river-status,.river-tools) {grid-column:1/-1}
+  .river-channels .river-stats {justify-content:center}
+  .river-channels .river-stats span {text-align:center;flex:1 1 0}
+  .river-channels .river-cockpit:has(> .river-view) .river-goal {font-size:14px;line-height:1.42}
+}
+@media (orientation:landscape) and (max-height:390px) {
+  .river-channels .river-layout {grid-template-columns:minmax(0,.9fr) minmax(0,1fr);align-items:start}
+  .river-channels .river-cockpit {padding:0 3px}
+  .river-channels .river-goal {font-size:14px;line-height:1.35;min-height:2.7em}
+  .river-channels .river-cockpit > .river-view {width:66%;margin:2px auto}
+  .river-channels .river-pad {grid-template-rows:repeat(2,44px)}
+  .river-channels .river-input-note {display:none}
+  .river-channels .river-status {font-size:14px}
+}

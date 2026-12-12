@@ -49,6 +49,26 @@
       const course=saved.mailRoutes?.[bit];
       if((letters&bit)&&filed(course,bit))mailRoutes[bit]=course;
     }
+    // 우표마다 한 곳씩. 예전 항로나 다른 편지의 칸은 다음 배달에 표시하지 않는다.
+    const stops={},pins={};
+    function mark(bit,n){
+      const course=mailRoutes[bit];
+      const path=Number.isInteger(n)&&n>0&&n<course?.length&&filed(course,bit);
+      if(path&&path[n]){
+        stops[bit]=n;
+        pins[bit]={...path[n],bit,next:directions[strokes[course[n]]],path};
+      }else{
+        delete stops[bit];delete pins[bit];
+      }
+    }
+    for(const bit of [1,2])mark(bit,saved.stops?.[bit]);
+    function departure(){
+      return Object.keys(stops).length?'우표를 남긴 칸이 보여요. 지도에서 두 길을 번갈아 살펴봐요.':defaultMessage;
+    }
+    function recall(p){
+      const title=p.bit===1?'갈대 우표':'배 우표';
+      return title+' · 지난번엔 여기서 '+p.next.label+' '+p.next.arrow;
+    }
     for (const kind of ['express','practice']) {
       for (const cargo of ['letter','flower','stamp']) {
         const key = kind + '-' + cargo;
@@ -56,7 +76,7 @@
       }
     }
     let run = runs[mode], tickingSince = null, tick = null, transition = null, frameId = null;
-    let paused = !run.arrived && (run.moves > 0 || run.beats > 0), notice = defaultMessage;
+    let paused = !run.arrived && (run.moves > 0 || run.beats > 0), notice = departure();
     let pointer = null, lastTideLabel = '', shownPhase = 0;
     const events = new AbortController();
     const button = (label,css,fn) => el('button',{type:'button',class:css,on:{click:fn}},label);
@@ -72,7 +92,8 @@
     function plan(selected) {
       if(paused||run.arrived)return;
       preview=selected??((preview+1)%paths.length);
-      notice=[defaultMessage,'온우 · 윗길은 멀지만 센 물살을 피해 갈대 우편을 챙겨요.','휴 · 가운데는 곧장 가요. 거품이 사라질 때 저어 봐요.'][preview];
+      const pin=pins[preview];
+      notice=pin?recall(pin)+' · 점선은 그때 길이에요.':[departure(),'온우 · 윗길은 멀지만 센 물살을 피해 갈대 우편을 챙겨요.','휴 · 가운데는 곧장 가요. 거품이 사라질 때 저어 봐요.'][preview];
       update();
     }
     canvas.tabIndex=0;
@@ -125,6 +146,7 @@
     app.show(shell); shell.parentElement.classList.add('river-app','courier-app');
     function persist() {
       app.state.nileCourier = {mode,letters,mailRoutes:{...mailRoutes},express:{...runs.express},practice:{...runs.practice},best:{...best}};
+      if(Object.keys(stops).length)app.state.nileCourier.stops={...stops};
       app.save();
     }
     function sample(now = performance.now()) {
@@ -160,7 +182,8 @@
         }
         BO.drawNileBoard(ctx,{rows:route.rows,boat,reed:route.reed,dock:route.dock,direction:run.direction,
           found:run.found,tide:{phase,progress:frac,shield:run.armed},
-          trail:paths[preview]?.map(([x,y])=>({x,y}))});
+          postmarks:run.arrived?null:preview?[pins[preview]].filter(Boolean):Object.values(pins),
+          trail:pins[preview]?.path||paths[preview]?.map(([x,y])=>({x,y}))});
       }
       fill.style.transform='scaleX('+(1-frac)+')';
       const tide = phase===0 ? '왼쪽 물살이 세요' : '오른쪽 물살이 세요';
@@ -204,7 +227,8 @@
       if (!run.arrived) {
         note.textContent=notice;
       } else note.textContent='';
-      canvas.setAttribute('aria-label','배 '+(run.y+1)+'행 '+(run.x+1)+'열, 깃발 4행 8열, 갈대 1행 5열');
+      const marks=Object.values(pins).filter(p=>!run.arrived&&(!preview||p.bit===preview)).map(p=>(p.bit===1?'갈대':'배')+' 우표 '+(p.y+1)+'행 '+(p.x+1)+'열');
+      canvas.setAttribute('aria-label',['배 '+(run.y+1)+'행 '+(run.x+1)+'열, 깃발 4행 8열, 갈대 1행 5열',...marks].join(', '));
       paint();
     }
     function pause() {
@@ -221,12 +245,13 @@
       if (id===mode) return;
       sample(); tickingSince=null; cancelPaint();
       preview=0; mode=id; run=runs[id]; paused=!run.arrived && (run.moves>0 || run.beats>0);
-      notice=defaultMessage; persist();
+      notice=departure(); persist();
       if (run.arrived) finish(false); else update();
     }
     function restart() {
       cancelPaint(); tickingSince=null; run=runs[mode]=fresh(); paused=false; preview=0;
-      notice=defaultMessage; persist(); update(); heading.focus({preventScroll:true});
+      notice=departure();
+      persist(); update(); heading.focus({preventScroll:true});
     }
     // 이 편지는 탐험대가 보내는 놀이 기록이다. 본문과 말풍선은 왕궁의 기존 대본을 그대로 읽는다.
     const posts=[
@@ -278,12 +303,13 @@
       const card=el('div',{class:'courier-card'});
       const tab=el('div',{class:'courier-choices'});
       const map=el('div',{class:'courier-spool'});
-      let drawTrack=()=>{},activePost;
+      let drawTrack=()=>{},activePost,loadedAt=0;
       function mapFor(chosen) {
         if(chosen===activePost)return;
         activePost=chosen;
         const course=chosen===post?run.course:mailRoutes[chosen.bit];
         const path=filed(course,chosen.bit);
+        loadedAt=path?.findIndex(point=>point.found)??-1;
         map.replaceChildren();
         if(!path){
           drawTrack=()=>{};
@@ -293,29 +319,44 @@
         const moves=course.length;
         const paper=el('canvas',{width:512,height:384,'aria-hidden':'true'});
         const text=el('output',{});
-        const thumb=el('input',{type:'range',min:0,max:moves,step:1,value:moves,'aria-label':'내가 저어 온 길'});
+        const bit=chosen.bit;
+        const thumb=el('input',{type:'range',min:0,max:moves,step:1,value:course===mailRoutes[bit]?stops[bit]??moves:moves,'aria-label':'내가 저어 온 길'});
+        const savedStep=el('p',{class:'courier-stop'});
+        function remember(){
+          if(!(letters&bit)||mailRoutes[bit]!==course)return;
+          const n=Number(thumb.value);
+          const index=n>0&&n<moves?n:undefined;
+          if(stops[bit]===index)return;
+          mark(bit,index);persist();
+        }
         drawTrack=()=>{
           const i=Number(thumb.value),boat=path[i];
           const ctx=paper.getContext('2d');ctx.setTransform(64,0,0,64,0,0);
           BO.drawNileBoard(ctx,{rows:route.rows,boat,reed:route.reed,dock:route.dock,
             direction:i?strokes[course[i-1]]:'right',found:boat.found,trail:path.slice(0,i+1)});
+          const beforeReed=bit===1&&!boat.found?' · 갈대 싣기 전':'';
           const words=i+' / '+moves+'칸 · '+(boat.found?'갈대 우편':'탐험 일지')+' · '+(boat.y+1)+'행 '+(boat.x+1)+'열';
-          text.textContent=words;thumb.setAttribute('aria-valuetext',words);
+          text.textContent=words;thumb.setAttribute('aria-valuetext',words+beforeReed);
+          savedStep.textContent=(letters&bit)&&course===mailRoutes[bit]?(stops[bit]===i?
+            '우표 저장 ✓ 다음 방향 '+pins[bit].next.arrow+' · 끝으로 밀면 지워져요.':'중간에 멈추면 다음 지도에 우표를 남겨요.'):'';
+          savedStep.hidden=!savedStep.textContent;
         };
-        thumb.addEventListener('input',drawTrack);
-        map.append(paper,text,thumb);
-        if(journal.open)drawTrack();
+        thumb.addEventListener('input',()=>{remember();drawTrack();});
+        map.append(paper,text,thumb,savedStep);
       }
       function show(chosen) {
         mapFor(chosen);
+        if(journal.open)drawTrack();
         const entry=BO.palaceChapters[0].beats[chosen.art];
         card.replaceChildren(el('div',{class:'courier-received'},stamp(chosen),
           el('strong',{},chosen.to+'에게 · '+chosen.title)),
           el('p',{},entry.words),app.refChip(entry.ref,true));
-        cue.textContent=letters===3?'두 편지가 모두 왔어요. 우표를 눌러 기록을 번갈아 읽어 봐요.':chosen.next;
+        cue.textContent=letters!==3?chosen.next:loadedAt>0?'온우에게 보낸 편지예요. 갈대는 '+loadedAt+'칸째에 실었어요.':
+          chosen.to+'에게 보낸 편지예요. 우표로 두 길을 바꿔 봐요.';
         for(const b of tab.children)b.setAttribute('aria-pressed',String(b.dataset.stamp===chosen.name));
       }
       function choose(item){
+        journal.scrollTop=0;
         if(letters&post.bit){
           if(letters&item.bit)show(item);
           else cue.textContent=post.next;
@@ -325,7 +366,6 @@
           letters|=post.bit;
           if(track(run))mailRoutes[post.bit]=run.course;
           persist();label();show(post);
-          card.scrollIntoView({block:'nearest'});
         }
       }
       for(const item of posts){
@@ -333,8 +373,9 @@
         pick.dataset.stamp=item.name;
         pick.append(stamp(item),el('span',{},item.name+' 우표'));tab.append(pick);
       }
-      album.append(card,tab,cue);
-      journal.append(el('div',{class:'courier-heading'},el('h2',{},'나루 우체통'),close),map,album);
+      album.append(tab,cue);
+      journal.append(el('div',{class:'courier-heading'},el('h2',{},'나루 우체통'),close),album,map,card);
+      journal.addEventListener('close',()=>open.focus());
       if(letters&post.bit)show(post);
       else{
         mapFor(post);
@@ -346,7 +387,9 @@
     function finish(newDelivery) {
       tickingSince=null; cancelPaint(); paused=false;
       const bit=run.found?1:2;
-      if(newDelivery&&(letters&bit)&&track(run))mailRoutes[bit]=run.course;
+      if(newDelivery&&(letters&bit)&&track(run)&&mailRoutes[bit]!==run.course){
+        mailRoutes[bit]=run.course;mark(bit,null);
+      }
       const key=mode+'-'+(run.found ? 'flower':'letter');
       const score=mode==='express' ? bankedTime(run) : run.beats;
       if (newDelivery && (!best[key] || score<best[key])) best[key]=score;
@@ -411,6 +454,8 @@
       if (strong) {run.rope=false;run.armed=false;}
       notice = strong ? '밧줄로 물살을 건넜어요!' : !found && run.found ? '갈대 우편을 챙겼어요. 이제 나루로!' : '깃발 나루로 일지를 가져가세요.';
       if (run.arrived) { finish(true);return; }
+      const here=Object.values(pins).filter(p=>p.x===run.x&&p.y===run.y);
+      if(here.length&&!strong&&found===run.found)notice=here.map(recall).join(' / ');
       persist(); update(); animate(x,y);
     }
     const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
@@ -435,6 +480,8 @@
         const y=Math.floor((e.clientY-rect.top)*route.rows.length/rect.height);
         const dir=Object.keys(directions).find(k=>run.x+directions[k].x===x&&run.y+directions[k].y===y);
         if(dir)return move(dir);
+        const pin=Object.values(pins).find(p=>p.x===x&&p.y===y&&p.bit!==preview);
+        if(pin)return plan(pin.bit);
         if(y===0)return plan(1);
         if(y===3&&x>2)return plan(2);
         plan();return;
