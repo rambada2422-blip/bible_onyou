@@ -544,11 +544,14 @@
       let marked=!preview && [1,2,3].includes(app.state.palaceMarks)?app.state.palaceMarks:0;
       let matched=!preview && app.state.fordSeen===true;
       let crossed=matched || (!preview && app.state.fordCrossed===true);
+      // 사진마다 마지막으로 이은 관찰선만 보관한다. 도착 단서·본문·관문과는 별개다.
+      const savedLines=river&&!preview&&app.state.fordLines;
+      const lines=[0,1,2].map(i=>Array.isArray(savedLines)&&savedLines.length===3&&[1,2].includes(savedLines[i])?savedLines[i]:0);
       function title(){
         const complete=found.length===3;
         const pair=complete&&!river;
         caption.textContent=review?label:pair?(paired?'견준 두 사진 다시 보기':'같은 절의 두 장 찾기'):
-          river?(complete?'강가 메모 보기':'사진에 메모 붙이기'):'왕궁 사진에 메모 붙이기';
+          river?(complete?'사진 속 자리 잇기':'사진에 메모 붙이기'):'왕궁 사진에 메모 붙이기';
         progress.textContent=review?'':pair?(paired?'비교함':'선택'):found.length+'/3';
         if(trail)trail.textContent=matched?'건넌 자리 다시 보기':crossed?'건넌 자리 찾기':'발자국 따라가기';
       }
@@ -578,6 +581,104 @@
       function crop(k) {
         const [x,y,w] = pictures[k];
         return excerpt([x-w/2,y-w/2,w,w]);
+      }
+      // 원화의 0,260부터 900×720을 펼친다. 선은 탐험대가 그림을 살핀 순서다.
+      const points=[
+        [355,680,'마른 땅','발을 디딜 돌멩이와 흙을 찾아요.','서 있는 이와 걷는 이가 똑같이 딛고 있는 곳은?'],
+        [634,558,'언약궤','두 긴 막대 사이에 멘 것을 찾아요.','네 사람이 함께 메고 있는 것은?'],
+        [124,840,'앞에 선 사람','왼쪽 맨 앞에 홀로 선 사람을 찾아요.','줄 가까이에서 혼자 다른 방향을 바라보는 이는?'],
+        [182,654,'백성의 줄','여럿이 건너가는 줄 가운데를 짚어요.','여러 빛깔의 옷이 한 줄로 모인 곳은?'],
+        [260,427,'먼 쪽의 백성','줄을 따라 가장 멀리 보이는 사람들을 찾아요.','같은 줄에서 가장 작게 그려진 사람들은 어디 있을까요?'],
+        [519,675,'제사장','막대를 어깨에 메고 멈춰 선 사람을 찾아요.','백성이 건너는 동안 강 가운데에 멈춰 선 이는?']
+      ];
+      const paths=[[[0,3,4],[0,5,1]],[[1,5,0],[1,3,2]],[[2,3,4],[2,5,0]]];
+      function sketch(path) {
+        const drawing=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        drawing.setAttribute('viewBox','0 260 900 720');
+        drawing.setAttribute('aria-hidden','true');
+        const line=document.createElementNS(drawing.namespaceURI,'polyline');
+        line.setAttribute('points',path.map(i=>points[i].slice(0,2).join(',')).join(' '));
+        drawing.append(line);
+        return drawing;
+      }
+      function followPicture(start,button,refresh) {
+        const variant=lines[start]===1?1:0, path=paths[start][variant];
+        let passed=0;
+        const hint=el('p',{class:'by-clue-line',role:'status'});
+        const detail=el('div',{class:'by-close-detail'});
+        const frame=el('div',{class:'by-ford by-join'},excerpt([0,260,900,720]));
+        const back=el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'메모로 돌아가기');
+        const dialog=el('dialog',{class:'by-album by-crossing','aria-label':names[start]+' 사진에서 자리 잇기'},
+          el('header',{},el('strong',{},'그림 관찰 · '+names[start]),back),frame,detail,hint);
+        const pins=points.map(([x,y,name],i)=>{
+          const pin=el('button',{class:'by-ford-pin',type:'button','aria-label':name,
+            style:'left:'+x/9+'%;top:'+(y-260)/7.2+'%',on:{click:()=>pick(i)}});
+          return pin;
+        });
+        const ink=el('div',{class:'by-ink'});
+        const thread=sketch([]);
+        thread.setAttribute('class','by-tracing');
+        frame.append(ink,thread,...pins);
+        function draw(){
+          const chosen=path.slice(0,passed+1), [x,y]=points[path[passed]];
+          ink.replaceChildren(sketch(chosen));
+          pins.forEach((pin,i)=>{
+            pin.classList.toggle('by-next',young&&i===path[passed+1]);
+            pin.classList.toggle('by-current',i===path[passed]);
+            pin.setAttribute('aria-pressed',String(chosen.includes(i)));
+          });
+          detail.replaceChildren(excerpt([x-78,y-78,156,156]),el('span',{},chosen.map(i=>points[i][2]).join(' → ')));
+        }
+        function guide(){
+          const next=points[path[passed+1]];
+          return young?next[2]+' 쪽으로 이어요. 노란 고리를 눌러도 돼요.':
+            (passed?'':lines[start]?'이번엔 다른 곳으로 이어요. ':'고리를 잇거나 눌러요. ')+next[app.state.tier==='t3'?4:3];
+        }
+        function pick(i){
+          if(passed===2||path[passed]===i)return;
+          if(i!==path[passed+1]){
+            react(hint,'surprised',points[i][2]+' 자리예요. '+points[path[passed+1]][3]);
+            return;
+          }
+          passed++;
+          draw();
+          if(passed<2){react(hint,'smile',guide());return;}
+          lines[start]=variant+1;
+          if(!preview){app.state.fordLines=lines.slice();save();}
+          refresh();
+          const clue=clueItems[i===4?0:i];
+          react(hint,'smile','사진에 표시했어요. '+clue.ref+' · '+clue.text);
+        }
+        // 고리를 하나씩 눌러도, 같은 손가락으로 다음 두 곳을 이어도 된다.
+        frame.addEventListener('pointerdown',e=>{
+          if(!e.isPrimary||e.button!==0||passed===2)return;
+          const pin=e.target.closest('button');
+          if(pin&&pin!==pins[path[passed]])return;
+          frame.setPointerCapture(e.pointerId);
+        });
+        function nearby(e){
+          return pins.findIndex(pin=>{
+            const r=pin.getBoundingClientRect();
+            return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<=r.width/2;
+          });
+        }
+        frame.addEventListener('pointermove',e=>{
+          if(!frame.hasPointerCapture(e.pointerId)||passed===2)return;
+          const target=path[passed+1],r=frame.getBoundingClientRect();
+          if(nearby(e)===target)pick(target);
+          const at=points[path[passed]], x=(e.clientX-r.left)*900/r.width,y=260+(e.clientY-r.top)*720/r.height;
+          thread.firstChild.setAttribute('points',passed===2?'':at[0]+','+at[1]+' '+x+','+y);
+        });
+        frame.addEventListener('pointerup',e=>{
+          if(!frame.hasPointerCapture(e.pointerId)||passed===2)return;
+          const i=nearby(e);
+          if(i>=0)pick(i);
+        });
+        frame.addEventListener('lostpointercapture',()=>thread.firstChild.setAttribute('points',''));
+        draw();
+        react(hint,'neutral',guide());
+        document.body.append(dialog);dialog.showModal();pins[start].focus({preventScroll:true});
+        dialog.addEventListener('close',()=>{dialog.remove();if(button.isConnected)button.focus({preventScroll:true});},{once:true});
       }
       // 강가 사진 안에서 지나가는 줄과 멈춘 제사장들을 구분한다.
       // 그림의 실제 사람 위치를 따라가며, 이야기 진행이나 문답 통과에는 관여하지 않는다.
@@ -776,10 +877,27 @@
             return;
           }
           if (k < 0) {
-            info.textContent = matched?'메모 세 장과 발자국을 모두 살펴봤어요.':'메모를 모두 붙였어요. 위에서 백성의 발자국도 따라가 봐요.';
-            close.focus(); return;
+            dialog.querySelector('h2').textContent='사진 속 자리 잇기';
+            function refresh(){
+              slots.forEach((b,j)=>{
+                const i=sequence[j], previous=lines[i]&&paths[i][lines[i]-1];
+                b.disabled=false;
+                b.querySelector('.by-thread')?.remove();
+                if(previous){
+                  const [x,y]=points[previous[2]];
+                  b.append(el('span',{class:'by-thread'},excerpt([x-83,y-83,166,166])));
+                  b.setAttribute('aria-label',previous.map(n=>points[n][2]).join(' → '));
+                }
+                b.onclick=()=>followPicture(i,b,refresh);
+              });
+              react(info,lines.some(Boolean)?'smile':'neutral',lines.some(Boolean)?
+                '마지막 자리를 사진 구석에 붙였어요. 다시 열면 다른 자리를 이어요.':'메모 세 장을 모았어요. 사진을 눌러 그림 속 자리를 이어요.');
+            }
+            refresh();
+            if(last!==undefined)slots[sequence.indexOf(last)].focus();
+            return;
           }
-          const todo=river||young?[k]:names.map((_,i)=>i).filter(i=>!found.includes(clueItems[i].region));
+          const todo=young?[k]:names.map((_,i)=>i).filter(i=>!found.includes(clueItems[i].region));
           const slips=todo.map(i=>el('button',{class:'by-take by-slip',type:'button'},names[i]));
           const prompt = young?'메모를 잡고 같은 그림을 눌러요.':'메모를 골라 사진 위로 끌거나 차례로 눌러요.';
           deck.append(el('div',{class:'by-notes'},slips));

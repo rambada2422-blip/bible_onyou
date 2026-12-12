@@ -189,6 +189,19 @@
 .by-figure.ground {top:50%;left:39%}
 .by-figure[aria-pressed=true] {background:#11604e}
 .by-shore {margin-top:6px;padding:6px 8px;background:#f1e5c8;color:#2f3c4f;line-height:1.4;border-left:3px solid #936739}
+.by-slide {position:relative}
+.by-thread {position:absolute;top:3px;right:3px;width:41%;aspect-ratio:1;border:2px solid #166458;overflow:hidden;border-radius:50%;box-shadow:0 0 0 2px #fff9df}
+.by-ink,.by-tracing {position:absolute;inset:0;pointer-events:none}
+.by-tracing,.by-ink svg {display:block;width:100%;height:100%;stroke:#135b51;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:9;filter:drop-shadow(0 0 2px #fff5ca)}
+.by-tracing {stroke-dasharray:12 18}
+.by-join {cursor:crosshair}
+.by-join .by-ford-pin {position:absolute;transform:translate(-50%,-50%);width:clamp(44px,14%,58px);aspect-ratio:1;border:0;padding:0;background:transparent;border-radius:50%;touch-action:none}
+.by-join .by-ford-pin::before {content:'';display:block;position:absolute;inset:14%;border:2px dashed white;box-shadow:0 0 0 1px #413323,inset 0 0 0 1px #413323;border-radius:50%}
+.by-join .by-ford-pin[aria-pressed=true]::before {border:3px solid #0c584a;box-shadow:0 0 0 2px #fff6e0}
+.by-join .by-ford-pin.by-current::after {content:'';position:absolute;bottom:0;left:38%;width:24%;aspect-ratio:1;border-radius:50%;background:#0c584a;border:1px solid white}
+.by-join .by-ford-pin.by-next::before {border:4px solid #fff56d;box-shadow:0 0 0 2px #844517,0 0 0 6px #fffbd7a6}
+.by-close-detail {display:flex;align-items:center;gap:9px;padding:5px 7px;margin-top:6px;border-radius:10px;background:#f1e5c8;line-height:1.34;font-weight:bold}
+.by-close-detail img,.by-close-detail .by-raster {display:block;width:60px;aspect-ratio:1;border-radius:8px;flex:none}
 
 /* 두 우회길의 선택 관찰은 새로 추가되는 단서보다 먼저 보인다. */
 .by-menu {display:flex;gap:5px;align-self:stretch}
@@ -239,7 +252,7 @@
  .by-album .by-palace-board {margin-block:2px;width:min(100%,72dvh)}
  .by-marks .by-notes {grid-column:2}
  .by-crossing .by-ford {width:min(100%,77dvh);margin:0 auto}
- .by-crossing input,.by-crossing .by-album-open {grid-column:2}
+ .by-crossing input,.by-crossing .by-album-open,.by-crossing .by-close-detail {grid-column:2}
  .by-crossing .by-shore {font-size:.86rem;padding:4px 6px}
  .by-closeups {max-width:min(100%,49dvh)}
  .by-observe .by-frames {width:min(100%,52dvh)}
