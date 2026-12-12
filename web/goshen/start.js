@@ -19,8 +19,8 @@
     document.title='휴의 나일 강기슭 탐사 · 바이블 온유';
     canvas.setAttribute('aria-label','피로 변한 나일강과 애굽 사람들이 땅을 파는 강기슭');
   }
-  function openWorld() {
-    if (!world) world = GoshenWorld.create(canvas, {field:river ? RiverScenery : null, onFrame(info) { mission?.frame(info); }});
+  function openWorld(paper=false) {
+    if (!world) world = GoshenWorld.create(canvas, {paper,field:river ? RiverScenery : null, onFrame(info) { mission?.frame(info); }});
     return world;
   }
   function unavailable(error) {

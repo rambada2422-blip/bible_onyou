@@ -292,21 +292,44 @@
     }};
   }
 
-  function create(canvas,{onFrame=()=>{}, field=null}={}) {
+  function create(canvas,{onFrame=()=>{}, field=null, paper=false}={}) {
     const helpers={T,kit,point,add,box,orb,tri,rod,pot,adobe,canopy,palm,person,unitRod};
     const origin=field?.start || start;
     const patrolOrigin=field?.patrolOrigin || {x:-2.5,z:-1.7};
     const stops=field?.places || places;
-    const renderer=new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
-    const resolution=OnyouFieldResolution.bind(renderer,canvas);renderer.outputEncoding=T.sRGBEncoding;
+    // 두 화면은 위치·지면·보폭·관찰과 근접 판정·동료·짐·숨기 상태를 공유한다.
+    // 그림 지도로 시작하는 동안에는 WebGL 문맥을 만들지 않는다.
+    let renderer=null,resolution=null,drawing=null,onlyPaper=false;
+    function enable3D(){
+      if(renderer)return true;
+      if(onlyPaper)return false;
+      try{
+        renderer=new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
+      }catch(error){
+        if(field)throw error;
+        onlyPaper=true;return false;
+      }
+      resolution=OnyouFieldResolution.bind(renderer,canvas);renderer.outputEncoding=T.sRGBEncoding;
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+      return true;
+    }
+    function selectMap(next){
+      if(!field&&(next||!enable3D())){
+        drawing??=GoshenPaperMap.create(canvas);
+      }else{
+        if(field)enable3D();
+        drawing?.dispose();drawing=null;
+      }
+      return Boolean(drawing);
+    }
+    selectMap(paper);
     kit.config.srgbOutput=true;
     const scene=new T.Scene();scene.background=new T.Color('#e8d8b8');scene.fog=new T.FogExp2(kit.K('#d6c7a4'),.012);
     const camera=new T.OrthographicCamera(-8,8,5,-5,.1,95);
     scene.add(new T.HemisphereLight(0xfff5dd,0x9aaba0,.91));
     const sun=new T.DirectionalLight(0xffe8c6,.94);sun.position.set(-10,16,-5);scene.add(sun);
     // Only stationary geometry is rendered into this shadow map, once.
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-    renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
     sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-11,top:11,near:.5,far:47});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.0005;
@@ -412,7 +435,7 @@
       const aspect=w/h, span=Math.max(field ? 8.7 : 11.6,(field ? 7.1 : 8.0)*aspect);
       camera.left=-span/2;camera.right=span/2;camera.top=span/aspect/2;camera.bottom=-camera.top;
       if(insideBowl)camera.zoom=span/Math.max(3.65,3.2*aspect);
-      camera.updateProjectionMatrix();renderer.setSize(w,h,false);atmosphere.setSize(w,span);
+      camera.updateProjectionMatrix();if(!drawing)renderer.setSize(w,h,false);atmosphere.setSize(w,span);
       return true;
     }
     function placeParty(instant,dt,moving,dx,dz) {
@@ -468,7 +491,7 @@
       frame=requestAnimationFrame(animate);const resized=size();
       const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(elapsed,.09);last=now;
       if(document.hidden)return;
-      if(paused){if(resized)renderer.render(scene,camera);return;}
+      if(paused){if(resized&&!drawing)renderer.render(scene,camera);return;}
       time+=dt;
       const mag=Math.min(1,Math.hypot(input.x,input.y));
       const speed=insideBowl?0:hidden?1.22:2.7;
@@ -578,8 +601,14 @@
         parcelShadow.position.set(x,.016,z);
       }
       atmosphere.update(time*(reduced?.6:1),visitedBag);
-      resolution.frame();
-      renderer.render(scene,camera);
+      if(drawing){
+        drawing.paint({width:canvasWidth,height:canvasHeight,time,p,party,guard:guard.position,facing,
+          reach:radius*reach,angle,near,moving,hidden,parcel:parcel.position,phase:parcelPhase,tension,resting,
+          pointer:pointer.visible?pointerTarget:null,reduced,dx,dz,tracks});
+      }else{
+        resolution.frame();
+        renderer.render(scene,camera);
+      }
       onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
         edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil});
@@ -601,6 +630,14 @@
     if(field)renderer.render(scene,camera);
     frame=requestAnimationFrame(animate);
     return {
+      get paper(){return Boolean(drawing);},
+      get onlyPaper(){return onlyPaper;},
+      setPaper(value){
+        if(field)return false;
+        const result=selectMap(value);
+        canvasWidth=canvasHeight=0;last=0;
+        return result;
+      },
       parcel(phase,pull,down=false){parcelPhase=phase;tension=pull;resting=down;},
       move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
@@ -615,6 +652,7 @@
       // 땅 위 한 점이 화면의 어디에 있는지 (0~1). 화면 밖 장소에 가장자리 화살표를 그릴 때 쓴다.
       // 현재 카메라와 같은 좌표계에서, 사람은 발~머리, 물건은 바닥 너비까지 짚을 수 있다.
       pick(event,spots=field?.landmarks||places){
+        if(drawing)return drawing.pick(event);
         const bounds=canvas.getBoundingClientRect(), w=bounds.width,h=bounds.height;
         const px=event.clientX-bounds.left,py=event.clientY-bounds.top;
         const scale=w*camera.zoom/(camera.right-camera.left);
@@ -717,7 +755,7 @@
         // Original character materials belong to BO3D and may be used by the next scene.
         const shared=new Set();party.forEach(k=>k.group.traverse(o=>{if(o.material)shared.add(o.material);}));
         materials.forEach(m=>{if(!shared.has(m)){m.map?.dispose();m.dispose();}});
-        sun.shadow.map?.dispose();renderer.dispose();
+        sun.shadow.map?.dispose();drawing?.dispose();renderer?.dispose();
       }
     };
   }

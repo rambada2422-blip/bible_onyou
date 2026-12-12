@@ -9,7 +9,15 @@ const {joystick,walkTo} = require('../mobile-stick');
 const {goshenAlbum} = require('../campaign/scenes');
 
 const out = path.resolve(process.argv[2] || 'dist/check/goshen');
-const bundle = path.resolve(process.argv[3] || 'dist/goshen.html');
+// 별도 실행 시 배포형도 같은 경로와 판정으로 시험한다. 기본 전체 검사에는 단일본을 쓴다.
+const web = /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(process.argv[3]||'') ? process.argv[3] : null;
+const bundle = web ? null : path.resolve(process.argv[3] || 'dist/goshen.html');
+const paper = process.argv[4]==='map';
+function gameURL(origin){
+  const url=new URL(web||origin+'/goshen.html');
+  if(paper)url.searchParams.set('view','map');
+  return url.href;
+}
 const saveKey = 'bo_goshen_v1';
 const verse = '그 날에 내가 내 백성의 거하는 고센 땅을 구별하여 그곳에는 파리 떼가 없게 하리니 이로 말미암아 나는 세상 중의 여호와인 줄을 네가 알게 될 것이라';
 const question = '하나님은 어느 땅에 파리 떼가 없게 하셨나요?';
@@ -92,12 +100,12 @@ async function makePage(browser, origin, legacy) {
   const errors = context.errors = [];
   context.origin = origin;
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/goshen.html', r => r.fulfill({path:bundle, contentType:'text/html;charset=utf-8'}));
+  if(!web)await page.route(paper?'**/goshen.html?view=map':'**/goshen.html', r => r.fulfill({path:bundle, contentType:'text/html;charset=utf-8'}));
   if (legacy) await page.addInitScript(state => {
     if (!localStorage.getItem('bo_demo_v1')) localStorage.setItem('bo_demo_v1', JSON.stringify(state));
   }, legacy);
   await instrument(page);
-  await page.goto(origin + '/goshen.html', {waitUntil:'domcontentloaded'});
+  await page.goto(gameURL(origin), {waitUntil:'domcontentloaded'});
   return {page, errors};
 }
 
@@ -118,9 +126,9 @@ async function reopen(page) {
   const next=await context.newPage();
   next.setDefaultTimeout(18000);next.setDefaultNavigationTimeout(60000);
   next.on('pageerror',e=>context.errors.push(e.message));
-  await next.route('**/goshen.html', r => r.fulfill({path:bundle, contentType:'text/html;charset=utf-8'}));
+  if(!web)await next.route(paper?'**/goshen.html?view=map':'**/goshen.html', r => r.fulfill({path:bundle, contentType:'text/html;charset=utf-8'}));
   await instrument(next);
-  await next.goto(context.origin + '/goshen.html', {waitUntil:'domcontentloaded'});
+  await next.goto(gameURL(context.origin), {waitUntil:'domcontentloaded'});
   return next;
 }
 
@@ -229,6 +237,7 @@ async function run(browser, origin, tier, name, muted) {
     }
     await button(page,name).tap();
     await page.waitForFunction(()=>borderProbe.frame?.region === 'egypt');
+    assert.equal(await page.locator('.gs-paper').count(),paper?1:0,'신청한 방식의 화면');
     assert.equal((await saved(page)).tier, tier);
     assert.equal((await saved(page)).run.startedMuted,muted);
     const report=await exploreBorder(page, stick, tier, muted);
@@ -423,8 +432,10 @@ async function migration(browser,origin,profile,expected) {
 
 (async()=>{
   await fs.mkdir(out,{recursive:true});
-  await fs.access(bundle);
-  const browser=await chromium.launch({proxy,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl']});
+  if(!web)await fs.access(bundle);
+  if(paper)console.log('별도 그림 지도 검사 · WebGL 끄기');
+  if(web)console.log('웹 제공 파일',web);
+  const browser=await chromium.launch({proxy,args:paper?['--disable-webgl']:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl']});
   try {
     const origin=await gameOrigin(browser), summaries=[];
     for(const [tier, name, muted] of [['young',/8.*10세/,false],['middle',/11.*13세/,true],['older',/14.*19세/,false]]) {

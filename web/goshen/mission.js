@@ -123,6 +123,21 @@
       ui.hud({visible:false,timing:null});
       ui.panel(options);
     }
+    let preferPaper=new URLSearchParams(location.search).get('view')==='map';
+    function mapChoice(returnTo){
+      if(world?.onlyPaper)return null;
+      return choice(preferPaper?'입체로 보기':'가벼운 그림 지도',()=>{
+        preferPaper=world?world.setPaper(!preferPaper):!preferPaper;
+        // 현재 담길에서만 기억한다. 오래된 원정 슬롯과 사진을 쓰지 않는다.
+        try{
+          const url=new URL(location.href);
+          if(preferPaper)url.searchParams.set('view','map');else url.searchParams.delete('view');
+          history.replaceState(history.state,'',url.href);
+        }catch(_){}
+        if(world?.onlyPaper)message('이 기기에서는 그림 지도로 걸어요.');
+        returnTo();
+      });
+    }
     function back() {
       if(!world){
         if(firstFrame||disposed||conflict)return;
@@ -133,7 +148,9 @@
             firstFrame=0;
             if(disposed||conflict||panel!=='loading')return;
             try{
-              world=openWorld();
+              world=openWorld(preferPaper);
+              preferPaper=world.paper;
+              if(world.onlyPaper)message('그림 지도에서도 똑같이 걸을 수 있어요.');
               world.setTier(saved.tier);world.hide(hidden);world.restore(run.pos);
               graceUntil=performance.now()+1500;
               back();
@@ -165,8 +182,9 @@
       choices.push(choice(sound.muted?'소리 켜기':'소리 끄기',()=>{
         toggleSound();ageMenu();
       }));
+      const mode=mapChoice(ageMenu);if(mode)choices.push(mode);
       if (saved.reward) choices.push(choice('완성한 가족 카드',()=>family()));
-      show('age',{eyebrow:'『탐험대 이야기』',title:'휴와 담길을 걸어요',body:'최현 박사의 타임머신에서 휴의 관찰 수첩을 가져왔어요. 왼손으로 걷고, 오른손으로 가까운 곳을 살펴요.',choices});
+      show('age',{eyebrow:'『탐험대 이야기』',title:preferPaper?'그림 지도로 담길을 걸어요':'휴와 담길을 걸어요',body:'최현 박사의 타임머신에서 휴의 관찰 수첩을 가져왔어요. 왼손으로 걷고, 오른손으로 가까운 곳을 살펴요.',choices});
     }
     function begin(tier) {
       if(saved.tier&&saved.tier!==tier)saved=GoshenUI.selectRecord(saved,tier,()=>({v:1,tier,run:freshRun(),gear:{},reward:null}));
@@ -453,6 +471,9 @@
       if(hasOldPicture) choices.push(choice('이전 관찰 가족 카드',()=>family(false,false,true)));
       if(run.phase==='complete') choices.push(choice('다시 탐사하기',ageMenu));
       else choices.push(choice('탐사로 돌아가기',run.phase==='album'?openCamera:back));
+      if(!['complete','album'].includes(run.phase)){
+        const mode=mapChoice(back);if(mode)choices.push(mode);
+      }
       const mount=page?pairOf(page):reward?.photo?box=>box.append(GoshenAlbum.pair(null,{legacy:reward.photo})):null;
       show('journal',{eyebrow:'탐험대 수첩',title:reward?'고센의 도감 기록':'휴의 관찰 기록',mount,
         body:[reward?'최현 박사의 타임머신 부속 조각 1개 · 기본 도감 기록 1개':'이번 탐사에서 살핀 곳 '+(Number(!!run.seen.house)+Number(!!run.seen.field))+'/2',
