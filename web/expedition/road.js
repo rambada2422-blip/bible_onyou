@@ -2236,6 +2236,31 @@
   $('rd-help').onclick = help;
   $('rd-find').onclick = discover;
   const act = $('rd-act');
+  // 수레를 밀고 곧바로 누르면 브라우저가 click을 생략할 수 있다.
+  // 작업대에 빈 수레가 있을 때만 짧은 탭을 받는다. 다른 현장의 길게 누르기는 그대로 둔다.
+  const atBench = () => map.id === 'kiln' && !game.finished && !dialog.open &&
+    !s.loaded && !s.delivered && near('L') && dist(s.cart, sites.L) === 0;
+  let clayTouch;
+  act.addEventListener('touchstart', e => {
+    clayTouch = e.touches.length === 1 && atBench() ? e.touches[0] : null;
+  }, {passive:true});
+  act.addEventListener('touchcancel', () => { clayTouch = null; });
+  act.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (clayTouch && (!t || e.touches.length !== 1 ||
+        Math.hypot(t.clientX - clayTouch.clientX, t.clientY - clayTouch.clientY) > 10)) clayTouch = null;
+  }, {passive:true});
+  act.addEventListener('touchend', e => {
+    const start = clayTouch, t = e.changedTouches[0];
+    clayTouch = null;
+    if (!start || !t || !e.cancelable || e.touches.length || start.identifier !== t.identifier || !atBench()) return;
+    if (Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > 10 ||
+        !act.contains(document.elementFromPoint(t.clientX, t.clientY))) return;
+    e.preventDefault();
+    act.focus({preventScroll:true});
+    act.click();
+  }, {passive:false});
+
   let suppressClick = false;
   function cancelWatch() {
     if (!watch) return;
