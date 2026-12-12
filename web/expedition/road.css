@@ -782,3 +782,11 @@ body.on-road {
   #rd-dialog .rd-result .rd-opts {grid-area:1/2/8/3;align-self:center;margin:0;display:grid}
 }
 .rd-flask.rd-given .rd-bottle path:first-child {visibility:hidden}
+@media(max-width:359px) {
+  .rd-actions:has(.rd-wait:not([hidden])) #rd-act {
+    font-size:14px;
+    padding-inline:3px;
+    word-break:keep-all;
+  }
+  .rd-dashboard:has(.rd-wait:not([hidden])) {padding:6px 0;gap:6px}
+}
