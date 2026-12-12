@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'), path=require('node:path');
 const [url,folder,...modes]=process.argv.slice(2);
-const sizes=['320x568','360x740','390x844','428x926','480x320','568x320','740x360','844x390','768x1024','1024x768','1366x768','1920x1080'];
+const sizes=['320x568','360x740','390x844','428x926','430x932','480x320','568x320','740x360','844x390','768x1024','820x1180','1024x768','1366x768','1920x1080'];
 async function run(browser,fromMap,subset){
  const p=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
