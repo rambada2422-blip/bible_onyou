@@ -119,3 +119,18 @@ button.pasture-token:active{cursor:grabbing}
   #pastureBody .pasture-map{padding:6px}
   #pasturePanel:has(.pasture-map) .pasture-pin img{max-height:38dvh;object-fit:contain}
 }
+
+/* 높은 전망까지 남긴 가족 카드에서 긴 본문을 읽는 동안에도 다음 현장 단추를 보이게 둔다. */
+@media (orientation:portrait) and (max-height:800px){
+  #pasturePanel:has(.family-sighting) .panel-inner{display:flex;flex-direction:column}
+  #pastureBody:has(>.family-sighting){overflow-y:auto;min-height:96px}
+  #pastureBody:has(>.family-sighting)+#pastureChoices{flex-shrink:0;position:static}
+}
+@media (orientation:portrait) and (max-height:620px){
+  #pasturePanel:has(.family-sighting) .panel-inner{padding:10px 14px}
+  #pasturePanel:has(.family-sighting) #pastureTitle{margin:2px 0 4px}
+  #pastureBody:has(>.family-sighting) figure{margin:0 auto 4px}
+  #pastureBody:has(>.family-sighting) figcaption{padding-block:3px;line-height:1.3}
+  #pastureBody:has(>.family-sighting) p{margin:3px 0;line-height:1.35}
+  #pastureBody:has(>.family-sighting)+#pastureChoices{margin-top:5px}
+}
