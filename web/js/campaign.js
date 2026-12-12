@@ -9,7 +9,8 @@
   var script = document.currentScript;
   var packed = !(script && script.src);
   // 원본 웹은 web/ 폴더가 기준이고, 한 파일 묶음(dist)은 같은 폴더에 나란히 놓인다.
-  var base = packed ? new URL('./', location.href) : new URL('../', script.src);
+  // 한 파일 원정의 부두 창에서는 주소가 about:srcdoc이다. 문서가 물려받은 폴더를 쓴다.
+  var base = packed ? new URL('./', document.baseURI) : new URL('../', script.src);
   var pages = packed
     ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' }
     : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' };

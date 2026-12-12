@@ -405,7 +405,7 @@
               save();
               if(!document.body.dataset.kilnLookout){window.OnyouCampaign.go('boils',{tier:age,sound:Boolean(opts.sound)});return;}
               window.OnyouCampaign?.enter('boils',{tier:age,sound:Boolean(opts.sound)});
-              const url=new URL(document.body.dataset.kilnLookout,location.href);
+              const url=new URL(document.body.dataset.kilnLookout,document.baseURI);
               url.hash=new URLSearchParams({age:String(age),sound:opts.sound?'1':'0'}).toString();
               location.assign(url);
             },true)] : [])],leave);

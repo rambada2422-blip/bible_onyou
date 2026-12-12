@@ -164,7 +164,7 @@
     window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:keepSound, nextMission:openDust});
   }
   function openKiln(params){
-    const url=new URL(document.body.dataset.kilnLookout,location.href);
+    const url=new URL(document.body.dataset.kilnLookout,document.baseURI);
     url.hash=new URLSearchParams(params).toString();
     location.assign(url);
   }
