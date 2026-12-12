@@ -17,7 +17,7 @@ const paths=[
 const median=ns=>ns.slice().sort((a,b)=>a-b)[Math.floor(ns.length/2)];
 async function trial(browser,url,[name,uri,sel,open,next],round){
   const errors=[],id=[label,display,name,round].join('-');
-  const ctx=await browser.newContext({viewport:{width,height},locale:'ko-KR',isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
+  const ctx=await browser.newContext({viewport:{width,height},locale:'ko-KR',isMobile:mobile,hasTouch:mobile,deviceScaleFactor:Number(process.env.TEST_DPR)||(mobile?2:1)});
   const page=await ctx.newPage(),start=Date.now(),beforeLoad=os.loadavg()[0];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(60000);
