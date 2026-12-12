@@ -23,6 +23,14 @@ async function play(browser, url, tier) {
     await page.screenshot({path:path.join(out,'t'+(tier+1)+'-'+name+'.png')});
   };
   const tap = async name => find(name).tap();
+  const turn = async name => {
+    if(tier!==0)return;
+    await page.setViewportSize({width:568,height:320});
+    await shot(name+'-가로');
+    console.log(name,'가로·세로 초과(px)',await page.locator('dialog[open]:visible').last().evaluateAll(els=>els.map(el=>[el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])));
+    await page.setViewportSize(viewport);
+    await pause(180);
+  };
   const session = await page.context().newCDPSession(page);
   async function drag(from,to,miss=false) {
     const b = await from.boundingBox(),d=await to.boundingBox();
@@ -103,9 +111,15 @@ async function play(browser, url, tier) {
     await tap('시간표로 돌아가기');
     for(const name of ['요셉','여호수아']){
       await tap('목적지 다시 고르기');await tap(name);
-      await page.locator('.by-album-open').tap();
+      await page.locator('.by-menu').waitFor();
+      await shot('08a-'+name);await turn('08a-'+name);
+      if(name==='여호수아'){
+        await tap('발자국 따라가기');await shot('08b-직접');await tap('닫기');
+      }
+      await page.locator('.by-menu .by-album-open').tap();
       const slip=page.locator('.by-slip').first(),slots=page.locator('.by-slide');
       await shot('09-'+name);
+      await turn('09-'+name);
       if (name==='여호수아') {
         await tap('백성의 발자국 따라가기');
         const route=page.locator('.by-crossing input');
@@ -114,10 +128,12 @@ async function play(browser, url, tier) {
         check.equal(await route.inputValue(),'5');
         await tap('백성');
         await page.getByText(/백성은 건너고 있어요/).waitFor();
+        await turn('09a-강가');
         await shot('09a-강가');await tap('제사장들');await route.press('End');
         await page.getByText(/건너편에 닿았어요/).waitFor();
         await shot('09b-강가');await tap('글과 사진 견주기');await tap('먼 성읍');
         await page.getByText(/성읍은 멀리/).waitFor();await shot('09c-젖은강가');
+        await turn('09c-젖은강가');
         await tap('강바닥');await page.getByText(/강물이 멈추어서/).waitFor();
         await shot('09d-마른땅');await tap('메모로 돌아가기');
       }
@@ -139,16 +155,38 @@ async function play(browser, url, tier) {
         await page.getByText(/두 기록의 절 번호/).waitFor();await shot('09b-왕궁');
         await tap('인장 반지');await tap('금 사슬');
         await page.getByText(/같은 절에서/).waitFor();
+        await turn('09c-왕궁');
+        await tap('그림에 두 물건 표시하기');
+        const slipFor = name=>page.locator('.by-marks').getByRole('button',{name,exact:true});
+        await slipFor('인장 반지').tap();await tap('왕의 머리에 표시하기');
+        await page.getByText(/바로의 머리예요/).waitFor();
+        await shot('09d-왕궁');await turn('09d-왕궁');
+        if(tier===1)await drag(slipFor('금 사슬'),find('목에 표시하기'));
+        else {await slipFor('금 사슬').tap();await tap('목에 표시하기');}
+        await tap('사진으로');await tap('남은 한 곳 표시하기');
+        await slipFor('인장 반지').tap();await tap('손에 표시하기');
+        await page.getByText(/두 곳을 표시했어요/).waitFor();
+        await shot('09e-왕궁');await turn('09e-왕궁');await tap('사진으로');
       }
       await shot('10-'+name);
-      await tap('수첩 닫기');await tap('시간표로 돌아가기');
+      await tap('수첩 닫기');await shot('10a-'+name);
+      if(name==='여호수아'){
+        await tap('건넌 자리 다시 보기');await page.getByText(/견주었어요/).waitFor();await tap('닫기');
+      } else {
+        await tap('견준 두 사진 다시 보기 비교함');await tap('두 물건의 자리 다시 보기');
+        await tap('다시 표시하기');await tap('사진으로');await tap('수첩 닫기');
+      }
+      await tap('시간표로 돌아가기');
     }
     await page.goto(url+'#horeb');
+    await find('양 떼 살펴보기').waitFor();await turn('10b-호렙');
     await tap('양 떼 살펴보기');await tap('떨기나무 살펴보기');
+    await shot('10c-호렙');await turn('10c-호렙');
     await tap('관찰 그림 크게 보기');
     check.equal(await page.locator('.by-observe input').inputValue(),'80');
     await page.locator('.by-frames').tap({position:{x:Math.round((await page.locator('.by-frames').boundingBox()).width*.3),y:96}});
     await page.locator('.by-in-focus').waitFor();await shot('11-관찰');
+    await turn('11-관찰');
     await page.keyboard.press('Escape');
     await page.reload();await tap('관찰 그림 크게 보기');
     check(Math.abs(Number(await page.locator('.by-observe input').inputValue())-30)<=1);
@@ -160,10 +198,12 @@ async function play(browser, url, tier) {
     await shot('11a-자세');await tap('그림 닫기');await tap('다음');
     if(tier===0)await page.locator('.find-word').first().tap();
     await tap('다음');await tap('관찰 그림 크게 보기');
-    await page.locator('.by-observe input').press('Home');
+    await page.locator('.by-frames').tap({position:{x:Math.round((await page.locator('.by-frames').boundingBox()).width*.20),y:74}});
     await page.getByText(/같은 자리에 가지/).waitFor();
     await page.locator('.by-saved-leaf').waitFor();
-    await shot('12-겹침');await tap('표시한 자세 나란히 보기');
+    await shot('12-겹침');await turn('12-겹침');
+    await tap('표시한 잎 나란히 보기');await shot('12a-잎견주기');await turn('12a-잎견주기');
+    await tap('표시한 자세 나란히 보기');
     await shot('12a-자세견주기');await page.keyboard.press('Escape');
     if(tier===0){
       for (const label of ['아브라함','이삭','야곱']) await page.getByText(label,{exact:true}).first().tap();

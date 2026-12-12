@@ -159,12 +159,12 @@
 .by-focus.by-saved-pose,.by-focus.by-aim-pose.by-in-focus {border-color:#ffcf5d;box-shadow:0 0 0 1px #632a11}
 .by-observe [hidden] {display:none}
 .by-pose-button {display:block;margin:6px auto 0;background:#ffe1a4;color:#1a3031;font-weight:bold}
-.by-observe:has(.by-pose-button:not([hidden])) .by-frames {width:min(100%,33dvh)}
+.by-observe:has(.by-crops:not([hidden])) .by-frames {width:min(100%,31dvh)}
 .by-closeups {display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:10px auto}
 .by-closeup {display:block;background-size:357% 357%;width:100%;aspect-ratio:2/3;border-radius:6px;border:1px solid #997849}
 @media(max-height:520px) and (min-width:540px) {
  .by-closeups {grid-area:1/1/5/2}
- .by-observe:has(.by-pose-button:not([hidden])) .by-frames {width:min(100%,53dvh);grid-row:1/5}
+ .by-observe:has(.by-crops:not([hidden])) .by-frames {width:min(100%,53dvh);grid-row:1/5}
 }
 .vcard .by-return-leaf {display:block;background:#d7ecce;color:#123d34}
 .by-trace {background:#d9eddf;border-color:#85a993;margin-bottom:4px}
@@ -189,3 +189,58 @@
 .by-figure.ground {top:50%;left:39%}
 .by-figure[aria-pressed=true] {background:#11604e}
 .by-shore {margin-top:6px;padding:6px 8px;background:#f1e5c8;color:#2f3c4f;line-height:1.4;border-left:3px solid #936739}
+
+/* 두 우회길의 선택 관찰은 새로 추가되는 단서보다 먼저 보인다. */
+.by-menu {display:flex;gap:5px;align-self:stretch}
+.by-menu button {min-width:0;flex:1;padding-inline:5px;word-break:keep-all}
+.by-menu.nudge {outline:3px solid #19443e;outline-offset:2px;border-radius:8px}
+.by-menu .by-direct {border:1px solid #85a993;border-radius:10px;color:#15493e;font-weight:bold;margin:0;min-height:44px}
+.by-menu:has(.by-direct) .by-album-open {flex:1.45}
+.by-menu:has(.by-direct) svg,.by-album-progress:empty,.by-album [hidden] {display:none}
+.by-album-progress {padding:3px 5px;border-radius:6px;white-space:nowrap;background:#fdf7e7;color:#56452b;font-size:.9em}
+.by-mark-open {background:#d9eddf;border-color:#85a993;width:100%}
+.by-palace-board {margin:8px auto;width:min(100%,55dvh);aspect-ratio:428/375;position:relative}
+.by-palace-board img {width:100%;height:100%;border-radius:10px;display:block}
+.by-palace-mark {position:absolute;transform:translate(-50%,-50%);width:22%;height:25%;min-height:44px;min-width:44px;
+  color:white;border-radius:50%;border:3px dashed white;box-shadow:0 0 0 2px #253038;
+  font:700 .95rem/1.2 var(--f-body);background:#1b242e12}
+.by-palace-mark span {position:absolute;left:50%;bottom:96%;transform:translateX(-50%);border-radius:6px;white-space:nowrap;
+  background:#192539;padding:3px 5px;pointer-events:none}
+.by-palace-mark.by-near,.by-palace-mark:disabled {opacity:1;border:3px solid #c3ff97;box-shadow:0 0 0 2px #164539;background:#14463d14}
+.by-palace-mark:disabled span {background:#14463d}
+.by-palace-mark:nth-child(3) span {top:96%;bottom:auto}
+.by-marks .by-notes {overflow:visible}
+.by-marks .by-slip {margin-top:2px}
+.horeb-picture .horeb-expand-label {background:#ffe4a4;color:#1f3540;border:1px solid #5e4a27;padding:6px 9px;border-radius:8px}
+.horeb-picture.by-visited .horeb-expand-label {background:#d1efda;border-color:#305648}
+.by-crops {display:flex;gap:5px}
+.by-crops button {flex:1;font-size:.92rem;word-break:keep-all;padding-inline:3px}
+.by-crops .by-examined {background:#d1efda}
+.by-crops button[aria-pressed=true] {color:#17292b;background:#f7bd58;box-shadow:inset 0 0 0 3px white}
+@media (max-width:360px), (max-height:520px) {
+ .sheet-body.arrive:has(.by-menu) {padding-top:10px;gap:5px}
+ .sheet-body.arrive:has(.by-menu) h2 {font-size:22px}
+ .by-menu button {font-size:.91rem;line-height:1.3}
+ .by-album h2 {font-size:1.08rem;margin:5px 0}
+ .by-deck {padding-block:3px}
+ .by-marks .by-palace-mark {font-size:.83rem}
+ .by-frames {width:min(100%,39dvh)}
+}
+@media (max-height:520px) and (min-width:540px) {
+ /* 호렙의 도착지와 본문 표시는 이 폭에서 오른쪽 안내지에도 있다. */
+ .stage.horeb-pasture .hud .where,.stage.horeb-witness .hud .where {display:none}
+ .stage:is(.horeb-pasture,.horeb-witness) .hud {justify-content:space-between}
+ .by-album[open] {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:center;padding:9px}
+ .by-album header,.by-album h2,.by-album .by-trace,.by-album .by-mark-open,.by-album .by-clue-line,.by-album .by-shore {grid-column:2}
+ .by-album header {font-size:.9rem}
+ .by-album .by-clue-line,.by-observe p {font-size:.9rem;line-height:1.35}
+ .by-album .by-clue-line img {width:32px;height:32px}
+ .by-album .by-deck,.by-album .by-palace-board,.by-album .by-ford {grid-area:1/1/5/2}
+ .by-album .by-palace-board {margin-block:2px;width:min(100%,72dvh)}
+ .by-marks .by-notes {grid-column:2}
+ .by-crossing .by-ford {width:min(100%,77dvh);margin:0 auto}
+ .by-crossing input,.by-crossing .by-album-open {grid-column:2}
+ .by-crossing .by-shore {font-size:.86rem;padding:4px 6px}
+ .by-closeups {max-width:min(100%,49dvh)}
+ .by-observe .by-frames {width:min(100%,52dvh)}
+}

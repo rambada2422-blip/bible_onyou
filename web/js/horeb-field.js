@@ -9,7 +9,7 @@
     const v = app.state.horebLook;
     return {leaf: Number.isInteger(v?.leaf) && v.leaf>=18 && v.leaf<=41 ? v.leaf : null,
       pose:Number.isInteger(v?.pose) && v.pose>=76 && v.pose<=92 ? v.pose : null,
-      both: v?.both === true};
+      both: v?.both === true, leafView:v?.leafView===true, poseView:v?.poseView===true};
   }
   function observe(compare, inspect, look, onChange, pose=false) {
     const finish = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'그림 닫기');
@@ -22,7 +22,7 @@
     const range = el('input',{type:'range',min:'0',max:'100',step:'1',value:compare?'95':String(start),'aria-label':name});
     const info = el('p',{role:'status'});
     const dialog = el('dialog',{class:'by-observe','aria-label':name},
-      el('header',{},el('strong',{},compare?'출 3:2–6 · 두 그림':pose?'출 3:4 · 그림 관찰':'출 3:2–3 · 관찰경'),finish),
+      el('header',{},el('strong',{},compare?'출 3:2–6 · 두 그림':pose?'앞 그림 · 출 3:4':'출 3:2–3 · 관찰경'),finish),
       scene,range,info);
     const after = el('span',{class:'by-after',role:'img','aria-label':'모세가 얼굴을 가린 모습'});
     let flip;
@@ -33,25 +33,38 @@
         const saved=el('span',{class:'by-focus by-saved-pose','aria-hidden':'true'});
         saved.style.left=look.pose+'%';
         scene.append(saved);
-        const closeups=el('div',{class:'by-closeups'});
-        for(const [key,label] of [['standing','처음 본 자세'],['covered','얼굴을 가린 모습']]){
-          const image=el('span',{class:'by-closeup',role:'img','aria-label':label});
-          image.style.backgroundImage='url("'+from(key)+'")';
-          image.style.backgroundPosition=Math.min(100,(look.pose-14)*100/72)+'% 57%';
-          closeups.append(el('div',{},image,label));
-        }
-        flip=el('button',{type:'button',class:'by-secondary by-pose-button','aria-pressed':'false'},'표시한 자세 나란히 보기');
-        closeups.hidden=true;
-        flip.onclick=()=>{
-          const show=closeups.hidden;
-          closeups.hidden=!show;scene.hidden=range.hidden=show;
-          flip.setAttribute('aria-pressed',String(show));
-          flip.textContent=show?'전체 그림으로 돌아가기':'표시한 자세 나란히 보기';
-          if(show) info.textContent='그림 관찰 · 내가 표시한 자리예요. 모세가 얼굴을 가렸어요. 출 3:6';
-          else draw(false);
-        };
-        dialog.append(flip);scene.after(closeups);
       }
+      // 앞 그림의 표시는 확대할 자리를 정한다. 건너뛴 곳은 기본 위치로 비교한다.
+      const closeups=el('div',{class:'by-closeups',hidden:true});
+      flip=el('div',{class:'by-crops',role:'group','aria-label':'나란히 볼 곳 고르기'});
+      for (const part of ['leaf','pose']) {
+        const leaf=part==='leaf';
+        const focus=look[part]||(leaf?30:84);
+        const caption=(leaf?'잎':'자세')+' 나란히 보기';
+        const button=el('button',{type:'button',class:'by-secondary by-pose-button',
+          'aria-label':(look[part]?'표시한 ':'')+caption,'aria-pressed':'false'},caption);
+        const key=part+'View';
+        button.classList.toggle('by-examined',!!look[key]);
+        button.onclick=()=>{
+          const active=button.getAttribute('aria-pressed')!=='true';
+          closeups.hidden=!active;scene.hidden=range.hidden=active;
+          for (const target of flip.children)target.setAttribute('aria-pressed',String(active&&target===button));
+          closeups.replaceChildren();
+          if(!active){draw(false);return;}
+          for(const [picture,label] of [['standing',leaf?'처음 본 잎':'처음 본 자세'],['covered',leaf?'다음 그림의 잎':'얼굴을 가린 모습']]){
+            const image=el('span',{class:'by-closeup',role:'img','aria-label':label});
+            image.style.backgroundImage='url("'+from(picture)+'")';
+            image.style.backgroundPosition=Math.min(100,(focus-14)*100/72)+'% '+(leaf?'47%':'57%');
+            closeups.append(el('div',{},image,label));
+          }
+          button.classList.add('by-examined');
+          if(onChange&&!look[key]){look[key]=true;onChange();}
+          info.textContent='그림 관찰 · '+(look[part]?'내가 표시한 곳이에요. ':'')+
+            (leaf?'두 그림 모두 푸른 잎이 보여요.':'모세가 얼굴을 가렸어요. 출 3:6')+' 한 번 더 누르면 전체가 보여요.';
+        };
+        flip.append(button);
+      }
+      dialog.append(flip);scene.after(closeups);
     }
     if ((pose||compare) && look.leaf) {
       const saved = el('span',{class:'by-focus by-in-focus by-saved-leaf','aria-hidden':'true'});
@@ -79,14 +92,14 @@
       if (compare) {
         pointer.classList.add('by-divider');
         after.style.clipPath = 'inset(0 0 0 '+x+'%)';
-        if (moved && x < 15) found=true;
+        if (moved && x <= 22) found=true;
       } else {
         const onTarget=pose?x>=76&&x<=92:x>=18&&x<=41;
         pointer.classList.toggle('by-in-focus',onTarget);
         if(moved)found=onTarget;
       }
       if(flip)flip.hidden=!found&&!look.both;
-      info.textContent = found ? (compare ? '그림 관찰 · 모세의 자세가 달라져도 같은 자리에 가지가 보여요.' :
+      info.textContent = found ? (compare ? '그림 관찰 · 같은 자리에 가지가 보여요. 잎과 자세 중 어디가 달라졌나요?' :
         pose?'그림 관찰 · 모세가 서 있는 모습을 표시했어요. 나중에 자세를 견줘 봐요.':
         '그림 관찰 · 불꽃 사이에서 푸른 잎을 찾았어요. 이 자리에 표시를 남겨요.') :
         (compare && look.leaf ? '초록 원은 내가 찾은 잎이에요. 왼쪽으로 밀어 모세와 잎을 견줘요.' : firstTip);
@@ -126,9 +139,10 @@
     function showLabel() {
       const near = inspect.classList.contains('horeb-near');
       const covered = photo.dataset.view==='covered';
-      const label = near ? (look.leaf?'내가 찾은 잎 · 크게 보기':'가지 관찰 · 크게 보기') :
-        covered ? (look.both?'두 그림 다시 견주기':look.leaf?'잎을 표시한 두 그림 견주기':'두 그림 겹쳐 보기') :
-        look.pose?'모세가 선 곳 다시 보기':'모세가 선 곳 표시하기';
+      const label = near ? (look.leaf?'잎 표시함 · 다시 보기':'선택 관찰 · 잎 찾기') :
+        covered ? (look.both?(look.leafView&&look.poseView?'두 곳 관찰함 · 다시 보기':'잎과 자세 나란히 보기'):'선택 관찰 · 두 그림 견주기') :
+        look.pose?'자세 표시함 · 다시 보기':'선택 관찰 · 모세가 선 곳 찾기';
+      inspect.classList.toggle('by-visited',!!(near?look.leaf:covered?look.both:look.pose));
       inspect.querySelector('.horeb-expand-label').textContent = label;
       inspect.setAttribute('aria-description', label);
     }
