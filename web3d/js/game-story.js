@@ -50,7 +50,7 @@ BO3D.gameModules.story = function (G) {
     G.overlay.replaceChildren(
       G.el('div', { class: 'eyebrow', text: '요단강과 호렙 · 3D 체험판' }),
       G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
-      G.el('p', { class: 'game-sub', text: '직접 걸어가서 그 자리를 지켜봐요' }),
+      G.el('p', { class: 'game-sub', text: '앞 이야기 · 세 친구는 애굽에서 이스라엘 사람들이 벽돌을 만드는 모습을 보았어요.' }),
       G.el('h2', { text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb),
       G.el('h2', { text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
       G.btn('탐험 시작', function () { G.S.tier = tier; G.S.ch = ch; if (G.C3 && BO3D.jordan) G.route(); else begin(); }, 'wide'),
