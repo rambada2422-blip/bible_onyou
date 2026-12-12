@@ -86,6 +86,39 @@ body.on-crossing {
 .cx-bar button {
   font-size: 13px !important;
 }
+#crossing .cx-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  min-height: 44px;
+  border: 1px solid #f4d49a99;
+  border-radius: 999px;
+  background: #0b2025ed;
+  color: #ffe6b8;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cx-home::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+}
+#crossing[data-mode='walk'] .cx-home {
+  display: none;
+}
+.cx-home + .cx-brand {
+  margin-inline-end: auto;
+}
+@media (max-width: 480px) {
+  .cx-home + .cx-brand {
+    display: none;
+  }
+}
 .cx-cover,
 .cx-panel {
   position: absolute;
@@ -503,6 +536,16 @@ body.on-crossing {
   .cx-cover h1 {font-size:42px}
   .cx-cover .cx-lead {font-size:14px;line-height:1.4}
   .cx-cover .cx-links {gap:4px 16px}
+  /* 건넌 뒤 네 번째 단추가 생겨도 출애굽기 장절과 입구를 가리지 않는다. */
+  #crossing:has(.cx-home) .cx-copy {
+    max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - 66px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding:7px;
+    margin:-7px;
+  }
+  #crossing:has(.cx-home) .cx-cover .cx-links {column-gap:12px;font-size:15px}
+  #crossing:has(.cx-home) .cx-cover .cx-primary {gap:14px;padding:10px 14px}
   .cx-mission {left:auto;right:4vw;top:67px;max-width:45%;display:grid;gap:2px}
   .cx-fork {top:105px;width:95%;max-width:none}
   #crossing .cx-branch {min-height:44px;padding:5px;font-size:14px;max-width:157px}
