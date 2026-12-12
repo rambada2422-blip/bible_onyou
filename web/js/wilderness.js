@@ -214,10 +214,76 @@
     }
     const relayLines=()=>rock()?['빈 항아리를 사진에 담았어요','반석에서 나는 물소리를 녹음했어요','흐르는 물길을 따라 수첩에 그렸어요']:
       ['접사 렌즈로 살펴봤어요','눈금을 「'+stage.units[stage.aim]+'」에 맞췄어요','「'+stage.choices[stage.match]+'」 이름표를 골랐어요'];
+    // 어린 연령은 맡은 한 가지 일만 직접 한다. 내 관찰과 뒤를 맡은 친구의 응답을 구분한다.
+    function exchange(){
+      const me=role(),mate=(me+1)%3;
+      const entries={
+        marah:[['백성','나무'],['물결을 봐!', '나무를 찾았어!', '파문이 보여!']],
+        elim:[['샘','장막'],['나뭇잎이 보여!', '샘을 찾았어!', '그늘이 보여!']],
+        sabbath:[['여섯째','일곱째'],['두 몫이야!', '장막이 보여!', '쉬는 날이야!']],
+        rock:[['항아리','물길'],['물소리가 들려!', '물길을 그렸어!', '물길이 이어졌어!']]
+      };
+      const entry=entries[stage.id];if(!entry)return null;
+      const [labels,answers]=entry;
+      const split=me===0&&inRange(p.closeup,0,100)?p.closeup:50;
+      const focus=split<34?0:split>66?1:-1;
+      const item=rock()?['항아리 사진','물소리 녹음','물길 그림'][me]:
+        me===0?(focus<0?'두 사진':labels[focus]+' 사진'):me===1?stage.units[stage.aim]+' 눈금':stage.choices[stage.match];
+      const answer=stage.frames&&me===0&&focus===1?'쉬는 날이야!':answers[me];
+      return {mate,labels,split,item,answer};
+    }
     function relay(){
-      const lines=relayLines();
-      return el('ol',{class:'wf-relay','aria-label':'세 친구의 기록'},crew.map((a,i)=>
-        el('li',{class:i===role()?'wf-relay-mine':'',title:lines[i]},el('b',{},a.name),el('span',{},label(i)))));
+      const lines=relayLines(),pair=exchange();
+      return el('ol',{class:'wf-relay','aria-label':'세 친구의 기록'},crew.map((a,i)=>{
+        const mine=i===role(),reply=pair&&i===pair.mate;
+        const content=reply?pair.answer:mine&&pair?pair.item:label(i);
+        return el('li',{class:mine?'wf-relay-mine':reply?'wf-answer':'',title:lines[i]},
+          pair?BO.wildFeel.portrait(a.id,reply?'smile':'neutral'):null,el('b',{},a.name),el('span',{},content));
+      }));
+    }
+    function readRelay(){
+      const pair=exchange();
+      const lines=relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ');
+      return readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+lines+
+        (pair?' 내가 맡은 기록은 '+pair.item+'. '+crew[pair.mate].name+'의 대답. '+pair.answer:''));
+    }
+    // 접사로 같은 자리의 두 기록을 나란히 본다. 눈금으로 어느 쪽을 크게 남길지 고른다.
+    function compareNear(complete){
+      const pair=exchange();if(!pair||rock()||!complete&&p.phase!==0)return;
+      const views=stage.frames?stage.photoCrops.map((crop,i)=>({crop,later:!!i})):
+        [stage.observations[stage.id==='marah'?1:0],stage.observations[2]];
+      const row=el('div',{class:'wf-near-pair'});
+      const photos=views.map(({crop,later},i)=>{
+        const source=el('canvas',{}),picture=el('canvas',{width:440,height:252,role:'img',
+          'aria-label':stage.evidence[i][0]+' · '+(stage.frames?stage.trail[i][0]:views[i].label)});
+        paint(source,later);
+        const k=source.width/800;
+        picture.getContext('2d').drawImage(source,...crop.map(v=>v*k),0,0,440,252);
+        const photo=el('figure',{},picture,el('figcaption',{},pair.labels[i]));
+        row.append(photo);return photo;
+      });
+      const root=el('div',{class:'wf-near'+(complete?' wf-near-done':'')},row);
+      const pick=el('input',{type:'range',min:0,max:100,step:5,value:pair.split,'aria-label':'크게 볼 사진 고르기'});
+      function show(){
+        const n=Number(pick.value),focus=n<34?0:n>66?1:-1;
+        row.style.gridTemplateColumns=(66-n*.32)+'fr '+(34+n*.32)+'fr';
+        photos.forEach((f,i)=>f.classList.toggle('wf-focused',focus===i));
+        pick.setAttribute('aria-valuetext',focus<0?'나란히':stage.evidence[focus][0]);
+        if(!complete){
+          const view=stage.evidence[focus===1?1:0];
+          ui.evidence.textContent=view[0]+' · 출 '+view[1];
+          ui.closeupVerse=view[1];
+        }
+      }
+      if(!complete){
+        ui.closeup=root;
+        root.addEventListener('click',e=>e.stopPropagation());
+        root.addEventListener('keydown',e=>e.stopPropagation());
+        pick.addEventListener('input',()=>{p.closeup=Number(pick.value);show();});
+        pick.addEventListener('change',()=>{app.save();play('tap');});
+        root.append(el('label',{},'밀어서 확대',pick));
+      }
+      ui.field.append(root);show();
     }
     function readAloud(text){
       const st=el('p',{class:'wf-read-status',role:'status',hidden:true});
@@ -253,7 +319,7 @@
         root.querySelector('.sf-desk strong')?.after(relay());
         root.querySelectorAll('.sf-credit,.sf-task-title').forEach(n=>{n.hidden=true;});
         root.classList.add('wf-done');
-        desk.append(readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ')));
+        desk.append(readRelay());
       }else{
         const say=direction?.textContent||'';
         if(direction&&p.phase!==1)direction.hidden=true;
@@ -469,6 +535,7 @@
       ui.field.setAttribute('aria-label',stage.title+'의 탐사로. 현재 '+(p.pos+1)+'번째 칸.');
       ui.track.textContent=p.pos===target()?'도착 · '+spotName():(p.pos<target()?'오른쪽':'왼쪽')+' '+Math.abs(target()-p.pos)+'칸 · '+spotName();
       ui.panel.hidden=resting()||!(s.actor===p.phase&&p.pos===target());
+      if(ui.closeup)ui.closeup.hidden=ui.panel.hidden;
       if(ui.rest)ui.rest.hidden=!(resting()&&p.pos===0);
       const charting=p.phase===2&&!ui.panel.hidden&&p.mapped<stage.trail.length;
       ui.pin.hidden=charting||!!(stage.frames&&p.phase===2&&!ui.panel.hidden);
@@ -527,7 +594,7 @@
     }
     function controls(){
       const evidence=currentEvidence();
-      ui.evidence=button(evidence[0]+' · 출 '+evidence[1],()=>scrollText(s.index,currentEvidence()[1]));
+      ui.evidence=button(evidence[0]+' · 출 '+evidence[1],()=>scrollText(s.index,ui.closeupVerse||currentEvidence()[1]));
       if(!(young()&&p.phase===2))ui.panel.append(el('div',{class:'wf-evidence'},ui.evidence));
       if(p.phase===0){
         ui.panel.append(ui.primary=button('접사 렌즈로 살펴보기',()=>{
@@ -998,11 +1065,13 @@
           content.append(goal,ui.aside,ui.talk,ui.panel,ui.status,readAloud(crew[r].name+' 차례예요. 그림에서 '+spotName()+' 표시를 눌러 걸어가요. 그다음 '+steps[r]+' '+
             crew[r].lines[0]+' 찾을 기록은 「'+ev[0]+'」이에요. 출애굽기 '+ev[1].replace(':','장 ')+'절에 나와요.'));
         }else content.append(goal,moves,ui.aside,team,ui.talk,ui.panel,ui.status);
+        if(small)compareNear(false);
         showFace(s.actor,'neutral');position();showHint();
       }else{
+        if(small)compareNear(true);
         ui.cardText=el('p',{},stage.notes[s.mode]);
         if(small)ui.field.querySelector('.wf-frame-label').hidden=true;
-        const reward=el('section',{class:'wf-prize'},el('h2',{},small?'수첩에 모았어요':'현장 기록 보관 완료'),el('b',{},stage.card+' 관찰 카드'),ui.cardText,
+        const reward=el('section',{class:'wf-prize'},el('h2',{},small?(exchange()?'내 기록':'수첩에 모았어요'):'현장 기록 보관 완료'),el('b',{},stage.card+' 관찰 카드'),ui.cardText,
           small?relay():null,
           button('말씀 인장 · 출 '+stage.seal,()=>scrollText(s.index,true)),
           small?null:button(p.reviewEarly?'나중 기록 다시 보기':'처음 기록 다시 보기',event=>{
@@ -1031,7 +1100,7 @@
         }
         content.append(reward,next);
         if(small){
-          content.append(button('다른 친구로 다시 하기',replayYoung),readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ')));
+          content.append(button('다른 친구로 다시 하기',replayYoung),readRelay());
         }else{
         if(!mountain&&s.index===end)content.append(button('시내산 수첩으로',()=>route(trail)));
         content.append(button('이 장소 다시 답사',()=>{

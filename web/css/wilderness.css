@@ -229,3 +229,22 @@
 .elim-spring {width:1rem;height:1rem;background:#2a8492;transform:rotate(45deg);border-radius:12% 55% 65% 55%;box-shadow:inset -3px -2px #165663}
 .elim-palm {display:block;position:relative;width:1rem;height:1.55rem;background:linear-gradient(90deg,transparent 39%,#8a5229 40% 60%,transparent 61%)}
 .elim-palm::before {content:'';display:block;position:absolute;inset:0 0 35%;background:#315c42;clip-path:polygon(0 65%,24% 28%,10% 13%,40% 21%,50% 0,64% 21%,95% 10%,75% 30%,100% 65%,65% 48%,83% 100%,49% 60%,12% 100%,36% 50%)}
+
+/* 한 친구가 직접 남긴 사진과 대답을 나란히 둔다. */
+.wf-near {position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;background:#25463e;padding:6px}
+.wf-near-pair {display:grid;min-height:0;gap:5px}
+.wf-near figure {position:relative;overflow:hidden;min-width:0;margin:0;border:2px solid #fff1d6;border-radius:8px}
+.wf-near canvas {display:block;width:100%;height:100%;object-fit:cover}
+.wf-near figcaption {position:absolute;bottom:4px;left:4px;max-width:calc(100% - 8px);background:#1b403d;color:#fff6d7;padding:2px 7px;border-radius:5px;font-weight:bold}
+.wf-near figure.wf-focused {border-color:#ffc250}
+.wf-near .wf-focused figcaption {background:#fbd275;color:#2d2d1b}
+.wf-near label {display:flex;align-items:center;gap:.6rem;padding:0 .5rem;color:#fff3ce;font-weight:700}
+.wf-near input {flex:1;min-width:44px;min-height:44px;margin:0;accent-color:#ffc250}
+.wf-near input:focus-visible {outline-color:#ffd97a}
+.wf-near-done {grid-template-rows:minmax(0,1fr)}
+.wf-relay li:has(img) {align-items:center;padding:.24rem .55rem}
+.wf-relay img {width:30px;height:30px;border-radius:50%;background:#e9dbbe}
+.wf-relay li.wf-answer {background:#20493f;color:#fff3ce;font-weight:700;animation-delay:.25s}
+.rp-screen .wf-relay li.wf-answer {background:#ffebbe;color:#253b34}
+.wf-relay li.wf-relay-mine {animation-delay:0s}
+.wf-near .wf-focused canvas {transform:scale(1.24)}
