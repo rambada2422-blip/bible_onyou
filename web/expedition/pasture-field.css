@@ -92,3 +92,30 @@ button.pasture-token:active{cursor:grabbing}
 @media(prefers-reduced-motion:reduce){.pasture-clock:is(.tilt-left,.tilt-right){transform:none}}
 
 #pastureBody summary{min-height:44px;padding-block:10px;cursor:pointer}
+
+/* 속도나 실수 안내가 바뀔 때 표식과 싣는 손의 자리가 바뀌지 않게 한다. */
+#pasturePanel:has(.pasture-clock) #pastureChoices{
+  position:static;display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-top:4px;padding:0
+}
+#pasturePanel:has(.pasture-clock) #pastureChoices button{padding-inline:4px}
+#pasturePanel:has(.pasture-clock) #pastureChoices button:last-child{grid-column:1/-1}
+#pasturePanel .pasture-clock + [role=status]{min-height:3.96em;line-height:1.32}
+@media(orientation:landscape){
+  #pastureField[data-stage=hoist] #pasturePanel:has(.pasture-clock){width:min(93vw,clamp(306px,47vw,448px))}
+}
+@media(max-height:590px),(max-width:390px){
+  #pasturePanel:has(.pasture-clock) .panel-inner{padding:10px 12px}
+  #pasturePanel:has(.pasture-clock) :is(#pastureTitle,#pastureTag){display:inline-block;vertical-align:middle;margin:0 7px 0 0}
+  #pasturePanel:has(.pasture-clock) #pastureBody p{font-size:.94rem;line-height:1.32;margin:5px 0}
+  #pasturePanel .pasture-clock{margin:7px 4px}
+  #pasturePanel:has(.pasture-clock) #pastureChoices button{font-size:.93rem}
+}
+@media(max-height:450px){
+  /* 사진 전체와 틀린 이유를 읽은 뒤 보조 단추까지 한 방향으로 내린다. */
+  #pasturePanel:has(.pasture-map,.pasture-compare) #pastureChoices{position:static}
+  #pasturePanel:has(.pasture-map) :is(#pastureTag,#pastureTitle){display:inline-block;margin:0 10px 5px 0}
+  #pastureBody:has(.pasture-map){display:grid;grid-template-columns:50px minmax(0,1fr);gap:6px;align-items:center}
+  #pastureBody:has(.pasture-map)>:not(.pasture-token,.pasture-map){grid-column:1/-1;margin-block:0}
+  #pastureBody .pasture-map{padding:6px}
+  #pasturePanel:has(.pasture-map) .pasture-pin img{max-height:38dvh;object-fit:contain}
+}
