@@ -30,7 +30,8 @@ dialog.sf-dialog,.sf-dialog * {box-sizing:border-box}
 .sf-dialog .sf-photo span {display:block;padding:5px 1px;font-size:clamp(.82rem,3vw,1rem)}
 .sf-dialog .sf-photo[aria-pressed=true] {background:#ace3cb;border-color:#90e1d2}
 .sf-dialog .sf-missed {outline:2px dashed #ffc884;outline-offset:1px}
-.sf-dialog.sf-album .sf-track {justify-content:center}
+.sf-dialog.sf-album .sf-track {justify-content:center;flex-wrap:wrap;gap:2px 16px}
+.sf-dialog.sf-album section {min-width:0}
 @media (max-width:375px),(max-height:610px) {
   dialog.sf-dialog {padding:9px}
   .sf-dialog .sf-tools {gap:5px}

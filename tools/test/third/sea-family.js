@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
 const [url,out,...args]=process.argv.slice(2);
-const modes=args.length?args:['320x568','390x844','1366x768','568x320','off'];
+const modes=args.length?args:['320x568','390x844','1366x768','568x320','480x320','off'];
 const shots=[[0,3],[0,1,3],[0,1,2,3]];
 async function check(browser,mode){
   const [width,height]=mode==='off'?[360,740]:mode.split('x').map(Number);
@@ -30,6 +30,12 @@ async function check(browser,mode){
   const bounds=async()=>{
     const box=await dialog.evaluate(d=>{
       const top=d.getBoundingClientRect().top,delta=d.scrollHeight-d.clientHeight,extra=d.scrollWidth-d.clientWidth;
+      const outer=d.getBoundingClientRect();
+      for(const node of d.querySelectorAll('.sf-collected,.sf-linked')){
+        if(!node.offsetWidth)continue;
+        const r=node.getBoundingClientRect();
+        if(r.left-outer.left<8||outer.right-r.right<8)throw Error('장수와 가장자리 간격 '+[r.left-outer.left,outer.right-r.right]);
+      }
       return [Math.round(top),delta,extra,...Array.from(d.querySelectorAll('button,input')).filter(e=>e.offsetWidth).map(e=>e.offsetHeight)];
     });
     console.log(mode,'창 윗선·넘친 높이·넘친 폭·조작 높이',box);
