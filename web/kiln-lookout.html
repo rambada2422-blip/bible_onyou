@@ -73,6 +73,11 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     remember();
   }
+  if (!incoming.has('sound') && window.OnyouCampaign?.sound()===false) sound=false;
+  window.addEventListener('onyou-soundchange',event=>{
+    sound=event.detail===true;
+    renderOptions();
+  });
   function renderOptions() {
     for (const button of ages) button.setAttribute('aria-pressed', String(Number(button.dataset.age) === age));
     soundButton.setAttribute('aria-pressed', String(sound));
@@ -83,7 +88,11 @@
     try { localStorage.setItem('onyou-kiln-lookout-options', JSON.stringify({age, sound})); } catch (_) {}
   }
   for (const button of ages) button.onclick = () => { age = Number(button.dataset.age); remember(); };
-  soundButton.onclick = () => { sound = !sound; remember(); };
+  function setSound(value) {
+    sound=Boolean(value);remember();
+    window.OnyouCampaign?.enter(null,{sound});
+  }
+  soundButton.onclick = () => setSound(!sound);
   const report = document.getElementById('kilnReport');
   const adult = document.getElementById('kilnAdult');
   const reportButtons = [...report.querySelectorAll('[data-report-age]')];
@@ -111,9 +120,10 @@
     if (current) return;
     cover.hidden = true;
     field.hidden = false;
+    window.OnyouCampaign?.enter(null,{sound});
     current = window.KilnLookout.mount(field, {
       age, sound, onExit:leave,
-      soundChanged(value) { sound = Boolean(value); remember(); }
+      soundChanged:setSound
     });
   };
   renderOptions();

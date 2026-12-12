@@ -78,6 +78,7 @@
   ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});
   const entry = new URL(location.href);
   const entryHash = entry.hash || (document.body.dataset.entry ? '#'+document.body.dataset.entry : '');
+  const passedSound = entry.searchParams.has('sound');
   const riverTier = ['young','middle','older'].indexOf(entry.searchParams.get('tier'));
   if(['','#frogs','#dust8','#pasture9','#quay'].includes(entryHash) && riverTier>=0){
     age=riverTier;
@@ -85,6 +86,7 @@
     entry.searchParams.delete('tier');entry.searchParams.delete('sound');
     try {history.replaceState(history.state,'',entry.href);} catch (_) {}
   }
+  if(!passedSound&&window.OnyouCampaign?.sound()===false)game.sound=false;
   selectAge(age);
   function verseNodes(refs,child){
     if(age===0)return [textNode('p','어린이 풀이 · 출 '+refs.map(i=>'7:'+i).join(', '),'credit'),child];
@@ -105,7 +107,15 @@
     show('가방 속 통역기','샤론의 단서',[details],[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)]);
     speak(details,key);
   }
-  function keepSound(value){game.sound=value;store();}
+  function keepSound(value){
+    game.sound=value;store();
+    window.OnyouCampaign?.enter(null,{sound:value});
+  }
+  window.addEventListener('onyou-soundchange',event=>{
+    const previous=game.sound;game.sound=event.detail===true;
+    if(!game.sound)stopAudio();
+    if(previous!==game.sound&&active&&panel.open&&panel.textContent.includes('부두에서 잠시 쉬기'))pause();
+  });
   function atScene(hash){try{history.replaceState(null,'',location.pathname+location.search+hash);}catch(_){/* 주소를 쓸 수 없는 환경 */}}
   function openPastures(){
     home();atScene('#pasture9');
@@ -366,7 +376,7 @@
   function home(){dismiss();if(focus)closeFocus();active=false;store();stopStick();stand();el('hud').hidden=true;el('landing').hidden=false;selectAge(age);}
   function pause(){
     show('탐험 일시정지','부두에서 잠시 쉬기',['출 7:14–25 · 세 아이의 장비와 관찰 기록은 이 기기에 저장됩니다.'],[
-      button('계속 탐험',dismiss,true),button(game.sound?'소리 끄기':'소리 켜기',()=>{game.sound=!game.sound;store();pause();}),
+      button('계속 탐험',dismiss,true),button(game.sound?'소리 끄기':'소리 켜기',()=>{keepSound(!game.sound);pause();}),
       ...(s.completed?[button('가족 카드',family)]:[]),button('첫 화면',home)
     ]);
   }
@@ -486,6 +496,7 @@
     const first=!s.started;s.started=true;active=true;stopStick();stand();camX=s.x;camZ=s.z;hintUntil=idle=0;invincible=t+1.5;
     companions.forEach((p,i)=>{p.x=s.x-.7-i*.45;p.z=s.z+.8;});store();startWorld();
     if(cone){const pos=cone.geometry.attributes.position;for(let i=0;i<=32;i++){const a=(-1+i/16)*levels[age].angle;pos.setXYZ(i+1,Math.sin(a)*3.4,0,Math.cos(a)*3.4);}pos.needsUpdate=true;}
+    window.OnyouCampaign?.enter(null,{sound:game.sound});
     el('landing').hidden=true;el('hud').hidden=false;hud();if(game.sound&&!audioContext){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioContext=new AC();}catch(_){}}
     const arrival=fromRiverbank?'강기슭을 살핀 세 아이가 강을 따라 나일강 부두에 닿았다. 샤론은 가방 속에 숨어 계속 통역한다. 이제 부두에서 귀환 부속의 신호를 따라간다.':'창세기로 향하던 타임머신이 시공간의 틈을 만나 출애굽 현장에 불시착했다. 샤론은 가방 속에 숨어 통역한다. 세 아이는 이제 부두에서 귀환 부속의 신호를 따라간다.';
     if(first){show('최현 박사의 수신 메모',fromRiverbank?'강기슭에서 부두로':'세 아이가 도착한 곳',[arrival,textNode('p','왼손 원으로 걷고, 오른손으로 관찰하거나 숨으세요. 위쪽 목표를 누르면 본문이 열립니다.','controls-tip'),...(mapContext?['이 기기에서는 평면 현장 지도로 탐험합니다.']:[])],[button('현장으로',()=>{dismiss();if(age===0)speak(scriptLines.dock,'dock');say('휴가 붉은 물결이 보이는 부두 쪽을 가리킨다.',4);},true)]);}

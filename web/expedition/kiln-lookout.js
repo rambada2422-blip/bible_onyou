@@ -155,6 +155,12 @@
         try{localStorage.setItem(key,JSON.stringify({...s,photo:null}));}catch(_){}
       }
     }
+    window.addEventListener('onyou-soundchange',event=>{
+      if(!running||sound===event.detail)return;
+      sound=event.detail===true;
+      if(!sound)silent();
+      if(panel.open&&panel.dataset.view==='pause')pause();
+    },{signal:events.signal});
     function silent(){if(voice){voice.pause();voice=null;}}
     function speak(src){silent();if(!sound)return;voice=new Audio(src);voice.play().catch(()=>{});}
     function stopMedia(){

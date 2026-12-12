@@ -459,6 +459,12 @@
     const body=s.step==='shepherd'?[c.goals[1]]:age===2?[c.olderSearch]:[c.question,el('p','🐑','trail-icon')];
     dialog('휴의 수첩',goal(),body,[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
   }
+  window.addEventListener('onyou-soundchange',event=>{
+    if(!active||opts.sound===event.detail)return;
+    opts.sound=event.detail===true;
+    if(!opts.sound)stopVoice();
+    if(panel.open&&panel.textContent.includes('탐험 일시정지'))pause();
+  });
   function pause(){
     dialog(c.title,'탐험 일시정지',[],[
       next('계속 탐험',()=>{extra=null;show();}),button(opts.sound?'소리 끄기':'소리 켜기',()=>{

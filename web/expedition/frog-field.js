@@ -456,6 +456,12 @@
     }else after();
   }
   function leave(){endVisit('첫 화면',backHome);}
+  window.addEventListener('onyou-soundchange',event=>{
+    if(!active||options.sound===event.detail)return;
+    options.sound=event.detail===true;
+    if(!options.sound)stopVoice();
+    if(panel.open&&panel.textContent.includes('탐험 일시정지'))pause();
+  });
   function pause(){
     dialog('개구리가 들어온 집','탐험 일시정지',[],[
       next('계속 탐험',showStep),button(options.sound?'소리 끄기':'소리 켜기',()=>{

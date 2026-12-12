@@ -117,11 +117,31 @@ async function witness(p,id,buttonSelector){
   await p.locator('#'+id+'Act:enabled').waitFor();
   console.log(id,'다른 탭과 일시정지 포함 ms',Date.now()-begin);
   await shot(p,id+'-ready');
+  // Playwright 조작 대기와 실제 재생 경과를 구분하는 읽기 전용 진단.
+  // 게임 시각·상태·이벤트를 바꾸지 않으며 기존 외부 측정의 상한도 유지한다.
+  const timings=await act.evaluateHandle(el=>{
+    const result={start:null,end:null,disabled:false};
+    const watcher=new MutationObserver(()=>{
+      if(el.disabled)result.disabled=true;
+      else if(result.disabled){result.end=performance.now();watcher.disconnect();}
+    });
+    el.closest('[id$="Hud"]').querySelector('.field-observation button').addEventListener('click',e=>{
+      if(!e.isTrusted)return;
+      result.start=performance.now();
+      watcher.observe(el,{attributes:true,attributeFilter:['disabled']});
+    },{capture:true,once:true});
+    return result;
+  });
   const restart=Date.now();
   await press(p,'장면 다시 보기');assert(await act.isDisabled());
   await p.locator('#'+id+'Act:enabled').waitFor();
   const ms=Date.now()-restart;
-  console.log(id,'다시 보기에서 계속까지 ms',ms);
+  const inner=await timings.jsonValue();
+  await timings.dispose();
+  assert(inner.disabled&&Number.isFinite(inner.start)&&Number.isFinite(inner.end));
+  const playback=inner.end-inner.start;
+  console.log(id,'다시 보기에서 계속까지 ms',ms,'브라우저 클릭부터 활성 ms',playback);
+  assert(playback>=5600&&playback<18000);
   assert(ms>=5600&&ms<18000);
   await act.tap();await head(p,id,'ending');
 }

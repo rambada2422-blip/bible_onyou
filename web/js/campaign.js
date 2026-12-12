@@ -98,11 +98,52 @@
     data.sound = data.sound !== false;
     return data;
   }
-  // 다른 창이 그 사이에 적은 기록을 덮지 않도록, 읽고 고치고 쓰는 일을 한 번에 한다.
+  // 네이티브 재생기의 소리 단추와 다음 영상으로 넘어가는 순간에도 원정 무음을 지킨다.
+  var quietVolumes = new WeakMap(), soundTip, tipTimer;
+  function clearTip() {
+    clearTimeout(tipTimer);
+    if (soundTip) soundTip.remove();
+    soundTip = null;
+  }
+  function mutedTip(video) {
+    clearTip();
+    var host = video.closest('dialog[open]') || document.body;
+    if (!host) return;
+    var tip = document.createElement('div');
+    tip.setAttribute('role','status');
+    tip.className = 'onyou-muted-tip';
+    tip.style.cssText = 'position:fixed;z-index:99999;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(90vw,360px);pointer-events:none;border:1px solid #d5ba83;border-radius:12px;background:#122e32f5;color:#fff8dd;padding:10px 15px;font:600 15px/1.45 sans-serif;text-align:center;';
+    tip.textContent = '전체 소리가 꺼져 있어요. 원정 화면에서 소리를 먼저 켜 주세요.';
+    host.appendChild(tip); soundTip=tip;
+    tipTimer=setTimeout(clearTip,3700);
+  }
+  function hush(video) {
+    if (!quietVolumes.has(video)) quietVolumes.set(video,video.volume);
+    if (!video.muted) video.muted=true;
+    // 음량 변경을 지원하는 브라우저에서 스피커를 누르는 순간의 짧은 출력도 줄인다.
+    if (video.volume!==0) try { video.volume=0; } catch (_) {}
+  }
+  function guardVideo(event) {
+    var video=event.target;
+    if (video.tagName!=='VIDEO'||load().sound) return;
+    var wanted=event.type==='volumechange'&&quietVolumes.has(video)&&!video.muted;
+    hush(video);
+    if (wanted) mutedTip(video);
+  }
+  ['loadstart','play','playing','volumechange'].forEach(function (name) {
+    document.addEventListener(name,guardVideo,true);
+  });
   function soundChanged(enabled) {
-    if (!enabled) {
-      document.querySelectorAll('video, audio').forEach(function (media) { media.muted = true; });
-    }
+    if (enabled) clearTip();
+    document.querySelectorAll('video').forEach(function (video) {
+      if (!enabled) hush(video);
+      else if (quietVolumes.has(video)) {
+        // 재생기의 개별 음소거를 자동으로 풀지 않는다.
+        try { video.volume=quietVolumes.get(video); } catch (_) {}
+        quietVolumes.delete(video);
+      }
+    });
+    if (!enabled) document.querySelectorAll('audio').forEach(function (media) { media.muted = true; });
     window.dispatchEvent(new CustomEvent('onyou-soundchange', {detail: enabled}));
   }
   window.addEventListener('storage', function (event) {
@@ -112,6 +153,7 @@
       if (current && (before || {}).sound !== current.sound) soundChanged(current.sound !== false);
     } catch (_) { /* 손상된 외부 저장으로 소리를 바꾸지 않는다. */ }
   });
+  // 다른 창이 그 사이에 적은 기록을 덮지 않도록, 읽고 고치고 쓰는 일을 한 번에 한다.
   function update(change) {
     var data = load(), wasOn = data.sound;
     var result = change(data);

@@ -508,8 +508,14 @@
           if(playing)play();
         });
       }
-      function remember(){preferences.muted=video.muted;preferences.volume=video.volume;}
-      function applySound(){video.muted=preferences.muted;video.volume=preferences.volume;}
+      function remember(){
+        if(window.OnyouCampaign?.sound()===false){preferences.muted=true;return;}
+        preferences.muted=video.muted;preferences.volume=video.volume;
+      }
+      function applySound(){
+        video.muted=window.OnyouCampaign?.sound()===false||preferences.muted;
+        video.volume=preferences.volume;
+      }
       function close(){
         if(closed)return;
         closed=true;controller.abort();remember();
