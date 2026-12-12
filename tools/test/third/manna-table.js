@@ -62,8 +62,17 @@ async function sample(browser,mode){
     }
     await photo('01-지도');
     await open('manna');
-    for(const who of ['최온','휴','온우'])await tap(who+' 그릇');
-    await visible('02-그릇');await hit(q('.mt-open'));
+    const item=q('.wf-map-stop [data-game="manna"]');
+    const label=()=>item.textContent();
+    let placed=0;
+    for(const who of ['최온','휴','온우']){
+      assert.equal(await label(),'세 친구의 그릇 · '+placed+'/3');
+      await tap(who+' 그릇');placed++;
+    }
+    await visible('02-그릇');
+    const ready='세 친구의 그릇 ✓ · 장막 나누기';
+    assert.equal(await label(),ready,'먼저 채운 그릇과 다음 선택 활동을 구분');
+    await hit(q('.mt-open'));
     await visible('03-식구');
     if(!age){
       await drag(tool,home(0));await drag(tool,home(0));
@@ -76,7 +85,9 @@ async function sample(browser,mode){
       await hit(tool);await bring(0,1);assert.deepEqual(await counts(),[4,3,2]);
     }
     const before=await counts();
+    assert.equal(await label(),ready);
     await p.reload();await open('manna');await visible('05-이어하기');assert.deepEqual(await counts(),before);
+    assert.equal(await label(),ready,'장막 도전 중에 재접속해도 앞의 완료가 남는다');
     if(!age){for(const i of [1,2,1,2])await hit(home(i));}
     if(age===1){await bring(0,2);await bring(0,1);}
     if(age===2){
@@ -91,6 +102,7 @@ async function sample(browser,mode){
     await hit(tool);assert.equal(await q('.mt-full').count(),0);
     await visible('07-다른배치');
     await hit(q('.mt-exit'));await hit(btn('닫기'));
+    assert.match(await label(),/세 친구의 그릇 · (잎|해|물결) 무늬 ✓/,'장막을 마친 뒤 다시 해도 마지막 무늬 보존');
     await tap('여섯째 날과 일곱째 날 답사하기');
     if(!age){
       await hit(q('.wf-pin'));await tap('접사 렌즈로 살펴보기');

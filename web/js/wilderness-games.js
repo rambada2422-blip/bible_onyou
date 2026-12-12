@@ -9,8 +9,10 @@
     if(id==='manna'){
       const k=[1,2,4].filter(b=>s.given&b).length;
       const badge=camp&&BO.mannaTable.ribbon(camp);
-      if(full)return before+(badge?badge+' 무늬 ✓':k===3?'장막 나누기':k+'/3');
-      return k<3?'그릇 '+k+'/3':badge?'장막 ✓':'장막 나누기';
+      // 세 그릇을 마친 표시와 다음 선택 놀이를 구별한다.
+      if(k===3&&!badge)return (full||'그릇')+' ✓ · 장막 나누기';
+      if(full)return before+(badge?badge+' 무늬 ✓':k+'/3');
+      return k<3?'그릇 '+k+'/3':'장막 ✓';
     }
     if(id==='sabbath'){
       const k=n(s.paired);
