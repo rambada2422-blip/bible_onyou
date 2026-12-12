@@ -96,6 +96,9 @@ async function check(browser,mode){
       await photo('03-'+i);
       if(i===3){
         await touch('.sf-menu');await album();assert.equal(await loc('.sf-photo').count(),1);
+        assert.equal(await loc('.sf-collected').innerText(),'모은 사진 1 / '+n);
+        assert(await loc('.sf-linked').isHidden());
+        await photo('03-한장');await bounds();
         await pick(3);await ready();assert.equal(await frame(),before);
         await touch('.sf-snap');assert((await loc('.sf-tip').innerText()).includes('바꿔'));
       }
@@ -103,6 +106,8 @@ async function check(browser,mode){
     await touch('.sf-menu');await album();
     const first=await hashes();assert.equal(first.length,n);
     assert.equal(new Set(first.map(s=>s.split('-')[1])).size,n);
+    assert.equal(await loc('.sf-collected').innerText(),'모은 사진 '+n+' / '+n);
+    assert.equal(await loc('.sf-linked').innerText(),'이은 순서 0 / '+n);
     await photo('04-모음');await bounds();await pick(3);assert.equal((await save()).index,0);
     await pick(0);assert.equal((await save()).index,1);
     await p.keyboard.press('Escape');await ready();
@@ -113,6 +118,7 @@ async function check(browser,mode){
     if(width===320){await p.setViewportSize({width:568,height:320});await bounds();}
     for(const i of shots[k].slice(1))await pick(i);
     assert.match(await loc('.sf-tip').innerText(),/출 14:22/);
+    assert.equal(await loc('.sf-linked').innerText(),'이은 순서 '+n+' / '+n);
     await photo('05-연결');await bounds();
     await pick(0);await ready();await touch('.sf-back');await dialog.waitFor({state:'detached'});
     assert.match(await loc('.sf-enter').innerText(),/✓/);

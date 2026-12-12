@@ -18,7 +18,8 @@ dialog.sf-dialog,.sf-dialog * {box-sizing:border-box}
 .sf-dialog .sf-caption {width:100%;border:none;color:#fbe6af;background:#08252c;text-align:center;padding:5px;font-size:clamp(.88rem,2.5vw,1rem)}
 .sf-dialog .sf-track {margin-top:6px;gap:12px}
 .sf-dialog input {flex:1;min-width:0;width:90px;min-height:44px;accent-color:#edce8b;cursor:pointer}
-.sf-dialog .sf-count {color:#fad996;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+.sf-dialog .sf-collected,.sf-dialog .sf-linked {white-space:nowrap;font-size:clamp(.87rem,3.4vw,1rem)}
+.sf-dialog .sf-count,.sf-dialog .sf-linked {color:#fad996;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
 .sf-dialog .sf-tip {display:grid;place-items:center;padding:.2em 0;min-height:3.3em;text-align:center;font-size:clamp(.9rem,3.6vw,1.05rem)}
 .sf-dialog .sf-tools {margin:6px 0 2px}
 .sf-dialog .sf-tools button {flex:1;font-weight:650;white-space:nowrap}

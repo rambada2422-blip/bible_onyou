@@ -59,12 +59,14 @@
     const play=btn('재생',toggle,'play'),snap=btn('찍기',capture,'snap');
     const rail=el('input',{type:'range',min:0,max:287,step:1,value:record.at,'aria-label':'영상을 앞뒤로 돌리기'});
     const count=el('strong',{class:'sf-count'}),gallery=el('div',{class:'sf-grid',hidden:true});
+    const collected=el('span',{class:'sf-collected'},'모은 사진 ',count);
+    const linked=el('strong',{class:'sf-linked',hidden:true});
     const preview=el('div',{class:'sf-preview'},frame,caption);
     const menu=btn('내 사진',switchPage,'menu');
     const tools=el('div',{class:'sf-tools'},play,snap,menu);
     const head=el('header',{},el('div',{},el('small',{},'『탐험대 이야기』 · 출 14:22'),
       el('h2',{id:'sf-title'},'물벽 사이의 한 가족')),back);
-    root.append(head,preview,gallery,el('section',{},el('div',{class:'sf-track'},rail,count),status,tools));
+    root.append(head,preview,gallery,el('section',{},el('div',{class:'sf-track'},rail,collected,linked),status,tools));
     const savedCount=()=>targets.filter(i=>record.photos[i]!==null).length;
     const position=()=>Math.max(0,Math.min(287,Math.floor((frame.currentTime||0)*24+.0001)));
     const name=i=>moments[i][0];
@@ -159,9 +161,11 @@
       seek(record.photos[next]);
     }
     function showGrid(){
-      count.textContent=record.index+' / '+n;
       const done=record.index===n;
       const full=savedCount()===n;
+      count.textContent=savedCount()+' / '+n;
+      linked.hidden=!full;
+      linked.textContent=full?'이은 순서 '+record.index+' / '+n:'';
       function captionText(){
         if(done)return '출 14:22 · 이스라엘 자손이 바다 가운데를 마른 땅으로 걸어갔고, 양쪽에서 물이 벽처럼 섰다.';
         if(!full)return '남은 장면도 찍어 와요. 찍은 사진을 누르면 그때로 돌아가요.';
@@ -201,6 +205,7 @@
       if(failed||loading)return;
       viewing=!viewing;
       preview.hidden=play.hidden=snap.hidden=rail.hidden=viewing;
+      linked.hidden=true;
       gallery.hidden=!viewing;
       root.classList.toggle('sf-album',viewing);
       frame.pause();
