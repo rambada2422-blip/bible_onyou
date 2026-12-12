@@ -1,0 +1,65 @@
+/* 유월절 준비한 집의 선택 그림. 조작과 설명은 그림 밖에 둔다. */
+.po-night-open {
+  display:flex;align-items:center;gap:.8rem;width:100%;padding:10px 12px;min-height:52px;
+  border:1px solid #48635b;border-radius:13px;text-align:start;cursor:pointer;
+  background:#254a47;color:#fff4da;font:inherit;line-height:1.4;
+}
+.po-night-open>span:first-child {display:grid;place-items:center;border-radius:50%;background:#f6cd7b;color:#213936;width:2.1rem;height:2.1rem;flex:none}
+.po-night-open small {display:block;color:#f8dfad;font-size:.86em}
+.po-night {
+  width:min(860px,calc(100vw - 16px),max(448px,calc((100dvh - 268px)*1.5)));
+  max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);margin:auto;padding:0;
+  overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
+  border:1px solid #f2dcb3;border-radius:17px;background:#fff4d8;color:#2c2921;line-height:1.36;
+}
+.po-night::backdrop {background:#111322e6}
+.po-night header {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;background:#193840;
+  color:#fff1da;padding:7px 11px;position:sticky;top:0;z-index:2;
+}
+.po-night header small {font-size:.79rem;color:#f5d08c}
+.po-night h2 {font-family:var(--f-display);font-size:clamp(1rem,4.7vw,1.42rem);margin:0}
+.po-night button {
+  font:inherit;font-size:.94rem;color:#2d281f;border:1px solid #936337;
+  cursor:pointer;min-height:44px;min-width:44px;line-height:1.3;
+  border-radius:10px;background:#fffaf0;padding:5px 9px;touch-action:manipulation;
+}
+.po-night .night-close {border-color:#99b5b0;background:#275056;color:white;flex:none}
+.po-night :focus-visible,.po-night-open:focus-visible {outline:3px solid #e07422;outline-offset:-4px;box-shadow:0 0 0 2px #fff}
+.night-stage {background:#211926;display:grid;place-items:center}
+.night-scene {overflow:hidden;position:relative;width:100%;aspect-ratio:3/2}
+.night-scene canvas {display:block;width:100%;height:100%}
+.po-night .night-object {
+  position:absolute;background:none;border:0;transform:translate(-50%,-50%);padding:0;
+}
+.po-night .night-object:is([data-known=true],:focus-visible) {box-shadow:inset 0 0 0 2px #ffe9a1,0 0 0 2px #54331d}
+.po-night .night-object[aria-pressed=true] {box-shadow:inset 0 0 0 3px #fff1a7,0 0 0 2px #295d57}
+.night-controls {padding:0 10px 10px;display:grid;gap:5px}
+.night-play,.night-seek {display:flex;gap:8px;align-items:center}
+.night-seek input {accent-color:#204a48;height:44px;flex:1;min-width:0;margin:0;cursor:ew-resize}
+.night-time {font-variant-numeric:tabular-nums;font-size:.9rem;white-space:nowrap}
+.night-play button {flex:1}
+.po-night .night-toggle {font-weight:700;background:#204948;color:#fff4d7;border-color:#193840;flex:1.5}
+.night-controls p {margin:0;font-size:.94rem;padding-block:3px;line-height:1.42}
+.night-tabs {display:grid;grid-template-columns:1fr 1fr 1fr 1.45fr 1.24fr;gap:5px}
+.night-tabs .night-tab {padding-inline:2px;position:relative}
+.night-tab[data-known=true]::after {content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#21594b}
+.night-tab[aria-pressed=true] {background:#f2ca75;color:#392217;border:2px solid #834419;font-weight:700}
+.night-controls .night-seen {color:#694422;font-size:.87rem}
+@media(max-width:370px){
+  .night-controls {padding-inline:6px}
+  .night-tabs {gap:3px}
+  .po-night .night-tab {font-size:.87rem}
+}
+@media(max-height:510px) and (min-width:520px){
+  .po-night {width:min(930px,calc(100vw - 12px))}
+  .night-view {display:grid;grid-template-columns:minmax(0,1fr) max(271px,39%)}
+  .night-controls {gap:3px;padding-inline:6px}
+  .po-night header {padding:4px 8px}
+  .po-night header>div {display:flex;gap:8px;align-items:center}
+  .night-stage {align-items:start}
+  .night-scene {max-width:calc((100dvh - 68px)*1.5)}
+  .po-night h2 {font-size:1.08rem}
+  .po-night .night-tab {font-size:.86rem}
+  .night-controls p {font-size:.87rem}
+}

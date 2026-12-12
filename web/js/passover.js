@@ -404,6 +404,10 @@
         exploreRoom(s, land, body, tour ? function () {
           s.roomDone = true; s.active = false; closeScore(); app.save(); tour.onNight();
         } : advance, setCue, openBook, gesture, shutter);
+        if (BO.passoverStory) {
+          var story = BO.passoverStory.entry(s, rest, resumeScore);
+          body.insertBefore(story, body.querySelector('.po-field-bar'));
+        }
       } else if (step === 10) {
         body.append(el('h3', {}, night[0]), app.refChip(nightRef), el('p', {}, nightfall));
         if (s.summons === true) {
