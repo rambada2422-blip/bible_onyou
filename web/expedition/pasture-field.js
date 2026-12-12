@@ -214,7 +214,7 @@
     clock=phase;
   }
   // 이번에 직접 찍은 두 장만 포개어 본다. 표식 위치와 사진 순서는 그대로 보존한다.
-  function inspectPair(order){
+  function inspectPair(order,opening){
     const box=el('div','','pasture-compare'),slide=el('input');
     const images=order.map((k,i)=>{
       const img=el('img');img.src=s.photos[k];img.alt=i?'오른쪽 목장 사진':'왼쪽 목장 사진';return img;
@@ -232,9 +232,16 @@
     function rub(e){const r=box.getBoundingClientRect();shift(100*(e.clientX-r.left)/r.width);}
     box.onpointerdown=e=>{if(e.isPrimary){box.setPointerCapture(e.pointerId);rub(e);}};
     box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId))rub(e);};
+    // In landscape the return button can appear under the finger that opened
+    // the comparison. Ignore the second tap there, but keep Enter and Esc live.
+    function returnToMap(e){
+      if(opening.pointerType==='touch'&&e.detail&&e.timeStamp-opening.timeStamp<240&&
+          Math.hypot(e.clientX-opening.clientX,e.clientY-opening.clientY)<12)return;
+      map();
+    }
     shift(50);
     dialog('휴의 수첩','두 목장 사진 비교',['사진을 옆으로 밀어 같은 자리를 살펴봐요.',box,slide],
-      [button('지도로',map,true),button('왼쪽 사진만',()=>shift(100)),button('오른쪽 사진만',()=>shift(0))],map);
+      [button('지도로',returnToMap,true),button('왼쪽 사진만',()=>shift(100)),button('오른쪽 사진만',()=>shift(0))],map);
   }
   function map(){
     const board=el('div','','pasture-map'),feedback=el('p');
@@ -271,7 +278,7 @@
         const moved=Math.hypot(touch.x-e.clientX,touch.y-e.clientY);touch=null;
         if(moved>=8)return;
         if(changesScreen)protectNextScreen(e);
-        run();
+        run(e);
       };
       return b;
     }
@@ -310,7 +317,7 @@
     };
     // 2차-03: 14~19세는 사진 설명 없이 출 9:4를 읽고 '이스라엘 자손의 목장'을 고른다.
     const ask=age===2?[...passage(['9:4']),words(['9:4']),c.olderQuestion]:[c.question];
-    dialog(age===2?'휴의 수첩 · 출 9:4':'휴의 수첩',age===2?c.olderGoal:c.goals[0],[...ask,token,board,feedback],[button('사진 포개기',()=>inspectPair(order)),...['egypt','israel'].map(k=>
+    dialog(age===2?'휴의 수첩 · 출 9:4':'휴의 수첩',age===2?c.olderGoal:c.goals[0],[...ask,token,board,feedback],[mapButton('사진 포개기',e=>inspectPair(order,e),true),...['egypt','israel'].map(k=>
       mapButton(places[k].label+' 다시 찍기',()=>{s.retake='map';go(k);},true))]);
   }
   function puzzle(){
