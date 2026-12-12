@@ -50,6 +50,9 @@
     if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
     const url=new URL(location.href),arrived=url.searchParams.get('tier');
     const entering=Object.hasOwn(tiers,arrived);
+    // 한 기기에서 이어 보던 가족 카드는 따로 열고 새 탐사의 첫 기록은 섞지 않는다.
+    const lastTier=entering && saved && saved.tier!==arrived ? saved.tier : null;
+    let invitation=null;
     if(entering){
       saved=GoshenUI.selectRecord(saved,arrived,fresh);
       if(!Array.isArray(saved.seen))saved=fresh(arrived);
@@ -232,14 +235,55 @@
       show('help',{eyebrow:'『탐험대 이야기』 · 샤론의 가방',title:'길을 같이 볼까요?',body:objective()+'. 바닥의 금빛 고리로 가요.'+(saved.tier==='young'?'':' 왼쪽 조이스틱에서 손을 떼면 멈춰요.'),
         choices:[choose('화살표 보며 가기',()=>{back();showWay(3);}),choose('현장으로',back)],onClose:back});
     }
+    function sharedCard(tier) {
+      const other=saved?.otherTiers?.[tier];
+      return Object.hasOwn(tiers,tier)&&tier!==saved.tier&&other?.tier===tier&&
+        other.reward?.part==='riverbank'&&validShot(other.photo)?other:null;
+    }
+    function readTogether(tier) {
+      const record=sharedCard(tier);
+      if(!record)return;
+      const old=tiers[tier],current=tiers[saved.tier];
+      const onward=window.OnyouCampaign.quay.pending(tier)?'나일강 부두로':'둘째 재앙으로';
+      show('other-family',{eyebrow:old+' 가족 카드 · 출 7:22–23',title:'왕궁으로 돌아간 바로',
+        photo:record.photo.image,photoAlt:old+' 탐험대가 남긴 강기슭 사진',
+        body:[result, '‘'+onward+'’를 누르면 '+old+' 원정으로 돌아가요. '+current+' 기록도 여기에 남아요.'],
+        choices:[choose(current+' 탐사 계속',back),choose(onward,()=>{
+          if(!save())return;
+          if(full){back();return;}
+          window.OnyouCampaign.go('frogs',{tier,sound:!sound.muted});
+        })],onClose:back});
+    }
+    function foldInvitation(){
+      invitation?.remove();invitation=null;
+    }
+    function offerCard(){
+      if(saved.reward||!lastTier||!sharedCard(lastTier)||saved.seen.length)return;
+      const bar=document.createElement('aside'),label=document.createElement('span');
+      bar.className='gs-last-family';
+      label.id='gs-prev-owner';label.textContent=tiers[lastTier]+' 가족 카드';
+      bar.setAttribute('aria-labelledby',label.id);
+      const read=document.createElement('button'),close=document.createElement('button');
+      read.type=close.type='button';
+      read.textContent='그 뒤 바로의 반응';read.setAttribute('aria-describedby',label.id);
+      read.addEventListener('click',()=>readTogether(lastTier));
+      close.textContent='×';close.setAttribute('aria-label','가족 카드 접기');
+      close.addEventListener('click',()=>{
+        foldInvitation();document.getElementById('gs-notes').focus({preventScroll:true});
+        say('수첩에서 가족 카드를 다시 볼 수 있어요.');
+      });
+      bar.append(label,read,close);document.querySelector('#gs-field .gs-hud-top').append(bar);
+      invitation=bar;
+    }
     function journal() {
+      const cards=Object.keys(tiers).filter(sharedCard).map(t=>choose(tiers[t]+' 가족 카드',()=>readTogether(t)));
       let prior=[];
       try {prior=JSON.parse(localStorage.getItem('bo_demo_v1'))?.palace?.firstMarks || [];} catch (_) {}
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
       const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
       show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...['river','bank'].map(focusLine).filter(Boolean),...waterLines()],
         photo:saved.water.fish?saved.water.shot?.image:null,photoMark:saved.water.shot?.mark,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
-        choices:[choose('탐사 계속',back),...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
+        choices:[choose('탐사 계속',back),...cards,...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
     }
     function waterLines() {
       const lines=[];
@@ -471,7 +515,7 @@
     function frame(next) {
       info=next;if(!saved || panel || document.hidden || disposed)return;
       sound.frame(next);
-      if(next.moving){idle=performance.now();saved.pos={x:next.x,z:next.z};}
+      if(next.moving){if(invitation)foldInvitation();idle=performance.now();saved.pos={x:next.x,z:next.z};}
       // 걸리기 직전: 시야에 들어서면 0.55초 동안 부채꼴이 붉게 빛난다. 그 사이에 숨거나 벗어나면 걸리지 않는다.
       if(!next.seenByGuard || performance.now()<=grace)spottedAt=0;
       else if(!spottedAt){spottedAt=performance.now();world.alarm(.6);}
@@ -504,9 +548,9 @@
       if(saved.reward)window.OnyouCampaign?.complete('blood',saved.tier);
       if(saved.phase==='family')family();
       else if(saved.phase==='photo')askPhoto();
-      else back();
+      else {back();offerCard();}
     }else menu();
-    return {frame,refreshSound(){if(panel==='menu')menu();else if(!panel)paint();},dispose(){save();disposed=true;events.abort();}};
+    return {frame,refreshSound(){if(panel==='menu')menu();else if(!panel)paint();},dispose(){foldInvitation();save();disposed=true;events.abort();}};
   }
   window.RiverMission={start};
 })();
