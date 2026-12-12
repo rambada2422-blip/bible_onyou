@@ -1,0 +1,105 @@
+// 실제 터치 간격과 키보드 연주, 다시 듣기, 잘못 짚은 뒤 재개, 무음, 나이별 연습을 확인한다.
+'use strict';
+const {chromium}=require('playwright'),fs=require('node:fs/promises');
+const path=require('node:path'),assert=require('node:assert/strict');
+const [url,out,...modes]=process.argv.slice(2);
+const layouts={'세박':[320,568,0],'느린박':[360,740,1],'다섯박':[390,844,2],'자판':[1366,768,2]};
+async function run(b,mode){
+  const [width,height,k]=layouts[mode],keys=mode==='자판',echo=k===2;
+  const p=await b.newPage({viewport:{width,height},isMobile:!keys,hasTouch:!keys,reducedMotion:k===1?'reduce':'no-preference'});
+  p.setDefaultTimeout(18000);
+  await p.addInitScript(()=>{
+    const start=OscillatorNode.prototype.start,set=AudioParam.prototype.setValueAtTime;
+    // 예약 시각에 넣은 주파수를 읽는다. .value는 다음 렌더 직전 이전 값일 수 있다.
+    const frequency=new WeakMap();window.heardDrum=[];
+    AudioParam.prototype.setValueAtTime=function(...args){
+      frequency.set(this,args[0]);return set.apply(this,args);
+    };
+    OscillatorNode.prototype.start=function(...args){
+      const hz=frequency.get(this.frequency);
+      if(hz===155||hz===310)heardDrum.push([hz,performance.now()]);
+      return start.apply(this,args);
+    };
+  });
+  const errors=[];p.on('pageerror',e=>{console.error(e);errors.push(e.message);});
+  const q=s=>p.locator(s),btn=name=>p.getByRole('button',{name,exact:true});
+  const hit=el=>keys?el.press('Enter'):el.tap();
+  const tap=name=>hit(btn(name)),base=['가운데','가장자리','가운데'];
+  const dialog=q('.rp-time'),mine=q('.rp-mine .rp-bead'),goal=q('.rp-goal .rp-bead');
+  const label=q('.rp-time p'),hear=()=>p.evaluate(()=>heardDrum.length);
+  const board=[q('.rp-drum.rp-center'),q('.rp-drum.rp-rim')],seq=echo?[1,0,0,1,0]:[0,1,0];
+  const shot=async tag=>{
+    await p.screenshot({path:path.join(out,mode+'-'+tag+'.jpg'),quality:91});
+    if(!await dialog.isVisible())return;
+    const data=await dialog.evaluate(d=>{
+      const boxes=[...d.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+      const y=boxes.find(r=>r.height>80)?.y;
+      return {letters:d.innerText.replace(/\s+/g,'').length,n:boxes.length,
+        extra:d.scrollWidth-d.clientWidth,
+        failed:boxes.some(r=>r.left<0||r.top<0||r.right>innerWidth+.1||r.bottom>innerHeight+.1||r.width<43.99||r.height<43.99),y};
+    });
+    console.log(mode,tag,JSON.stringify(data));
+    assert(!data.failed&&data.n<=5&&data.extra<=1);
+    if(!k)assert(data.letters<=120);
+    return data;
+  };
+  try{
+    await p.goto(url+'#pillar');await hit(q('.tier').nth(k));await tap('출발 준비 완료');
+    await p.goto(url+'#redsea-drum');
+    const mute=q('.rs-nav [data-muted]').first();
+    if(k===1&&await mute.innerText()==='음악 듣기')await hit(mute);
+    if((await mute.getAttribute('data-muted')==='true')!==(k===1))await hit(mute);
+    assert.equal(await mute.getAttribute('data-muted'),k===1?'true':'false');
+    await tap('가장자리 치기');assert.equal(await q('.struck').count(),0);
+    for(const key of base)await tap(key+' 치기');
+    if(echo){
+      await tap('메아리 장단 도전');
+      for(const i of seq)await tap((i?'가장자리':'가운데')+' 치기');
+    }
+    assert.equal(await q('.struck').count(),seq.length);
+    await btn('내 박자 견주기').scrollIntoViewIfNeeded();
+    await shot('00-진입');await tap('내 박자 견주기');await dialog.waitFor();
+    assert.equal(await goal.count(),seq.length);assert.equal(await mine.count(),seq.length);
+    await shot('01-나란히');
+    await p.setViewportSize({width:568,height:320});await shot('02-가로');
+    await p.setViewportSize({width,height});
+    const before=await hear();await tap('친구 박자 듣기');
+    await p.waitForTimeout(200);
+    if(k===1)assert.equal(await q('.rp-needle').isVisible(),false);
+    await shot('03-친구');await tap('그만 듣기');await tap('천천히');
+    await tap('친구 박자 듣기');await btn('친구 박자 듣기').waitFor();
+    const notes=(await hear())-before;
+    console.log(mode,'연습 안내음',notes);
+    if(k===1)assert.equal(notes,0);else assert(notes>=seq.length);
+    await hit(board[1-seq[0]]);assert.match(await label.innerText(),/멈춘/);
+    await shot('04-다시');
+    await tap('원래 빠르기');
+    const start=await shot('05-출발');
+    for(let i=0;i<seq.length;i++){
+      if(i)await p.waitForTimeout(i===1?60:i===2?1100:490);
+      await hit(board[seq[i]]);assert.equal(await mine.count(),i+1);
+    }
+    const after=await shot('06-엇박');
+    assert.equal(start.y,after.y);assert.match(await label.innerText(),/늦게|일찍/);
+    const old=await mine.evaluateAll(x=>x.map(n=>n.style.left));
+    const first=await label.innerText();console.log(mode,first,old);
+    await tap('닫기');await p.reload();
+    await tap('내 박자 견주기');assert.match(await label.innerText(),/전에/);
+    assert.deepEqual(await mine.evaluateAll(x=>x.map(n=>n.style.left)),old);
+    await shot('07-재개');
+    for(let i=0;i<seq.length;i++){
+      if(i)await p.waitForTimeout([720,570,480][k]*(echo&&i===2?1.5:1)-55);
+      await hit(board[seq[i]]);
+    }
+    await shot('08-연습');console.log(mode,await label.innerText());
+    await p.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+    assert.equal(await q('.struck').count(),seq.length);
+    await tap('홍해 탐험 일지 열기');await q('.rs-story details').first().waitFor();
+    await shot('09-일지');assert.deepEqual(errors,[]);
+  }finally{await p.close();}
+}
+(async()=>{
+  await fs.mkdir(out,{recursive:true});const b=await chromium.launch();
+  try{for(const mode of modes.length?modes:Object.keys(layouts))await run(b,mode);}
+  finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

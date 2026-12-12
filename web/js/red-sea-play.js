@@ -205,6 +205,148 @@
     label();
     return {entry,has:()=>Boolean(book.saved.length||book.draft.length)};
   }
+  // 완성한 장단을 이용한 선택 연습. 책과 본편의 통과 조건·연주 기록은 건드리지 않는다.
+  function rhythmStudy(entry,sequence,sound,timing){
+    const k=app.state.tier==='t1'?0:app.state.tier==='t3'?2:1;
+    const count=sequence.length, echo=count===5;
+    const speed=[720,570,480][k];
+    const book=app.state.beatStudies?.[k]?.[count];
+    const clean=list=>Array.isArray(list)&&list.length===count&&list[0]===0&&
+      list.every((x,i)=>Number.isInteger(x)&&(!i||x>=1&&x<=3000));
+    const old=clean(book?.line)?book.line.slice():null;
+    let slow=book?.slow===true,last=old||(clean(timing)?timing.slice():null),line=[],previous=null;
+    let playing=false,timers=[],animation;
+    const listeners=new AbortController();
+    const signal=listeners.signal;
+    const make=(text,action,cls)=>app.tapAfterDrag(el('button',{type:'button',class:cls,on:{click:action}},text));
+    const dialog=el('dialog',{class:'rp-time','aria-labelledby':'rp-time-title'});
+    const close=make('닫기',()=>dialog.close(),'rp-exit');
+    const header=el('header',{},el('div',{},el('small',{},'『탐험대 이야기』 · 소고 연습'),el('h2',{id:'rp-time-title'},'나란히 두드려요')),close);
+    const kids=['choeon','hyu'].map((name,i)=>app.pic(name+'-avatar','rp-buddy',i?'휴':'최온'));
+    const dot=kind=>el('span',{class:'rp-bead rp-'+kind},kind==='center'?'둥':'챙');
+    const target=el('div',{class:'rp-track rp-goal','aria-label':'친구 박자'},sequence.map(dot));
+    const own=el('div',{class:'rp-track rp-mine','aria-label':'내가 친 박자'});
+    const needle=el('i',{class:'rp-needle',hidden:true,'aria-hidden':'true'});
+    const tracks=el('div',{class:'rp-tracks'},el('div',{class:'rp-duet'},kids),target,el('b',{},'나'),own,el('div',{class:'rp-rail','aria-hidden':'true'},needle));
+    const tip=el('p',{role:'status'});
+    const pads=['center','rim'].map(kind=>{
+      const pad=make('',e=>strike(kind,e.timeStamp),'rp-drum rp-'+kind);
+      pad.append(el('b',{},kind==='center'?'둥':'챙'),el('span',{},names[kind]));
+      return pad;
+    });
+    function step(){return slow?Math.round(speed*1.48):speed;}
+    // 큰 연령의 다섯 박자에는 가운데 두 음 사이에 숨을 두어 눈으로 간격도 읽는다.
+    function gap(i){return !i?0:Math.round(step()*(k===2&&echo&&i===2?1.5:1));}
+    const goal=()=>sequence.map((_,i)=>gap(i));
+    const sum=l=>l.reduce((a,b)=>a+b,0);
+    const guide=make('친구 박자 듣기',()=>playing?pause(true):demonstrate(),'rp-listen');
+    const tempo=make('',()=>{
+      pause(false);slow=!slow;keep();paint(last||[]);
+      tip.textContent=slow?'느리게 쳐 볼까요?':'원래 빠르기로 쳐 볼까요?';
+    },'rp-tempo');
+    const keys=el('div',{class:'rp-keys'},pads);
+    const menu=el('footer',{},guide,tempo);
+    dialog.append(header,tracks,tip,keys,menu);
+    function keep(){
+      if(!Array.isArray(app.state.beatStudies))app.state.beatStudies=[];
+      const tier=app.state.beatStudies[k];
+      if(!tier||typeof tier!=='object'||Array.isArray(tier))app.state.beatStudies[k]={};
+      app.state.beatStudies[k][count]={line:last,slow};app.save();
+    }
+    function paint(strokes){
+      const reference=goal(),maxTime=Math.max(sum(reference),sum(strokes));
+      // 두 줄 모두 같은 축을 쓴다. 같은 순간에 친 음도 글자가 겹치지 않게 한 칸을 따로 둔다.
+      const floor=count===3?18:17;
+      const pos=(list,i)=>(i*floor+(100-floor*(count-1))*sum(list.slice(0,i+1))/maxTime)+'%';
+      own.replaceChildren(...sequence.slice(0,strokes.length).map(dot));
+      for(const [i,node] of [...target.children].entries())node.style.left=pos(reference,i);
+      for(const [i,node] of [...own.children].entries()){
+        node.style.left=pos(strokes,i);
+        const error=strokes[i]-reference[i];
+        const relation=Math.abs(error)<=step()*[.32,.23,.16][k]?'same':error<0?'early':'late';
+        node.classList.add('rp-'+relation);
+        node.setAttribute('aria-label',(i+1)+'번째 '+names[sequence[i]]+' · '+(relation==='same'?'나란히':relation==='early'?'짧은 간격':'긴 간격'));
+      }
+      own.setAttribute('aria-label','내가 친 박자 '+strokes.length+'개');
+      tempo.textContent=slow?'원래 빠르기':'천천히';
+      tempo.setAttribute('aria-pressed',String(slow));
+    }
+    function clear(){
+      for(const t of timers)clearTimeout(t);
+      timers=[];animation?.cancel();animation=null;
+      for(const el of [target,own,keys,tracks])el.querySelectorAll('.rp-pulse').forEach(n=>n.classList.remove('rp-pulse'));
+      needle.hidden=true;playing=false;guide.textContent='친구 박자 듣기';
+    }
+    function pause(announce){
+      clear();previous=null;line=[];paint(last||[]);
+      if(announce)tip.textContent='한 번 더 두드려 봐요. 처음 소리부터예요.';
+    }
+    function blink(item){
+      item.classList.add('rp-pulse');timers.push(setTimeout(()=>item.classList.remove('rp-pulse'),170));
+    }
+    function partner(index,hear){
+      blink(kids[index%2]);blink(target.children[index]);
+      if(hear)sound.hit(sequence[index]);
+    }
+    function markBeats(hear){
+      const reference=goal();
+      const length=sum(reference);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        needle.hidden=false;
+        const frames=[...target.children].map((b,i)=>({left:b.style.left,offset:sum(reference.slice(0,i+1))/length}));
+        animation=needle.animate(frames,{duration:length,easing:'linear',fill:'forwards'});
+      }
+      partner(0,hear);
+      for(let i=1;i<count;i++){
+        const delay=sum(reference.slice(0,i+1));
+        timers.push(setTimeout(()=>partner(i,hear),delay));
+      }
+      timers.push(setTimeout(()=>{
+        needle.hidden=true;animation?.cancel();animation=null;
+        if(hear){playing=false;guide.textContent='친구 박자 듣기';tip.textContent='첫 소리를 치면 빛이 출발해요.';}
+      },length+190));
+    }
+    function demonstrate(){
+      pause(false);playing=true;paint([]);guide.textContent='그만 듣기';
+      tip.textContent='친구와 위쪽 불빛을 따라가요.';markBeats(true);
+    }
+    function strike(kind,stamp){
+      if(playing)pause(false);
+      if(previous!==null&&stamp-previous>3000)pause(false);
+      sound.hit(kind);blink(pads[Number(kind==='rim')]);
+      const index=line.length;
+      if(kind!==sequence[index]){
+        tip.textContent='멈춘 자리에서 '+names[sequence[index]]+' 소리를 찾아요.';return;
+      }
+      if(index===0){
+        clear();paint([]);markBeats(false);blink(pads[Number(kind==='rim')]);
+      }
+      const ms=index===0?0:Math.max(1,Math.round(stamp-previous));
+      previous=stamp;line.push(ms);paint(line);
+      blink(own.children[index]);
+      if(line.length<count){
+        tip.textContent=names[sequence[index+1]]+' 소리를 이어요.';return;
+      }
+      const gaps=line.map((m,i)=>m-gap(i));
+      let changed=1;
+      for(let i=2;i<count;i++)if(Math.abs(gaps[i])>Math.abs(gaps[changed]))changed=i;
+      const diff=gaps[changed],wide=Math.abs(diff)>step()*[.32,.23,.16][k];
+      const beat=['첫','둘째','셋째','넷째','다섯째'][changed];
+      const when=k===2?(Math.abs(diff)/1000).toFixed(2)+'초':'조금';
+      tip.textContent=wide?beat+' 박을 '+when+(diff>0?' 일찍 쳐 봐요.':' 늦게 쳐 봐요.'):'친구와 나란히 울렸어요!';
+      last=line;line=[];previous=null;keep();
+    }
+    function suspend(){if(dialog.open)pause(true);}
+    dialog.addEventListener('close',()=>{
+      listeners.abort();clear();dialog.remove();entry.focus({preventScroll:true});
+    },{once:true});
+    window.addEventListener('blur',suspend,{signal});
+    window.addEventListener('pagehide',suspend,{signal});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
+    tip.textContent=old?'전에 친 박자가 아래에 있어요. 다시 쳐 봐요.':
+      last?'위는 친구, 아래는 내 박자예요. 첫 소리부터 다시 쳐 봐요.':'첫 소리를 치면 빛이 출발해요.';
+    entry.after(dialog);paint(last||[]);dialog.showModal();pads[sequence[0]==='rim'?1:0].focus({preventScroll:true});
+  }
   function drumGame({state,save,sound,controls,status,footer,done}){
     const drum=el('div',{class:'rs-drum',role:'group','aria-label':'탐험대의 소고'});
     const skin=el('img',{class:'rs-drumskin',alt:'',width:440,height:440,src:BO.redSeaImages?.drum || 'assets/red-sea/drum.webp'});
@@ -220,6 +362,10 @@
     const partners=['choeon','hyu'].map((who,i)=>app.pic(who+'-avatar','rs-reply',i?'휴':'최온'));
     const chorus=el('div',{class:'rs-chorus'},partners,label);
     let sequence,timers=[],lastHit=0;
+    const practice=app.tapAfterDrag(el('button',{type:'button',class:'rs-control rs-pace',on:{click(){
+      stop();rhythmStudy(practice,sequence,sound,state[timing()]);
+    }}},'내 박자 견주기'));
+    chorus.append(practice);
     const young=app.state.tier==='t1';
     function timing(){return advanced()?'echoTiming':'beatTiming';}
     function advanced(){return Number.isInteger(state.echoBeat);}
@@ -260,6 +406,7 @@
         return el('span',{class:i<count()?'struck':''},known?names[kind]:String(i+1));
       }));
       replay.hidden=count()!==sequence.length;
+      practice.hidden=replay.hidden;label.hidden=!replay.hidden;
       slow.hidden=!replay.hidden;
       challenge.hidden=state.beat!==basic.length;
       personal.entry.hidden=challenge.hidden&&!personal.has();
