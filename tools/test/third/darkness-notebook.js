@@ -114,7 +114,12 @@ async function run(browser,url,age){
     assert.equal(await took(),2);
     await tap('탐험 일지');await p.setViewportSize(phone);await shot('19-일지');
     assert.equal(await p.locator('.dn-pocket .dn-print').count(),4);
-    await p.locator('.dn-pocket .dn-trigger').tap();await hit('다시 맞추기');
+    await p.locator('.dn-pocket .dn-trigger').tap();
+    // 일지 인화지는 4장 그대로이고 비교하는 두 장은 수첩에만 있어야 한다.
+    assert.equal(await p.locator('.dn-pocket .dn-print').count(),4);
+    assert.equal(await dialog.locator('.dn-print').count(),2);
+    assert.equal(await took(),2);
+    await hit('다시 맞추기');
     await shot('20-반대로');
     await locate(0,.403,.257);await glide(1,.887,.304);
     await hit('눈높이 맞추기');await hit('사진 나');await hit('본문에서도');
@@ -125,6 +130,8 @@ async function run(browser,url,age){
     await hit('눈높이 맞추기');await hit('사진 가');await hit('그림에서만');
     await shot('23-다른아이');await hit('닫기');
     assert.equal(await p.locator('.dn-pocket .dn-print').count(),4);
+    assert.equal(await p.locator('.dn-desk').count(),0);
+    assert.equal(await took(),2);
     await tap('왕궁으로');await p.reload();await p.setViewportSize(phone);
     await tap('탐험 일지');await p.locator('.dn-pocket .dn-trigger').tap();
     await shot('24-기록복구');

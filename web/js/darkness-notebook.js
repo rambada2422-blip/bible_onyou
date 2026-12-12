@@ -69,7 +69,7 @@
     return journal?box:trigger;
   }
   function open(marks,photo,trigger,refresh,openBook,openMediaDialog){
-    if(!eligible(marks)||trigger.parentElement?.querySelector('.dn-desk[open]'))return;
+    if(!eligible(marks)||document.querySelector('.dn-desk[open]'))return;
     const previous=marks.gazeNotes;
     const pages=[0,1].map(i=>restore(previous?.pages?.[i],i));
     // 실제로 남긴 첫 사진이 양쪽 모두 어른이면 여인부터 제안한다.
@@ -78,7 +78,7 @@
     const order=()=>page.flipped?[1,0]:[0,1];
     const card=s=>cardNames[order().indexOf(s)];
     const dlg=el('dialog',{class:'dn-desk','aria-label':'시선 수첩'});
-    const close=button('닫기',()=>dlg.close(),'dn-close');
+    const close=button('닫기',finish,'dn-close');
     const heading=el('h2',{},'시선 수첩',el('small',{},'『탐험대 이야기』 두 거처'));
     const tabs=subjects.map((name,i)=>button(name,()=>{
       stopDrag();topic=i;page=pages[i];render();
@@ -92,7 +92,8 @@
     const layout=el('div',{class:'dn-layout'},views,controls);
     const glasses=[0,1].map(makeFrame);
     dlg.append(el('header',{},heading,close),layout);
-    trigger.after(dlg);
+    // 일지의 확정된 인화지와 지금 견주고 있는 두 사진을 서로 다른 영역으로 둔다.
+    (trigger.closest('.dn-pocket')||trigger).after(dlg);
     function save(){
       marks.gazeNotes={active:topic,pages};app.save();
     }
@@ -286,10 +287,17 @@
       if(focus)task.focus({preventScroll:true});
     }
     dlg.addEventListener('keydown',e=>e.stopPropagation());
-    dlg.addEventListener('close',()=>{
-      stopDrag();dlg.remove();refresh();
+    // close 이벤트는 다음 화면 갱신까지 늦어지기도 한다. 입력이 끝날 때 바로 일지를 복원한다.
+    let closed=false;
+    function finish(){
+      if(closed)return;
+      closed=true;stopDrag();
+      if(dlg.open)dlg.close();
+      dlg.remove();refresh();
       if(trigger.isConnected){trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest'});}
-    },{once:true});
+    }
+    dlg.addEventListener('cancel',e=>{e.preventDefault();finish();});
+    dlg.addEventListener('close',finish,{once:true});
     render();
     if(openMediaDialog)openMediaDialog(dlg);else dlg.showModal();
     if(!page.step)glasses.forEach((g,i)=>adjust(i));
