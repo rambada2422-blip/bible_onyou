@@ -1,0 +1,237 @@
+// 아홉 현장 화면만으로 진행. node tools/test/third/guided-play.js <증거 폴더> [판 HTML] [before|free|young|middle|older] [영상 폴더]
+const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { openOfflineBundle, watchOfflineRequests } = require('../game-server');
+const [out, file = 'dist/expedition.html', age = 'free', video] = process.argv.slice(2);
+const touch = age !== 'older', before = age === 'before';
+const level = Math.max(0,['free','young','middle','older'].indexOf(age));
+const viewport = age === 'young' ? {width:320,height:568}
+  : age === 'older' ? {width:1366,height:768} : {width:390,height:844};
+const log = [], errors = [];
+(async () => {
+  fs.mkdirSync(out, {recursive:true});
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({offline:true, viewport, hasTouch:touch, isMobile:touch,
+      reducedMotion:age === 'young' ? 'reduce' : 'no-preference',
+      recordVideo:video ? {dir:video, size:viewport} : undefined});
+    const requests = watchOfflineRequests(ctx);
+    ctx.on('weberror', e => errors.push(e.error().message));
+    ctx.setDefaultTimeout(5500);
+    ctx.setDefaultNavigationTimeout(30000);
+    const p = await openOfflineBundle(ctx, file, '#guided');
+    const session = age==='middle' ? await ctx.newCDPSession(p) : null;
+    const by = name => p.getByRole('button', {name, exact:true});
+    let chapter = 0, time = Date.now();
+    const record = async name => {
+      const state = await p.evaluate(() => ({
+        title:document.querySelector('#game h1')?.textContent,
+        hint:document.querySelector('.notice')?.textContent,
+        task:document.querySelector('.panel h2')?.textContent,
+        goal:document.querySelector('.meter')?.textContent,
+        count:document.getElementById('count').textContent,
+        overflow:document.documentElement.scrollWidth - innerWidth,
+        collisions:[...document.querySelectorAll('.stage .pin')].flatMap((el,i,list)=>{
+          const a=el.getBoundingClientRect(), area=el.closest('.stage').getBoundingClientRect();
+          const issue = a.left < area.left || a.right > area.right || a.top < area.top || a.bottom > area.bottom;
+          return (issue?[el.textContent+' 잘림']:[]).concat(list.slice(i+1).filter(other=>{
+            const b=other.getBoundingClientRect();
+            return Math.min(a.right,b.right)-Math.max(a.left,b.left)>2 &&
+              Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
+          }).map(other=>el.textContent+'+'+other.textContent));
+        })
+      }));
+      log.push({chapter, ms:Date.now()-time, name, ...state});
+      if (!before) assert(state.overflow <= 0, '가로 넘침 ' + name);
+    };
+    const choose = async name => {
+      const b = by(name);
+      if (touch) await b.tap();
+      else { await b.focus(); await p.keyboard.press(log.length % 2 ? 'Enter' : 'Space'); }
+      await record(String(name));
+    };
+    const steps = async (...names) => { for (const name of names) await choose(name); };
+    const pair = async (from,to) => {
+      if (!session) return steps(from,to);
+      const a = by(from), b = by(to);
+      await a.scrollIntoViewIfNeeded();
+      const [r,s]=await Promise.all([a.boundingBox(),b.boundingBox()]);
+      const swipe = (type,t) => session.send('Input.dispatchTouchEvent', {
+        type, touchPoints:t==null?[]:[{x:(r.x+r.width/2)*(1-t)+(s.x+s.width/2)*t,
+          y:(r.y+r.height/2)*(1-t)+(s.y+s.height/2)*t}]
+      });
+      await swipe('touchStart',0);
+      for (let i=1;i<=8;i++) await swipe('touchMove',i/8);
+      await swipe('touchEnd',null);
+      await p.waitForTimeout(410);
+      await record(from+' 끌기 → '+to);
+    };
+    const shot = async name => {
+      await p.evaluate(() => document.fonts.ready);
+      await p.screenshot({path:path.join(out,'G'+chapter+'-'+name+'.png'),fullPage:true});
+    };
+    const next = async () => {
+      if (chapter) {
+        assert.equal(await p.locator('#count').innerText(),chapter+'/9');
+        await shot('기록');
+      }
+      console.log('G'+chapter,log.filter(e=>e.chapter===chapter).length,'입력',log.at(-1)?.title||'');
+      chapter++;
+      if (chapter === 1) await choose('애굽 일터로 출발 →');
+      else await choose(/^다음 현장/);
+      await shot('시작');
+    };
+    await shot('원정길');
+    if (level) {
+      await choose(['','8~10세','11~13세','14~19세'][level]);
+      await shot('나이');
+    }
+    await next();
+    await steps('흙더미','짚단','흙더미','반죽','이기기','이긴 흙','나무틀');
+    await shot('말림터');
+    if (level) {
+      await steps('나무틀 기울이기','맨땅');
+      await shot('한쪽받침');
+      await pair('나무틀 기울이기','친구 손');
+    }
+    await steps('벽돌','말림터');
+    await next();
+    await steps('누이 곁','갈대 틈');
+    if (level) {
+      await pair('갈대 잎','왼쪽 틈');
+      await shot('갈대');
+      if (level>1) {
+        await steps('강둑','높은 둑','망원경','발걸음');
+        await shot('높은둑');
+      }
+    }
+    await choose('굽은 길');
+    await p.reload();
+    await choose('떠난 현장 이어가기 →');
+    await shot('강둑복귀');
+    await steps('그늘길','누이 곁','궁의 신하','누이가 데려온 어머니','바로의 딸');
+    await next();
+    await steps('떨기 곁에서 듣기','모세가 돌아간 애굽으로');
+    for (let i = 0; i < 3; i++) {
+      await p.locator('.backdrop').evaluate(img => img.decode());
+      if (level) {
+        for (let j=0;j<[8,2,4][i];j++) await choose('한 동작씩');
+      } else await steps('한 동작씩','한 동작씩');
+      if (!i && touch) {
+        await p.locator('.stage').tap({position:{x:14,y:45}});
+        await choose('사진 찍기');
+        assert.match(log.at(-1).hint,/벗어났다/);
+      }
+      await choose(level ? ['왼쪽','가운데','오른쪽'][i] : '가운데');
+      await shot('사진'+(i+1));
+      await choose('사진 찍기');
+    }
+    if (level) {
+      await choose('부엌 사진');
+      await shot('이동선');
+      await steps('강가 사진','마당 사진','부엌 사진');
+    }
+    await next();
+    await steps('집 안에서 기다리기','일행과 출발','뒤쪽 진영','바람 부는 물가','발자국 3','발자국 1','발자국 2','발자국 3');
+    await shot('장단');
+    if (level) { await choose('발걸음 다시 듣기'); await p.waitForTimeout(1100); }
+    await steps('소고 치기','소고 치기','소고 치기','내 소고 가락 다시 치기');
+    await p.waitForTimeout(900);
+    await next();
+    await steps('햇볕 길 두 걸음','햇볕 길 두 걸음');
+    if (!level) await choose('햇볕 길 두 걸음');
+    await shot('열기');
+    if (level) {
+      await steps('물통','햇볕');
+      if (level===3) await choose('나란히 그늘에서 쉬기');
+      else await pair('물통','친구 곁');
+    } else await choose('물을 나누고 쉬기');
+    await steps('그늘 길 한 걸음','햇볕 길 두 걸음');
+    await next();
+    await steps('산 아래 진영으로','진영','금고리','산길');
+    if (level) {
+      await steps('조사 메모','산길');
+      await shot('그림자');
+      for (const target of ['금고리','산길','진영'].slice(0,level)) await pair('조사 메모',target);
+    }
+    await choose('성막 지을 천을 모아 달라');
+    await shot('조사');
+    await choose('앞서 인도할 신을 만들어 달라');
+    await next();
+    await steps('하나님이 말씀하신 까닭','모세가 한 말 듣기','모세의 첫 간구','산 아래로 내려가기',
+      '먼 진영 소리 듣기');
+    if (level) await choose('능선에서 듣기');
+    await steps('내 추측 남기기','노랫소리 같다','진영을 내려다보기');
+    if (level) {
+      await steps('떠드는 소리','눈으로 봄');
+      await shot('두칸');
+      for (const cards of [['떠드는 소리','귀로 들음'],['송아지와 춤','눈으로 봄'],['싸움이라는 추측','추측']].slice(0,level))
+        await pair(...cards);
+    }
+    await choose('싸우는 군대');
+    await shot('분류');
+    await steps('송아지와 춤추는 사람들','이튿날의 산길','다시 올라간 이유 기록');
+    await next();
+    if (level) {
+      await choose('하늘 높이');
+      for (let i=0;i<8 && await by('장막 위').count();i++) {
+        const lifted = (await p.locator('.meter').innerText()).includes('떠오른다');
+        await choose(lifted ? '하늘 높이' : '장막 위');
+        if (!i) { await steps('짐','길'); await shot('야영'); }
+        await pair('짐',lifted ? '길' : '장막');
+      }
+    } else {
+      await steps('짐을 꾸려 떠나기','진을 치고 머물기','짐을 꾸려 떠나기');
+      await shot('야영');
+      await steps('진을 치고 머물기','짐을 꾸려 떠나기');
+    }
+    await next();
+    for (let i = 0; i < 12; i++) {
+      await choose(/^(그늘 길 한 걸음|일행과 천천히)$/);
+      if (i === 2) await shot('첫야영');
+      if (level && i%3===2) {
+        if (i===2) {
+          await choose('개구리 기록');
+          await p.reload();
+          await choose('떠난 현장 이어가기 →');
+        }
+        await shot('야영'+(i+1)/3);
+        await choose(['벽돌 기록','개구리 기록','소고 기록','장막 기록'][Math.floor(i/3)]);
+      }
+    }
+    await shot('기록');
+    await p.reload();
+    await choose('완성한 수첩 열기');
+    assert.equal(await p.locator('.entry').count(),9);
+    assert.equal(await p.locator('.entry .photo-strip img').count(),3);
+    if (level) {
+      assert.equal(await p.locator('.entry .guide-stamp').count(),9);
+      assert.equal(await p.locator('.entry .guide-sky img').count(),4);
+      const picture = p.locator('.entry .photo-strip img').first();
+      assert.equal(await p.locator('.entry .guide-sky img').nth(1).getAttribute('src'),await picture.getAttribute('src'));
+    }
+    await p.locator('.entry').last().scrollIntoViewIfNeeded();
+    await shot('수첩');
+    await choose('닫기');
+    await choose(/흙을 빚는 손/);
+    await choose('원정 첫 화면');
+    if (level) {
+      await choose('자유');
+      assert.equal(await p.locator('#count').innerText(),'0/9');
+      await choose(['','8~10세','11~13세','14~19세'][level]);
+    }
+    await choose('완성한 수첩 열기');
+    assert.equal(await p.locator('.entry').count(),9);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(requests,[]);
+    const collisions = [...new Set(log.flatMap(s=>s.collisions))];
+    console.log('G9 수첩 9장·사진 3장·재방문·오프라인,',log.length,'입력, 가로 넘침 최대',Math.max(...log.map(s=>s.overflow)),
+      '무대 단추 겹침·잘림', collisions);
+    if (!before) assert.deepEqual(collisions,[]);
+    await ctx.close();
+    if (video) await p.video().saveAs(path.join(video,'아홉현장-'+age+'.webm'));
+  } finally {
+    fs.writeFileSync(path.join(out,'조작기록.json'),JSON.stringify({viewport,age,errors,log},null,2));
+    await browser.close();
+  }
+})().catch(e => {console.error(e);process.exitCode=1;});

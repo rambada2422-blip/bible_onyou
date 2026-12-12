@@ -6,30 +6,45 @@
   const book = document.getElementById('records'),
     pages = document.getElementById('pages');
   const fresh = () => ({ v: 1, records: [], progress: { step: 0 }, sound: false });
+  // 기존 수첩은 최상위에 그대로 둔다. 나이별 탐험은 각각 별도의 진행과 수첩을 쓴다.
+  const routes = [
+    ['free', '자유', '원래 수첩으로 가볍게 돌아보는 길'],
+    ['young', '8~10세', '최온과 그림을 찾아 짝을 맞춰요.'],
+    ['middle', '11~13세', '휴와 발자국과 사진을 차례로 이어요.'],
+    ['older', '14~19세', '온우와 여러 단서를 대조해 근거를 찾아요.']
+  ];
+  const valid = data => data?.v === 1 && Array.isArray(data.records) &&
+    data.records.length <= chapters.length && data.records.every(r => r && typeof r.memory === 'string') &&
+    Number.isInteger(data.progress?.step) && data.progress.step >= 0;
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key));
-      if (
-        data?.v === 1 &&
-        Array.isArray(data.records) &&
-        data.records.length <= chapters.length &&
-        data.records.every((r) => r && typeof r.memory === 'string') &&
-        Number.isInteger(data.progress?.step) &&
-        data.progress.step >= 0
-      )
-        return data;
+      if (valid(data)) return data;
     } catch {
       /* 저장을 사용할 수 없어도 현재 탐험은 계속된다. */
     }
     return fresh();
   }
-  let state = load(),
+  let archive = load(), level, state,
     index = 0,
     mode = 'home',
     replay = null,
     cleanup = [],
     notice = '',
     storageFailed = false;
+  document.body.classList.add('guided');
+  function selectRoute(id) {
+    level = Math.max(0, routes.findIndex(route => route[0] === id));
+    if (!level) state = archive;
+    else {
+      if (!archive.guides || typeof archive.guides !== 'object' || Array.isArray(archive.guides)) archive.guides = {};
+      if (!valid(archive.guides[id])) archive.guides[id] = fresh();
+      state = archive.guides[id];
+      state.sound = archive.sound;
+    }
+    root.dataset.route = routes[level][0];
+  }
+  selectRoute(archive.route);
   const progress = () => replay || state.progress;
   const audio = new Audio();
   audio.loop = true;
@@ -110,7 +125,9 @@
   }
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify(state));
+      archive.sound = state.sound;
+      localStorage.setItem(key, JSON.stringify(archive));
+      storageFailed = false;
     } catch {
       storageFailed = true;
     }
@@ -176,6 +193,25 @@
         'primary'
       )
     );
+    const tabs = node('div', 'guide-routes');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', '각각 따로 저장되는 탐험 수첩');
+    routes.forEach(([id, title], i) => {
+      const b = button(title, () => {
+        if (i === level) return;
+        archive.route = id;
+        selectRoute(id);
+        save();
+        home();
+        root.querySelector('.guide-routes [aria-pressed=true]').focus({preventScroll:true});
+      }, 'guide-tab');
+      b.setAttribute('aria-pressed', String(i === level));
+      tabs.append(b);
+    });
+    const pathNote = node('span', 'guide-mode', routes[level][2]);
+    pathNote.setAttribute('role', 'status');
+    copy.lastChild.before(node('small', 'guide-label', '나이별로 수첩이 따로 저장돼요'), tabs, pathNote);
+    if (storageFailed) copy.append(node('p', '', '이 창에서만 이어갈 수 있어요.'));
     const h = node('div', 'route-head');
     h.append(node('h2', '', '원정길'), node('span', '', count + ' / 9개 현장 기록'));
     const list = node('ol', 'route');
@@ -207,6 +243,8 @@
   }
   function memory(p) {
     switch (chapters[index].game) {
+      case 'brick':
+        return p.handoff ? '동료와 함께 말림터로 · ' + p.handoff : '';
       case 'sea':
         return '건너편에서 직접 두드린 소고 가락';
       case 'river':
@@ -274,6 +312,8 @@
       item = { memory: memory(p) };
     if (p.snapshots?.length) item.snapshots = p.snapshots;
     if (p.rhythm?.length === 2) item.rhythm = p.rhythm;
+    if (p.trailNote) item.trailNote = p.trailNote;
+    if (p.memories?.length === 4) item.memories = p.memories;
     if (index === state.records.length) {
       state.records.push(item);
       state.progress = { step: 0 };
@@ -298,6 +338,7 @@
       panel = node('section', 'panel');
     const wrapArt = ['clay', 'court', 'kitchen', 'song', 'oasis', 'rings', 'intercede', 'tents', 'tents'];
     scene.append(image(wrapArt[index], 'backdrop', ''), node('span', 'place-tag', v.place));
+    if (index === 0) scene.append(node('div', 'guide-pile'));
     panel.append(
       node('span', 'chapter-tag', v.ref),
       node('h2', '', '현장에서 찾은 기록'),
@@ -311,9 +352,11 @@
     if (item.memory) panel.append(node('p', 'feedback-row', item.memory));
     if (item.snapshots) panel.append(photoStrip(item));
     if (item.rhythm) panel.append(rhythmButton(item));
+    fieldStamp(item, panel);
+    if (item.rhythm) reply(item, scene);
     panel.append(verseDetails(index));
     const row = node('div', 'actions');
-    if (replay && item.memory) {
+    if (replay && (item.memory || item.trailNote)) {
       const update = button(
         '이번 탐험으로 이 장 바꾸기',
         () => {
@@ -348,6 +391,35 @@
     root.append(header, grid);
     headingFocus();
   }
+  function fieldStamp(item, el) {
+    if (item.trailNote) {
+      const note = node('div', 'guide-stamp');
+      note.append(node('b', '', '탐험대 이야기'), node('span', '', item.trailNote));
+      el.append(note);
+    }
+    if (!Array.isArray(item.memories)) return;
+    const stars = node('ol', 'guide-sky');
+    for (const n of item.memories) {
+      if (![0,2,3,7].includes(n)) continue;
+      const frame = node('li');
+      const thumb = image(({0:'clay',2:'frogBank',3:'drum',7:'tents'})[n], '');
+      const shot = state.records[2]?.snapshots?.[0];
+      if (n === 2 && typeof shot === 'string' && shot.startsWith('data:image/jpeg;base64,')) thumb.src = shot;
+      frame.append(thumb, node('span','', ['벽돌','','개구리','소고','','','','장막'][n]));
+      stars.append(frame);
+    }
+    el.append(stars);
+  }
+  function reply(item, scene) {
+    const answer = node('div', 'guide-echo', '친구가 내 장단을 받아요');
+    scene.append(answer);
+    const [a,b] = item.rhythm;
+    const timers = [220,220+a,220+a+b].map((ms,i) => setTimeout(() => {
+      answer.textContent = '친구의 답장단　' + ['● ○ ○','○ ● ○','○ ○ ●'][i];
+      if (!document.getElementById('records').open) tone('drum');
+    }, ms));
+    cleanup.push(() => timers.forEach(clearTimeout));
+  }
   function verseDetails(i) {
     const d = node('details', 'reading');
     d.append(node('summary', '', '성경 단서 펼치기'));
@@ -374,6 +446,7 @@
       stage = node('section', 'stage'),
       panel = node('section', 'panel');
     stage.setAttribute('aria-label', c.place + ' 놀이판');
+    stage.dataset.field = c.game;
     const bg = image(c.art, 'backdrop');
     stage.append(bg, node('span', 'place-tag', c.place.split(' · ').at(-1)));
     const label = node('span', 'chapter-tag', '탐험대의 임무'),
@@ -384,6 +457,7 @@
       actions = node('div', 'actions'),
       live = node('div', 'notice');
     live.setAttribute('role', 'status');
+    if (level) label.textContent = routes[level][1] + ' · 탐험대 이야기';
     live.textContent = notice;
     panel.append(label, h2, instruction, evidenceBox, statusBox, actions, live);
     const history = node('details', 'journal-note');
@@ -410,6 +484,8 @@
       return b;
     }
     const opts = {
+      level,
+      records: state.records,
       p,
       stage,
       prop,
@@ -466,8 +542,9 @@
       );
       if (next) next.focus({ preventScroll: true });
       else {
-        h2.tabIndex = -1;
-        h2.focus({ preventScroll: true });
+        const firstZone = stage.querySelector('button') ? stage : h2;
+        firstZone.tabIndex = -1;
+        firstZone.focus({ preventScroll: true });
       }
     }
   }
@@ -483,6 +560,7 @@
       if (r.memory) sec.append(node('p', 'feedback-row', r.memory));
       if (r.snapshots) sec.append(photoStrip(r));
       if (r.rhythm) sec.append(rhythmButton(r));
+      fieldStamp(r, sec);
       sec.append(verseDetails(i), node('small', '', v.note));
       pages.append(sec);
     });
@@ -500,11 +578,13 @@
   };
   window.addEventListener('storage', (event) => {
     if (event.key !== key) return;
-    state = load();
+    archive = load();
+    const previous = level;
+    selectRoute(archive.route);
     document.getElementById('count').textContent = state.records.length + '/9';
     const wasOpen = book.open;
     if (wasOpen) book.close();
-    if (mode === 'play' && (replay || index === state.records.length)) render();
+    if (previous === level && mode === 'play' && (replay || index === state.records.length)) render();
     else home();
     if (wasOpen) openBook();
   });

@@ -961,3 +961,148 @@ details summary {
   transform-origin: 78% 40%;
   transform: scale(2.8);
 }
+
+/* 3차 · 구름을 따라 #guided. 기존 수첩과 연령별 관찰 수첩 */
+.guided {background:linear-gradient(165deg,#f3ead9,#faf5e9 42%,#f2ead9);min-height:100dvh}
+.guided .mast-inner {gap:10px}
+.guided .road-return {display:flex;align-items:center;min-height:44px;word-break:keep-all}
+.guided .hero,.guided .stage-grid {border-radius:16px;box-shadow:0 8px 24px #3b35231a}
+.guided .hero:after {
+  background:linear-gradient(90deg,#071f22f5,#132d3640 67%,transparent),linear-gradient(0deg,#10393ad9,transparent);
+}
+.guided .herotext {padding:clamp(18px,3.9vw,52px);width:100%}
+.guided .hero p {max-width:34ch;margin-bottom:14px}
+.guided .hero h1 {margin-block:4px 10px}
+.guided .primary,.guided .action {border-radius:12px}
+.guided .hero .primary {min-height:52px;padding-inline:28px;font-size:19px}
+.guide-label,.guide-mode {display:block;color:#f7f9e8;font-size:15px}
+.guide-label {color:#ffe3a8}
+.guide-mode {margin:3px 0 14px}
+.guide-routes {display:grid;grid-template-columns:.72fr repeat(3,1fr);max-width:400px;gap:3px;margin-block:6px}
+.guide-tab {
+  min-height:46px;border-radius:10px;border:1px solid #a9c5bb8c;color:#eef9ee;background:#163839db;
+  padding:4px 0;font-size:16px;letter-spacing:-.04em
+}
+.guide-tab[aria-pressed=true] {color:#183938;font-weight:bold;background:#b4efcf;border-color:#f7ffe5}
+.guided .stage-head h1,.guided .panel h2,.guided .identity {word-break:keep-all}
+.guided .notice:not(:empty),.guide-stamp {
+  padding:8px 10px;margin-top:10px;background:#fbefcc;border-radius:8px;color:#724120;word-break:keep-all;
+}
+.guide-stamp {background:#e5f1e4;font-size:15px;color:#1d4b41;line-height:1.5}
+.guide-stamp b {display:block;color:#7d4925;font-size:13px}
+.guided .feedback-row {font-size:15px;word-break:keep-all}
+.guided .stage .guide-object {
+  background:#ffe2a3;border:2px solid #fff5d0;touch-action:none;user-select:none;-webkit-user-select:none;
+  color:#163832;cursor:grab;z-index:4
+}
+.guided .guide-object[aria-pressed=true] {background:#c3ffe4;box-shadow:0 0 0 5px #173931bc;cursor:grabbing}
+.guided .stage[data-field=river] .meter {top:8px;right:8px;bottom:auto;left:auto;max-width:calc(100% - 16px);font-size:13px}
+.guided .stage[data-field=river] .place-tag:has(~.meter) {display:none}
+.guided .stage[data-field=river] .pin {padding-inline:7px}
+.guided .stage[data-field=river] .pin.visited {box-shadow:0 0 0 3px #153e37}
+.guided .stage[data-field=frogs] .photo {width:17%;height:17%;padding:0;border-width:2px 2px 5px}
+.guided .stage[data-field=frogs] .meter {font-size:13px}
+.guided .stage[data-field=sea] .meter {left:10px;bottom:7px;padding-block:3px}
+.guide-arm {width:52%;transform-origin:right;filter:drop-shadow(2px 4px 5px #42280988);transition:transform .24s}
+.guide-arm svg {display:block;width:100%}
+.guide-arm.helping {transform:translate(-52%,-56%) rotate(12deg)}
+.guide-arm.lowered {transform:translate(-55%,-30%) rotate(-12deg)}
+.guide-object img,.guide-object svg {width:28px;height:32px;vertical-align:middle;object-fit:contain;margin-right:4px;pointer-events:none}
+.guided button {-webkit-tap-highlight-color:transparent}
+.guide-pile {position:absolute;bottom:12%;right:12%;width:23%;height:8%;border-radius:5px;box-shadow:0 0 0 2px #783d25,0 -6cqw 0 #b96a39,0 -6cqw 0 2px #773e23;background:#c57a4d}
+.guide-pile:after {content:"";position:absolute;width:100%;height:100%;bottom:12cqw;left:15%;border-radius:5px;background:#dc8751;border:2px solid #663a20}
+.guided .low-bank .backdrop {transform:scale(1.65) translate(8%,-4%)}
+.guided .high-bank .backdrop {transform:scale(1.22) translate(-9%,8%);filter:brightness(1.1)}
+.guide-reeds {
+  height:85%;width:46%;background:repeating-linear-gradient(76deg,transparent 0 12px,#426336 12px 19px,#b8bc60 20px 23px);
+  mask-image:linear-gradient(0deg,#000 68%,transparent);
+}
+.parted .guide-reeds {rotate:-35deg;left:30%!important}
+.guide-silhouette {
+  width:4%;height:12%;border-radius:55% 55% 25% 25%;background:#502b25;box-shadow:2cqw 0 0 #92562e
+}
+.guide-silhouette:before {content:"";position:absolute;width:90%;aspect-ratio:1;background:#502b25;top:-27%;border-radius:50%}
+.guide-landing {width:22%;height:10%;border:3px solid #ffdb6e;box-shadow:0 2px 3px 2px #42280cbb,inset 0 2px 6px #39200c99;border-radius:50%}
+.guided .guide-print {
+  padding:4px;border-radius:6px;width:27%;min-width:0;line-height:1.5;background:#fff7dd;color:#213c37;white-space:normal
+}
+.guide-print img,.guide-sky img {display:block;width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:3px;pointer-events:none}
+.guide-print.visited {border-color:#97ebc0;box-shadow:0 0 0 3px #114b3f}
+.guide-print.visited:after {content:"✓";position:absolute;top:-8px;right:-6px;background:#144339;color:white;border-radius:50%;width:22px}
+.guide-print.turned {rotate:5deg;border-color:#edb483;opacity:.85}
+.guide-echo {position:absolute;bottom:9%;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:20px;background:#153533eb;color:#ffecb4;padding:8px 16px}
+.guided .lagging .caravan i:first-child {translate:-14px 5px;rotate:-18deg}
+.guide-shade {width:39%;filter:drop-shadow(-15px 12px 5px #27322483)}
+.guided .long-shadow .backdrop {filter:brightness(.7);transform:scale(1.25)}
+.guided .long-shadow:before {background:linear-gradient(165deg,transparent 45%,#293956a8 45%)}
+.guide-wave {width:39%;aspect-ratio:1.3;border:3px solid #fff2b9;border-radius:50%;box-shadow:0 0 0 9px #fff2b97a,0 0 0 16px #ffe5a64a}
+.guided .guide-memory {width:22%;max-width:130px;font-size:14px}
+.guide-sky {
+  list-style:none;display:flex;gap:4px;padding:14px 8px 12px;border-radius:12px;color:#fff5cc;font-size:13px;text-align:center;
+  background:radial-gradient(1.2px 1.2px at 10px 5px,#fff7cd,transparent) 0 0/31px 23px,linear-gradient(145deg,#17243c,#205359);
+}
+.guide-sky li {flex:1;min-width:0}
+.guide-sky li:nth-child(even) {margin-top:15px}
+.guide-sky img {margin-bottom:4px;border:2px solid #fff2ce}
+@media (prefers-reduced-motion:no-preference) {
+  .guide-pile:after {animation:guide-fall .54s ease-out}
+  .guide-arm.lowered,.guide-arm.helping {animation:guide-lower .45s ease-out}
+  .guide-wave {animation:guide-hear 1.4s ease-out infinite}
+  .guide-sky li {animation:guide-fall .45s ease-out}
+  .guide-sky li:nth-child(even) {animation-delay:.16s}
+  @keyframes guide-fall {from{translate:0 -35px;opacity:0}}
+  @keyframes guide-lower {from{transform:translate(-50%,-50%)}}
+  @keyframes guide-hear {from{scale:.7;opacity:.7}to{scale:1.25;opacity:.25}}
+}
+@media (max-width:750px) {
+  .guided .mast-inner {gap:6px;padding:4px 10px}
+  .guided .identity {font-size:16px;gap:4px;white-space:nowrap}
+  .guided .tools button {padding-inline:4px}
+  .guided .road-return {font-size:13px}
+  .guided .hero {min-height:min(60dvh,490px)}
+  .guided .hero:after {background:linear-gradient(0deg,#102c30fa 4%,#112f34da 43%,#112f3480)}
+  .guided .hero h1 {font-size:39px}
+  .guided .hero .primary {width:100%}
+  .guided .hero p {font-size:15px}
+  .guide-tab,.guide-mode {font-size:14px}
+  .guided .stage-head h1 {font-size:23px}
+  .guided .stage-head {gap:4px}
+  .guided .stage .guide-memory {font-size:12px}
+  .guided .guide-object img,.guided .guide-object svg {width:22px;height:26px}
+  .guided .panel {padding:12px}
+  .guided .stage[data-field=river] .pin {font-size:12px}
+  .guided .stage .meter {padding:3px 5px;bottom:5px;left:5px}
+}
+@media (max-width:485px) {
+  .guided .identity .compass {display:none}
+  .guided .mast-inner {padding-inline:8px}
+  .guided .road-return {max-width:51px}
+  .guided .tools {gap:1px}
+  .guided .stage[data-field=river] .pin {padding-inline:4px}
+  .guided .stage[data-field=mountain] .pin {padding-inline:4px}
+}
+@media (max-width:355px) {
+  .guided .herotext {padding:13px}
+  .guided .hero h1 {font-size:35px}
+  .guided .guide-tab {font-size:13px}
+  .guided .hero p {font-size:14px}
+  .guided .tools b {margin-left:0}
+  .guided .stage-head h1 {font-size:21px}
+  .guided .pips i {width:7px}
+  .guided .guide-memory {font-size:12px}
+  .guided .stage .meter {font-size:12px}
+}
+@media (max-height:440px) and (min-width:540px) {
+  .guided .hero {min-height:0}
+  .guided .herotext {padding:12px 18px}
+  .guided .hero h1 {font-size:25px}
+  .guided .hero .overline,.guided .hero p,.guided .guide-label {display:none}
+  .guided .hero .guide-mode {margin-bottom:5px}
+  .guided #game {padding-top:6px}
+  .guided .stage-head .location {display:none}
+  .guided .stage-head h1 {font-size:21px}
+  .guided .stage-grid {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);min-height:208px;overflow:visible}
+  .guided .stage {position:sticky;top:4px;align-self:start;min-height:206px;height:calc(100dvh - 110px);border-radius:14px}
+  .guided .pin {font-size:12px;padding-inline:4px}
+  .guided .stage-head {margin-bottom:5px}
+}

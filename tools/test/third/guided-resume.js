@@ -1,0 +1,98 @@
+// 기존 자유 수첩과 나이별 수첩을 실제 조작으로 번갈아 확인한다. 저장소는 읽기만 한다.
+// node tools/test/third/guided-resume.js <출력폴더> [단일 HTML]
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const { chromium } = require('playwright');
+const { openOfflineBundle, watchOfflineRequests } = require('../game-server');
+const [out, file = 'dist/expedition.html'] = process.argv.slice(2);
+(async () => {
+  fs.mkdirSync(out,{recursive:true});
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({offline:true,viewport:{width:320,height:568},hasTouch:true,isMobile:true});
+    const requests = watchOfflineRequests(ctx), errors = [];
+    ctx.on('weberror', e => errors.push(e.error().message));
+    ctx.setDefaultTimeout(6000);
+    ctx.setDefaultNavigationTimeout(30000);
+    const p = await openOfflineBundle(ctx,file,'#guided');
+    const by = name => p.getByRole('button',{name,exact:true});
+    const tap = async (...names) => {for (const name of names) await by(name).tap();};
+    const box = name => by(name).boundingBox();
+    const storage = () => p.evaluate(() => JSON.parse(localStorage.getItem('onyou.exodus.expedition.v1')));
+    const progress = async () => {
+      const s = await storage();
+      return s.guides?.[s.route]?.progress || s.progress;
+    };
+    const shot = async name => {
+      await p.evaluate(() => document.fonts.ready);
+      await p.screenshot({path:path.join(out,name+'.png')});
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    };
+    const route = async name => {
+      await tap('원정 첫 화면',name);
+      assert.equal(await by(name).getAttribute('aria-pressed'),'true');
+    };
+    await shot('01-기본');
+    await tap('소리 켜기','애굽 일터로 출발 →');
+    const field = p.locator('.stage');
+    const start = await progress();
+    await field.tap({position:{x:16,y:52}});
+    await p.waitForTimeout(600);
+    assert.deepEqual(await progress(),start);
+    await tap('짚단','짚단','흙더미');
+    const original = await progress();
+    assert.equal(original.step,1);
+    await route('11~13세');
+    await tap('소리 끄기','애굽 일터로 출발 →');
+    await tap('짚단','흙더미','반죽','이기기','이긴 흙','나무틀');
+    await p.setViewportSize({width:568,height:320});
+    await p.waitForTimeout(330);
+    await shot('02-회전');
+    const a = await box('나무틀 기울이기');
+    await p.mouse.move(a.x+a.width/2,a.y+a.height/2);
+    await p.mouse.down();
+    await p.waitForTimeout(740);
+    await p.mouse.move(a.x+a.width/2,a.y-48,{steps:7});
+    await p.mouse.up();
+    assert.match(await p.locator('.notice').innerText(),/빗나갔다/);
+    assert.equal((await progress()).step,3);
+    await shot('03-놓침');
+    await tap('친구 손');
+    const held = await progress();
+    assert(held.supported);
+    await shot('04-친구');
+    await route('8~10세');
+    const cta = await box('애굽 일터로 출발 →');
+    assert(cta.y+cta.height<=320,'가로 첫 화면 출발');
+    await tap('애굽 일터로 출발 →','짚단','흙더미','반죽','이기기');
+    const child = await progress();
+    await route('14~19세');
+    await tap('애굽 일터로 출발 →');
+    assert.equal((await progress()).step,0);
+    await route('자유');
+    await tap('떠난 현장 이어가기 →');
+    assert.deepEqual(await progress(),original);
+    assert.equal(await by('반죽').count(),1);
+    await route('11~13세');
+    await p.reload();
+    await tap('떠난 현장 이어가기 →');
+    assert.deepEqual(await progress(),held);
+    assert.equal(await by('소리 켜기').count(),1);
+    await p.setViewportSize({width:320,height:568});
+    await shot('05-복귀');
+    await tap('벽돌','말림터');
+    await tap(/^다음 현장/,'높은 둑','망원경','발걸음','굽은 길');
+    const bank = await progress();
+    await tap('원정 첫 화면',/흙을 빚는 손/,'짚단','흙더미','원정 첫 화면','떠난 현장 이어가기 →');
+    assert.deepEqual(await progress(),bank);
+    const archive=await storage();
+    assert.deepEqual(archive.progress,original);
+    assert.deepEqual(archive.guides.young.progress,child);
+    assert.equal(archive.guides.older.progress.step,0);
+    assert.equal(archive.guides.middle.records.length,1);
+    await shot('06-강둑');
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(requests,[]);
+    console.log('자유·8~10·11~13·14~19 수첩 분리, 소리 전환, 회전, 빈 곳·반복·길게 누르기·놓침·재시도, 재방문 후 강둑 복귀 합격');
+  } finally { await browser.close(); }
+})().catch(e => {console.error(e);process.exitCode=1;});
