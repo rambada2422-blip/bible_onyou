@@ -206,7 +206,7 @@
     box(b,'#b18e58',6.6,.13,-2.45,1.25,.26,.68);
     for(let i=0;i<5;i++)box(b,'#d2b17b',6.04+.28*i,.28,-2.45,.24,.05,.72);
     person(b,2.28,-2.06,.6,false);
-    for (const [x,z,h,seed] of [[1.1,-3.75,3.5,1],[7.55,-2.9,3.7,4],[8.8,2.3,2.95,2],[-8.5,-.6,2.95,6],[-2,-7.6,3,3],[4.9,-6.55,3.4,10],[2.9,6.2,2.45,8]])palm(b,x,z,h,seed);
+    for (const [x,z,h,seed] of [[1.1,-3.75,3.5,1],[7.55,-2.9,3.7,4],[8.8,2.3,2.95,2],[-8.5,-.6,2.95,6],[-2,-7.6,3,3],[4.9,-6.55,3.4,10],[8.1,7.65,2.45,8]])palm(b,x,z,h,seed);
     for(const [x0,z0,cols,rows] of [[1.48,2.16,5,5],[3.52,2.05,13,7],[3.55,-4.9,13,5]]){
       for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
         const x=x0+i*.38+rnd()*.08,z=z0+j*.34+rnd()*.05;
@@ -546,7 +546,7 @@
         const egypt=down&&p.x<0;
         const dx=down?.25:.56;
         const x=carrying?(egypt?Math.min(-.46,p.x+dx):p.x+dx):delivered?4.12:.02;
-        const z=carrying?p.z+(down?1.42:.38):delivered?1.25:2.22;
+        const z=carrying?p.z+(down?1.08:.38):delivered?1.25:2.22;
         const lift=carrying&&!down?(hidden?.5:.85):.26;
         const ease=reduced?1:1-Math.exp(-dt*14);
         parcel.position.set(x,parcel.position.y+(lift+bob-parcel.position.y)*ease,z);
