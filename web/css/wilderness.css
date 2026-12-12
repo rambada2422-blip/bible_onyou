@@ -328,3 +328,7 @@
   .wf-live-panel .wf-day-cards,.wf-live-panel .wf-day-targets {gap:5px;align-self:stretch}
   .wf-live-panel .wf-sketch button.wf-day-slot,.wf-live-panel .wf-sketch button.wf-day-card {gap:3px}
 }
+@media(max-width:360px) {
+  .wf-stops.wf-live-stop>summary {padding-inline:.34rem;gap:.24rem}
+  .wf-live-stop>summary strong {text-wrap:balance;letter-spacing:-.015em}
+}
