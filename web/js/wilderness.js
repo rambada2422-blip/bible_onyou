@@ -327,7 +327,7 @@
         root.querySelector('.sf-desk strong')?.after(relay());
         root.querySelectorAll('.sf-credit,.sf-task-title').forEach(n=>{n.hidden=true;});
         root.classList.add('wf-done');
-        desk.append(readRelay());
+        desk.append(readRelay(),stopList());
       }else{
         const say=direction?.textContent||'';
         if(direction&&p.phase!==1)direction.hidden=true;
@@ -577,6 +577,8 @@
       showHint();
     }
     function advance(){
+      // 휴가 실제로 물소리를 찾은 경우만 수첩에 남긴다. 다른 친구의 자동 진행은 제외한다.
+      if(rock()&&p.phase===1)(s.sketches.rock||={}).heard=true;
       p.phase++;resetHints();
       if(young()&&p.phase<3&&p.phase>role()){while(p.phase<3){fill(p.phase);p.phase++;}p.relayed=true;}
       if(stage.beats)p.beat=calf()?BO.calfField.view(p).beat:(stage.beatSteps||[0,2,4,stage.beats.length-1])[p.phase];
@@ -774,18 +776,26 @@
         });
       },()=>{if(jump)waterStudy(other);});
     }
-    function studio(id){
+    function gameLabel(id){
+      return BO.wildernessGames.label(id,s.sketches[id],games[id]);
+    }
+    function refreshGame(id){
+      ui.screen.querySelectorAll('[data-game="'+id+'"]').forEach(b=>b.textContent=gameLabel(id));
+      if(ui.gameBadge&&stage.id===id)ui.gameBadge.textContent=BO.wildernessGames.label(id,s.sketches[id]);
+    }
+    function studio(id,panel){
       if(!Object.hasOwn(games,id))return;
       const st=stages.find(scene=>scene.id===id);
       const checkpoints=s.sketches;
       const store=checkpoints[id] ||= {};
-      const body=openDialog(games[id],box=>{
+      function fill(box){
         const lead=el('p',{class:'wf-game-tip'});
         const message=el('p',{class:'wf-game-message',role:'status'});
         const work=el('div',{class:'wf-sketch'});
         const replay=button('다시 해 보기',()=>{
           const done=store.done;
-          checkpoints[id]={done,routes:store.routes};
+          checkpoints[id]={done,routes:store.routes,heard:store.heard};
+          if(panel){studio(id,panel);refreshGame(id);app.save();return;}
           const d=dialog;d.addEventListener('close',()=>studio(id),{once:true});d.close();app.save();
         });
         app.tapAfterDrag(replay);
@@ -794,7 +804,7 @@
         function feedback(text,key='tap'){message.textContent=text;play(key);}
         function complete(text){
           store.done=true;app.save();feedback(text,'clear');
-          ui.screen.querySelectorAll('[data-game="'+id+'"]').forEach(b=>b.textContent=games[id]+' ✓');
+          refreshGame(id);
         }
         function world(later){
           const canvas=el('canvas',{class:'wf-game-art',role:'img','aria-label':st.title+(later?' · 나중':' · 처음')});
@@ -897,15 +907,39 @@
           else message.textContent=store.shelter?'오른쪽 그늘막을 찾아봐요.':'왼쪽 종려나무 아래의 그늘을 찾아봐요.';
         }else{
           const context={work,store,checkpoints,crew,st,lead,message,replay,world,feedback,complete,button,save:app.save,dewStripe:s.dewStripe===true};
+          if(id==='sabbath'||id==='rock'){
+            context.save=()=>{app.save();refreshGame(id);};
+            context.hand=!!panel;
+          }
           if(id==='rock')BO.wildernessGames.stream(context);
           else BO.wildernessGames.provisions(context);
         }
-      });
+      }
+      if(panel){panel.replaceChildren();fill(panel);return;}
+      // 큰 창이 열린 동안에는 같은 수첩의 작은 조작판을 비운다.
+      const small=ui.livePanel;
+      if(small)small.box.replaceChildren();
+      const body=openDialog(games[id],fill,()=>{if(small?.box.isConnected)small.mount();});
       app.tapAfterDrag(body.previousElementSibling.querySelector('button'));
     }
     function stopList(){
       const regionName=mountain?'시내산':'광야';
       const stops=el('details',{class:'wf-stops'},el('summary',{},mountain?regionName+' 답사 경로':'지도·놀이'));
+      if(young()&&p.phase===3&&(stage.id==='sabbath'||rock())){
+        // 지도·놀이 한 줄에서 바로 손을 움직인다. 다른 장소와 기존 큰 창은 아래에 이어 둔다.
+        const id=stage.id,summary=stops.firstElementChild;
+        const box=el('section',{class:'wf-live-panel','aria-label':games[id]});
+        ui.gameBadge=el('strong',{},BO.wildernessGames.label(id,s.sketches[id]));
+        summary.replaceChildren(el('span',{},'지도·놀이'),ui.gameBadge);
+        app.tapAfterDrag(summary);
+        stops.classList.add('wf-live-stop');stops.append(box);
+        const mount=()=>{if(stops.open&&box.isConnected)studio(id,box);};
+        ui.livePanel={box,mount};
+        stops.ontoggle=()=>{
+          if(!stops.open){box.replaceChildren();return;}
+          mount();summary.scrollIntoView({block:'start',inline:'nearest'});
+        };
+      }
       const map=el('div',{class:'wf-camp-map'});
       stops.append(map);
       stages.forEach((st,i)=>{
@@ -915,7 +949,7 @@
         if(i===s.index)b.setAttribute('aria-current','step');
         const line=el('div',{class:'wf-map-stop'},el('span',{'aria-hidden':'true'},String(i-start+1)),b);
         if(games[st.id]&&s.earned[i]){
-          const game=button(games[st.id]+(s.sketches?.[st.id]?.done?' ✓':''),()=>studio(st.id));
+          const game=button(gameLabel(st.id),()=>studio(st.id));
           game.dataset.game=st.id;line.append(game);
           if(st.id==='marah'||st.id==='elim')line.append(waterButton(st.id));
           const paths=s.sketches.elim?.routes;
@@ -966,12 +1000,12 @@
         const rockYoung=young();
         if(rockYoung)trimRock(ui.camp.root,p.phase===3);
         else if(p.phase===3){
-          const action=button(games.rock+(s.sketches.rock?.done?' ✓':''),()=>studio('rock'),'sf-button');
+          const action=button(gameLabel('rock'),()=>studio('rock'),'sf-button');
           action.dataset.game='rock';ui.camp.root.querySelector('.sf-panel').append(action);
         }
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
-            el('p',{},'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung&&p.phase<3?null:stopList()));
+            el('p',{},rockYoung&&complete?'출 17:1–7':'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung?null:stopList()));
         app.show(ui.screen);if(focus)ui.camp.head.focus({preventScroll:true});schedule();return;
       }
       if(mountain){
@@ -1087,7 +1121,10 @@
         if(small)compareNear(true);
         ui.cardText=el('p',{},stage.notes[s.mode]);
         if(small)ui.field.querySelector('.wf-frame-label').hidden=true;
-        const reward=el('section',{class:'wf-prize'},el('h2',{},small?(exchange()?'내 기록':'수첩에 모았어요'):'현장 기록 보관 완료'),el('b',{},stage.card+' 관찰 카드'),ui.cardText,
+        const pairCard=small&&stage.id==='sabbath';
+        const reward=el('section',{class:'wf-prize'},
+          pairCard?el('h2',{},stage.card+' 관찰 카드'):el('h2',{},small?(exchange()?'내 기록':'수첩에 모았어요'):'현장 기록 보관 완료'),
+          pairCard?null:[el('b',{},stage.card+' 관찰 카드'),ui.cardText],
           small?relay():null,
           button('말씀 인장 · 출 '+stage.seal,()=>scrollText(s.index,true)),
           small?null:button(p.reviewEarly?'나중 기록 다시 보기':'처음 기록 다시 보기',event=>{
@@ -1111,12 +1148,13 @@
             (tour.effort.tired?'그늘막에 들러 쉬느라 ':'물가 가까이에 자리를 잡아 ')+'마라에서 '+steps+'칸을 걸었다.'));
         }
         if(!small&&games[stage.id]){
-          const activity=button(games[stage.id]+(s.sketches?.[stage.id]?.done?' ✓':''),()=>studio(stage.id));
+          const activity=button(gameLabel(stage.id),()=>studio(stage.id));
           activity.dataset.game=stage.id;reward.append(activity);
           if(stage.id==='marah'||stage.id==='elim')reward.append(waterButton(stage.id));
         }
         content.append(reward,next);
         if(small){
+          if(stage.id==='sabbath')content.append(stopList());
           content.append(button('다른 친구로 다시 하기',replayYoung),readRelay());
         }else{
         if(!mountain&&s.index===end)content.append(button('시내산 수첩으로',()=>route(trail)));
@@ -1137,7 +1175,7 @@
         if(p.observed)content.append(dayPhotos(true));
       }
       const regionName=mountain?'시내산':'광야';
-      if(!(small&&!complete))content.append(stopList());
+      if(!small||complete&&stage.id!=='sabbath')content.append(stopList());
       let view=ui.frameBar?el('div',{class:'wf-pair'},ui.field,ui.frameBar):ui.field;
       if(stage.observations&&!small){
         const sights=stage.observations.map((v,i)=>button(v.label,()=>inspect(i),'wf-observe-tab'));

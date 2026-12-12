@@ -2,6 +2,20 @@
 (function(){
   'use strict';
   const {el,tapAfterDrag,pic}=BO.app2d;
+  // 지도에 보이는 수량은 지금 손으로 맞춘 사진과 끝까지 그린 방향만 센다.
+  function label(id,seen,full){
+    const s=seen||{},n=bits=>bits===3?2:bits===1||bits===2?1:0;
+    const before=full?full+' · ':'';
+    if(id==='sabbath'){
+      const k=n(s.paired);
+      return before+(s.packed?'두 몫 ✓':'두 몫 나누기')+' · 사진 '+k+'/2'+(k===2?' ✓':'');
+    }
+    if(id==='rock'){
+      const k=n(s.routes);
+      return before+'물길 '+k+'/2'+(k===2?' ✓':'')+' · 물소리'+(s.heard===true?' ✓':'');
+    }
+    return full+(s.done?' ✓':'');
+  }
   // 한 손가락으로 그림을 옮긴다. 탭·키보드는 같은 놓기 함수를 쓴다.
   function carry(root,source,targets,token,canLift,place){
     let start,dragged=false,badge;
@@ -168,7 +182,7 @@
     message.textContent='';work.replaceChildren(cards,days,el('div',{class:'wf-day-keys'},again,back));draw();
     if(focus)(photos[order.find(i=>!photos[i].disabled)]||again).focus();
   }
-  function stream({work,store,lead,message,button,save,feedback,complete}){
+  function stream({work,store,lead,message,button,save,feedback,complete,hand,replay}){
     const path=BO.rephidimField.path();
     const field=el('div',{class:'wf-river-map'});
     const image=el('img',{src:BO.rephidimImages?.stream||'assets/rephidim/stream.webp',draggable:'false',
@@ -244,7 +258,7 @@
       }
     }
     function step(){append(Math.min(path.length-1,store.ink.length+2));}
-    let pointer=null;
+    let pointer=null,listening=false;
     function follow(e){
       if(pointer!==e.pointerId||store.ink.length===path.length)return;
       const rect=field.getBoundingClientRect();
@@ -266,14 +280,74 @@
       if(near>=store.ink.length)append(near,pt);
     }
     field.addEventListener('pointerdown',e=>{
-      if(e.button!==0||!e.isPrimary||store.ink.length===path.length)return;
+      if(listening||e.button!==0||!e.isPrimary||store.ink.length===path.length)return;
       pointer=e.pointerId;field.setPointerCapture(pointer);follow(e);
     });
     field.addEventListener('pointermove',follow);
     field.addEventListener('lostpointercapture',()=>{pointer=null;});
     field.append(image,canvas,dot);work.append(field,count,tools);draw();
+    if(hand){
+      // 휴가 수첩에 남기는 것은 게임 속 효과음에 대응하는 표시뿐이다.
+      const point=path[path.length-1];
+      const mark=el('i',{class:'wf-listen-mark','aria-hidden':'true',hidden:true});
+      field.append(mark);
+      const meter=el('span',{class:'wf-sound-bars','aria-hidden':'true'});
+      for(let i=0;i<9;i++)meter.append(el('i',{}));
+      const aim=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'휴의 집음기 방향'});
+      const readout=el('output',{class:'wf-listen-count'});
+      const accept=tapAfterDrag(button('물소리 남기기',()=>{
+        if(!near()){
+          feedback('물이 솟는 바위를 찾아봐요. 소리 눈금이 길어져요.');
+          message.scrollIntoView({block:'nearest'});return;
+        }
+        store.heard=true;save();tune();hear.focus({preventScroll:true});
+        feedback('수첩에 물소리를 남겼어요. 이제 물이 가는 길도 따라가 볼까요?','brook');
+      }));
+      const hear=tapAfterDrag(button('수첩의 물소리 듣기',()=>{
+        record(point[0],false);save();
+        feedback('반석에서 물이 솟아 여울을 지나 흘러요.','brook');
+      }));
+      const panel=el('div',{class:'wf-audio-game',hidden:true},meter,readout,aim,accept,hear);
+      const other=tapAfterDrag(button('휴의 집음기 열기',()=>{
+        listening=!listening;flow?.cancel();dot.hidden=true;
+        panel.hidden=mark.hidden=!listening;
+        count.hidden=tools.hidden=canvas.hidden=replay.hidden=listening;
+        field.classList.toggle('wf-listening',listening);
+        other.textContent=listening?'물길 그리기로':'휴의 집음기 열기';
+        message.textContent='';
+        if(listening){
+          lead.textContent='바위를 짚거나 눈금을 밀어 물소리를 찾아요. 게임 속 소리예요.';
+          tune();aim.focus();
+        }else{draw();other.focus();}
+        field.scrollIntoView({block:'nearest',inline:'nearest'});
+      },'wf-listener-toggle'));
+      let x=Number.isInteger(store.listenAt)&&store.listenAt>=0&&store.listenAt<=100?store.listenAt:store.heard===true?point[0]:72;
+      function near(){return Math.abs(x-point[0])<=9;}
+      function tune(){
+        const level=Math.max(1,9-Math.floor(Math.abs(x-point[0])/5));
+        const text=near()?'반석의 물소리':x<point[0]?'바위 가장자리':'자갈밭 쪽';
+        aim.value=x;readout.textContent=text;
+        aim.setAttribute('aria-valuetext',text+' · 소리 '+level+'칸');
+        Object.assign(mark.style,coordinates([x,point[1]]));
+        mark.classList.toggle('wf-source',near());
+        Array.from(meter.children).forEach((bar,i)=>bar.classList.toggle('on',i<level));
+        hear.hidden=store.heard!==true;accept.hidden=store.heard===true;
+      }
+      function record(value,sound){
+        x=Math.max(0,Math.min(100,Math.round(value)));store.listenAt=x;tune();if(sound)save();
+        message.textContent='';
+        if(sound)feedback(near()?'물이 솟는 바위예요.':'자갈이 보여요. 물소리가 큰 곳을 찾아봐요.',near()?'brook':'stone');
+      }
+      aim.oninput=()=>record(Number(aim.value),false);
+      aim.onchange=()=>record(Number(aim.value),true);
+      field.addEventListener('click',e=>{
+        if(!listening)return;
+        const r=field.getBoundingClientRect();record(100*(e.clientX-r.left)/r.width,true);
+      });
+      work.prepend(other);work.append(panel);
+    }
     if(store.ink.length===path.length)message.textContent='반석에서 여울을 지나 물 뜨는 자리로 흘러요.';
     else message.textContent=store.ink.length?'지난번에 그린 선을 이어 봐요.':'물길을 직접 그리거나 아래에서 시작할 자리를 골라요.';
   }
-  BO.wildernessGames={provisions,stream};
+  BO.wildernessGames={provisions,stream,label};
 })();

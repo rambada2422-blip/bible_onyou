@@ -43,16 +43,33 @@
     const hasAudio = !score.button.hidden;
     const events = ['pointerdown','keydown','click'];
     let cue, reading = false, bookOpen = false;
-    let lens = null;
+    let lens = null, fromPair = false;
     let step = null, night = false, journal = null;
     stage.querySelector('.hud').append(score.button);
     for (const type of events) screen.addEventListener(type, score.gesture, true);
 
+    function photos(){
+      const saved=app.state.pillarPhotos;
+      return [0,1].map(i=>Number.isInteger(saved?.[i])&&saved[i]>=72&&saved[i]<=100?saved[i]:null);
+    }
+    function aimImage(image, at) {
+      const t = at / 100;
+      const width = 570 + 330*t, height = width * 4/5;
+      const centerX = 500 - 50*t, centerY = 865 - 495*t;
+      image.style.width = 900/width*100 + '%';
+      image.style.height = 1200/height*100 + '%';
+      image.style.left = (50 - centerX/width*100) + '%';
+      image.style.top = (50 - centerY/height*100) + '%';
+    }
     function guide() {
       const got = stamps(), now = night ? 1 : 0;
-      if (!got[0] && !got[1] && Array.isArray(app.state.pillarPhotos) && app.state.pillarPhotos.some(v=>Number.isInteger(v)&&v>=72&&v<=100))
-        return '지난 사진은 관찰경에 있어요. 이번 도장은 기둥을 누르거나 다시 찍어 모아요.';
-      if (got[0] && got[1]) return '두 칸이 다 찼어요. 낮에는 구름 기둥, 밤에는 불 기둥이 백성 앞에 있었어요.';
+      const kept=photos(),missing=kept.indexOf(null);
+      if (!got[0] && !got[1] && kept.some(v=>v!==null))
+        return missing<0?'지난 두 사진을 겹쳐 봐요. 이번 도장은 기둥을 누르거나 다시 찍어 모아요.':
+          '지난 사진은 관찰경에 있어요. 이번 도장은 기둥을 누르거나 다시 찍어 모아요.';
+      if (got[0] && got[1]) return '두 칸이 다 찼어요. '+(missing<0?'두 사진을 포개면 길 앞에 무엇이 보이나요?':
+        kept.every(v=>v===null)?'휴의 관찰경에서 낮과 밤을 찍어 겹쳐 봐요.':
+          '관찰경에서 '+times[missing]+' 사진도 찍으면 겹쳐 볼 수 있어요.');
       if (got[now]) return times[now] + ' 칸은 찼어요. ' + times[1-now] + ' 풍경으로 바꿔 보세요.';
       return '지금은 ' + times[now] + '이에요. 백성 앞에 있는 기둥을 눌러 ' + times[now] + ' 칸에 도장을 찍어요.';
     }
@@ -68,6 +85,24 @@
         label.textContent = times[i] + ' 칸 · ' + (got[i] ? pillarNames[i] : '빈 칸');
       });
       journal.node.classList.toggle('full', got[0] && got[1]);
+      // 촬영한 두 시선은 이번 도장과 따로 보관하고, 길을 떠나기 전에도 포개 볼 수 있게 한다.
+      const open=screen.querySelector('.pillar-open'), kept=photos();
+      if(!open||kept.includes(null))return;
+      let row=open.closest('.pillar-pair');
+      if(!row){
+        row=el('div',{class:'pillar-pair'});
+        const together=action('두 장 포개기',()=>{
+          if(lens)return;
+          together.focus({preventScroll:true});
+          fromPair=true;try{open.click();}finally{fromPair=false;}
+        });
+        for(const night of [true,false]){
+          const img=el('img',{alt:'',src:landscape(night,true),draggable:'false'});
+          together.prepend(el('span',{'aria-hidden':'true'},img));
+        }
+        open.before(row);row.append(open,together);
+      }
+      row.querySelectorAll('img').forEach((img,i)=>aimImage(img,kept[i]));
     }
     function showJournal() {
       const node = hint();
@@ -136,8 +171,7 @@
       const slider = el('input', {type:'range', min:0, max:100, step:1, 'aria-label':'관찰경 시선'});
       const report = el('p', {class:'pillar-report',role:'status'});
       const when = action('', () => {toggleNight(); updateTime();});
-      const saved = app.state.pillarPhotos;
-      const recordings = [0,1].map(i => Number.isInteger(saved?.[i]) && saved[i] >= 72 && saved[i] <= 100 ? saved[i] : null);
+      const recordings = photos();
       const book = action('', () => openBook(recordings.includes(null) ? '13:21' : '13:22'));
       const prints = el('div', {class:'pillar-prints',role:'group','aria-label':'관찰 사진'});
       const labels = ['낮 · 구름 기둥','밤 · 불 기둥'];
@@ -188,15 +222,6 @@
       });
       const tip = () => position < 72 ? '그림을 위로 밀어 길 앞쪽을 보세요.' :
         (isNight() ? '불 기둥' : '구름 기둥') + '이 틀 안에 들어왔어요. 사진을 찍으세요.';
-      function aimImage(image, at) {
-        const t = at / 100;
-        const width = 570 + 330*t, height = width * 4/5;
-        const centerX = 500 - 50*t, centerY = 865 - 495*t;
-        image.style.width = 900/width*100 + '%';
-        image.style.height = 1200/height*100 + '%';
-        image.style.left = (50 - centerX/width*100) + '%';
-        image.style.top = (50 - centerY/height*100) + '%';
-      }
       function showShots() {
         shots.forEach(({button,thumb,label},i) => {
           const taken = recordings[i] !== null;
@@ -235,7 +260,8 @@
         app.state.pillarPhotos = recordings.slice();
         const got = stamps(); got[night ? 1 : 0] = true; app.state.pillarStamps = got;
         app.save(); showShots(); paintJournal();
-        report.textContent = (night ? '불 기둥' : '구름 기둥') + ' 사진을 남기고 '+times[night?1:0]+' 칸에 도장을 찍었어요.';
+        report.textContent = (night ? '불 기둥' : '구름 기둥') + ' 사진을 남겼어요. '+
+          (recordings.includes(null)?times[night?1:0]+' 칸에 도장을 찍었어요.':'이제 낮과 밤을 겹쳐 봐요.');
         if (score.button.dataset.muted !== 'true') sound.play('shutter');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate?.([{opacity:.65},{opacity:1}], {duration:140});
       }
@@ -270,6 +296,7 @@
       },{once:true});
       document.body.append(lens);lens.showModal();
       aim(position);updateTime();rememberPosition(position);
+      if(fromPair&&!compare.hidden){compare.click();slider.focus({preventScroll:true});}
     }
     function close() {
       if (lens?.open) lens.close();

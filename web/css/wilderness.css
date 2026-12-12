@@ -277,3 +277,54 @@
   .wf-sketch button.wf-dish {padding-inline:4px}
   .wf-sketch button.wf-day-card,.wf-sketch button.wf-day-slot {font-size:.95rem}
 }
+
+/* 도장을 다시 모을 때도 직접 찍어 둔 두 사진은 이번 조작과 구분해 보여 준다. */
+.pillar-pair {display:flex;align-items:center;justify-content:center;gap:.4rem;flex-wrap:wrap}
+.pillar-pair .pillar-open {margin:0}
+.pillar-pair .pillar-action:last-child {display:flex;align-items:center;justify-content:center;gap:.24rem;color:#fff5dc;background:#204443;border-color:#224949;padding-inline:.45rem}
+.pillar-pair button span {display:block;flex:none;position:relative;overflow:hidden;width:2rem;aspect-ratio:1.25;border:1px solid #efdaad;border-radius:.24rem}
+.pillar-pair button span img {position:absolute;max-width:none;pointer-events:none}
+@media(max-width:380px){.pillar-pair .pillar-action {font-size:.94rem;padding-inline:.32rem}.pillar-pair button span {width:1.5rem}}
+
+/* 지도·놀이를 연 자리에서 두 손길을 바로 잇는다. 아래의 큰 창과 본편 진행은 그대로 둔다. */
+.wf-stops.wf-live-stop {min-width:0;margin:0;border:0}
+.wf-stops.wf-live-stop>summary {display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-height:44px;padding:.4rem .65rem;color:#183f36;background:#fae1ac;border:1px solid #b2874d;border-radius:8px;line-height:1.36;cursor:pointer}
+.wf-live-stop>summary span {flex:none}
+.wf-live-stop>summary span::before {content:'▸ ';font-size:.9em}
+.wf-live-stop[open]>summary span::before {content:'▾ '}
+.wf-live-stop>summary strong {font-size:.9rem;text-align:right}
+.wf-live-panel {margin:.3rem 0 .8rem;padding:.65rem;min-width:0;background:#fff8e6;color:#243f38;border-radius:9px;border:1px solid #bf994d}
+.wf-live-panel p {margin:.3rem 0;line-height:1.35;font-size:1rem}
+.wf-live-panel .wf-sketch .wf-button {margin:0;color:#143c39;background:#fff9ea}
+.wf-live-panel button {min-height:44px}
+.wf-live-panel [hidden] {display:none!important}
+.wf-live-panel .wf-sketch .wf-listener-toggle {width:100%;background:#225553;color:#fff9e5;border:1px solid #133c39;margin:3px 0 7px}
+.wf-live-panel .wf-river-map.wf-listening {cursor:crosshair;touch-action:auto}
+.wf-listen-mark {position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed #fff9c1;box-shadow:0 0 0 2px #173939,inset 0 0 0 1px #132;pointer-events:none}
+.wf-listen-mark.wf-source {border-style:solid;background:#ffbb3320;box-shadow:0 0 0 3px #176057,0 0 0 8px #fff7b990}
+.wf-audio-game {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem}
+.wf-live-panel .wf-audio-game :is(button,input) {grid-column:1/-1;width:100%;min-height:44px;margin:0;accent-color:#204d44}
+.wf-sound-bars {display:flex;gap:3px;height:21px}
+.wf-sound-bars i {flex:1;background:#e5d8be;border-radius:3px}
+.wf-sound-bars i.on {background:#226552}
+.wf-listen-count {font-size:.94rem;font-weight:650}
+:where(.wf-live-panel) button {box-sizing:border-box;padding:.42rem .6rem;line-height:1.35;min-width:44px;color:#213f39;background:#fffbef;border:1px solid #a59579;border-radius:8px}
+.wf-live-stop :is(summary,button,input):focus-visible {outline:3px solid #bc6419;outline-offset:-3px}
+@media(min-width:500px) and (max-height:440px) {
+  .wf-stops.wf-live-stop>summary {padding-block:.25rem;min-height:44px;line-height:1.22}
+  .wf-live-stop>summary strong {font-size:.91rem}
+  .wf-live-panel {padding:.35rem .5rem}
+  .wf-live-panel p {line-height:1.26;font-size:.94rem;margin:.18rem 0}
+  .wf-live-panel .wf-sketch {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3px 8px}
+  .wf-live-panel .wf-sketch>.wf-game-art,.wf-live-panel .wf-river-map {grid-column:1;grid-row:1/4;align-self:start}
+  .wf-live-panel .wf-sketch>.wf-handful,.wf-live-panel .wf-sketch>.wf-dishes,.wf-live-panel .wf-sketch>.wf-day-sort,
+  .wf-live-panel .wf-listener-toggle,.wf-live-panel .wf-river-count,.wf-live-panel .wf-river-keys,.wf-live-panel .wf-audio-game {grid-column:2}
+  .wf-live-panel .wf-sketch button.wf-handful,.wf-live-panel .wf-sketch.wf-packed .wf-dishes,.wf-live-panel .wf-sketch button.wf-day-sort,
+  .wf-live-panel .wf-sketch button.wf-listener-toggle,.wf-live-panel .wf-river-keys {margin:0}
+  .wf-live-panel .wf-sketch button {padding:.3rem .27rem;font-size:.92rem;line-height:1.22}
+  .wf-live-panel .wf-river-count {line-height:1.28;font-size:.95rem}
+  .wf-live-panel .wf-audio-game {gap:2px}
+  .wf-live-panel .wf-day-keys {grid-column:1/-1}
+  .wf-live-panel .wf-day-cards,.wf-live-panel .wf-day-targets {gap:5px;align-self:stretch}
+  .wf-live-panel .wf-sketch button.wf-day-slot,.wf-live-panel .wf-sketch button.wf-day-card {gap:3px}
+}
