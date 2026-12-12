@@ -535,19 +535,23 @@
     if (hub) return { where: '출애굽기 시간표', go: renderHub };
     return null;
   }
+  function refreshEntrySound(b) {
+    var on = campaign.sound();
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+    b.replaceChildren(icon('speaker'), on ? '소리 켬' : '소리 끔');
+  }
+  // 화면을 바꿔도 리스너는 하나만 두고, 현재 붙어 있는 단추만 갱신한다.
+  if (campaign) window.addEventListener('onyou-soundchange', function () {
+    document.querySelectorAll('button.entry-sound').forEach(refreshEntrySound);
+  });
   function soundButton() {
     if (!campaign) return null;
     var b = el('button', { class: 'entry-sound', on: { click: function () {
       campaign.enter(null, { sound: !campaign.sound() });
-      update();
     } } });
-    function update() {
-      var on = campaign.sound();
-      b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
-      b.replaceChildren(icon('speaker'), on ? '소리 켬' : '소리 끔');
-    }
-    update(); return b;
+    refreshEntrySound(b);
+    return b;
   }
   // 제목의 탐험대와 타임머신도 누를 수 있다. 그림으로 친구를 먼저 고르면 나이를 골라도 유지한다.
   function launchArt(main) {
