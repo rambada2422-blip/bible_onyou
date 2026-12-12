@@ -46,7 +46,7 @@
     }
     return el('details',{class:'kiln-compare'},el('summary',{},'두 사진 견주기 · 출 9:10'),subject);
   }
-  function field(hero,slot,view,s,openBook,switchView,shutter,setMusic) {
+  function field(hero,slot,view,s,openBook,switchView,shutter,setMusic,advance,openMediaDialog) {
     const marks=app.state.palace.kilnMarks ||= {};
     const small=app.state.tier==='t1';
     const title=el('b',{class:'pf-place'}), feedback=el('p',{class:'pf-feedback',role:'status'});
@@ -84,6 +84,7 @@
       const next=button('다음 사진',()=>wind(index+1));
       next.dataset.windForward='';
       const controls=el('div',{class:'kiln-reel'},previous,slider,next);
+      if(BO.kilnWindow&&openMediaDialog)controls.append(BO.kilnWindow.trigger(slot,openMediaDialog,openBook));
       const count=el('span',{class:'kiln-counter'});
       const enlarged=el('div',{class:'kiln-details'});
       const strip=el('div',{class:'kiln-strip',role:'group','aria-label':'휴의 필름 · 보고 싶은 사진 고르기'});
@@ -130,7 +131,8 @@
         inspect();
         for(const spot of frame.spots){
           const target=pin(spot.label,spot.x,spot.y,()=>{
-            if(mark(spot.key))shutter();
+            app.state.palace.kilnLastClue=spot.key;
+            if(mark(spot.key))shutter();else app.save();
             target.setAttribute('aria-pressed','true');updateCount();
             feedback.textContent=small?spot.label+' · 기록했어요.':spot.note+' · '+count.textContent;
             inspect(spot.key);
@@ -196,13 +198,15 @@
   }
   function journal(openBook) {
     const marks=app.state.palace.kilnMarks;
-    if(!marks || !Object.keys(marks).length)return null;
+    const scenes=BO.kilnWindow?.journal(openBook)||[];
+    if(!marks || (!Object.keys(marks).length&&!scenes.length))return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'화덕에서 왕궁까지'),
       el('p',{},'『탐험대 이야기』 관찰 기록'),
       el('ul',{},records.filter(([key])=>marks[key]).map(([,label])=>el('li',{},label))));
     if(marks.ash)entry.append(el('figure',{class:'kiln-witness-photo'},
       picture('kiln-ash','모아 쥔 두 손에 잿가루가 담겨 있다'),el('figcaption',{},'목격 사진 · 두 손에 담긴 재')));
     if(marks.arm&&marks.beast)entry.append(pair());
+    entry.append(...scenes);
     if(marks.witness && marks.king)entry.append(button('말씀 인장 · 출 9:11–12',()=>openBook('9:12')));
     return entry;
   }
