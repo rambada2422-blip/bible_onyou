@@ -124,6 +124,13 @@
     if (text) el.textContent = text;
     return el;
   };
+  // 독립 바닷길과 일곱 현장의 지도는 본편과 별도로 저장된다.
+  // 후반 원정은 기존 원정 복귀와 건너편 물가로 이어지는 길을 유지한다.
+  if (!tour) {
+    const home = node('a', 'cx-home', '탐험 입구');
+    home.href = window.OnyouCampaign.home('home');
+    root.querySelector('.cx-bar').prepend(home);
+  }
   const mission = node('div','cx-mission'), promise = node('span','cx-task');
   if (tour || s.started && !s.ended) mission.append(node('b','',duties[duty()][0]));
   else {
@@ -412,7 +419,7 @@
             wakeSound();
           }
         ],
-        tour ? ['원정 화면으로', () => leaveTour('campaign')] : ['원정으로', () => road()]
+        tour ? ['원정 화면으로', () => leaveTour('campaign')] : ['일곱 현장 원정', () => road()]
       ]
     );
   }
