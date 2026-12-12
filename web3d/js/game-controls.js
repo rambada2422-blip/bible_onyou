@@ -18,10 +18,15 @@ BO3D.gameModules.controls = function (G) {
   }
 
   /* ── 매 프레임 ── */
+  // 요단 강둑에서 친구의 머리가 강 한가운데를 가리지 않게 조금 위에서 본다.
+  // 실제로 다른 대상 뒤에 가린 단서는 계속 사진에 담기지 않는다.
+  function cameraHeight() {
+    return G.camPitchH + (G.cur === 'jordan' ? 2.4 : 1.3);
+  }
   function snapCamera() {
     var p = G.player ? G.player.group.position : new G.T.Vector3(G.P.start[0], G.H(G.P.start[0], G.P.start[1]), G.P.start[1]);
     var fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
-    G.camPos.set(p.x - fx * G.camDist, p.y + G.camPitchH + 1.3, p.z - fz * G.camDist);
+    G.camPos.set(p.x - fx * G.camDist, p.y + cameraHeight(), p.z - fz * G.camDist);
     G.camLook.set(p.x, p.y + 1.35, p.z); G.camLookT.copy(G.camLook);
   }
   function movePlayer(dt) {
@@ -137,7 +142,7 @@ BO3D.gameModules.controls = function (G) {
       k = 1 - Math.exp(-dt * 2.6);
     } else {
       var fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
-      want.set(p.x - fx * G.camDist, p.y + G.camPitchH + 1.3, p.z - fz * G.camDist);
+      want.set(p.x - fx * G.camDist, p.y + cameraHeight(), p.z - fz * G.camDist);
       G.camLookT.set(p.x + fx * 4.5, p.y + 1.75, p.z + fz * 4.5);
     }
     var ground = G.H(want.x, want.z) + 1.0;
