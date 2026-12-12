@@ -172,6 +172,7 @@
       const report = el('p', {class:'pillar-report',role:'status'});
       const when = action('', () => {toggleNight(); updateTime();});
       const recordings = photos();
+      const trail=BO.pillarTrail.attach(landscape,()=>score.button.dataset.muted==='true',recordings);
       const book = action('', () => openBook(recordings.includes(null) ? '13:21' : '13:22'));
       const prints = el('div', {class:'pillar-prints',role:'group','aria-label':'관찰 사진'});
       const labels = ['낮 · 구름 기둥','밤 · 불 기둥'];
@@ -182,6 +183,7 @@
         compare.setAttribute('aria-pressed',String(comparing));
         compare.textContent = comparing ? '관찰경으로 돌아가기' : '낮과 밤 겹쳐 보기';
         controls.hidden = prints.hidden = comparing; overlay.hidden = !comparing;
+        trail.enter.hidden=!comparing;
         slider.setAttribute('aria-label',comparing ? '낮밤 비교선' : '관찰경 시선');
         scale.firstChild.textContent = comparing ? '← 밤 넓게' : '가까운 길';
         scale.lastChild.textContent = comparing ? '낮 넓게 →' : '앞쪽 기둥';
@@ -288,8 +290,9 @@
       const closeButton = action('광야로 돌아가기', () => lens.close());
       lens.append(el('header',{},el('h2',{},'휴의 관찰경'),closeButton),frame,
         el('div',{class:'pillar-instruments'},
-          scale,slider,report,controls,prints,compare,book));
+          scale,slider,report,controls,prints,trail.enter,compare,book));
       lens.addEventListener('close',() => {
+        trail.close();
         lens.remove(); lens = null; rememberPosition(null);
         if (journal?.node.isConnected) say(guide());
         if (trigger?.isConnected) trigger.focus({preventScroll:true});
