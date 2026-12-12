@@ -175,7 +175,7 @@
         if(child)voice(clips.arrive);break;
       case 'search':case 'worker':case 'stairs':case 'done':dismiss();break;
       case 'lens':
-        dismiss();gesture=null;locked=false;u=.33;v=.55;power=4;resetOptics();by('dustCue').textContent='확대경을 끌고 안에서 움직이는 것을 눌러요.';
+        dismiss();gesture=null;locked=false;u=.33;v=.55;power=4;resetOptics();by('dustCue').textContent=dragCue;
         by('dustShutter').disabled=true;loupe.resize();drawLoupe();break;
       case 'found':case 'film':case 'reading':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:16–17 장면과 말씀은 '다시 보기'로 따로 본다.
@@ -273,7 +273,12 @@
     });
     optics.append(lens);return lens;
   });
+  const dragCue='확대경을 끌고 안에서 움직이는 것을 눌러요.';
+  const keyCue='방향키로 확대경 이동 · E로 가운데 짚기';
   const focusMark=btn('가운데 짚기',()=>lockAt(...loupe.center()));
+  focusMark.setAttribute('aria-keyshortcuts','E');
+  focusMark.title='Shift + 방향키로 조금씩 이동 · E로 가운데 짚기';
+  by('dustShutter').setAttribute('aria-keyshortcuts','E');
   optics.append(focusMark);by('dustLens').append(optics);
   function resetOptics(){
     magnifiers.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(power===powers[i])));
@@ -289,6 +294,7 @@
     if(event.defaultPrevented||!active||panel.open||s.step!=='lens'||event.altKey||event.ctrlKey||event.metaKey)return;
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.code];
     if(delta&&!locked){
+      if(by('dustCue').textContent===dragCue)by('dustCue').textContent=keyCue;
       event.preventDefault();const b=canvas.getBoundingClientRect(),step=event.shiftKey?3:12;
       u=clamp(u+delta[0]*step/b.width,0,1);v=clamp(v+delta[1]*step/b.height,0,1);drawLoupe();renew();
     }else if(event.code==='KeyE'&&!event.repeat){
@@ -335,7 +341,7 @@
     if(!s.wick){s.wick=true;s.kitReturned=false;save();dialog('숨은 길','작업대 아래',[c.wick],[next('현장으로',dismiss)],dismiss);}
     else{s.lamp=true;save();dialog('탐험대 장비','기름 등불',[c.lamp],[next('현장으로',dismiss),btn('등불로 수첩 읽기',nightBook)],dismiss);}
   }
-  function action(){
+  function action(byKey=false){
     if(s.step==='witness'){
       if(witnessTime>=witnessDuration)go(['ending','link','divide'][age]);
       return;
@@ -346,7 +352,9 @@
     if(near==='pen'){
       s.overlook=true;save();dialog('숨은 길','우리 곁 전망',[c.view],[next('현장으로',dismiss)],dismiss);return;
     }
-    if(near==='soil'&&s.step==='search'){go('lens');return;}
+    if(near==='soil'&&s.step==='search'){
+      go('lens');if(byKey)by('dustCue').textContent=keyCue;return;
+    }
     if(near==='worker'&&s.step==='worker'){
       go('stairs');hintUntil=time+10;updateGuide();
       dialog('『탐험대 이야기』','일꾼의 손짓',[c.gesture],[next('현장으로',dismiss)],dismiss);return;
@@ -375,8 +383,8 @@
   function pause(){
     if(!active)return;
     dialog(c.title,'탐험 일시정지',[],[
-      next('계속 탐험',show),btn(opts.sound?'소리 끄기':'소리 켜기',()=>{
-        opts.sound=!opts.sound;opts.soundChanged?.(opts.sound);pause();
+      next('계속 탐험',show),BO.quayControls.pauseSound(opts.sound,enabled=>{
+        opts.sound=enabled;opts.soundChanged?.(enabled);
       }),...(s.completed?[btn('1분 가족 카드',()=>go('family'))]:[]),
       ...(s.lamp||s.wick?[btn('시대를 떠나기',leaveEra)]:[]),btn('첫 화면',leave)
     ],show);
@@ -386,7 +394,7 @@
     save();dismiss();active=false;cancelAnimationFrame(frame);field.hidden=true;
     by('world').hidden=false;gesture=null;if(opts.onExit)opts.onExit();else by('dustOpen')?.focus();
   }
-  by('dustPause').onclick=pause;by('dustAct').onclick=action;by('dustQuest').onclick=quest;by('dustBag').onclick=bag;
+  by('dustPause').onclick=pause;by('dustAct').onclick=e=>action(e.detail===0);by('dustQuest').onclick=quest;by('dustBag').onclick=bag;
   by('dustHide').onclick=()=>{
     if(s.step==='witness')return;crouch=!crouch;by('dustHide').setAttribute('aria-pressed',String(crouch));
   };
@@ -401,7 +409,7 @@
   });
   stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)steer(e);});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(stickId===e.pointerId)release();});
-  BO.quayControls.keyboard(stick,()=>active&&stickId===null&&!by('dustHud').hidden,(x,z)=>{dx=x;dz=z;},action,()=>by('dustHide').click());
+  BO.quayControls.keyboard(stick,()=>active&&stickId===null&&!by('dustHud').hidden,(x,z)=>{dx=x;dz=z;},()=>action(true),()=>by('dustHide').click());
   field.addEventListener('pointerdown',event=>{
     if(active&&!panel.open&&event.isPrimary&&event.button===0&&event.target.id==='dustView'&&s.step!=='witness')BO.quayControls.ripple(field,event);
   });

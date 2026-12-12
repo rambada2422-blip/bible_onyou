@@ -485,8 +485,8 @@
   });
   function pause(){
     dialog('개구리가 들어온 집','탐험 일시정지',[],[
-      next('계속 탐험',showStep),button(options.sound?'소리 끄기':'소리 켜기',()=>{
-        options.sound=!options.sound;options.soundChanged?.(options.sound);pause();
+      next('계속 탐험',showStep),BO.quayControls.pauseSound(options.sound,enabled=>{
+        options.sound=enabled;options.soundChanged?.(enabled);
       }),...(state.completed?[button('1분 가족 카드',()=>go('family'))]:[]),button('첫 화면',leave)
     ],showStep);
   }

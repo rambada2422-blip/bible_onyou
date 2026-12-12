@@ -475,8 +475,8 @@
   });
   function pause(){
     dialog(c.title,'탐험 일시정지',[],[
-      next('계속 탐험',()=>{extra=null;show();}),button(opts.sound?'소리 끄기':'소리 켜기',()=>{
-        opts.sound=!opts.sound;opts.soundChanged?.(opts.sound);pause();
+      next('계속 탐험',()=>{extra=null;show();}),BO.quayControls.pauseSound(opts.sound,enabled=>{
+        opts.sound=enabled;opts.soundChanged?.(enabled);
       }),...(s.completed?[button('1분 가족 카드',()=>go('family'))]:[]),button('첫 화면',leave)
     ],()=>{extra=null;show();});
   }

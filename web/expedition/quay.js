@@ -387,9 +387,18 @@
   el('quest').onclick=()=>s.bank&&!s.completed?drawMap():quest();el('act').onclick=interact;el('bag').onclick=bag;
   el('hide').onclick=()=>{hidden=!hidden;el('hide').setAttribute('aria-pressed',String(hidden));say(hidden?'몸을 낮췄다. 옹기 뒤에서는 시야가 끊긴다.':'다시 일어섰다.',2);};
   function home(){dismiss();if(focus)closeFocus();active=false;store();stopStick();stand();el('hud').hidden=true;el('landing').hidden=false;selectAge(age);}
+  // 대화를 다시 그리면 키보드 초점이 사라진다. 누른 단추의 이름만 바꾼다.
+  function pauseSound(enabled,change){
+    const label=()=>enabled?'소리 끄기':'소리 켜기';
+    const toggle=button(label(),()=>{
+      enabled=!enabled;change(enabled);toggle.textContent=label();
+    });
+    toggle.type='button';
+    return toggle;
+  }
   function pause(){
     show('탐험 일시정지','부두에서 잠시 쉬기',['출 7:14–25 · 세 아이의 장비와 관찰 기록은 이 기기에 저장됩니다.'],[
-      button('계속 탐험',dismiss,true),button(game.sound?'소리 끄기':'소리 켜기',()=>{keepSound(!game.sound);pause();}),
+      button('계속 탐험',dismiss,true),pauseSound(game.sound,keepSound),
       ...(s.completed?[button('가족 카드',family)]:[]),button('첫 화면',home)
     ]);
   }
@@ -482,7 +491,7 @@
     // 스틱을 더 밀수록 실제 걸음도 늘어나며, 계속 밀면 중심을 통과한다.
     return step*(1-weight*extra/(.2+extra));
   }
-  window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots,approachStep};
+  window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots,approachStep,pauseSound};
 
   const stick=el('stick');
   keyboard(stick,()=>active&&!focus&&stickId===null,(x,z)=>{fx=x;fz=z;},interact,()=>el('hide').click());
