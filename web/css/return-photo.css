@@ -73,3 +73,5 @@
   .rp-friends img {width:24px;height:24px}
   .rp-sheet button,.rp-sheet strong {font-size:12px;padding:1px}
 }
+
+.rv-part,.rv-socket,.tent-ending .tent-links button {scroll-margin-block:9px}

@@ -321,6 +321,11 @@
       item.addEventListener('lostpointercapture',cleanup);
       item.addEventListener('click',e=>{if(consumed&&e.detail){e.stopImmediatePropagation();consumed=false;}},true);
     }
+    function focusPart(node) {
+      node.focus({preventScroll:true});
+      // 가로 화면에서 부품함과 홈을 오갈 때 키보드 초점 테두리까지 보여 준다.
+      if(node.matches(':focus-visible'))node.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
     function workshop() {
       head('시간 나침반 조립','부품을 같은 모양의 홈으로 끌거나, 부품과 홈을 차례로 짚어요.','wild-clockwork');
       tour?.note('시간 나침반 조립 · 끼운 부품 '+trip.fitted.length+'/3');
@@ -349,7 +354,7 @@
           trip.fitted.push(p.id); selected=null; fx('found'); app.save();
           if (trip.fitted.length===3) { next(camera); return; }
           workshop(); feedback.textContent=p.name+(p.id==='needle'?'을':'를')+' 끼웠어요.';
-          content.querySelector('.rv-part:not(:disabled)').focus({preventScroll:true});
+          focusPart(content.querySelector('.rv-part:not(:disabled)'));
         },'rv-socket rv-'+p.id);
         slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈'));
         machine.append(app.tapAfterDrag(slot));
@@ -358,7 +363,7 @@
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
           feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
           machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',app.state.tier==='t1'&&b===slot));
-          machine.querySelector('button:not(:disabled)').focus({preventScroll:true});
+          focusPart(machine.querySelector('button:not(:disabled)'));
         },'rv-part');
         item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
         item.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.symbol+' '+p.name),el('small',{},p.who+(fitted?' · 조립됨':'')));

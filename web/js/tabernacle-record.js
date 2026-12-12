@@ -404,7 +404,11 @@
         tour:tour&&{note:text=>tour.note('lab',text),delivered:tour.delivered,progress:tour.progress},
         bookLabel:tour?'수첩에 남은 사진 보기':bookLabel,
         fx,
-        back(){set(split);showStamps();voyage.focus();}, finish:leave(finish)});
+        back(){
+          set(split);showStamps();
+          // 회전 후 모달이 닫힐 때 브라우저가 이미 초점을 되돌렸어도 실제 위치는 화면 밖일 수 있다.
+          voyage.focus({preventScroll:true});voyage.scrollIntoView({block:'nearest',inline:'nearest'});
+        }, finish:leave(finish)});
     }
     const packing=expeditionMat(saved,left,right,fx,young,still);
     function showStamps() {
