@@ -101,8 +101,8 @@
     function setEnabled(value){
       if(closed)return;
       enabled=value;
-      try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
       if(campaign)campaign.enter(null,{sound:enabled});
+      else try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
       failed=false;active=true;blurred=false;
       if(enabled)play();else pause();
       label();

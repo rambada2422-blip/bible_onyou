@@ -68,7 +68,12 @@
   }
 
   function freshSlot() { return { done: {}, note: {}, at: null, departed: false }; }
-  function fresh() { return { v: 1, tier: null, sound: true, slots: {} }; }
+  function fresh() { return { v: 1, tier: null, slots: {} }; }
+  // 원정 설정이 생기기 전에는 장면의 음악 단추만 소리 선택을 기록했다.
+  function previousSound() {
+    try { return localStorage.getItem('bo_scene_music_v1') !== 'off'; }
+    catch (_) { return true; }
+  }
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
   var volatileSave = null, announced = {};
   function warnStorage(kind) {
@@ -107,7 +112,7 @@
     }
     if (!validCampaign(data)) data = fresh();
     if (![0, 1, 2].includes(data.tier)) data.tier = null;
-    data.sound = data.sound !== false;
+    if (typeof data.sound !== 'boolean') data.sound = previousSound();
     return data;
   }
   // 네이티브 재생기의 소리 단추와 다음 영상으로 넘어가는 순간에도 원정 무음을 지킨다.
@@ -317,13 +322,20 @@
     // 장면에 들어서거나 나이·소리를 바꿀 때 부른다.
     enter: function (id, options) {
       options = options || {};
-      return update(function (data) {
+      var selected = update(function (data) {
         var tier = tierIndex(options.tier);
         if (tier !== null) data.tier = tier;
         if (typeof options.sound === 'boolean') data.sound = options.sound;
         if (data.tier !== null && mission(id)) slotOf(data, data.tier).at = id;
         return data.tier;
       });
+      // 전체 음량 단추로 명시적으로 바꿨을 때만 구판의 장면 설정에도 반영한다.
+      // 장면 진입과 나이 변경만으로는 음악을 다시 켜지 않는다.
+      if (id === null && typeof options.sound === 'boolean') {
+        try { localStorage.setItem('bo_scene_music_v1', options.sound ? 'on' : 'off'); }
+        catch (_) { /* 저장소가 막힌 경우 위 update가 세션 안에서만 유지한다. */ }
+      }
+      return selected;
     },
     // 지금 찾고 있는 것을 한 줄로 남긴다. 다음 날 이어 할 때 원정 화면이 이 줄을 보여 준다.
     note: function (id, text, tier) {

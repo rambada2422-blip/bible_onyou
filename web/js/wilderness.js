@@ -692,9 +692,11 @@
         const notice=el('p',{role:'status'});
         function display(){
           const quiet=muted();
-          toggle.textContent=quiet?'전체 소리 켜기':s.sound?'소리 켜짐':'소리 꺼짐';
+          const globalQuiet=window.OnyouCampaign?.sound()===false;
+          toggle.textContent=quiet?(globalQuiet?'전체 소리 켜기':'장면 소리 켜기'):s.sound?'소리 켜짐':'소리 꺼짐';
           toggle.setAttribute('aria-pressed',String(!quiet&&s.sound));
-          notice.textContent=quiet?'지금은 전체 무음이에요. 켜면 다른 장면에서도 소리가 나요.':
+          notice.textContent=quiet?(globalQuiet?'지금은 전체 무음이에요. 켜면 다른 장면에서도 소리가 나요.':
+            '전체 소리는 켜져 있고, 장면 소리는 꺼져 있어요. 켜면 다른 장면에서도 소리가 나요.'):
             s.sound?'이곳에서 음악과 낭독, 효과음을 들을 수 있어요.':'이 탐사의 음악과 낭독, 효과음만 꺼져 있어요.';
         }
         const toggle=button('',()=>{
