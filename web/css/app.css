@@ -1199,3 +1199,85 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
  .kit-caption {font-size:12px}
  .entry-kit-reply {min-height:1.5em;margin:4px 0}
 }
+
+/* 2팀 · 세 친구가 한 신호를 잇는 모형 시험. 원정 조각과 다른 연결판이다. */
+.entry-relay-slot:empty {display:none}
+.entry-relay {display:flex;width:100%;align-items:center;gap:10px;margin:8px 0 0;padding:9px 12px;
+  border:1px solid #f7d58c;border-radius:15px;text-align:left;color:#40311b;
+  background:linear-gradient(105deg,#ffda91,#fff2c9);line-height:1.25;word-break:keep-all}
+.entry-relay>span:nth-child(2) {flex:1}
+.entry-relay b,.entry-relay small {display:block}
+.entry-relay b {font:17px/1.25 var(--f-display)}
+.entry-relay small {font-size:13px;margin-top:3px}
+.entry-relay>svg {width:20px;height:20px;transform:rotate(90deg)}
+.relay-friends {display:flex}
+.relay-friends .avatar {width:34px;height:34px;border:2px solid #fff8e6;border-radius:50%}
+.relay-friends .avatar+.avatar {margin-left:-12px}
+.relay-who {display:grid;place-items:center}
+.relay .kit-play {margin-top:8px;padding-top:3px;border-top:1px dashed #ad7235}
+.relay .kit-controls:empty {display:none}
+.relay .kit-controls button {min-width:44px}
+.relay .kit-scene {min-height:150px}
+.relay .relay-list {display:flex;flex-direction:column;justify-content:center;gap:6px;height:auto;padding:14px}
+.relay .relay-list button {width:100%;background:#fff1c9;color:#203943;justify-content:space-between;gap:6px}
+.relay .relay-list .avatar,.relay .relay-list svg {width:32px;height:32px;flex:none}
+.relay .relay-list button:hover {background:#ffda91}
+.relay .relay-dial {width:204px;height:204px}
+.relay .kit-bearing {padding:3px;color:#17383e;background:#f9e2b3;min-width:44px;min-height:44px}
+.relay .kit-bearing[aria-pressed=true] {background:#72ead5;border:3px solid #ffffe1}
+.relay .kit-bearing:focus-visible {outline-color:#fdab60}
+.relay .kit-needle {pointer-events:none}
+.relay .relay-lamp {height:186px;grid-template-rows:1fr 60px;overflow:hidden}
+.relay-chamber {display:grid;place-items:center}
+.relay-state {display:flex;align-items:center;gap:10px;color:#f7dda2}
+.relay-state svg {width:50px;height:50px}
+.relay-sky {width:96%;height:56px;position:relative;display:grid;grid-template-columns:repeat(5,1fr);
+  align-items:center;justify-items:center;touch-action:none;cursor:ew-resize;user-select:none;border-top:1px solid #ffecac7a}
+.relay-mark,.relay-glass {color:#203837;border-radius:50%;background:#dec691;display:grid;place-items:center;width:34px;height:34px}
+.relay-mark.sent {background:#fffce0;box-shadow:0 0 12px 5px #efb859}
+.relay-mark svg {width:29px;height:29px}
+.relay-mark svg,.relay .kit-bearing svg,.relay-list button svg {filter:drop-shadow(0 1px 2px #143b46ab)}
+.relay-glass {position:absolute;width:43px;height:43px;top:50%;transform:translate(-50%,-50%);
+  background:#88fceb43;border:3px solid #88fceb;box-shadow:inset 0 0 10px #fff7cc,0 0 5px #88fceb}
+.relay-glass:before {content:"";position:absolute;bottom:100%;border:10px solid transparent;
+  border-bottom-color:#99ffef;filter:drop-shadow(0 3px 3px #001c29)}
+.relay .kit-controls input {width:61%}
+.relay-plate {display:grid;place-items:center;position:relative;border-radius:50%;width:94px;height:94px;
+  border:4px solid #627879;background:#253638;color:#f7e9cc;box-shadow:0 0 0 5px #0a2130}
+.relay-plate svg {width:38px;height:38px}
+.relay-plate.lit {background:radial-gradient(#227171,#123640);border-color:#d6a44a;box-shadow:0 0 14px 4px #ffcf75}
+.relay-plate.jam {border-color:#ec7a44}
+.relay-plate i,.relay-wheel i {position:absolute;left:50%;top:50%;width:16px;height:15px;background:#ffde85;
+ border-radius:5px;border:2px solid #fffbcb;box-shadow:0 0 5px #f7b245;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-33px)}
+.relay-gear {display:flex;justify-content:center;align-items:center;gap:14px}
+.relay-gear .relay-reveal {padding:8px;color:#113842;background:#ffe8b2}
+.relay .relay-gear+.kit-controls button {display:grid;justify-items:center;gap:7px;padding:10px 3px 5px}
+.relay-wheel {position:relative;display:block;box-sizing:border-box;width:24px;height:24px;border:5px solid #ffdd9b;border-radius:50%}
+.relay-wheel i {width:6px;height:7px;background:#ffdd9b;border:0;box-shadow:none;border-radius:2px;
+  transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-14px)}
+@media(prefers-reduced-motion:no-preference) {
+  .relay .kit-controls button[aria-pressed=true] .relay-wheel {animation:relay-jam .35s ease-out}
+  @keyframes relay-jam {35% {transform:rotate(35deg)} 65% {transform:rotate(-10deg)}}
+}
+@media(max-width:370px) {
+  .entry-relay {padding:8px;gap:7px}
+  .entry-relay b {font-size:15px}
+  .entry-relay small {font-size:12px}
+  .relay .kit-controls input {width:58%}
+}
+@media(max-height:480px) and (min-width:540px) {
+  .relay .kit-play {margin-top:0;grid-template-columns:minmax(206px,45%) 1fr;gap:0 10px}
+  .relay .relay-list {gap:3px;padding:7px}
+  .relay .relay-list button {font-size:13px;padding:4px 8px}
+  .relay .relay-list .avatar,.relay .relay-list svg {width:27px;height:27px}
+  .relay .relay-dial {height:168px;width:168px;border-radius:28px}
+  .relay .kit-bearing {width:44px;height:44px}
+  .relay .relay-lamp {height:166px;grid-template-rows:1fr 52px}
+  .relay .relay-sky {height:48px}
+  .relay .relay-plate {width:82px;height:82px}
+  .relay .relay-plate i {transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-29px)}
+  .relay .kit-header {max-width:100%;width:100%}
+  .relay .kit-header .avatar {width:36px;height:36px}
+  .relay .kit-caption {line-height:1.2}
+  .relay .entry-kit-reply {font-size:14px}
+}

@@ -819,6 +819,7 @@
         book[tier]=card;
         var saved=save();
         kitIndicator(tier,part,opener);
+        relaySlot(tier,opener.nextElementSibling);
         live.textContent=stop[1]+' 신호를 받았어요! '+(saved===false ? '이번 화면에서만 보여요.' : '지도에 빛나는 고리를 남겼어요.');
         preview.replaceChildren(pic('timemachine','',''),icon(stop[2]));
         scene.replaceChildren(preview);
@@ -941,10 +942,223 @@
     document.getElementById('app').append(dialog);
     dialog.showModal();
   }
+  // 모형의 연결판은 친구별 시험표를 읽기만 한다. 신호를 다시 보내도 도장·조각을 지급하지 않는다.
+  function relaySlot(tier,holder) {
+    const cards=kitRecord(tier);
+    const friends=equipment.filter(p=>workStops.some(s=>s[0]===cards[p.friend]));
+    holder.replaceChildren();
+    if (friends.length<2) return;
+    const record=app.state.kitRelay?.[tier];
+    const last=workStops.find(s=>s[0]===record?.place);
+    const sub=last ? last[1]+(record.phase===4?' · 연결한 시험표 보기':' · 이어서 맞추기') : '친구가 보낸 신호를 찾아봐요.';
+    const button=el('button',{class:'entry-relay',on:{click:()=>relayTrial(tier,holder,friends)}},
+      el('span',{class:'relay-friends'},equipment.map(p=>pic(p.friend+'-avatar','avatar',''))),
+      el('span',{},el('b',{text:'세 친구 신호 잇기'}),el('small',{text:sub})),icon('arrow'));
+    holder.append(button);
+  }
+  function relayTrial(tier,holder,friends) {
+    const young=tier==='t1', older=tier==='t3';
+    const modal=el('dialog',{class:'entry-workbench relay','aria-labelledby':'relay-title'});
+    const close=app.tapAfterDrag(el('button',{class:'kit-close',on:{click:()=>modal.close()}},'닫기'));
+    const who=el('span',{class:'relay-who'}),heading=el('h2',{id:'relay-title',tabindex:'-1'});
+    const header=el('div',{class:'kit-header'},who,heading,close);
+    const hint=el('p',{class:'kit-task'}),board=el('div'),bar=el('div',{class:'kit-controls'});
+    const station=el('div',{class:'kit-play'},hint,board,bar);
+    const reply=el('p',{class:'entry-kit-reply',role:'status'});
+    modal.append(header,station,reply,el('p',{class:'kit-caption',text:'탐험대 이야기 · 연결판은 원정 조각과 따로 맞춰요.'}));
+    const prev=app.state.kitRelay?.[tier];
+    const validMark=i=>i===undefined || Number.isInteger(i)&&i>=0&&i<workStops.length;
+    let run=prev && Number.isInteger(prev.phase) && prev.phase>=1 && prev.phase<=4 &&
+      Number.isSafeInteger(prev.round) && prev.round>=0 && validMark(prev.cursor) && validMark(prev.light) &&
+      workStops.some(s=>s[0]===prev.place) && equipment.some(p=>p.friend===prev.sender) ? {...prev} : null;
+    function keep() {
+      if (!app.state.kitRelay || typeof app.state.kitRelay!=='object'||Array.isArray(app.state.kitRelay)) app.state.kitRelay={};
+      app.state.kitRelay[tier]={...run};
+      if (save()===false) reply.textContent='이 창에서만 이어 할 수 있어요.';
+    }
+    function start(name,person,text,cls) {
+      heading.textContent=name;
+      who.replaceChildren(pic(person+'-avatar','avatar',''));
+      hint.textContent=text;
+      board.className='kit-scene '+cls;
+      board.replaceChildren();
+      bar.replaceChildren();
+      reply.textContent='';
+      if(modal.open) heading.focus({preventScroll:true});
+      modal.scrollTop=0;
+    }
+    function act(label,fn) {
+      const button=app.tapAfterDrag(el('button',{on:{click:fn}},label));
+      bar.append(button);
+      return button;
+    }
+    function choose() {
+      start('세 친구 신호 잇기','hyu','시험표를 골라요. 휴가 방향을 찾고 온우가 비추면 최온이 연결판을 맞춰요.','relay-list');
+      const cards=kitRecord(tier);
+      for(const f of friends){
+        const dest=workStops.find(s=>s[0]===cards[f.friend]);
+        if(!dest) continue;
+        const label=C.chars[f.friend].name+'의 신호 · '+dest[1];
+        board.append(el('button',{on:{click:()=>{
+          const round=(run?.round||0)+(run?.phase===4?1:0);
+          run={place:dest[0],sender:f.friend,round,phase:1};
+          keep();draw();
+        }}},pic(f.friend+'-avatar','avatar',''),label,icon(dest[2])));
+      }
+      reply.textContent='한 신호씩 연결해요. 다시 하면 표지 위치와 홈 수가 달라져요.';
+    }
+    function draw(){
+      if(!run) { choose();return; }
+      const place=workStops.findIndex(s=>s[0]===run.place), stop=workStops[place];
+      const sender=C.chars[run.sender].name;
+      const sequence=run.round+equipment.findIndex(p=>p.friend===run.sender);
+      const shift=sequence%workStops.length;
+      const row=workStops.slice(shift).concat(workStops.slice(0,shift));
+      const goal=row.indexOf(stop);
+      const teeth=3+(place+sequence)%(young?3:5);
+      const directions=['위','오른쪽 위','오른쪽 아래','왼쪽 아래','왼쪽 위'];
+      const pin=()=>el('span',{class:'relay-state'},icon(stop[2]),stop[1]);
+      function plate(lit) {
+        const socket=el('span',{class:'relay-plate'+(lit?' lit':''),role:'img',
+          'aria-label':lit?'연결판의 금빛 홈 '+teeth+'개':'등불이 꺼진 연결판'});
+        if(lit)for(let i=0;i<teeth;i++){
+          const hole=el('i',{'aria-hidden':'true'});
+          hole.style.setProperty('--angle',i*360/teeth+'deg');socket.append(hole);
+        }
+        socket.append(icon(lit?stop[2]:'lens'));
+        return socket;
+      }
+      function move(phase) {run.phase=phase;keep();draw();}
+      if(run.phase===1) {
+        start('1 · 휴의 나침반','hyu',sender+'의 '+stop[1]+' 신호예요. 바늘을 돌려 온우에게 방향을 보내요.','kit-dial relay-dial');
+        const arrow=el('i',{class:'kit-needle','aria-hidden':'true'});
+        board.append(arrow);
+        let cursor=run.cursor??(goal+(young?1:2))%5,angle=cursor*72;
+        const seals=row.map((s,i)=>{
+          const seal=el('button',{class:'kit-bearing','aria-label':s[1]+' 쪽 가리키기',on:{click:()=>turn(i-cursor)}},icon(s[2]));
+          seal.style.left=50+38*Math.sin(i*Math.PI*.4)+'%';
+          seal.style.top=50-38*Math.cos(i*Math.PI*.4)+'%';
+          if(i===goal && young) seal.classList.add('kit-goal');
+          board.append(seal);
+          return seal;
+        });
+        function turn(by) {
+          cursor=(cursor+by+5)%5;
+          angle+=72*by;
+          arrow.style.transform='rotate('+angle+'deg)';
+          seals.forEach((s,i)=>s.setAttribute('aria-pressed',String(i===cursor)));
+          reply.textContent='바늘 · '+directions[cursor]+' · '+row[cursor][1];
+          if(by) {run.cursor=cursor;keep();}
+        }
+        act('왼쪽',()=>turn(-1));
+        act('방향 보내기',()=>{
+          if(cursor===goal) {run.cursor=cursor;move(2);return;}
+          const diff=(goal-cursor+5)%5;
+          if(!older)seals[goal].classList.add('kit-goal');
+          reply.textContent=row[cursor][1]+' 쪽이에요. '+(diff<=2?'오른쪽':'왼쪽')+'으로 '+(young?Math.min(diff,5-diff)+'칸 ':'')+'돌려 봐요.';
+        });
+        act('오른쪽',()=>turn(1));turn(0);
+        return;
+      }
+      if(run.phase===2) {
+        start('2 · 온우의 등불','onwoo','휴의 신호 · '+stop[1]+'. 금빛 표지로 등불 유리를 밀어요.','relay-lamp');
+        const strip=el('div',{class:'relay-sky'});
+        const lens=el('div',{class:'relay-glass','aria-hidden':'true'});
+        row.forEach((s,i)=>{
+          const mark=el('span',{class:'relay-mark'+(i===goal?' sent':''),title:s[1]},icon(s[2]));
+          strip.append(mark);
+        });
+        const chamber=el('div',{class:'relay-chamber'});
+        strip.append(lens);
+        board.append(chamber,strip);
+        const slider=el('input',{type:'range',min:0,max:4,step:1,value:run.light??(goal+2)%5,'aria-label':'온우의 등불 위치'});
+        function aim(){
+          const pos=Number(slider.value),on=pos===goal;
+          lens.style.left=(10+20*pos)+'%';
+          if(on) chamber.replaceChildren(plate(true));
+          else chamber.replaceChildren(pin());
+          const msg=on?(young?'금빛 홈이 '+teeth+'개예요.':'금빛 홈을 세고 최온에게 알려요.'):
+            row[pos][1]+' 쪽이에요. '+(pos<goal?'오른쪽':'왼쪽')+'으로 비춰요.';
+          slider.setAttribute('aria-valuetext',msg);
+          reply.textContent=msg;
+          run.light=pos;
+          return on;
+        }
+        function point(e) {
+          const r=strip.getBoundingClientRect();
+          slider.value=String(Math.min(4,Math.max(0,Math.floor(5*(e.clientX-r.left)/r.width))));
+          aim();
+        }
+        strip.addEventListener('pointerdown',e=>{
+          if(!e.isPrimary || e.button!==0)return;
+          strip.setPointerCapture(e.pointerId);
+          point(e);
+        });
+        strip.addEventListener('pointermove',e=>{if(strip.hasPointerCapture(e.pointerId))point(e);});
+        strip.addEventListener('lostpointercapture',keep);
+        slider.addEventListener('input',aim);
+        slider.addEventListener('change',keep);
+        bar.append(slider);
+        act('홈 보내기',()=>{
+          if(aim())move(3);
+          else reply.textContent='아직 판이 어두워요. '+reply.textContent;
+        });
+        aim();
+        return;
+      }
+      if(run.phase===3){
+        start('3 · 최온의 바퀴','choeon',older?'온우가 비춘 홈 수를 기억해요. 맞는 바퀴를 끼워요.':'금빛 홈 수에 맞는 바퀴를 끼워요.','relay-gear');
+        board.append(plate(!older));
+        if(older){
+          const light=el('button',{class:'relay-reveal',on:{click:()=>{
+            board.replaceChildren(plate(true));reply.textContent='온우가 다시 비췄어요. 금빛 홈을 세어 봐요.';
+            bar.querySelector('button').focus({preventScroll:true});
+          }}},'다시 비추기');
+          board.append(light);
+        }
+        const options=young?2:older?4:3;
+        for(let i=0;i<options;i++){
+          const n=teeth-1+(i+shift+1)%options;
+          const wheel=act(n+'개',()=>{
+            if(n===teeth){move(4);return;}
+            bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===wheel)));
+            board.querySelector('.relay-plate').classList.add('jam');
+            reply.textContent=(n<teeth?'빈 홈이 남아요. 더 큰':'톱니가 걸려요. 더 작은')+' 바퀴를 골라요.';
+          });
+          const rim=el('span',{class:'relay-wheel','aria-hidden':'true'});
+          for(let j=0;j<n;j++){
+            const tab=el('i');
+            tab.style.setProperty('--angle',j*360/n+'deg');
+            rim.append(tab);
+          }
+          wheel.prepend(rim);
+        }
+        reply.textContent=young?'금빛 홈 '+teeth+'개를 온우가 찾았어요.':'연결판 · '+stop[1];
+        return;
+      }
+      start('세 친구가 이었어요','choeon',sender+'의 신호 · '+stop[1]+' · 홈 '+teeth+'개를 맞췄어요.','kit-arrived');
+      board.append(el('div',{class:'kit-preview'},pic('timemachine','',''),icon(stop[2])));
+      const ref=kitPassage(stop[0]);
+      reply.textContent='휴의 '+directions[goal]+' 신호 → 온우의 등불 → 최온의 바퀴'+(ref?' · '+ref.ref:'');
+      act('다른 신호 잇기',choose);
+      act('연결판 닫기',()=>modal.close());
+    }
+    draw();
+    modal.addEventListener('close',()=>{
+      modal.remove();
+      relaySlot(tier,holder);
+      holder.querySelector('button')?.focus({preventScroll:true});
+    },{once:true});
+    document.getElementById('app').append(modal);
+    modal.showModal();
+  }
   function kitButton(part,tier) {
     var opener=el('button',{class:'entry-kit-start',on:{click:()=>kitTrial(part,tier,opener)}});
     kitIndicator(tier,part,opener);
-    return opener;
+    const fragment=document.createDocumentFragment(),holder=el('div',{class:'entry-relay-slot'});
+    relaySlot(tier,holder);
+    fragment.append(opener,holder);
+    return fragment;
   }
   // 부품은 원정의 기존 완료 기록을 읽기만 한다. 왕궁 이야기와 현장 탐험은 서로 다른 칸에 남긴다.
   function renderLab(back) {
