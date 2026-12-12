@@ -177,7 +177,7 @@
         el('img',{src:field.source(photo.scene),alt:field.views[photo.scene].alt}),line,marker);
       const cells=[];
       task.textContent=tool.id==='gear'?'톱니를 움직여 고른 사진의 칸에 놓아요.':
-        tool.id==='needle'?'바늘이 가리키는 쪽으로 움직여 사진 자리를 찾아요.':
+        tool.id==='needle'?'바늘을 따라 사진 자리를 찾아요.':
         '등불을 밀어 사진과 같은 칸을 밝혀요.';
       function move(cell,initial=false) {
         if (solved) return;
@@ -525,7 +525,15 @@
         const mark=cells[cellFor(photo.xy)];mark.textContent='✓';mark.classList.add('rv-pinned');
       }
       const photoName=Object.hasOwn(field.views,photo.scene)?photoTitle(photo,!!trip.filed):views[photo.scene];
-      content.append(dock,el('div',{class:'rv-lab'},el('div',{class:'rv-inspect'},print),el('div',{},el('h2',{},photoName),board)));
+      const inspect=el('div',{class:'rv-inspect'},print);
+      if (!trip.filed) {
+        // 첫 선택 후에도 사진과 비교 칸의 폭, 풍경의 탭 위치를 그대로 둔다.
+        const space=el('div',{class:'rv-wait-cell','aria-hidden':'true'});
+        const frame=print.firstElementChild;
+        if (frame.tagName==='CANVAS') space.style.aspectRatio=frame.width+'/'+frame.height;
+        inspect.append(el('figure',{class:'rv-print rv-compare-shot'},space,el('figcaption',{},'짚은 칸이 여기 보여요')));
+      }
+      content.append(dock,el('div',{class:'rv-lab'},inspect,el('div',{},el('h2',{},photoName),board)));
       if (trip.filed) {
         content.append(el('p',{class:'rv-route'},label+' · '+locationName(position)+' → 타임머신 → 최현 박사의 연구실'));
         if (trip.delivered) {

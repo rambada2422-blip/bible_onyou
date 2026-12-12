@@ -1,5 +1,6 @@
 // 구간 검증. 광야까지 마친 저장을 준비한 뒤 장비와 시내산 사진부터 전달·앨범·재방문까지 화면을 조작한다.
 // node tools/test/third/return-photo.js 결과경로 [0|1|2] [before|after|tent] [URL] [영상경로]
+// RETURN_GRID=1은 8~10세 위 오른쪽 사진을 선택해 390×844 첫 오답의 칸 위치와 320×568 힌트를 검사한다.
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -7,6 +8,8 @@ const {gameOrigin,proxy}=require('../game-server');
 const R=require('../campaign/road-scenes');
 const [out,slot='0',mode='after',site,movie]=process.argv.slice(2);
 const age=Number(slot),before=mode==='before';
+const corner=age===0 && !!process.env.RETURN_GRID;
+const measure=process.env.RETURN_GRID==='measure';
 const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height:768}][age];
 (async()=>{
   await fs.mkdir(out,{recursive:true});
@@ -50,6 +53,12 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
       await tap(R.words(age).ready);
       await R.assemble(p);
       await tap('떠난 행렬','앞서 가는 사람들에 초점 맞추기','사진 찍고 '+(age?'귀환하기':'연구실로 돌아가기'));
+      const grid=p.locator('.rv-lab .rv-frame');
+      await grid.scrollIntoViewIfNeeded();
+      const start=await grid.boundingBox();
+      await tap('한가운데 · 촬영 위치 짚기');
+      await shot('성막-위치');
+      assert.deepEqual(await grid.boundingBox(),start,'성막 사진의 위치도 오답 뒤 고정');
       await tap('가운데 오른쪽 · 촬영 위치 짚기','최현 박사에게 사진 건네기');
       await shot('성막-전달');
       assert.equal(await p.locator('.rv-lab h2').innerText(),'떠난 행렬');
@@ -91,7 +100,7 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
     await snap(.14,.62);
     for(let i=0;i<7;i++)await R.button(p,'필름 왼쪽').click();
     await tap('관측창 고정');
-    if(age!==2) await snap(.48,.78);
+    if(age!==2) await (corner?snap(.84,.17):snap(.48,.78));
     await snap(.84,.69);
     await tap('멀리 선 백성 사진 붙이기');
     await shot('01-시내산');
@@ -117,10 +126,31 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
     await shot('03-사진선택');
     assert.equal(await p.locator('.rv-use').count(),age===2?2:3);
     const label=age===2?'멀리 선 백성':'내가 고른 풍경';
+    if(corner)await p.setViewportSize({width:390,height:844});
     const selected=await R.choosePhoto(p,label);
     if (!before) assert.equal(await p.locator('.rv-lab h2').innerText(),label);
-    await tap('휴와 촬영 위치 찾기');
-    await R.labCell(p,{slip:true});
+    if(corner) {
+      const spot=R.button(p,'위 오른쪽 · 촬영 위치 짚기');
+      const center=async()=>{
+        const r=await spot.boundingBox();
+        return [r.x+r.width/2,r.y+r.height/2];
+      };
+      await shot('03a-첫위치');
+      const original=await center();
+      await tap('가운데 오른쪽 · 촬영 위치 짚기');
+      await shot('03b-다른칸');
+      const moved=await center();
+      console.log('첫 오답 전후 위 오른쪽 위치',original,moved);
+      if(!measure)assert.deepEqual(moved,original);
+      await p.touchscreen.tap(...original);
+      console.log('처음 좌표의 사진 짚기 성공',await R.button(p,'최현 박사에게 사진 건네기').count());
+      if(measure && !await R.button(p,'최현 박사에게 사진 건네기').count())await spot.tap();
+      await R.button(p,'최현 박사에게 사진 건네기').waitFor();
+      await p.setViewportSize(viewport);
+    } else {
+      await tap('휴와 촬영 위치 찾기');
+      await R.labCell(p,{slip:true});
+    }
     assert.equal(await R.cropOf(p.locator('.rv-lab')),selected);
     await shot('04-전달전');
     assert.equal((await road()).count,4);
@@ -187,7 +217,16 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
   const studio=p.locator('.rp-album');
   const by=name=>studio.getByRole('button',{name,exact:true});
   const press=name=>age===2?by(name).press('Enter'):by(name).tap();
-  const delivered=age===2?'멀리 선 백성 · 아래 오른쪽':'내가 고른 풍경 · 아래 가운데';
+  const delivered=age===2?'멀리 선 백성 · 아래 오른쪽':corner?'내가 고른 풍경 · 위 오른쪽':'내가 고른 풍경 · 아래 가운데';
+  async function checkNote(title) {
+    const hint=await studio.locator('.rp-status').boundingBox();
+    const button=await studio.locator('.rp-keep').boundingBox();
+    console.log(title,'힌트 하단, 도장 상단, 도장 하단',hint.y+hint.height,button.y,button.y+button.height);
+    if (!measure) {
+      assert(hint.y+hint.height<=button.y,title+' 힌트 가림 없음');
+      assert(button.y+button.height<=viewport.height,title+' 도장 가림 없음');
+    }
+  }
   assert((await p.locator('#road-photo figcaption').innerText()).includes(delivered));
   await tap(opener);
   await shot('07-사진첩');
@@ -200,7 +239,9 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
   await press('사진에 도장 찍기');
   assert.match(await studio.locator('.rp-status').innerText(),/빗나갔어요/);
   await shot('08-빗나감');
-  if (age===2) await press('아래 오른쪽에 장비 놓기');
+  await checkNote('오답');
+  if (corner) await press('위 오른쪽에 장비 놓기');
+  else if (age===2) await press('아래 오른쪽에 장비 놓기');
   else {
     const session=await p.context().newCDPSession(p);
     await studio.locator('.rp-print').scrollIntoViewIfNeeded();
@@ -223,11 +264,14 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
   if (age!==2) {
     await press('다음 사진에 도장 찍기');
     await press(age?'최온':'휴');
+    await shot('10a-친구');
+    await checkNote('친구 선택');
     await press('가운데 왼쪽에 장비 놓기');
     await press('사진에 도장 찍기');
     assert.equal(await studio.locator('.rp-sheet .rp-stamp').count(),3);
   }
   await shot('11-세친구');
+  await checkNote('도장 완료');
   const markers=await studio.locator('.rp-sheet small').allTextContents();
   console.log('사진 도장',markers);
   await press('사진첩 닫기');
