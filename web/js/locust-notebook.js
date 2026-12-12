@@ -247,7 +247,7 @@
   }
 
   function button(label,click,cls=''){
-    return el('button',{type:'button',class:cls,on:{click}},label);
+    return app.tapAfterDrag(el('button',{type:'button',class:cls,on:{click}},label));
   }
   function notebook(marks,journal=false,openMediaDialog){
     if(app.state.tier==='t1')return null;
@@ -379,7 +379,7 @@
       if(frame)return;
       time.setAttribute('aria-valuetext',sec(p.t)+' / 6초');
       const sky=(d?duration-p.t:p.t)/duration;
-      const alt=sky<.23?'맑은 하늘에 드문드문 보이는 메뚜기':sky<.63?
+      const alt=d&&p.t===duration?'메뚜기가 보이지 않는 하늘':sky<.23?'맑은 하늘에 드문드문 보이는 메뚜기':sky<.63?
         '하늘 한쪽을 채운 메뚜기':'하늘을 가득 메운 메뚜기';
       canvas.setAttribute('aria-label',sec(p.t)+' 관찰 그림. '+alt+'. 붉은 매듭은 왼쪽부터 '+(cellAt(p.t)+1)+'번 칸.');
       jumps.forEach((b,i)=>b.setAttribute('aria-pressed',String(p.t===i*3000)));

@@ -162,6 +162,17 @@ async function run(browser,base,age){
     assert(Number(await slide.inputValue())>2200);
     await shot('11-옆으로');
     if(age===2){
+      // 모바일에서 끌기를 마치고 누른 단 한 번의 탭을 잃지 않는지 확인한다.
+      const session=await ctx.newCDPSession(p);
+      const send=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:
+        [{x:box.x+x*box.width,y:box.y+.42*box.height}]});
+      for(let k=0;k<3;k++){
+        await press('처음');await send('touchStart',.15);
+        for(let i=1;i<=10;i++)await send('touchMove',.15+i*.05);
+        await send('touchEnd');assert(Math.abs(Number(await slide.inputValue())-3000)<=300);
+        await press('끝');assert.equal(await slide.inputValue(),'6000');
+      }
+      await session.detach();await shot('11-연속세번');
       await p.setViewportSize({width:1280,height:800});await press('처음');await shot('12-큰화면');
       const start=Date.now();await press('재생');await by(book,'재생').waitFor();
       assert.equal(Number(await slide.inputValue()),6000);log.push({age,duration:Date.now()-start});
