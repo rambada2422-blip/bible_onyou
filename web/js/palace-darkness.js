@@ -409,17 +409,17 @@
           t.setAttribute('aria-pressed',String(i===aim));
           t.classList.toggle('darkness-taken',saved.includes(i));
         });
-        // 8~10세 빛이 있는 거처: 사진을 한 장 남기면 사진 단추 대신 표식 단추 하나가 남는다.
-        if(young&&view==='light'&&saved.length&&marks.brightHomeMarked!==true){markBtn.hidden=false;take.hidden=true;}
+        if(youngLight)youngLight();
         if(aim===null){status.textContent='사진에 담을 사람을 짚어 보세요.';return;}
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';
         status.textContent=spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
-        if(young&&view==='light'&&saved.length){
+        if(youngLight&&saved.includes(aim)){
           status.textContent=marks.brightHomeMarked?'탐험대 표식이에요.':'빛이 있는 집에 표시해요.';
+          if(saved.length===1)status.textContent+=' 다른 사람도 찍을 수 있어요.';
         }
       }
-      let markBtn,extra=[];
+      let markBtn,youngLight,extra=[];
       const tag=el('span',{class:'darkness-tag','aria-label':'탐험대가 남긴 밝은 집 표식'},'☀');
       tag.hidden=view!=='light'||!marks.brightHomeMarked;
       if(view==='light'){
@@ -437,7 +437,7 @@
             markBtn.setAttribute('aria-pressed','true');
             markBtn.textContent='밝은 집 표식 남김';
             status.textContent=young?'탐험대 표식이에요.':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
-            if(young){take.hidden=true;markBtn.hidden=true;delete markBtn.dataset.youngTask;}
+            if(young)sync();
             renderBrightCase();
           }}
         },marks.brightHomeMarked===true?'밝은 집 표식 남김':'밝은 집에 표식 놓기');
@@ -452,14 +452,21 @@
         caseOpen.dataset.caseOpen='';
         if(young){
           if(marks.brightHomeMarked!==true)markBtn.textContent='표식 놓기';
-          // 사진을 한 장 남긴 뒤 표식 단추, 표식을 놓은 뒤 장비함 단추가 차례로 나온다.
-          markBtn.hidden=!saved.length||marks.brightHomeMarked===true;markBtn.dataset.youngTask='';
+          markBtn.dataset.youngTask='';
           caseSlot.hidden=true;caseOpen.hidden=true;caseOpen.dataset.youngTask='';
-          take.hidden=marks.brightHomeMarked===true||saved.length>0;
+          // 한 장만으로도 표식과 장비함으로 간다. 아직 찍지 않은 사람을 따로 짚을 때만
+          // 사진 단추로 바꾸고, 그 사진을 남기면 원래 할 일로 돌아간다.
+          youngLight=()=>{
+            const capture=!saved.length||(aim!==null&&!saved.includes(aim));
+            const marked=marks.brightHomeMarked===true;
+            take.hidden=!capture;
+            markBtn.hidden=capture||marked;
+            caseOpen.hidden=capture||!marked||!caseSlot.childElementCount;
+          };
         }
         function renderBrightCase(){
           if(!window.BrightCase || typeof window.BrightCase.open!=='function')return;
-          if(young)queueMicrotask(()=>{caseOpen.hidden=!caseSlot.childElementCount;});
+          if(youngLight)queueMicrotask(youngLight);
           window.BrightCase.open(caseSlot,{
             place:'bright-home',
             markedHome:marks.brightHomeMarked===true,
