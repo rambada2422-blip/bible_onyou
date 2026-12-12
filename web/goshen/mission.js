@@ -316,10 +316,19 @@
     }
     function resident() {
       if(!run.translated) {run.translated=true;log('resident',true);progress();store();}
-      const steps=[choice('다시 걷기',stopAsking)];
+      // 고센을 가리키는 통역은 그대로 두고, 돌아갈 길은 실제로 살핀 곳에 맞춘다.
+      const target=run.phase==='load'?'pack':
+        run.phase==='scout'&&run.seen.field&&!run.seen.house?'house':'field';
+      const next=target==='house'?'밭은 살폈어요. 이번에는 집을 살펴볼까요?':
+        target==='pack'?'두 곳을 살폈어요. 이제 담길의 가방을 찾아요.':
+        run.phase==='carry'?'밭에 닿으면 가방을 내려놓아요.':'';
+      const steps=[choice('다시 걷기',()=>{
+        stopAsking();
+        if(run.phase!=='read')world.pointTo(waypoints[target],3);
+      })];
       if(run.phase==='read')steps.unshift(choice('온우의 말씀 펼치기',study,true));
       show('resident',{eyebrow:'『탐험대 이야기』 · 가방 속 샤론의 통역',title:'담 끝의 갈림길',
-        body:'주민이 낮은 담 너머 밭으로 이어지는 길을 가리켜요.',choices:steps});
+        body:next?'주민이 담 너머 밭을 가리켜요. '+next:'주민이 낮은 담 너머 밭으로 이어지는 길을 가리켜요.',choices:steps});
     }
     function travel(place) {
       // 카메라가 옮겨 간 곳에 세 친구도 선다. 사진첩을 닫으면 그 자리에서 다시 걷는다.
