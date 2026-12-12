@@ -33,8 +33,145 @@
       locations.append(b);return b;
     });
     const photos=el('section',{class:'ts-memory','aria-label':'온우와 맞춘 세 장의 확대 기록'});
+    // 세 사진을 직접 찍고, 온우의 질문에 해당하는 칸에만 붙인다.
+    const prompts=[
+      ['모세의 손에 무엇이 있나요?','손에 든 것을 찾아요.'],
+      ['어디에서 빛이 났나요?','모세의 얼굴을 살펴봐요.'],
+      ['누가 모세를 바라보았나요?','산 아래에 서 있는 사람들을 찾아요.']
+    ];
+    const fields=new Set(Array.isArray(saved.fields)?saved.fields.filter(id=>marks.has(id)):[]);
+    const write=button('',openPage,'ts-write');
+    const follow=button('백성의 눈길 따라가기',watch,'ts-follow');
+    const path=el('canvas',{class:'ts-sightline',width:1000,height:550,'aria-hidden':'true'});
+    picture.insertBefore(path,lens);
+    function writeLabel(){
+      write.textContent='온우의 빈칸 · '+fields.size+' / 3';
+      follow.hidden=!marks.has('people');
+    }
+    function crop(c){
+      const small=el('canvas',{width:180,height:158,'aria-hidden':'true'});
+      small.getContext('2d')?.drawImage(art,c.x*art.width/100-80,c.y*art.height/100-70,160,140,0,0,180,158);
+      return small;
+    }
+    function watch(){
+      aim(clues[1].x,clues[1].y);savePosition();
+      picture.focus({preventScroll:true});picture.scrollIntoView({block:'nearest'});
+      status.textContent='산 아래 백성이 바라보는 쪽에 모세의 얼굴이 보여요.';
+      const g=path.getContext('2d');
+      g.beginPath();g.moveTo(755,301);g.quadraticCurveTo(541,128,322,144);
+      g.lineWidth=9;g.strokeStyle='#453222';g.stroke();
+      g.lineWidth=5;g.strokeStyle='#ffe692';g.setLineDash([16,9]);g.stroke();g.setLineDash([]);
+      if(path.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        path.animate([{clipPath:'inset(0 0 0 76%)'},{clipPath:'inset(0 0 0 0)'}],{duration:880,easing:'ease-out'});
+    }
+    function openPage(){
+      saved.writing=true;app.save();
+      const page=el('dialog',{class:'ts-sheet','aria-labelledby':'ts-sheet-heading'});
+      const back=button('관찰경으로',()=>page.close(),'ts-back');
+      const header=el('header',{},el('h2',{id:'ts-sheet-heading'},'온우의 빈칸'),back);
+      const text=el('p',{class:'ts-result',role:'status'});
+      const bank=el('div',{class:'ts-bank',role:'group','aria-label':'내가 찍은 사진'});
+      const places=el('div',{class:'ts-blanks',role:'group','aria-label':'사진을 붙일 자리'});
+      const link=button('',covenant,'ts-seal');
+      const retry=button('같은 사진 다시 잇기',()=>{fields.clear();commit();draw();},'ts-seal');
+      let drag,selected=-1;
+      function mark(){
+        const verse=app.state.exodusTrail?.covenantVerse;
+        link.textContent=verse&&/^24:[3-8]$/.test(verse)?'언약 책갈피 · 출 '+verse:
+          app.state.exodusTrail?.covenantVisited?'언약 두루마리 다시 보기':'앞선 기록 · 언약 두루마리';
+      }
+      function covenant(){
+        saved.covenantOpen=true;app.save();sound.stop();score.setPaused(true);
+        app.exodusTrail.readCovenant(()=>{delete saved.covenantOpen;app.save();score.setPaused(false);mark();});
+      }
+      function choose(i){
+        selected=i;
+        for(const b of bank.children)b.setAttribute('aria-pressed',String(b.dataset.clue===clues[i].id));
+        text.textContent=clues[i].name+' 사진을 놓을 칸을 짚어요.';
+      }
+      function commit(){
+        saved.fields=Array.from(fields);writeLabel();app.save();
+      }
+      function fill(i){
+        if(selected<0){text.textContent='위에서 사진을 먼저 고르세요.';return;}
+        if(i!==selected){
+          text.textContent='이 칸은 다른 사진이에요. '+prompts[i][1]+' 출 '+clues[i].ref;
+          return;
+        }
+        fields.add(clues[i].id);commit();draw();
+        if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('found');
+        if(fields.size<3)text.textContent=clues[i].name+' 사진을 붙였어요. '+(fields.size===marks.size?'관찰경에서 다음 사진을 찍어 봐요.':'남은 사진도 이어 봐요.');
+        const next=bank.querySelector('button:not(:disabled)')||retry;
+        next.focus({preventScroll:true});
+      }
+      function dropTarget(e){
+        const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ts-blank:not(:disabled)');
+        const index=Array.from(places.children).indexOf(node);
+        for(const child of places.children)child.classList.toggle('ts-hover',child===node);
+        return index;
+      }
+      function clearDrag(){
+        drag?.ghost?.remove();drag=null;
+        for(const child of places.children)child.classList.remove('ts-hover');
+      }
+      function prepare(photo,c,i){
+        let moved=false;
+        photo.addEventListener('pointerdown',e=>{
+          if(!e.isPrimary||e.button!==0||photo.disabled)return;
+          moved=false;drag={x:e.clientX,y:e.clientY,id:e.pointerId};photo.setPointerCapture(e.pointerId);
+        });
+        photo.addEventListener('pointermove',e=>{
+          if(e.pointerId!==drag?.id||(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7))return;
+          if(!moved){
+            moved=true;choose(i);drag.ghost=crop(c);drag.ghost.className='ts-drag';page.append(drag.ghost);
+          }
+          drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';dropTarget(e);
+        });
+        photo.addEventListener('pointerup',e=>{
+          if(e.pointerId!==drag?.id||!moved)return;
+          const target=dropTarget(e);clearDrag();
+          if(target>=0)fill(target);else text.textContent='사진을 놓을 자리를 짚어도 돼요.';
+        });
+        photo.addEventListener('lostpointercapture',clearDrag);
+        photo.addEventListener('click',e=>{if(moved&&e.detail)e.stopImmediatePropagation();moved=false;},true);
+      }
+      function draw(){
+        selected=-1;bank.replaceChildren();places.replaceChildren();
+        for(const [i,c] of clues.entries()){
+          const own=marks.has(c.id),filled=fields.has(c.id);
+          const photo=button('',()=>{
+            if(!own){page.close();aim(c.x,c.y);savePosition();return;}
+            choose(i);
+          },'ts-piece');
+          photo.dataset.clue=c.id;photo.disabled=filled;
+          if(own){
+            photo.append(crop(c),el('span',{},c.name));
+            photo.setAttribute('aria-label',c.name+' 사진 고르기');prepare(photo,c,i);
+          }else photo.append(el('span',{},c.name+' 찍으러 가기'));
+          const slot=app.tapAfterDrag(button('',()=>fill(i),'ts-blank'));
+          slot.setAttribute('aria-label',prompts[i][0]+(filled?' · '+c.name:' · 빈칸'));
+          slot.append(filled?crop(c):el('span',{'aria-hidden':'true'},'＋'),el('span',{},prompts[i][0],el('small',{},'출 '+c.ref)));
+          slot.disabled=filled;places.append(slot);bank.append(photo);
+        }
+        // 사진은 촬영 순서로 보존하고 질문은 내용 순서로 둔다.
+        const cards=Array.from(bank.children);
+        for(const id of marks)bank.append(cards.find(card=>card.dataset.clue===id));
+        for(const card of cards)if(!marks.has(card.dataset.clue))bank.append(card);
+        const done=fields.size===3;retry.hidden=!done;bank.hidden=done;
+        text.textContent=done?'온우 · 사진 세 장을 이어 붙였어! 손과 얼굴, 그 모습을 본 사람들을 살펴보자.':
+          '찍은 사진을 빈칸으로 끌거나 사진과 빈칸을 차례로 짚어요.';
+        mark();
+      }
+      page.append(header,bank,text,places,el('footer',{},link,retry));draw();
+      page.addEventListener('close',()=>{
+        delete saved.writing;delete saved.covenantOpen;app.save();page.remove();
+        write.focus({preventScroll:true});
+      },{once:true});
+      dialog.append(page);page.showModal();
+      if(saved.covenantOpen)covenant();
+    }
     function develop(){
-      photos.hidden=marks.size===0;
+      writeLabel();photos.hidden=marks.size===0;
       photos.replaceChildren(el('strong',{},'온우의 관찰 순서 · '+marks.size+' / 3'));
       const order=el('div',{class:'ts-memory-strip'});
       for(const id of marks){
@@ -44,11 +181,9 @@
           picture.scrollIntoView({block:'nearest'});
           status.textContent=c.name+'을 다시 살펴봐요. 출 '+c.ref+'에서 확인할 수 있어요.';
         },'ts-memory-card');
-        const crop=el('canvas',{width:180,height:158,'aria-hidden':'true'});
-        crop.getContext('2d')?.drawImage(art,c.x*art.width/100-80,c.y*art.height/100-70,160,140,0,0,180,158);
         view.setAttribute('aria-label',c.name+' 사진 다시 보기');
         const description={tablets:'손에 들린 두 판',face:'빛나는 얼굴',people:'산 아래 사람들'}[id];
-        view.append(crop,el('span',{},description),el('small',{},'출 '+c.ref));order.append(view);
+        view.append(crop(c),el('span',{},description),el('small',{},'출 '+c.ref));order.append(view);
       }
       photos.append(order);
     }
@@ -59,10 +194,11 @@
         el('header',{class:'ts-heading'},el('small',{},'『탐험대 이야기』 · 출애굽기 34:28–30'),
           el('h1',{id:'ts-title'},'두 돌판을 들고 내려오는 모세')),
         el('p',{class:'ts-lead'},'그림 위를 손가락으로 밀어 보세요. 렌즈가 금빛이 되면 그 자리를 수첩에 찍을 수 있어요.'),
-        el('figure',{class:'ts-frame'},picture,el('figcaption',{},el('span',{},'탐험대가 그린 관찰 그림'),count)),
-        locations, el('div',{class:'ts-help'},role,el('div',{},roleName,status)), el('div',{class:'ts-actions'},capture,seal),photos));
+        el('figure',{class:'ts-frame'},picture,el('figcaption',{},write,count)),
+        locations, el('div',{class:'ts-help'},role,el('div',{},roleName,status)), el('div',{class:'ts-actions'},capture,seal,follow),photos));
     function savePosition(){saved.x=x;saved.y=y;app.save();}
     function aim(nextX,nextY) {
+      path.getContext('2d').clearRect(0,0,path.width,path.height);
       x=Math.max(0,Math.min(100,nextX));y=Math.max(0,Math.min(100,nextY));
       const spot=clues.find(c=>((x-c.x)/c.rx)**2+((y-c.y)/c.ry)**2<=1);
       const sourceX=art.width*x/100,sourceY=art.height*y/100;
@@ -79,11 +215,11 @@
       });
       count.textContent='내 관찰 '+marks.size+' / 3';
       const remaining=clues.find(c=>!marks.has(c.id));
-      let helper='choeon', label='최온 · 단서 찾기', message='다음에 찾을 곳 · '+(remaining?.name || '');
+      let helper='choeon', label='최온 · 단서 찾기', message=marks.size?'다음에 찾을 곳 · '+(remaining?.name || ''):'세 곳 중 어디부터 살펴볼까요?';
       if(spot && !marks.has(spot.id)) {
         helper='hyu';label='휴 · 관찰경';message='초점이 맞았어요. 수첩에 찍어 보세요.';
       } else if(!remaining) {
-        helper='onwoo';label='온우 · 말씀 대조';message='세 곳을 기록했어요. 말씀에서 모세와 백성의 모습을 확인해요.';
+        helper='onwoo';label='온우 · 말씀 대조';message=fields.size===3?'세 장을 이었어요. 말씀에서 다시 확인해요.':'사진 세 장을 찍었어요. 온우의 빈칸에 사진을 붙여 봐요.';
       }
       if(helper!==lastRole){
         role.replaceChildren(BO.wildFeel.portrait(helper,helper==='choeon'?'neutral':'smile'));
@@ -133,6 +269,7 @@
     landscape.onload=()=>{if(!closed){BO.tabletArt.draw(art,landscape);aim(x,y);develop();}};
     landscape.src=BO.sinaiImages?.arrival || 'assets/sinai/arrival.webp';
     if(Object.hasOwn(verses,saved.reading))scroll(saved.reading);
+    else if(saved.writing)openPage();
   }
   BO.tabletStudy={open};
 })();

@@ -116,6 +116,39 @@
     const hook=button('금 갈고리',revealConnection,'cs-hook');
     const loop=el('i',{class:'cs-loop','aria-hidden':'true'});
     frame.append(hook,loop);
+    // 처음에는 가운데 한 쌍을 잇는다. 원하면 나머지 두 곳도 골라 직접 걸어 볼 수 있다.
+    let trying=view==='joined'&&saved.practice===true;
+    let knots=[1,3,5,7].includes(saved.knots)?saved.knots:1;
+    if(knots===7)trying=false;
+    const free=button('',()=>{
+      clearTimeout(timer);links=3;trying=true;knots=1;saved.practice=true;saved.knots=1;
+      app.save();describe();paint();ends[0].focus({preventScroll:true});
+      frame.scrollIntoView({block:'nearest'});
+    },'cs-primary');
+    const ends=['위','아래'].map((where,i)=>{
+      const target=button('＋',()=>fasten(i),'cs-fastener');
+      target.setAttribute('aria-label',where+' 고리 걸기');
+      target.style.top=(i?352:68)/height*100+'%';frame.append(target);return target;
+    });
+    function fasten(i){
+      if(!trying||view!=='joined')return;
+      const bit=i?4:2;
+      if(knots&bit)return;
+      knots|=bit;saved.knots=knots;
+      if(knots===7){trying=false;delete saved.practice;}
+      app.save();paint();describe();spark(i?352:68);
+      const target=trying?ends[1-i]:whole;
+      target.focus({preventScroll:true});
+    }
+    function spark(y){
+      if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false&&!document.hidden)sound.play('found');
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches||!frame.animate)return;
+      const ring=el('i',{class:'cs-spark','aria-hidden':'true'});frame.append(ring);
+      ring.style.top=y/height*100+'%';
+      const pulse=ring.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:1},
+        {transform:'translate(-50%,-50%) scale(1.7)',opacity:0}],{duration:580,easing:'ease-out'});
+      pulse.onfinish=pulse.oncancel=()=>ring.remove();
+    }
     hook.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
       e.stopPropagation();hook.setPointerCapture(e.pointerId);
@@ -125,19 +158,26 @@
       const r=frame.getBoundingClientRect();
       const x=e.clientX-r.left,y=e.clientY-r.top;
       hook.style.transform='translate('+(e.clientX-rig.x)+'px,'+(e.clientY-rig.y)+'px)';
-      const over=Math.hypot(x-r.width*.5,y-r.height*.5)<Math.max(27,r.width*.068);
-      loop.classList.toggle('cs-lit',over);return over;
+      const dy=trying?(y<r.height/2?68:352)/height:.5;
+      const over=Math.hypot(x-r.width*.5,y-r.height*dy)<Math.max(25,r.width*.06);
+      const corner=dy<.5?0:1;
+      loop.classList.toggle('cs-lit',!trying&&over);
+      ends.forEach((node,i)=>node.classList.toggle('cs-lit',trying&&over&&i===corner));
+      return over?(trying?corner:2):-1;
     }
     hook.addEventListener('pointermove',e=>{if(rig?.id===e.pointerId)hover(e);});
     hook.addEventListener('pointerup',e=>{
       if(rig?.id!==e.pointerId||Math.hypot(e.clientX-rig.x,e.clientY-rig.y)<7)return;
       rig.moved=true;
-      if(hover(e))revealConnection();
-      else status.textContent='두 고리가 마주 보는 가운데에 놓아 봐요.';
+      const target=hover(e);
+      if(target===2)revealConnection();
+      else if(target>=0&&!ends[target].hidden)fasten(target);
+      else status.textContent=trying?'아직 비어 있는 고리를 찾아봐요.':'두 고리가 마주 보는 가운데에 놓아 봐요.';
     });
-    hook.addEventListener('lostpointercapture',()=>{hook.style.transform='';loop.classList.remove('cs-lit');});
+    hook.addEventListener('lostpointercapture',()=>{hook.style.transform='';loop.classList.remove('cs-lit');ends.forEach(b=>b.classList.remove('cs-lit'));});
     hook.addEventListener('click',e=>{if(rig?.moved&&e.detail)e.stopImmediatePropagation();rig=null;},true);
     function revealConnection() {
+      if(trying){status.textContent='그림에서 ＋가 보이는 고리를 짚어요.';return;}
       if(view!=='edge'||offset!==0)return;
       saved.observed=true;
       if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('shutter');
@@ -155,41 +195,64 @@
     const revisit=button('고리 다시 살피기',()=>setView('edge',true),'cs-step');
     const whole=button('전체 그림',()=>setView('spread',true),'cs-step');
     const seal=button('',()=>read(views[view].ref),'cs-step');
+    // 고리를 끈 직후 이어지는 짧은 탭도 한 번만 받는다.
+    [free,up,down,revisit,whole,seal,...ends].forEach(app.tapAfterDrag);
     const dialog=el('dialog',{class:'ts-dialog cs-dialog','aria-labelledby':'cs-title'},
       el('article',{class:'ts-page'},
         el('nav',{class:'ts-nav'},button(returnLabel,()=>dialog.close(),'ts-back'),score.button),
         el('header',{class:'ts-heading'},el('small',{},'『탐험대 이야기』 · 출애굽기 36:8–13'),el('h1',{id:'cs-title'},'성막을 짓는 손길')),
         el('div',{class:'ts-help cs-help'},actor,el('div',{},role,status)),
         el('figure',{class:'cs-card'},frame,caption),tool,
-        el('div',{class:'cs-actions'},flip,revisit,whole,seal)));
+        el('div',{class:'cs-actions'},flip,free,revisit,whole,seal)));
     function paint() {
       const shade=g.createLinearGradient(0,0,width,height);
       shade.addColorStop(0,'#4c6364');shade.addColorStop(.55,'#213c3e');shade.addColorStop(1,'#607173');
       g.fillStyle=shade;g.fillRect(0,0,width,height);
       if(view==='spread'){drawSpread(g,saved.observed===true);return;}
-      g.drawImage(sheets[0],0,-travel);g.drawImage(sheets[1],0,-travel+(view==='joined'?0:offset));
-      if(view==='joined')for(const y of [210,68,352].slice(0,links))clasp(g,y);
+      // 높이가 다르면 솔기가 바깥쪽으로 팽팽해지고 맞물리면 가운데로 돌아온다.
+      if(view==='edge'&&offset&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const tension=Math.abs(offset)/travel*22;
+        for(let y=0;y<height;y+=6){
+          const lift=tension*Math.sin(Math.PI*y/height);
+          g.drawImage(sheets[0],0,y+travel,width,6,-lift,y,width,6);
+          g.drawImage(sheets[1],0,y+travel-offset,width,6,lift,y,width,6);
+        }
+      }else{
+        g.drawImage(sheets[0],0,-travel);g.drawImage(sheets[1],0,-travel+(view==='joined'?0:offset));
+      }
+      if(view==='joined')for(const [i,y] of [210,68,352].entries()){
+        if(trying?(knots&(1<<i)):i<links)clasp(g,y);
+      }
     }
     function describe(){
       slider.value=offset;
       const aligned=offset===0;
       slider.setAttribute('aria-valuetext',aligned?'두 줄의 높이가 맞음':(offset<0?'왼쪽보다 위':'왼쪽보다 아래'));
-      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 확대해요.':view==='joined'?'금 갈고리 50개 중 세 곳을 확대했어요. 말씀에서 확인해요.':
+      const prompt=view==='spread'?'두 묶음이 만나는 가운데를 짚거나 천을 밀어 봐요.':view==='joined'?'금 갈고리 50개 중 세 곳을 확대했어요. 말씀에서 확인해요.':
         aligned?'두 줄이 맞았어요. 금 갈고리를 가운데 고리로 끌거나 눌러 보세요.':offset<0?'오른쪽 기록을 아래로 밀어 파란 고리를 맞춰요.':'오른쪽 기록을 위로 밀어 파란 고리를 맞춰요.';
-      if(status.textContent!==prompt)status.textContent=prompt;
-      hook.hidden=loop.hidden=view!=='edge'||!aligned;
+      status.textContent=trying?'금 갈고리를 남은 ＋로 끌거나 ＋를 짚어요. '+(knots===1?'1':'2')+' / 3':
+        view==='joined'&&knots===7?'세 곳을 이었어요. 전체 그림에서 50개를 확인해요.':prompt;
+      if(view==='spread'&&saved.observed)caption.textContent='전체 그림 · 다섯 폭씩 두 묶음과 금 갈고리 50개';
+      free.hidden=view!=='joined'||trying;
+      free.textContent=knots===7?'세 곳 다시 잇기':'위아래 고리도 걸어 보기';
+      ends.forEach((node,i)=>{node.hidden=!trying||!!(knots&(i?4:2));});
+      loop.hidden=view!=='edge'||!aligned;hook.hidden=loop.hidden&&!trying;
       flip.disabled=!aligned;frame.dataset.aligned=String(aligned);
     }
     function shift(delta) {
       setOffset(offset+delta);app.save();
     }
     function setOffset(value) {
+      const before=offset;
       offset=Math.max(-travel,Math.min(travel,Math.round(value)));
       if(Math.abs(offset)<=6)offset=0;
       saved.offset=offset;describe();paint();
+      if(before!==0&&offset===0)spark(210);
     }
     function setView(next,focus) {
-      clearTimeout(timer);links=3;view=next;saved.view=view;app.save();
+      clearTimeout(timer);links=3;view=next;saved.view=view;
+      if(view!=='joined'){trying=false;delete saved.practice;}
+      app.save();
       const spec=views[view];
       actor.replaceChildren(BO.wildFeel.portrait(spec.actor,view==='joined'?'smile':'neutral'));role.textContent=spec.name;
       caption.textContent=spec.caption;frame.dataset.view=view;frame.setAttribute('aria-label',view==='edge'?'오른쪽 확대 기록을 위아래로 밀기':spec.caption);frame.tabIndex=view==='edge'?0:-1;
@@ -212,13 +275,22 @@
     }
     frame.addEventListener('keydown',key);slider.addEventListener('keydown',key);
     frame.addEventListener('pointerdown',e=>{
-      if(view!=='edge'||!e.isPrimary||e.button!==0)return;
-      drag={id:e.pointerId,y:e.clientY,offset};frame.setPointerCapture(e.pointerId);
+      if(view==='joined'||!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+      drag={id:e.pointerId,y:e.clientY,x:e.clientX,offset};frame.setPointerCapture(e.pointerId);
+      frame.classList.toggle('cs-lift',view==='spread');
     });
     frame.addEventListener('pointermove',e=>{
-      if(drag?.id===e.pointerId)setOffset(drag.offset+(e.clientY-drag.y)*height/frame.getBoundingClientRect().height);
+      if(drag?.id!==e.pointerId)return;
+      if(view==='spread'){
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+        frame.classList.remove('cs-lift');setView('edge',false);
+      }
+      setOffset(drag.offset+(e.clientY-drag.y)*height/frame.getBoundingClientRect().height);
     });
-    frame.addEventListener('lostpointercapture',()=>{drag=null;app.save();});
+    frame.addEventListener('pointerup',e=>{
+      if(drag?.id===e.pointerId&&view==='spread')setView('edge',true);
+    });
+    frame.addEventListener('lostpointercapture',()=>{drag=null;frame.classList.remove('cs-lift');app.save();});
     dialog.addEventListener('close',()=>{clearTimeout(timer);score.close();sound.stop();delete saved.reading;dialog.remove();leave();},{once:true});
     for(const type of ['pointerdown','keydown','click'])dialog.addEventListener(type,score.gesture,true);
     document.body.append(dialog);dialog.showModal();setView(view,false);

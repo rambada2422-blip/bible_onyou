@@ -206,6 +206,33 @@
     // 밀어서 돌리거나 카드를 내려놓은 첫 탭도 놓치지 않는다.
     return app.tapAfterDrag(el('button',{type:'button',class:cls,on:{click:action}},text));
   }
+  // 두 돌판 사진에서 열어도 수첩에 꽂은 책갈피를 그대로 사용한다.
+  function covenantScroll(s,finish){
+    const ref=Object.hasOwn(covenantVerses,s.covenantVerse)?s.covenantVerse:'24:3';
+    s.covenantVisited=true;app.save();
+    app.openFieldScroll('24:3–8',covenantVerses,ref,finish,{
+      title:covenant[0],bookmark(verse){s.covenantVerse=verse;app.save();}
+    });
+    const dialog=document.querySelector('dialog.xt-bookmarked-scroll[open]');
+    if(!dialog)return;
+    dialog.classList.add('xt-covenant-open');
+    dialog.querySelector('.xt-ribbon-tip').textContent='절 번호를 누르거나 글을 길게 눌러 책갈피를 꽂아요.';
+    // 글을 위로 밀어 읽으면 책갈피가 바뀌지 않는다.
+    for(const row of dialog.querySelectorAll('.wf-verse')){
+      let start;
+      row.addEventListener('pointerdown',e=>{
+        if(e.isPrimary&&e.button===0&&!e.target.closest('button'))start={x:e.clientX,y:e.clientY,t:e.timeStamp,id:e.pointerId};
+      });
+      row.addEventListener('pointermove',e=>{
+        if(e.pointerId===start?.id&&Math.hypot(start.x-e.clientX,start.y-e.clientY)>10)start=null;
+      });
+      row.addEventListener('pointercancel',()=>{start=null;});
+      row.addEventListener('pointerup',e=>{
+        if(e.pointerId===start?.id&&e.timeStamp-start.t>=420)row.querySelector('.xt-verse-ribbon').click();
+        start=null;
+      });
+    }
+  }
   function recordReference(entry, s, source, openEnding) {
     if (entry === spreads[3].entries[2]) {
       return el('div',{class:'ts-record-entry'},app.refChip(entry[1]),
@@ -226,13 +253,9 @@
       seal.focus({preventScroll:true});
       s.covenantReading = source;
       app.save();
-      const ref = Object.hasOwn(covenantVerses, s.covenantVerse) ? s.covenantVerse : '24:3';
-      app.openFieldScroll('24:3–8', covenantVerses, ref, () => {
+      covenantScroll(s,()=>{
         delete s.covenantReading;
         app.save();seal.closest('.xt-screen')?.dispatchEvent(new CustomEvent('xt-reprint'));
-      }, {
-        title:covenant[0],
-        bookmark(verse) { s.covenantVerse = verse; app.save(); }
       });
     }
     return seal;
@@ -298,12 +321,13 @@
       app.save();
       app.openExodusTrail();
     }
+    const compare=btn('두 돌판 사진 잇기 · 출 34장',()=>openStudy(studies[0],s,'preview',compare),'ts-entry');
     app.show(el('main',{class:'screen xt-screen xt-mount xt-covenant-preview'},
       el('nav',{class:'xt-nav'},btn('탐험 입구',leave,'xt-link'),btn('길 잇기 수첩',back,'xt-link')),
       el('div',{class:'xt-scroll'},el('article',{class:'xt-reading-card'},
         el('p',{},'시내산의 기록 · 말씀 미리보기'),el('h1',{},covenant[0]),
         el('p',{},'원문을 펼쳐 읽고, 다시 찾고 싶은 절에 책갈피를 꽂아요.'),
-        recordReference(covenant,s,'preview')))));
+        recordReference(covenant,s,'preview'),compare))));
     resumeReading(s,'preview');
   }
 
@@ -370,6 +394,24 @@
           s.review = progress;delete s.reviewBookmark;restore(true);
         }, 'xt-primary'));
       }
+      // 직접 찾아본 활동은 길 잇기에서 얻는 열두 장의 수를 바꾸지 않는다.
+      function studyNote(key){
+        if(key===9&&s.tabletNotes?.marks?.length){
+          return '온우의 사진 · '+s.tabletNotes.marks.length+'/3　빈칸 · '+(s.tabletNotes.fields?.length||0)+'/3';
+        }
+        if(key===10&&s.curtainNotes?.observed){
+          const knots=s.curtainNotes.knots;
+          return '금 갈고리 · '+(knots===7?'세 곳':knots===3?'가운데와 위':knots===5?'가운데와 아래':'가운데');
+        }
+        return '';
+      }
+      const visits=studies.slice(0,2).filter((study,i)=>studyNote(9+i)&&!recordedEntries(3).includes(study.entry));
+      if(visits.length){
+        const extra=el('details',{class:'xt-study-visit'},el('summary',{},'따로 해 본 활동 · 길 잇기 기록과 별개'));
+        extra.open=true;
+        for(const study of visits)extra.append(recordReference(study.entry,s,'book',ending));
+        list.append(extra);
+      }
       spreads.forEach((spread, i) => {
         const available = recordCount(i);
         const group = el('section', {class:'xt-entry'}, el('h2', {},badge(i),spread.title), el('small', {}, spread.range));
@@ -401,6 +443,11 @@
           summary.querySelector('.xt-memory')?.remove();
           const photo=memory(entry,s,true);if(photo)summary.prepend(photo);
           if(key===s.lastOpened)last=detail;
+        }
+        for(const action of list.querySelectorAll('.ts-entry,.cs-entry')){
+          const note=studyNote(action.classList.contains('ts-entry')?9:10);
+          action.parentNode.querySelector('.xt-activity')?.remove();
+          if(note)action.after(el('span',{class:'xt-activity'},note));
         }
         if(last){
           shortcut=btn('이어서 보기 · '+last.querySelector('summary').textContent,()=>{
@@ -649,5 +696,5 @@
     else if (s.book) { notebook(false); resumeReading(s,'book'); }
     else { board(false); resumeReading(s,'board'); }
   }
-  app.exodusTrail = {open, previewCovenant, previewTablets, previewCurtains, previewElim, previewManna, previewRock, previewCoast, previewPassage, previewMiriam, previewSinai, previewCalf};
+  app.exodusTrail = {open, readCovenant:finish=>covenantScroll(state(),finish), previewCovenant, previewTablets, previewCurtains, previewElim, previewManna, previewRock, previewCoast, previewPassage, previewMiriam, previewSinai, previewCalf};
 })();
