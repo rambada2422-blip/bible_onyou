@@ -729,7 +729,21 @@
         const name=kind=>kind==='water'?'물을 본 기록':'백성이 양식을 거둔 기록';
         function pick(st,kind){
           if(kind===waterCards[st.id]){s.sorted[st.id]=kind;app.save();play('found');status.textContent=st.card+' 카드를 「'+name(kind)+'」에 놓았어요.';}
-          else{play('tap');status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';}
+          else{
+            play('tap');
+            status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';
+            // 새로 그리면 지금 떠올릴 단서까지 닫힌다. 틀린 카드만 펼치고 다른 카드와 선택을 보존한다.
+            const row=Array.from(list.children).find(card=>card.dataset.card===st.id);
+            const details=row?.querySelector('details');
+            if(details){
+              details.open=true;
+              const head=details.querySelector('summary');
+              head.textContent='두 줄을 다시 살펴봐요';
+              head.focus({preventScroll:true});
+              row.scrollIntoView({block:'nearest'});
+            }
+            return;
+          }
           render();
         }
         // 2차-06: 8~10세는 카드를 한 장씩 나눈다. 나눈 카드는 접고, 다 나누면 지나온 길만 남긴다.
