@@ -91,13 +91,17 @@
         source:{text:credit,url:'https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=exo&chap=7&sec='+ref.split(':')[1]},
         choices:[choose('두루마리 닫기',closed)],onClose:closed});
     }
+    function toggleSound(){
+      sound.setMuted(!sound.muted);
+      window.OnyouCampaign?.enter(null,{sound:!sound.muted});
+    }
     function menu() {
       const choices=Object.entries(tiers).map(([tier,label])=>choose(label,()=>{
         saved=fresh(tier);world.setTier(tier);world.restore(saved.pos);grace=performance.now()+1300;
         window.OnyouCampaign?.enter('blood',{tier,sound:!sound.muted});
         if(save())back();
       }));
-      choices.push(choose(sound.muted?'소리 켜기':'소리 끄기',()=>{sound.setMuted(!sound.muted);menu();}));
+      choices.push(choose(sound.muted?'소리 켜기':'소리 끄기',()=>{toggleSound();menu();}));
       show('menu',{eyebrow:'『탐험대 이야기』 · 첫째 재앙',title:'항아리 골목에서',body:['출 5:1–2 · 모세와 아론은 백성을 보내 달라는 하나님의 말씀을 전했어요. 바로는 거절했어요.','왼쪽 아래를 밀어 휴와 함께 걸어요. 물항아리를 따라갈까요, 돌계단부터 내려가 볼까요?'],choices});
     }
     function objective() {
@@ -474,7 +478,7 @@
       paint();
     }
     ui.bind({inspect,move:(x,y)=>world.move(x,y),hide(value){hidden=value;world.hide(value);},act,notes:journal,hint:hints,
-      mute(){sound.setMuted(!sound.muted);paint();}});
+      mute(){toggleSound();paint();}});
     const events=new AbortController(),options={signal:events.signal};
     document.addEventListener('visibilitychange',()=>{world.move(0,0);sound.pause(document.hidden||!!panel);if(document.hidden)save();},options);
     window.addEventListener('pagehide',save,options);
@@ -491,7 +495,7 @@
       else if(saved.phase==='photo')askPhoto();
       else back();
     }else menu();
-    return {frame,dispose(){save();disposed=true;events.abort();}};
+    return {frame,refreshSound(){if(panel==='menu')menu();else if(!panel)paint();},dispose(){save();disposed=true;events.abort();}};
   }
   window.RiverMission={start};
 })();

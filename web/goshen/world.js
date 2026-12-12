@@ -578,7 +578,9 @@
     guard.position.set(patrolOrigin.x,0,patrolOrigin.z);guard.rotation.y=Math.PI/2;
     guardShadow.position.set(patrolOrigin.x,.016,patrolOrigin.z);vision.position.set(patrolOrigin.x,.032,patrolOrigin.z);vision.rotation.y=Math.PI/2;
     camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
-    size();atmosphere.update(0);renderer.render(scene,camera);
+    size();atmosphere.update(0);
+    // 담길은 곧바로 복원 위치에서 첫 프레임을 그린다. 강기슭은 입구 뒤에 서 있을 수 있다.
+    if(field)renderer.render(scene,camera);
     frame=requestAnimationFrame(animate);
     return {
       parcel(phase,pull,down=false){parcelPhase=phase;tension=pull;resting=down;},

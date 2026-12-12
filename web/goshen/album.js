@@ -113,7 +113,7 @@
   function create({sources, tier, get, show, save, effect=()=>{}, travel=()=>{}, paste}) {
     const {images, ready} = loadImages(sources);
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0, canvas = null, live = false;
+    let frame = 0, canvas = null, live = false, lastDraw = -Infinity;
 
     function draw(g, place, time) {
       if (!images[place]) return false;
@@ -134,21 +134,26 @@
       return true;
     }
     function clock() { return still.matches ? 0 : performance.now() / 850; }
-    function animate() {
+    function animate(now=performance.now()) {
       if (!live || !canvas?.isConnected) { live = false; return; }
-      draw(canvas.getContext('2d'), get().place, clock());
-      if (!still.matches) frame = requestAnimationFrame(animate);
+      const place=get().place;
+      // 밭길은 정지 화면이다. 집 앞의 작은 날갯짓만 초당 최대 24회 다시 그린다.
+      if (now-lastDraw>=1000/24) {
+        draw(canvas.getContext('2d'),place,clock());
+        lastDraw=now;
+      }
+      if (!still.matches && place==='egypt') frame = requestAnimationFrame(animate);
     }
     function stop() { live = false; cancelAnimationFrame(frame); canvas = null; }
     function snapshot(place, id) {
       const scene = document.createElement('canvas');
       scene.width = W; scene.height = H;
-      if (!draw(scene.getContext('2d'), place, clock())) return null;
+      if (!draw(scene.getContext('2d',{willReadFrequently:true}), place, clock())) return null;
       const out = document.createElement('canvas');
       out.width = OUT_W; out.height = OUT_H;
       const w = W * .61, h = w * OUT_H / OUT_W, c = centers[id];
       const x = Math.min(W - w, Math.max(0, W * c.x - w / 2)), y = Math.min(H - h, Math.max(0, H * c.y - h / 2));
-      out.getContext('2d').drawImage(scene, x, y, w, h, 0, 0, OUT_W, OUT_H);
+      out.getContext('2d',{willReadFrequently:true}).drawImage(scene, x, y, w, h, 0, 0, OUT_W, OUT_H);
       try { return out.toDataURL('image/jpeg', .78); } catch (_) { return null; }
     }
     function button(label, run, className) {
@@ -256,7 +261,8 @@
         }
         box.append(tray);
         live = true; cancelAnimationFrame(frame);
-        ready.then(() => { if (canvas?.isConnected) animate(); })
+        const current=canvas; lastDraw=-Infinity;
+        ready.then(() => { if (current===canvas&&canvas?.isConnected) animate(); })
           .catch(() => say(box, '그림을 열 수 없어요. 창을 다시 열어 주세요.'));
       }});
     }

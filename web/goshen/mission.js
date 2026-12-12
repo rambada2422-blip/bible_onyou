@@ -39,7 +39,8 @@
     return {phase:'scout',pos:{...startPoint},checkpoint:{...coverPoint},seen:{house:false,field:false},
       elapsedMs:0,timeMs:{explore:0,puzzle:0,reading:0,other:0},events:[],visited:[],misses:0,translated:false,album:null};
   }
-  function start({world,ui,sound,voice,content}) {
+  function start({openWorld,unavailable,ui,sound,voice,content}) {
+    let world=null, firstFrame=0;
     let raw=null;
     try { raw=localStorage.getItem(key); } catch (_) {}
     let saved;
@@ -116,13 +117,31 @@
     function show(which,options) {
       if(which!=='album')album.stop();
       voice.stop();
-      world.move(0,0);
-      world.setPaused(true);sound.pause(true);
+      world?.move(0,0);
+      world?.setPaused(true);sound.pause(true);
       panel=which;
       ui.hud({visible:false,timing:null});
       ui.panel(options);
     }
     function back() {
+      if(!world){
+        if(firstFrame||disposed||conflict)return;
+        show('loading',{title:'휴와 담길을 펼치고 있어요',body:'집과 밭 사이에 난 길을 따라가 볼까요?'});
+        // 선택 직후 조작 결과를 먼저 그린다. 무거운 준비 중에 같은 입력을 다시 받지 않는다.
+        firstFrame=requestAnimationFrame(()=>{
+          firstFrame=requestAnimationFrame(()=>{
+            firstFrame=0;
+            if(disposed||conflict||panel!=='loading')return;
+            try{
+              world=openWorld();
+              world.setTier(saved.tier);world.hide(hidden);world.restore(run.pos);
+              graceUntil=performance.now()+1500;
+              back();
+            }catch(error){unavailable(error);}
+          });
+        });
+        return;
+      }
       album.stop();
       voice.stop();
       panel='';ui.closePanel();world.setPaused(false);sound.pause(document.hidden);
@@ -137,10 +156,14 @@
       if (!text || !voice.canSay(text)) return [];
       return [choice(label,()=>{if(voice.speaking)voice.stop();else voice.say(text);})];
     }
+    function toggleSound(){
+      sound.setMuted(!sound.muted);
+      window.OnyouCampaign?.enter(null,{sound:!sound.muted});
+    }
     function ageMenu() {
       const choices=Object.entries(tiers).map(([tier,label])=>choice(label,()=>begin(tier),tier==='young'));
       choices.push(choice(sound.muted?'소리 켜기':'소리 끄기',()=>{
-        sound.setMuted(!sound.muted);ageMenu();
+        toggleSound();ageMenu();
       }));
       if (saved.reward) choices.push(choice('완성한 가족 카드',()=>family()));
       show('age',{eyebrow:'『탐험대 이야기』',title:'휴와 담길을 걸어요',body:'최현 박사의 타임머신에서 휴의 관찰 수첩을 가져왔어요. 왼손으로 걷고, 오른손으로 가까운 곳을 살펴요.',choices});
@@ -150,7 +173,7 @@
       run=saved.run=freshRun();saved.tier=tier;resting=false;
       info=null;lastRegion=null;stoppedAt=null;samplesSinceStop=0;tensionStart=null;graceUntil=performance.now()+1500;
       run.startedMuted=Boolean(sound.muted);
-      hidden=false;world.setTier(tier);world.hide(false);world.restore(run.pos);
+      hidden=false;if(world){world.setTier(tier);world.hide(false);world.restore(run.pos);}
       lastAction=-Infinity;feedback='';progress();log('start',true);store();
       window.OnyouCampaign?.enter('flies',{tier,sound:!sound.muted});
       if(!conflict) back();
@@ -171,7 +194,6 @@
       if(Object.hasOwn(tiers,arrived))store();
       window.OnyouCampaign?.enter('flies',{tier:saved.tier,sound:!sound.muted});
       if(saved.reward)window.OnyouCampaign?.complete('flies',saved.reward.tier);
-      world.setTier(saved.tier);world.restore(run.pos);
       if(run.phase==='complete') { family();return; }
       // 닫았다 연 아이는 하던 사진첩이나 말씀 그 자리로 돌아온다. 찍어 둔 첫 사진과 도장은 그대로다.
       if(run.phase==='album') { album.open();return; }
@@ -284,7 +306,7 @@
     function travel(place) {
       // 카메라가 옮겨 간 곳에 세 친구도 선다. 사진첩을 닫으면 그 자리에서 다시 걷는다.
       const spot=cameraSpots[place];if(!spot)return;
-      world.restore(spot);run.pos={...spot};
+      world?.restore(spot);run.pos={...spot};
     }
     function openCamera() {
       if(run.phase!=='album')return;
@@ -538,7 +560,7 @@
     }
     function clock() {
       const now=performance.now(),dt=Math.max(0,Math.min(2000,now-lastClock));lastClock=now;
-      if(disposed||document.hidden||!saved.tier||run.phase==='complete'||conflict)return;
+      if(disposed||document.hidden||!saved.tier||run.phase==='complete'||conflict||panel==='loading')return;
       run.elapsedMs+=dt;
       // 화면을 읽는 시간과 대기를 실제 이동·퍼즐 조작 시간에 더하지 않는다.
       let category='other';
@@ -556,24 +578,24 @@
       paint();
     }
     function visibility() {
-      lastClock=performance.now();world.move(0,0);sound.pause(document.hidden||!!panel);
+      lastClock=performance.now();world?.move(0,0);sound.pause(document.hidden||!!panel);
       if(document.hidden) { voice.stop();store(); }
     }
     function pagehide() {store();}
     function storageEvent(e) {if(e.key===key && e.newValue!==raw)store();}
     ui.bind({
-      move(x,y){if(panel||disposed||tensionStart!==null)return;const speed=run.phase==='carry'&&!saved.gear.cloak?0.8:1;world.move(x*speed,y*speed);},
-      hide(value){if(panel)return;clearTimeout(hiddenRestore);setHidden(value);paint();},
+      move(x,y){if(!world||panel||disposed||tensionStart!==null)return;const speed=run.phase==='carry'&&!saved.gear.cloak?0.8:1;world.move(x*speed,y*speed);},
+      hide(value){if(!world||panel)return;clearTimeout(hiddenRestore);setHidden(value);paint();},
       act,inspect,hint,notes:journal,
-      mute(){sound.setMuted(!sound.muted);if(sound.muted)voice.stop();hudKey='';paint();}
+      mute(){toggleSound();if(sound.muted)voice.stop();hudKey='';paint();}
     });
     const timer=setInterval(clock,100);
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',pagehide);window.addEventListener('storage',storageEvent);
     restore();
-    return {frame,dispose(){
+    return {frame,refreshSound(){if(panel==='age')ageMenu();else if(!panel)paint();},dispose(){
       if(disposed)return;
-      store();disposed=true;clearInterval(timer);clearTimeout(hiddenRestore);voice.stop();
+      store();disposed=true;cancelAnimationFrame(firstFrame);clearInterval(timer);clearTimeout(hiddenRestore);voice.stop();
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('pagehide',pagehide);window.removeEventListener('storage',storageEvent);
     }};
