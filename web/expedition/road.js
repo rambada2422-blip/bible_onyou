@@ -374,6 +374,21 @@
       .filter((id) => near(id, r))
       .sort((a, b) => dist(s, sites[a]) - dist(s, sites[b]));
   }
+  function nearbyBank() {
+    const ids = available('JS', game.gear === 'lens' ? 2 : 1);
+    return ids.find(id => !s.flags[id]) || ids[0];
+  }
+  function sight(id) {
+    $('rd-objective-label').textContent = map.signs[id] + ' · 직접 살피기';
+    RoadTraces.bank($('rd-task'), id, position => {
+      if (map.id !== 'reeds' || id !== nearbyBank() || s.wrap !== undefined || dialog.open) return;
+      interact(position);
+    });
+    if (s.flags[id]) {
+      $('rd-act').textContent = '지도 보기';
+      $('rd-task').querySelector('.rd-bank').focus({preventScroll:true});
+    }
+  }
   function objective() {
     if (map.id === 'kiln')
       return s.delivered
@@ -383,7 +398,7 @@
           : s.cart.x === sites.L.x && s.cart.y === sites.L.y
             ? '작업대 곁에서 흙을 다져 수레에 실어라.'
             : '빈 수레를 흙 작업대 옆 표시까지 밀어라.';
-    if (map.id === 'reeds' && s.flags.J && s.flags.S) return '두 시점의 기록을 잇는다.';
+    if (map.id === 'reeds') return s.flags.J && s.flags.S ? '두 시점의 기록을 잇는다.' : '낮은 발판과 높은 둑을 찾아 두 자리를 기록해요.';
     if (map.id === 'sea' && s.flags.A && s.flags.H) return '두 동료와 함께 건너편의 소고에 닿아라.';
     if (map.id === 'years') {
       if (game.finished || s.wrap !== undefined) return '두 야영지를 지나 동쪽 경계에 닿았다.';
@@ -412,13 +427,15 @@
             : dist(s, s.cart) === 1
               ? '수레 밀기'
               : '주변 살피기';
-      case 'reeds':
-        return available('JS', game.gear === 'lens' ? 2 : 1).length ? '관찰하기' : '시야 살피기';
+      case 'reeds': {
+        const id = nearbyBank();
+        return !id ? '시야 살피기' : s.flags[id] ? '다시 보기' : id === 'J' ? '물결 바로 기록' : '둑 바로 기록';
+      }
       case 'frogs':
         return '셔터';
       case 'sea':
         if (!s.flags.A && !s.flags.H && s.x === sites['@'].x && s.y === sites['@'].y) return '물벽 사이로 들어가기';
-        return near('E') ? '건너편 소고' : available('AH').length ? '동료 부르기' : '발자국 살피기';
+        return near('E') && s.flags.A && s.flags.H ? '건너편 소고' : available('AH').some(k => !s.flags[k]) ? '동료 부르기' : '발자국 살피기';
       case 'desert':
         if (tour) return near('E') ? '물가에 닿기' : tile(s.x, s.y) === ':' ? '차양에서 쉬기' : '그늘 살피기';
         return near('E') ? '샘에 닿기' : tile(s.x, s.y) === ':' ? '물 보충' : '그늘 살피기';
@@ -462,6 +479,10 @@
       const [dx, dy] = dirs[b.dataset.go];
       const shut = !game.finished && !charCan(s.x + dx, s.y + dy);
       b.classList.toggle('rd-shut', shut);
+      if (b.classList.contains('rd-guide-next')) {
+        b.classList.remove('rd-guide-next');
+        b.removeAttribute('aria-description');
+      }
       b.setAttribute('aria-label', b.dataset.name + (shut ? ' (막힘)' : ''));
     });
   }
@@ -475,6 +496,7 @@
       campTurn = null;
     }
     refreshPad();
+    root.querySelector('.rd-main').classList.toggle('rd-trace-map', ['reeds','sea'].includes(map.id));
     $('rd-find').hidden = !findable();
     frameButton.hidden = map.id !== 'frogs' || game.finished;
     waitButton.hidden = map.id !== 'desert' || game.finished;
@@ -551,6 +573,19 @@
     }
     if (hint && !saveBroken) $('rd-inventory').textContent = hint;
     showDesertPlan();
+    if (map.id === 'reeds' && s.wrap === undefined) {
+      const id = nearbyBank();
+      if (id && !s.flags[id]) sight(id);
+      else {
+        if (s.bank?.[id]) $('rd-objective-label').textContent = map.signs[id] + ' · 관찰경에 표시했어요';
+        if (s.flags.J) $('rd-task').textContent = '물결을 봤어요. 높은 둑에서 강둑 전체를 살펴봐요.';
+        else if (s.flags.S) $('rd-task').textContent = '높은 곳에서 봤어요. 낮은 발판의 물결도 살펴봐요.';
+      }
+    }
+    if (map.id === 'sea' && s.wrap === undefined) {
+      footprints = RoadTraces.follow(s, pathTo, sites);
+      RoadTraces.trail(root, s, footprints, map.signs);
+    }
     $('rd-world').setAttribute(
       'aria-label',
       map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords() +
@@ -974,9 +1009,9 @@
       return false;
     }
     snapshot();
-    footprints = [];
     miss = null;
     if (map.id === 'sea') {
+      RoadTraces.walk(s, footprints, x, y);
       (s.stepsBack ||= []).push([s.x, s.y, 1 + s.notes.length]);
       if (s.stepsBack.length > 5) s.stepsBack.shift();
     }
@@ -1188,6 +1223,8 @@
               extra,
               shots: s.shots.map((o) => ({ ...o })),
               notes: s.notes.slice(),
+              bank: s.bank,
+              rhythm: s.rhythm,
               sketch: !!s.sketch,
               trail: map.id === 'desert' ? s.trail : undefined,
               walk: map.id === 'desert' ? walkRecord() : undefined,
@@ -1215,7 +1252,18 @@
         ]
       ],
       (box, ops) => {
-        if (map.id === 'reeds') box.insertBefore(reedsPair(s.notes), ops);
+        if (map.id === 'reeds' || (map.id === 'sea' && s.rhythm)) {
+          box.classList.add('rd-result','rd-trace-result');
+          modalClose = () => box.classList.remove('rd-result','rd-trace-result');
+        }
+        if (map.id === 'reeds') box.insertBefore(reedsPair(s.notes, s.bank), ops);
+        if (map.id === 'sea') {
+          const echo = RoadTraces.review(s.rhythm);
+          if (echo) {
+            box.insertBefore(echo, ops);
+            ops.append(btn('세 박 다시 치기', celebrate, 'minor'));
+          }
+        }
         if (map.id === 'frogs') box.insertBefore(jumpPhotos(s.shots), ops);
         if (s.sketch) box.insertBefore(discoveryCard(map, last ? '' : '다음 길에서 반짝임을 한 걸음 멀리서도 볼 수 있다.'), ops);
         if (map.id === 'desert') walkComparison(box, ops);
@@ -1423,13 +1471,15 @@
       (body, ops) => body.insertBefore(newEl('p', result, 'rd-personal'), ops)
     );
   }
-  function note(id, text) {
+  function note(id, text, mark) {
     if (id === 'J') tone(390,132,0.23);
     if (id === 'S') tone(300,620,0.27);
     if (!s.flags[id]) {
       snapshot();
       s.flags[id] = true;
       s.notes.push(id);
+      if (map.id === 'reeds' && Number.isInteger(mark)) (s.bank ||= {})[id] = mark;
+      if (map.id === 'sea') delete s.guide;
       if (map.id === 'sea' && s.stepsBack?.length) s.stepsBack.at(-1)[2] = 1 + s.notes.length;
       spendTurn();
       save();
@@ -1546,7 +1596,7 @@
       }
     );
   }
-  function interact() {
+  function interact(mark) {
     stop();
     if (dialog.open) return;
     if (game.finished) {
@@ -1569,17 +1619,27 @@
         else say(near('L') ? '작업대에 빈 수레를 대면 틀을 쓸 수 있다.' : map.hint);
         break;
       case 'reeds': {
-        const ids = available('JS', game.gear === 'lens' ? 2 : 1),
-          id = ids.find((k) => !s.flags[k]) || ids[0];
+        const id = nearbyBank();
         if (!id) {
           say('갈대에 시야가 가린다. 발판이나 높은 둑으로 이동하자.');
+          break;
+        }
+        if (s.flags[id]) {
+          if (Number.isInteger(mark)) {
+            (s.bank ||= {})[id] = mark;
+            save();
+            refresh();
+            tone(420,540,.2);
+          } else if ($('rd-task').querySelector('.rd-bank')) refresh();
+          else sight(id);
           break;
         }
         note(
           id,
           id === 'J'
             ? '강가 갈대 사이에 놓인 상자를 살펴보자. 출 2:3'
-            : '누이가 떨어져 지켜본다. 바로의 딸이 상자를 열었다. 출 2:4–6'
+            : '누이가 떨어져 지켜본다. 바로의 딸이 상자를 열었다. 출 2:4–6',
+          mark
         );
         if (s.flags.J && s.flags.S) finish('먼저 관찰한 자리 · ' + map.signs[s.notes[0]]);
         break;
@@ -1602,8 +1662,9 @@
           note(id, '일행이 뒤따른다. 발자국이 하나 더 이어졌다.');
         } else {
           const target = ['A', 'H'].filter(k => !s.flags[k]).sort((a,b) => dist(s, sites[a]) - dist(s, sites[b]))[0] || 'E';
-          footprints = pathTo(sites[target]).slice(0, 4);
-          dirty = true;
+          s.guide = { target, n:0 };
+          save();
+          refresh();
           say(target === 'E' ? '발자국을 따라 건너편 소고로 가자.' : map.signs[target] + '에서 친구가 답했다. 모래 위에 발자국이 나타났다.');
         }
         break;
@@ -1721,21 +1782,13 @@
     }
   }
   function celebrate() {
-    let beats = 0;
     panel(
-      '홍해 건너편',
+      '홍해 건너편 · 『탐험대 이야기』',
       '바람 뒤에 남은 소리',
-      '두 동료와 건넜다. 소고로 세 박자를 건네자.',
+      '두 동료와 건넜어요. 소고를 세 번 쳐요. 불이 켜질 때 치면 친구와 박자가 맞아요.',
       [],
       (box, ops) => {
-        const pad = btn('소고 치기', () => {
-          beats++;
-          pad.textContent = '둥  ' + beats + '/3';
-          tone(128,45,0.2);
-          if (beats === 3) finish('두 갈래의 동료와 함께 건넜다.');
-        });
-        ops.append(pad);
-        pad.focus();
+        modalClose = RoadTraces.drum(s, box, ops, tone, () => finish('두 갈래의 동료와 함께 건넜다.'));
       }
     );
   }
@@ -1780,7 +1833,7 @@
     }
     return row;
   }
-  function reedsPair(order) {
+  function reedsPair(order, marks) {
     const fig = newEl('figure', undefined, 'rd-river');
     const image = newEl('canvas');
     image.width = 540; image.height = 156;
@@ -1799,6 +1852,7 @@
       riverArt.reedsPair(positions,x);
       status.textContent = id==='J' ? '낮은 발판 · 갈대 사이의 물결' :
         id==='S' ? '높은 둑 · 상자와 지켜보는 누이' : pair+' · 막대로 견주기';
+      status.textContent += RoadTraces.annotate(image, positions, x, marks);
       slide.setAttribute('aria-valuetext',status.textContent);
     }
     slide.addEventListener('input',redraw);
@@ -1997,7 +2051,11 @@
           if (entry.walk) d.append(newEl('p','『탐험대 이야기』','rd-personal'),walkStrip(entry.walk));
           else d.append(newEl('p', entry.extra, 'rd-personal'));
           if (entry.sketch) d.append(discoveryCard(roadMaps[i]));
-          if (entry.id === 'reeds') d.append(reedsPair(entry.notes));
+          if (entry.id === 'reeds') d.append(reedsPair(entry.notes, entry.bank));
+          if (entry.id === 'sea') {
+            const echo = RoadTraces.review(entry.rhythm);
+            if (echo) d.append(echo);
+          }
           if (entry.shots?.length) d.append(jumpPhotos(entry.shots));
           box.insertBefore(d, ops);
         }
