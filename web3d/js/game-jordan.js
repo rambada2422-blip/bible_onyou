@@ -102,10 +102,22 @@ BO3D.gameModules.jordan = function (G) {
   G.jordanShots = function () {
     return clueShots().map(function (f) { return { id: f.c.id, ok: f.ok, count: f.seen.count, size: Math.round(f.seen.size * 1000) / 1000 }; });
   };
+  // 도움을 요청한 뒤에는 다른 단서가 함께 찍혀도 그 요청을 우선한다.
+  // 신호가 뜨기 전에는 시선만 안내한다. 기존 대기 시간이 지난 뒤에만 걷는 지점을 알려 준다.
+  function offerBearing() {
+    var id = help && !(help.id in G.clue) ? help.id : null;
+    var next = id || G.JD.clues.find(function (c) { return !(c.id in G.clue); })?.id;
+    if (!next) return;
+    var target = G.JL.targets[next], point = target.pos();
+    if (id && help.on && !help.near) {
+      G.offerView(target.spot[0],target.spot[1],'신호 쪽');
+    } else G.offerView(point.x,point.z,id ? '단서 쪽' : '다른 곳');
+  }
   function takeClue() {
     var near = clueShots(), found = near.filter(function (f) { return f.ok; });
     shutterFx();
     if (!found.length) {
+      if (help) offerBearing();
       var blocked=near.some(function (f) {return f.seen.blocked;});
       var small=near.some(function (f) {return f.seen.size > 0 && f.seen.size < f.t.size;});
       G.toast(blocked ? '앞에 가린 것이 있어요. 옆으로 움직여서 다시 찍어 봐요.'
@@ -118,20 +130,20 @@ BO3D.gameModules.jordan = function (G) {
     var missing = found.filter(function (f) { return !G.clue[f.c.id]; });
     missing.forEach(function (f) { G.clue[f.c.id] = thumbAt(f.n, f.t.crop); });
     G.clueCount.textContent = '단서 ' + clueN() + ' / ' + G.JD.clues.length; G.dexLabel.textContent = '추리 수첩 ' + clueN() + ' / ' + G.JD.clues.length;
-    if (missing.length) G.checkpoint('jordan');
+    if (missing.length) {
+      G.clearOfferedView();
+      focusAt = -9;
+      G.checkpoint('jordan');
+    }
     if (fresh.length) {
       if (G.FX) G.FX.audio.chime();
       G.clueCount.classList.remove('pulse'); void G.clueCount.offsetWidth; G.clueCount.classList.add('pulse');
       var firstMap = clueN() === fresh.length && fresh.some(function (f) { return G.mapPhoto(G.clue[f.c.id]); });
       G.toast('단서를 찾았어요: ' + fresh.map(function (f) { return f.c.name; }).join(', ') +
         (firstMap ? ' · 추리 수첩에서 사진을 지도에 붙여 보세요.' : ''));
+      if (help && !(help.id in G.clue)) offerBearing();
     } else {
-      // 수첩에서 도움을 요청했다면 기존 연령별 신호를 기다린다.
-      var next=G.JD.clues.find(function(c){return !(c.id in G.clue);});
-      if (next && !help) {
-        var point=G.JL.targets[next.id].pos();
-        G.offerView(point.x,point.z,'다른 곳');
-      }
+      offerBearing();
       G.toast('이미 찾은 단서예요: ' + found[0].c.name);
     }
     if (!dedReady && clueN() >= G.JD.need[G.S.tier]) { dedReady = true; G.dedBtn.hidden = false; G.setObjective(G.JD.objectiveReady); }
@@ -186,11 +198,21 @@ BO3D.gameModules.jordan = function (G) {
       help.on = true; G.toast(G.JD.signal.on);
     }
     var t = G.JL.targets[help.id], p = G.player.group.position, s = t.spot, d = G.dist2(p.x, p.z, s[0], s[1]);
-    var at = d < 2 ? t.pos() : { x: s[0], z: s[1] };
+    // 2m 안까지 직접 왔을 때만 시선 안내로 전환한다. 느린 화면에서 손을 떼기까지
+    // 두어 걸음 더 움직여도 뒤로 돌라는 신호로 즉시 바뀌지 않게 여유를 둔다.
+    var reached = d < 2 || (help.near === true && d < 4.5);
+    var at = reached ? t.pos() : { x: s[0], z: s[1] };
+    if (help.near !== reached) {
+      help.near = reached;
+      offerBearing();
+    }
     var rel = Math.atan2(at.x - p.x, at.z - p.z) - G.camYaw;
     G.track.hidden = false;
     G.trackArrow.style.transform = 'rotate(' + (-rel) + 'rad)';
-    G.trackText.textContent = d < 2 ? G.JD.signal.here : G.JD.signal.label + Math.round(d) + 'm';
+    var aim = Math.abs(Math.atan2(Math.sin(rel),Math.cos(rel))) < 0.12;
+    var label = reached ? (aim ? G.JD.signal.here : '걸음을 멈추고 시선 돌리기') :
+      G.JD.signal.label + Math.round(d) + 'm · 걷기';
+    if (G.trackText.textContent !== label) G.trackText.textContent = label;
   }
   function clueCell(c) {
     var has = c.id in G.clue;

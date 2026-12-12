@@ -81,10 +81,16 @@ BO3D.gameModules.exploration = function (G) {
       focusFrame.style.top = ((1 - Math.min(point.y, kind === 'peak' ? 0.5 : 0.8)) * 50).toFixed(2) + '%';
     }
   }
-  // 촬영 뒤에만 잠시 뜨는 방향 단추. 카메라만 돌리고 이동·촬영은 아이가 직접 한다.
+  // 촬영 뒤나 요청한 관찰 지점에만 뜨는 방향 단추. 누를 때만 시선을 돌린다.
   var guide, direction, bearing;
+  function clearView() {
+    direction = null;
+    guide.hidden = true;
+  }
   function offerView(x, z, name) {
-    direction = { x:x, z:z, place:G.cur, expires:performance.now()+({t1:12000,t2:9000,t3:6500}[G.S.tier]) };
+    // 저사양에서 한 프레임을 오래 기다려도 조작하기 전에 사라지지 않게 한다.
+    direction = { x:x, z:z, place:G.cur, expires:G.lowQuality ? Infinity :
+      performance.now()+({t1:18000,t2:14000,t3:12000}[G.S.tier]) };
     guide.lastChild.textContent = name;
     guide.setAttribute('aria-label',name+' 바라보기');
     updateView();
@@ -92,8 +98,8 @@ BO3D.gameModules.exploration = function (G) {
   function updateView() {
     if (!direction) return;
     if (performance.now() >= direction.expires || G.cur !== direction.place ||
-        !G.player || !G.canMove() || !G.track.hidden || G.camBtn.hidden) {
-      direction=null; guide.hidden=true; return;
+        !G.player || !G.canMove() || (G.cur !== 'jordan' && !G.track.hidden) || G.camBtn.hidden) {
+      clearView(); return;
     }
     var p=G.player.group.position;
     direction.yaw=Math.atan2(direction.x-p.x,direction.z-p.z);
@@ -101,6 +107,7 @@ BO3D.gameModules.exploration = function (G) {
     guide.hidden=false;
   }
   G.offerView=offerView;
+  G.clearOfferedView=clearView;
 
   // 도감에 실제로 저장된 게임 속 사진만 확대한다. 발견 표시만 있는 빈 칸은 건드리지 않는다.
   G.albumPhoto = function (src, name) {
@@ -123,9 +130,13 @@ BO3D.gameModules.exploration = function (G) {
     // 양이 움직여 한두 프레임만 가까워지는 것으로 화살표가 깜빡이지 않게 0.3초 이어질 때 보여 준다.
     closeSince = view && view.close ? (closeSince === null ? G.now : closeSince) : null;
     if (view && view.close) lastClose = G.now;
-    // 너무 가까운 사진을 찍은 뒤에는 흰 모서리가 뜰 때까지 2.5초 동안 화살표를 남겨 둔다.
+    // 너무 가까운 사진을 찍은 뒤에는 흰 모서리가 뜰 때까지 잠시 후퇴 안내를 남긴다.
     backCue.hidden = !((closeSince !== null && G.now - closeSince >= 0.3) || (flock && G.now < backUntil && !(view && view.point)));
-    if (view && view.point) { setFocus('flock', view.point); return; }
+    if (view && view.point) {
+      if (direction) clearView();
+      backUntil = -9;
+      setFocus('flock', view.point); return;
+    }
     var peak = !flock && G.cur === 'horeb' && !G.prologue && G.overlay.hidden && (G.state === 'explore' || G.state === 'free') &&
       !(peakEntry.id in G.dex) ? peakPoint() : null;
     setFocus(peak ? 'peak' : '', peak);
@@ -133,7 +144,7 @@ BO3D.gameModules.exploration = function (G) {
   function flockFarAway() {
     return flockEntry.pos().distanceTo(G.camera.position) > flockEntry.range && !!photoPoint(flockEntry, true);
   }
-  function showBackCue() { backUntil = G.now + 2.5; backCue.hidden = false; G.hint.hidden = true; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
+  function showBackCue() { backUntil = G.now + (G.lowQuality || G.S.tier==='t1' ? 6 : 3.5); backCue.hidden = false; G.hint.hidden = true; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
   // 아이에게 보이는 새 안내 (별도 검증: docs/인계/동시10-03_호렙사진부품_Claude.md 4절)
   var WAIT_OBJECTIVE = '오른쪽 화면을 밀어 언덕 위를 바라보세요.';
   var WAIT_TRACK = '언덕 위';
@@ -178,7 +189,7 @@ BO3D.gameModules.exploration = function (G) {
     if (flockClose) showBackCue();
     if (lookingForFlock() && !flockClose && !found.some(function (f) {return f.d === flockEntry;})) {
       offerView(G.P.flock[0], G.P.flock[1], '무리 쪽');
-    } else if (direction) {direction=null;guide.hidden=true;}
+    } else if (direction) clearView();
     if (G.prologue) {
       const flock = found.find(item => item.d === flockEntry);
       if (!flock) {
@@ -436,7 +447,8 @@ BO3D.gameModules.exploration = function (G) {
       if(!direction)return;
       G.camYaw=direction.yaw;G.lastDrag=G.now;G.hint.hidden=true;
       if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)G.snapCamera();
-      guide.hidden=true;direction=null;
+      clearView();
+      if (G.cur==='horeb') G.toast('움직이는 무리를 살펴보세요. 흰 모서리가 뜨면 직접 사진을 찍어요.');
       G.camBtn.focus({preventScroll:true});
     }}},bearing,G.el('span'));
     G.ui.insertBefore(guide,G.hud);
