@@ -71,3 +71,39 @@
   .palace-screen:has([data-kiln-young][data-kiln-view=ash]) .palace-option{font-size:1rem;text-align:center;padding-inline:.1em;}
   .palace-screen:has([data-kiln-young][data-kiln-view=ash]) .palace-headline{padding-block:3px;}
 }
+/* 가로 화면은 사진과 도구를 한 줄로, 그 아래에 장면 글을 놓는다. */
+@media(orientation:landscape) and (max-height:500px){
+  .palace-scroll:has([data-kiln-view]){
+    grid-template-rows:auto minmax(23.625vw,auto) auto;
+  }
+  .palace-scroll:has([data-kiln-view=ash],[data-kiln-view=reel][data-kiln-frame="0"]){
+    grid-template-rows:auto minmax(min(37.34vw,max(9.78rem,calc(100dvh - 178px))),auto) auto;
+  }
+  .palace-scroll:has([data-kiln-view]) .palace-headline{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);
+    column-gap:.4rem;align-items:center;
+  }
+  .palace-scroll:has([data-kiln-view]) .pf-header-tools{grid-column:2;grid-row:1 / span 2;justify-self:end;}
+  .palace-scroll:has([data-kiln-view]) .watch-strip{margin-top:0;}
+  .palace-scroll:has([data-kiln-view]) .watch-team{display:none;}
+  .palace-scroll:has([data-kiln-view]) .palace-headline h1{font-size:1.3rem;}
+  .pf-scene:has([data-kiln-view]){display:contents;}
+  .palace-scroll:has([data-kiln-view]) .palace-panel{grid-column:1/-1;margin-block:.5rem;}
+  .palace-scroll:has([data-kiln-view]) .pf-tools{gap:.25rem .45rem;padding:.4rem;}
+  .palace-scroll:has([data-kiln-view]) [data-clue-photo]{margin:0;}
+  .palace-scroll:has([data-kiln-view]) .palace-options{grid-template-columns:1fr 1fr;}
+}
+@media(orientation:portrait) and (max-width:520px) {
+  .palace-scroll:has([data-kiln-view]) .watch-team>span{font-size:0;}
+  .palace-scroll:has([data-kiln-view]) .watch-team img{height:21px;width:21px;}
+  .palace-scroll:has([data-kiln-view]) .watch-strip{margin-top:0;gap:4px;}
+  .palace-scroll:has([data-kiln-view]) .pf-header-tools{gap:4px;}
+  .palace-scroll:has([data-kiln-view]) .pf-tools{row-gap:.22rem;}
+  .palace-scroll:has([data-kiln-view]) [data-clue-photo]{margin:0;}
+  [data-kiln-view=reel][data-kiln-frame="0"]:not([data-kiln-young]){width:min(100%,19rem);margin:auto;}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  [data-kiln-view=ash],[data-kiln-view=reel][data-kiln-frame="0"]{
+    width:min(100%,max(11rem,calc((100dvh - 178px) * 1.125)));justify-self:center;
+  }
+}

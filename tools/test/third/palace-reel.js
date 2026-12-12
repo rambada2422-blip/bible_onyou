@@ -14,12 +14,13 @@ async function play(browser,home,age,width,height){
     await p.waitForTimeout(180);
     const m=await p.locator('.palace-screen').evaluate(el=>{
       const scroll=el.querySelector('.palace-scroll'),b=el.querySelector('.palace-options');
-      return {extra:scroll.scrollHeight-scroll.clientHeight,across:el.scrollWidth-el.clientWidth,
+      const picture=el.querySelector('.palace-picture').getBoundingClientRect(),panel=el.querySelector('.palace-panel').getBoundingClientRect();
+      return {gap:Math.floor(panel.top-picture.bottom),extra:scroll.scrollHeight-scroll.clientHeight,across:el.scrollWidth-el.clientWidth,
         below:b?.offsetHeight?Math.round(b.getBoundingClientRect().bottom-scroll.getBoundingClientRect().bottom):null,
         chars:el.innerText.replace(/\s/g,'').length-el.querySelector('.palace-nav').innerText.replace(/\s/g,'').length,
         sound:[...document.querySelectorAll('audio,video')].filter(a=>!a.paused&&!a.muted).length};
     });
-    console.log(prefix+name,JSON.stringify(m));assert(m.across<=1);assert.equal(m.sound,0);
+    console.log(prefix+name,JSON.stringify(m));assert(m.across<=1);assert.equal(m.sound,0);if(!process.env.BASELINE)assert(m.gap>=0,'사진이 대사를 가리지 않아야 함');
     if(out)await p.screenshot({path:path.join(out,prefix+name+'.jpg'),quality:92});
     return m;
   };
@@ -71,6 +72,6 @@ async function play(browser,home,age,width,height){
   const b=await chromium.launch({proxy});
   try{
     const h=process.env.PALACE_REEL_HOME || await gameOrigin(b)+'/index.html';
-    for(const cfg of [[0,360,740],[0,320,568],[1,390,844],[2,740,360]])await play(b,h,...cfg);
+    for(const cfg of [[2,740,360],[0,360,740],[0,320,568],[1,390,844]])await play(b,h,...cfg);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

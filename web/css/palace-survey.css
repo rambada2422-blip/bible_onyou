@@ -1,5 +1,6 @@
 /* 메뚜기의 두 바람과 두 거처에 표시를 남기는 탐험대 기록. */
 .wind-account{padding:.4rem .25rem;font:700 1.05rem/1.4 var(--f-body);color:#203d36;}
+.palace-screen:not(:has([data-locust-view=west])) .wind-account{display:none;}
 .palace-screen:has([data-locust-view=west]) .palace-status > :is(p,strong,.ref){display:none;}
 .palace-screen:has([data-locust-view=west]) .palace-reading .young-line{display:none;}
 .wind-compare{margin:auto;padding:1rem;color:#243d38;background:#f8f0da;border-radius:1rem;

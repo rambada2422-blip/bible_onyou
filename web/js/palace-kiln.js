@@ -169,6 +169,11 @@
       }
       slider.addEventListener('input',()=>wind(Number(slider.value)));
       drawFrame();
+      // 사진으로 들어가면 아래쪽의 대화에 화면이 남지 않게 한다.
+      requestAnimationFrame(()=>{
+        if(hero.isConnected&&hero.dataset.kilnView==='reel'&&hero.getBoundingClientRect().top<0)
+          hero.scrollIntoView({block:'start'});
+      });
       return frames[index].cue;
     }
     const king=view==='king';
