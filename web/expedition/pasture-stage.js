@@ -25,10 +25,10 @@
 
   function three(canvas) {
     const T=window.THREE;
-    const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'low-power'});
+    const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:OnyouFieldResolution.antialias(),powerPreference:'low-power'});
     try {
       renderer.outputEncoding=T.sRGBEncoding;
-      renderer.setPixelRatio(pixelRatio());
+      const resolution=OnyouFieldResolution.bind(renderer,canvas);
       window.BO3D.models.config.srgbOutput=true;
       const scene=new T.Scene(), art=window.PastureArt.create(scene);
       const camera=new T.OrthographicCamera(-5,5,5,-5,.1,180);
@@ -76,9 +76,9 @@
           guide.position.set(s.guide.x,.105,s.guide.z);
           guide.scale.setScalar(1+.05*Math.sin(s.t*3));
         }
-        renderer.render(scene,camera);
+        resolution.frame();renderer.render(scene,camera);
       }
-      return {mode:'3d',screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos),canvas,views:art.views,resize,draw,beforePhoto:()=>renderer.render(scene,camera)};
+      return {mode:'3d',screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos),canvas,views:art.views,resize,draw,beforePhoto:()=>{resolution.photo();renderer.render(scene,camera);}};
     } catch(err) {
       renderer.dispose();
       throw err;

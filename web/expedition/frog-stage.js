@@ -56,9 +56,9 @@
 
   function threeView(canvas) {
     const T = window.THREE;
-    const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+    const renderer = new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power'});
     try {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
+      const resolution=OnyouFieldResolution.bind(renderer,canvas);
       renderer.outputEncoding=T.sRGBEncoding;
       window.BO3D.models.config.srgbOutput=true;
       const scene=new T.Scene();
@@ -154,12 +154,12 @@
           guide.position.set(state.guide.x,.12,state.guide.z);
           guide.scale.setScalar(1+.08*Math.sin(state.t*3));
         }
-        renderer.render(scene,camera);
+        resolution.frame();renderer.render(scene,camera);
       }
       return { mode:'3d', screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos),
         jumping:()=>court.frogs.map(f=>f.position), canvas, draw, resize, cycle:court.cycle, setAftermath:court.setAftermath,
         reset(){positioned=false;},
-        beforeCapture(){renderer.render(scene,camera);} };
+        beforeCapture(){resolution.photo();renderer.render(scene,camera);} };
     } catch(error) {
       renderer.dispose();
       throw error;

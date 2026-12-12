@@ -29,7 +29,7 @@
   }
   const game = restore();
   let age = game.age, s = game.slots[age], active = false, hidden = false, near = '', focus = null;
-  let scene, camera, renderer, art, party, guardModel, cone, marker, mapContext, planCanvas;
+  let scene, camera, renderer, resolution, art, party, guardModel, cone, marker, mapContext, planCanvas;
   let t = 0, previous = 0, idle = 0, toastUntil = 0, invincible = 0, hintUntil = 0, nextSave = 0, lastFrame = 0;
   let camX = -9, camZ=0, guard = {x:.6,z:-.8,angle:0}, fx = 0, fz = 0, stickId = null, modalClose = null, silentStore = false;
   let captureClock=0, voice=null, audioContext=null;
@@ -79,7 +79,7 @@
   const entry = new URL(location.href);
   const entryHash = entry.hash || (document.body.dataset.entry ? '#'+document.body.dataset.entry : '');
   const riverTier = ['young','middle','older'].indexOf(entry.searchParams.get('tier'));
-  if(['#frogs','#dust8','#pasture9','#quay'].includes(entryHash) && riverTier>=0){
+  if(['','#frogs','#dust8','#pasture9','#quay'].includes(entryHash) && riverTier>=0){
     age=riverTier;
     if(entry.searchParams.has('sound'))game.sound=entry.searchParams.get('sound')!=='off';
     entry.searchParams.delete('tier');entry.searchParams.delete('sound');
@@ -459,8 +459,8 @@
   function startWorld(){
     if(renderer||mapContext)return;
     try{
-      const T=window.THREE;renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.outputEncoding=T.sRGBEncoding;window.BO3D.models.config.srgbOutput=true;
+      const T=window.THREE;renderer=new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power'});
+      resolution=OnyouFieldResolution.bind(renderer,canvas,1.6);renderer.outputEncoding=T.sRGBEncoding;window.BO3D.models.config.srgbOutput=true;
       scene=new T.Scene();camera=new T.OrthographicCamera(-8,8,4,-4,.1,130);art=window.NileHarborArt.create(scene);
       party=['hero','curious','scribe'].map(k=>window.NileHarborArt.character(k));guardModel=window.NileHarborArt.character('guard');scene.add(...party,guardModel);
       const points=[0,0,0], idx=[];for(let i=0;i<=32;i++){const a=-levels[age].angle+i/32*2*levels[age].angle;points.push(Math.sin(a)*3.4,0,Math.cos(a)*3.4);if(i)idx.push(0,i,i+1);}
@@ -569,7 +569,7 @@
     const pos=focus?sites[focus]:s,lerp=1-Math.exp(-dt*6);
     camX+=(pos.x-camX)*lerp;camZ+=(pos.z-camZ)*lerp;
     if(renderer){const a=world.clientWidth/world.clientHeight;const h=focus?3.1:Math.max(4.45,3.35/a);
-      camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.position.set(camX,16,camZ+14);camera.lookAt(camX,0,camZ-.46);camera.updateProjectionMatrix();art.update(t);renderer.render(scene,camera);}
+      camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.position.set(camX,16,camZ+14);camera.lookAt(camX,0,camZ-.46);camera.updateProjectionMatrix();art.update(t);resolution.frame();renderer.render(scene,camera);}
     else drawFlat();
     lastFrame=requestAnimationFrame(frame);
   }

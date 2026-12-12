@@ -11,8 +11,8 @@
     const T = window.THREE;
     let renderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, alpha:false, antialias:true, powerPreference:'low-power' });
-      renderer.setPixelRatio(ratio());
+      renderer = new T.WebGLRenderer({ canvas, alpha:false, antialias:OnyouFieldResolution.antialias(), powerPreference:'low-power' });
+      const resolution=OnyouFieldResolution.bind(renderer,canvas);
       renderer.outputEncoding = T.sRGBEncoding;
       window.BO3D.models.config.srgbOutput = true;
       const scene = new T.Scene();
@@ -63,7 +63,7 @@
           ring.position.set(state.guide.x, .09, state.guide.z);
           ring.scale.setScalar(1 + .06*Math.sin(state.t*3));
         }
-        renderer.render(scene, camera);
+        resolution.frame();renderer.render(scene, camera);
         previousWitness = watching;
         placed = true;
       }

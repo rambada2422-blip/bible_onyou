@@ -297,8 +297,8 @@
     const origin=field?.start || start;
     const patrolOrigin=field?.patrolOrigin || {x:-2.5,z:-1.7};
     const stops=field?.places || places;
-    const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputEncoding=T.sRGBEncoding;
+    const renderer=new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
+    const resolution=OnyouFieldResolution.bind(renderer,canvas);renderer.outputEncoding=T.sRGBEncoding;
     kit.config.srgbOutput=true;
     const scene=new T.Scene();scene.background=new T.Color('#e8d8b8');scene.fog=new T.FogExp2(kit.K('#d6c7a4'),.012);
     const camera=new T.OrthographicCamera(-8,8,5,-5,.1,95);
@@ -390,6 +390,8 @@
     pointerMesh.rotation.x=pointerEdge.rotation.x=-Math.PI/2;pointerEdge.scale.set(1.22,1.18,1);pointerEdge.position.set(0,-.01,.02);
     pointerEdge.renderOrder=3;pointerMesh.renderOrder=4;pointer.add(pointerEdge,pointerMesh);pointer.scale.setScalar(1.35);pointer.visible=false;scene.add(pointer);
     let pointerTarget=null,pointerUntil=-10,alarmUntil=-10;
+    // 자동 길 안내와 같은 단조 시계를 써서 느린 기기에서도 다음 안내 전에 화살표를 거둔다.
+    const pointing=()=>pointerTarget!==null&&performance.now()<pointerUntil;
     const coneColor=new T.Color('#ba6a25'),warnColor=new T.Color('#ff2414');
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
@@ -433,7 +435,7 @@
           // 최온이 코를 막고 강물에서 돌아선다 (출 7:21). 소리를 꺼도 몸짓으로 보인다.
           const diff=Math.atan2(Math.sin(-member.group.rotation.y),Math.cos(-member.group.rotation.y));
           member.group.rotation.y+=diff*(1-Math.exp(-dt*9));
-        }else if(moving||time<pointerUntil&&pointerTarget) {
+        }else if(moving||pointing()) {
           const head=moving?Math.atan2(dx,dz):Math.atan2(pointerTarget.x-pos.x,pointerTarget.z-pos.z);
           const diff=Math.atan2(Math.sin(head-member.group.rotation.y),Math.cos(head-member.group.rotation.y));
           member.group.rotation.y+=diff*(instant?1:1-Math.exp(-dt*10));
@@ -517,12 +519,12 @@
           ring.material.opacity=.7+.3*pulse;rim.material.opacity=.55;glow.material.opacity=.14+.14*pulse;beam.material.opacity=.10+.08*pulse;
         });
       }
-      pointer.visible=Boolean(pointerTarget)&&time<pointerUntil;
+      pointer.visible=pointing();
       if(pointer.visible){
         const tx=pointerTarget.x-p.x,tz=pointerTarget.z-p.z,len=Math.hypot(tx,tz)||1;
         const lead=1.35+.2*Math.sin(time*(reduced?2:7));
         pointer.position.set(p.x+tx/len*lead,.05,p.z+tz/len*lead);pointer.rotation.y=Math.atan2(tx,tz);
-        const fade=Math.min(1,(pointerUntil-time)/.4);
+        const fade=clamp((pointerUntil-performance.now())/400,0,1);
         pointerMesh.material.opacity=.95*fade;pointerEdge.material.opacity=.8*fade;
       }
       const bump=time-edgeAt;
@@ -558,6 +560,7 @@
         parcelShadow.position.set(x,.016,z);
       }
       atmosphere.update(time*(reduced?.6:1),visitedBag);
+      resolution.frame();
       renderer.render(scene,camera);
       onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
@@ -586,7 +589,7 @@
       setGoals(list){goals=field&&Array.isArray(list)?list.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).slice(0,goalRings.length):[];},
       pointTo(target,seconds=2){
         if(!target)return;
-        pointerTarget={x:target.x,z:target.z};pointerUntil=time+seconds;
+        pointerTarget={x:target.x,z:target.z};pointerUntil=performance.now()+seconds*1000;
       },
       alarm(seconds=.9){if(field)alarmUntil=time+seconds;},
       // 땅 위 한 점이 화면의 어디에 있는지 (0~1). 화면 밖 장소에 가장자리 화살표를 그릴 때 쓴다.
@@ -618,7 +621,7 @@
         renderer.render(scene,camera);
       },
       capture(){
-        size();renderer.render(scene,camera);
+        size();resolution.photo();renderer.render(scene,camera);
         const shot=document.createElement('canvas'),scale=Math.min(1,800/Math.max(canvas.width,canvas.height));
         shot.width=Math.max(1,Math.round(canvas.width*scale));shot.height=Math.max(1,Math.round(canvas.height*scale));
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
@@ -626,7 +629,7 @@
       },
       captureEvidence(target,recordSubjects=false,subjects=[]) {
         // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.
-        size();renderer.render(scene,camera);
+        size();resolution.photo();renderer.render(scene,camera);
         const polygon=this.photoTarget(target);
         const w=canvas.width,h=canvas.height;
         const cw=Math.min(w,h*1.55), ch=Math.min(h,cw*.74);
