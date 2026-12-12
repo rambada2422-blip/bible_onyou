@@ -134,7 +134,155 @@
     }
     return strip;
   }
-  function field(hero,slot,view,s,openBook,switchView,shutter){
+  // 기록용 표본은 실제 촬영한 사람부터 꺼낸다. 남은 두 사람도 찾을 수 있지만 촬영 기록에는 더하지 않는다.
+  const fragments=Object.entries(places).flatMap(([key,place])=>place.spots.map((spot,i)=>({
+    // 원본의 어깨·팔까지 넓게 잡는 촬영점에서 얼굴이 표본 한가운데 오도록 맞춘다.
+    key,place,spot:key==='room'?{...spot,x:i?87:35,y:i?39:53}:spot,i,id:key+i
+  })));
+  function located(marks){
+    return fragments.filter(row=>Array.isArray(marks.located)&&marks.located.includes(row.id));
+  }
+  function hiddenPhotos(marks,trigger,openMediaDialog,refresh){
+    const young=app.state.tier==='t1';
+    const order=fragments.slice().sort((a,b)=>Number(marks[b.key].includes(b.i))-Number(marks[a.key].includes(a.i)));
+    const found=new Set(located(marks).map(row=>row.id));
+    // 한 번 다 맞춘 뒤에는 이번 판의 표식만 걷는다. 일지에는 네 자리가 그대로 남는다.
+    let replay=found.size===order.length;
+    const taken=new Set(replay?[]:found);
+    let current=order.find(row=>!taken.has(row.id));
+    let locked=false,drag=null,preview=null;
+    const dialog=el('dialog',{class:'hidden-photos','aria-labelledby':'photo-name'});
+    const title=el('b',{id:'photo-name'},'『탐험대 이야기』 휴의 사진');
+    const close=button('닫기',()=>dialog.close());
+    const next=button('다음 사진',()=>{
+      const start=order.indexOf(current);
+      const after=order.slice(start+1).concat(order.slice(0,start+1));
+      if(taken.size===order.length){taken.clear();replay=true;}
+      current=after.find(row=>!taken.has(row.id));
+      load();sample.focus({preventScroll:true});
+    });
+    next.classList.add('hidden-next');
+    const frame=el('div',{class:'hidden-board',role:'group','aria-label':'사진 속 사람의 자리'});
+    const sample=el('button',{type:'button',class:'hidden-sample','aria-describedby':'hidden-caption'});
+    const count=el('b',{class:'hidden-count'});
+    const caption=el('p',{id:'hidden-caption',role:'status'});
+    const info=el('div',{class:'hidden-guide'},sample,el('div',{},count,caption));
+    const points=new Map();
+    const rooms=['room','light'].map(key=>{
+      const area=el('div',{class:'hidden-place'},photo(places[key].image,''));
+      for(const row of fragments.filter(f=>f.key===key)){
+        const target=el('button',{type:'button',class:'hidden-pin','aria-label':row.spot.name+' 자리',
+          style:'left:'+row.spot.x+'%;top:'+row.spot.y+'%',on:{click:()=>check(row)}});
+        points.set(row,target);area.append(target);
+      }
+      area.addEventListener('click',e=>{
+        if(!e.target.closest('button'))check(hit(e));
+      });
+      frame.append(area);
+      return {area,key};
+    });
+    function crop(row){
+      // 각 사진의 좌표에서 같은 크기의 정사각형 표본을 잘라 낸다.
+      const portrait=photo(row.place.image,'');
+      portrait.style.left=(50-row.spot.x*4)+'%';
+      portrait.style.top=(50-row.spot.y*2.25)+'%';
+      return portrait;
+    }
+    function load(){
+      cancelDrag();locked=false;
+      sample.replaceChildren(crop(current));sample.disabled=false;
+      sample.setAttribute('aria-label',current.spot.name+' 사진 · 끌거나 눌러서 도움 받기');
+      caption.textContent=young?'같은 사람을 짚어 보세요. 사진을 끌어도 돼요.':'사진을 제자리에 끌어다 놓거나 같은 사람을 짚어 보세요.';
+      for(const [row,pin] of points){
+        pin.dataset.found=String(taken.has(row.id));
+        pin.removeAttribute('data-result');
+      }
+      count.textContent=(replay?'다시 맞추기':marks[current.key].includes(current.i)?'내 사진':'휴의 사진')+' · 찾은 자리 '+taken.size+'/4';
+      next.hidden=true;
+    }
+    function check(row){
+      if(locked)return;
+      for(const pin of points.values())pin.removeAttribute('data-result');
+      if(!row){caption.textContent='사진에 보이는 사람 쪽으로 옮겨 보세요.';return;}
+      if(row!==current){
+        points.get(row).dataset.result='again';
+        caption.textContent=row.key===current.key?'같은 방이에요. 다른 사람을 살펴봐요.':'빛과 옷이 달라요. 다른 방도 살펴봐요.';
+        return;
+      }
+      locked=true;sample.disabled=true;
+      const pin=points.get(row);
+      pin.dataset.result='right';pin.dataset.found='true';
+      taken.add(row.id);found.add(row.id);
+      marks.located=[...found];app.save();
+      const place=row.key==='room'?'어두운 방':'빛이 있는 집';
+      count.textContent=place+' · 찾은 자리 '+taken.size+'/4';
+      const note=replay?'의 자리를 다시 찾았어요.':'의 자리를 일지에 남겼어요.';
+      caption.textContent=taken.size===4?'네 자리를 모두 찾아 일지에 남겼어요.':row.spot.name+note;
+      next.textContent=taken.size===4?'다시 맞추기':'다음 사진';
+      next.hidden=false;next.focus({preventScroll:true});
+      refresh();
+    }
+    function hit(e){
+      for(const {area,key} of rooms){
+        const r=area.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)continue;
+        const x=e.clientX-r.left,y=e.clientY-r.top;
+        let best=null,d=Math.max(27,r.width*(young ? .16 : .12));
+        for(const row of fragments){
+          if(row.key!==key)continue;
+          const distance=Math.hypot(x-row.spot.x*r.width/100,y-row.spot.y*r.height/100);
+          if(distance<d){best=row;d=distance;}
+        }
+        return best;
+      }
+      return null;
+    }
+    function cancelDrag(){
+      if(drag&&sample.hasPointerCapture(drag.id))sample.releasePointerCapture(drag.id);
+      drag=null;preview?.remove();preview=null;
+      for(const pin of points.values())pin.classList.remove('hover');
+    }
+    sample.addEventListener('pointerdown',e=>{
+      if(drag||locked||!e.isPrimary||e.button!==0)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+      sample.setPointerCapture(e.pointerId);
+    });
+    sample.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      if(!preview){
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+        for(const pin of points.values())pin.removeAttribute('data-result');
+        caption.textContent='사진과 같은 곳에 손을 놓아요.';
+        preview=el('span',{class:'hidden-floating','aria-hidden':'true'},crop(current));
+        dialog.append(preview);
+      }
+      preview.style.left=Math.max(34,Math.min(e.clientX,innerWidth-34))+'px';
+      preview.style.top=Math.max(35,e.clientY-55)+'px';
+      const target=hit(e);
+      for(const [row,pin] of points)pin.classList.toggle('hover',row===target);
+    });
+    function abortDrag(){
+      if(drag)caption.textContent='그대로 두었어요. 같은 사람을 짚어도 돼요.';
+      cancelDrag();
+    }
+    function hint(){
+      if(locked)return;
+      const hint=['무릎을 모으고 앉았어요.','등 뒤에 벽이 보여요.','아이 쪽으로 고개를 기울였어요.','얼굴을 들고 위를 봐요.'];
+      caption.textContent=hint[fragments.indexOf(current)];
+    }
+    sample.addEventListener('pointerup',e=>{
+      if(drag?.id!==e.pointerId)return;
+      const moved=!!preview;
+      cancelDrag();
+      if(moved)check(hit(e));else hint();
+    });
+    sample.addEventListener('click',e=>{if(!e.detail)hint();});
+    for(const event of ['pointercancel','lostpointercapture'])sample.addEventListener(event,abortDrag);
+    dialog.addEventListener('close',()=>{cancelDrag();dialog.remove();trigger.focus({preventScroll:true});},{once:true});
+    dialog.append(el('header',{},title,next,close),info,frame);
+    load();document.body.append(dialog);openMediaDialog(dialog);sample.focus({preventScroll:true});
+  }
+  function field(hero,slot,view,s,openBook,switchView,shutter,music,advance,openMediaDialog){
     const marks=app.state.palace.darknessMarks ||= {};
     // 2차-04: 8~10세는 한 화면에 한 가지만 한다 (칸 단추·사진첩·말씀 단추는 접고, 할 일 하나에 표시).
     const young=app.palaceWatch.young(8), older=app.state.tier==='t3';
@@ -202,8 +350,15 @@
         dialog.addEventListener('close',()=>{dialog.remove();compare.focus({preventScroll:true});},{once:true});
         tools.append(dialog);dialog.showModal();slider.focus();
       });
+      const find=button(young?'맞추기':'사진 맞추기',()=>hiddenPhotos(marks,find,openMediaDialog,updateCompare));
+      find.classList.add('darkness-find');
+      find.setAttribute('aria-haspopup','dialog');
       function updateCompare(){
         compare.hidden=!marks.room?.length||!marks.light?.length;
+        find.hidden=compare.hidden;
+        const n=located(marks).length;
+        find.setAttribute('aria-label','사진 맞추기 · 찾은 자리 '+n+'/4');
+        find.classList.toggle('recorded',n===4);
       }
       updateCompare();
       compare.classList.add('darkness-compare-open');
@@ -221,7 +376,9 @@
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';
         status.textContent=spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
-        if(young&&view==='light'&&saved.length&&!marks.brightHomeMarked)status.textContent='빛이 있는 집에 표시해요.';
+        if(young&&view==='light'&&saved.length){
+          status.textContent=marks.brightHomeMarked?'탐험대 표식이에요.':'빛이 있는 집에 표시해요.';
+        }
       }
       let markBtn,extra=[];
       const tag=el('span',{class:'darkness-tag','aria-label':'탐험대가 남긴 밝은 집 표식'},'☀');
@@ -240,7 +397,7 @@
             tag.hidden=false;
             markBtn.setAttribute('aria-pressed','true');
             markBtn.textContent='밝은 집 표식 남김';
-            status.textContent=young?'『탐험대 이야기』 표식 완료':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
+            status.textContent=young?'탐험대 표식이에요.':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
             if(young){take.hidden=true;markBtn.hidden=true;delete markBtn.dataset.youngTask;}
             renderBrightCase();
           }}
@@ -279,7 +436,7 @@
         extra=young?[markBtn,caseOpen,caseSlot]:[markBtn,caseSlot];
         renderBrightCase();
       }
-      hero.replaceChildren(img,lens,...targets,compare,tag);sync();
+      hero.replaceChildren(img,lens,...targets,find,compare,tag);sync();
       img.onclick=e=>{
         const r=img.getBoundingClientRect(),x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;
         const i=place.spots.findIndex(spot=>Math.hypot(x-spot.x,y-spot.y)<17);
@@ -320,6 +477,12 @@
         marks.condition||marks.reply||marks.decision||marks.last)) return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'사흘의 어둠 · 두 거처의 사진첩'),
       el('p',{},'『탐험대 이야기』 현장에서 찍은 사진'),album(marks));
+    const matches=located(marks);
+    if(matches.length){
+      const note=el('div',{class:'hidden-note'},el('b',{},'휴와 찾은 자리 · '+matches.length+'/4'));
+      for(const row of matches)note.append(el('span',{},row.place.title+' · '+row.spot.name));
+      entry.append(note);
+    }
     if(marks.homes && marks.decision)entry.append(button('말씀 인장 · 출 10:23, 27',()=>openBook('10:27')));
     // 원정 밖에서 아홉째 재앙을 끝까지 본 뒤에만 1분 가족 카드를 연다 (원고 13 4절, 동시10-09).
     if(app.darknessFamily?.ready()){
