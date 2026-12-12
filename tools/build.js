@@ -176,7 +176,7 @@ const page = [
   '<title>성경 탐험대</title>',
   '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + Buffer.from(read('assets/char/timemachine.svg')).toString('base64') + '">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
-  '<style>\n' + read('css/app.css') + '\n' + read('css/nile.css') + '\n' + read('css/palace-watch.css') + '\n' + read('css/exodus-trail.css') + '\n' + read('css/red-sea.css') + '\n' + read('css/wilderness.css') + '\n' + read('css/sinai.css') + '\n' + read('css/rephidim.css') + '\n' + read('css/calf.css') + '\n' + read('css/bondage.css') + '\n</style>',
+  '<style>\n' + read('css/app.css') + '\n' + read('css/nile.css') + '\n' + read('css/palace-watch.css') + '\n' + read('css/palace-kiln.css') + '\n' + read('css/exodus-trail.css') + '\n' + read('css/red-sea.css') + '\n' + read('css/wilderness.css') + '\n' + read('css/sinai.css') + '\n' + read('css/rephidim.css') + '\n' + read('css/calf.css') + '\n' + read('css/bondage.css') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
   '<script>window.BO = window.BO || {}; BO.palaceAudio = ' + JSON.stringify(palaceAudio) + '; BO.palaceWatchImages = ' + JSON.stringify(watchImages) + '; BO.redSeaImages = ' + JSON.stringify(redSeaImages) + '; BO.bondageImages = ' + JSON.stringify(bondageImages) + '; BO.horebImages = ' + JSON.stringify(horebImages) + '; BO.calfImages = ' + JSON.stringify(calfImages) + '; BO.rephidimImages = ' + JSON.stringify(rephidimImages) + '; BO.sinaiImages = ' + JSON.stringify(sinaiImages) + '; BO.sceneAudio = ' + JSON.stringify(sceneAudio) + '; BO.passoverAttire = ' + JSON.stringify(passoverAttire) + ';</script>',

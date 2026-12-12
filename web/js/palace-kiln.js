@@ -35,22 +35,46 @@
       style:'left:clamp(24px,'+x+'%,calc(100% - 24px));top:clamp(24px,'+y+'%,calc(100% - 24px))',
       on:{click}},el('span',{'aria-hidden':'true'}));
   }
+  // 원문·통과 조건을 바꾸지 않는 탐험대의 두 관찰. 두 흔적을 발견한 뒤에만 열어 본다.
+  function pair() {
+    const subject=el('div',{class:'kiln-pair'});
+    for(const [key,name,description] of [
+      ['clue-arm','일을 멈춘 사람','한쪽 팔을 감싼 손'],
+      ['kiln-beast','가축','가축 옆구리에 보이는 자국']
+    ]){
+      subject.append(el('figure',{},el('div',{},picture(key,description)),el('figcaption',{},name)));
+    }
+    return el('details',{class:'kiln-compare'},el('summary',{},'두 사진 견주기 · 출 9:10'),subject);
+  }
   function field(hero,slot,view,s,openBook,switchView,shutter,setMusic) {
     const marks=app.state.palace.kilnMarks ||= {};
+    const small=app.state.tier==='t1';
     const title=el('b',{class:'pf-place'}), feedback=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
     hero.dataset.kilnView=view;
+    hero.toggleAttribute('data-kiln-young',small);
     slot.replaceChildren(tools);
-    function mark(key) { marks[key]=true;app.save(); }
+    function mark(key) {
+      if(marks[key])return false;
+      marks[key]=true;app.save();return true;
+    }
     if(view==='ash'){
       const frame=frames[0], spot=frame.spots[0];
       const pile=BO.plagueCluePhoto.detail('ash');
-      hero.replaceChildren(picture(frame.image,frame.alt),pin(spot.label+' 살펴보기',spot.x,spot.y,()=>{
-        mark('ash');pile.open=true;openBook('9:8');
-      }));
-      title.textContent='최온의 발견 · 화덕 곁의 재';
+      const hands=BO.plagueCluePhoto.detail('hands');
+      const see=pin(spot.label+' 살펴보기',spot.x,spot.y,()=>{
+        mark('ash');see.setAttribute('aria-pressed','true');pile.open=true;openBook('9:8');
+      });
+      see.setAttribute('aria-pressed',String(!!marks.ash));
+      hero.replaceChildren(picture(frame.image,frame.alt),see);
+      title.textContent=small?'재더미를 짚어요.':'최온의 발견 · 화덕 곁의 재';
       feedback.textContent=frame.prompt;
-      tools.append(feedback,pile,BO.plagueCluePhoto.detail('hands'));
+      if(small){
+        see.dataset.youngTask='';
+        pile.querySelector('summary').textContent='재더미 확대';
+        hands.querySelector('summary').textContent='두 손 확대';
+      }
+      tools.append(feedback,pile,hands);
       return null;
     }
     if(view==='reel'){
@@ -62,16 +86,35 @@
       const controls=el('div',{class:'kiln-reel'},previous,slider,next);
       const count=el('span',{class:'kiln-counter'});
       const enlarged=el('div',{class:'kiln-details'});
-      tools.append(controls,feedback,enlarged);
+      const strip=el('div',{class:'kiln-strip',role:'group','aria-label':'휴의 필름 · 보고 싶은 사진 고르기'});
+      const compare=pair();
+      const picks=frames.map((frame,i)=>{
+        const image=picture(frame.image,'');
+        image.className='kiln-mini';
+        const status=el('small',{});
+        const b=el('button',{type:'button',on:{click:()=>wind(i)}},image,
+          el('span',{},el('b',{},['화덕','작업장','가축'][i]),status));
+        strip.append(b);
+        return {b,status};
+      });
+      tools.append(strip,controls,feedback,compare,enlarged);
       function drawFrame(){
         const frame=frames[index];
-        title.textContent='휴의 기록 필름 · '+frame.name;
+        title.textContent=small?frame.name:'휴의 기록 필름 · '+frame.name;
         slider.value=index;
         slider.setAttribute('aria-valuetext',(index+1)+' / '+frames.length+' · '+frame.name);
         previous.disabled=index===0;next.disabled=index===frames.length-1;
         hero.dataset.kilnFrame=index;
         function updateCount(){
           count.textContent='현장 기록 '+frames.flatMap(f=>f.spots).filter(spot=>marks[spot.key]).length+'/4';
+          picks.forEach(({b,status},i)=>{
+            const f=frames[i],hits=f.spots.filter(spot=>marks[spot.key]).length;
+            b.setAttribute('aria-pressed',String(index===i));
+            status.textContent=hits===f.spots.length?'✓ 완료':hits+' / '+f.spots.length;
+            b.setAttribute('aria-label',f.name+' 사진 · '+f.spots.length+'곳 중 '+hits+'곳 기록');
+          });
+          compare.hidden=!(marks.arm && marks.beast);
+          compare.open=false;
         }
         updateCount();
         hero.replaceChildren(picture(frame.image,frame.alt),count);
@@ -79,14 +122,23 @@
           const photos=frame.spots.filter(spot=>marks[spot.key]&&spot.key!=='beast')
             .map(spot=>BO.plagueCluePhoto.detail(spot.key,spot.key===active));
           if(index===0)photos.push(BO.plagueCluePhoto.detail('hands'));
+          if(small)for(const d of photos){
+            d.querySelector('summary').textContent=({hands:'두 손',ash:'재더미',arm:'팔',tool:'연장'})[d.dataset.cluePhoto]+' 확대';
+          }
           enlarged.replaceChildren(...photos);
         }
         inspect();
         for(const spot of frame.spots){
           const target=pin(spot.label,spot.x,spot.y,()=>{
-            mark(spot.key);shutter();target.setAttribute('aria-pressed','true');updateCount();
-            feedback.textContent=spot.note+' · '+count.textContent;
+            if(mark(spot.key))shutter();
+            target.setAttribute('aria-pressed','true');updateCount();
+            feedback.textContent=small?spot.label+' · 기록했어요.':spot.note+' · '+count.textContent;
             inspect(spot.key);
+            if(!compare.hidden&&['arm','beast'].includes(spot.key)){
+              compare.open=true;
+              feedback.textContent='사람과 가축의 두 사진을 모았어요.';
+              compare.scrollIntoView({block:'nearest'});
+            }
           });
           target.setAttribute('aria-pressed',String(!!marks[spot.key]));hero.append(target);
         }
@@ -106,7 +158,10 @@
             wind(to);
           };
         };
-        feedback.textContent=frame.prompt;
+        const complete=frame.spots.every(spot=>marks[spot.key]);
+        feedback.textContent=small
+          ? complete?'기록 완료 · 다른 사진도 골라 봐요.':['재를 찾아요. 옆으로 밀어도 돼요.','손과 연장을 찾아요.','가축의 옆구리를 살펴봐요.'][index]
+          : frame.prompt;
       }
       function wind(to){
         if(!frames[to] || index===to)return;
@@ -142,6 +197,7 @@
       el('ul',{},records.filter(([key])=>marks[key]).map(([,label])=>el('li',{},label))));
     if(marks.ash)entry.append(el('figure',{class:'kiln-witness-photo'},
       picture('kiln-ash','모아 쥔 두 손에 잿가루가 담겨 있다'),el('figcaption',{},'목격 사진 · 두 손에 담긴 재')));
+    if(marks.arm&&marks.beast)entry.append(pair());
     if(marks.witness && marks.king)entry.append(button('말씀 인장 · 출 9:11–12',()=>openBook('9:12')));
     return entry;
   }
