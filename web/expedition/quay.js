@@ -115,8 +115,25 @@
     const k=target(), refs=k==='dock'?[20,21]:k==='boatman'?[24]:age===2?[22,23,24]:[24];
     const child=k==='dock'?'모세와 아론이 하나님이 말씀하신 대로 했어요. 강물이 피로 변해서 마실 수 없었어요.':'사람들은 강가를 파서 마실 물을 찾았어요.';
     const nodes=verseNodes(refs,child);if(age===0)nodes.push(textNode('p',k==='dock'?'≈　붉은 물결 그림':'⛏　삽자국 그림','trail-icon'));
-    nodes.push(...riverClue(),...waterLines().map(line=>textNode('p',line,'water-line')));
-    show('퀘스트 수첩','부두에서 끊긴 물길',nodes,[button('듣기',()=>age===0?speak(k==='dock'?scriptLines.dock:scriptLines.bank,k==='dock'?'dock':'bank'):readVerses(refs)),button('현장으로',dismiss,true)]);
+    const clues=riverClue(),water=waterLines().map(line=>textNode('p',line,'water-line'));
+    // 어린이의 두 현장 기록이 겹칠 때도 물고기와 냄새는 첫 장에 나란히 남긴다.
+    const flax=s.flax===true,reed=s.reed===true;
+    const split=age===0&&(flax||reed)&&(water.length===3||(clues.length>0&&water.length>0));
+    if(flax||reed){
+      const found=[];
+      if(flax)found.push('아마끈 손목띠');
+      if(reed)found.push(split?'갈대 사이의 낮은 창':'갈대 사이의 낮은 창 · 부두와 강둑');
+      const notes=textNode('div','',age===0?'quay-notes young':'quay-notes');
+      notes.append(...(split?water.slice(0,2):[...clues,...water]),textNode('p','『탐험대 이야기』 '+found.join(' / '),'water-line'));
+      nodes.push(notes);
+    }else nodes.push(...clues,...water);
+    const choices=[button('듣기',()=>age===0?speak(k==='dock'?scriptLines.dock:scriptLines.bank,k==='dock'?'dock':'bank'):readVerses(refs)),button('현장으로',dismiss,true)];
+    if(split)choices.push(button('강기슭 쪽지 보기',()=>{
+      const extra=textNode('div','','quay-river-note');
+      extra.append(...clues,...water.slice(2));
+      show('퀘스트 수첩','강기슭 쪽지',[extra],[button('수첩으로',quest,true)],quest);
+    }));
+    show('퀘스트 수첩','부두에서 끊긴 물길',nodes,choices);
   }
   function bag(){
     const k=target(), key=k;

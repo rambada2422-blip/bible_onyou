@@ -134,9 +134,12 @@
   }
   let lit=false;
   function lamp(){return Boolean(window.DustField?.hasLamp(age));}
+  function discoveries(){
+    return s.overlook?[el('p','『탐험대 이야기』 높은 전망 · 두 목장이 한눈에 보여요.',s.step==='family'?'family-sighting':'')]:[];
+  }
   function nightBook(){
     const page=el('section','','pasture-lamp-page');
-    page.append(...(s.marker?[picture('israel'),el('p',c.found)]:[el('p',c.question)]));
+    page.append(...(s.marker?[picture('israel'),el('p',c.found)]:[el('p',c.question)]),...discoveries());
     dialog('『탐험대 이야기』 기름 등불','밤에 읽는 수첩',[page],[next('현장으로',dismiss)],dismiss);
   }
   function bag(){
@@ -399,7 +402,7 @@
         dialog('다섯째 재앙 · 탐험 기록',c.entry,[picture('israel'),c.description,'부속 조각 1개 · 도감 기록 1개',
           ...(s.bonus?['해석 보너스 · 출 9:4']:[]),...(failedSave?['기기 저장 공간을 확인해 주세요.']:[])],[advance('family','1분 가족 카드')]);break;
       case 'family':
-        dialog('1분 가족 카드 · 출 9:6',c.family,[picture('israel'),...(young?[c.familyText]:passage(['9:6']))],
+        dialog('1분 가족 카드 · 출 9:6',c.family,[picture('israel'),...(young?[c.familyText]:passage(['9:6'])),...discoveries()],
           [next('첫 화면',leave),button('현장 다시 보기',()=>go('done')),button('빈 우리 영상 다시 보기',safeReplay),
             ...(document.body.dataset.kilnLookout||window.OnyouCampaign ? [button('여섯째 재앙 · 작업장 바깥',()=>{
               save();
@@ -476,7 +479,7 @@
     if(s.step==='witness')return;
     if(s.completed){go('family');return;}
     const body=s.step==='shepherd'?[c.goals[1]]:age===2?[c.olderSearch]:[c.question,el('p','🐑','trail-icon')];
-    dialog('휴의 수첩',goal(),body,[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
+    dialog('휴의 수첩',goal(),[...body,...discoveries()],[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
   }
   window.addEventListener('onyou-soundchange',event=>{
     if(!active||opts.sound===event.detail)return;

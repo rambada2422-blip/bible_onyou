@@ -92,3 +92,32 @@ dialog .map-friends button:focus-visible{outline:3px solid #ae4e1c;outline-offse
 @media(max-width:390px) and (orientation:portrait){
   #dustField[data-renderer=map] #dustHint,#pastureField[data-renderer=map] #pastureHint,#world[data-renderer=map] #direction{top:max(87px,calc(env(safe-area-inset-top) + 85px))}
 }
+
+/* 샛길을 찾은 뒤의 수첩. 가로로 짧은 화면에서 풀이와 관찰은 양쪽에, 단추는 글 밖에 둔다. */
+#content :is(.quay-notes,.quay-river-note) .panel-photo{object-fit:contain}
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px){
+  #panel .panel-inner:has(.quay-notes,.quay-river-note){display:flex;flex-direction:column}
+  #content:has(.quay-notes,.quay-river-note){overflow:auto;min-height:92px}
+  #content:has(.quay-notes,.quay-river-note)+#choices{position:static;margin-top:4px}
+  #content:has(.quay-notes.young),.quay-river-note:has(img){display:grid;grid-template-columns:1fr 1.15fr;column-gap:12px;line-height:1.35}
+  #content:has(.quay-notes.young) p,#content .quay-river-note p{margin:3px 0}
+  .quay-notes.young{grid-column:2;grid-row:1/span 3;padding-left:12px;border-left:1px solid #d3c6aa}
+  .quay-river-note img{grid-row:1/span 2;align-self:center}
+}
+
+/* 셋째와 다섯째의 가족 카드에 발견 기록도 있을 때 본문과 단추가 겹치지 않게 한다. */
+@media(max-height:620px){
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figure img{max-height:118px}
+}
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px){
+  .panel-inner:has(.family-sighting){display:flex;flex-direction:column;padding-block:7px}
+  .panel-inner:has(.family-sighting) :is(#dustTitle,#pastureTitle){margin:2px 0 3px;font-size:1.18rem}
+  :is(#dustBody,#pastureBody):has(>.family-sighting){
+    display:grid;grid-template-columns:40% 1fr;column-gap:12px;align-items:center;min-height:104px;overflow:auto
+  }
+  :is(#dustBody,#pastureBody):has(>.family-sighting) p{margin:2px 0;line-height:1.3;font-size:.96rem}
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figure{grid-row:1/span 3;margin:0}
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figure img{max-height:23vh}
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figcaption{line-height:1.3;padding-block:2px}
+  .panel-inner:has(.family-sighting) :is(#dustChoices,#pastureChoices){position:static;margin-top:4px}
+}

@@ -153,10 +153,28 @@
     const b=button('샤론의 단서',()=>{output.textContent='『탐험대 이야기』 '+hintLine(group);idle=0;});
     b.className='frog-inline-hint';return b;
   }
+  // 그릇을 찍은 뒤 수첩 단추는 현장 사진을 열고, 완료 뒤에는 가족 카드를 연다.
+  function discoveries(compact=false){
+    const items=[];
+    if(state.overlook)items.push(compact?'운하 전망':'운하 전망 · 강과 운하와 못');
+    if(state.oven)items.push(compact?'화덕 곁 개구리':'화덕 곁까지 올라온 개구리');
+    return items.join(' / ');
+  }
+  function fieldPhoto(){
+    const fig=photo(),notes=discoveries(age===0);
+    if(notes){
+      fig.classList.add('frog-found');
+      const caption=fig.querySelector('figcaption');
+      const label=state.photos.bowl?'':'『탐험대 이야기』 ';
+      caption.append(document.createElement('br'),node('strong',label+notes));
+    }
+    return fig;
+  }
   function quest(){
     if(state.completed){go('family');return;}
     if(state.step==='quiet'){notice(goals.quiet);return;}
-    dialog('휴의 수첩',goals.search,[node('p','◒','trail-icon'),age===0?copy.arrival:copy.arrivalOlder],
+    const notes=discoveries();
+    dialog('휴의 수첩',goals.search,[node('p','◒','trail-icon'),age===0?copy.arrival:copy.arrivalOlder,...(notes?['『탐험대 이야기』 '+notes]:[])],
       [next('현장으로',dismiss)],dismiss);
   }
   function dateBoard(){
@@ -235,7 +253,7 @@
     });
   }
   function family(){
-    const body=[photo(),...(age===0?[copy.youngFamily,copy.youngWord]:passage([12,13]))];
+    const body=[fieldPhoto(),...(age===0?[copy.youngFamily,copy.youngWord]:passage([12,13]))];
     const buttons=[next('첫 화면',()=>leave()),button('현장 다시 보기',()=>go('done')),button('결말 뒤 다시 보기',replay)];
     if(options.nextMission){
       const forward=button('셋째 재앙으로',()=>endVisit('흙마당으로',()=>{backHome();options.nextMission();}),true);
@@ -256,7 +274,7 @@
       case 'photoResult':case 'warning':case 'film':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:1–4 말씀과 8:5–6 장면은 '다시 보기'로 따로 본다.
         if(state.step!=='photoResult'){go('photoResult');break;}
-        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[photo(),...(child?[copy.photo]:[]),'‘다시 보기’에서 말씀과 6초 개구리 영상을 볼 수 있어요.'],
+        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[fieldPhoto(),...(child?[copy.photo]:[]),'‘다시 보기’에서 말씀과 6초 개구리 영상을 볼 수 있어요.'],
           [advance('court8','왕궁으로'),button('다시 보기',replayWarning),button('마당 둘러보기',dismiss)]);
         if(child)listen(readings.snap);break;
       case 'court8':case 'court9':{

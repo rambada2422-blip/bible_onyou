@@ -205,14 +205,17 @@
             }
             frame=requestAnimationFrame(draw);
           }
-          function capture(event){
-            if(finished||!box.isConnected)return;
+          function alignedAt(event){
             // 손을 댄 뒤 입력이 늦게 처리돼도 그때 화면에 보인 두 원의 상태로 판정한다.
             const stamp=event.timeStamp>0?event.timeStamp:performance.now();
             let i=changes.length-1;
             while(i>0&&changes[i].time>stamp)i--;
+            return Boolean(changes[i]?.ok);
+          }
+          function capture(ready){
+            if(finished||!box.isConnected)return;
             tries++;
-            if(!changes[i]?.ok){
+            if(!ready){
               note.textContent=young?'두 원이 같은 크기일 때 눌러요.':'두 원의 크기가 맞고 테두리가 연둣빛이 될 때 눌러 봐요.';
               sound.effect('knock');return;
             }
@@ -220,9 +223,14 @@
             saved.focus[place]=Number.isFinite(best)?Math.min(best,tries):tries;
             done(tries);
           }
-          shutter.addEventListener('pointerdown',e=>{if(e.isPrimary){e.preventDefault();capture(e);}});
-          // 키보드는 한 번 누르면 된다 (손가락은 pointerdown에서 이미 처리).
-          shutter.addEventListener('click',e=>{if(e.detail===0)capture(e);});
+          // 누른 순간으로 판정하되, 손을 떼기 전에 다음 창을 열면 같은 탭이 ‘다시 걷기’까지 누른다.
+          let pressed=null;
+          shutter.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)pressed=alignedAt(e);});
+          shutter.addEventListener('pointercancel',()=>{pressed=null;});
+          shutter.addEventListener('click',e=>{
+            const ready=e.detail===0||pressed===null?alignedAt(e):pressed;
+            pressed=null;capture(ready);
+          });
           box.append(ring,shutter,note);frame=requestAnimationFrame(draw);
         },
         choices:[choose('다시 걷기',back)],onClose:back});
@@ -281,9 +289,17 @@
       try {prior=JSON.parse(localStorage.getItem('bo_demo_v1'))?.palace?.firstMarks || [];} catch (_) {}
       const hasOld=Array.isArray(prior) && (prior.includes('jar') || prior.includes('bank'));
       const labels=saved.seen.map(p=>p==='river'?'피로 변한 강물':'파낸 강기슭');
-      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...['river','bank'].map(focusLine).filter(Boolean),...waterLines()],
+      const focus=['river','bank'].filter(place=>Number.isFinite(saved.focus?.[place])),waterNotes=waterLines();
+      const trail=saved.lookout===true?['『탐험대 이야기』 샛길에서 본 물결']:[];
+      // 어린이의 두 물가 기록과 샛길이 한꺼번에 쌓일 때는 관측 횟수만 따로 펼친다.
+      const separate=saved.tier==='young'&&trail.length&&waterNotes.length===3&&focus.length;
+      const counts=()=>show('notes',{eyebrow:'휴의 탐험 수첩',title:'관측틀 기록',
+        body:focus.map(place=>(place==='river'?'강물 · ':'파낸 땅 · ')+focusLine(place)),
+        choices:[choose('수첩으로',journal)],onClose:journal});
+      show('notes',{eyebrow:'휴의 탐험 수첩',title:labels.join(' · ')||'항아리 골목',
+        body:[saved.pouch?'삼실 주머니에 여행자 기록을 모았어요.':'걸어가 살펴본 장소가 여기에 남아요.',...trail,...(separate?[]:focus.map(focusLine)),...waterNotes],
         photo:saved.water.fish?saved.water.shot?.image:null,photoMark:saved.water.shot?.mark,photoAlt:'휴가 물가에서 찍은, 물 위에 떠 있는 물고기',
-        choices:[choose('탐사 계속',back),...cards,...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
+        choices:[choose('탐사 계속',back),...(separate?[choose('관측틀 기록 보기',counts)]:[]),...cards,...(saved.water.fish||saved.water.smell?[choose('물가 기록 · 출 7:21',()=>scroll('7:21',journal))]:[]),...(hasOld?[choose('이전 왕궁 수첩',()=>location.assign(page('#palace-first')))]:[]),...(saved.reward?[choose('내 가족 카드',family)]:[]),...saved.seen.map(p=>{const ref=p==='river'?'7:21':'7:24';return choose('출 '+ref,()=>scroll(ref,journal));})],onClose:back});
     }
     function waterLines() {
       const lines=[];

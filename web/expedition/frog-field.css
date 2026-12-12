@@ -54,3 +54,16 @@
 @media(max-width:460px){.frog-top .quest{font-size:.88rem;padding:6px 10px}.frog-top .quest strong{font-size:.92rem}}
 
 #frogBody summary{min-height:44px;padding-block:10px;cursor:pointer}
+/* 가로 화면에서 기록 아래에 단추가 겹치지 않게 사진과 설명을 나란히 놓는다. */
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px){
+  #frogPanel .panel-inner:has(.frog-found){display:flex;flex-direction:column;padding-block:9px}
+  #frogPanel:has(.frog-found) #frogTitle{margin-bottom:5px}
+  #frogBody:has(.frog-found){display:grid;grid-template-columns:1fr 1.1fr;column-gap:12px;align-items:center;min-height:100px;overflow:auto}
+  #frogBody:has(.frog-found) p{line-height:1.35;margin:3px 0}
+  #frogBody .frog-found{grid-row:1/span 2;width:100%;margin:0}
+  #frogBody .frog-found img{max-height:min(170px,30vh)}
+  #frogBody .frog-found figcaption{line-height:1.33}
+  #frogBody:has(.frog-found)+#frogChoices{position:static;margin-top:4px}
+  #frogField[data-stage=family] #frogPanel:has(.frog-found) #frogTitle{margin:2px 0 3px;font-size:1.18rem}
+  #frogField[data-stage=family] #frogBody .frog-found img{max-height:23vh}
+}

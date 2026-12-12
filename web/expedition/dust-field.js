@@ -144,10 +144,13 @@
       observe:action,guide:()=>{hintUntil=time+10;},journal:quest,gear:s.lamp?'lamp':null}));
     dialog('『탐험대 이야기』 가방 속 샤론',group==='worker'?'일꾼 찾기':'다음 단서',[line],buttons,dismiss);sayHint(group,line);
   }
+  function discoveries(){
+    return s.overlook?[el('p','『탐험대 이야기』 우리 곁 전망 · 목자와 염소',s.step==='family'?'family-sighting':'')]:[];
+  }
   function nightBook(){
     // The lamp illuminates only the travellers' own notebook.
     const page=el('section','','dust-lamp-page');
-    page.append(el('p',c.lamp),...(s.photo?[photograph()]:[el('p',c.question)]));
+    page.append(el('p',c.lamp),...(s.photo?[photograph()]:[el('p',c.question)]),...discoveries());
     dialog('기름 등불','밤에 읽는 수첩',[page],[next('현장으로',dismiss)],dismiss);
   }
   function stepGoal(){
@@ -255,7 +258,7 @@
       leave();opts.nextMission();
     },true);
     forward.id='goshenContinue';
-    dialog('1분 가족 카드 · 출 8:19',c.family,[photograph(),...(age===0?c.familyBody:caption([19]))],
+    dialog('1분 가족 카드 · 출 8:19',c.family,[photograph(),...(age===0?c.familyBody:caption([19])),...discoveries()],
       [...(opts.nextMission?[forward]:[]),next('첫 화면',leave),btn('현장 다시 보기',()=>go('done')),btn('결말 뒤 다시 보기',replay),
         ...(s.lamp||s.wick?[btn('시대를 떠나기',leaveEra)]:[])],leave);
     if(age===0)voice(clips.family);
@@ -373,7 +376,8 @@
     if(s.completed){go('family');return;}
     if(s.step==='witness'||s.step==='lens')return;
     const intro=s.step==='search';
-    dialog('휴의 수첩',stepGoal(),intro?[el('p','⚲','trail-icon'),c.question]:[s.step==='stairs'?c.gesture:c.compare],
+    const body=intro?[el('p','⚲','trail-icon'),c.question]:[s.step==='stairs'?c.gesture:c.compare];
+    dialog('휴의 수첩',stepGoal(),[...body,...discoveries()],
       [next('현장으로',dismiss),...(s.lamp?[btn('등불로 수첩 읽기',nightBook)]:[])],dismiss);
   }
   window.addEventListener('onyou-soundchange',event=>{
