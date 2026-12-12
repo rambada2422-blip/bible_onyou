@@ -57,7 +57,9 @@
   function stopStick(){fx=fz=0;stickId=null;el('stick').firstElementChild.style.transform='';}
   function stand(){hidden=false;el('hide').setAttribute('aria-pressed','false');}
   function target(){return !s.dock?'dock':age===1&&!s.talk?'boatman':!s.bank?'bank':'map';}
-  function progress(){idle=0;hintUntil=0;el('bag').classList.remove('beckon');store();hud();}
+  let mapPin='';
+  const directionTarget=()=>mapPin&&hintUntil>t?mapPin:target();
+  function progress(){mapPin='';idle=0;hintUntil=0;el('bag').classList.remove('beckon');store();hud();}
   function hud(){const k=target();world.dataset.stage=s.completed?'done':k;el('goal').textContent=s.completed?'남은 흔적 탐험':({dock:'부두에서 강물 살피기',boatman:'빈 항아리의 주인 찾기',bank:'사람들이 물을 구한 자리 찾기',map:'수첩에서 물길 잇기'})[k];tellCampaign();}
   // 열 재앙 원정: 강기슭을 마친 아이에게 부두는 첫째 재앙의 둘째 장소다. 하던 일과 마친 순간을 원정 기록에 알린다 (2차-02).
   function tellCampaign(){const tour=window.OnyouCampaign&&window.OnyouCampaign.quay;if(s.completed)['frogsOpen','dustOpen','pastureOpen'].forEach(id=>{el(id).hidden=false;});if(!tour||!active)return;if(s.completed)tour.finish(age);else tour.progress('부두 · '+el('goal').textContent,age);}
@@ -103,8 +105,12 @@
     const k=target(), key=k;
     const details=k==='boatman'?'빈 물항아리가 놓인 곳에서 뱃사공의 이야기를 들어 봐.':scriptLines[k];
     const name=k==='map'?'수첩':sites[k].name;
-    const again=()=>{dismiss();hintUntil=t+12;say(name+' 방향을 따라가 보자.',4);};
-    show('가방 속 통역기','샤론의 단서',[details],[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)]);
+    const guide=()=>{mapPin='';hintUntil=t+12;say(name+' 방향을 따라가 보자.',4);};
+    const again=()=>{dismiss();guide();};
+    const choices=[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)];
+    if(mapContext)choices.push(BO.riverMap.friends({canvas:planCanvas,dialog:show,dismiss,button,
+      observe:interact,guide,journal:quest,gear:s.flax?'band':null}));
+    show('가방 속 통역기','샤론의 단서',[details],choices);
     speak(details,key);
   }
   function keepSound(value){
@@ -279,15 +285,17 @@
       const w=planCanvas.width,h=planCanvas.height,k=Math.min(w/14,h/8.5);
       return [w/2+(x-camX)*k,h*.52+(z-camZ)*k*.82];
     };
-    const people=[s,...companions,guard].map((p,i)=>({x:p.x,z:p.z,y:.73,ry:1,id:['lead','hint','notes','guard'][i]}));
+    const people=[s,...companions,guard].map((p,i)=>({x:p.x,z:p.z,y:.73,ry:1,member:i,id:['lead','hint','notes','guard'][i]}));
     const hit=pick(event,screen,[...people,...Object.entries(sites).map(([id,spot])=>({...spot,id})),
       {id:'boatman',x:-4.53,z:1.5,y:.76,ry:1},{id:'palace',x:3.7,z:-2.94,y:.8,ry:1},
       {id:'palace',x:2.42,z:-2.94,y:.76,ry:1},{id:'palace',x:4.91,z:-3.19,y:.76,ry:1}]);
+    mapPin='';
     if(hit?.id==='lead'||hit?.id===near)return interact();
     if(hit?.id==='notes')return quest();
     if(hit?.id==='guard')return say('옹기 뒤에서 숨기를 눌러요.',3);
     hintUntil=t+7;
     if(!hit||hit.id==='hint')return say(sites[target()]?sites[target()].name+' 쪽으로 걸어가요.':'수첩에서 물길을 이어요.',3);
+    if(mapContext&&sites[hit.id])mapPin=hit.id;
     const dx=hit.x-s.x,dz=hit.z-s.z;
     say((Math.abs(dx)>Math.abs(dz)?dx<0?'←':'→':dz<0?'↑':'↓')+' '+sites[hit.id].name+' 가까이 가서 다시 눌러요.',4);
   }
@@ -364,7 +372,7 @@
   el('shutter').onclick=e=>{if(e.detail===0)capture();};
   function interact(){
     if(!active||panel.open||focus)return;
-    const k=near;
+    mapPin='';const k=near;
     if(k==='water'){waterside();return;}
     if(!k){if(s.bank){drawMap(age===2&&s.completed&&s.palace&&!s.bonus);return;}say('단서 곁으로 조금 더 다가가 보자.');return;}
     if(k==='dock'){if(!s.dock)focusOn(k);else quest();return;}
@@ -440,6 +448,8 @@
   function pick(event,screen,items){
     const r=event.target.getBoundingClientRect();
     const x=event.clientX-r.left,y=event.clientY-r.top;
+    const drawing=BO.riverMap.choose(event.target,x,y,items);
+    if(drawing)return drawing;
     let match=null,best=1;
     for(const spot of items){
       const [u,v]=screen(spot.x,spot.z,spot.y||0);
@@ -529,7 +539,7 @@
   window.addEventListener('resize',resize);
   const companions=[{x:0,z:0},{x:0,z:0}];
   function start(){
-    const first=!s.started;s.started=true;active=true;stopStick();stand();camX=s.x;camZ=s.z;hintUntil=idle=0;invincible=t+1.5;
+    mapPin='';const first=!s.started;s.started=true;active=true;stopStick();stand();camX=s.x;camZ=s.z;hintUntil=idle=0;invincible=t+1.5;
     companions.forEach((p,i)=>{p.x=s.x-.7-i*.45;p.z=s.z+.8;});store();startWorld();
     if(cone){const pos=cone.geometry.attributes.position;for(let i=0;i<=32;i++){const a=(-1+i/16)*levels[age].angle;pos.setXYZ(i+1,Math.sin(a)*3.4,0,Math.cos(a)*3.4);}pos.needsUpdate=true;}
     window.OnyouCampaign?.enter(null,{sound:game.sound});
@@ -578,9 +588,9 @@
     world.dataset.party=JSON.stringify([s,...companions].map(p=>[+p.x.toFixed(2),+p.z.toFixed(2)]));world.dataset.edge=String(t-edgeAt<.9);
     world.dataset.gesture=String(t<gestureUntil);world.dataset.fishing=String(fishing);
     if(t>=toastUntil)el('message').textContent='';
-    const targetId=target(),hint=el('direction');let sign=null;
+    const targetId=directionTarget(),hint=el('direction');let sign=null;
     if(!s.completed&&sites[targetId]&&(age===0||hintUntil>t)){sign=sites[targetId];const dx=sign.x-s.x,dz=sign.z-s.z;hint.textContent=(Math.abs(dx)>Math.abs(dz)?dx>0?'오른쪽':'왼쪽':dz>0?'아래쪽':'위쪽')+' · '+sign.name;
-      if(distance(sign,s)<levels[age].radius)hint.textContent=sign.icon+'　'+sign.name+' · 액션';}
+      if(distance(sign,s)<levels[age].radius)hint.textContent=sign.icon+'　'+sign.name+' · '+(mapContext&&near===targetId?el('act').textContent:'액션');}
     hint.hidden=!sign||!!focus||panel.open;
     if(marker){marker.visible=!!sign||!!near;const at=sign||sites[near];if(at)marker.position.set(at.x,.14,at.z);marker.scale.setScalar(1+Math.sin(t*3)*.07);}
     const lead= Math.hypot(fx,fz)>.08&&move;let last=s;
@@ -600,13 +610,9 @@
   function drawFlat(){
     const ctx=mapContext,W=planCanvas.width,H=planCanvas.height,k=Math.min(W/14,H/8.5);
     const xy=p=>[W/2+(p.x-camX)*k,H*.52+(p.z-camZ)*k*.82];
-    ctx.fillStyle='#ddbc84';ctx.fillRect(0,0,W,H);const water=xy({x:0,z:-3.45})[1];ctx.fillStyle='#9d4543';ctx.fillRect(0,0,W,water);
-    ctx.lineWidth=1;ctx.strokeStyle='#dea48d';for(let i=0;i<17;i++){const x=(i*97+t*5)%(W+40)-40,y=water-8-(i*21)%91;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+8,y+3,x+20,y);ctx.stroke();}
-    ctx.textAlign='center';ctx.font='bold 15px sans-serif';for(const p of Object.values(sites)){const [x,y]=xy(p);ctx.fillStyle='#584d36';ctx.beginPath();ctx.ellipse(x,y,13,7,0,0,Math.PI*2);ctx.fill();ctx.fillText(p.icon+' '+p.name,x,y-12);}
-    const [gx,gy]=xy(guard);ctx.save();ctx.translate(gx,gy);ctx.scale(1,.82);ctx.fillStyle='#b7662999';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,3.4*k,Math.PI/2-guard.angle-levels[age].angle,Math.PI/2-guard.angle+levels[age].angle);ctx.closePath();ctx.fill();ctx.restore();
-    ctx.fillStyle='#e8dcc0';for(const f of fishSpots){const [x,y]=xy(f);ctx.beginPath();ctx.ellipse(x,y,7,3,0,0,Math.PI*2);ctx.fill();}
-    const [cx,cy]=xy(cover);ctx.fillStyle='#9e5a36';ctx.beginPath();ctx.ellipse(cx,cy,.75*k,.52*k,0,0,Math.PI*2);ctx.fill();
-    [guard,...companions.slice().reverse(),s].forEach((p,i)=>{const [x,y]=xy(p);ctx.fillStyle=['#81542c','#f0cc79','#3a7474','#c65d47'][i];ctx.beginPath();ctx.arc(x,y,hidden&&i===3?7:10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff1ce';ctx.stroke();});
+    BO.riverMap.harbor(ctx,{W,H,k,xy,t,spots:fishSpots,sites,cover,guard,
+      angle:levels[age].angle,team:[{x:s.x,z:s.z,moving:Math.hypot(fx,fz)>.08},...companions],
+      sign:!s.completed&&(age===0||hintUntil>t)?sites[directionTarget()]:null,low:hidden,nose:t<gestureUntil,gear:s.flax?'band':null,focus});
   }
   function frame(now){
     lastFrame=0;if(!active){previous=0;return;}

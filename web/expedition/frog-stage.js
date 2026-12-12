@@ -271,12 +271,10 @@
         ctx.beginPath();ctx.strokeStyle='#fff4b4';ctx.lineWidth=3;
         ctx.ellipse(px,py,scale*.50,scale*.24,0,0,Math.PI*2);ctx.stroke();
       }
-      const figures=(focus ? [] : [state,...followers]).map((pose,i)=>({pose,i}));
-      for(const {pose,i} of figures.sort((a,b)=>a.pose.z-b.pose.z)) {
-        const h=state.crouch ? .56 : .92;
-        oval(pose.x,pose.z,0,.21,.08,'#7d654f60');
-        oval(pose.x,pose.z,h*.45,.17,h*.40,['#c76045','#3d7971','#9c734b'][i]);
-        oval(pose.x,pose.z,h,.13,.14,'#966848');
+      if(!focus){
+        const map=BO.riverMap;
+        map.route(ctx,point(state.x,state.z),state.guide&&point(state.guide.x,state.guide.z),state.t,state.gear);
+        map.crew(ctx,[state,...followers].map(p=>[...point(p.x,p.z),p.moving]),scale*.95,state.t,state.crouch,false,state.gear,[[point(1.4,1.5),'house',4,scale*1.05]]);
       }
       materials.forEach(({point:spot,radius},i)=>{
         const p=landingProgress(state,i);

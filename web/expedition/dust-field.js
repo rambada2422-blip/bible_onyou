@@ -140,6 +140,8 @@
     const group=hintGroup(),line=el('p');
     const buttons=[...(['worker','stairs'].includes(group)?[]:[btn('다음 단서',()=>sayHint(group,line))]),next('현장으로',()=>{dismiss();hintUntil=time+10;})];
     if(s.lamp)buttons.push(btn('등불로 수첩 읽기',nightBook));
+    if(stage.mode==='map')buttons.push(BO.riverMap.friends({canvas:by('dustView'),dialog,dismiss,button:btn,
+      observe:action,guide:()=>{hintUntil=time+10;},journal:quest,gear:s.lamp?'lamp':null}));
     dialog('『탐험대 이야기』 가방 속 샤론',group==='worker'?'일꾼 찾기':'다음 단서',[line],buttons,dismiss);sayHint(group,line);
   }
   function nightBook(){
@@ -459,7 +461,7 @@
   }
   function render(dt,moving=false){
     const target=(age===0||hintUntil>time)?places[goalPlace()]:null;
-    stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,guide:target,witness:s.step==='witness'?witnessTime:null},dt);
+    stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,guide:target,gear:s.lamp?'lamp':null,witness:s.step==='witness'?witnessTime:null},dt);
   }
   function tick(now){
     if(!active)return;

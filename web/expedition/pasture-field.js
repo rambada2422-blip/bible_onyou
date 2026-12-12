@@ -132,6 +132,7 @@
     const i=hintIndex;hintIndex=(i+1)%3;out.textContent='『탐험대 이야기』 '+c.hints[group][i];
     voice(clips[group+'Hints'][i]);renew();
   }
+  let lit=false;
   function lamp(){return Boolean(window.DustField?.hasLamp(age));}
   function nightBook(){
     const page=el('section','','pasture-lamp-page');
@@ -141,10 +142,13 @@
   function bag(){
     pointed='';
     const group=hintGroup(),line=el('p');
-    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[line,...(s.bottle?[c.bottle]:[])],[
+    const choices=[
       button('다음 단서',()=>sayHint(group,line)),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[]),
       next('현장으로',()=>{dismiss();hintUntil=time+12;})
-    ],dismiss);sayHint(group,line);
+    ];
+    if(stage.mode==='map')choices.push(BO.riverMap.friends({canvas:by('pastureView'),dialog,dismiss,button,
+      observe:action,guide:()=>{hintUntil=time+12;},journal:quest,gear:lit?'lamp':null}));
+    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[line,...(s.bottle?[c.bottle]:[])],choices,dismiss);sayHint(group,line);
   }
   function goal(){
     if(s.step==='shepherd'||s.step==='fact')return c.goals[1];
@@ -560,7 +564,7 @@
     }
   }
   function render(dt,moving=false){
-    stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,focus:camera(),packed:s.packed,pulley:clock,
+    stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,gear:lit?'lamp':null,focus:camera(),packed:s.packed,pulley:clock,
       waterTrip:waterTime>0?Math.min(1,(2.6-waterTime)/2.6):0,witness:s.step==='witness'?witnessTime:null,
       guide:(age===0||hintUntil>time)?places[guideSite()]:null},dt);
   }
@@ -614,6 +618,7 @@
   function open(i,settings={}){
     if(active)return;
     pointed='';age=i;s=load(age);opts=settings;active=true;s.started=true;
+    lit=lamp();
     if(!s.leftPhoto)s.leftPhoto=Math.random()<.5?'egypt':'israel';
     field.hidden=false;by('world').hidden=true;
     stage??=window.PastureStage.create(by('pastureView'));stage.resize();stage.reset(s.x,s.z);field.dataset.renderer=stage.mode;

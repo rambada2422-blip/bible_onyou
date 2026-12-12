@@ -73,3 +73,22 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
 
 /* 두 원의 크기와 색 외에 글자로도 촬영할 순간을 표시한다. */
 #focus[data-ready="true"] .focus-target::after {content:"지금";position:absolute;border-radius:1em;background:#143829;color:#e2ffe6;font-size:16px;font-weight:800;padding:2px 6px;pointer-events:none}
+
+/* 간편 지도에서 겹친 사람을 직접 짚기 어려울 때 가방 안에서 같은 역할을 고른다. */
+.map-friends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+dialog .map-friends button{display:grid;justify-items:center;align-content:center;gap:3px;margin:0;padding:6px 1px;background:#e7dbc0;color:#283a37;border:1px solid #968565;font-size:.84rem;line-height:1.4}
+dialog .map-friends strong{font-size:.97rem}
+dialog .map-friends canvas{display:block;width:min(100%,76px);height:auto;max-height:78px;object-fit:contain}
+dialog .map-friends button:focus-visible{outline:3px solid #ae4e1c;outline-offset:1px}
+#choices .map-friends-open,dialog .map-friends-open{min-height:44px}
+@media(max-height:430px){
+  dialog .map-friends canvas{max-height:52px}
+  dialog:has(.map-friends) h2,dialog:has(.map-friends) p{margin:2px 0 4px}
+  #dustField[data-renderer=map] #dustHint{left:auto;right:14px;transform:none}
+}
+
+[data-renderer=map] .actions:has(#act.near-young),
+[data-renderer=map] .actions:has(button.young){gap:22px}
+@media(max-width:390px) and (orientation:portrait){
+  #dustField[data-renderer=map] #dustHint,#pastureField[data-renderer=map] #pastureHint,#world[data-renderer=map] #direction{top:max(87px,calc(env(safe-area-inset-top) + 85px))}
+}

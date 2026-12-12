@@ -274,10 +274,11 @@
       stone(1.11,0,3.34,.96,.50,.61,'#a17a52','#bc9c6a');
       paintSpot(1.5,.74,3.54,.118,.10,'#86684b');
       ink([[1.50,.77,3.54],[1.56,.88,3.54],[1.65,.89,3.54]],'#b69962',.032);
-      person(7.45,0,.15,3,s.t,false,.8,1.29);
-      if(!f.focus){
-        const ordered=poses.map((p,i)=>({p,i})).sort((a,b)=>a.p.z-b.p.z);
-        for(const {p,i} of ordered)person(p.x,0,p.z,i,s.t,p.moving,0,s.crouch ? .79 : 1.12);
+      if(f.focus)person(7.45,0,.15,3,s.t,false,.8,1.29);
+      else{
+        const map=BO.riverMap;
+        map.route(g,screen(s.x,0,s.z),s.guide&&screen(s.guide.x,0,s.guide.z),s.t,s.gear);
+        map.crew(g,poses.map(p=>[...screen(p.x,0,p.z),p.moving]),scale*1.02,s.t,s.crouch,false,s.gear,[[screen(7.45,0,.15),'shepherd',6,scale*1.21]]);
         if(s.guide){
           const [x,y]=screen(s.guide.x,.08,s.guide.z);
           g.beginPath();g.ellipse(x,y,scale*.45,scale*.22,0,0,tau);g.strokeStyle='#fff0bc';g.lineWidth=2;g.stroke();

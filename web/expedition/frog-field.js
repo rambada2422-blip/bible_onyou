@@ -142,8 +142,11 @@
     pointed='';
     const group=hintGroup(),start=hintIndex;
     const hint=node('p',copy.hints[group][start]);
-    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[hint],[
-      button('다음 단서',()=>{hint.textContent=hintLine(group);}),next('현장으로',()=>{dismiss();hintTime=clock+12;})],dismiss);
+    const guide=()=>{hintTime=clock+12;};
+    const choices=[button('다음 단서',()=>{hint.textContent=hintLine(group);}),next('현장으로',()=>{dismiss();guide();})];
+    if(stage.mode==='map')choices.push(BO.riverMap.friends({canvas:by('frogView'),dialog,dismiss,button,
+      observe:action,guide,journal:quest,gear:options.wrist?'band':null}));
+    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[hint],choices,dismiss);
     hintLine(group);
   }
   function hintButton(group,output){
@@ -402,7 +405,7 @@
   }
   function render(dt,moving=false){
     const guide=(!panel.open&&!focus&&(age===0||hintTime>clock)&&['search','quiet'].includes(state.step))?places[guideSite()]:null;
-    stage.render({t:clock,x:state.x,z:state.z,heading,moving,crouch:crouched,quiet:aftermath(),
+    stage.render({t:clock,x:state.x,z:state.z,heading,moving,crouch:crouched,quiet:aftermath(),gear:options.wrist?'band':null,
       bowlSeen:Boolean(state.photos.bowl),focusIndex:focus?places[focus].index:null,guide},dt);
   }
   function takeFrame(){
