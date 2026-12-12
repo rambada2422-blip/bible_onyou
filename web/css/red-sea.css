@@ -67,7 +67,7 @@
 .rs-route li { color:#c1d5d0; font-size:.9rem; display:flex; align-items:center; }
 .rs-route li+li::before { content:""; width:clamp(8px,2vw,20px); height:1px; background:#899e95; margin:0 6px; }
 .rs-route li[aria-current] { color:#ffe0a0; font-weight:bold; }
-.rs-instrument { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; width:100%; }
+.rs-instrument { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px 18px; width:100%; }
 .rs-drum {
   flex:none; width:min(100%,clamp(9rem,34vw,11.125rem)); aspect-ratio:1; position:relative; border-radius:50%;
   background:radial-gradient(circle,#e2bd82 61%,#96653a 65%,#593c29 70%,transparent 71%);
@@ -169,7 +169,7 @@
 }
 
 /* 서로 주고받는 장단. 수첩의 왼쪽 입장 단추와 악기는 다른 쪽에 둔다. */
-.rs-chorus {display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-basis:100%;}
+.rs-chorus {display:flex;align-items:center;min-height:44px;gap:6px;margin-bottom:7px;flex-basis:100%;}
 .rs-chorus strong {flex:auto;}
 .rs-reply {width:34px;height:34px;border-radius:50%;background:#f9e2af;border:2px solid #917548;}
 .rs-reply.rs-sing {background:#fff9cf;border-color:#fff5a0;box-shadow:0 0 0 3px #faa433;}

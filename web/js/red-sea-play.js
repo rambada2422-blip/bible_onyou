@@ -316,6 +316,10 @@
       sound.hit(kind);blink(pads[Number(kind==='rim')]);
       const index=line.length;
       if(kind!==sequence[index]){
+        if(index===0){
+          clear();paint([]);blink(target.firstElementChild);blink(pads[Number(kind==='rim')]);
+          tip.textContent='첫 박은 '+names[sequence[0]]+'예요. 처음부터 다시 쳐요.';return;
+        }
         tip.textContent='멈춘 자리에서 '+names[sequence[index]]+' 소리를 찾아요.';return;
       }
       if(index===0){

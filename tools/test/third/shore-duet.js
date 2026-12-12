@@ -51,15 +51,26 @@ async function run(b,mode){
     if((await mute.getAttribute('data-muted')==='true')!==(k===1))await hit(mute);
     assert.equal(await mute.getAttribute('data-muted'),k===1?'true':'false');
     await tap('가장자리 치기');assert.equal(await q('.struck').count(),0);
-    for(const key of base)await tap(key+' 치기');
+    const centers=()=>q('.rs-pad').evaluateAll(pads=>pads.map(node=>{
+      const r=node.getBoundingClientRect();return [r.left+r.width/2+scrollX,r.top+r.height/2+scrollY];
+    }));
+    const orig=await centers();
+    async function beat(name){
+      await tap(name+' 치기');
+      assert.deepEqual(await centers(),orig);
+    }
+    for(const key of base)await beat(key);
     if(echo){
       await tap('메아리 장단 도전');
-      for(const i of seq)await tap((i?'가장자리':'가운데')+' 치기');
+      assert.deepEqual(await centers(),orig);
+      for(const i of seq)await beat(i?'가장자리':'가운데');
+      console.log('3박에서 5박까지 타점 고정',orig);
     }
     assert.equal(await q('.struck').count(),seq.length);
     await btn('내 박자 견주기').scrollIntoViewIfNeeded();
     await shot('00-진입');await tap('내 박자 견주기');await dialog.waitFor();
     assert.equal(await goal.count(),seq.length);assert.equal(await mine.count(),seq.length);
+    assert(await board[seq[0]].evaluate(b=>b===document.activeElement));
     await shot('01-나란히');
     await p.setViewportSize({width:568,height:320});await shot('02-가로');
     await p.setViewportSize({width,height});
@@ -71,7 +82,13 @@ async function run(b,mode){
     const notes=(await hear())-before;
     console.log(mode,'연습 안내음',notes);
     if(k===1)assert.equal(notes,0);else assert(notes>=seq.length);
-    await hit(board[1-seq[0]]);assert.match(await label.innerText(),/멈춘/);
+    await tap('친구 박자 듣기');
+    await hit(board[1-seq[0]]);
+    assert.match(await label.innerText(),seq[0]?/첫 박은 가장자리/:/첫 박은 가운데/);
+    assert.equal(await mine.count(),0);
+    await hit(board[seq[0]]);await hit(board[seq[0]]);
+    assert.equal(await mine.count(),1);
+    assert.match(await label.innerText(),/멈춘/);
     await shot('04-다시');
     await tap('원래 빠르기');
     const start=await shot('05-출발');
