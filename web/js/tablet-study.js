@@ -47,6 +47,18 @@
     function writeLabel(){
       write.textContent='온우의 빈칸 · '+fields.size+' / 3';
       follow.hidden=!marks.has('people');
+      if(marks.size===3)status.textContent=photoHint();
+    }
+    function photoHint(){
+      if(fields.size===3)return '세 장을 이었어요. 말씀에서 다시 확인해요.';
+      if(fields.size)return '온우의 빈칸에 남은 사진 '+(3-fields.size)+'장을 붙여 봐요.';
+      return '사진 세 장을 찍었어요. 온우의 빈칸에 사진을 붙여 봐요.';
+    }
+    // 새로고침으로 세 대화창을 함께 복원해도 Esc 한 번에 한 장만 닫는다.
+    function closeLayer(event){
+      if(event.key!=='Escape'||event.defaultPrevented)return;
+      event.preventDefault();
+      if(!event.repeat)event.currentTarget.close();
     }
     function crop(c){
       const small=el('canvas',{width:180,height:158,'aria-hidden':'true'});
@@ -73,7 +85,7 @@
       const bank=el('div',{class:'ts-bank',role:'group','aria-label':'내가 찍은 사진'});
       const places=el('div',{class:'ts-blanks',role:'group','aria-label':'사진을 붙일 자리'});
       const link=button('',covenant,'ts-seal');
-      const retry=button('같은 사진 다시 잇기',()=>{fields.clear();commit();draw();},'ts-seal');
+      const retry=button('같은 사진 다시 잇기',()=>{fields.clear();commit();draw();focusNext();},'ts-seal');
       let drag,selected=-1;
       function mark(){
         const verse=app.state.exodusTrail?.covenantVerse;
@@ -82,6 +94,7 @@
       }
       function covenant(){
         saved.covenantOpen=true;app.save();sound.stop();score.setPaused(true);
+        link.focus();
         app.exodusTrail.readCovenant(()=>{delete saved.covenantOpen;app.save();score.setPaused(false);mark();});
       }
       function choose(i){
@@ -92,6 +105,13 @@
       function commit(){
         saved.fields=Array.from(fields);writeLabel();app.save();
       }
+      function focusNext(){
+        // 맨 위의 사진이 고정 머리글 밑에 숨지 않게 한다. 완료 후에는 재시작보다 말씀을 먼저 읽는다.
+        const next=bank.querySelector('button:not(:disabled)');
+        if(!next){link.focus();return;}
+        next.focus({preventScroll:true});
+        if(next.matches(':focus-visible'))page.scrollTop=0;
+      }
       function fill(i){
         if(selected<0){text.textContent='위에서 사진을 먼저 고르세요.';return;}
         if(i!==selected){
@@ -101,8 +121,7 @@
         fields.add(clues[i].id);commit();draw();
         if(score.button.dataset.muted!=='true'&&app.state.wilderness?.sound!==false)sound.play('found');
         if(fields.size<3)text.textContent=clues[i].name+' 사진을 붙였어요. '+(fields.size===marks.size?'관찰경에서 다음 사진을 찍어 봐요.':'남은 사진도 이어 봐요.');
-        const next=bank.querySelector('button:not(:disabled)')||retry;
-        next.focus({preventScroll:true});
+        focusNext();
       }
       function dropTarget(e){
         const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ts-blank:not(:disabled)');
@@ -163,9 +182,10 @@
         mark();
       }
       page.append(header,bank,text,places,el('footer',{},link,retry));draw();
+      page.addEventListener('keydown',closeLayer);
       page.addEventListener('close',()=>{
         delete saved.writing;delete saved.covenantOpen;app.save();page.remove();
-        write.focus({preventScroll:true});
+        write.focus();
       },{once:true});
       dialog.append(page);page.showModal();
       if(saved.covenantOpen)covenant();
@@ -219,7 +239,7 @@
       if(spot && !marks.has(spot.id)) {
         helper='hyu';label='휴 · 관찰경';message='초점이 맞았어요. 수첩에 찍어 보세요.';
       } else if(!remaining) {
-        helper='onwoo';label='온우 · 말씀 대조';message=fields.size===3?'세 장을 이었어요. 말씀에서 다시 확인해요.':'사진 세 장을 찍었어요. 온우의 빈칸에 사진을 붙여 봐요.';
+        helper='onwoo';label='온우 · 말씀 대조';message=photoHint();
       }
       if(helper!==lastRole){
         role.replaceChildren(BO.wildFeel.portrait(helper,helper==='choeon'?'neutral':'smile'));
@@ -240,7 +260,7 @@
       saved.reading=ref;app.save();
       score.setPaused(true);sound.stop();
       // 브라우저가 닫기 뒤에 복귀시킬 실제 인장 단추.
-      seal.focus({preventScroll:true});
+      seal.focus();
       app.openFieldScroll('34:28–30',verses,ref,()=>{
         delete saved.reading;app.save();score.setPaused(false);
       });
@@ -270,6 +290,8 @@
     landscape.src=BO.sinaiImages?.arrival || 'assets/sinai/arrival.webp';
     if(Object.hasOwn(verses,saved.reading))scroll(saved.reading);
     else if(saved.writing)openPage();
+    if(saved.reading||saved.covenantOpen)
+      document.activeElement?.closest('dialog.by-scroll')?.addEventListener('keydown',closeLayer);
   }
   BO.tabletStudy={open};
 })();
