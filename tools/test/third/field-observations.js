@@ -55,9 +55,23 @@ async function play(browser,[id,save,start,step,seconds,x,y],reduce){
       assert(await film.isVisible());
       await shot('원본끝');
     }
+    if(!reduce)await p.evaluate(()=>{
+      // A touch round trip can take hundreds of ms while drawing the first frame.
+      // Measure the transition on the same browser clock as the animation.
+      let start;
+      const observer=new MutationObserver(()=>{
+        const play=document.querySelector('.field-sketch[open] footer button');
+        if(!play)return;
+        if(play.textContent==='멈춤'&&start===undefined)start=performance.now();
+        if(play.textContent==='다시 보기'&&start!==undefined){
+          window.sketchMillis=performance.now()-start;
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body,{subtree:true,childList:true});
+    });
     await open.tap();
     await dialog.waitFor();
-    const at=Date.now();
     if(reduce){
       assert(await picker('다시 보기').isVisible());
       await canvas.press('ArrowLeft');await canvas.press('Enter');
@@ -65,9 +79,9 @@ async function play(browser,[id,save,start,step,seconds,x,y],reduce){
     }else{
       await p.waitForTimeout(seconds*375);await shot('진행');
       await picker('다시 보기').waitFor();
-      const elapsed=Date.now()-at;
+      const elapsed=await p.evaluate(()=>Math.round(window.sketchMillis));
       console.log(id,'실제 관찰 재생 '+elapsed+'ms / '+seconds+'초');
-      assert(elapsed>=seconds*1000-350);
+      assert(elapsed>=seconds*1000-50);
       await shot('끝');
       const box=await canvas.boundingBox();
       const tap=(x,y)=>p.touchscreen.tap(box.x+x*box.width,box.y+y*box.height);
@@ -75,7 +89,8 @@ async function play(browser,[id,save,start,step,seconds,x,y],reduce){
       await tap(x,y);
     }
     assert.match(await status.innerText(),/기록 ·/);
-    assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+    assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.scrollHeight<=d.clientHeight+1),
+      '그림과 조작 단추가 한 화면에 보여야 한다');
     if(id==='05'){
       const range=dialog.locator('input');
       await range.press('End');assert.match(await status.innerText(),/송아지/);

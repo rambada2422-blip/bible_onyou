@@ -67,7 +67,13 @@ async function campaign({p,button,tap,next,shot,point}){
   await tap('잠깐 멈춤');assert(await film.evaluate(v=>v.paused&&v.muted&&v.duration===6));await shot('07-무음멈춤');
   await tap('이어 보기');await p.waitForFunction(()=>document.querySelector('.hail-replay video')?.ended);
   assert(await film.isVisible());await shot('07-마지막프레임');
-  await tap('처음부터');await p.waitForFunction(()=>document.querySelector('.hail-replay video')?.currentTime<5);
+  assert(await p.locator('.hail-replay [data-film-toggle]').isHidden());
+  await tap('다시 보기');
+  await p.waitForFunction(()=>{
+    const video=document.querySelector('.hail-replay video');
+    return video&&!video.paused&&video.currentTime>0&&video.currentTime<5;
+  });
+  assert(await button('처음부터').isVisible());
   await tap('장면 건너뛰기');await p.locator('.hail-replay').waitFor({state:'detached'});
   await next();await point(p.locator('.hail-loupe'),.35,.54);await tap('흔적 찍기');
   for(let i=0;i<4;i++)await S.turn(p);

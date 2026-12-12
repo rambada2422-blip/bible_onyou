@@ -70,7 +70,8 @@
       retry.hidden = message.hidden = true;
       player.hidden = false;
       controls.style.display = 'flex';
-      toggle.disabled = false;
+      toggle.disabled = toggle.hidden = false;
+      restart.textContent = '처음부터';
       toggle.textContent = '재생';
       next.textContent = nextLabel;
       player.src = source(file);
@@ -89,6 +90,8 @@
     player.addEventListener('play', () => {
       if (hold) {
         options.onReplay?.();
+        toggle.hidden = false;
+        restart.textContent = '처음부터';
         toggle.textContent = '잠깐 멈춤';
         message.hidden = true;
         next.textContent = nextLabel;
@@ -105,7 +108,8 @@
     player.addEventListener('ended', () => {
       if (finished || !shell.isConnected) return;
       if (!hold) return finish('ended');
-      toggle.textContent = '다시 보기';
+      toggle.hidden = true;
+      restart.textContent = '다시 보기';
       next.textContent = options.continueLabel || '돌아가기';
       options.onEnded?.();
     });
@@ -128,9 +132,15 @@
         player.pause();
         options.onReplay?.();
       });
-      if (observe) shell.append(observe);
+      if (observe) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+        next.style.cssText = 'min-height:44px;flex:1;white-space:nowrap;padding:6px';
+        row.append(observe, next);
+        shell.append(row);
+      }
     }
-    shell.append(next);
+    if (!next.parentNode) shell.append(next);
     load();
     return shell;
   }

@@ -199,11 +199,11 @@
       const observe=window.BO?.fieldObservations?.button('06',age,()=>video.pause());
       if(observe)choices.insertBefore(observe,forward);
       clip=video;
-      video.onplay=()=>{toggle.textContent='잠깐 멈춤';status.textContent='';forward.textContent='장면 건너뛰기';};
+      video.onplay=()=>{toggle.hidden=false;toggle.textContent='잠깐 멈춤';restart.textContent='처음부터';status.textContent='';forward.textContent='장면 건너뛰기';};
       video.onpause=()=>{toggle.textContent='이어 보기';};
       video.onended=()=>{
         if(clip!==video)return;
-        toggle.textContent='다시 보기';forward.textContent='전망으로';
+        toggle.hidden=true;restart.textContent='다시 보기';forward.textContent='전망으로';
         status.textContent='손이 향한 쪽을 보았나요? 준비되면 전망으로 가요.';
       };
       video.onerror=()=>{

@@ -164,10 +164,11 @@
       path(c,'M'+x+' '+y+'q8 -4 '+19*r()+' '+(r()-.5)*15,null,'#50250f44',1+r()*2);
     }
     // Tree canopy shadow on the ground.
-    c.save();c.filter='blur(10px)';
-    path(c,'M-30 104Q160 174 209 66M128 137L240 162',null,'#2a1a1590',25);
-    for(let i=0;i<120;i++)oval(c,240*r(),66+r()*180,27,10,'#2b231633',r()*pi);
-    c.restore();
+    const leaves=layer(shade=>{
+      path(shade,'M-30 104Q160 174 209 66M128 137L240 162',null,'#2a1a1590',25);
+      for(let i=0;i<120;i++)oval(shade,240*r(),66+r()*180,27,10,'#2b231633',r()*pi);
+    });
+    c.save();c.filter='blur(10px)';c.drawImage(leaves,0,0);c.restore();
   }
   function lens(c,t,back,{x,y}){
     mites(c,t,false);
@@ -369,7 +370,16 @@
         white-space:nowrap;border:1px solid #ffe49977;border-radius:12px;color:#fff5dc;background:#2e524e}
       dialog.field-sketch button:last-child{color:#402611;background:#ffd489}
       dialog.field-sketch input{box-sizing:border-box;width:100%;accent-color:#efc37b;min-height:44px}
-      @media(max-height:410px){dialog.field-sketch{width:97vw;max-width:97vw;padding:6px}dialog.field-sketch canvas{width:min(48%,119dvh);float:left;margin-right:8px}}
+      @media(max-height:410px) and (min-width:530px){
+        dialog.field-sketch[open]{width:97vw;max-width:97vw;padding:6px;display:grid;column-gap:10px;
+          grid-template-columns:48% minmax(0,1fr);align-items:center;
+          grid-template-areas:"head head" "scene words" "scene seek" "scene actions"}
+        dialog.field-sketch h2{grid-area:head}
+        dialog.field-sketch canvas{grid-area:scene;width:min(100%,106dvh)}
+        dialog.field-sketch p{grid-area:words}
+        dialog.field-sketch input{grid-area:seek;margin:0}
+        dialog.field-sketch footer{grid-area:actions}
+      }
     `;
     document.head.append(node);
   }
@@ -438,9 +448,12 @@
     function pause(){
       playing=false;cancelAnimationFrame(frame);draw();save();
     }
-    function tick(now){
+    function tick(){
       if(!playing||!dialog.isConnected)return;
       if(document.hidden)return pause();
+      // The timestamp passed to rAF may predate the first paint by the time
+      // spent preparing the artwork. Count only time inside the visible scene.
+      const now=performance.now();
       if(last)t=Math.min(duration,t+(now-last)/1000);
       last=now;
       if(t===duration)return pause();
