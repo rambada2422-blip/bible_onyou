@@ -24,10 +24,12 @@
       if (reading) { stopReading(); return; }
       if (window.OnyouCampaign?.sound() === false) {
         status.hidden = false;
+        status.dataset.readMuted = 'true';
         status.textContent = '소리가 꺼져 있어요. 원정 화면에서 소리를 켜고 다시 눌러 보세요.';
         return;
       }
       status.hidden = true;
+      delete status.dataset.readMuted;
       var current = { label: label, utterance: null, onPlay: onPlay };
       reading = current;
       onPlay?.(true);
@@ -54,7 +56,13 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopReading(); });
   window.addEventListener('pagehide', stopReading);
-  window.addEventListener('onyou-soundchange', function (event) { if (event.detail === false) stopReading(); });
+  window.addEventListener('onyou-soundchange', function (event) {
+    if (event.detail === false) return stopReading();
+    // 다른 탭이나 같은 화면에서 다시 켜면 낭독 옆의 무음 안내만 치운다.
+    document.querySelectorAll('[data-read-muted]').forEach(function (status) {
+      status.hidden = true; status.textContent = ''; delete status.dataset.readMuted;
+    });
+  });
 
   /* ════════════ 장면 ════════════ */
   function sceneSteps(sc) {

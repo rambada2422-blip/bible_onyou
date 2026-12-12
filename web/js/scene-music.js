@@ -12,13 +12,15 @@
     if(campaign && (options?.campaign || !campaign.sound()))enabled=campaign.sound()!==false;
     const Audio=window.AudioContext||window.webkitAudioContext;
     const button=BO.app2d.el('button',{type:'button',class:'rs-link rs-music'});
-    button.hidden=!Audio;
+    const quietToggle=options?.quietToggle===true;
+    button.hidden=!Audio&&!(quietToggle&&campaign);
     const buffers=new Map(),voices=new Set();
     let ctx,bus,current,pending=null,cue=null,active=false,held=false,blurred=false,closed=false,failed=false,version=0,attack=.42;
     function label(){
       button.dataset.muted=String(!enabled);
-      button.title=enabled?'배경음악과 소리 조절':'누르면 다음 장면의 소리도 켜져요.';
-      button.textContent=!enabled?'음악 켜기':failed?'음악 다시 듣기':current||pending?'음악 끄기':'음악 듣기';
+      const quiet=quietToggle&&(held||!Audio);
+      button.title=!enabled?'음악과 낭독, 영상 소리를 다시 켜요.':quiet?'낭독과 영상 소리도 함께 꺼져요.':'배경음악과 소리 조절';
+      button.textContent=!enabled?'음악 켜기':quiet?'소리 끄기':failed?'음악 다시 듣기':current||pending?'음악 끄기':'음악 듣기';
     }
     function stop(voice,fade){
       const now=ctx.currentTime;
@@ -81,7 +83,7 @@
     function setPaused(value){
       if(held===value)return;
       held=value;
-      if(held)pause();else play();
+      if(held)pause();else {label();play();}
     }
     function gesture(event){
       if(closed||button.contains(event.target)||!enabled)return;
@@ -93,7 +95,8 @@
       label();
     }
     function toggle(){
-      enabled=!(enabled&&!failed&&(current||pending));
+      // 왕궁의 무반주 대화에서도 낭독과 영상의 소리를 이 자리에서 끌 수 있다.
+      enabled=!(enabled&&(quietToggle&&(held||!Audio)||!failed&&(current||pending)));
       try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
       if(campaign)campaign.enter(null,{sound:enabled});
       failed=false;active=true;blurred=false;

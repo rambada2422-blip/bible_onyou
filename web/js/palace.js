@@ -69,12 +69,14 @@
         if (wasPlaying) return;
         if (window.OnyouCampaign?.sound() === false) {
           status.hidden = false;
+          status.dataset.readMuted = 'true';
           status.textContent = '소리가 꺼져 있어요. 음악 켜기를 누르면 목소리도 들을 수 있어요.';
           return;
         }
         if (video) video.pause();
         camera.stop();
         status.hidden = true;
+        delete status.dataset.readMuted;
         const url = BO.palaceAudio ? BO.palaceAudio[clip] : 'assets/audio/palace/' + clip + '.mp3';
         const player = new Audio(url);
         narration = {player, button, caption, label};
@@ -151,7 +153,7 @@
       const photoChapter = photoChapters[s.chapter];
       const fieldChapter = first || !!photoChapter;
       const theme = photoChapter?.theme;
-      if (fieldChapter && !score) score = BO.sceneMusic.create({campaign:from==='campaign'});
+      if (fieldChapter && !score) score = BO.sceneMusic.create({campaign:from==='campaign',quietToggle:true});
       if (!fieldChapter && score) { score.close(); score=null; }
       cue=null;
       // 왕궁 단독 읽기에서만 연속된 대화를 묶는다. 현장과 추리의 경계는 넘지 않는다.
