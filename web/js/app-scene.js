@@ -931,6 +931,8 @@
             }
             slots.forEach((b,j)=>{
               b.disabled=false;b.setAttribute('aria-pressed','false');
+              // 마지막 메모를 끈 뒤 새로 만든 사진 단추도 바로 이어지는 탭을 받는다.
+              app.tapAfterDrag(b);
               b.onclick=()=>select(sequence[j]);
             });
             react(info,'neutral',prompt);
