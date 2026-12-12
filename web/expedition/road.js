@@ -94,6 +94,7 @@
     zoom = false,
     bump = null,
     msgUntil = 0,
+    campTurn = null,
     lastPaint = 0,
     dirty = true,
     footprints = [],
@@ -168,7 +169,8 @@
     clearInterval(walking);
     walking = null;
   }
-  function say(text, ms = 3600) {
+  function say(text, ms = 3600, keepWhileWalking = false) {
+    campTurn = map.id === 'years' && !keepWhileWalking ? s.turn : null;
     $('rd-toast').textContent = text;
     msgUntil = performance.now() + ms;
     $('rd-toast').classList.add('up');
@@ -290,7 +292,7 @@
     save();
     refresh();
     tone(472,820,0.15);
-    say('✧ ' + map.sketch.name + ' · ' + map.sketch.note, 5900);
+    say('✧ ' + map.sketch.name + ' · ' + map.sketch.note, 5900, true);
     canvas.focus({ preventScroll: true });
   }
   function paint(now) {
@@ -363,6 +365,16 @@
             : '빈 수레를 흙 작업대 옆 표시까지 밀어라.';
     if (map.id === 'reeds' && s.flags.J && s.flags.S) return '두 시점의 기록을 잇는다.';
     if (map.id === 'sea' && s.flags.A && s.flags.H) return '두 동료와 함께 건너편의 소고에 닿아라.';
+    if (map.id === 'years') {
+      if (game.finished || s.wrap !== undefined) return '두 야영지를 지나 동쪽 경계에 닿았다.';
+      if (s.flags.X && s.flags.Y)
+        return near('E') ? '동쪽 경계다. ‘경계에 도착’을 눌러 여정을 마치자.' : '두 야영지를 지났다. 동쪽 경계로 가자.';
+      if (near('E')) return (s.flags.X ? '둘째' : '첫째') + ' 야영지에서 일행과 함께 출발하자.';
+      if (s.flags.X)
+        return near('Y')
+          ? '둘째 야영지다. 구름과 일행을 살피자. ‘' + campButton.textContent + '’도 선택할 수 있다.'
+          : '첫째 야영지를 지났다. 둘째 야영지로 가자.';
+    }
     return map.task;
   }
   function active() {
@@ -398,7 +410,8 @@
             : '주변 살피기';
       case 'years': {
         const camp = available('XY')[0];
-        return near('E') ? '경계에 도착' : camp ? campActions[campPhase(camp)] : '하늘 살피기';
+        if (near('E')) return s.flags.X && s.flags.Y ? '경계에 도착' : '일행 확인';
+        return camp ? campActions[campPhase(camp)] : '하늘 살피기';
       }
     }
   }
@@ -434,6 +447,13 @@
   }
   function refresh() {
     dirty = true;
+    // 야영지의 하늘과 행동 안내는 그 턴에만 유효하다. 발견한 그림과 본문 설명은 그대로 둔다.
+    if (campTurn !== null && (map.id !== 'years' || campTurn !== s.turn || s.wrap !== undefined)) {
+      $('rd-toast').classList.remove('up');
+      $('rd-toast').textContent = '';
+      msgUntil = 0;
+      campTurn = null;
+    }
     refreshPad();
     $('rd-find').hidden = !findable();
     frameButton.hidden = map.id !== 'frogs' || game.finished;
@@ -509,7 +529,8 @@
     if (hint && !saveBroken) $('rd-inventory').textContent = hint;
     $('rd-world').setAttribute(
       'aria-label',
-      map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords()
+      map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords() +
+      (map.id === 'years' ? ' ' + $('rd-env').textContent + '. ' + $('rd-act').textContent + '.' : '')
     );
   }
   function applyDesertTurn(x, y) {
@@ -622,8 +643,6 @@
     spendTurn();
     save();
     refresh();
-    if (map.id === 'years' && s.flags.X && !s.flags.Y && near('Y') && dist(motion,sites.Y)>1)
-      say('둘째 야영지다. ' + campButton.textContent + '로 일행과 하늘을 살펴볼 수도 있다.');
     if (map.id === 'desert' && s.water < 0) {
       stop();
       exhausted();
@@ -799,7 +818,7 @@
             save();
             refresh();
             tune();
-            say(roadMaps[game.i - 1].exit, 6500);
+            say(roadMaps[game.i - 1].exit, 6500, true);
           }
         ]
       ],
@@ -1023,7 +1042,7 @@
       save();
       refresh();
     }
-    say(text, 5000);
+    if (text) say(text, 5000);
   }
   function takePhoto() {
     const frogs = frogPositions(),
@@ -1282,7 +1301,7 @@
           spendTurn();
           save();
           refresh();
-          say('도착한 탐험대가 다음 구름을 기다린다.');
+          say(cloudUp() ? '아직 일행이 모이는 중이다.' : '구름이 머문다. 이제 진을 치자.');
           break;
         }
         if (!s.flags[id + 'rest']) {
@@ -1297,7 +1316,10 @@
           break;
         }
         if (cloudUp()) {
-          note(id, '구름이 떠올랐다. 일행이 길을 나선다.');
+          // 출발도 한 턴이므로, 기록한 뒤에는 구름이 다시 내려와 있을 수 있다.
+          note(id);
+          const camp = id === 'X' ? '첫째 야영지' : '둘째 야영지';
+          say(cloudUp() ? camp + '에서 일행이 길을 나선다.' : '구름이 떴을 때 ' + camp + '를 떠났다.', 5000);
         } else {
           snapshot();
           spendTurn();
