@@ -54,3 +54,25 @@
 .cf-pocket .sf-verse {color:#623416;text-decoration-color:#a26032}
 .cf-pocket {margin-top:.6rem}
 .cf-pocket .sf-verse:focus-visible {outline:3px solid #33554b;outline-offset:2px}
+.cf-views button>img {display:block;width:100%;aspect-ratio:16/8;object-fit:cover;margin-bottom:4px;border-radius:3px}
+.cf-bar,.cf-mat {position:relative}
+.cf-bar>.cf-drop {display:block;padding:.65rem;border-radius:.5rem;border:2px dashed #c29965;background:#332b23}
+.cf-attached {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cf-attached figure {margin:0;font-size:.86rem}
+.cf-attached img {display:block;width:100%;border:1px solid #f2d299}
+.cf-lift {user-select:none;touch-action:none;cursor:grab}
+.cf-lift img {pointer-events:none}
+.cf-bar .cf-lift.cf-lifted {position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-80%) rotate(-3deg);margin:0;opacity:.9;filter:drop-shadow(0 3px 4px #29201866)}
+.cf-bar .cf-aim {outline:3px solid #cf792e;outline-offset:-3px}
+.cf-bar .cf-pocket {margin-top:0}
+.cf-bar .cf-pocket summary {min-height:44px;padding:.7rem 0}
+.cf-pocket summary>span {white-space:nowrap}
+@media(max-width:350px){.cf-bar .cf-pocket summary {font-size:.92rem}}
+.cf-pocket .cf-slip {display:grid;gap:4px;position:relative;border-radius:3px;border-block:4px dotted #a67842;text-align:center}
+.cf-slip small {font-size:.9rem;color:#643620}
+.cf-mat .cf-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cf-mat .sf-button {background:#27423d;color:#fffbf2;padding:9px 4px}
+.cf-pocket .cf-new-order {display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0 .2rem}
+.cf-bridge {border-top:1px solid #d3b37d;padding-top:.5rem}
+.cf-pocket .cf-sort-label {font-size:.94rem}
+.cf-pocket summary:focus-visible,.cf-pocket button:focus-visible {outline:3px solid #336558;outline-offset:2px}

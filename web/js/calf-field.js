@@ -16,6 +16,45 @@
     if(Number.isInteger(p.calfView)&&p.calfView>=0&&p.calfView<=maxView(p))return views[p.calfView];
     return views[p.phase===3&&p.reviewEarly?0:maxView(p)];
   }
+  // 기록 필름을 놓는 동작만 처리한다. 고르기·읽기·통과 조건은 탭과 동일하다.
+  function moveRecord(rail,source,slots,accept,miss){
+    let down,copy,moved=false;
+    function clear(){
+      down=null;copy?.remove();copy=null;
+      slots.forEach(slot=>slot.classList.remove('cf-aim'));
+    }
+    function place(e){
+      if(!down||down.id!==e.pointerId)return;
+      if(!moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<=10)return;
+      moved=true;
+      if(!copy){
+        copy=source.cloneNode(true);
+        copy.setAttribute('aria-hidden','true');copy.inert=true;copy.classList.add('cf-lifted');
+        copy.style.width=Math.min(source.offsetWidth,rail.offsetWidth*.71)+'px';rail.append(copy);
+      }
+      const box=rail.getBoundingClientRect();
+      copy.style.left=(e.clientX-box.left)+'px';copy.style.top=(e.clientY-box.top)+'px';
+      const node=document.elementFromPoint(e.clientX,e.clientY);
+      const i=slots.findIndex(slot=>slot.contains(node));
+      slots.forEach((target,k)=>target.classList.toggle('cf-aim',k===i));
+      return i;
+    }
+    source.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||source.disabled)return;
+      down={id:e.pointerId,x:e.clientX,y:e.clientY};moved=false;
+      source.setPointerCapture(e.pointerId);
+    });
+    source.addEventListener('pointermove',place);
+    source.addEventListener('pointerup',e=>{
+      if(e.pointerId!==down?.id)return;
+      const i=place(e);clear();
+      if(i!==undefined){if(i<0)miss();else accept(i);}
+    });
+    source.addEventListener('pointercancel',clear);
+    source.addEventListener('lostpointercapture',clear);
+    source.addEventListener('click',e=>{if(moved&&e.detail)e.stopImmediatePropagation();},true);
+    source.classList.add('cf-lift');
+  }
   function mount({p,s,stage,advance,book,play,save,redraw,ask,progress,restart,journal,recordExit,exitLabel='답사 마치기'}){
     const phase=p.phase, done=phase===3, current=view(p), index=views.indexOf(current);
     const lead=BO.wildField.crew[maxView(p)];
@@ -25,7 +64,7 @@
     const scene=el('section',{class:'sf-scene cf-scene','aria-label':'산 아래 현장'},
       el('div',{class:'sf-scene-title'},el('span',{},current.place),el('strong',{},current.title)),board,bar);
     const caption=el('p',{class:'cf-caption'});
-    scene.insertBefore(caption,bar);
+    scene.insertBefore(caption,done?null:bar);
     const feedback=el('p',{class:'cf-feedback',role:'status'});
     const prompt=el('p',{class:'cf-hint',role:'status',hidden:true});
     const credit=el('div',{class:'sf-credit'},BO.wildFeel.portrait(lead.id,done?'smile':'neutral'),
@@ -57,7 +96,9 @@
     function drawViewChooser(){
       const nav=el('div',{class:'cf-views',role:'group','aria-label':'모은 현장 다시 보기'});
       views.slice(0,maxView(p)+1).forEach((v,i)=>{
-        const b=button(v.place,()=>turn(i));b.setAttribute('aria-pressed',String(i===index));nav.append(b);
+        const b=button(v.place,()=>turn(i));b.setAttribute('aria-pressed',String(i===index));
+        if(done)b.prepend(el('img',{src:source(v),alt:'',draggable:'false'}));
+        nav.append(b);
       });
       scene.insertBefore(nav,board);
     }
@@ -138,16 +179,23 @@
     }else if(phase===1){
       const back=button('필름 맞추기로 돌아가기',()=>turn(1),'sf-shutter');bar.append(back);hintTarget=back;
     }else if(phase===2){
-      const line=el('strong',{}), rail=el('div',{class:'cf-rail',role:'group','aria-label':'온우의 장절 기록 띠'});
+      const line=el('strong',{class:'cf-drop'}), rail=el('div',{class:'cf-rail',role:'group','aria-label':'온우의 장절 기록 띠'});
+      const photos=el('div',{class:'cf-attached','aria-label':'연결한 사진'});
       const choices=[2,0,1].map(i=>{
         const tile=button('',()=>attach(i),'cf-card');
-        tile.append(el('img',{src:source(views[i]),alt:''}),el('span',{},views[i].title));rail.append(tile);return tile;
+        tile.append(el('img',{src:source(views[i]),alt:'',draggable:'false'}),el('span',{},views[i].title));
+        BO.app2d.tapAfterDrag(tile);
+        moveRecord(bar,tile,[line],()=>attach(i),()=>{feedback.textContent='사진을 맨 위 장절 칸까지 끌어 놓거나 짚어요.';});
+        rail.append(tile);return tile;
       });
       const ref=button('',()=>book(views[Math.min(p.mapped,2)].verse),'sf-verse');
       const finish=button('현장 수첩에 보관',()=>{if(p.mapped===3)finishStep();},'sf-shutter');
       function sync(){
         const all=p.mapped===3;
-        line.textContent=all?'세 장의 현장 기록을 이었어요.':(p.mapped+1)+' / 3 · 출 '+views[p.mapped].verse+'에 어울리는 기록을 골라 끼우세요.';
+        line.textContent=all?'세 장의 현장 기록을 이었어요.':(p.mapped+1)+' / 3 · 출 '+views[p.mapped].verse+' 사진을 이 칸에 끌거나 아래 사진을 짚어요.';
+        photos.replaceChildren(...views.slice(0,p.mapped).map(v=>el('figure',{},
+          el('img',{src:source(v),alt:v.title}),el('figcaption',{},'출 '+v.verse))));
+        photos.hidden=!p.mapped;
         ref.textContent=all?'다시 읽기 · 출 32:30':'이 칸의 말씀 · 출 '+views[p.mapped].verse;
         choices.forEach((tile,k)=>{tile.disabled=[2,0,1][k]<p.mapped;});
         finish.hidden=!all;hintTarget=all?finish:choices[[2,0,1].indexOf(p.mapped)];
@@ -156,7 +204,7 @@
         if(i!==p.mapped){feedback.textContent='이 풍경의 말씀은 출 '+views[i].verse+'에 있어요. 지금 열려 있는 칸의 말씀을 살펴보세요.';play('tap');return;}
         p.mapped++;save();feedback.textContent=views[i].title+' 기록을 끼웠어요.';play('found');sync();progress();
       }
-      bar.append(line,ref,rail,finish);sync();
+      bar.append(line,BO.app2d.tapAfterDrag(ref),rail,feedback,photos,BO.app2d.tapAfterDrag(finish));sync();
     }else{
       bar.append(el('strong',{},'현장 수첩 · 관찰 기록 세 장'));
       panel.append(el('strong',{},stage.card+' 관찰 카드'),button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
@@ -173,16 +221,32 @@
       const pocket=el('details',{class:'cf-pocket'});
       const title=el('summary',{},'온우의 기록 · 들은 일과 본 일');
       const task=el('p',{class:'cf-slip'}),hint=el('p',{role:'status'});
+      const role=el('p',{class:'cf-sort-label'},'『탐험대 이야기』 온우와 함께 기록을 나눠요.');
       const heard=button('귀로 들은 일',()=>pick(false)), seen=button('눈으로 본 일',()=>pick(true));
       const evidence=button('',()=>book(currentNote().ref),'sf-verse');
       const trace=el('ol',{class:'cf-sorted'});
-      const redo=button('다시 나누기',()=>{p.testimony=0;save();sync();heard.focus();});
+      const redo=button('다시 나누기',()=>begin(0));
+      const forward=button('앞 절부터 나누기',()=>begin(1));
+      const backward=button('끝 절부터 나누기',()=>begin(2));
+      function begin(order){
+        p.noteOrder=order;p.testimony=0;save();sync();heard.focus();
+      }
       const bridge=el('div',{class:'cf-bridge'},el('b',{},'모세의 두 간구를 비교해 봐요.'),
         button('산에서 · 출 32:11',()=>book('32:11'),'sf-verse'),
         button('다음 날 · 출 32:32',()=>book('32:32'),'sf-verse'));
-      pocket.append(title,task,el('div',{class:'cf-options'},heard,seen),hint,evidence,trace,bridge,redo);
+      const other=el('div',{class:'cf-new-order'},redo,forward,backward);
+      const mat=el('div',{class:'cf-mat'},task,el('div',{class:'cf-options'},heard,seen));
+      pocket.append(title,role,mat,hint,evidence,trace,bridge,other);
+      [heard,seen,evidence,redo,forward,backward].forEach(BO.app2d.tapAfterDrag);
+      moveRecord(mat,task,[heard,seen],i=>pick(i===1),()=>{
+        hint.textContent='두 칸 가운데 하나에 놓거나 원하는 칸을 짚어 봐요.';
+      });
       if(!Number.isInteger(p.testimony)||p.testimony<0||p.testimony>3)p.testimony=0;
-      function currentNote(){return notes[Math.min(p.testimony,2)];}
+      if(![0,1,2].includes(p.noteOrder))p.noteOrder=0;
+      function sequence(){
+        return (p.noteOrder===2?[1,2,0]:p.noteOrder===1?[0,2,1]:[0,1,2]).map(i=>notes[i]);
+      }
+      function currentNote(){return sequence()[Math.min(p.testimony,2)];}
       function pick(bySight){
         if(p.testimony>=3)return;
         const n=currentNote();
@@ -190,23 +254,34 @@
           hint.textContent='출 '+n.ref+'에서 무엇으로 알게 되었는지 다시 확인해 봐요.';
           play('tap');evidence.focus({preventScroll:true});return;
         }
-        p.testimony++;save();sync();play('found');
+        p.testimony++;
+        if(p.testimony===3)p.noteRoutes=(p.noteRoutes||0)|(1<<(p.noteOrder||0));
+        save();sync();play('found');
       }
       function sync(){
         const done=p.testimony===notes.length;
-        title.textContent='온우의 기록 · 들은 일과 본 일 '+p.testimony+' / 3';
-        heard.hidden=seen.hidden=evidence.hidden=done;
-        task.textContent=done?'귀로 들은 소리와 눈으로 본 모습을 나눴어요.':currentNote().name;
+        title.replaceChildren('온우의 기록 · 들은 일과 본 일 ',el('span',{},p.testimony+' / 3'));
+        role.textContent=done?'『탐험대 이야기』 두 귀로 들은 소리와 눈으로 본 모습을 나눴어요.':
+          '『탐험대 이야기』 기록을 끌어 놓거나 두 칸 중 하나를 짚어요.';
+        heard.hidden=seen.hidden=evidence.hidden=task.hidden=done;
+        task.replaceChildren(el('small',{},'출 '+currentNote().ref),el('strong',{},currentNote().name));
         evidence.textContent='근거 확인 · 출 '+currentNote().ref;
-        hint.textContent=done?'두 기록의 앞뒤에 놓인 간구도 살펴봐요.':'이 기록은 어느 칸에 놓을까요?';
-        trace.replaceChildren(...notes.slice(0,p.testimony).map(n=>
+        hint.textContent=done?'같은 사건을 두고 모세가 두 번 간구한 기록도 살펴봐요.':p.noteOrder===1?'앞 절부터 살펴봐요.':p.noteOrder===2?'끝 절부터 거슬러 봐요.':'';
+        trace.replaceChildren(...sequence().slice(0,p.testimony).map(n=>
           el('li',{},el('b',{},n.seen?'본 일':'들은 일'),n.name,button('출 '+n.ref,()=>book(n.ref),'sf-verse'))));
-        bridge.hidden=redo.hidden=!done;
+        bridge.hidden=other.hidden=!done;
+        [redo,forward,backward].forEach((b,i)=>b.textContent=['다시 나누기','앞 절부터 나누기','끝 절부터 나누기'][i]+(i>0&&(p.noteRoutes&(1<<i))?' ✓':''));
       }
-      sync();panel.append(pocket);
+      pocket.addEventListener('toggle',()=>{
+        if(pocket.open)pocket.scrollIntoView({block:'center'});
+      });
+      sync();bar.append(pocket);
     }
     addReading(current.verse);
-    if(!done)panel.append(feedback,button('동료에게 묻기',ask,'sf-hint'));
+    if(!done){
+      if(phase!==2)panel.append(feedback);
+      panel.append(button('동료에게 묻기',ask,'sf-hint'));
+    }
     const ending=el('div',{class:'cf-ending'});
     if(index===2){
       ending.append(button('모세의 간구 · 출 32:32',()=>book('32:32'),'sf-verse'),
