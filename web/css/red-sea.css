@@ -192,3 +192,48 @@
   .rs-companion i {animation:rs-signal 1.4s ease-in-out infinite alternate;}
   @keyframes rs-signal {to {transform:translateY(-3px);}}
 }
+
+/* 소고 장단을 내 사진과 나란히 남긴다. 소리를 꺼도 각 칸과 친구들이 화답한다. */
+.rs-control.rs-make-song {width:100%;font-weight:700;color:#253939;background:#ffe0a0;border:2px solid #d6a865;margin-top:5px;}
+.rs-songbook {position:fixed;inset:0;margin:auto;padding:0;border:1px solid #d2ae68;border-radius:18px;background:#fff5dc;color:#27393b;width:min(94vw,440px);max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 55px #09151260;}
+.rs-songbook::backdrop {background:#072127bc;}
+.rs-songbook>header,.rs-song-body figcaption,.rs-song-friends {display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.rs-songbook>header {background:#183b43;color:#fff5de;padding:8px 12px;position:sticky;top:0;z-index:1;}
+.rs-songbook h2 {font:1.38rem/1.24 var(--f-display);margin:0;}
+.rs-song-body {padding:12px;display:grid;gap:12px;}
+.rs-song-body figure,.rs-song-body section {margin:0;min-width:0;}
+.rs-song-photo {position:relative;overflow:hidden;aspect-ratio:2.32;border-radius:10px;background:#bba16f;}
+.rs-song-photo img,.rs-song-photo .rs-print-view {display:block;width:100%;height:100%;object-fit:cover;object-position:center 43%;}
+.rs-song-body figcaption {font-size:.92rem;padding-top:6px;}
+.rs-songbook .rs-control,.rs-songbook .rs-primary {font-size:.96rem;padding:7px 11px;min-width:44px;flex-shrink:0;}
+.rs-song-friends {justify-content:flex-start;padding-block:4px;}
+.rs-song-friends b {color:#374d46;}
+.rs-song-row,.rs-song-keys {display:flex;gap:5px;margin:6px 0;}
+.rs-song-row span {display:grid;place-items:center;flex:1;border-radius:9px;min-height:36px;font-weight:700;color:#806d4c;border:1px dashed #a48a63;}
+.rs-song-row span.ink {background:#e9d6aa;border:1px solid #b09a6b;color:#2f392f;}
+.rs-song-row span.lit {color:#fff8e8;background:#135c5b;border:2px solid #f7bc48;}
+.rs-song-keys button {border:2px solid #9d6836;border-radius:14px;background:#f4d491;color:#3a2f19;min-height:64px;flex:1;font:inherit;cursor:pointer;touch-action:manipulation;}
+.rs-song-keys button:nth-child(2) {background:#ecd3cb;border-color:#aa6d57;}
+.rs-song-keys button:last-child {background:#edf1df;border-color:#829369;}
+.rs-song-key strong,.rs-song-key span {display:block;line-height:1.36;}
+.rs-song-key span {font-size:.9rem;}
+.rs-song-key strong {font-size:1.3rem;}
+.rs-song-keys .rs-song-key.lit,.rs-song-keys .rs-song-key:active {color:#fff9ef;background:#18464f;box-shadow:inset 0 0 0 3px #ffd074;}
+.rs-song-hint {font-size:.97rem;line-height:1.4;margin-block:6px;min-height:2.8em;}
+.rs-song-tools {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.rs-song-tools .rs-primary {background:#854322;color:#fffbeb;border:1px solid #673b26;}
+.rs-song-tools .rs-primary:disabled {background:#eee5d0;border-color:#c5b38d;color:#6a5847;}
+.rs-song-body small {display:block;margin-top:8px;color:#705536;}
+.rs-songbook [hidden],.mr-controls .rs-make-song[hidden] {display:none;}
+.rs-songbook button:focus-visible {outline:3px solid #bf6720;outline-offset:2px;}
+@media(max-height:660px) and (max-width:699px) {
+  .rs-songbook {max-height:98dvh;}
+  .rs-song-body {padding:9px;gap:4px;}
+  .rs-song-photo {aspect-ratio:3.6;}
+  .rs-song-hint {margin-block:3px;}
+}
+@media(min-width:700px) {
+  .rs-songbook {width:min(94vw,780px);}
+  .rs-song-body {grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;gap:18px;}
+  .rs-song-photo {aspect-ratio:1.55;}
+}

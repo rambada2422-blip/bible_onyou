@@ -55,6 +55,156 @@
 
   const basic=['center','rim','center'],echo=['rim','center','center','rim','center'];
   const names={center:'가운데',rim:'가장자리'};
+  // 수첩과 원정은 관찰 진도가 다르다. 내가 만든 장단만 같은 나이의 사진첩에 함께 둔다.
+  function songPage(sound,stop){
+    const tier=app.state.tier==='t1'?'t1':app.state.tier==='t3'?'t3':'t2';
+    const length={t1:3,t2:5,t3:7}[tier];
+    const glyph={center:'둥',rim:'챙',rest:'쉼'};
+    const old=app.state.shoreSongs?.[tier];
+    const pattern=a=>Array.isArray(a)&&a.length<=length&&a.every(k=>Object.hasOwn(glyph,k))?a.slice():[];
+    const saved=pattern(old?.saved),draft=pattern(old?.draft);
+    const book={saved:saved.length===length?saved:[],draft,picture:Number.isInteger(old?.picture)?old.picture:-1,
+      slow:typeof old?.slow==='boolean'?old.slow:tier==='t1',answered:old?.answered===true};
+    const make=(label,fn,cls='rs-control')=>el('button',{type:'button',class:cls,on:{click:fn}},label);
+    const entry=make('',open,'rs-control rs-make-song');
+    function label(){
+      entry.textContent=book.saved.length?'내 장단 다시 열기':book.draft.length?'내 장단 이어 만들기':'내 장단 만들기';
+    }
+    function keep(){
+      const all=app.state.shoreSongs;
+      if(!all||typeof all!=='object'||Array.isArray(all))app.state.shoreSongs={};
+      app.state.shoreSongs[tier]=book;
+      label();app.save();
+    }
+    function open(){
+      stop();
+      const dialog=el('dialog',{class:'rs-songbook','aria-labelledby':'rs-own-title'});
+      const title=el('h2',{id:'rs-own-title'}),close=make('닫기',()=>dialog.close());
+      const memory=el('div',{class:'rs-song-photo'}),caption=el('strong',{});
+      const photos=[{id:-1,name:'미리암이 있는 물가',src:'song'},{id:-2,name:'건너편 기슭',src:'bank'}];
+      const prints=app.redSeaFilmPlayer.album(()=>{});
+      [...prints.children].forEach(print=>{
+        const i=Number(print.dataset.subject);
+        photos.push({id:i,name:'휴의 행렬 사진 · '+print.textContent.split(' · ')[0],photo:print.firstElementChild});
+      });
+      let current=Math.max(0,photos.findIndex(p=>p.id===book.picture));
+      function photo(){
+        const p=photos[current];
+        memory.replaceChildren(p.photo||el('img',{src:BO.redSeaImages?.[p.src]||'./assets/red-sea/'+p.src+'.webp',alt:p.name}));
+        caption.textContent=p.name;
+      }
+      const flip=make('사진 바꾸기',()=>{current=(current+1)%photos.length;book.picture=photos[current].id;photo();keep();});
+      const row=el('div',{class:'rs-song-row','aria-label':'내 장단 순서'});
+      const hint=el('p',{class:'rs-song-hint',role:'status'});
+      const kids=['choeon','hyu'].map((who,i)=>app.pic(who+'-avatar','rs-reply',i?'휴':'최온'));
+      const pulse=el('b',{}),reply=el('div',{class:'rs-song-friends'},kids,pulse);
+      const tools=el('div',{class:'rs-song-tools'}),pads={};
+      const keys=el('div',{class:'rs-song-keys','aria-label':'장단을 두드려요'});
+      ['center','rim','rest'].forEach(kind=>{
+        const key=pads[kind]=make('',()=>strike(kind),'rs-song-key');
+        key.append(el('strong',{},glyph[kind]),el('span',{},kind==='rest'?'한 박 쉬기':names[kind]));
+        keys.append(key);
+      });
+      let mode=book.draft.length||!book.saved.length?'write':'read',at=0,playing=false,timer;
+      const tempo=make('',()=>{silence();book.slow=!book.slow;keep();draw(book.slow?'느린 장단으로 바꿨어요.':'원래 빠르기로 돌아왔어요.');});
+      const undo=make('한 박 지우기',()=>{silence();book.draft.pop();keep();draw();});
+      const listen=make('장단 재생',()=>playing?silence():play());
+      const record=make('사진에 장단 남기기',()=>{
+        if(book.draft.length!==length||!book.draft.some(k=>k!=='rest'))return;
+        silence();book.saved=book.draft.slice();book.draft=[];book.answered=false;
+        mode='read';keep();draw('장단을 남겼어요. 두 친구가 화답해요.');play();
+      },'rs-primary');
+      const edit=make('다른 장단 만들기',()=>{
+        silence();mode='write';book.draft=[];draw('새 장단을 남길 때까지 이전 장단은 그대로예요.');
+      });
+      const back=make('남긴 장단으로',()=>{silence();mode='read';book.draft=[];keep();draw();});
+      const answer=make('친구 따라 치기',()=>{
+        mode='echo';at=0;draw('친구들의 장단이 끝나면 같은 순서로 답해요.');play();
+      },'rs-primary');
+      function clear(){
+        Object.values(pads).forEach(b=>b.classList.remove('lit'));
+        kids.forEach(k=>k.classList.remove('rs-sing'));
+        row.querySelector('.lit')?.classList.remove('lit');
+      }
+      function silence(){
+        clearTimeout(timer);clear();playing=false;
+        listen.textContent=mode==='echo'?'한 번 더 듣기':'장단 재생';
+        pulse.textContent=mode==='echo'?'내 차례':mode==='write'?'내 장단 · '+book.draft.length+' / '+length:book.answered?'화답을 마쳤어요 ✓':'최온과 휴의 화답';
+      }
+      function light(k,i,friend){
+        clear();pads[k].classList.add('lit');row.children[i]?.classList.add('lit');
+        if(friend)kids[i%2].classList.add('rs-sing');
+        pulse.textContent=(friend?(i%2?'휴':'최온'):'나')+' · '+glyph[k]+'　'+(i+1)+' / '+length;
+        if(k!=='rest')sound.hit(k);
+      }
+      function play(){
+        silence();
+        const line=mode==='write'?book.draft:book.saved;
+        if(!line.length)return;
+        let index=0;
+        playing=true;listen.textContent='장단 멈추기';
+        function next(){
+          if(!dialog.open||document.hidden||index===line.length){
+            silence();
+            if(mode==='echo')hint.textContent='빛났던 자리와 쉼을 따라 눌러요.';
+            return;
+          }
+          const kind=line[index];light(kind,index++,true);
+          timer=setTimeout(next,book.slow?810:545);
+        }
+        next();
+      }
+      function draw(message){
+        const writing=mode==='write',echoing=mode==='echo',line=writing?book.draft:book.saved;
+        title.textContent=writing?'내 장단 만들기':echoing?'친구 따라 치기':'물가에 남긴 장단';
+        row.replaceChildren(...Array.from({length},(_,i)=>{
+          const shown=line[i]&&(!echoing||i<at);
+          return el('span',{class:shown?'ink':''},shown?glyph[line[i]]:String(i+1));
+        }));
+        keys.hidden=!(writing||echoing);
+        tempo.textContent=book.slow?'보통 빠르기':'천천히 듣기';
+        listen.disabled=!line.length;
+        undo.hidden=record.hidden=!writing;undo.disabled=!line.length;
+        answer.hidden=edit.hidden=mode!=='read';
+        back.hidden=mode==='read'||!book.saved.length;
+        record.disabled=line.length!==length||line.every(k=>k==='rest');
+        hint.textContent=message||(writing?line.length===length?
+          record.disabled?'한 박 지우고 둥이나 챙을 넣어 봐요.':'사진과 함께 남겨요. 마지막 한 박을 고쳐도 돼요.':
+          '둥, 챙, 쉼으로 '+length+'칸을 채워요.':echoing?'같은 순서로 답해요.':'사진과 함께 듣거나, 두 친구의 장단에 답해요.');
+        silence();
+      }
+      function strike(k){
+        if(mode==='read'||mode==='echo'&&playing)return;
+        silence();
+        if(mode==='write'){
+          if(book.draft.length===length){hint.textContent='한 박을 지우면 다시 넣을 수 있어요.';return;}
+          book.draft.push(k);keep();draw();light(k,book.draft.length-1,false);
+        }else{
+          if(k!==book.saved[at]){
+            hint.textContent=(at+1)+'번째는 '+glyph[book.saved[at]]+'이에요. 이 자리에서 다시 해 봐요.';
+            return;
+          }
+          at++;
+          if(at===length){mode='read';book.answered=true;keep();draw('장단을 이어 받았어요! 친구들이 함께 답해요.');play();return;}
+          draw('좋아요. 다음 박을 이어 봐요.');light(k,at-1,false);
+        }
+        timer=setTimeout(silence,300);
+      }
+      const listeners=new AbortController();
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();},{signal:listeners.signal});
+      window.addEventListener('blur',silence,{signal:listeners.signal});
+      dialog.addEventListener('close',()=>{
+        silence();listeners.abort();dialog.remove();entry.focus({preventScroll:true});
+      },{once:true});
+      tools.append(listen,tempo,undo,record,answer,edit,back);
+      dialog.append(el('header',{},title,close),el('div',{class:'rs-song-body'},
+        el('figure',{},memory,el('figcaption',{},caption,flip)),
+        el('section',{},reply,row,hint,keys,tools,el('small',{},'『탐험대 이야기』 내가 지은 장단'))));
+      entry.after(dialog);photo();draw();dialog.showModal();
+    }
+    label();
+    return {entry,has:()=>Boolean(book.saved.length||book.draft.length)};
+  }
   function drumGame({state,save,sound,controls,status,footer,done}){
     const drum=el('div',{class:'rs-drum',role:'group','aria-label':'탐험대의 소고'});
     const skin=el('img',{class:'rs-drumskin',alt:'',width:440,height:440,src:BO.redSeaImages?.drum || 'assets/red-sea/drum.webp'});
@@ -66,6 +216,7 @@
     const challenge=el('button',{type:'button',class:'rs-control'});
     const slow=el('button',{type:'button',class:'rs-control'},'느리게 듣기');
     const replay=el('button',{type:'button',class:'rs-control'},'내 장단 듣기');
+    const personal=songPage(sound,stop);
     const partners=['choeon','hyu'].map((who,i)=>app.pic(who+'-avatar','rs-reply',i?'휴':'최온'));
     const chorus=el('div',{class:'rs-chorus'},partners,label);
     let sequence,timers=[],lastHit=0;
@@ -111,6 +262,7 @@
       replay.hidden=count()!==sequence.length;
       slow.hidden=!replay.hidden;
       challenge.hidden=state.beat!==basic.length;
+      personal.entry.hidden=challenge.hidden&&!personal.has();
       challenge.textContent=advanced()?'메아리 다시 듣고 도전하기':'메아리 장단 도전';
       status.textContent=message;
     }
@@ -148,13 +300,13 @@
     challenge.addEventListener('click',()=>{
       stop();state.echoBeat=0;delete state.echoTiming;save();render('빛나는 자리를 기억하고 다섯 박자를 따라 해 봐.');play();
     });
-    controls.append(chorus,el('div',{class:'rs-instrument'},drum,el('div',{class:'rs-rhythm-guide'},row,hear,slow,replay,challenge)));
+    controls.append(chorus,el('div',{class:'rs-instrument'},drum,el('div',{class:'rs-rhythm-guide'},row,hear,slow,replay,challenge)),personal.entry);
     footer.append(done);
     render(count()===((advanced()?echo:basic).length)?'장단이 이어졌어!':
       advanced()?'다섯 박자를 다시 듣고 이어서 두드려 봐.':'가운데와 가장자리에서 다른 소리가 나. 장단을 듣고 따라 두드려 봐.');
     return stop;
   }
-  BO.redSeaPlay={instrument,walkingButton,drumGame};
+  BO.redSeaPlay={instrument,walkingButton,drumGame,songPage};
 })();
 
 /* 기존 배포본의 홍해 두 편, 장절과 자막. 영상은 열 때만 요청한다. */
@@ -198,6 +350,7 @@
     subjects.forEach(({name,x,y},i)=>{
       if(!(collected()&(1<<i)))return;
       const print=button(name+' · 다시 찾기',()=>open(i),'rs-print');
+      print.dataset.subject=String(i);
       const photo=el('span',{class:'rs-print-view','aria-hidden':'true'});
       photo.style.backgroundImage='url("'+still+'")';
       photo.style.backgroundPosition=((x-15)/.7)+'% '+((y-15)/.7)+'%';

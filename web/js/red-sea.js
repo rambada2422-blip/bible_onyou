@@ -345,6 +345,8 @@
           d.open=i===2;story.append(d);
         });
         controls.append(button('홍해 다시 목격하기',()=>{tourFirst=undefined;s=fresh();if(!sideTrip)app.state.redSea=s;s.finished=true;turn(0);}));
+        const personal=BO.redSeaPlay.songPage(sound,quiet);
+        if(personal.has())controls.append(personal.entry);
         if(tour){
           const trip=tour.trip();
           if(trip)story.append(tripLines(trip));
