@@ -253,6 +253,16 @@
   function cloudUp() {
     return s.turn % 4 >= 2;
   }
+  function campPhase(id) {
+    if (id === 'Y' && !s.flags.X) return 'early';
+    if (s.flags[id]) return 'passed';
+    if (!s.flags[id+'rest']) return cloudUp() ? 'meet' : 'pitch';
+    return cloudUp() ? 'leave' : 'wait';
+  }
+  const campActions = {
+    early:'첫 진부터', passed:'떠난 자리', meet:'모여 기다리기',
+    pitch:'진 치기', wait:'구름 기다리기', leave:'함께 출발'
+  };
   function frogPositions() {
     if (map.id !== 'frogs') return [];
     return ['F', 'K'].map((id, i) => {
@@ -386,8 +396,10 @@
           : available('RTV').length
             ? '증언 기록'
             : '주변 살피기';
-      case 'years':
-        return near('E') ? '경계에 도착' : available('XY').length ? '구름 관찰' : '하늘 살피기';
+      case 'years': {
+        const camp = available('XY')[0];
+        return near('E') ? '경계에 도착' : camp ? campActions[campPhase(camp)] : '하늘 살피기';
+      }
     }
   }
   function goalWords() {
@@ -426,6 +438,12 @@
     $('rd-find').hidden = !findable();
     frameButton.hidden = map.id !== 'frogs' || game.finished;
     waitButton.hidden = map.id !== 'desert' || game.finished;
+    const atCamp = map.id === 'years' && !game.finished && s.wrap === undefined && available('XY')[0];
+    const phase = atCamp && campPhase(atCamp);
+    $('rd-act').classList.toggle('rd-depart',phase === 'leave');
+    campButton.hidden = atCamp !== 'Y' || !s.flags.X || s.flags.Y === true;
+    if (!campButton.hidden) campButton.textContent = s.campChecks?.[phase] === true ? '야영 메모' :
+      game.gear === 'flask' && !s.sharedFlask ? '물 건네기' : game.gear === 'lens' ? '렌즈 비교' : '하늘 비교';
     const num = String(game.i + 1).padStart(2, '0');
     $('rd-place').textContent = map.place + '  /  ' + map.ref;
     $('rd-title').textContent = map.title;
@@ -479,10 +497,14 @@
     else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
     else if (preview) hint = '수레를 화살표 쪽으로 밀어 한 칸 움직일 수 있다.';
     else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';
-    else if (map.id === 'years' && !near('E') && available('XY').length) {
-      const camp = available('XY')[0];
-      hint = s.flags[camp] ? '일행이 길을 나섰다.' : s.flags[camp+'rest'] && cloudUp()
-        ? '손을 떼고 다시 누르면 출발한다.' : '구름 관찰을 길게 눌러 기다릴 수 있다.';
+    else if (atCamp) {
+      hint = ({
+        early:'첫째 야영지로 먼저 돌아가자.',passed:'이곳의 일행은 길을 나섰다.',
+        meet:'일행이 모일 때까지 길게 눌러 보자.',
+        pitch:'구름이 머물렀다. 진을 치고 쉬자.',
+        wait:'길게 누르면 떠오를 때까지 기다린다.',
+        leave:'손을 떼고 다시 누르면 출발한다.'
+      })[phase];
     }
     if (hint && !saveBroken) $('rd-inventory').textContent = hint;
     $('rd-world').setAttribute(
@@ -600,6 +622,8 @@
     spendTurn();
     save();
     refresh();
+    if (map.id === 'years' && s.flags.X && !s.flags.Y && near('Y') && dist(motion,sites.Y)>1)
+      say('둘째 야영지다. ' + campButton.textContent + '로 일행과 하늘을 살펴볼 수도 있다.');
     if (map.id === 'desert' && s.water < 0) {
       stop();
       exhausted();
@@ -700,6 +724,13 @@
   }
   function finish(extra = '') {
     stop();
+    if (map.id === 'years' && s.campChecks) {
+      const checked = ['meet','pitch','wait','leave'].filter(phase => s.campChecks[phase] === true);
+      if (checked.length && !extra.includes('둘째 야영 메모')) {
+        const tool = game.gear==='flask' ? '동료와 물 나눔' : game.gear==='lens' ? '렌즈로 구름 대조' : '두 하늘 대조';
+        extra += ' · 둘째 야영 메모 · ' + tool + ' · ' + checked.map(phase=>campActions[phase]).join(' → ');
+      }
+    }
     s.wrap = extra;
     save();
     refresh();
@@ -1256,6 +1287,7 @@
         }
         if (!s.flags[id + 'rest']) {
           snapshot();
+          if (id === 'X') s.firstNight = s.turn % 12 >= 6;
           s.flags[id + 'rest'] = true;
           spendTurn();
           save();
@@ -1370,6 +1402,159 @@
     redraw();
     fig.append(image, status, slide);
     return fig;
+  }
+  // 두 번째 야영지의 선택 관찰. 이 창은 하늘·턴·일행의 진행을 바꾸지 않는다.
+  function compareCamp() {
+    if (campButton.hidden || map.id !== 'years' || !near('Y')) return;
+    const phase = campPhase('Y'), high = cloudUp();
+    const gear = game.gear, tier = window.OnyouCampaign?.tier?.();
+    const young = tier === 0, older = tier === 2;
+    const first = '첫째 진 · 진을 칠 때';
+    const second = '둘째 진';
+    const hand = s.turn % 2;
+    const have = s.campChecks?.[phase] === true;
+    const water = gear==='flask' && !have && !s.sharedFlask;
+    const lens = gear==='lens' && !have;
+    const seen = new Set();
+    let look=-1, given=false, studying=water || lens, done=have;
+    const explanation = {
+      meet:'구름은 높지만 둘째 진의 일행은 아직 모이는 중이다. 다음 구름을 기다리자.',
+      pitch:'첫 진처럼 구름이 장막에 닿았다. 짐을 내려놓고 진을 치자.',
+      wait:'짐이 장막 옆에 있고 구름도 아직 머문다. 조금 더 쉬자.',
+      leave:'구름과 장막 사이로 하늘이 보인다. 잠시 쉬었던 일행과 출발하자.'
+    }[phase];
+    const choices = [
+      ['meet','도착할 일행 기다리기'],
+      ['pitch','짐 내려 진 치기'],
+      ['wait','이대로 쉬기'],
+      ['leave','짐 메고 출발하기']
+    ];
+    const skyText = high ? '지붕과 구름 사이에 하늘이 보인다.' : '구름이 지붕 가까이 머문다.';
+    const people = phase==='meet' ? '모이는 중' : phase==='pitch' ? '막 도착' :
+      phase==='wait' ? '짐을 내려놓음' : '쉬고 짐을 멤';
+    panel('탐험대 이야기 · 둘째 야영지','일행에게 남길 메모','',[],(box,ops)=>{
+      box.classList.add('rd-watch');
+      const stage=newEl('div',undefined,'rd-look');
+      const picture=newEl('canvas');
+      picture.width=720;picture.height=312;
+      picture.setAttribute('role','img');
+      const status=newEl('p','', 'rd-answer');
+      status.setAttribute('role','status');
+      const question=newEl('p','', 'rd-question');
+      const buttons=newEl('div',undefined,'rd-spots');
+      const tool=newEl('button',water?'물병':lens?'렌즈':'두 하늘','rd-tool');
+      const guide=btn('그림 설명',()=>{ status.textContent=description(); },'minor');
+      const back=btn('지도 돌아가기',close,'minor');
+      const teach=btn('판단 도움',()=>{ status.textContent=explanation; },'minor');
+      const legend=newEl('div',undefined,'rd-legend');
+      stage.append(picture,buttons,tool);
+      box.insertBefore(question,ops);
+      box.insertBefore(stage,ops);
+      box.insertBefore(legend,ops);
+      box.insertBefore(status,ops);
+      const painter=makeRoadArt(picture,()=>{});
+      function description() {
+        if (studying && water) return given ? '두 친구 모두 물병을 들고 있다.' :
+          (hand ? '왼쪽' : '오른쪽')+' 친구는 물병을 들었고 다른 친구가 빈손을 내밀고 있다.';
+        return '첫째 진은 장막에 구름이 닿아 있다. 둘째 진은 '+skyText+' 일행은 '+people+'.';
+      }
+      function paint() {
+        painter.campScene({night:s.turn%12>=6, firstNight:!!s.firstNight,lift:high,
+          phase,water:studying && water,offered:given,look,hand});
+        picture.setAttribute('aria-label',description());
+      }
+      function decide() {
+        studying=false;
+        look=-1;
+        tool.hidden=buttons.hidden=true;
+        legend.replaceChildren(newEl('span',first),newEl('span',second+' · '+people));
+        paint();
+        question.textContent= done ? '둘째 진에서 내가 남긴 메모' : '지금 하늘과 일행을 보고 다음 행동을 고르자.';
+        status.textContent=done ? explanation : young ? explanation : older ?
+          '구름의 높이와 일행의 짐을 함께 살피자.' : skyText;
+        ops.replaceChildren();
+        if(!done) {
+          // 어린이는 두 그림의 차이를 먼저 보여 주고 선택지를 두 개로 줄인다.
+          const alternative={meet:'leave',pitch:'leave',wait:'leave',leave:'wait'}[phase];
+          for(const [id,name] of choices) {
+            if(young && id!==phase && id!==alternative) continue;
+            ops.append(btn(name,()=>{
+              if(id!==phase) {
+                status.textContent = id==='leave' && phase==='meet' ? '떠오른 구름 아래, 뒤에 오는 일행을 먼저 기다리자.' :
+                  '짐과 하늘을 다시 보자. '+(young ? explanation : skyText+' 일행은 '+people+'.');
+                return;
+              }
+              if(!s.campChecks || typeof s.campChecks!=='object' || Array.isArray(s.campChecks)) s.campChecks={};
+              s.campChecks[phase]=true;
+              done=true;
+              save();refresh();tone(390,510,0.16);
+              decide();
+              back.focus();
+            }));
+          }
+          ops.append(guide,teach);
+        }
+        ops.append(back);
+      }
+      function examine(i) {
+        if(!studying || given) return;
+        if (water) {
+          if(i!==hand) { status.textContent='그 친구는 물병을 들고 있다. 빈손을 찾자.'; return; }
+          given=true;s.sharedFlask=true;save();refresh();
+          paint();
+          status.textContent='빈손으로 물병을 받았다. 이제 두 진의 하늘을 살펴보자.';
+          tool.hidden=buttons.hidden=true;
+          const next=btn('두 하늘 견주기',()=>{decide();ops.querySelector('button').focus();});
+          ops.replaceChildren(next,back);next.focus();
+          return;
+        }
+        look=i;
+        seen.add(i);
+        paint();
+        status.textContent=(i ? '둘째 진 · '+skyText : '첫째 진 · 구름이 장막에 닿았다.')+
+          (seen.size<2?' 다른 쪽도 렌즈로 살펴보자.':'');
+        buttons.children[i].setAttribute('aria-pressed','true');
+        if (seen.size===2 && !ops.querySelector('.rd-choose')) {
+          const choose=btn('짐과 하늘 판단하기',()=>{decide();ops.querySelector('button').focus();},'rd-choose');
+          ops.prepend(choose);
+          choose.focus();
+        }
+      }
+      modalClose=()=>box.classList.remove('rd-watch');
+      if(!studying) {decide();return;}
+      question.textContent=water ? '빈손을 내민 친구에게 물병을 건네자.' : '렌즈로 두 진의 구름과 장막을 차례로 살펴보자.';
+      status.textContent=water ? '물병을 끌어 주거나 친구를 누르자.' : '렌즈를 옮기거나 양쪽을 한 번씩 누르자.';
+      for(let i=0;i<2;i++){
+        const part=btn(water ? (i?'오른쪽 친구':'왼쪽 친구') : (i?'둘째 진 구름':'첫째 진 구름'),()=>examine(i));
+        if(!water) part.setAttribute('aria-pressed','false');
+        buttons.append(part);
+      }
+      ops.append(guide,back);
+      let grip=null;
+      tool.onpointerdown=e=>{
+        if(e.button!==0 || !e.isPrimary) return;
+        grip={id:e.pointerId,x:e.clientX,y:e.clientY};
+        tool.setPointerCapture(e.pointerId);
+      };
+      tool.onpointermove=e=>{
+        if(grip?.id!==e.pointerId) return;
+        tool.style.translate=(e.clientX-grip.x)+'px '+(e.clientY-grip.y)+'px';
+      };
+      tool.onpointerup=e=>{
+        if(grip?.id!==e.pointerId) return;
+        const moved=Math.hypot(e.clientX-grip.x,e.clientY-grip.y)>7;
+        grip=null;tool.style.translate='';
+        if (!moved) return;
+        const r=picture.getBoundingClientRect();
+        if(e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom)
+          examine(e.clientX < r.left+r.width/2 ? 0 : 1);
+        else status.textContent='그림 위에 놓아 보자. 그림을 직접 눌러도 된다.';
+      };
+      tool.onlostpointercapture=()=>{grip=null;tool.style.translate='';};
+      tool.onclick=()=>{if(!given && studying && seen.size<2)buttons.children[seen.has(0)?1:0].focus();};
+      paint();
+    });
+    if (studying) dialogBody.querySelector('.rd-spots button').focus();
   }
   function journal() {
     panel(
@@ -1544,7 +1729,8 @@
   }
   const frameButton = btn('한 동작', tickFrog, 'rd-freeze');
   const waitButton = btn('그늘 기다리기', waitInPlace, 'rd-wait');
-  $('rd-act').after(frameButton, waitButton);
+  const campButton = btn('하늘 비교', compareCamp, 'rd-camp');
+  $('rd-act').after(frameButton, waitButton, campButton);
   $('rd-menu').onclick = menu;
   $('rd-book').onclick = journal;
   $('rd-help').onclick = help;

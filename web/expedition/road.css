@@ -398,7 +398,7 @@ body.on-road {
     font-size: 17px;
   }
 }
-@media (max-height: 500px) and (min-width: 580px) {
+@media (max-height: 500px) and (min-width: 548px) {
   .rd-shell {
     padding: 0 10px;
   }
@@ -584,7 +584,7 @@ body.on-road {
   border-radius: 50% 0 50% 50%;
   transform: rotate(-45deg);
 }
-@media (max-height: 500px) and (min-width: 580px) {
+@media (max-height: 500px) and (min-width: 548px) {
   .rd-main { grid-template-columns: minmax(0, 1fr) 225px; }
   .rd-actions, .rd-actions:has(.rd-freeze:not([hidden]), .rd-wait:not([hidden])) {
     min-width: 108px;
@@ -610,3 +610,78 @@ body.on-road {
 #rd-world.rd-pushable:active { cursor: grabbing; }
 #rd-dialog .rd-river input { display: block; width: 95%; margin: 0 auto; height:44px; accent-color:#f8d394; cursor: ew-resize; }
 #rd-dialog .rd-river canvas { cursor: zoom-in; }
+
+/* 긴 행군. 기다리는 손과 출발하는 손은 글과 색을 함께 바꾼다. */
+.rd-actions #rd-act.rd-depart {background:#a2ead0;color:#102f2b;box-shadow:inset 0 0 0 2px #f0f7d2}
+.rd-actions .rd-camp {color:#bdebd9;border-color:#7ab9a5;background:#203f3e;min-height:44px}
+#rd-dialog:has(.rd-watch) {width:min(462px,95vw);max-width:95vw;max-height:95dvh;padding:clamp(12px,2.2vw,20px);overflow:auto}
+#rd-dialog .rd-watch h2 {font-size:clamp(20px,4vw,25px);margin:3px 0}
+#rd-dialog .rd-watch p {line-height:1.35;margin:6px 0}
+.rd-watch .rd-look {position:relative;margin:9px auto;width:100%}
+.rd-watch canvas {display:block;width:100%;border-radius:10px}
+.rd-watch .rd-spots:not([hidden]) {position:absolute;inset:0;display:flex}
+.rd-watch .rd-spots button {
+  width:50%;padding:0 0 4px;display:flex;align-items:flex-end;justify-content:center;
+  color:white;font-weight:bold;font-size:14px;border:0;text-shadow:0 1px 2px black;
+  background:linear-gradient(transparent calc(100% - 32px),#102637ea calc(100% - 26px));border-radius:10px
+}
+.rd-watch .rd-spots button[aria-pressed=true] {box-shadow:inset 0 0 0 3px #fae1a2}
+.rd-watch .rd-tool {position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);
+  min-width:48px;height:48px;touch-action:none;cursor:grab;z-index:2;box-shadow:0 2px 8px #031634aa;
+  border-radius:50%;font-weight:700;border:2px solid #fff0bc;color:#1b3738;background:#a1e4d0}
+.rd-watch .rd-legend {display:grid;grid-template-columns:1fr 1fr;font-size:13px;color:#f9dbac;text-align:center;word-break:keep-all}
+.rd-watch .rd-answer {background:#18232b;color:#cdf6df;border-left:3px solid #70b4a8;padding:5px 8px}
+.rd-watch .rd-opts {margin-top:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rd-watch .rd-opts button {min-height:44px;padding:5px;font-size:14px;word-break:keep-all}
+.rd-watch .rd-opts button:only-child,.rd-watch .rd-choose {grid-column:1/-1}
+.rd-watch button:focus-visible {outline:3px solid #abebff;outline-offset:1px}
+@media(max-width:699px) {
+  .rd-actions:has(.rd-camp:not([hidden])) {width:60%;grid-template-columns:1fr 1fr;min-width:0}
+  .rd-actions:has(.rd-camp:not([hidden])) #rd-act,.rd-actions button.rd-camp {font-size:14px;padding:3px 4px;word-break:keep-all;min-height:44px}
+  .rd-actions:has(.rd-camp:not([hidden])) #rd-undo {grid-column:1/-1}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #rd-dialog:has(.rd-watch) {width:min(95vw,710px);padding:10px}
+  .rd-watch {display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto auto 1fr auto auto;gap:3px 12px}
+  #rd-dialog .rd-watch small {grid-area:1 / 1}
+  #rd-dialog .rd-watch h2 {grid-area:2 / 1;font-size:18px;margin:0}
+  .rd-watch .rd-look {grid-area:3 / 1;margin:0 auto;align-self:center;max-width:60dvh}
+  .rd-watch .rd-legend {grid-area:4 / 1}
+  #rd-dialog .rd-watch p {font-size:13px;line-height:1.23;margin:0}
+  .rd-watch .rd-question {grid-area:1 / 2 / 3 / 3}
+  .rd-watch .rd-answer {grid-area:5 / 1}
+  .rd-watch .rd-opts {grid-area:3 / 2 / 6 / 3;margin-top:0;gap:5px;align-self:center}
+  .rd-watch .rd-opts button {font-size:13px;padding:3px}
+}
+@media(max-height:500px) and (min-width:548px){
+  .rd-actions:has(.rd-camp:not([hidden])) {width:108px;grid-template-columns:1fr;}
+}
+@media(max-height:360px) and (min-width:548px){
+  .rd-main {row-gap:3px}
+  .rd-heading>div:first-child {display:flex;align-items:baseline;gap:10px}
+  .rd-heading h1 {font-size:19px;order:-1}
+  .rd-heading p {font-size:11px}
+  .rd-objective p {font-size:14px;line-height:1.2}
+  .rd-objective > div {line-height:1.25}
+  .rd-frame canvas {height:clamp(180px, calc(100dvh - 86px), 270px)}
+  .rd-dashboard {justify-content:space-between}
+}
+@media(max-width:359px) and (max-height:600px) {
+  #rd-dialog .rd-watch p {font-size:14px;margin:4px 0}
+  .rd-watch .rd-opts {gap:5px}
+  .rd-watch .rd-look {margin:6px auto}
+}
+/* 좁은 가로 화면에서 세 기록을 놓는 동안 빈자리와 선택지를 함께 본다. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:500px) {
+  #rd-dialog:has(.rd-slots) {max-width:min(95vw,750px);width:95vw;max-height:95dvh;padding:10px}
+  #rd-dialog-body:has(.rd-slots) {
+    display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:auto auto auto 1fr auto;gap:3px 12px
+  }
+  #rd-dialog-body:has(.rd-slots)>:not(.rd-opts) {grid-column:1}
+  #rd-dialog-body:has(.rd-slots) h2 {font-size:20px;margin:0}
+  #rd-dialog-body:has(.rd-slots) p {font-size:14px;line-height:1.28;margin:0}
+  #rd-dialog-body .rd-slots {margin:2px 0;font-size:14px;padding-left:22px}
+  #rd-dialog-body .rd-slots li {padding:5px;margin:4px 0}
+  #rd-dialog-body:has(.rd-slots) .rd-opts {grid-area:1/2/6/3;display:grid;margin:0;align-self:center}
+  #rd-dialog-body:has(.rd-slots) .rd-opts button {font-size:14px;padding:5px;word-break:keep-all}
+}

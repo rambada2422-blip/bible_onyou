@@ -648,6 +648,11 @@ function makeRoadArt(canvas, redraw) {
     else if (ch === 'X' || ch === 'Y') {
       oval(5,0,21 - (state.turn % 4) * 3,4,'#30384e63');
       tent();
+      if(ch==='Y') {
+        line([[-15,-12],[-1,-22],[12,-18]],'#407570',2.4);
+        line([[18,-2],[18,-21]],'#50362c',1.4);
+        poly([[18,-21],[27,-18],[18,-15]],'#97d4c3');
+      }
       if (state.flags[ch+'rest'] && !state.flags[ch] && state.turn % 4 < 2) {
         box(9, -4, 6, 5, 4, timber);
         box(14, -1, 5, 5, 4, sunBrick);
@@ -1034,7 +1039,9 @@ function makeRoadArt(canvas, redraw) {
         place(site.x,site.y,() => {
           const packed = s.flags[id+'rest'] && ui.cloud;
           const side = packed ? 19 : -16;
-          person(side, 4, '#b87851', packed ? -1 : 1, time, !s.flags[id+'rest'], false);
+          person(side, 4, id==='Y' ? '#508e83' : '#b87851', packed ? -1 : 1, time, !s.flags[id+'rest'], false);
+          if(id==='Y' && s.campChecks)
+            person(side-10,10,'#c57358',1,time,packed,false);
           if (packed) box(side-3,-6,6,4,4,timber);
         });
       }
@@ -1231,5 +1238,85 @@ function makeRoadArt(canvas, redraw) {
     }
     ctx.restore();
   }
-  return { draw, cellAt, projected, reedsPair, sketch };
+  // 두 야영지를 비교하는 그림. 왼쪽은 처음 진을 치던 때, 오른쪽은 지금의 턴을 읽는다.
+  function campScene({night,firstNight,lift,phase,water,offered,look,hand}) {
+    function sky(first) {
+      const dark = first ? firstNight : night;
+      const rising = !first && lift;
+      const gradient = ctx.createLinearGradient(0,0,0,139);
+      gradient.addColorStop(0,dark ? '#152639' : '#50859a');
+      gradient.addColorStop(.7,dark ? '#604961' : '#f7cd93');
+      gradient.addColorStop(1,dark ? '#da8150' : '#daa36c');
+      ctx.fillStyle=gradient;
+      ctx.fillRect(0,0,180,156);
+      if(dark) for(let i=0;i<33;i++)
+        oval(5+169*noise(i,1),7+83*noise(i,6),.9,.8,'#ffe7b4');
+      oval(143,32,11,11,dark?'#fce3b7':'#fff4bd');
+      if (dark) oval(148,28,11,11,'#2c3147');
+      for(let i=0;i<3;i++){
+        const y=76+i*19;
+        poly([[0,y],[25,y-9],[68,y-5],[110,y-14],[145,y-6],[180,y-19],[180,156],[0,156]],
+          [dark?'#473953':'#ac7967',dark?'#6b454b':'#ba8361',dark?'#82594f':'#da9e6e'][i]);
+      }
+      for(let i=0;i<22;i++) oval(173*noise(i,4),109+45*noise(i,8),1+3*noise(8,i),.8,'#64372577');
+      ctx.save();
+      ctx.translate(91,112);ctx.scale(1.95,1.95);tent();
+      if(!first) line([[-15,-12],[-1,-22],[12,-18]],'#4c716f',1.9);
+      ctx.restore();
+      for(let i=0;i<2;i++){
+        const walking=!first && phase==='meet' && i===0, departing=!first && phase==='leave';
+        const x=walking?16:i?151:28, y=walking?143:132;
+        const dir=departing?1:i?-1:1;
+        if(walking) for(let j=0;j<4;j++) oval(2+j*3,148-j%2*3,1.4,.9,'#784e36');
+        person(x,y,i?'#50837d':'#b1664e',dir,.11,walking,false);
+        if(!first && phase!=='wait') {
+          box(x-5*dir,y-9,7,4,8,timber);
+          line([[x-6*dir,y-13],[x,y-12],[x+2*dir,y-8]],'#ffe0ae',1.3);
+        } else box(x+(i?-11:8),132,8,6,6,sunBrick);
+      }
+      const y=rising ? 23 : 57;
+      oval(89,y+8,42,8,dark?'#ea8a4a':'#cfb99a');
+      for(let i=0;i<7;i++) oval(54+i*11,y+6*Math.sin(i*1.4),13,10+i%3,dark?'#ffce82':'#fff5d5');
+      oval(83,y-5,18,12,dark?'#ffe5a1':'#fffbe8');
+    }
+    ctx.save();ctx.scale(canvas.width/360,canvas.height/156);
+    for (let i=0;i<2;i++) {
+      ctx.save();ctx.translate(180*i,0);
+      ctx.beginPath();ctx.rect(0,0,180,156);ctx.clip();
+      sky(i===0);
+      if(look===i) {
+        ctx.save();ctx.beginPath();ctx.arc(88,54,47,0,Math.PI*2);ctx.clip();
+        ctx.translate(88,54);ctx.scale(1.65,1.65);ctx.translate(-88,-54);
+        sky(i===0);ctx.restore();
+        ctx.beginPath();ctx.arc(88,54,47,0,Math.PI*2);ctx.lineWidth=5;ctx.strokeStyle='#f5d994';ctx.stroke();
+        line([[124,84],[149,112]],'#573827',10);
+        line([[124,82],[149,110]],'#d9a64d',5);
+      }
+      ctx.restore();
+    }
+    line([[180,0],[180,156]],'#253339',3);
+    if(water){
+      // 같은 자리의 두 동료를 가까이에서 살핀다. 빈손과 물병의 윤곽을 색 없이도 구별한다.
+      ctx.save();ctx.translate(0,-42);ctx.scale(2,1.28);sky(false);ctx.restore();
+      for(let i=0;i<2;i++){
+        ctx.save();ctx.translate(i?269:91,146);ctx.scale(i?-4.4:4.4,4.4);
+        person(0,0,i?'#31706f':'#aa593d',1,0,false,true);
+        line([[2,-12],[5,-8],[8,-9]],'#d5a178',2.2);
+        if(hand!==i || offered) {
+          line([[7,-9],[8,-12],[10,-12],[10,-9]],'#213b41',1.1);
+          oval(9,-7.3,3,3.9,'#215562');
+          oval(8.5,-7.6,2.3,3,'#66bbca');
+          line([[8,-11],[10,-11]],'#fdf3b4',1.3);
+          line([[7,-7],[10,-7]],'#fcf0af',.7);
+        } else {
+          oval(8.5,-9,1.4,1,'#ffd2a1');
+          line([[7,-12],[7,-14]],'#fff1b1',.7);
+          line([[10,-11],[12,-13]],'#fff1b1',.7);
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  return { draw, cellAt, projected, reedsPair, sketch, campScene };
 }
