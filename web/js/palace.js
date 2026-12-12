@@ -48,8 +48,8 @@
     }
     // 사진의 무음 관찰창에서는 직전 낭독을 끝내고, 닫힐 때만 장면 음악을 되돌린다.
     function openMediaDialog(dialog) {
-      mediaDialog=dialog;
-      pauseMedia(); app.stopReading(); syncScore();
+      pauseMedia(); app.stopReading();
+      mediaDialog=dialog; syncScore();
       dialog.addEventListener('close',()=>{
         dialog.querySelectorAll('video').forEach(movie=>movie.pause());
         if(mediaDialog===dialog){mediaDialog=null;syncScore();}
