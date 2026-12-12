@@ -297,13 +297,14 @@
     work.replaceChildren(scene,panel,controls);
     message.textContent='';
     if(choosing){
-      lead.textContent=level?names[mark]+' 장막과 함께 나눌 이웃을 골라요.':'다른 장막에서도 해 볼까요?';
+      lead.textContent=level?names[mark]+' 장막 '+sizes[mark]+'명과 나눌 이웃을 골라요.':'다른 장막에서도 해 볼까요?';
       const choices=el('div',{class:'wf-trip-homes'});
       for(const k of [0,1,2]){
         if(level&&k===mark)continue;
         const b=action('',()=>{note.home=k;same();},'wf-trip-house');
         const share=sizes[k]+(level?sizes[mark]:0);
-        b.append(tent(k),el('small',{},note.wins&(1<<k)?share+'몫씩 ✓':level?'함께하기':'나누기'));
+        const portions=level?['두 집 합쳐',el('br',{}),'하루 '+share+'몫씩 ✓']:share+'몫씩 ✓';
+        b.append(tent(k),el('small',{},note.wins&(1<<k)?portions:level?'함께하기':'나누기'));
         choices.append(b);
       }
       panel.append(choices);controls.append(back);
