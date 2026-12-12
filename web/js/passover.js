@@ -406,7 +406,11 @@
         } : advance, setCue, openBook, gesture, shutter);
         if (BO.passoverStory) {
           var story = BO.passoverStory.entry(s, rest, resumeScore);
-          body.insertBefore(story, body.querySelector('.po-field-bar'));
+          var bar = body.querySelector('.po-field-bar');
+          if (app.state.tier === 't1') {
+            bar.classList.add('po-story-bar');
+            bar.append(story);
+          } else body.insertBefore(story, bar);
         }
       } else if (step === 10) {
         body.append(el('h3', {}, night[0]), app.refChip(nightRef), el('p', {}, nightfall));

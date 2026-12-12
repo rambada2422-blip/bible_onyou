@@ -7,7 +7,7 @@
 .po-night-open>span:first-child {display:grid;place-items:center;border-radius:50%;background:#f6cd7b;color:#213936;width:2.1rem;height:2.1rem;flex:none}
 .po-night-open small {display:block;color:#f8dfad;font-size:.86em}
 .po-night {
-  width:min(860px,calc(100vw - 16px),max(448px,calc((100dvh - 268px)*1.5)));
+  width:min(860px,calc(100vw - 16px),max(448px,calc((100dvh - 307px)*1.5)));
   max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);margin:auto;padding:0;
   overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
   border:1px solid #f2dcb3;border-radius:17px;background:#fff4d8;color:#2c2921;line-height:1.36;
@@ -51,7 +51,7 @@
   .night-tabs {gap:3px}
   .po-night .night-tab {font-size:.87rem}
 }
-@media(max-height:510px) and (min-width:520px){
+@media(max-height:600px) and (min-width:520px){
   .po-night {width:min(930px,calc(100vw - 12px))}
   .night-view {display:grid;grid-template-columns:minmax(0,1fr) max(271px,39%)}
   .night-controls {gap:3px;padding-inline:6px}
@@ -63,3 +63,9 @@
   .po-night .night-tab {font-size:.86rem}
   .night-controls p {font-size:.87rem}
 }
+/* 짧은 읽기 단계에서는 기존 도구 옆에 재생 그림을 붙인다. */
+.po-field-bar.po-story-bar {display:grid;grid-template-columns:auto auto auto;gap:5px}
+.po-story-bar .pf-action,.po-story-bar .po-night-small {padding:5px 4px;font-size:.9rem;line-height:1.32;word-break:keep-all}
+.po-story-bar .po-night-small {justify-content:center;gap:5px;min-height:44px;border-radius:9px}
+.po-night-small>span:first-child {width:21px;height:21px}
+.po-night-small>span:first-child::after {content:'';margin-left:2px;border:6px solid transparent;border-right:0;border-left:9px solid #243d39}

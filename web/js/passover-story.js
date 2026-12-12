@@ -374,12 +374,12 @@
       let blink=0;
       for(const a of blinkAt)blink=Math.max(blink,ease(t,a,a+.065)*(1-ease(t,a+.092,a+.203)));
       const gaze=(man?-.5:-.95)+(man?1.36:1.79)*look;
-      const up=man?.16+look*.56:.08-look*.85;
+      const up=man ? .16+look*.56:.08-look*.85;
       // 두 눈은 각막 반사광을 남기고, 가까운 눈과 먼 눈의 크기와 눈썹 기울기를 다르게 둔다.
-      eye(-14,-4,man?.99:1.09,gaze,up,blink,man);
+      eye(-14,-4,man ? .99:1.09,gaze,up,blink,man);
       eye(56,-6,.76,gaze,up,blink,man);
       g.save();g.translate(-15,-31-3*look-2*soften);
-      g.rotate((man?.026:-.14)+.03*soften);
+      g.rotate((man ? .026:-.14)+.03*soften);
       path(man?'M-37 4Q-18 -17 28 -6L32 5C16 11 -6 -5 -37 4Z':'M-38 3Q-15 -12 18 -5L27 0Q25 4 13 4 Q-19 -4 -38 3Z','#382020');
       line('M-25 -3Q-7 -9 19 -3','#67322a',2);
       g.restore();
@@ -542,7 +542,7 @@
       g.save();g.globalCompositeOperation='soft-light';rect(0,0,W,H,paper);g.restore();
       rect(0,0,W,H,edge);
       const shift=grip(t);
-      const bounds={foot:[1126,1077,615,160],waist:[1307,564,284,120],hand:[shift.x,shift.y,130,173]};
+      const bounds={foot:[1190,1077,773,160],waist:[1307,564,284,120],hand:[shift.x,shift.y,130,173]};
       const targets={};
       for(const [key,[x,y,width,height]] of Object.entries(bounds)){
         targets[key]=[(x-cx)/w+.5,(y-cy)/w*1.5+.5,width/w,height/w*1.5];
@@ -552,7 +552,7 @@
   }
   const TIMES=[0,3.82,5.92,6.34,10];
   const KEYS=['door','foot','waist','hand','family'];
-  const LINES=['이미 표식이 있는 문 안쪽이에요.','가죽 신 두 짝을 발에 신었어요.','옷 위로 띠를 단단히 맸어요.',
+  const LINES=['이미 표식이 있는 문 안쪽이에요.','어른과 아이가 신을 신었어요.','옷 위로 띠를 단단히 맸어요.',
     '손으로 지팡이를 고쳐 쥐어요.','아이와 어른이 서로 눈을 맞춰요.'];
   const LABELS=['문','신','띠','지팡이','가족'];
   const PARTS=['foot','waist','hand'];
@@ -566,6 +566,14 @@
       const selected=room.familyStory?.seen;
       const list=PARTS.filter(k=>Array.isArray(selected)&&selected.includes(k));
       const headline=el('b',{},'가족이 기다리는 밤 · 10초');
+      if(app.state.tier==='t1'){
+        const label='가족이 기다리는 밤 · 10초 · 선택 · 탐험대 이야기';
+        trigger.title=label;
+        trigger.setAttribute('aria-label',label+(list.length?' · 살핀 차림 '+list.map(k=>LABELS[KEYS.indexOf(k)]).join(' · '):''));
+        trigger.classList.add('po-night-small');
+        trigger.replaceChildren(el('span',{'aria-hidden':'true'}),el('b',{},'가족'));
+        return;
+      }
       trigger.replaceChildren(el('span',{'aria-hidden':'true'},'▶'),el('span',{},headline,
         el('small',{},list.length?'살핀 차림 · '+list.map(k=>LABELS[KEYS.indexOf(k)]).join(' · '):'선택 · 탐험대 이야기')));
     }
@@ -587,7 +595,9 @@
       const close=button('건너뛰기',()=>dialog.close(),'night-close');
       const title=el('h2',{id:'night-title'},'가족이 기다리는 밤');
       const header=el('header',{},el('div',{},el('small',{},'『탐험대 이야기』 · 무음'),title),close);
-      const picture=el('canvas',{width:1080,height:720,role:'img','aria-label':'등잔불 아래에서 신을 신고 지팡이를 든 어른과 아이가 서로를 봅니다.'});
+      // 좁은 화면에서는 2배 안팎의 선명도를 유지하면서 매번 합성하는 픽셀 수를 줄인다.
+      const width=limit(Math.round(innerWidth/3)*6,720,1080);
+      const picture=el('canvas',{width,height:width*2/3,role:'img','aria-label':'등잔불 아래에서 신을 신고 지팡이를 든 어른과 아이가 서로를 봅니다.'});
       const scene=el('div',{class:'night-scene'},picture);
       const draw=illustration(picture);
       const stage=el('div',{class:'night-stage'},scene);
