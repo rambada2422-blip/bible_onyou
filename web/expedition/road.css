@@ -603,3 +603,6 @@ body.on-road {
   .rd-shell .rd-controls { gap: 6px; }
   .rd-shell .rd-objective p { font-size: 16px; }
 }
+#rd-dialog .rd-jumps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#rd-dialog .rd-jumps figure {margin:0;text-align:center;font-size:14px}
+#rd-dialog .rd-jumps img {display:block;width:100%;margin:4px 0}

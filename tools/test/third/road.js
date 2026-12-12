@@ -86,6 +86,10 @@ async function play(browser,origin){
       }
       await shot('06-'+id);
     }
+    if(!before){
+      check.equal(await dialog.locator('.rd-jumps img').count(),2);
+      check.deepEqual(await dialog.locator('.rd-jumps img').evaluateAll(list=>list.map(img=>img.naturalWidth)),[320,320]);
+    }
     await next();await walk('e');await act.tap();await shot('07-발자국');
     await walk('nnenn');await sketch(4);await act.tap();await shot('08-합류');
     await p.reload();await act.waitFor();check.match(await status.innerText(),/2\/3/);
@@ -99,6 +103,12 @@ async function play(browser,origin){
       await p.reload();await act.waitFor();
       check.match(await p.locator('#rd-inventory').innerText(),/점선/);
       await shot('10-지난길');
+      await walk('ee');
+      for(let i=0;i<15;i++)await p.locator('.rd-wait').tap();
+      check.match(await p.locator('#rd-inventory').innerText(),/물이 없다/);
+      await shot('10-빈물통');
+      await p.locator('.rd-wait').tap();
+      await tap('현장 다시 걷기');
       await walk('ee');
     }
     await p.locator('.rd-wait').tap();await shot('11-햇볕');await tap('한 수 되돌리기');

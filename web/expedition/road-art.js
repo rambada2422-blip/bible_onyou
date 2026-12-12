@@ -764,11 +764,11 @@ function makeRoadArt(canvas, redraw) {
     return { x: Math.round((u + v) / 2), y: Math.round((v - u) / 2) };
   }
   function draw(map, s, ui, now) {
-    const rect = canvas.getBoundingClientRect(),
+    const rect = ui.lens ? canvas : canvas.getBoundingClientRect(),
       w = rect.width,
       h = rect.height;
     if (!w || !h) return;
-    const d = Math.min(devicePixelRatio || 1, 2);
+    const d = ui.lens ? 1 : Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) {
       canvas.width = Math.round(w * d);
       canvas.height = Math.round(h * d);
@@ -792,6 +792,11 @@ function makeRoadArt(canvas, redraw) {
       landscape.src = assets[vistas[map.id]];
     }
     layout = transform(w, h, map, hero, ui.overview);
+    if (ui.lens) {
+      // 셔터를 누른 순간의 월드 좌표와 도약 높이로 촬영한다. 조작 표식과 촬영자는 뺀다.
+      const {x,y,h:jump} = ui.lens, k = w / 1.9;
+      layout = {k, ox:w/2 - (x-y)*k, oy:h*0.43 - (x+y)*k/2 + (jump*11+3)*k/24};
+    }
     vista(w, h, pal, time, night, map.id === 'desert' ? ui.sunSide : 0);
     const tiles = [];
     map.rows.forEach((row, y) => Array.from(row).forEach((ch, x) => tiles.push({ x, y, ch, depth: x + y })));
@@ -842,7 +847,7 @@ function makeRoadArt(canvas, redraw) {
           ctx.setLineDash([]);
         }
         if (ui.route.some((p) => p.x === x && p.y === y)) oval(0, 0, 2, 1.1, '#fff1be');
-        if (map.signs[ch]) {
+        if (map.signs[ch] && !ui.lens) {
           ctx.strokeStyle = s.flags[ch] ? '#8aa98d' : '#f5d995';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 2]);
@@ -935,7 +940,7 @@ function makeRoadArt(canvas, redraw) {
             paint: () => person(-1, 0, j ? '#b87851' : '#7c998b', 0, time, f < 1, false)
           });
     }
-    actors.push({
+    if (!ui.lens) actors.push({
       x: hero.x,
       y: hero.y,
       depth: hero.x + hero.y + 0.5,
@@ -963,7 +968,7 @@ function makeRoadArt(canvas, redraw) {
               pt.y >= q.y
             );
           };
-          if (overlaps(hero) || (s.cart && overlaps(s.cart))) ctx.globalAlpha = 0.33;
+          if (overlaps(ui.lens || hero) || (s.cart && overlaps(s.cart))) ctx.globalAlpha = 0.33;
         }
         a.paint();
       })

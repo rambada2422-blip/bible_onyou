@@ -443,7 +443,7 @@
     const shiftText = left === 1 ? '다음 턴 ' + nextDir + ' 그늘' : left + '턴 뒤 ' + nextDir + ' 그늘';
     $('rd-env').textContent =
       map.id === 'desert'
-        ? '물 ' + s.water + ' · ' + (cellShade(s.x, s.y) ? '그늘' : '볕 ' + s.heat + '/3') + ' · ' + shiftText
+        ? '물 ' + Math.max(0, s.water) + ' · ' + (cellShade(s.x, s.y) ? '그늘' : '볕 ' + s.heat + '/3') + ' · ' + shiftText
         : map.id === 'frogs'
           ? '포착 ' + s.shots.length + '/2'
           : map.id === 'sea'
@@ -469,10 +469,11 @@
     const costly = map.id === 'desert' && !cellShade(s.x, s.y) && s.heat >= 2 && s.wrap === undefined;
     $('rd-env').classList.toggle('rd-drink', costly);
     waitButton.classList.toggle('rd-thirst', costly);
-    waitButton.setAttribute('aria-description', costly ? '기다리면 물 한 모금을 마신다.' : '');
+    const waitHint = costly ? (s.water > 0 ? '기다리면 물 한 모금이 줄어든다.' : '물이 없다. 더 기다리면 걸음이 멈춘다.') : '';
+    waitButton.setAttribute('aria-description', waitHint);
     const preview = cartPreview();
     let hint = '';
-    if (costly) hint = '기다리면 물 한 모금이 줄어든다.';
+    if (costly) hint = waitHint;
     else if (map.id === 'desert' && game.lastDesert) hint = '점선은 지난번에 걸은 길이다.';
     else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
     else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';
@@ -563,6 +564,10 @@
       if (s.stepsBack.length > 5) s.stepsBack.shift();
     }
     if (map.id === 'desert') {
+      if (!s.turn) {
+        $('rd-toast').classList.remove('up');
+        msgUntil = 0;
+      }
       (s.trail ||= [[s.x, s.y]]).push([x,y]);
       if (s.trail.length > 128) s.trail.shift();
     }
@@ -767,6 +772,7 @@
       ],
       (box, ops) => {
         if (map.id === 'reeds') box.insertBefore(reedsPair(s.notes), ops);
+        if (map.id === 'frogs') box.insertBefore(jumpPhotos(s.shots), ops);
         if (s.sketch) box.insertBefore(discoveryCard(map, last ? '' : '다음 길에서 반짝임을 한 걸음 멀리서도 볼 수 있다.'), ops);
         if (extra) box.insertBefore(newEl('p', extra, 'rd-personal'), ops);
       }
@@ -1008,33 +1014,18 @@
       return;
     }
     miss = null;
-    paint(performance.now());
-    const rect = canvas.getBoundingClientRect(),
-      pt = art.projected(frog.x, frog.y),
-      scale = canvas.width / rect.width;
     const shot = document.createElement('canvas');
-    shot.width = 164;
-    shot.height = 112;
-    const size = Math.min(rect.width * 0.4, 134);
-    shot
-      .getContext('2d')
-      .drawImage(
-        canvas,
-        (pt.x - size / 2) * scale,
-        (pt.y - size * 0.4) * scale,
-        size * scale,
-        size * 0.68 * scale,
-        0,
-        0,
-        164,
-        112
-      );
+    shot.width = 320;
+    shot.height = 218;
+    makeRoadArt(shot).draw(map, s, {
+      lens:frog, frogs, route:[], shade:cellShade, sunSide:sunSide(), points:sites
+    }, performance.now());
     snapshot();
     s.flags[frog.id] = true;
     s.shots.push({ id: frog.id, url: shot.toDataURL('image/jpeg', 0.72) });
     save();
     refresh();
-    if (s.shots.length === 2) finish('강가와 부엌에서 찍은 두 장을 보관했다.');
+    if (s.shots.length === 2) finish('두 사진은 다음 현장에서도 기록을 열어 다시 볼 수 있다.');
     else say('도약 한 장. 다음 장소에서 다른 한 장을 찾자.');
   }
   const proof = {
@@ -1330,6 +1321,19 @@
     card.append(sketch,copy);
     return card;
   }
+  function jumpPhotos(shots) {
+    const row = newEl('div', undefined, 'rd-jumps');
+    for (const photo of shots) {
+      const img = newEl('img');
+      const label = photo.id === 'F' ? '강가' : '부엌';
+      img.src = photo.url;
+      img.alt = label + '에서 뛰는 개구리';
+      const frame = newEl('figure');
+      frame.append(img,newEl('figcaption',label));
+      row.append(frame);
+    }
+    return row;
+  }
   function reedsPair(order) {
     const fig = newEl('figure', undefined, 'rd-river');
     const image = newEl('canvas');
@@ -1370,12 +1374,7 @@
           d.append(sum, newEl('p', roadMaps[i].story), newEl('p', entry.extra, 'rd-personal'));
           if (entry.sketch) d.append(discoveryCard(roadMaps[i]));
           if (entry.id === 'reeds') d.append(reedsPair(entry.notes));
-          for (const photo of entry.shots || []) {
-            const img = newEl('img');
-            img.src = photo.url;
-            img.alt = photo.id === 'F' ? '강가의 개구리' : '부엌의 개구리';
-            d.append(img);
-          }
+          if (entry.shots?.length) d.append(jumpPhotos(entry.shots));
           box.insertBefore(d, ops);
         }
       }
@@ -1474,7 +1473,7 @@
     miss = null;
     frogClock += 0.25;
     refresh();
-    say('동작을 멈춰 관찰한다. 셔터 또는 F를 누를 수 있다.');
+    say('F로 한 동작씩 움직이고 셔터로 사진을 찍는다.');
   }
   function help() {
     panel(
