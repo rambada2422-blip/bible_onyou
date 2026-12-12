@@ -171,6 +171,8 @@ async function checks(page,setFault) {
   await page.waitForFunction(()=>document.querySelector('.js6 video').ended);
   const end=await measure('끝',false);
   assert(end.paused && end.t===8 && end.rate===1);
+  assert(end.steps.every(t=>t>=3.5 && t<8));
+  assert(end.steps.every((t,i)=>!i || t-end.steps[i-1]>=.22));
   await button('다시 보기').tap();
   await page.waitForFunction(()=>document.querySelector('.js6 video').currentTime>.08);
   await button('건너뛰기').tap();

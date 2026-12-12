@@ -13,7 +13,7 @@ window.BO3D = window.BO3D || {};
   function open(G, entry) {
     var el = G.el, audio = G.FX && G.FX.audio;
     var original = audio && audio.levels(), timer, raf, stepEnd, attempt = 0, lastStep = 0;
-    var shot = -1, closed = false, failed = false, still = false;
+    var shot = -1, lastFootfall = -1, closed = false, failed = false, still = false;
     var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var source = 'assets/jordan-observation.mp4';
     var movie = el('video',{playsinline:'', muted:'', preload:'auto', disablepictureinpicture:'',
@@ -40,7 +40,7 @@ window.BO3D = window.BO3D || {};
         movie.currentTime = i ? 5.625 : 2.65;
         mark(movie.currentTime); controls();
       }}},el('img',{src:G.clue[id],alt:'내가 찍은 '+name,width:220,height:220}),
-      el('b',{text:(i?'② ':'① ')+name}));
+      el('b',{text:i?'② 왼쪽 사람들':'① 오른쪽 강바닥'}));
     });
     var dialog = el('dialog',{class:'js6','aria-labelledby':'js6-title'},
       el('h2',{id:'js6-title',text:'탐험대 관찰 영상 · 8초'}),
@@ -94,9 +94,10 @@ window.BO3D = window.BO3D || {};
       var t = movie.currentTime, step = stepAt(t);
       mark(t);
       // 느린 기기에서 놓친 발소리를 한꺼번에 울리지 않는다.
-      if (step > lastStep && audio && !audio.isMuted()) {
+      if (t < 8 && step > lastStep && t - lastFootfall >= 0.22 && audio && !audio.isMuted()) {
         stopSound();
         stepEnd = audio.sandStep(step % 2 === 0);
+        lastFootfall = t;
       }
       lastStep = step;
       raf = requestAnimationFrame(tick);
@@ -168,6 +169,7 @@ window.BO3D = window.BO3D || {};
       syncSound();
       cancelAnimationFrame(raf);
       lastStep = stepAt(movie.currentTime);
+      lastFootfall = -1;
       controls(); tick();
     };
     movie.onpause = function () { if (!closed && movie.paused) { silence(); controls(); } };
