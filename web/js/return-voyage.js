@@ -26,8 +26,13 @@
     return null;
   }
   // 시내산에서 아이가 직접 셔터를 눌러 남긴 사진들 (자유롭게 고른 풍경, 멀리 선 백성, 산 앞에 친 장막).
-  function ownPhotos() {
-    const wild = app.state.wilderness, stop = wild?.stops?.[wild?.stageIds?.indexOf('sinai')], list = [];
+  function roadBook(tier) {
+    const active=app.state.roadTier || app.state.tier;
+    const source=!tier || !active || active===tier ? app.state : app.state.roadStash?.[tier];
+    return {wilderness:source?.wilderness,trip:source?.exodusTrail?.tentRecord?.trip};
+  }
+  function ownPhotos(tier) {
+    const wild = roadBook(tier)?.wilderness, stop = wild?.stops?.[wild?.stageIds?.indexOf('sinai')], list = [];
     const add = (scene, xy, label) => {
       if (!Object.hasOwn(field.views,scene) || !field.point(xy,null)) return;
       if (!list.some(p=>p.scene===scene && p.xy[0]===xy[0] && p.xy[1]===xy[1])) list.push({scene,xy:[...xy],label});
@@ -48,19 +53,18 @@
   function locationName(cell) { return cell===4?'한가운데':rows[Math.floor(cell/3)]+' '+columns[cell%3]; }
   const stations = {egypt:'애굽 일터',horeb:'호렙',sea:'홍해',desert:'광야',sinai:'시내산'};
   const samePhoto=(a,b)=>a.scene===b.scene && a.xy.every((n,i)=>n===b.xy[i]);
-  function photoTitle(photo,withCell=true) {
+  function photoTitle(photo,withCell=true,tier) {
     if (!validPhoto(photo)) return '';
-    const shot=ownPhotos().find(s=>samePhoto(s,photo));
+    const shot=ownPhotos(tier).find(s=>samePhoto(s,photo));
     return (shot?.label || photo.label || views[photo.scene])+(withCell?' · '+locationName(cellFor(photo.xy)):'');
   }
   // 별도 사진첩. 원정에 제출한 원본과 조각 보상은 바꾸지 않는다.
-  function albumButton(delivered) {
+  function albumButton(delivered,tier=app.state.tier) {
     if (!validPhoto(delivered) || !Object.hasOwn(field.views,delivered.scene)) return null;
-    return button('세 친구의 사진첩 열기',e=>openAlbum(delivered,e.currentTarget),'rp-open');
+    return button('세 친구의 사진첩 열기',e=>openAlbum(delivered,e.currentTarget,tier),'rp-open');
   }
-  function openAlbum(delivered,opener) {
-    const tier=app.state.tier;
-    const photos=[delivered,...ownPhotos().filter(v=>!samePhoto(v,delivered))];
+  function openAlbum(delivered,opener,tier) {
+    const photos=[delivered,...ownPhotos(tier).filter(v=>!samePhoto(v,delivered))];
     const signals=app.state.kitCards?.[tier] || {};
     const recorded=parts.find(p=>Object.hasOwn(stations,signals[p.actor]));
     const photoKey=p=>p.scene+'-'+p.xy.join(',');
@@ -92,7 +96,7 @@
           update();
         });
         const image=print(p);
-        const title=photoTitle(p,tier==='t1'||!!stampOf(p));
+        const title=photoTitle(p,tier==='t1'||!!stampOf(p),tier);
         image.setAttribute('aria-label',title+' 확대');
         b.dataset.photo=String(i);
         b.append(image,el('strong',{},i?'내 수첩':'박사에게 전달'),el('span',{},title));
@@ -207,7 +211,7 @@
       marker.replaceChildren(app.pic(tool.actor+'-avatar','rp-stamp',''));
       marker.style.left=Math.max(8,Math.min(92,photo.xy[0]))+'%';
       marker.style.top=Math.max(16,Math.min(84,photo.xy[1]))+'%';
-      note.textContent=photoTitle(photo)+' · '+tool.who+'의 도장을 찍었어요.'+(saved===false?' 이 화면에서만 보여요.':'');
+      note.textContent=photoTitle(photo,true,tier)+' · '+tool.who+'의 도장을 찍었어요.'+(saved===false?' 이 화면에서만 보여요.':'');
       keep.textContent=photos.length>1?'다음 사진에 도장 찍기':'다른 친구와 다시 해 보기';
     }
     showSheet(); update();
@@ -501,5 +505,5 @@
     if(trip.arrived) lab(); else if(trip.fitted.length===3) camera(); else workshop();
     title.focus({preventScroll:true});
   }
-  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton};
+  BO.returnVoyage={open,ownPhotos,print,photoTitle,albumButton,roadBook};
 })();

@@ -46,9 +46,18 @@ const [out,file='dist/expedition.html']=process.argv.slice(2);
         await shot(route+'-'+(camp+1)+'-힌트');
         if (!camp) await tap('벽돌 기록');
         if (camp===1) {
-          if (i===2) await tap('부엌 사진');
+          if (i===2) {
+            await tap('부엌 사진','야영 수첩 보기');
+            assert.match(await p.locator('.notice').innerText(),/부엌까지 찾음 · 다음은 마당/);
+            await shot(route+'-부엌뒤');
+          }
           await tap('마당 사진');
-          if (i) await tap('강가 사진');
+          if (i) {
+            await tap('야영 수첩 보기');
+            assert.match(await p.locator('.notice').innerText(),/마당까지 찾음 · 다음은 강가/);
+            await shot(route+'-마당뒤');
+            await tap('강가 사진');
+          }
         }
         if (camp===2) {
           assert.match(await p.locator('.notice').innerText(),/연습 장단/);

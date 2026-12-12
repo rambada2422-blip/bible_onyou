@@ -263,7 +263,9 @@
   function renderRoadEnd() {
     markScene('#campaign');
     var road = campaign.roadStatus(), first = campaign.status();
-    var trip = app.state.exodusTrail && app.state.exodusTrail.tentRecord && app.state.exodusTrail.tentRecord.trip;
+    // 별도 원정에서 나이만 바꾼 뒤에도 그 원정의 사진을 읽는다. 지도 나이와 진행은 유지한다.
+    var tier = C.tiers[road.tier]?.id || app.state.tier;
+    var trip = BO.returnVoyage.roadBook(tier).trip;
     var photo = road.marks.photo || (trip && trip.delivered ? trip.photo : null);
     var lines = (road.marks.sea ? campaign.seaLines(road.marks.sea).slice(0, 1) : [])
       .concat(road.marks.desert ? campaign.desertLines(road.marks.desert).slice(0, 1) : []);
@@ -271,8 +273,8 @@
       el('div', { class: 'hub-body pad campaign-card', id: 'road-end' },
         el('p', { class: 'campaign-eyebrow', text: '『탐험대 이야기』 · 최현 박사의 연구실' }),
         el('h2', { tabindex: '-1', text: '수첩에 남은 사진 한 장' }),
-        photoFigure(photo, '시내산에서 직접 찍어 최현 박사에게 건넨 사진' + (photo && BO.sinaiField.views[photo.scene] ? ' · ' + BO.returnVoyage.photoTitle(photo) : ''), 'road-photo'),
-        BO.returnVoyage.albumButton(photo),
+        photoFigure(photo, '시내산에서 직접 찍어 최현 박사에게 건넨 사진' + (photo && BO.sinaiField.views[photo.scene] ? ' · ' + BO.returnVoyage.photoTitle(photo,true,tier) : ''), 'road-photo'),
+        BO.returnVoyage.albumButton(photo,tier),
         el('p', { text: '세 친구는 애굽을 떠난 백성을 뒤따라 홍해와 광야, 시내산과 성막을 지나 연구실로 돌아왔어요.' }),
         lines.length ? el('ul', { class: 'campaign-trip' }, lines.map(function (line) { return el('li', { text: line }); })) : null,
         el('p', { class: 'hub-note', id: 'road-reward', text: roadRewardText() }),

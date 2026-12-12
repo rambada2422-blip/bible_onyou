@@ -35,7 +35,9 @@ const viewport=[{width:320,height:568},{width:390,height:844},{width:1366,height
       const done=Object.fromEntries(window.OnyouCampaign.missions.map(m=>[m.id,true]));
       const road={done:{sea:true,desert:true},note:{},marks:{}};
       const slot={done,note:{},at:'passover',departed:true,road};
-      localStorage.setItem('onyou.campaign.v1',JSON.stringify({v:1,tier:age,sound:false,slots:{[age]:slot}}));
+      const slots={[age]:slot};
+      if(age===1)slots[2]={done:{blood:true,frogs:true},note:{},at:'gnats'};
+      localStorage.setItem('onyou.campaign.v1',JSON.stringify({v:1,tier:age,sound:false,slots}));
       const t=BO.content.tiers[age];
       localStorage.setItem('bo_demo_v1',JSON.stringify({v:1,tier:t.id,char:t.char,done:{},cards:[],notes:{},routed:false}));
     },age);
@@ -171,4 +173,37 @@ async function tryAlbum({p,age,tap,shot,data,road}) {
   assert.equal(progress.entries,10);
   assert.equal(progress.parts,10);
   console.log('사진, 여정 5/5, 조각과 도감 10/10, 도장 보존');
+  if (age===1) {
+    // 보조 저장 시험. 지도에서 다른 나이로 이동한 뒤 별도 원정 창에서 원정 나이만 이전 것으로 바뀐 경우.
+    const path=p.url().split('#')[0];
+    await p.goto('about:blank');
+    await p.goto(path+'#home');
+    await tap('단계');
+    await p.locator('.tier').nth(2).tap();
+    await tap('출발 준비 완료');
+    await p.locator('#campaign-open').tap();
+    await p.locator('[data-campaign-mission="frogs"]').tap();
+    await p.waitForURL(/river-quay.*#frogs/);
+    await p.locator('#age1').tap();
+    await p.locator('#frogsOpen').tap();
+    await p.waitForFunction(()=>window.OnyouCampaign.tier()===1);
+    await p.goto('about:blank');
+    await p.goto(path+'#campaign');
+    await p.locator('#road-album').tap();
+    assert((await p.locator('#road-photo figcaption').innerText()).includes(delivered));
+    await tap(opener);
+    await shot('14-원정나이');
+    assert.deepEqual(await studio.locator('.rp-sheet small').allTextContents(),markers);
+    assert.equal(await studio.locator('.rp-sheet button').count(),3);
+    assert.deepEqual((await road()).marks.photo,data.marks.photo);
+    assert.equal(await p.evaluate(()=>BO.app2d.state.tier),'t3');
+    await press('온우');
+    await press('아래 가운데에 장비 놓기');
+    await press('사진에 도장 찍기');
+    const book=await p.evaluate(()=>JSON.parse(localStorage.getItem('bo_demo_v1')));
+    assert.equal(book.tier,'t3');
+    assert.equal(book.researchPhotos.t3,undefined);
+    assert.equal(Object.values(book.researchPhotos.t2).filter(s=>s.actor==='onwoo').length,2);
+    console.log('원정 나이만 전환한 뒤 사진과 장비 표식 복원');
+  }
 }
