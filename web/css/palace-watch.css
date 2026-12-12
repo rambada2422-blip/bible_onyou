@@ -200,7 +200,7 @@
 /* 2차-04: 8~10세 일곱째~아홉째 재앙 · 한 화면에 한 가지 (짧은 한 줄 + 읽어 줘, 긴 글은 접기) */
 .palace-screen[data-young] .palace-panel > :is(.palace-words,.palace-sources),
 .palace-screen[data-young] .palace-invite,
-.palace-screen[data-young] .palace-question ~ .pf-action,
+.palace-screen[data-young] .palace-question ~ .pf-action:not(.pf-direct-photo),
 .palace-screen[data-young] .palace-status > :is(strong,p,.ref,.watch-after-film) {display:none;}
 .palace-screen[data-young] .palace-panel {margin-top:10px;margin-bottom:8px;}
 .palace-screen[data-young] .palace-headline {padding-top:8px;padding-bottom:6px;}
@@ -326,3 +326,5 @@
   .palace-screen .palace-nav:has(.palace-mode) button {font-size:14px;line-height:1.25;padding-inline:6px}
   .palace-screen .palace-nav:has(.palace-mode) .palace-mode {white-space:nowrap}
 }
+
+.palace-screen[data-young] .pf-direct-photo {display:block;min-height:44px;margin:7px 0 0 auto;background:#e3efe2;color:#1e4842;border-color:#628279}

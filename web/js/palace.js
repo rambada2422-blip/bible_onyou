@@ -466,8 +466,11 @@
           playButton.hidden=false;
           if(!frogs && s[theme+'FilmSeen'])playButton.textContent='다시 보기';
           // 사진을 연 단추가 사라져도 키보드 탐색은 열린 관찰 지점에서 계속한다.
-          if(flies && event?.type==='click'){
-            const nextSpot=hero.querySelector('.pf-pin:not([hidden])')||fieldSlot.querySelector('.flies-slider');
+          if(event?.type==='click'){
+            const here='.hail-loupe, .kiln-reel input, .cattle-finder, .pf-pin, .midnight-pan, .locust-inset';
+            const shown=node=>!node.disabled&&node.getClientRects().length>0;
+            const nextSpot=Array.from(hero.querySelectorAll(here)).find(shown)||
+              Array.from(fieldSlot.querySelectorAll('input[type=range], button')).find(shown);
             nextSpot?.focus({preventScroll:true});
             nextSpot?.scrollIntoView({block:'nearest',inline:'nearest'});
           }
@@ -594,7 +597,11 @@
               s.filmGuesses[s.chapter]=i;app.save();sync();playButton.focus();
             }}},label)));
             prediction=el('div',{},el('h2',{class:'palace-question'},scene.question),guesses);
-            if(photoChapter)prediction.append(el('button',{type:'button',class:'pf-action',on:{click:afterFilmPhoto}},photoChapter.place+' 사진으로 살펴보기'));
+            if(photoChapter){
+              const direct=app.palaceWatch.young(s.chapter);
+              prediction.append(el('button',{type:'button',class:'pf-action'+(direct?' pf-direct-photo':''),on:{click:afterFilmPhoto}},
+                direct?'사진으로 살펴보기':photoChapter.place+' 사진으로 살펴보기'));
+            }
             panel.append(prediction);
             sync();
           } else invitation.textContent='강물이 변한 뒤, 사람들과 바로는 어떻게 했을까요?';

@@ -267,7 +267,7 @@
         if(e.pointerId===pointer){pointer=null;save();}
       };
       slider.oninput=()=>look(Number(slider.value));slider.onchange=save;
-      dialog.addEventListener('close',()=>{save();dialog.remove();stay.focus({preventScroll:true});},{once:true});
+      dialog.addEventListener('close',()=>{save();dialog.remove();stay.focus({preventScroll:true});stay.scrollIntoView({block:'nearest',inline:'nearest'});},{once:true});
       tools.append(dialog);openMediaDialog(dialog);choose();
     }
     tools.append(stay);
