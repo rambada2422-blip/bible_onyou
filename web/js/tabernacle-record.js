@@ -302,5 +302,5 @@
     else if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
     else if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
   }
-  BO.tabernacleRecord = {open};
+  BO.tabernacleRecord = {open, drawMap};
 })();
