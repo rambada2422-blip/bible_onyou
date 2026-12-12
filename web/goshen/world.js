@@ -137,7 +137,9 @@
 
   function terrainTexture(){
     const c=document.createElement('canvas');c.width=1024;c.height=768;
-    const g=c.getContext('2d'),rnd=kit.rng(36);
+    // 수천 번 채운 흙 무늬를 마지막에 한 번 읽어 입체 장면의 바닥으로 쓴다.
+    // 2D 그리기와 3D 표시가 같은 그래픽 대기열을 길게 점유하지 않게 한다.
+    const g=c.getContext('2d',{willReadFrequently:true}),rnd=kit.rng(36);
     const px=x=>(x+20)*c.width/40,py=z=>(z+15)*c.height/30;
     g.fillStyle='#bea37e';g.fillRect(0,0,c.width,c.height);
     g.fillStyle='#73936c';g.beginPath();g.moveTo(px(.5),0);

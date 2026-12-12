@@ -67,7 +67,7 @@
     const rng = window.BO3D._modelKit.rng(724);
     const canvas = document.createElement('canvas');
     canvas.width=1024; canvas.height=768;
-    const g=canvas.getContext('2d');
+    const g=canvas.getContext('2d',{willReadFrequently:true});
     const px=x=>(x+20)*canvas.width/40, pz=z=>(z+15)*canvas.height/30;
     function path(color,width,points) {
       g.lineWidth=width; g.strokeStyle=color; g.lineCap=g.lineJoin='round';
