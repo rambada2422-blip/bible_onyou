@@ -88,7 +88,9 @@ async function run(b,home,age,width,height){
     }
     await act(q('.kw-compare'));await tap('출 9:10 펼치기');
     await q('dialog.by-scroll[open]').waitFor();assert.match(await q('dialog.by-scroll').innerText(),/9:10/);
-    await tap('닫기');await q('dialog.by-scroll').waitFor({state:'detached'});
+    await act(q('dialog.by-scroll button').first());await q('dialog.by-scroll').waitFor({state:'detached'});
+    assert(await q('.kw-reader').isVisible());assert.equal(await p.evaluate(()=>document.activeElement.innerText),'출 9:10 펼치기');
+    await shot('07-말씀복귀');await close();
     const after=await read();assert.deepEqual(after.kilnMarks,before.kilnMarks);
     assert.equal(after.beat,before.beat);assert.equal(after.kilnFrame,before.kilnFrame);
     assert.deepEqual(after.kilnStudy.learned,[true,true,true]);

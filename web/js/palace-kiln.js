@@ -162,7 +162,7 @@
         };
         const complete=frame.spots.every(spot=>marks[spot.key]);
         feedback.textContent=small
-          ? complete?'기록 완료 · 다른 사진도 골라 봐요.':['재를 찾아요. 옆으로 밀어도 돼요.','손과 연장을 찾아요.','가축의 옆구리를 살펴봐요.'][index]
+          ? complete?'더 골라 봐요.':['재를 짚거나 사진을 밀어요.','손과 연장을 찾아요.','가축 옆구리를 봐요.'][index]
           : frame.prompt;
       }
       function wind(to){

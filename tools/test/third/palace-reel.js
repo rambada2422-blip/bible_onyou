@@ -30,12 +30,23 @@ async function play(browser,home,age,width,height){
     await btn('화덕 곁의 재더미 살펴보기').waitFor();
     await p.evaluate(()=>document.fonts.ready);
     const m=await shot('01-입구');
-    if(!age&&width===360&&!process.env.BASELINE)assert(m.below<=0,'예측 두 가지가 모두 보여야 함');
+    if(!age&&!process.env.BASELINE)assert(m.below<=0,'예측 두 가지가 모두 보여야 함');
     await tap('화덕 곁의 재더미 살펴보기');await tap('닫기');
     await p.locator('[data-clue-photo=ash][open] img').evaluate(img=>img.decode());
     await p.locator('.palace-panel .palace-option').first().tap();await tap('작업장 사진으로 살펴보기');
     const reel=p.locator('.kiln-reel input'),strip=p.locator('.kiln-strip button');
-    await reel.waitFor();await shot('02-화덕');
+    await reel.waitFor();const ash=await shot('02-화덕');
+    if(!age&&!process.env.BASELINE){
+      assert(ash.chars<=120,'새싹의 기본 사진 화면 120자 이하');
+      assert.equal(ash.extra,0,'재더미를 본 뒤 처음 펼친 필름은 한 화면 안에');
+      assert(await p.locator('.palace-headline h1').evaluate(n=>n.getBoundingClientRect().top>=n.closest('.palace-scroll').getBoundingClientRect().top));
+      await p.locator('.kiln-details [data-clue-photo=ash] summary').tap();
+      await p.locator('.kiln-details [data-clue-photo=ash][open] img').evaluate(im=>im.decode());
+      await p.locator('.kiln-details [data-clue-photo=ash] summary').tap();
+      await p.locator('.palace-reading summary').tap();
+      assert(await p.locator('.palace-reading .palace-words').isVisible());
+      await p.locator('.palace-reading summary').tap();
+    }
     if(process.env.BASELINE)return;
     await count(1);
     for(let i=0;i<3;i++){

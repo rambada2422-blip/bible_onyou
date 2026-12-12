@@ -475,7 +475,7 @@
       const board=el('div',{class:'kw-rack'},screen,el('div',{class:'kw-seek'},seek,clock),
         el('div',{class:'kw-nav'},first,toggle,last));
       const media=matchMedia('(prefers-reduced-motion:reduce)'),life=new AbortController();
-      let t=s.at,playing=false,raf=0,from=0,frameAt=0,render,centers=[],choice=-1,saved=-1,book=false;
+      let t=s.at,playing=false,raf=0,from=0,frameAt=0,render,centers=[],choice=-1,saved=-1;
       const phase=()=>t<=1.45?0:t>=5.45?1:-1;
       function store(){
         s.at=t;p.kilnStudy=s;app.save();saved=Math.floor(t);
@@ -577,7 +577,7 @@
           store();
           note.textContent=(source===links.ash?'모세가 날린 재는':'사람과 짐승에게 일어난 일은')+' 출 9:10에 있어요. '+labels[i]+'은 탐험대의 상상 그림에 나와요.';
         }
-        const read=button('출 9:10 펼치기',()=>{book=true;dialog.close();});
+        const read=button('출 9:10 펼치기',()=>openBook('9:10'));
         const sources=el('div',{class:'kw-options',role:'group','aria-labelledby':'kw-source'},button('상상 그림',()=>answer(false)),button('성경 말씀',()=>answer(true)));
         reader.replaceChildren(stills(s,i),el('div',{class:'kw-actions'},question,sources,note,el('div',{class:'kw-options'},back,read)));
         if(s.learned[i]&&source===links[s.links[i]])answer(askAboutText);
@@ -594,7 +594,7 @@
       media.addEventListener('change',()=>{if(media.matches)stop();},{signal:life.signal});
       dialog.addEventListener('close',()=>{
         life.abort();stop();dialog.remove();
-        if(entry.isConnected){entry.focus({preventScroll:true});entry.scrollIntoView({block:'nearest'});if(book)openBook('9:10');}
+        if(entry.isConnected){entry.focus({preventScroll:true});entry.scrollIntoView({block:'nearest'});}
       },{once:true});
       openMediaDialog(dialog);
       render=studio(screen);draw();controls();
