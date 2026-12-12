@@ -451,7 +451,8 @@
       if(!ui||p.phase===3)return;
       if(ui.camp){ui.camp.hint(hint);return;}
       const a=crew[p.phase];
-      ui.aside.textContent=hint?a.name+' · '+a.lines[s.mode]:'';
+      // 맡은 친구의 대사는 이미 보인다. 같은 대사를 한 번 더 붙이면 손 아래의 눈금이 밀린다.
+      ui.aside.textContent=hint&&s.actor!==p.phase?a.name+' · '+a.lines[s.mode]:'';
       ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase));
       ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden);
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
@@ -620,7 +621,12 @@
         ui.syncDial=sync;
         dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');});
         ui.panel.append(el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
-          ui.primary=button('장비 고정',()=>{if(p.dial===stage.aim)advance();else{ui.status.textContent='기준 눈금은 '+stage.units[stage.aim]+'예요. 다시 맞춰 보세요.';play('tap');}},'wf-primary'));sync();
+          ui.primary=button('장비 고정',()=>{
+            if(p.dial===stage.aim){advance();return;}
+            const unit=stage.units[stage.aim];
+            ui.status.textContent='기준 눈금은 '+unit+(unit.endsWith('쪽')?'이에요.':'예요.')+' 다시 맞춰 보세요.';
+            play('tap');
+          },'wf-primary'));sync();
       }else{
         ui.prompt=el('strong',{'aria-live':'polite'});
         ui.tags=el('div',{class:'wf-tags'});
@@ -1018,7 +1024,7 @@
           const ev=currentEvidence();
           content.append(goal,ui.aside,ui.talk,ui.panel,ui.status,readAloud(crew[r].name+' 차례예요. 그림에서 '+spotName()+' 표시를 눌러 걸어가요. 그다음 '+steps[r]+' '+
             crew[r].lines[0]+' 찾을 기록은 「'+ev[0]+'」이에요. 출애굽기 '+ev[1].replace(':','장 ')+'절에 나와요.'));
-        }else content.append(goal,moves,ui.aside,team,ui.talk,ui.panel,ui.status);
+        }else content.append(goal,moves,team,ui.talk,ui.panel,ui.aside,ui.status);
         if(small)compareNear(false);
         showFace(s.actor,'neutral');position();showHint();
       }else{
