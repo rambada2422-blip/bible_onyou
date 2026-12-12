@@ -231,7 +231,13 @@
       hand.setAttribute('aria-label',label+' 잡기');dest.setAttribute('aria-label',place+' 놓기');
       table.classList.toggle('by-reverse',left);
       const choice=(tier==='t3'||tier==='t2'&&step===4)&&choices[step];
-      react('neutral',choice?choice[2]:words);
+      const sign=step<2&&(actions.signs()&(1<<step));
+      const task=choice?choice[2]:words;
+      if(sign){
+        hand.append(el('span',{class:'by-yard-badge','aria-hidden':'true'},'✓'));
+        hand.setAttribute('aria-description','일터 장면에서 표시한 물건');
+      }
+      react(sign?'smile':'neutral',sign?'장면에서 표시한 '+(step?'짚이에요. ':'바구니예요. ')+task:task);
       const arrow=el('span',{class:'by-arrow','aria-hidden':'true'},left?'←':'→');
       table.replaceChildren(hand,arrow,dest);
       const targets=[dest];
@@ -274,7 +280,7 @@
     const leave=button('시간표로 돌아가기',actions.leave);
     const nav=el('nav',{class:'by-nav','aria-label':'현장 탐사'},leave,music.button);
     const area=el('div',{class:'by-area'});root.append(nav,area);
-    let hintTimer,level=0,hintIndex=0,thresholds=[],target,thought,crew,tip,bookOpen=false,closed=false;
+    let hintTimer,level=0,hintIndex=0,thresholds=[],target,thought,crew,tip,bookOpen=false,closed=false,closeStory;
     function pauseHints(){clearTimeout(hintTimer);}
     function showHint(){
       if(!thought)return;
@@ -305,11 +311,13 @@
     for(const type of ['pointerdown','keydown','click'])root.addEventListener(type,music.gesture);
     function close(){
       closed=true;pauseHints();app.stopReading();music.close();sound.stop();
+      closeStory?.();
       window.removeEventListener('onyou-soundchange',mute);
       window.removeEventListener('blur',blur);window.removeEventListener('focus',resume);
       document.removeEventListener('visibilitychange',visibility);
     }
     function render(i,mask,review){
+      closeStory?.();closeStory=null;
       const stage=i+1, comparing=i===2, past=i===3&&review;
       const key=past||comparing?'clay':i===3?'cry':'yard';
       const beat=sc.beats[past?2:i], actor=BO.content.chars[actors[stage]];
@@ -335,6 +343,17 @@
         play('tap');
       });
       const scene=el('section',{class:'by-scene','aria-label':'현장 풍경'},label,board);
+      if(i<2&&BO.brickyardStory)closeStory=BO.brickyardStory.entry({
+        scene,board,stage:i,marks:actions.signs(),update:actions.signs,
+        muted:()=>music.button.dataset.muted==='true'||window.OnyouCampaign?.sound()===false,
+        hold(on){
+          if(closed)return;
+          bookOpen=on;
+          if(on){pauseHints();app.stopReading();sound.stop();}
+          music.setPaused(on);
+          if(!on)scheduleHint();
+        }
+      });
       const desk=el('section',{class:'by-desk'});
       const head=el('h2',{tabindex:'-1'},titles[stage]);
       crew=el('div',{class:'by-crew'},app.pic(actors[stage]+'-avatar','',''),el('span',{},'『탐험대 이야기』 '+actor.name));

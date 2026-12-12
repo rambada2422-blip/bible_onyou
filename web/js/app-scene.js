@@ -320,6 +320,7 @@
       work = { step: 0, turn: 0 };
     }
     var marks = journey && Number.isInteger(journey.brickMarks) ? journey.brickMarks & 3 : 0;
+    var yardSigns = [1,2,3].includes(journey?.yardSigns) ? journey.yardSigns : 0;
     var yardReview = !!(journey && journey.step === 'beat-3' && journey.yardReview);
     /* 손질-04: 어른용 감수용 미리보기로 연 잠긴 장면. 아이의 진행(이어 하기, 말씀 카드, 기록, 완료 표시)에 남기지 않는다. */
     var preview = !!(journey && journey.preview === true);
@@ -331,6 +332,7 @@
         if (work.step >= 5 && [1,2,3].includes(work.balance)) progress.brickWork.balance = work.balance;
       }
       if (id === 'EX-00' && marks) progress.brickMarks = marks;
+      if (id === 'EX-00' && yardSigns) progress.yardSigns = yardSigns;
       if (id === 'EX-00' && st.k === 'beat' && st.i === 3 && yardReview) progress.yardReview = true;
       if (wordMarks.length) progress.marks = wordMarks.slice();
       if (Object.keys(partialWords).length) progress.partialWords = Object.assign({}, partialWords);
@@ -480,6 +482,10 @@
           next: next, prev: prev, leave: function () { field.close(); renderHub(); },
           work: function (value) { if (value) { work = value; remember(steps[idx]); } return work; },
           mark: function (value) { marks = value; remember(steps[idx]); },
+          signs: function (value) {
+            if ([1,2,3].includes(value)) { yardSigns = value; remember(steps[idx]); }
+            return yardSigns;
+          },
           review: function (value) { yardReview = value; remember(steps[idx]); },
           words: foundWords, word: markWord
         });
