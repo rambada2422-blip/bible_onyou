@@ -416,7 +416,7 @@
         status.textContent=spot.name+(saved.includes(aim)?' · 사진첩에 있어요.':' · 초점을 맞췄어요.');
         if(youngLight&&saved.includes(aim)){
           status.textContent=marks.brightHomeMarked?'탐험대 표식이에요.':'빛이 있는 집에 표시해요.';
-          if(saved.length===1)status.textContent='더 찍으려면 다른 사람을 짚어요.';
+          if(saved.length===1)status.textContent='다른 사람도 톡!';
         }
       }
       let markBtn,youngLight,extra=[];
