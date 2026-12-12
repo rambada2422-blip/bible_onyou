@@ -49,6 +49,11 @@ async function serve(req, res) {
     let file;
     if (pathname === '/preview3d.html' || pathname === '/preview.html' || pathname === '/dist/preview.html' || pathname === '/dist/kiln-lookout.html' || pathname === '/nile.html' || pathname === '/goshen.html') {
       file = path.join(root, 'dist', path.basename(pathname));
+    } else if (pathname === '/dist/assets/red-sea/crowd-21.webp') {
+      file = path.join(root, 'dist/assets/red-sea/crowd-21.webp');
+    } else if (/^\/(?:dist\/|web\/)?assets\/red-sea\/(?:red-sea|crossing-crowd)\.mp4$/.test(pathname)) {
+      const folder = pathname.startsWith('/web/') ? web : path.join(root, 'dist');
+      return await serveFilm(req, res, path.join(folder, 'assets/red-sea', path.basename(pathname)));
     } else if (/^(?:\/dist)?\/videos\/(?:exodus-palace\/(?:0[1-9]|10)|exodus-plagues\/plague-(?:02|03|05|06|07))\.mp4$/.test(pathname)) {
       return await serveFilm(req, res, path.join(root, pathname.slice(1)));
     } else {

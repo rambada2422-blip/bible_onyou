@@ -119,7 +119,7 @@ const scripts = [
   'js/content-ex02-03.js',
   'js/content-ex04-05.js',
   'js/icons.js', 'js/order-question.js', 'js/reference-input.js', 'js/art.js',
-  'js/campaign.js', 'js/darkness-family.js', 'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/palace-story.js', 'js/nile-routes.js', 'js/nile-art.js', 'js/nile-rapids.js', 'js/nile-game.js', 'js/palace-watch-scenes.js', 'js/palace-watch.js', 'js/palace-first-scripture.js', 'js/palace-first.js', 'js/palace-frogs-scripture.js', 'js/palace-frogs.js', 'js/palace-dust.js', 'goshen/content.js', 'js/palace-flies.js', 'js/palace-cattle.js', 'js/palace-kiln.js', 'js/palace-hail.js', 'js/palace-locust.js', 'expedition/bright-case.js', 'js/palace-darkness.js', 'expedition/departure-pack.js', 'js/palace-midnight.js', 'js/palace.js', 'js/red-sea-landscape.js', 'js/scene-music.js', 'js/red-sea-play.js', 'js/red-sea.js', 'js/wilderness-data.js', 'js/wilderness-scripture.js', 'js/sinai-field.js', 'js/rephidim-field.js', 'js/calf-field.js', 'js/bondage-scripture.js', 'js/bondage-field.js', 'js/horeb-scripture.js', 'js/horeb-field.js', 'js/pillar-field.js', 'js/wilderness-landscape.js', 'js/wilderness-feel.js', 'js/wilderness.js', 'js/return-voyage.js', 'js/tabernacle-record.js', 'js/tablet-art.js', 'js/tablet-study.js', 'js/curtain-study.js', 'js/manna-record.js', 'js/field-record.js', 'js/coast-record.js', 'js/passage-record.js', 'js/miriam-record.js', 'js/sinai-record.js', 'js/elim-study.js', 'js/exodus-trail.js', 'js/passover-field.js', 'js/passover.js', 'js/app.js',
+  'js/campaign.js', 'js/darkness-family.js', 'js/app-core.js', 'js/app-questions.js', 'js/app-scene.js', 'js/palace-story.js', 'js/nile-routes.js', 'js/nile-art.js', 'js/nile-rapids.js', 'js/nile-game.js', 'js/palace-watch-scenes.js', 'js/palace-watch.js', 'js/palace-first-scripture.js', 'js/palace-first.js', 'js/palace-frogs-scripture.js', 'js/palace-frogs.js', 'js/palace-dust.js', 'goshen/content.js', 'js/palace-flies.js', 'js/palace-cattle.js', 'js/palace-kiln.js', 'js/plague-evidence-film.js', 'js/palace-hail.js', 'js/palace-locust.js', 'expedition/bright-case.js', 'js/palace-darkness.js', 'expedition/departure-pack.js', 'js/palace-midnight.js', 'js/palace.js', 'js/red-sea-landscape.js', 'js/scene-music.js', 'js/red-sea-play.js', 'js/red-sea.js', 'js/wilderness-data.js', 'js/wilderness-scripture.js', 'js/sinai-field.js', 'js/rephidim-field.js', 'js/calf-field.js', 'js/bondage-scripture.js', 'js/bondage-field.js', 'js/horeb-scripture.js', 'js/horeb-field.js', 'js/pillar-field.js', 'js/wilderness-landscape.js', 'js/wilderness-feel.js', 'js/wilderness.js', 'js/return-voyage.js', 'js/tabernacle-record.js', 'js/tablet-art.js', 'js/tablet-study.js', 'js/curtain-study.js', 'js/manna-record.js', 'js/field-record.js', 'js/coast-record.js', 'js/passage-record.js', 'js/miriam-record.js', 'js/sinai-record.js', 'js/elim-study.js', 'js/exodus-trail.js', 'js/passover-field.js', 'js/passover.js', 'js/app.js',
 ];
 // 단일 HTML에서도 본문 음성을 인터넷 연결 없이 재생한다.
 const palaceAudio = {};
@@ -133,9 +133,10 @@ for (const file of list('audio/score', '.mp3')) {
   sceneAudio[path.basename(file, '.mp3')] = 'data:audio/mpeg;base64,' + audio.toString('base64');
 }
 const watchImages = {};
-for (const file of list('palace-watch', '.jpg')) {
+for (const file of [...list('palace-watch', '.jpg'), ...list('palace-watch', '.png')]) {
   const photo = fs.readFileSync(path.join(web, 'assets/palace-watch', file));
-  watchImages[path.basename(file, '.jpg')] = 'data:image/jpeg;base64,' + photo.toString('base64');
+  const ext = path.extname(file);
+  watchImages[path.basename(file, ext)] = 'data:image/' + (ext === '.png' ? 'png' : 'jpeg') + ';base64,' + photo.toString('base64');
 }
 const redSeaImages = {};
 for (const key of ['camp', 'shore', 'rear', 'wind', 'walls', 'bank', 'return', 'song', 'drum']) {
@@ -184,6 +185,12 @@ const page = [
   '</body></html>'
 ].join('\n');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+// Keep both deployed films outside the initial page. The offline package uses the same relative paths.
+const seaDir = 'assets/red-sea';
+fs.mkdirSync(path.join(root, 'dist', seaDir), {recursive: true});
+for (const file of ['red-sea.mp4', 'crossing-crowd.mp4', 'crowd-21.webp']) {
+  fs.copyFileSync(path.join(web, seaDir, file), path.join(root, 'dist', seaDir, file));
+}
 const filmDir = 'videos/exodus-palace';
 fs.mkdirSync(path.join(root, 'dist', filmDir), { recursive: true });
 for (let chapter = 1; chapter <= 10; chapter++) {

@@ -83,6 +83,7 @@
   var uriCache = {};
   function uri(key) {
     if (!ART[key]) return '';
+    if (BO.rasterURLs && BO.rasterURLs[key]) return BO.rasterURLs[key];
     return uriCache[key] || (uriCache[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ART[key]));
   }
   function pic(key, cls, alt) {

@@ -1,3 +1,37 @@
+/* 왕궁의 관찰점과 원정 수첩이 같은 확대 사진을 사용한다. */
+window.BO = window.BO || {};
+BO.plagueCluePhoto = (function () {
+  'use strict';
+  const photos = {
+    shoulder: ['어깨에 닿은 손', 'assets/palace-watch/clue-shoulder.jpg'],
+    goat: ['염소와 나무 기둥', 'assets/palace-watch/clue-goat.jpg'],
+    ash: ['화덕 곁의 재더미', 'assets/palace-watch/clue-ash.jpg'],
+    hands: ['두 손에 담긴 재', 'assets/palace-watch/clue-hands.jpg'],
+    arm: ['팔을 감싸 쥔 손', 'assets/palace-watch/clue-arm.jpg'],
+    tool: ['작업대에 놓인 연장', 'assets/palace-watch/clue-tool.jpg']
+  };
+  function image(key) {
+    const [title, path] = photos[key];
+    const img = document.createElement('img');
+    img.src = BO.palaceWatchImages?.['clue-' + key] || path;
+    img.alt = title;
+    return img;
+  }
+  function detail(key, open = false) {
+    const view = document.createElement('details');
+    const label = document.createElement('summary');
+    label.textContent = photos[key][0] + ' 확대';
+    const img = image(key);
+    img.loading = 'lazy';
+    view.dataset.cluePhoto = key;
+    view.append(label, img);
+    view.open = open;
+    return view;
+  }
+  return {image, detail};
+})();
+
+
 /* 사진 속 흔적, 아이의 예상, 검토된 성경 대목을 한 장의 탐험 일지에 연결한다. */
 (function () {
   'use strict';
@@ -137,7 +171,8 @@
         return;
       }
       if (step === 'field' || step === 'picked') {
-        const photo = picture(scene.photo, scene.place);
+        const detail = step === 'picked' && scene.clues[note.pick]?.detailPhoto;
+        const photo = detail ? picture(detail, scene.clues[note.pick].name + ' 확대') : picture(scene.photo, scene.place);
         body.append(photo);
         if (step === 'field') {
           scene.clues.forEach((clue, i) => {
