@@ -444,7 +444,7 @@
       }
       if (score) body.append(score.button);
       app.show(el('div', {class:'screen po-screen' + (meal ? ' po-meal' : river ? ' po-river' : step < end ? ' po-journey' : ''), on:{pointerdown:gesture, keydown:gesture, click:gesture}},
-        el('div', {class:'page-head pad'}, button('← ' + returnTo, leave, 'pillbtn'), notesButton, el('span', {}, '감수용 미리보기')),
+        el('div', {class:'page-head pad'}, button('← ' + returnTo, leave, 'pillbtn'), notesButton, el('span', {}, tour ? '목회자 감수 전' : '감수용 미리보기')),
         el('main', {class:'po-scroll'}, land, body),
         foot.length ? el('div', {class:'sheet-foot pad'}, foot) : null));
       if (focus) h.focus({preventScroll:true});
