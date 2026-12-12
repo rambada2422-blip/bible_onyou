@@ -106,3 +106,32 @@
   .sf-screen .wf-nav button { min-width:0; width:100%; margin:0; padding:4px 2px; white-space:normal; }
 }
 .sf-note .sf-personal { width:min(150px,60%); margin:6px 0; }
+
+/* 탐험대의 사진과 장비가 시내산에서 연구실까지 이어진다. */
+.sf-scene .sf-empty-print,.sf-note .sf-empty-print {border:2px dashed #c39b64;box-shadow:none;}
+.rv-dialog .rv-part {touch-action:none;user-select:none;}
+.rv-dialog .rv-part img {pointer-events:none;}
+.rv-drag {position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:4;display:grid;place-items:center;width:48px;height:48px;background:#ffe1a0cc;color:#254448;font-size:2rem;border:2px solid #725225;border-radius:50%;}
+.rv-socket.rv-hover,.rv-socket.rv-hint {box-shadow:0 0 0 5px #ffdc74aa;}
+.rv-sources {margin:8px 0;padding:3px 8px;background:#f4e7c8;border-radius:8px;}
+.rv-sources summary {min-height:44px;cursor:pointer;line-height:1.5;padding-block:9px;}
+.rv-sources p {margin:.4em 0;}
+.rv-fragments {display:flex;justify-content:center;flex-wrap:wrap;gap:2px;}
+.rv-fragments i {font:700 .72rem/1.6 var(--f-body);min-width:1.5em;border:1px dashed currentColor;border-radius:4px;}
+.rv-fragments i.rv-got {background:#f8ca72;color:#304b47;border-color:#93632a;border-style:solid;}
+.rv-part:disabled .rv-fragments i.rv-got {background:#27534b;color:#fff7da;border-color:#27534b;}
+.rv-cell.rv-probe {outline:3px solid #fff0a0;outline-offset:-4px;background:#28445055;}
+.rv-inspect {display:flex;align-items:start;gap:6px;}
+.rv-inspect .rv-print {min-width:0;}
+@media(min-width:580px){.rv-lab .rv-inspect {flex-direction:column;}}
+
+.tent-packing {color:#403729;background:#f5e5be;padding:.65rem .8rem;border:1px solid #c1a477;border-radius:.75rem;margin:.7rem 0}
+.tent-packing summary {cursor:pointer;padding:.65rem 0;font-weight:700}
+.tent-packing [hidden] {display:none}
+.tent-kit-world {position:relative;overflow:hidden;border-radius:.6rem;max-width:34rem;margin:auto}
+.tent-kit-world canvas {display:block;width:100%;height:auto}
+.tent-kit {position:absolute;left:8%;bottom:6%;width:24%;height:17%;background:repeating-linear-gradient(90deg,#bd572e 0 5%,#efc77f 5% 12%,#296966 12% 17%);border:2px solid #5c3820;border-radius:10%;transform:skewX(-25deg);box-shadow:2px 4px 3px #2e211e77;opacity:.5}
+.tent-kit.ready {opacity:1}
+.tent-kit.packed {height:9%;transform:rotate(-18deg) translateY(-55%);border-radius:40px}
+.tent-kit.tent-retry {outline:3px solid #fff2aa}
+@media(prefers-reduced-motion:no-preference){.tent-kit {transition:transform .4s,height .4s,opacity .4s}}

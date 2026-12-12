@@ -135,18 +135,32 @@
       board.append(line);board.classList.add('rp-trace');
       const pins=stream.map((pt,i)=>marker(pt,()=>visit(i)));
       const counter=el('strong',{}), finish=button('물길을 수첩에 보관',()=>{if(p.mapped===3)advance();},'sf-shutter');
+      function traceWater(){
+        const path=[];
+        stream.forEach((point,i)=>{
+          if(i)path.push(...bends[i-1]);
+          path.push([point.x,point.y]);
+        });
+        status.textContent='반석에서 나온 물이 여울을 지나 물을 뜨는 자리로 흘러요.';
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches || !board.animate)return;
+        const dot=el('i',{class:'rp-flow','aria-hidden':'true'});
+        board.append(dot);
+        const flow=dot.animate(path.reverse().map(([x,y])=>({left:x+'%',top:y+'%'})),{duration:2200,iterations:2});
+        flow.onfinish=flow.oncancel=()=>dot.remove();
+      }
       function update(){
         drawTrail(line,p.mapped);
-        pins.forEach((pin,i)=>{pin.classList.toggle('rp-marked',i<p.mapped);pin.setAttribute('aria-pressed',String(i<p.mapped));});
+        pins.forEach((pin,i)=>{pin.classList.toggle('rp-marked',i<p.mapped);pin.classList.remove('rp-next');pin.setAttribute('aria-pressed',String(i<p.mapped));});
         counter.textContent=p.mapped===3?'백성이 있는 곳부터 반석까지 이었어요.':(p.mapped+1)+' / 3 · '+stream[p.mapped].label+' 찾기';
         finish.disabled=p.mapped<3;hintTarget=pins[p.mapped]||finish;
       }
       function visit(i){
         if(i!==p.mapped){
-          if(i>p.mapped)status.textContent='먼저 '+stream[p.mapped].label+'에서 이어 보세요.';
+          if(i>p.mapped){status.textContent='먼저 '+stream[p.mapped].label+'에서 이어 보세요.';pins[p.mapped].classList.add('rp-next');}
           return;
         }
-        p.mapped++;save();play(i===2?'found':'ripple');update();progress();status.textContent=stream[i].label+'에 표식을 남겼어요.';
+        p.mapped++;save();play(i===2?'found':'ripple');update();progress();
+        if(p.mapped===3)traceWater();else status.textContent=stream[i].label+'에 표식을 남겼어요.';
       }
       let tracing=null;
       function follow(e){
@@ -157,7 +171,8 @@
       }
       board.addEventListener('pointerdown',e=>{
         if(!e.isPrimary||e.button!==0)return;
-        tracing=e.pointerId;board.setPointerCapture(tracing);follow(e);
+        const hit=pins.findIndex(pin=>pin.contains(e.target));
+        tracing=e.pointerId;board.setPointerCapture(tracing);if(hit>=0)visit(hit);else follow(e);
       });
       board.addEventListener('pointermove',e=>{if(e.pointerId===tracing)follow(e);});
       board.addEventListener('lostpointercapture',()=>{tracing=null;});

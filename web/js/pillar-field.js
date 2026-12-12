@@ -139,6 +139,39 @@
       const book = action('', () => openBook(recordings.includes(null) ? '13:21' : '13:22'));
       const prints = el('div', {class:'pillar-prints',role:'group','aria-label':'관찰 사진'});
       const labels = ['낮 · 구름 기둥','밤 · 불 기둥'];
+      // 각 사진의 조준 위치를 바꾸지 않고 동일한 기준점 위에 정렬한다.
+      const compare = action('낮과 밤 겹쳐 보기', () => {
+        comparing = !comparing;
+        frame.classList.toggle('pillar-compare', comparing);
+        compare.setAttribute('aria-pressed',String(comparing));
+        compare.textContent = comparing ? '관찰경으로 돌아가기' : '낮과 밤 겹쳐 보기';
+        controls.hidden = prints.hidden = comparing; overlay.hidden = !comparing;
+        slider.setAttribute('aria-label',comparing ? '낮밤 비교선' : '관찰경 시선');
+        scale.firstChild.textContent = comparing ? '낮' : '가까운 길';
+        scale.lastChild.textContent = comparing ? '밤' : '앞쪽 기둥';
+        if (comparing) {
+          scene.src=landscape(false,true);
+          scene.alt='같은 길을 비춘 낮의 구름 기둥과 밤의 불 기둥';
+          overlay.src=landscape(true,true);
+          aimImage(scene,100);aimImage(overlay,100);
+          divide(50);
+        } else {aim(position);updateTime();}
+        frame.scrollIntoView({block:'nearest'});
+      });
+      let comparing = false;
+      const scale=el('div',{class:'pillar-scale'},el('span',{},'가까운 길'),el('span',{},'앞쪽 기둥'));
+      const controls=el('div',{class:'pillar-controls'},action('사진 찍기',shoot),when);
+      const overlay=el('img',{class:'pillar-landscape pillar-overlay',alt:'',draggable:'false',hidden:true});
+      frame.append(overlay);
+      function divide(at) {
+        const day=Math.max(0,Math.min(100,Math.round(at)));
+        slider.value=day;
+        frame.style.setProperty('--day',day+'%');
+        slider.setAttribute('aria-valuetext','낮 '+day+'%, 밤 '+(100-day)+'%');
+        report.textContent = day < 22 ? '밤 · 불 기둥의 빛이 닿는 길을 찾아보세요.' :
+          day > 78 ? '낮 · 백성보다 앞선 구름 기둥이 보여요.' :
+          '옆으로 밀어 보세요. 낮에도 밤에도 길을 앞서가는 것은 무엇일까요?';
+      }
       const shots = labels.map((name,i) => {
         const thumb = el('img',{class:'pillar-landscape',alt:'',draggable:'false'});
         const label = el('span',{},name);
@@ -173,6 +206,7 @@
             aimImage(thumb,recordings[i]);
           }
         });
+        compare.hidden=recordings.includes(null);
         book.textContent = recordings.includes(null) ? '온우와 말씀 대조 · 출 13:21' : '두 사진의 말씀 인장 · 출 13:22';
       }
       // 가까운 길에서 시선을 올리면 시야가 열려 기둥과 그 아래 길을 함께 담는다.
@@ -203,16 +237,19 @@
         if (score.button.dataset.muted !== 'true') sound.play('shutter');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate?.([{opacity:.65},{opacity:1}], {duration:140});
       }
-      slider.addEventListener('input', () => {aim(Number(slider.value));report.textContent=tip();});
+      slider.addEventListener('input', () => {if(comparing) divide(Number(slider.value));else {aim(Number(slider.value));report.textContent=tip();}});
       slider.addEventListener('change', () => rememberPosition(position));
+      const slide = e => divide((e.clientX-frame.getBoundingClientRect().left)/frame.clientWidth*100);
       let drag;
       frame.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !e.isPrimary) return;
         drag = {id:e.pointerId,y:e.clientY,start:position};
         frame.setPointerCapture(e.pointerId);
+        if (comparing) slide(e);
       });
       frame.addEventListener('pointermove', e => {
         if (drag?.id !== e.pointerId) return;
+        if (comparing) {slide(e);return;}
         aim(drag.start + 135 * (drag.y-e.clientY)/frame.clientHeight);report.textContent=tip();
       });
       function endDrag(e) {
@@ -223,8 +260,7 @@
       const closeButton = action('광야로 돌아가기', () => lens.close());
       lens.append(el('header',{},el('h2',{},'휴의 관찰경'),closeButton),frame,
         el('div',{class:'pillar-instruments'},
-          el('div',{class:'pillar-scale'},el('span',{},'가까운 길'),el('span',{},'앞쪽 기둥')),slider,
-          report,el('div',{class:'pillar-controls'},action('사진 찍기',shoot),when),prints,book));
+          scale,slider,report,controls,prints,compare,book));
       lens.addEventListener('close',() => {
         lens.remove(); lens = null; rememberPosition(null);
         if (journal?.node.isConnected) say(guide());

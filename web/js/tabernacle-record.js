@@ -102,8 +102,9 @@
 
   // tour: 후반 원정. 두 표식을 찍으면 성막 구간을 마치고, 귀환 준비가 귀환 구간이 된다.
   function open(saved, finish, home, bookLabel, tour) {
-    const score=BO.sceneMusic.create(), effects=BO.wildFeel.audio();
+    const score=BO.sceneMusic.create({campaign:!!tour}), effects=BO.wildFeel.audio();
     const audible=app.state.wilderness?.sound!==false;
+    const fx=key=>{if(audible&&score.button.dataset.muted!=='true'&&!document.hidden)effects.play(key);};
     score.button.hidden ||= !audible;
     score.setPaused(!audible);
     const listeners=new AbortController();
@@ -150,12 +151,50 @@
       BO.returnVoyage.open({trip:saved.trip, maps:{camp:left,road:right}, host:screen, music:score,
         tour:tour&&{note:text=>tour.note('lab',text),delivered:tour.delivered,progress:tour.progress},
         bookLabel:tour?'수첩에 남은 사진 보기':bookLabel,
-        fx(key){if(audible)effects.play(key);},
+        fx,
         back(){set(split);showStamps();voyage.focus();}, finish:leave(finish)});
     }
+    // 두 인장을 모은 뒤 자유롭게 해 보는 짐 꾸리기. 돌아갈 때 필요한 조건과는 별개다.
+    const packing=el('details',{class:'tent-packing'});
+    const snapshot=el('canvas',{width:540,height:220,role:'img'});
+    const bag=el('span',{class:'tent-kit','aria-hidden':'true'});
+    const response=el('p',{class:'tent-caption',role:'status'});
+    const keep=select('돗자리 펴 두기',()=>pack(false),'xt-action');
+    const go=select('돗자리 말아 메기',()=>pack(true),'xt-action');
+    const retry=select('한 번 더',()=>{saved.cases=0;app.save();prepare();keep.focus();},'xt-action');
+    const progress=el('b',{});
+    packing.append(el('summary',{},'구름을 보고 짐 꾸리기 ',progress),
+      el('p',{},'『탐험대 이야기』 우리도 구름을 살펴봐요. 돗자리를 어떻게 할까요?'),
+      el('div',{class:'tent-kit-world'},snapshot,bag),response,el('div',{class:'tent-stops'},keep,go),retry);
+    let departing;
+    function prepare(){
+      const count=[1,2].includes(saved.cases)?saved.cases:0;
+      departing=count===0;
+      const photo=departing?right:left;
+      // Keep the same viewpoint for both observations; leave the party below the crop.
+      snapshot.getContext('2d')?.drawImage(photo,40,0,540,220,0,0,540,220);
+      snapshot.setAttribute('aria-label',departing?'성막 위 높이 떠오른 구름':'성막에 낮게 머무는 구름');
+      bag.classList.toggle('packed',count===1);
+      bag.classList.toggle('ready',count>0);
+      progress.textContent=' · '+count+'/2';
+      keep.hidden=go.hidden=count===2;retry.hidden=count!==2;
+      response.textContent=['구름이 어디에 있나요?','길을 나설 준비를 했어요. 이번에는 어떨까요?','두 기록을 구별했어요. 돗자리를 펴고 쉬어 가요.'][count];
+    }
+    function pack(leaving){
+      if(keep.hidden)return;
+      if(leaving!==departing){
+        response.textContent=departing?'구름이 성막에서 멀어졌어요. 떠날 때가 되었나요?':'성막에 머무는 구름이 보여요. 진영에 더 있으면 어떨까요?';
+        bag.classList.add('tent-retry');fx('tap');return;
+      }
+      bag.classList.remove('tent-retry');
+      saved.cases=departing?1:2;app.save();fx('found');prepare();
+      (saved.cases===2?retry:keep).focus({preventScroll:true});
+    }
+    prepare();
     function showStamps() {
       campPrint.hidden=!saved.campMark; roadPrint.hidden=!saved.roadMark;
       voyage.hidden=!saved.campMark || !saved.roadMark;
+      packing.hidden=voyage.hidden;
       voyage.textContent=saved.trip?.arrived?voyageAgain:voyageReady;
       stamps.hidden=!saved.campMark && !saved.roadMark;
       tourMarks();
@@ -172,7 +211,7 @@
     function stamp() {
       const key=split<=20?'campMark':split>=80?'roadMark':null;
       if (!key) return;
-      if (!saved[key] && audible) effects.play('found');
+      if (!saved[key]) fx('found');
       saved[key]=true; set(split); showStamps(); app.save();
       (key==='campMark'?campPrint:roadPrint).focus();
     }
@@ -219,7 +258,7 @@
         el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
         slider,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
-        el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),tour?'xt-action':'xt-primary')))));
+        el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),tour?'xt-action':'xt-primary')),packing)));
     for (const type of ['pointerdown','keydown','click']) screen.addEventListener(type,score.gesture,true);
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});

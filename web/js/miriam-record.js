@@ -27,7 +27,7 @@
     const status=el('p',{class:'mr-status',role:'status'});
     const footer=el('div',{class:'cr-verses'});
     const seal=btn('',()=>read(notes.place==='bank'?'14:30':'15:20'),'ts-seal');
-    const dialog=el('dialog',{class:'ts-dialog cr-dialog mr-dialog','aria-labelledby':'mr-title'},
+    const dialog=el('dialog',{class:'ts-dialog cr-dialog mr-dialog mr-song','aria-labelledby':'mr-title'},
       el('article',{class:'ts-page'},el('nav',{class:'ts-nav'},back,music.button),
         el('header',{class:'ts-heading'},el('small',{},'『탐험대 이야기』 · 출애굽기 14–15장'),
           el('h1',{id:'mr-title'},'소고를 든 미리암')),
@@ -39,7 +39,7 @@
     }
     const stopPattern=BO.redSeaPlay.drumGame({
       state:notes, save(){app.save();countBeats();},
-      sound:{hit(kind){if(audible && !document.hidden){music.duck();drum.hit(kind);}}},
+      sound:{hit(kind){if(audible && music.button.dataset.muted!=='true' && !document.hidden){music.duck();drum.hit(kind);}}},
       controls,status,footer,done:seal
     });
     function quiet(){stopPattern();drum.close();water.stop();}
@@ -54,7 +54,17 @@
       seal.textContent=atSong?'말씀 인장 · 출 15:20–21':'말씀 인장 · 출 14:30–31';
       countBeats();
     }
-    function turn() {
+    // 고정된 시간 동안 악기를 잠그지 않는다. 화면이 바뀔 때 입장 좌표에 남은 연타만 거른다.
+    let entrance=null;
+    dialog.addEventListener('click',event=>{
+      if(!entrance||!event.detail)return;
+      const last=entrance;entrance=null;
+      if(event.timeStamp-last.time<650&&Math.hypot(event.clientX-last.x,event.clientY-last.y)<16){
+        event.stopImmediatePropagation();event.preventDefault();
+      }
+    },true);
+    function turn(event) {
+      if(event.detail)entrance={time:event.timeStamp,x:event.clientX,y:event.clientY};
       quiet();
       notes.place=notes.place==='bank'?'song':'bank';
       app.save();draw();

@@ -64,25 +64,41 @@
     const label=el('strong',{class:'rs-wide'});
     const hear=el('button',{type:'button',class:'rs-control'},'장단 들어 보기');
     const challenge=el('button',{type:'button',class:'rs-control'});
-    let sequence,timers=[];
+    const slow=el('button',{type:'button',class:'rs-control'},'느리게 듣기');
+    const replay=el('button',{type:'button',class:'rs-control'},'내 장단 듣기');
+    const partners=['choeon','hyu'].map((who,i)=>app.pic(who+'-avatar','rs-reply',i?'휴':'최온'));
+    const chorus=el('div',{class:'rs-chorus'},partners,label);
+    let sequence,timers=[],lastHit=0;
+    const young=app.state.tier==='t1';
+    function timing(){return advanced()?'echoTiming':'beatTiming';}
     function advanced(){return Number.isInteger(state.echoBeat);}
     function count(){return advanced()?state.echoBeat:state.beat;}
     function stop(){
       timers.forEach(clearTimeout);timers=[];
       for(const pad of Object.values(pads))pad.classList.remove('hit');
+      for(const friend of partners)friend.classList.remove('rs-sing');
       for(const mark of row.children)mark.classList.remove('sounding');
     }
-    function flash(kind,index){
+    function flash(kind,index,answer=false){
       const pad=pads[kind],mark=row.children[index];
       pad.classList.add('hit');if(mark)mark.classList.add('sounding');
       timers.push(setTimeout(()=>{pad.classList.remove('hit');if(mark)mark.classList.remove('sounding');},175));
+      if(answer){
+        const friend=partners[index%2];
+        friend.classList.add('rs-sing');
+        timers.push(setTimeout(()=>friend.classList.remove('rs-sing'),210));
+      }
       sound.hit(kind);
     }
-    function play(){
-      stop();
+    function play(space=young?570:430,answer=false){
+      stop();lastHit=0;
+      const rhythm=state[timing()];
+      let delay=0;
       sequence.forEach((kind,i)=>{
-        if(i===0)flash(kind,i);
-        else timers.push(setTimeout(()=>flash(kind,i),430*i));
+        const gap=Array.isArray(rhythm)?rhythm[i]:0;
+        if(i)delay+=answer&&Number.isFinite(gap)&&gap>=190&&gap<=1200?gap:space;
+        if(i===0)flash(kind,i,answer);
+        else timers.push(setTimeout(()=>flash(kind,i,answer),delay));
       });
     }
     function render(message){
@@ -92,6 +108,8 @@
         const known=!advanced()||i<count();
         return el('span',{class:i<count()?'struck':''},known?names[kind]:String(i+1));
       }));
+      replay.hidden=count()!==sequence.length;
+      slow.hidden=!replay.hidden;
       challenge.hidden=state.beat!==basic.length;
       challenge.textContent=advanced()?'메아리 다시 듣고 도전하기':'메아리 장단 도전';
       status.textContent=message;
@@ -104,9 +122,15 @@
         status.textContent=advanced()?'여기서 한 번 더. 장단을 다시 들어 봐.':'이어서 '+names[sequence[i]]+'를 두드려 봐.';
         return;
       }
+      const at=performance.now(),key=timing();
+      const history=Array.isArray(state[key])?state[key].slice(0,i):[];
+      history[i]=lastHit?Math.max(190,Math.min(1200,Math.round(at-lastHit))):0;
+      lastHit=at;state[key]=history;
       if(advanced())state.echoBeat++;else state.beat++;
       save();
-      render(count()===sequence.length?'장단이 이어졌어!':'다음 박자를 두드려 봐.');
+      const complete=count()===sequence.length;
+      render(complete?'장단이 이어졌어! 최온과 휴가 내 장단에 답해 줘.':'다음 박자를 두드려 봐.');
+      if(complete)timers.push(setTimeout(()=>play(430,true),420));
     }
     for(const kind of ['center','rim']){
       const pad=el('button',{type:'button',class:'rs-pad rs-'+kind,'aria-label':names[kind]+' 치기',on:{click:()=>tap(kind)}},names[kind]);
@@ -118,15 +142,255 @@
       const radius=Math.hypot((event.clientX-box.left)/box.width-.5,(event.clientY-box.top)/box.height-.5);
       if(radius<=.5)tap(radius<=.31?'center':'rim');
     });
-    hear.addEventListener('click',play);
+    hear.addEventListener('click',()=>play());
+    slow.addEventListener('click',()=>play(780));
+    replay.addEventListener('click',()=>play(430,true));
     challenge.addEventListener('click',()=>{
-      stop();state.echoBeat=0;save();render('빛나는 자리를 기억하고 다섯 박자를 따라 해 봐.');play();
+      stop();state.echoBeat=0;delete state.echoTiming;save();render('빛나는 자리를 기억하고 다섯 박자를 따라 해 봐.');play();
     });
-    controls.append(label,el('div',{class:'rs-instrument'},drum,el('div',{class:'rs-rhythm-guide'},row,hear,challenge)));
+    controls.append(chorus,el('div',{class:'rs-instrument'},drum,el('div',{class:'rs-rhythm-guide'},row,hear,slow,replay,challenge)));
     footer.append(done);
     render(count()===((advanced()?echo:basic).length)?'장단이 이어졌어!':
       advanced()?'다섯 박자를 다시 듣고 이어서 두드려 봐.':'가운데와 가장자리에서 다른 소리가 나. 장단을 듣고 따라 두드려 봐.');
     return stop;
   }
   BO.redSeaPlay={instrument,walkingButton,drumGame};
+})();
+
+/* 기존 배포본의 홍해 두 편, 장절과 자막. 영상은 열 때만 요청한다. */
+(function () {
+  'use strict';
+  const app=BO.app2d, el=app.el;
+  const chapters = [
+    { at: 0,  title: '바로의 병거', ref: '출 14:6-10', text: '이스라엘 백성이 떠나자 바로가 병거를 이끌고 뒤쫓았어요. 애굽 군대는 바닷가에 진을 친 백성을 따라잡았어요.' },
+    { at: 6,  title: '두 진영 사이', ref: '출 14:19-20', text: '백성 앞에 있던 구름 기둥이 뒤로 옮겨 갔어요. 그날 밤 두 진영 사이에 구름이 섰어요.' },
+    { at: 11, title: '밤새 불어온 동풍', ref: '출 14:21', text: '모세가 바다를 향해 손을 뻗었어요. 하나님이 밤새 동쪽에서 거센 바람을 보내시자 물이 물러나고 마른 길이 드러났어요.' },
+    { at: 17, title: '바다 가운데 난 길', ref: '출 14:22', text: '백성이 바다 한가운데를 걸어갔어요. 길 양옆에는 바닷물이 벽처럼 서 있었어요.' },
+    { at: 26, title: '뒤따라 들어온 병거', ref: '출 14:23-25', text: '애굽 군대도 말을 몰아 그 길로 들어왔어요. 새벽이 되자 병거를 몰기가 어려워졌어요.' },
+    { at: 31, title: '건너편 기슭에서', ref: '출 14:26-27', text: '새벽빛이 비쳤어요. 하나님이 말씀하신 대로 모세가 다시 바다를 향해 손을 뻗었어요.' },
+    { at: 35, title: '바닷물이 돌아오다', ref: '출 14:27-28', text: '양쪽에서 물이 돌아왔어요. 백성을 뒤따라 바다로 들어온 애굽의 병거와 군대가 물에 잠겼어요.' },
+    { at: 43, title: '바다 건너편의 아침', ref: '출 14:29-31', text: '이스라엘 백성은 무사히 건넜어요. 그날 백성은 하나님이 애굽 군대의 손에서 자신들을 구해 주신 것을 보았어요.' }
+  ];
+  const scenes = [
+    { at: 0, label: '가족', title: '가족의 첫걸음', ref: '출 14:22',
+      text: '가족들이 물벽 사이로 들어서요. 발아래에는 마른 길이 이어져요.' },
+    { at: 6, label: '가축', title: '소와 양이 건너는 길', ref: '출 12:38, 14:22',
+      text: '백성과 함께 나온 소와 양도 마른 길을 따라 걸어요.' },
+    { at: 12, label: '짐', title: '애굽에서 받은 은금과 옷', ref: '출 12:35–36, 14:22',
+      text: '백성은 애굽에서 은금 물품과 옷을 받아 길을 떠났어요.' },
+    { at: 18, label: '합류', title: '여러 줄이 한 기슭으로 모이다', ref: '출 14:22',
+      text: '굽이를 돌아온 여러 줄이 만나요. 모두 같은 건너편 기슭으로 향해요.' },
+    { at: 24, label: '대행렬', title: '끝을 가늠하기 힘든 대행렬', ref: '출 12:37–38, 14:22',
+      text: '가까이 걷는 사람들 너머로 가축과 무리가 보여요. 먼 굽이까지 행렬이 이어져요.' }
+  ];
+  const button=(text,act,cls)=>el('button',{type:'button',class:cls,on:{click:act}},text);
+  const clock=seconds=>'0:'+String(Math.floor(seconds)).padStart(2,'0');
+  const still='./assets/red-sea/crowd-21.webp';
+  // 영상 21초의 어린아이, 소, 양. 확대 창의 왼쪽 위는 원본의 (10%, 36%), 너비와 높이는 64%.
+  const subjects=[
+    {name:'아이',x:35,y:74,clue:'옷을 두 팔로 안고 걸어요.',chapter:0},
+    {name:'소',x:55,y:56,clue:'긴 꼬리와 굽은 뿔이 보여요.',chapter:1},
+    {name:'양',x:25,y:62,clue:'하얀 털을 가진 둘이 함께 걸어요.',chapter:1}
+  ];
+  function collected(){return Number.isInteger(app.state.redSeaPhotos)?app.state.redSeaPhotos&7:0;}
+  function album(open){
+    const group=el('div',{class:'rs-prints'});
+    subjects.forEach(({name,x,y},i)=>{
+      if(!(collected()&(1<<i)))return;
+      const print=button(name+' · 다시 찾기',()=>open(i),'rs-print');
+      const photo=el('span',{class:'rs-print-view','aria-hidden':'true'});
+      photo.style.backgroundImage='url("'+still+'")';
+      photo.style.backgroundPosition=((x-15)/.7)+'% '+((y-15)/.7)+'%';
+      print.prepend(photo);group.append(print);
+    });
+    return group;
+  }
+  function observe(container,selected,back){
+    const young=app.state.tier==='t1',older=app.state.tier==='t3';
+    const subject=subjects[selected];
+    const caption=el('strong',{tabindex:'-1'},older?'누구의 모습일까요? '+subject.clue:'‘'+subject.name+'’이 어디에 있을까요?');
+    const note=el('p',{role:'status'},older?'그림에서 직접 짚어 봐요.':subject.clue);
+    const image=el('img',{src:still,alt:'두 마리 양과 소가 걷고 옷을 안은 아이가 따라가는 모습'});
+    const frame=el('div',{class:'rs-closeup',role:'group','aria-label':'합류 장면에서 같은 모습 찾기'},image);
+    const close=button('행렬로 돌아가기',back,'rs-control');
+    const help=button('찾을 곳 표시하기',()=>{frame.classList.remove('rs-unmarked');help.hidden=true;points[0].focus();},'rs-control');
+    help.hidden=!older;
+    const choose=(i)=>{
+      if(i!==selected){
+        note.textContent=(subjects[i]?subjects[i].name+'도 보이네요. ':'')+subject.clue+' 다시 살펴봐요.';
+        if(points[i])points[i].classList.add('rs-tried');
+        return;
+      }
+      const repeat=collected()&(1<<i);
+      app.state.redSeaPhotos=collected()|(1<<i);app.save();
+      points[i].classList.add('rs-found');frame.classList.remove('rs-unmarked');
+      note.textContent=subject.name+(repeat?' 사진을 다시 찾았어요.':' 사진을 홍해 탐험 일지에 담았어요!');
+      caption.textContent='휴의 행렬 사진 · '+subjects.filter((_,n)=>collected()&(1<<n)).length+' / 3';
+      help.hidden=true;
+      frame.classList.add('rs-shutter');
+      points.forEach(b=>{b.disabled=true;});
+      close.focus({preventScroll:true});
+    };
+    const points=subjects.map(({x,y,name},i)=>{
+      const b=button('',()=>choose(i),'rs-spot');
+      b.style.left=((x-10)/.64)+'%'; b.style.top=((y-36)/.64)+'%';
+      b.setAttribute('aria-label',name+' 사진 찍기');
+      if(young)b.textContent=name;
+      frame.append(b);return b;
+    });
+    if(older)frame.classList.add('rs-unmarked');
+    frame.addEventListener('click',event=>{
+      if(!event.target.closest('button')&&!frame.classList.contains('rs-shutter'))choose(-1);
+    });
+    image.addEventListener('error',()=>{note.textContent='사진을 열지 못했어요. 행렬로 돌아가 다시 열어 보세요.';});
+    container.replaceChildren(el('p',{class:'rs-credit'},'『탐험대 이야기』 휴의 관찰경 · 행렬 0:21'),caption,
+      frame,note,el('div',{class:'rs-film-row'},close,help));
+    caption.focus({preventScroll:true});
+  }
+  function open(back,muted,initial){
+    const preferences={muted:!!muted,volume:1};
+    function show(crowd,returnTo,starting){
+      const list=crowd?scenes:chapters;
+      const title=crowd?'홍해를 건너는 대행렬':'홍해를 건너다';
+      const source=crowd?(BO.crossingCrowdFilm||'./assets/red-sea/crossing-crowd.mp4'):(BO.redSeaFilm||'./assets/red-sea/red-sea.mp4');
+      const video=el('video',{class:'sea-film',controls:true,playsinline:true,preload:'auto',
+        'aria-label':crowd?'홍해를 건너는 다섯 장면':'바로의 추격부터 홍해를 건넌 아침까지'});
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const controller=new AbortController();
+      let active=-1,closed=false,restoreView=null;
+      const ref=el('span'),count=el('span'),chapter=el('h2'),line=el('p',{class:'sea-line'});
+      const heading=el('h1',{tabindex:'-1'},title);
+      const prev=button('이전 장면',()=>seek(active-1),'rs-control');
+      const next=button('다음 장면',()=>seek((active+1)%list.length),'rs-control');
+      const playPause=button('재생',()=>{if(video.paused)play();else video.pause();},'rs-play');
+      const retry=button('다시 불러오기',load,'rs-control');
+      const error=el('p',{role:'alert',class:'rs-film-error',hidden:true},'영상이 열리지 않았어요. ',retry);
+      const loading=el('p',{role:'status',class:'rs-loading'},'영상을 불러오고 있어요.');
+      const crowdButton=button('건너는 행렬 자세히 보기',visitCrowd,'rs-primary');
+      const restart=button('처음부터 다시 보기',()=>seek(0,true),'rs-replay');
+      const choices=list.map((ch,i)=>{
+        const b=button('',()=>{seek(i);frame.scrollIntoView({block:'nearest'});},'rs-chapter');
+        b.append(el('span',{},ch.label||ch.title),el('small',{},clock(ch.at)));
+        if(crowd)b.setAttribute('aria-label',ch.label+', '+ch.at+'초');
+        else b.append(el('small',{class:'rs-ch-ref'},ch.ref));
+        return b;
+      });
+      const closeButton=button(crowd&&starting===undefined?'홍해 영상으로 돌아가기':'홍해 본편으로 돌아가기',close,'rs-film-back');
+      closeButton.prepend(app.icon('back'));
+      const nav=el('nav',{class:'rs-film-nav'},closeButton,restart);
+      const sheet=el('section',{class:'rs-film-sheet'},
+        el('div',{class:'rs-film-locator'},ref,count),
+        el('div',{class:'sea-caption','aria-live':'polite','aria-atomic':'true'},chapter,line));
+      const pick=el('div',{class:'rs-chapters',role:'group','aria-label':'장면 고르기'},choices);
+      const frame=el('div',{class:'rs-film-frame'},heading,video,loading,error,
+        el('div',{class:'rs-film-row'},playPause,crowd?null:crowdButton));
+      const body=el('div',{class:'rs-film-body'},frame,sheet);
+      const screen=el('section',{class:'screen rs-film-screen '+(crowd?'crowd-screen':'sea-screen')},
+        nav,body);
+      const lab=el('div',{class:'rs-loupe',hidden:true});
+      const targets=subjects.map(({name},i)=>button(name+' 찾기',()=>look(i),'rs-control'));
+      if(crowd){
+        sheet.append(pick,el('div',{class:'rs-hunt'},
+          el('b',{},'『탐험대 이야기』 행렬 속 사진 찍기'),
+          el('p',{},'하나를 골라 합류하는 장면에서 찾아봐요.'),
+          el('div',{class:'rs-film-row'},targets)));
+        screen.append(lab);
+      }else sheet.append(el('div',{class:'rs-film-row'},prev,next),el('h3',{},'장면 고르기'),pick);
+      function markPhotos(){
+        targets.forEach((b,i)=>{b.textContent=subjects[i].name+' 찾기'+(collected()&(1<<i)?' ✓':'');});
+      }
+      markPhotos();
+      function look(index){
+        const playing=!video.paused;
+        video.pause();nav.hidden=body.hidden=true;
+        lab.hidden=false;
+        restoreView=()=>{
+          restoreView=null;lab.hidden=true;lab.replaceChildren();markPhotos();
+          nav.hidden=body.hidden=false;
+          targets[index].focus();
+          if(playing)play();
+        };
+        observe(lab,index,restoreView);
+      }
+      function sync(){
+        if(closed)return;
+        const time=video.currentTime;
+        let index=list.length-1;
+        while(index>0&&time<list[index].at)index--;
+        if(active!==index){
+          active=index;
+          chapter.textContent=list[index].title;
+          ref.textContent=list[index].ref;
+          line.textContent=list[index].text;
+          count.textContent=(index+1)+' / '+list.length;
+          prev.disabled=!index||video.readyState<1;
+          next.textContent=index===list.length-1?'첫 장면':'다음 장면';
+          choices.forEach((b,i)=>{if(i===index)b.setAttribute('aria-current','time');else b.removeAttribute('aria-current');});
+          if(!crowd)crowdButton.classList.toggle('rs-here',index===3);
+        }
+        playPause.textContent=video.ended?'다시 재생':video.paused?'재생':'일시정지';
+      }
+      function ready(value){
+        for(const b of [restart,playPause,next,...choices])b.disabled=!value;
+        prev.disabled=!value||!active;
+      }
+      function play(){
+        if(!closed&&!restoreView&&!document.hidden)video.play()?.catch(sync);
+      }
+      function seek(i,replay=false){
+        if(!list[i]||video.readyState<1)return;
+        const wasPlaying=!video.paused;
+        video.currentTime=list[i].at;
+        sync();
+        if(replay||wasPlaying)play();
+      }
+      function visitCrowd(){
+        const playing=!video.paused,position=video.currentTime;
+        video.pause();remember();
+        show(true,()=>{
+          app.show(screen);
+          applySound();
+          if(video.currentTime!==position&&video.readyState>=1)video.currentTime=position;
+          sync();crowdButton.focus({preventScroll:true});
+          if(playing)play();
+        });
+      }
+      function remember(){preferences.muted=video.muted;preferences.volume=video.volume;}
+      function applySound(){video.muted=preferences.muted;video.volume=preferences.volume;}
+      function close(){
+        if(closed)return;
+        closed=true;controller.abort();remember();
+        video.pause();video.removeAttribute('src');video.load();returnTo();
+      }
+      const track=video.addTextTrack('captions','한국어 장면 설명','ko');
+      track.mode='hidden';
+      track.addEventListener('cuechange',sync);
+      video.addEventListener('loadedmetadata',()=>{
+        if(closed)return;
+        if(window.VTTCue&&track.cues&&!track.cues.length)list.forEach((ch,i)=>{
+          track.addCue(new VTTCue(ch.at,list[i+1]?.at||video.duration,ch.text));
+        });
+        ready(true);sync();
+      });
+      video.addEventListener('loadeddata',()=>{loading.hidden=true;});
+      video.addEventListener('error',()=>{
+        if(!closed){ready(false);error.hidden=false;loading.hidden=true;}
+      });
+      for(const event of ['timeupdate','seeking','seeked','play','pause','ended'])video.addEventListener(event,sync);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause();},{signal:controller.signal});
+      document.addEventListener('keydown',e=>{
+        if(e.key!=='Escape'||e.defaultPrevented||!screen.isConnected||document.fullscreenElement)return;
+        e.preventDefault(); if(restoreView)restoreView();else close();
+      },{signal:controller.signal});
+      function load(){
+        ready(false);error.hidden=true;loading.hidden=false;
+        applySound();video.src=source;
+        if(!reduced&&starting===undefined)play();
+      }
+      app.show(screen);sync();heading.focus({preventScroll:true});load();
+      if(Number.isInteger(starting))look(starting);
+    }
+    show(Number.isInteger(initial),back,initial);
+  }
+  app.redSeaFilmPlayer={open,album};
 })();
