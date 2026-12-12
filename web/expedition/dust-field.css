@@ -111,3 +111,5 @@
 #dustBody .dust-evidence button{display:flex;flex-direction:column;padding:3px;color:#284139;background:#ede4c9;border:1px solid #af955c;overflow:hidden;align-self:stretch}
 #dustBody .dust-evidence img{display:block;width:100%;height:clamp(54px,11dvh,92px);object-fit:cover;border-radius:5px}
 #dustBody .dust-evidence span{display:block;padding:4px;font-size:.84rem;word-break:keep-all}
+
+#dustBody summary{min-height:44px;padding-block:10px;cursor:pointer}

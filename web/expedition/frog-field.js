@@ -213,7 +213,7 @@
   function replay(){
     if(!state.completed)return;
     const clip=window.BO.plagueEvidenceFilm.replay(7,{completed:true,muted:!options.sound,onContinue:()=>go('family')});
-    if(clip)dialog('출 8:1–15','결말 뒤 다시 보기',[clip],[next('가족 카드로',()=>go('family'))],()=>go('family'));
+    if(clip)dialog('출 8:1–15','결말 뒤 다시 보기',[clip],[],()=>go('family'));
   }
   function openCourtNotebook(){
     if(!state.completed || state.step!=='family' || !window.FrogCourt)return;
@@ -251,7 +251,7 @@
       case 'photoResult':case 'warning':case 'film':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:1–4 말씀과 8:5–6 장면은 '다시 보기'로 따로 본다.
         if(state.step!=='photoResult'){go('photoResult');break;}
-        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[photo(),...(child?[copy.photo]:[])],
+        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[photo(),...(child?[copy.photo]:[]),'‘다시 보기’에서 말씀과 6초 개구리 영상을 볼 수 있어요.'],
           [advance('court8','왕궁으로'),button('다시 보기',replayWarning),button('마당 둘러보기',dismiss)]);
         if(child)listen(readings.snap);break;
       case 'court8':case 'court9':{
@@ -478,7 +478,7 @@
   for(const type of ['pointercancel','pointerup','lostpointercapture'])stick.addEventListener(type,e=>{if(pointer===e.pointerId)release();});
   BO.quayControls.keyboard(stick,()=>active&&!focus&&pointer===null,(x,z)=>{fx=x;fz=z;},action,()=>by('frogHide').click());
   window.addEventListener('keydown',event=>{
-    if(!active||!focus||panel.open||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.defaultPrevented||!active||!focus||panel.open||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.code==='KeyE'||event.code==='Escape'){
       event.preventDefault();by(event.code==='Escape'?'frogFold':'frogShutter').click();
     }

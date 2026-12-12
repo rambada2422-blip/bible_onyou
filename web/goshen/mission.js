@@ -458,6 +458,7 @@
       if(saved.tier==='young' && !sound.muted && voice.canSay(text))voice.say(text);
     }
     const places=[
+      {id:'house',x:-4.7,z:-1.51,y:2.2,rx:1.26,rz:.78},
       {id:'house',x:-5.6,z:-1.58,height:1.5},{id:'house',x:-4.8,z:-1,rx:1.5,rz:1.45,y:.5},
       {id:'field',x:5.25,z:2.56,rx:2.4,rz:1.35},{id:'field',x:4.38,z:1.57,height:.9},
       {id:'material',x:-6.15,z:2.64,height:.6},{id:'lookout',x:6.6,z:-2.45,rx:.86,rz:.66},
@@ -497,6 +498,7 @@
       }
       if(id==='pack'&&run.phase==='scout'){guide();message('집과 밭을 살핀 뒤 가방끈을 당겨요.');return;}
       if(id&&id===info.near&&action())return act();
+      if(!id&&action()){message('가까이 왔어요. ‘'+action()+'’를 눌러요.');return;}
       guide(id);
     }
     function act() {

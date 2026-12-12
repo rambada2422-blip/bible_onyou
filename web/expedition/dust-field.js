@@ -124,14 +124,18 @@
     });
     page.append(status,row);return page;
   }
-  function hintGroup(){return ['link','divide'].includes(s.step)?s.step:'search';}
+  function hintGroup(){return s.step==='stairs'?'stairs':['link','divide'].includes(s.step)?s.step:'search';}
   function sayHint(group,out){
-    const i=hintIndex;hintIndex=(i+1)%3;out.textContent='『탐험대 이야기』 '+c.hints[group][i];
+    // 같은 녹음과 글을 묶어 계단으로 가는 길과 왕궁 수첩에서 각각 필요한 순서로 보여 준다.
+    const stairs=group==='stairs';
+    if(stairs)group='link';
+    const i=stairs?0:group==='link'?1+hintIndex%2:hintIndex%3;
+    hintIndex++;out.textContent='『탐험대 이야기』 '+c.hints[group][i];
     voice(clips[group+'Hints'][i]);renew();
   }
   function bag(){
     const group=hintGroup(),line=el('p');
-    const buttons=[btn('다음 단서',()=>sayHint(group,line)),next('현장으로',()=>{dismiss();hintUntil=time+10;})];
+    const buttons=[...(group==='stairs'?[]:[btn('다음 단서',()=>sayHint(group,line))]),next('현장으로',()=>{dismiss();hintUntil=time+10;})];
     if(s.lamp)buttons.push(btn('등불로 수첩 읽기',nightBook));
     dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[line],buttons,dismiss);sayHint(group,line);
   }
@@ -174,7 +178,7 @@
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:16–17 장면과 말씀은 '다시 보기'로 따로 본다.
         if(s.step!=='found'){go('found');break;}
         // 2차-03 (별도 검증 E·F): 본 흐름에서도 이가 어디서 왔는지(출 8:17) 한 문장으로 남긴다.
-        dialog('현장 사진 · 출 8:17','확대경으로 찾은 것',[photograph(),...(child?[c.found,c.arise[0]]:caption([17]))],
+        dialog('현장 사진 · 출 8:17','확대경으로 찾은 것',[photograph(),...(child?[c.found,c.arise[0]]:caption([17])),'‘다시 보기’에서 6초 흙마당 영상을 볼 수 있어요.'],
           [advance('compare','수첩 앞 장 열기'),btn('다시 보기',replayArise)]);
         if(child)voice(clips.found);break;
       case 'compare':
@@ -279,12 +283,13 @@
     drawLoupe();by('dustShutter').focus({preventScroll:true});
   }
   window.addEventListener('keydown',event=>{
-    if(!active||panel.open||s.step!=='lens'||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.defaultPrevented||!active||panel.open||s.step!=='lens'||event.altKey||event.ctrlKey||event.metaKey)return;
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.code];
     if(delta&&!locked){
       event.preventDefault();const b=canvas.getBoundingClientRect(),step=event.shiftKey?3:12;
       u=clamp(u+delta[0]*step/b.width,0,1);v=clamp(v+delta[1]*step/b.height,0,1);drawLoupe();renew();
     }else if(event.code==='KeyE'&&!event.repeat){
+      event.preventDefault();
       if(locked)by('dustShutter').click();else lockAt(...loupe.center());
     }else if(event.code==='Escape')by('dustFold').click();
   });

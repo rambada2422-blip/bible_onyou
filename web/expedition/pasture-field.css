@@ -90,3 +90,5 @@ button.pasture-token:active{cursor:grabbing}
 .pasture-clock.tilt-left{transform:rotate(-1.5deg)}
 .pasture-clock.tilt-right{transform:rotate(1.5deg)}
 @media(prefers-reduced-motion:reduce){.pasture-clock:is(.tilt-left,.tilt-right){transform:none}}
+
+#pastureBody summary{min-height:44px;padding-block:10px;cursor:pointer}

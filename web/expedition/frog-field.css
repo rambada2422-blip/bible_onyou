@@ -43,3 +43,5 @@
 #frogHud .frog-top{position:static}
 #frogHint{position:static;transform:none;margin:8px auto 0}
 @media(max-width:460px){.frog-top .quest{font-size:.88rem;padding:6px 10px}.frog-top .quest strong{font-size:.92rem}}
+
+#frogBody summary{min-height:44px;padding-block:10px;cursor:pointer}

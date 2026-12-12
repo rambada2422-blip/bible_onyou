@@ -23,6 +23,7 @@ async function start(p,o,hash,open,tag){
   await p.goto(o+'/river-quay.html?tier=young&sound=off#'+hash);
   await tap(p,'#'+open);
   await tap(p,'[data-'+tag+'-next]');
+  console.log(hash,await p.locator('#'+tag+'Field').getAttribute('data-renderer'));
   await shot(p,hash);
   const cdp=await p.context().newCDPSession(p);
   return (x,z,site)=>walk(p,cdp,{field:'#'+tag+'Field',stick:'#'+tag+'Stick'},x,z,site);
@@ -31,6 +32,12 @@ async function frog(p,o){
   const move=await start(p,o,'frogs','frogsOpen','frog');
   const field=p.locator('#frogField'),next=()=>tap(p,'[data-frog-next]');
   const x=()=>field.getAttribute('data-x').then(Number);
+  // 두 친구를 직접 짚어 가방과 수첩을 열고 각각 현장으로 복귀한다.
+  await p.touchscreen.tap(161,451);
+  await p.locator('#frogTitle').filter({hasText:'다음 단서'}).waitFor();
+  await shot(p,'frog-companion');await next();
+  await p.touchscreen.tap(127,449);
+  await p.locator('#frogTag').filter({hasText:'휴의 수첩'}).waitFor();await next();
   // 운하 끝의 개구리 자리를 직접 누른다.
   await p.touchscreen.tap(260,217);
   await p.locator('#frogNote').filter({hasText:'운하'}).waitFor();
@@ -75,26 +82,40 @@ async function frog(p,o){
   await shot(p,'frog-before');
   await press(p,'다시 찍은 사진 보기');assert.equal(await later.getAttribute('src'),second);
 }
-// 탭 비활성은 Chromium의 페이지 생명주기 명령으로만 보낸다. 게임 시계는 수정하지 않는다.
-async function witness(p,id){
+// 브라우저의 강제 초점 유지를 끈 뒤 같은 창의 다른 탭으로 옮겨 실제 초점 상실을 확인한다.
+async function witness(p,id,buttonSelector){
   const act=p.locator('#'+id+'Act'),progress=p.locator('#'+id+'Hud progress');
   const elapsed=()=>progress.evaluate(el=>el.value);
-  const begin=Date.now();
-  await head(p,id,'witness');assert(await act.isDisabled());
-  await p.waitForTimeout(800);
+  // 소프트웨어 3D에서는 화면 조회 한 번이 초 단위다. 먼저 전환을 준비한다.
   const cdp=await p.context().newCDPSession(p);
-  const before=await elapsed();
-  await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
+  await cdp.send('Emulation.setFocusEmulationEnabled',{enabled:false});
+  const begin=Date.now();
+  await tap(p,buttonSelector);
+  const other=await p.context().newPage();
+  await other.bringToFront();
+  await p.waitForFunction(()=>document.hidden||!document.hasFocus(),null,{timeout:3500,polling:80});
+  const state=await p.evaluate(()=>({hidden:document.hidden,focused:document.hasFocus()}));
+  console.log(id,'새 탭 전환',state);
+  assert(state.hidden||!state.focused);
+  await head(p,id,'witness');
+  const paused=await elapsed();
+  console.log(id,'정지 시각',paused);
+  assert(paused<5.6,'다른 탭으로 옮기기 전에 관찰이 끝났음');
+  assert(await act.isDisabled());
   await p.waitForTimeout(6200);
-  await cdp.send('Page.setWebLifecycleState',{state:'active'});
+  assert.equal(await elapsed(),paused);
+  await p.bringToFront();
+  const blank=other.video();
+  await other.close();
+  if(blank)await fs.rename(await blank.path(),path.join(record,id+'-switched-tab.webm'));
   await cdp.detach();
   await button(p,'계속 탐험').waitFor();
   await shot(p,id+'-background');
   await press(p,'계속 탐험');assert(await act.isDisabled());
-  console.log(id,'정지 전과 복귀 직후',before,await elapsed());
+  console.log(id,'정지 전과 복귀 직후',paused,await elapsed());
   await shot(p,id+'-watch');
   await p.locator('#'+id+'Act:enabled').waitFor();
-  console.log(id,'숨김과 일시정지 포함 ms',Date.now()-begin);
+  console.log(id,'다른 탭과 일시정지 포함 ms',Date.now()-begin);
   await shot(p,id+'-ready');
   const restart=Date.now();
   await press(p,'장면 다시 보기');assert(await act.isDisabled());
@@ -131,17 +152,26 @@ async function dust(p,o){
   await tap(p,'[data-dust-next]');
   await move(2.8,1.5,'worker');await tap(p,'#dustAct');
   await tap(p,'[data-dust-next]');
-  await move(5.2,-1.4,'stairs');await tap(p,'#dustAct');
-  await witness(p,'dust');
+  await move(5.2,-1.4,'stairs');
+  await witness(p,'dust','#dustAct');
 }
 async function pasture(p,o){
   const move=await start(p,o,'pasture9','pastureOpen','pasture');
   const approach=async(x,z,id)=>{await move(x,z,id);await tap(p,'#pastureAct');};
   await approach(-4.5,2,'pulley');
-  await tap(p,'[data-pasture-hoist][data-ready=false]');
-  await press(p,'같이 천천히 당기기');await shot(p,'pasture-hoist');
+  await press(p,'같이 천천히 당기기');
+  const hoist=p.locator('[data-pasture-hoist]');
+  const rect=await hoist.boundingBox();
+  await p.waitForFunction(()=>{
+    const value=parseFloat(document.querySelector('.pasture-clock span').style.left);
+    return value<12||value>88;
+  });
+  await p.touchscreen.tap(rect.x+rect.width*.5,rect.y+rect.height*.5);
+  await p.locator('#pastureBody').filter({hasText:'다시 싣기'}).waitFor();
+  await shot(p,'pasture-hoist');
   for(let i=0;i<6&&await p.locator('[data-pasture-hoist]').isVisible();i++){
-    await tap(p,'[data-pasture-hoist][data-ready=true]');
+    await p.locator('[data-pasture-hoist][data-ready=true]').waitFor();
+    await p.touchscreen.tap(rect.x+rect.width*.5,rect.y+rect.height*.5);
   }
   await head(p,'pasture','egypt');
   await approach(-6.6,-1.55,'egypt');await tap(p,'#pastureShutter');
@@ -157,8 +187,8 @@ async function pasture(p,o){
   await tap(p,'[data-pasture-pin=egypt]');await head(p,'pasture','map');
   await tap(p,'[data-pasture-pin=israel]');await head(p,'pasture','found');
   await shot(p,'pasture-found');
-  await p.waitForTimeout(650);await tap(p,'[data-pasture-next]');
-  await witness(p,'pasture');
+  await p.waitForTimeout(650);
+  await witness(p,'pasture','[data-pasture-next]');
 }
 async function goshen(p,o){
   await watchGoshenFrames(p);
@@ -171,10 +201,10 @@ async function goshen(p,o){
     await p.touchscreen.tap(82,370);
     await shot(p,'goshen-house');
     if(!(await run()).seen.house){
-      await walkTo(p,stick,-4.8,0);await tap(p,'#gs-action');
+      await walkTo(p,stick,-4.8,0,.55,'house');await tap(p,'#gs-action');
     }
-    await walkTo(p,stick,4.5,0);await tap(p,'#gs-action');assert.equal((await run()).phase,'load');
-    await walkTo(p,stick,0,1.4);await shot(p,'goshen-bag');
+    await walkTo(p,stick,4.5,0,.55,'field');await tap(p,'#gs-action');assert.equal((await run()).phase,'load');
+    await walkTo(p,stick,0,1.4,.55,'pack');await shot(p,'goshen-bag');
     await tap(p,'#gs-action');
     const rect=await p.locator('#gs-action').boundingBox();
     for(let i=0;i<20&&await p.locator('#gs-timing').isVisible();i++){
@@ -196,23 +226,24 @@ async function goshen(p,o){
     await tap(p,'#gs-notes');
     assert.match(await p.locator('#gs-panel').innerText(),/애굽 마을 · 파리 떼[\s\S]*고센 밭길 · 조용한 길/);
     await press(p,'탐사로 돌아가기');
-    await walkTo(p,stick,4.5,0);await tap(p,'#gs-action');
+    await walkTo(p,stick,4.5,0,.55,'field');await tap(p,'#gs-action');
     assert.equal((await run()).phase,'album');await shot(p,'goshen-album');
   }finally{await stick.dispose();}
 }
 (async()=>{
   await fs.mkdir(out,{recursive:true});
-  const browser=await chromium.launch({proxy,executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});
+  const browser=await chromium.launch({proxy,executablePath:process.env.CHROMIUM_PATH,args:process.env.LOW_POWER?['--disable-webgl']:['--enable-unsafe-swiftshader']});
   try{
     const o=await gameOrigin(browser);
     for(const mission of [frog,dust,pasture,goshen]){
       if(tasks.length&&!tasks.includes(mission.name))continue;
       const recordVideo=record?{dir:record,size:viewport}:undefined;
-      const p=await browser.newPage({viewport,recordVideo,isMobile:true,hasTouch:true});
+      const context=await browser.newContext({viewport,recordVideo,isMobile:true,hasTouch:true});
+      const p=await context.newPage();
       p.on('pageerror',e=>errors.push(e.message));
       try{await mission(p,o);}
       catch(e){console.error(mission.name,e);errors.push(String(e));await shot(p,mission.name+'-error');}
-      finally{const v=p.video();await p.close();if(v)await fs.rename(await v.path(),path.join(record,mission.name+'.webm'));}
+      finally{const v=p.video();await context.close();if(v)await fs.rename(await v.path(),path.join(record,mission.name+'.webm'));}
     }
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
