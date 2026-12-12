@@ -646,6 +646,9 @@ body.on-road {
   #rd-dialog .rd-watch small {grid-area:1 / 1}
   #rd-dialog .rd-watch h2 {grid-area:2 / 1;font-size:18px;margin:0}
   .rd-watch .rd-look {grid-area:3 / 1;margin:0 auto;align-self:center;max-width:60dvh}
+  .rd-watch .rd-look:has(.rd-spots:not([hidden])) {max-width:88dvh;margin-bottom:26px}
+  .rd-watch .rd-spots:not([hidden]) {bottom:-26px}
+  .rd-watch .rd-tool {top:31%}
   .rd-watch .rd-legend {grid-area:4 / 1}
   #rd-dialog .rd-watch p {font-size:13px;line-height:1.23;margin:0}
   .rd-watch .rd-question {grid-area:1 / 2 / 3 / 3}
