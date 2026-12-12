@@ -453,7 +453,10 @@ function frogs(g) {
     trail(g,spots,[2,0,1].slice(0,p.album),[[1,2],[0],[0]]);
     [1,2,0].forEach((v,i) => {
       const photo = g.pin(places[v]+' 사진',...spots[i],() => {
-        if (v !== p.album) { tell('도약 순서가 다르다. ' + (p.album ? places[p.album-1]+' 다음으로 간 곳' : '물가')+'을 찾아보자.'); return; }
+        if (v !== p.album) {
+          tell('도약 순서가 다르다. ' + (p.album ? places[p.album-1]+' 다음으로 간 곳을' : '강가 사진을')+' 찾아보자.');
+          return;
+        }
         if (++p.album === 3) {
           p.trailNote = '세 장의 이동선 · 강가 → 마당 → 부엌';
           finish();
@@ -558,7 +561,7 @@ function frogs(g) {
     scope.style.left = x * 100 + '%';
     scope.style.top = y * 100 + '%';
     paint(performance.now());
-    tell(names[i] + '으로 관찰창을 옮겼다.');
+    tell(names[i] + (i === 1 ? '로' : '으로') + ' 관찰창을 옮겼다.');
   }
   names.forEach((name, i) => action(name, () => target(i), true));
   stage.addEventListener('click', (e) => {
