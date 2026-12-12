@@ -313,7 +313,9 @@ async function labCell(p, { slip } = {}) {
   const xy = await p.evaluate(() => BO.app2d.state.exodusTrail.tentRecord.trip.photo.xy);
   const rows = ['위', '가운데', '아래'], columns = ['왼쪽', '가운데', '오른쪽'];
   const row = Math.min(2, Math.floor(xy[1] * 3 / 100)), column = Math.min(2, Math.floor(xy[0] * 3 / 100));
-  const name = (r, c) => rows[r] + ' ' + columns[c] + ' · 촬영 위치 짚기';
+  const name = (r, c) => (r===1 && c===1 ? '한가운데' : rows[r] + ' ' + columns[c]) + ' · 촬영 위치 짚기';
+  assert.equal(await button(p, '가운데 가운데 · 촬영 위치 짚기').count(), 0, '중앙 칸의 중복 낱말이 없어야 한다');
+  assert.equal(await button(p, name(1,1)).count(), 1, '한가운데 촬영 칸은 하나다');
   if (slip) {
     await button(p, name((row + 1) % 3, column)).tap();
     assert.equal(await button(p, '최현 박사에게 사진 건네기').count(), 0, '다른 칸을 짚으면 넘어가지 않는다');
