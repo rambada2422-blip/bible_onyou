@@ -68,6 +68,7 @@
   }
   panel.addEventListener('close',()=>{if(!panel.open)delete field.dataset.panel;});
   panel.addEventListener('cancel',e=>{e.preventDefault();(modalBack||pause)();});
+  let pointed='';
   function note(text){by('dustNote').textContent=text;noticeUntil=time+4;}
   function caption(refs){return [...refs.map(n=>el('blockquote','출 8:'+n+'　'+c.verses['8:'+n])),el('p',credit,'credit')];}
   function words(refs){
@@ -124,9 +125,10 @@
     });
     page.append(status,row);return page;
   }
-  function hintGroup(){return s.step==='stairs'?'stairs':['link','divide'].includes(s.step)?s.step:'search';}
+  function hintGroup(){return ['worker','stairs'].includes(s.step)?s.step:['link','divide'].includes(s.step)?s.step:'search';}
   function sayHint(group,out){
     // 같은 녹음과 글을 묶어 계단으로 가는 길과 왕궁 수첩에서 각각 필요한 순서로 보여 준다.
+    if(group==='worker'){out.textContent=stepGoal();renew();return;}
     const stairs=group==='stairs';
     if(stairs)group='link';
     const i=stairs?0:group==='link'?1+hintIndex%2:hintIndex%3;
@@ -134,10 +136,11 @@
     voice(clips[group+'Hints'][i]);renew();
   }
   function bag(){
+    pointed='';
     const group=hintGroup(),line=el('p');
-    const buttons=[...(group==='stairs'?[]:[btn('다음 단서',()=>sayHint(group,line))]),next('현장으로',()=>{dismiss();hintUntil=time+10;})];
+    const buttons=[...(['worker','stairs'].includes(group)?[]:[btn('다음 단서',()=>sayHint(group,line))]),next('현장으로',()=>{dismiss();hintUntil=time+10;})];
     if(s.lamp)buttons.push(btn('등불로 수첩 읽기',nightBook));
-    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[line],buttons,dismiss);sayHint(group,line);
+    dialog('『탐험대 이야기』 가방 속 샤론',group==='worker'?'일꾼 찾기':'다음 단서',[line],buttons,dismiss);sayHint(group,line);
   }
   function nightBook(){
     // The lamp illuminates only the travellers' own notebook.
@@ -152,7 +155,7 @@
     return ({worker:'일꾼의 손짓 살피기',stairs:'높은 돌계단으로 가기',witness:'현장 관찰'})[s.step]||'현장 수첩';
   }
   function go(step){
-    if(step!==s.step){renew();hintIndex=0;noticeUntil=0;by('dustNote').textContent='';}
+    if(step!==s.step){renew();pointed='';hintIndex=0;noticeUntil=0;by('dustNote').textContent='';}
     s.step=step;if(step==='reward')s.completed=true;save();
     if(s.completed)window.OnyouCampaign?.complete('gnats',age);
     show();
@@ -338,17 +341,23 @@
       return;
     }
     if(panel.open||s.step==='lens')return;
+    pointed='';
     if(near==='bench'){bench();return;}
     if(near==='pen'){
       s.overlook=true;save();dialog('숨은 길','우리 곁 전망',[c.view],[next('현장으로',dismiss)],dismiss);return;
     }
     if(near==='soil'&&s.step==='search'){go('lens');return;}
     if(near==='worker'&&s.step==='worker'){
-      s.step='stairs';save();field.dataset.stage='stairs';by('dustGoal').textContent=stepGoal();
+      go('stairs');hintUntil=time+10;updateGuide();
       dialog('『탐험대 이야기』','일꾼의 손짓',[c.gesture],[next('현장으로',dismiss)],dismiss);return;
     }
     if(near==='stairs'&&s.step==='stairs'){go('witness');return;}
-    if(s.completed)go('family');else note(stepGoal());
+    if(s.completed)go('family');
+    else{
+      hintUntil=time+9;updateGuide();
+      const label=places[goalPlace()]?.label;
+      note(label?label+' 가까이 걸어가요.':stepGoal());
+    }
   }
   function quest(){
     if(s.completed){go('family');return;}
@@ -393,20 +402,33 @@
   stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)steer(e);});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(stickId===e.pointerId)release();});
   BO.quayControls.keyboard(stick,()=>active&&stickId===null&&!by('dustHud').hidden,(x,z)=>{dx=x;dz=z;},action,()=>by('dustHide').click());
+  field.addEventListener('pointerdown',event=>{
+    if(active&&!panel.open&&event.isPrimary&&event.button===0&&event.target.id==='dustView'&&s.step!=='witness')BO.quayControls.ripple(field,event);
+  });
   field.addEventListener('click',event=>{
     if(!active||panel.open||event.target.id!=='dustView'||s.step==='witness')return;
     const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='worker'?.8:.15,rx:id==='worker'?.64:1.12,ry:1.15}));
     spots.push({...places.pen,id:'pen',x:-7.04,z:.39,y:.86,ry:1.1});
     spots.push(...BO.quayControls.partySpots(stage,s));
     const hit=BO.quayControls.pick(event,stage.screen,spots);
-    BO.quayControls.ripple(field,event);
+    if(!event.detail)BO.quayControls.ripple(field,event);
     if(hit?.member!==undefined)return [action,bag,quest][hit.member]();
-    if(hit&&hit.id===near)return action();
-    hintUntil=time+7;
-    if(hit)note((hit.x>s.x?'→ ':'← ')+hit.label+' 가까이 가서 눌러요.');
-    else note(stepGoal());
+    renew();hintUntil=time+9;
+    pointed=hit&&canVisit(hit.id)?hit.id:'';
+    const key=pointed||goalPlace();
+    const place=places[key];
+    if(!place)return action();
+    // 두 지점이 겹칠 때도 실제로 짚은 대상을 우선한다.
+    if(hit&&hit.id===key&&Math.hypot(place.x-s.x,place.z-s.z)<limits[age].near){
+      near=key;return action();
+    }
+    updateGuide();
+    note((pointed?'':(hit?hit.label+' · ':''))+
+      (near===key?place.label+' 곁이에요. 아래 단추를 눌러요.':place.label+' 가까이 걸어가요.'));
   });
   function nearest(){
+    if(pointed&&time>=hintUntil)pointed='';
+    if(pointed&&Math.hypot(s.x-places[pointed].x,s.z-places[pointed].z)<limits[age].near)return pointed;
     let radius=limits[age].near,k='';
     for(const [id,p] of Object.entries(places)){
       const distance=Math.hypot(s.x-p.x,s.z-p.z);
@@ -414,7 +436,19 @@
     }
     return k;
   }
-  function goalPlace(){return ({search:'soil',worker:'worker',stairs:'stairs'})[s.step];}
+  function canVisit(id){return id==='bench'||id==='pen'||id===goalPlace(false);}
+  function goalPlace(includePointed=true){
+    if(includePointed&&pointed&&time<hintUntil)return pointed;
+    return ({search:'soil',worker:'worker',stairs:'stairs'})[s.step];}
+  function updateGuide(){
+    const guide=(age===0||hintUntil>time)?places[goalPlace()]:null;
+    by('dustHint').hidden=!guide;
+    if(guide){
+      const gx=guide.x-s.x,gz=guide.z-s.z;
+      by('dustHint').textContent=(near===goalPlace()?'':Math.abs(gx)>Math.abs(gz)?(gx>0?'→ ':'← '):(gz>0?'↓ ':'↑ '))+
+        (guide===places.soil?'⚲':guide.label);
+    }
+  }
   function render(dt,moving=false){
     const target=(age===0||hintUntil>time)?places[goalPlace()]:null;
     stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,guide:target,witness:s.step==='witness'?witnessTime:null},dt);
@@ -441,26 +475,24 @@
     }
     if(!live)return;
     if(s.step==='lens'){drawLoupe();return;}
-    near=nearest();field.dataset.near=near;field.dataset.x=s.x.toFixed(2);field.dataset.z=s.z.toFixed(2);
+    const prior=near;
+    near=nearest();
+    if(near&&near!==prior&&pointed===near)note(places[near].label+' 곁이에요. 아래 단추를 눌러요.');
+    field.dataset.near=near;field.dataset.x=s.x.toFixed(2);field.dataset.z=s.z.toFixed(2);
     if(s.step==='witness'){
       witnessTime=observation.update();
       by('dustHint').hidden=true;render(dt);return;
     }
-    const guide=(age===0||hintUntil>time)?places[goalPlace()]:null;
-    by('dustHint').hidden=!guide;
-    if(guide){
-      const gx=guide.x-s.x,gz=guide.z-s.z;
-      by('dustHint').textContent=(near===goalPlace()?'':Math.abs(gx)>Math.abs(gz)?(gx>0?'→ ':'← '):(gz>0?'↓ ':'↑ '))+
-        (s.step==='search'?'⚲':guide.label);
-    }
+    updateGuide();
     by('dustAct').textContent=({soil:'확대경',bench:s.wick&&!s.lamp?'조립':'살피기',pen:'관찰',worker:'살피기',stairs:'관찰'})[near]||'관찰';
+    if(near&&!canVisit(near))by('dustAct').textContent='길 찾기';
     by('dustAct').classList.toggle('young',age===0&&Boolean(near));
     if(noticeUntil<=time)by('dustNote').textContent='';
     render(dt,walking);
   }
   function open(i,settings={}){
     if(active)return;
-    age=i;s=load(age);opts=settings;active=true;s.started=true;field.hidden=false;by('world').hidden=true;
+    pointed='';age=i;s=load(age);opts=settings;active=true;s.started=true;field.hidden=false;by('world').hidden=true;
     stage??=window.DustStage.create(by('dustView'));loupe??=window.DustLoupe.create(canvas);
     stage.resize();stage.reset(s.x,s.z);field.dataset.renderer=stage.mode;
     time=previous=saveTime=hintUntil=noticeUntil=witnessTime=0;heading=0;crouch=false;gesture=null;hintIndex=0;
