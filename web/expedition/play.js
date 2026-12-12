@@ -39,13 +39,18 @@ function carryAcross(g, object, destinations, onDrop) {
     object.style.translate = '';
     drag = null;
     if (!moved) return;
-    const target = destinations.findIndex(b => {
+    let target = destinations.findIndex(b => {
       const r = b.getBoundingClientRect();
       return e.clientX >= r.left-7 && e.clientX <= r.right+7 &&
         e.clientY >= r.top-7 && e.clientY <= r.bottom+7;
     });
+    if (target<0 && object.closest('.guide-stand')) {
+      const r=g.stage.querySelector('.guide-block').getBoundingClientRect();
+      if (e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom)
+        target=Math.min(2,Math.floor(3*(e.clientX-r.left)/r.width));
+    }
     if (target >= 0) drop(target);
-    else g.tell('손이 조금 빗나갔다. 내려놓을 자리를 짚자.');
+    else g.tell(object.dataset.miss || '손이 조금 빗나갔다. 내려놓을 자리를 짚자.');
   });
   object.addEventListener('lostpointercapture', () => {
     if (!drag) return;
@@ -79,7 +84,16 @@ function pairOnStage(g, source, targets, match) {
       ['#91d4cb','M33 20a13 13 0 1 1-26 0 13 13 0 1 1 26 0']
     ]));
   }
+  if (source[0] === '망원경') {
+    piece.classList.add('guide-lens');
+    piece.prepend(guideDrawing('0 0 52 50',[
+      ['#74402c','M5 30L38 11 48 28 10 41Z'],
+      ['#eab452','M16 22L24 19 32 34 23 37ZM31 13L38 9 49 29 41 33Z'],
+      ['#84d1c0','M38 10Q48 4 51 22Q51 28 47 26Z']
+    ]));
+  }
   carryAcross(g, piece, places, match);
+  return piece;
 }
 function guideDrawing(viewBox, parts) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -97,6 +111,120 @@ function guideDrawing(viewBox, parts) {
   }
   return svg;
 }
+// 탐험대가 따로 만드는 작은 받침. 사건 그림 속 물건과 성경 기록은 그대로 둔다.
+const pressNames = ['왼쪽','가운데','오른쪽'];
+function hasNotch(i) { return Number.isInteger(i) && i>=0 && i<3; }
+function fieldModel(kind, slot) {
+  const pieces={
+    straw:[
+      ['#c98425','M5 17L99 5 93 14 111 12 104 23 115 28 13 44 16 36 4 34 12 25Z'],
+      ['#f9cd68','M9 15L108 7 21 23ZM19 34L106 17 96 24 10 42Z'],
+      ['#7b9a59','M47 12L61 10 67 36 53 38Z'],
+      ['#b5cd71','M46 18L64 21 63 28 49 25Z']
+    ],
+    clay:[
+      ['#7d4029','M5 38Q2 28 26 19T49 10Q59 1 78 13 105 12 116 34L112 40Q56 54 5 38Z'],
+      ['#ca824f','M8 30Q9 23 26 21Q44 7 59 11Q83 9 109 26L103 33Q40 44 8 30Z'],
+      ['#f2cf73','M12 23L82 7 85 10 15 26ZM36 34L92 11 94 14 38 37ZM47 17L112 18 110 22 51 21Z']
+    ],
+    mixed:[
+      ['#88472b','M8 16Q47 2 104 12L116 26 105 43 32 47 5 37Z'],
+      ['#c57b45','M8 16Q51 4 99 11L112 25 102 31 26 35 6 29Z'],
+      ['#eaca85','M17 22L42 16 44 19 17 25ZM35 26L50 28 49 31 34 29ZM55 23L86 14 87 17 56 26ZM84 25L103 22 104 25 86 28Z']
+    ],
+    mould:[
+      ['#824d32','M3 16L18 4 116 4 117 32 104 45 3 45Z'],
+      ['#d79d5e','M3 16L18 4 116 4 103 21 3 21Z'],
+      ['#5a301e','M16 16L25 8 103 8 96 16Z'],
+      ['#ae693b','M4 21H103V45H4Z'],
+      ['none','M9 28H98 M22 35H89']
+    ],
+    brick:[
+      ['#8c4328','M3 18L20 4H116V30L100 45H3Z'],
+      ['#e7a96a','M3 18L20 4H116L100 20H3Z'],
+      ['#c67543','M3 20H100V45H3Z'],
+      ['#efd49b','M9 24L26 28 25 30 9 26ZM56 35L76 29 77 32 56 38ZM76 11L86 9 87 11 77 13ZM12 39L27 37 28 40 12 42ZM83 35L95 39 94 41 84 38Z']
+    ]
+  };
+  if(kind==='brick' && hasNotch(slot)){
+    const x=[26,59,92][slot];
+    pieces.brick.push(['#fff3a5','M'+(x-6)+' 6h15l-8 12h-16Z'],['#44281e','M'+(x-3)+' 8h8l-5 8h-9Z']);
+  }
+  const fig=guideDrawing('0 0 120 50',kind==='earth' ? pieces.clay.slice(0,2) : pieces[kind]);
+  fig.classList.add('guide-model',kind);
+  return fig;
+}
+function bankPlate(spot) {
+  const pic=document.createElement('span');
+  pic.className='guide-plate '+(spot===2?'reeds':'ridge');
+  pic.style.backgroundImage='url("'+assets.nile+'")';
+  pic.setAttribute('aria-hidden','true');
+  pic.append(guideDrawing('0 0 140 82',spot===2 ? [
+    ['#85532d','M35 30Q67 20 107 29L104 60Q72 76 38 63Z'],
+    ['#c48c51','M35 29L55 19Q80 16 108 28L100 36Q60 31 35 36Z'],
+    ['#e6bb75','M34 33Q66 28 109 33L108 38Q63 34 35 39Z'],
+    ['none','M38 44Q70 40 106 43 M39 51Q65 47 104 50 M41 57Q75 55 101 57 M53 40L54 64 M73 39L72 65 M94 40L92 62'],
+    ['#4e7637','M21 84L7 3Q22 30 27 84ZM20 84Q28 45 44 11L28 84ZM116 84L131 3 122 84ZM112 84Q98 46 97 18Q111 37 117 84Z'],
+    ['#bbbd66','M8 84L1 38 15 84ZM114 84Q122 52 139 36L121 84ZM33 84Q38 72 63 50L38 84Z']
+  ] : [
+    ['#aa8655','M0 67Q70 35 140 50V82H0Z'],
+    ['#673b2d','M71 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0M60 16Q68 13 71 22L76 52 50 55Z'],
+    ['#f1ce96','M64 17L73 24 72 49 65 50Z'],
+    ['#895f46','M93 17a5 5 0 1 1-10 0 5 5 0 1 1 10 0M84 23L91 23 100 50H79Z'],
+    ['#f2dcc0','M54 57l6 1-2 3-6-1Zm14 4 5 1-2 3-5-1Zm-26 7 7 1-2 4-7-1Z']
+  ]));
+  return pic;
+}
+function modelStand(g,spot) {
+  const { p, prop, task, action, level }=g;
+  const fitting=spot!==undefined;
+  const slot=fitting ? g.records[0]?.brickSlot : p.brickSlot;
+  const chosen=hasNotch(slot), notch=chosen ? slot : 1;
+  const origin=chosen ? '내 모형' : '연습용 받침';
+  const name=spot===2?'갈대 틈의 상자':'높은 둑의 발걸음';
+  g.stage.classList.add('guide-stand');
+  function leave(){
+    delete p.stand;
+    saveAndShow(g,'탐험대로 돌아왔다.');
+  }
+  if (fitting && p.bankPlates?.includes(spot)) {
+    task(name,origin+'으로 관찰창을 받쳤다. 이 그림은 탐험 수첩에 남는다.');
+    prop('guide-view-card',50,52).append(bankPlate(spot));
+    action('강둑 길로 돌아가기',leave);
+    return;
+  }
+  task(fitting ? origin+'으로 관찰대 받치기' : '탐험대의 모형 벽돌',
+    fitting ? (level===1 ? '관찰대 다리를 '+pressNames[notch]+'에 놓아요.' :
+      '벽돌 윗면에 있는 노란 테두리의 홈을 찾아 관찰대 다리를 끼우자.') :
+      '모형에 짚대를 눌러 홈을 내자. 다음 강가에서 관찰대를 받치는 자리다.');
+  const base=prop('guide-block',50,58);
+  base.append(fieldModel('brick',fitting ? notch : slot));
+  const tool=g.pin(fitting?'관찰대 다리':'짚대',50,fitting?16:21,()=>{});
+  const places=pressNames.map((name,i)=>g.pin(name,25+25*i,86,()=>{}));
+  base.addEventListener('click',e=>{
+    const r=base.getBoundingClientRect();
+    places[Math.min(2,Math.floor(3*(e.clientX-r.left)/r.width))]?.click();
+  });
+  if (fitting) tool.classList.add('guide-tripod');
+  else tool.prepend(fieldModel('straw'));
+  carryAcross(g,tool,places,i=>{
+    if (!fitting) {
+      p.brickSlot=i;
+      delete p.stand;
+      saveAndShow(g,pressNames[i]+'에 홈을 냈다. 벽돌을 말림터로 옮기자.');
+    } else if (i!==notch) {
+      base.classList.add('wobble');
+      places[notch].classList.add('visited');
+      g.tell('다리가 미끄러졌다. '+pressNames[notch]+' 홈에 끼워 보자.');
+    } else {
+      (p.bankPlates ||= []).push(spot);
+      g.tone('tap');
+      saveAndShow(g,'관찰대가 멈췄다. 수첩에 그림을 그렸다.');
+    }
+  });
+  action(fitting?'강둑 길로 돌아가기':'말림터 작업으로',leave,true);
+}
+
 function brick(g) {
   const { p, stage, art, prop, pin, task, action, step, finish, tell, tone } = g;
   const guide = [
@@ -108,6 +236,7 @@ function brick(g) {
   const n = p.step;
   art(n ? 'clay' : 'yard');
   prop('floor');
+  if (g.level && n===3 && p.supported && p.stand) return modelStand(g);
   if (n === 3) {
     const hand = prop('guide-arm', 80, 49);
     hand.append(guideDrawing('0 0 192 90',[
@@ -123,10 +252,13 @@ function brick(g) {
     if (g.level && !p.supported) {
       task('친구 손에 건네기', g.level === 1 ? '나무틀을 잡고 친구 손을 짚어요.' :
         '젖은 벽돌은 휘기 쉽다. 틀을 어디로 기울이면 두 사람이 함께 받칠까?');
-      prop('brick-prop mould', 22, 56);
-      pairOnStage(g, ['나무틀 기울이기',24,70], [['친구 손',61,61],['맨땅',80,33]], i => {
+      const clay=document.createElement('span');
+      clay.className='guide-fresh';
+      clay.append(fieldModel('brick'));
+      const frame=pairOnStage(g, ['나무틀 기울이기',24,70], [['친구 손',61,61],['맨땅',80,33]], i => {
         if (i) {
           hand.classList.add('helping');
+          clay.classList.add('crumbling');
           tell('모서리가 빠졌다. 친구가 한쪽을 받쳐 준다. 이번엔 손 쪽으로 기울이자.');
           return;
         }
@@ -134,13 +266,14 @@ function brick(g) {
         p.trailNote = '기울인 틀을 친구가 두 손으로 받쳤다.';
         saveAndShow(g, '무게에 친구 팔이 내려갔다. 둘이서 말림터로 옮기자.');
       });
+      frame.append(clay);
       return;
     }
   }
-  prop(n === 3 ? 'brick-prop' : 'brick-prop mould', n === 3 ? 51 : 70, 75);
+  if (!g.level) prop(n === 3 ? 'brick-prop' : 'brick-prop mould', n === 3 ? 51 : 70, 75);
   const spots = [
     [22, 72, 55, 68],
-    [48, 67, 66, 67],
+    [g.level ? 29 : 48, 67, 66, 67],
     [35, 70, 70, 75],
     [51, 75, 85, 61]
   ];
@@ -170,6 +303,16 @@ function brick(g) {
   };
   const piece = pin(source, x, y, choose);
   const target = pin(dest, tx, ty, () => (selected ? moved() : tell(source + '부터 잡아 보자.')));
+  if (g.level) {
+    piece.classList.add('guide-object','guide-load');
+    piece.append(fieldModel(['straw','clay','mixed','brick'][n],p.brickSlot));
+    target.classList.add('guide-bed');
+    target.append(fieldModel(['earth','mixed','mould','brick'][n]));
+    if (n===3) action(hasNotch(p.brickSlot)?'내 모형의 홈 바꾸기':'내 모형에 홈 파기',()=>{
+      p.stand=true;
+      saveAndShow(g,'짚대를 잡고 자리를 골라 보자.');
+    });
+  }
   // 화면 위 끌기와 두 번 눌러 옮기기가 같은 작업을 수행한다.
   piece.style.touchAction = 'none';
   let drag;
@@ -182,21 +325,27 @@ function brick(g) {
   piece.addEventListener('pointermove', (e) => {
     if (!drag || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
     const r = stage.getBoundingClientRect();
-    piece.style.left = Math.max(6, Math.min(94, (100 * (e.clientX - r.left)) / r.width)) + '%';
-    piece.style.top = Math.max(12, Math.min(88, (100 * (e.clientY - r.top)) / r.height)) + '%';
+    if (g.level) {
+      const progress=Math.max(0,Math.min(1,Math.abs(e.clientX-drag.x)/(r.width*(tx-x)/100)));
+      piece.style.setProperty('--lift',progress);
+      target.classList.toggle('ready',progress>.66);
+    }
+    piece.style.left = Math.max(6, Math.min(94, x+100*(e.clientX-drag.x)/r.width)) + '%';
+    piece.style.top = Math.max(g.level?32:12, Math.min(88, y+100*(e.clientY-drag.y)/r.height)) + '%';
   });
   piece.addEventListener('pointerup', (e) => {
     if (!drag) return;
+    piece.style.removeProperty('--lift');
+    target.classList.remove('ready');
     const distance = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
     drag = null;
     const r = target.getBoundingClientRect();
+    const picture=target.querySelector('svg')?.getBoundingClientRect();
+    const inside=box=>box && e.clientX>=box.left-14 && e.clientX<=box.right+14 &&
+      e.clientY>=box.top-14 && e.clientY<=box.bottom+14;
     if (
       distance > 10 &&
-      ((n === 1 && distance > 35) ||
-        (e.clientX >= r.left - 14 &&
-          e.clientX <= r.right + 14 &&
-          e.clientY >= r.top - 14 &&
-          e.clientY <= r.bottom + 14))
+      ((n === 1 && distance > 35) || inside(r) || inside(picture))
     ) {
       moved();
       return;
@@ -210,6 +359,8 @@ function brick(g) {
     piece.style.top = y + '%';
   });
   piece.addEventListener('pointercancel', () => {
+    piece.style.removeProperty('--lift');
+    target.classList.remove('ready');
     drag = null;
     piece.style.left = x + '%';
     piece.style.top = y + '%';
@@ -274,22 +425,32 @@ function river(g) {
     at = path.at(-1);
   const names = ['강둑', '높은 둑', '갈대 틈', '굽은 길', '모래턱', '그늘길', '누이 곁'];
   const high = at === 1, low = at === 2;
+  if (g.level && (low || high) && p.stand && p.views?.includes(at)) return modelStand(g,at);
   if (low || high) {
     g.stage.classList.add(high ? 'high-bank' : 'low-bank');
-    if (high) prop('guide-silhouette',77,30);
-    else prop('guide-reeds',59,42);
+    if (high && (!g.level || !p.views?.includes(at))) prop('guide-silhouette',77,30);
+    if (low) {
+      const leaves=prop('guide-reeds',59,53);
+      leaves.append(guideDrawing('0 0 150 214',[
+        ['#4c6633','M28 215Q12 77 2 46Q31 95 36 214ZM55 214Q50 105 94 14Q81 73 61 214ZM97 215Q80 105 109 40L102 215ZM118 215Q122 122 148 73L126 215Z'],
+        ['#b2b45a','M39 215Q54 124 12 26Q32 90 31 215ZM74 215L61 18Q62 162 68 214ZM123 215L124 20 115 215Z'],
+        ['#9b6438','M50 33Q47 3 55 2Q64 0 65 32Z M118 25Q116 0 125 1Q134 0 130 25Z']
+      ]));
+    }
   }
   if (g.level && (low || high) && !p.views?.includes(at)) {
     task(high ? '둑 위에서 시선 옮기기' : '갈대 사이 들여다보기',
       high ? '멀리 다가오는 발걸음이 있다. 망원경을 발걸음 쪽으로 옮기자.' :
         '누이가 지켜보는 곳이다. 관찰창을 왼쪽으로 밀어 갈대 틈을 살피자.');
-    pairOnStage(g, [high ? '망원경' : '관찰창',high ? 24 : 62,60],
+    const lens=pairOnStage(g, [high ? '망원경' : '관찰창',high ? 24 : 62,60],
       [[high ? '발걸음' : '왼쪽 틈',high ? 74 : 21,50]], () => {
         (p.views ||= []).push(at);
         p.trailNote = p.views.length > 1 ? '갈대 속 상자와 둑에서 본 발걸음을 이어 봤다.' :
           high ? '높은 둑에서 물가로 오는 사람을 먼저 봤다.' : '갈대 틈으로 상자가 보였다.';
         saveAndShow(g, p.trailNote);
       });
+    lens.append(bankPlate(at));
+    lens.dataset.miss=high ? '오른쪽 발걸음에 조금 더 가까이 가자.' : '왼쪽 틈에 관찰창을 맞춰 보자.';
     g.action('강둑으로 돌아가기', () => {
       p.path = path.slice(0,-1);
       saveAndShow(g,'다른 자리에서도 관찰해 보자.');
@@ -297,6 +458,16 @@ function river(g) {
     return;
   }
   if (low) g.stage.classList.add('bank-view');
+  if (g.level && (high || low)) {
+    const here=p.bankPlates?.includes(at) ? '관찰 그림 다시 보기' :
+      hasNotch(g.records[0]?.brickSlot) ? '내 벽돌로 크게 보기' : '받침으로 크게 보기';
+    const view=g.action(here,()=>{
+      p.stand=true;
+      saveAndShow(g,'탐험대의 관찰창으로 살펴보자.');
+    });
+    view.classList.add('guide-board');
+    view.prepend(bankPlate(at));
+  }
   if (at === 6) {
     const scenes = [
       [
@@ -330,7 +501,11 @@ function river(g) {
     return;
   }
   task('강둑을 따라가기', '점선으로 이어진 옆 자리를 눌러 가자. 높은 둑과 갈대 틈에서 보이는 모습이 다르다.');
-  if (!g.level || p.views?.includes(2)) prop('basket', 59, 45);
+  if (!g.level) prop('basket', 59, 45);
+  else if (p.views?.length) {
+    const view=(high || low) ? at : p.views.at(-1);
+    prop('guide-window',12,17).append(bankPlate(view));
+  }
   trail(g, bankPoints, path, bankEdges);
   const details = [
     '강둑에서 출발했다.',
@@ -564,6 +739,17 @@ function frogs(g) {
     tell(names[i] + (i === 1 ? '로' : '으로') + ' 관찰창을 옮겼다.');
   }
   names.forEach((name, i) => action(name, () => target(i), true));
+  if (!n && g.level && g.records[1]?.bankPlates?.length) {
+    const spot=g.records[1].bankPlates[0];
+    const stand=action('강가 받침에 관찰창 놓기',()=>{
+      target(goal);
+      const old=stage.querySelector('.guide-compare');
+      if (!old) prop('guide-compare',78,17).append(bankPlate(spot));
+      tell('강가에서 쓴 받침을 놓았다. 개구리가 고리 위로 뛰면 찍자.');
+    },true);
+    stand.classList.add('guide-board');
+    stand.prepend(bankPlate(spot));
+  }
   stage.addEventListener('click', (e) => {
     if (e.target.closest('button')) return;
     const r = stage.getBoundingClientRect(),
@@ -841,7 +1027,8 @@ function guidedCampMemory(g) {
         tell('이 사진은 '+chapters[v].place+'의 기록이다. 다른 곳을 살펴보자.');
       });
       b.classList.add('guide-memory');
-      picture(b,name,records[v]?.snapshots?.[0]);
+      if (v===0 && hasNotch(entry.brickSlot)) b.prepend(fieldModel('brick',entry.brickSlot));
+      else picture(b,name,records[v]?.snapshots?.[0]);
     });
     return;
   }

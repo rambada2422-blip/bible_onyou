@@ -1,10 +1,14 @@
 // 아홉 현장 화면만으로 진행. node tools/test/third/guided-play.js <증거 폴더> [판 HTML] [before|free|young|middle|older] [영상 폴더]
+// GUIDE_STAND=1은 받침을 만들고 활용한다. GUIDE_SHORT=1은 G1, G2와 G3 입구(선택 시 받침 확인)까지만 측정한다.
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { openOfflineBundle, watchOfflineRequests } = require('../game-server');
 const [out, file = 'dist/expedition.html', age = 'free', video] = process.argv.slice(2);
 const touch = age !== 'older', before = age === 'before';
 const level = Math.max(0,['free','young','middle','older'].indexOf(age));
+const stand=level && process.env.GUIDE_STAND==='1';
+const quick=process.env.GUIDE_SHORT==='1';
+const position=['왼쪽','오른쪽','가운데'][level-1];
 const viewport = age === 'young' ? {width:320,height:568}
   : age === 'older' ? {width:1366,height:768} : {width:390,height:844};
 const log = [], errors = [];
@@ -61,9 +65,9 @@ const log = [], errors = [];
       await record(String(name));
     };
     const steps = async (...names) => { for (const name of names) await choose(name); };
-    const pair = async (from,to) => {
+    const pair = async (from,to,art=false) => {
       if (!session) return steps(from,to);
-      const a = by(from), b = by(to);
+      const a = art?by(from).locator('svg'):by(from), b = art===true?by(to).locator('svg'):by(to);
       await a.scrollIntoViewIfNeeded();
       const [r,s]=await Promise.all([a.boundingBox(),b.boundingBox()]);
       const swipe = (type,t) => session.send('Input.dispatchTouchEvent', {
@@ -78,7 +82,7 @@ const log = [], errors = [];
     };
     const shot = async name => {
       await p.evaluate(() => document.fonts.ready);
-      await p.screenshot({path:path.join(out,'G'+chapter+'-'+name+'.png'),fullPage:true});
+      await p.screenshot({path:path.join(out,'G'+chapter+'-'+name+'.png'),fullPage:true,timeout:30000});
     };
     const next = async () => {
       if (chapter) {
@@ -97,24 +101,66 @@ const log = [], errors = [];
       await shot('나이');
     }
     await next();
-    await steps('흙더미','짚단','흙더미','반죽','이기기','이긴 흙','나무틀');
+    if (stand || quick) {
+      await choose('흙더미');
+      if (stand) await pair('짚단','흙더미',true);
+      else await steps('짚단','흙더미');
+      await shot('반죽');
+      if (stand) await pair('반죽','이기기',true);
+      else await steps('반죽','이기기');
+      await shot('채움');
+      if (stand) await pair('이긴 흙','나무틀',true);
+      else await steps('이긴 흙','나무틀');
+    } else await steps('흙더미','짚단','흙더미','반죽','이기기','이긴 흙','나무틀');
     await shot('말림터');
     if (level) {
       await steps('나무틀 기울이기','맨땅');
       await shot('한쪽받침');
-      await pair('나무틀 기울이기','친구 손');
+      await pair('나무틀 기울이기','친구 손',stand?'source':false);
+      if (stand) {
+        await shot('두손');
+        await choose('내 모형에 홈 파기');
+        await shot('홈');
+        await pair('짚대',position);
+        assert(log.at(-1).hint.startsWith(position));
+        await shot('받침');
+      }
     }
-    await steps('벽돌','말림터');
+    if (stand) await pair('벽돌','말림터',true);
+    else await steps('벽돌','말림터');
     await next();
     await steps('누이 곁','갈대 틈');
     if (level) {
       await shot('관찰창');
-      await pair('관찰창','왼쪽 틈');
+      if (stand && !session) {
+        await choose('관찰창');
+        await shot('관찰중');
+        await choose('왼쪽 틈');
+      } else await pair('관찰창','왼쪽 틈');
       assert.match(log.at(-1).hint,/갈대 틈으로 상자가 보였다/);
       await shot('갈대');
+      if (stand) {
+        await choose('내 벽돌로 크게 보기');
+        await shot('관찰대');
+        await steps('관찰대 다리',level===1?'오른쪽':'왼쪽');
+        assert(log.at(-1).hint.includes(position+' 홈'));
+        await shot('미끄러짐');
+        await p.reload();
+        await choose('떠난 현장 이어가기 →');
+        await pair('관찰대 다리',position);
+        await shot('상자그림');
+        await choose('강둑 길로 돌아가기');
+        await steps('관찰 그림 다시 보기','강둑 길로 돌아가기');
+      }
       if (level>1) {
         await steps('강둑','높은 둑','망원경','발걸음');
         await shot('높은둑');
+        if (stand) {
+          await choose('내 벽돌로 크게 보기');
+          await pair('관찰대 다리',position);
+          await shot('발걸음그림');
+          await choose('강둑 길로 돌아가기');
+        }
       }
     }
     await choose('굽은 길');
@@ -123,7 +169,32 @@ const log = [], errors = [];
     await shot('강둑복귀');
     await steps('그늘길','누이 곁','궁의 신하','누이가 데려온 어머니','바로의 딸');
     await next();
+    if (quick && !stand) {
+      assert.equal(await p.locator('#count').innerText(),'2/9');
+      assert.equal(await p.locator('.stage').getAttribute('data-field'),'frogs');
+      assert.deepEqual(log.flatMap(s=>s.collisions),[]);
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(requests,[]);
+      console.log('G1~2 기본 경로 완료, G3 입구와 겹침 없음');
+      return;
+    }
     await steps('떨기 곁에서 듣기','모세가 돌아간 애굽으로');
+    if (stand) {
+      await choose('강가 받침에 관찰창 놓기');
+      assert.equal(await p.locator('.guide-compare .reeds').count(),1);
+      assert.match(await p.locator('.meter').innerText(),/왼쪽/);
+      await shot('받침재사용');
+      if (quick) {
+        await p.locator('#journal').click();
+        assert.equal(await p.locator('.entry .guide-bank-record figure').count(),level===1?1:2);
+        assert.match(await p.locator('.entry .guide-model-record').innerText(),new RegExp(position+' 홈'));
+        assert.deepEqual(log.flatMap(s=>s.collisions),[]);
+        assert.deepEqual(errors,[]);
+        assert.deepEqual(requests,[]);
+        console.log('G1~2 모형과 관찰 그림, G3 받침 복원, 조작 겹침 없음');
+        return;
+      }
+    }
     for (let i = 0; i < 3; i++) {
       await p.locator('.backdrop').evaluate(img => img.decode());
       if (level) {
@@ -261,6 +332,7 @@ const log = [], errors = [];
         }
         await shot('야영'+(i+1)/3);
         await choose('야영 수첩 보기');
+        if (i===2 && stand) assert.equal(await by('벽돌 기록').locator('.guide-model').count(),1);
         if (i===2) await choose('벽돌 기록');
         if (i===5) {
           await choose('강가 사진');
@@ -292,6 +364,10 @@ const log = [], errors = [];
     if (level) {
       assert.equal(await p.locator('.entry .guide-stamp').count(),9);
       assert.equal(await p.locator('.entry .guide-sky img').count(),4);
+      if (stand) {
+        assert.equal(await p.locator('.entry .guide-sky .guide-model').count(),1);
+        assert.equal(await p.locator('.entry .guide-bank-record figure').count(),level===1?1:2);
+      }
       const picture = p.locator('.entry .photo-strip img').first();
       assert.equal(await p.locator('.entry .guide-sky img').nth(1).getAttribute('src'),await picture.getAttribute('src'));
       const notes=await p.locator('.entry .guide-recall li').allTextContents();

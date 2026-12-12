@@ -139,10 +139,32 @@
     if (text !== undefined) n.textContent = text;
     return n;
   }
+  // 끌어 놓은 직후 첫 탭의 합성 click이 생략되는 브라우저에서도 짧은 탭은 한 번만 받는다.
+  function touchButton(b) {
+    let down;
+    b.addEventListener('touchstart', e=>{
+      down=e.touches.length===1 ? e.touches[0] : null;
+    }, {passive:true});
+    b.addEventListener('touchcancel',()=>{ down=null; });
+    b.addEventListener('touchmove',e=>{
+      const t=e.touches[0];
+      if (down && (!t || Math.hypot(t.clientX-down.clientX,t.clientY-down.clientY)>5)) down=null;
+    },{passive:true});
+    b.addEventListener('touchend', e=>{
+      const from=down, t=e.changedTouches[0];
+      down=null;
+      if (!e.cancelable || !from || !t || from.identifier!==t.identifier || b.classList.contains('walkpad')) return;
+      if (Math.hypot(t.clientX-from.clientX,t.clientY-from.clientY)>5 || !b.contains(document.elementFromPoint(t.clientX,t.clientY))) return;
+      e.preventDefault();
+      b.focus({preventScroll:true});
+      b.click();
+    }, {passive:false});
+  }
   function button(label, fn, cls = 'action') {
     const b = node('button', cls, label);
     b.type = 'button';
     b.addEventListener('click', fn);
+    if (level && mode==='result' && cls==='primary') touchButton(b);
     return b;
   }
   function image(name, cls, alt = '') {
@@ -316,6 +338,8 @@
     if (p.memories?.length === 4) item.memories = p.memories;
     if (p.camps?.length) item.camps = p.camps.slice();
     if (p.wayNotes?.length) item.wayNotes = p.wayNotes.slice();
+    if (index===0 && hasNotch(p.brickSlot)) item.brickSlot=p.brickSlot;
+    if (index===1 && Array.isArray(p.bankPlates)) item.bankPlates=p.bankPlates.filter(i=>i===1||i===2).slice(0,2);
     if (index === state.records.length) {
       state.records.push(item);
       state.progress = { step: 0 };
@@ -394,6 +418,21 @@
     headingFocus();
   }
   function fieldStamp(item, el) {
+    if (hasNotch(item.brickSlot)) {
+      const record=node('figure','guide-model-record');
+      record.append(fieldModel('brick',item.brickSlot),node('figcaption','','탐험대 모형 · '+pressNames[item.brickSlot]+' 홈'));
+      el.append(record);
+    }
+    if (Array.isArray(item.bankPlates)) {
+      const strips=node('div','guide-bank-record');
+      for (const spot of item.bankPlates) {
+        if (spot!==1 && spot!==2) continue;
+        const record=node('figure');
+        record.append(bankPlate(spot),node('figcaption','',spot===2?'갈대 틈의 상자':'높은 둑의 발걸음'));
+        strips.append(record);
+      }
+      el.append(strips);
+    }
     if (item.trailNote) {
       const note = node('div', 'guide-stamp');
       note.append(node('b', '', '탐험대 이야기'), node('span', '', item.trailNote));
@@ -407,7 +446,12 @@
       const thumb = image(({0:'clay',2:'frogBank',3:'drum',7:'tents'})[n], '');
       const shot = state.records[2]?.snapshots?.[0];
       if (n === 2 && typeof shot === 'string' && shot.startsWith('data:image/jpeg;base64,')) thumb.src = shot;
+      const slot=state.records[0]?.brickSlot;
       frame.append(thumb, node('span','', ['벽돌','','개구리','소고','','','','장막'][n]));
+      if (n===0 && hasNotch(slot)) {
+        frame.classList.add('guide-made');
+        frame.append(fieldModel('brick',slot));
+      }
       stars.append(frame);
     }
     el.append(stars);
@@ -490,27 +534,7 @@
     function control(label, fn, cls) {
       const b = button(label, fn, cls);
       b.dataset.fieldControl = label;
-      // 끌어 놓은 직후 첫 탭의 합성 click이 생략되는 브라우저에서도 짧은 탭은 한 번만 받는다.
-      if (level) {
-        let down;
-        b.addEventListener('touchstart', e=>{
-          down=e.touches.length===1 ? e.touches[0] : null;
-        }, {passive:true});
-        b.addEventListener('touchcancel',()=>{ down=null; });
-        b.addEventListener('touchmove',e=>{
-          const t=e.touches[0];
-          if (down && (!t || Math.hypot(t.clientX-down.clientX,t.clientY-down.clientY)>5)) down=null;
-        },{passive:true});
-        b.addEventListener('touchend', e=>{
-          const from=down, t=e.changedTouches[0];
-          down=null;
-          if (!e.cancelable || !from || !t || from.identifier!==t.identifier || b.classList.contains('walkpad')) return;
-          if (Math.hypot(t.clientX-from.clientX,t.clientY-from.clientY)>5 || !b.contains(document.elementFromPoint(t.clientX,t.clientY))) return;
-          e.preventDefault();
-          b.focus({preventScroll:true});
-          b.click();
-        }, {passive:false});
-      }
+      if (level) touchButton(b);
       return b;
     }
     const opts = {
