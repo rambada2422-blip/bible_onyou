@@ -719,7 +719,7 @@
       const screen=el('div',{class:'sf-film-art'},el('p',{},'그림을 준비하고 있어요.'));
       const controls=el('div',{class:'sf-film-keys'});
       const toggle=button('재생',()=>playing?pause():play(),'sf-film-toggle');
-      const returnTo=button('',()=>dialog.close(),'sf-film-return');
+      const returnTo=button('',()=>dialog.close('field'),'sf-film-return');
       const thumb=field.crop('witness',at);
       thumb.setAttribute('aria-hidden','true');
       returnTo.append(thumb,el('span',{},shot+(paired?'로':'으로')));
@@ -806,6 +806,18 @@
         update();
         // 손과 키보드가 향하던 원래 관측창을 유지한다. 사진을 찍거나 위치를 덮어쓰지 않는다.
         if(!trigger.isConnected)return;
+        // ‘두 사진으로’와 ‘관찰 기록으로’는 촬영판 아래에 있는 각각의 실제 목적지로 간다.
+        // 닫기나 Esc로 나온 경우에는 바로 다시 열 수 있도록 원래 단추를 유지한다.
+        if(dialog.returnValue==='field'&&board.tabIndex!==0){
+          const panel=photo.closest('.sf-ridge')?.querySelector('.sf-panel');
+          const destination=panel?.querySelector('.sf-pick')||panel?.querySelector('.sf-task-title');
+          if(destination){
+            destination.focus({preventScroll:true});
+            const view=destination.closest('.sf-prints')||destination;
+            view.scrollIntoView({block:view===destination?'start':'center',behavior:'instant'});
+            return;
+          }
+        }
         const target=board.tabIndex===0?board:trigger;
         target.focus({preventScroll:true});
         const outer=target.closest('.sf-scroll')?.getBoundingClientRect();
