@@ -155,3 +155,8 @@
 .rv-content .rv-signed {display:flex;justify-content:center;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:700;font-size:.95rem}
 .rv-signed span:first-child {border:3px double #8d3922;color:#8d3922;background:#fff3d2;padding:.35rem .5rem;border-radius:.45rem;transform:rotate(-3deg)}
 @media (prefers-reduced-motion:no-preference){.rv-signed span:first-child{animation:rv-stamp .35s ease-out} @keyframes rv-stamp{from{transform:scale(1.35) rotate(-6deg);opacity:.5}}}
+
+.tent-detours {background:#2c23354d;border:1px solid #a08a99;border-radius:.6rem;padding:.45rem .65rem;margin:.6rem 0}
+.tent-detours p {margin:0 0 .32rem;font-size:.9rem;color:#ffedbd}
+.tent-detours .tent-stops {display:flex;gap:.5rem;flex-wrap:wrap}
+.tent-detours .xt-action {padding:.35rem .45rem;flex:1 1 8rem;font-size:.95rem}

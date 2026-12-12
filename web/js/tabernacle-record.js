@@ -110,6 +110,40 @@
     const listeners=new AbortController();
     let split = Number.isInteger(saved.split) ? Math.max(0,Math.min(100,saved.split)) : 0;
     const select = (label,handler,cls) => el('button',{type:'button',class:cls,on:{click:handler}},label);
+    // 원정에서 산과 구름 사이의 두 장면도 수첩의 같은 기록으로 연다.
+    // 돌아와도 기존의 표식과 조립 조건만 적용한다.
+    const stops=[
+      {key:'tabletNotes',label:'두 돌판 살펴보기',open:BO.tabletStudy.open},
+      {key:'curtainNotes',label:'성막 천 살펴보기',open:BO.curtainStudy.open}
+    ];
+    const detours=tour?el('section',{class:'tent-detours'},el('p',{},'선택 · 구름을 보기 전, 수첩의 두 장면도 살펴봐요.')):null;
+    if(detours){
+      const options=el('div',{class:'tent-stops'});
+      for(const stop of stops){
+        stop.button=select(stop.label,()=>study(stop),'xt-action');
+        stop.button.setAttribute('aria-label',stop.label);
+        stop.button.setAttribute('aria-haspopup','dialog');
+        options.append(stop.button);
+      }
+      detours.append(options);listVisits();
+    }
+    function listVisits(){
+      for(const stop of stops){
+        const n=app.state.exodusTrail[stop.key];
+        const complete=stop.key==='tabletNotes'?n?.marks?.length===3:n?.observed;
+        stop.button.textContent=stop.label+(complete?' ✓':'');
+      }
+    }
+    function study(stop){
+      const trail=app.state.exodusTrail;
+      if(!trail[stop.key]||typeof trail[stop.key]!=='object')trail[stop.key]={};
+      saved.detour=stop.key;app.save();
+      effects.stop();score.setPaused(true);
+      stop.open(trail[stop.key],()=>{
+        delete saved.detour;app.save();listVisits();
+        score.setPaused(!audible);stop.button.focus({preventScroll:true});
+      },'구름 기록으로');
+    }
     const heading=el('h1',{tabindex:'-1'},'구름이 떠오르면');
     const left=el('canvas',{'aria-hidden':'true'}), right=el('canvas',{'aria-hidden':'true'});
     drawMap(left,false); drawMap(right,true);
@@ -254,7 +288,7 @@
       el('nav',{class:'xt-nav'},select(tour?'원정 화면':'탐험 입구',leave(home),'xt-link'),score.button),
       el('div',{class:'xt-scroll'},el('article',{class:'tent-page'},
         el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
-        el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
+        detours,el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
         el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
         slider,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
@@ -263,7 +297,9 @@
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});
     app.show(screen);showStamps();set(split);heading.focus({preventScroll:true});
-    if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
+    const detour=tour&&stops.find(st=>st.key===saved.detour);
+    if(detour)study(detour);
+    else if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
     else if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
   }
   BO.tabernacleRecord = {open};

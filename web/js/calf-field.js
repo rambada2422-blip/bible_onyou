@@ -160,7 +160,7 @@
     }else{
       bar.append(el('strong',{},'현장 수첩 · 관찰 기록 세 장'));
       panel.append(el('strong',{},stage.card+' 관찰 카드'),button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
-        recordExit?null:el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin),
+        ...(recordExit?[]:[el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin)]),
         recordExit?button(exitLabel,recordExit,'sf-shutter'):button('시내산 수첩으로',journal,'sf-shutter'),button('이 장소 다시 답사',restart));
     }
     if(done){
