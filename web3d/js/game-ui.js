@@ -244,7 +244,8 @@ BO3D.gameModules.ui = function (G) {
         var p = Number(w.dataset.at);
         w.classList.toggle('find-zone', p >= span[0] && p < span[1]);
       });
-      zoneAt = Date.now();
+      zoneAt = performance.now();
+      G.readingSentence = node;
     }
     node.addEventListener('click', function (e) {
       var w = e.target.closest('.find-word');
@@ -253,7 +254,7 @@ BO3D.gameModules.ui = function (G) {
         w.classList.remove('nudge'); w.classList.add('found'); w.setAttribute('aria-pressed', 'true');
         got++; done.push(Number(w.dataset.word));
         Array.prototype.forEach.call(node.querySelectorAll('.find-zone'), function (z) { z.classList.remove('find-zone'); });
-        zoneAt = 0;
+        zoneAt = 0; G.readingSentence = null;
         note.textContent = got === total ? '찾았어요!' : countWord(got) + ' 찾았어요. ' + countWord(total - got) + ' 남았어요.';
         if (G.FX) G.FX.audio.chime();
         if (got === total) {
@@ -275,8 +276,9 @@ BO3D.gameModules.ui = function (G) {
     function help() {
       if (!left().length) return;
       if (!zoneAt) { zone(); note.textContent = '표시한 문장을 천천히 읽어 보세요.'; }
-      else if (Date.now() - zoneAt < READ_FIRST) note.textContent = '표시한 문장을 먼저 끝까지 읽어 보세요.';
+      else if (performance.now() - zoneAt < READ_FIRST) note.textContent = '표시한 문장을 먼저 끝까지 읽어 보세요.';
       else {
+        G.readingSentence = null;
         note.textContent = '반짝이는 말을 눌러 보세요.';
         left().forEach(function (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
         left()[0].focus({ preventScroll: true });

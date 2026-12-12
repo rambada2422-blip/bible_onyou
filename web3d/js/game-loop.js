@@ -85,10 +85,13 @@ BO3D.gameModules.loop = function (G) {
       return;
     }
     // 도감·수첩·문답 위에서 읽는 동안 느린 기기는 마지막 풍경을 고정한다.
-    // 새 화면·회전·촬영은 다시 그리며 모세의 이동과 지켜보기는 멈추지 않는다.
+    // 새 화면·회전·촬영은 다시 그린다. 지켜보기 중에는 느린 기기에서
+    // 8~10세가 다시 읽을 문장을 표시한 동안에만 배경을 멈춘다.
     if (G.firstRender) { G.firstRender(); G.firstRender=null; }
-    var reading = !G.overlay.hidden || G.state === 'detector' || G.state === 'caption';
-    if (reading && G.lowQuality && !G.mosesWalking && G.state !== 'event' && !G.wantShot) {
+    if (G.readingSentence && !G.readingSentence.isConnected) G.readingSentence = null;
+    var reading = G.state === 'event' ? G.readingSentence :
+      (!G.overlay.hidden || G.state === 'detector' || G.state === 'caption');
+    if (reading && G.lowQuality && !G.mosesWalking && !G.wantShot) {
       var id = G.cur + ':' + G.state + ':' + G.canvas.width + 'x' + G.canvas.height;
       if (pausedView === id) { previousFrame = null; return; }
       pausedView = id;
