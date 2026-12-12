@@ -8,7 +8,8 @@ const focusChecks={
   S:['07b-홈후','15a-사진첩후','15d-닫기단추','16-연구실닫기'],
   R:['04-닫기','07-돌아옴','15-닫기후','16-복귀Tab'],
   R13:['08-관찰경','09-진영'],R14:['04a-연결','09-복귀','10-진영'],
-  P4:['06b-복귀','08-사진','10-고센'],B7:['08-닫기']
+  P4:['06b-복귀','08-사진','10-고센'],B7:['08-닫기'],B9:['02-어둠','07-닫기'],B10:['07-사진','12-복귀후'],
+  Y7:['03-직행'],Y8:['03-직행'],Y9:['03-직행']
 };
 // 화면 밖 중심점은 사진 판독 대상으로 따로 표시한다. 초점이 없거나 단추를 누르지 못한 경우와 구분한다.
 function describe(id,entries) {
@@ -228,6 +229,18 @@ routes.B7=['preview.html#palace-hail',async({act,seq,shot,key,align,wait})=>{
   await act('재생');await wait(850);await shot('07a-재생');await act('잠깐 멈춤');await shot('07b-멈춤');
   await align('tall');await key('Escape');await shot('08-닫기');
 }];
+for(const [id,chapter] of [['Y7','hail'],['Y8','locust'],['Y9','darkness']]){
+  routes[id]=['preview.html',async({p,act,seq,shot,key,align,wait,read})=>{
+    await seq('소리 끄기','최온 선택 화면 열기',/^8~10세/,'출발 준비 완료');
+    await p.goto(base+'preview.html#palace-'+chapter);await wait(410);await shot('01-입구');
+    for(let i=0;i<5;i++){
+      if((await read()).items.some(it=>it[2]==='사진으로 살펴보기'))break;
+      await act(it=>it[4].includes('onpaper'));
+    }
+    await shot('02-사진');await act('사진으로 살펴보기');await shot('03-직행');
+    await key('Tab');await shot('04-다음');await align('tall');await key('Shift+Tab');await shot('05-세로');
+  }];
+}
 routes.B9=['preview.html#palace-darkness',async({act,seq,shot,key,align,find})=>{
   await shot('01-입구');
   await act('두 거처 사진으로 살펴보기');await shot('02-어둠');
