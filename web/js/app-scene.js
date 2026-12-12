@@ -615,13 +615,13 @@
         const hint=el('p',{class:'by-clue-line',role:'status'});
         const detail=el('div',{class:'by-close-detail'});
         const frame=el('div',{class:'by-ford by-join'},excerpt([0,260,900,720]));
-        const back=el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'메모로 돌아가기');
+        const back=app.tapAfterDrag(el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'메모로 돌아가기'));
         const dialog=el('dialog',{class:'by-album by-crossing','aria-label':names[start]+' 사진에서 자리 잇기'},
           el('header',{},el('strong',{},'그림 관찰 · '+names[start]),back),frame,detail,hint);
         const pins=points.map(([x,y,name],i)=>{
           const pin=el('button',{class:'by-ford-pin',type:'button','aria-label':name,
             style:'left:'+x/9+'%;top:'+(y-260)/7.2+'%',on:{click:()=>pick(i)}});
-          return pin;
+          return app.tapAfterDrag(pin);
         });
         const ink=el('div',{class:'by-ink'});
         const thread=sketch([]);
@@ -701,12 +701,13 @@
         const slot = (label,where) => el('button',{type:'button',class:'by-figure '+where},label);
         const people=slot('백성','people'), priests=slot('제사장들','priests');
         const choices = [people, priests];
+        choices.forEach(b=>app.tapAfterDrag(b));
         frame.append(...tracks,...choices);
-        const back = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},direct?'닫기':'메모로 돌아가기');
+        const back = app.tapAfterDrag(el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},direct?'닫기':'메모로 돌아가기'));
         const dialog = el('dialog',{class:'by-album by-crossing','aria-label':'요단을 건너는 백성'},
           el('header',{},el('strong',{},'탐험대 그림 · 수 3:17'),back),
           frame,level,hint);
-        const compare=el('button',{type:'button',class:'by-album-open'},'글과 사진 견주기');
+        const compare=app.tapAfterDrag(el('button',{type:'button',class:'by-album-open'},'글과 사진 견주기'));
         dialog.append(compare);
         let seen = crossed;
         if(crossed)level.value='10';
@@ -841,11 +842,12 @@
           if(!todo.length) {
             targets.slice(0,2).forEach((b,i)=>{
               b.disabled=false;
+              app.tapAfterDrag(b);
               b.classList.add('by-linked');
               b.setAttribute('aria-label',names[i]+' 그림에서 얼굴 찾기');
               b.onclick=()=>inspect(i);
             });
-            const again=el('button',{type:'button',class:'by-secondary',on:{click:()=>{marks=0;draw();}}},'다시 표시하기');
+            const again=app.tapAfterDrag(el('button',{type:'button',class:'by-secondary',on:{click:()=>{marks=0;draw();}}},'다시 표시하기'));
             buttons.replaceChildren(again);
             react(clue,'smile',faces.some(Boolean)?'같은 물건을 다시 짚어 주고받은 다른 사람을 찾아봐요.':
               '두 곳을 표시했어요. 반지나 사슬을 눌러 주고받은 사람을 찾아요.');
@@ -876,14 +878,14 @@
         dialog.addEventListener('close',()=>{dialog.remove();if(parent.isConnected)parent.focus({preventScroll:true});},{once:true});
       }
       function viewNotes() {
-        const close = el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'수첩 닫기');
+        const close = app.tapAfterDrag(el('button',{type:'button',class:'by-secondary',on:{click:()=>dialog.close()}},'수첩 닫기'));
         const info = el('p',{role:'status',class:'by-clue-line'});
         const deck = el('div',{class:'by-deck'});
         const dialog = el('dialog',{class:'by-album','aria-label':label},
           el('header',{},el('strong',{},'탐험대 이야기 · '+sc.ref),close), el('h2',{},label),deck,info);
         if (river) {
-          const trace = el('button',{type:'button',class:'by-album-open by-trace',on:{click:()=>traceRiver(trace)}},
-            icon('lens'),'백성의 발자국 따라가기');
+          const trace = app.tapAfterDrag(el('button',{type:'button',class:'by-album-open by-trace',on:{click:()=>traceRiver(trace)}},
+            icon('lens'),'백성의 발자국 따라가기'));
           dialog.querySelector('h2').after(trace);
         }
         const cards = sequence.map(k=>crop(k));
@@ -943,6 +945,8 @@
           }
           if (k < 0) {
             dialog.querySelector('h2').textContent='사진 속 자리 잇기';
+            // 완료 표시를 바꿔도 같은 단추를 쓴다. 탭은 처음 한 번만 연결한다.
+            slots.forEach(b=>app.tapAfterDrag(b));
             function refresh(){
               slots.forEach((b,j)=>{
                 const i=sequence[j], previous=lines[i]&&paths[i][lines[i]-1];
