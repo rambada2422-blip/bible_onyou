@@ -224,7 +224,12 @@
       keep.textContent=photos.every(stampOf)?'사진첩 닫기':'다음 사진에 도장 찍기';
     }
     showSheet(); update();
-    dialog.addEventListener('close',()=>{dialog.remove();if(opener.isConnected)opener.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener('close',()=>{
+      dialog.remove();
+      if(!opener.isConnected)return;
+      opener.focus({preventScroll:true});
+      opener.scrollIntoView({block:'nearest',inline:'nearest'});
+    },{once:true});
     (opener.closest('dialog') || document.getElementById('app')).append(dialog);
     dialog.showModal();
   }
