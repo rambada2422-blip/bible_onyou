@@ -278,6 +278,7 @@ BO3D.gameModules.jordan = function (G) {
             if (!target) return;
             if (id !== target.id) {
               note.textContent = '이 자리에서는 다르게 보여요. ' + G.tx(target.hint);
+              note.scrollIntoView({block:'nearest'});
               return;
             }
             G.riverPins.push(id);
@@ -285,6 +286,7 @@ BO3D.gameModules.jordan = function (G) {
             if (G.FX) G.FX.audio.chime();
             paint(label + '에 사진을 붙였어요.');
             (current.querySelector('button') || summary).focus({preventScroll:true});
+            note.scrollIntoView({block:'nearest'});
           }}});
         pin.classList.add('map-pin3');
         pin.style.left = place[2]+'%';
