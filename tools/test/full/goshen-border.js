@@ -368,7 +368,8 @@ async function run(browser, origin, tier, name, muted) {
     assert.deepEqual(errors,[]);
     return report;
   } catch(error) {
-    await photograph(page,tier+'-실패');
+    console.error(tier,'실패 직전',error.message);
+    await photograph(page,tier+'-실패').catch(e=>console.error('실패 화면 저장 오류',e.message));
     const state=await saved(page);
     const ui=(await page.locator('body').innerText()).slice(0,750);
     const frame=await page.evaluate(()=>window.borderProbe.frame);

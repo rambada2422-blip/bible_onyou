@@ -17,7 +17,21 @@ async function sample(b,origin,site,id){
   const clicks=[],errors=[],load=os.loadavg()[0],at=Date.now();
   p.on('pageerror',e=>errors.push(e.message));
   if(!site.startsWith('http'))await p.route('**/goshen.html',r=>r.fulfill({path:site,contentType:'text/html;charset=utf-8'}));
-  await p.addInitScript(()=>{
+  // 선택 시 화면 갱신만 늦춰 한 지점으로 접근하는 두 이동 방식의 차이를 분리해 본다.
+  const frameMs=Number(process.env.FRAME_MS||0);
+  await p.addInitScript(delay=>{
+    if(delay){
+      const request=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window);
+      const waiting=new Map();
+      window.requestAnimationFrame=cb=>{
+        const id=setTimeout(()=>waiting.set(id,request(t=>{waiting.delete(id);cb(t);})),delay);
+        waiting.set(id,null);return id;
+      };
+      window.cancelAnimationFrame=id=>{
+        if(waiting.get(id))cancel(waiting.get(id));
+        clearTimeout(id);waiting.delete(id);
+      };
+    }
     const frames=[],moves=[];
     const f=n=>Math.round(n*1000)/1000,t=()=>Math.round(performance.now());
     const probe=window.borderProbe={frame:null,moves,frames};
@@ -33,7 +47,7 @@ async function sample(b,origin,site,id){
         return world;
       }}});
     }});
-  });
+  },frameMs);
   let stick,first,walk,elapsed,arrived=false;
   try{
     await p.goto(site.startsWith('http')?site:origin+'/goshen.html',{waitUntil:'domcontentloaded'});
@@ -60,7 +74,7 @@ async function sample(b,origin,site,id){
   finally{
     const detail=await p.evaluate(()=>window.borderProbe);
     const {frames,moves}=detail;
-    const notice={id,load,first,walk,elapsed,arrived,clicks:clicks.length,inputs:moves.length,frames:frames.length,
+    const notice={id,frameMs,load,first,walk,elapsed,arrived,clicks:clicks.length,inputs:moves.length,frames:frames.length,
       inputDelay:metric(clicks.map(c=>c[1])),
       frameDelay:metric(frames.map((v,i)=>i?v[0]-frames[i-1][0]:0)),errors};
     console.log(JSON.stringify(notice));

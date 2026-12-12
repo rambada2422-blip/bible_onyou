@@ -466,17 +466,35 @@
     function animate(now) {
       if(halt)return;
       frame=requestAnimationFrame(animate);const resized=size();
-      const dt=last?Math.min((now-last)/1000,.09):0;last=now;
+      const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(elapsed,.09);last=now;
       if(document.hidden)return;
       if(paused){if(resized)renderer.render(scene,camera);return;}
       time+=dt;
       const mag=Math.min(1,Math.hypot(input.x,input.y));
       const speed=insideBowl?0:hidden?1.22:2.7;
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
-      const oldX=p.x,oldZ=p.z,nx=clamp(p.x+dx*dt,-7.55,7.85),nz=clamp(p.z+dz*dt,-3.7,3.35);
-      if(terrainAllows(nx,p.z))p.x=nx;
-      if(terrainAllows(p.x,nz))p.z=nz;
-      else if(field?.shore && dz<-.3 && p.z<field.shore(p.x)+1.2)edgeAt=time;
+      // 담길에서 프레임이 늦어도 긴 직선의 걸음을 잃지 않는다. 한 번에 0.49m 이내로
+      // 제한하고 기존 0.09초 이하로 쪼개 매 걸음 지면을 확인한다. 목표 쪽 마지막 한 걸음과
+      // 가림·정지·복귀, 초소의 시간과 강기슭은 원래처럼 처리한다.
+      const oldX=p.x,oldZ=p.z;
+      let travel=dt;
+      if(!field&&!hidden&&mag>.03&&elapsed>.09&&elapsed<1.5){
+        const approaching=stops.some(s=>{
+          const x=s.x-p.x,z=s.z-p.z;
+          return x*dx+z*dz>0 && x*x+z*z<1.4*1.4;
+        });
+        // 초소가 있는 측면 통로에 발이 닿을 때에는 원래 보폭을 지킨다.
+        const span=Math.min(.18,elapsed);
+        const inLane=Math.min(p.z,p.z+dz*span)>patrolOrigin.z+radius*1.12*Math.sin(angle);
+        if(!approaching&&inLane)travel=span;
+      }
+      for(let left=travel;left>0;left-=.09){
+        const stride=Math.min(.09,left);
+        const nx=clamp(p.x+dx*stride,-7.55,7.85),nz=clamp(p.z+dz*stride,-3.7,3.35);
+        if(terrainAllows(nx,p.z))p.x=nx;
+        if(terrainAllows(p.x,nz))p.z=nz;
+        else if(field?.shore && dz<-.3 && p.z<field.shore(p.x)+1.2)edgeAt=time;
+      }
       const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=mag>.03&&travelled>.0001;
       placeParty(false,dt,moving,dx,dz);
       step+=travelled;
