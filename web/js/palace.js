@@ -450,7 +450,10 @@
           if(theme==='midnight' && s.midnightPlace==='sheltered')place='sheltered';
           if(theme==='darkness' && s.darknessPlace==='light')place='light';
           if(theme==='hail' && s.hailPlace==='goshen')place='goshen';
-          if(theme==='locust' && ['east','west'].includes(s.locustPlace))place=s.locustPlace;
+          if(theme==='locust'){
+            hero.dataset.locustTour=String(tour);
+            if(['east','west'].includes(s.locustPlace))place=s.locustPlace;
+          }
           showPhoto(cattle && s.cattlePlace==='herd' ? 'herd' : place);
           invitation.hidden=true;
           prediction.hidden=true;
@@ -460,6 +463,14 @@
           playButton.textContent=predicted ? (s[theme+'FilmSeen']?'영상 다시 보기':watchLabel) : '어떻게 될지 예상하기';
           playButton.hidden=false;
           if(!frogs && s[theme+'FilmSeen'])playButton.textContent='다시 보기';
+          // 예상 단추까지 내린 자리에서 사진으로 바뀐다. 새 그림이 가려진 경우에만 현장으로 돌린다.
+          if(['hail','locust','darkness'].includes(theme)&&hero.isConnected){
+            const viewport=hero.closest('.palace-scroll').getBoundingClientRect();
+            const bounds=hero.getBoundingClientRect();
+            if(bounds.top<viewport.top||bounds.bottom>viewport.bottom){
+              hero.scrollIntoView({block:'start',behavior:'instant'});
+            }
+          }
           if(!cattle && theme!=='kiln' && theme!=='hail' && theme!=='locust' && theme!=='darkness' && theme!=='midnight')next.textContent=photoChapter.next;
         }
         if(photoChapter)openAfterField=afterFilmPhoto;
@@ -604,7 +615,9 @@
       const footer = el('div', {class:'sheet-foot pad palace-foot'}, tourNote, previous, next, filmFooter);
       if(filmFooter)footer.classList.add('palace-cinema-foot');
       if (final && !tour) {
-        panel.append(el('button', {class:'btn onpaper', on:{click:function () {
+        panel.append(el('p',{class:'palace-invite',id:'passover-preview-notice'},
+          '어른용 미리보기예요. 목회자 감수 전이며 원정 조각과는 별개예요.'));
+        panel.append(el('button', {class:'btn onpaper','aria-describedby':'passover-preview-notice',on:{click:function () {
           markRead(); detach(); s.finished = true; s.active = false; app.save(); app.openPassoverRoom(revisit);
         }}}, '유월절을 준비한 집 살펴보기'));
         if(!revisit)panel.append(el('button', {class:'palace-restart', on:{click:() => {markRead();go(0, 0);}}}, '첫 대화 다시 읽기'));

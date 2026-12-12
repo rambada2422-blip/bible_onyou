@@ -317,6 +317,8 @@
       var notesButton = button('본 재앙 보기', function (event) {
         rest(); showPlagueNotes(event.currentTarget, availableNotes, resumeScore);
       }, 'pillbtn po-notes-toggle');
+      notesButton.title = meal ? '첫째부터 아홉째까지의 재앙을 다시 읽어요.' : '지금까지 본 재앙을 다시 읽어요.';
+      notesButton.setAttribute('aria-description', notesButton.title);
       notesButton.hidden = !availableNotes;
       if (river) {
         var row = plagues[step];

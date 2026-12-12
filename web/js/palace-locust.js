@@ -142,10 +142,11 @@
       title.textContent=young?'수확할 것이 남았을까?':'최온의 현장 수첩 · 수확할 것이 남았을까?';
       hero.replaceChildren(photo('twig','농부가 잎 없는 줄기를 들고 있고 아래쪽 바구니가 비어 있다'));
       const count=()=>Number(!!marks.twig)+Number(!!marks.basket);
-      // 첫 단서로 이동할 수 있다. 확대 중에도 다른 자리와 다음 단추를 가리지 않는다.
+      // 원정과 어린이의 순서대로 보기에서는 한 곳을 기록한다. 단독 자유 관찰은 바로 넘어갈 수도 있다.
+      const required=young||hero.dataset.locustTour==='true';
       const guidance=()=>[
-        '줄기나 바구니 하나를 짚어요. 더 찾기는 선택!',
-        '기록 완료 · 한 곳 더 볼 수 있어요.',
+        required?'0/2 · 줄기나 바구니 하나를 짚어요. 더 찾기는 선택!':'0/2 · 줄기와 바구니 살피기는 선택이에요.',
+        '1/2 · 기록 완료! 한 곳 더 볼 수 있어요.',
         '두 모습을 수첩에 나란히 담았어요. · 2/2'
       ][count()];
       const inset=el('button',{type:'button',class:'locust-inset',hidden:true});
@@ -167,6 +168,8 @@
             tools.append(dialog);dialog.showModal();
           };
           status.textContent=(young?'':spot.note+' ')+guidance();
+          const reminder=hero.closest('.palace-screen')?.querySelector('.palace-tour-need');
+          if(reminder){reminder.hidden=true;reminder.textContent='';}
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
