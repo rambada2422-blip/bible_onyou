@@ -3,9 +3,15 @@
   'use strict';
   const {el,tapAfterDrag,pic}=BO.app2d;
   // 지도에 보이는 수량은 지금 손으로 맞춘 사진과 끝까지 그린 방향만 센다.
-  function label(id,seen,full){
+  function label(id,seen,full,camp){
     const s=seen||{},n=bits=>bits===3?2:bits===1||bits===2?1:0;
     const before=full?full+' · ':'';
+    if(id==='manna'){
+      const k=[1,2,4].filter(b=>s.given&b).length;
+      const badge=camp&&BO.mannaTable.ribbon(camp);
+      if(full)return before+(badge?badge+' 무늬 ✓':k===3?'장막 나누기':k+'/3');
+      return k<3?'그릇 채우기 · '+k+'/3':badge?'장막 나누기 ✓':'식구 수대로 나누기';
+    }
     if(id==='sabbath'){
       const k=n(s.paired);
       return before+(s.packed?'두 몫 ✓':'두 몫 나누기')+' · 사진 '+k+'/2'+(k===2?' ✓':'');
@@ -55,6 +61,18 @@
   function provisions(ctx){
     const {work,store,checkpoints,crew,st,lead,message,world,feedback,complete,button,save,dewStripe}=ctx;
     const two=st.id==='sabbath';
+    function family(){
+      BO.mannaTable.mount(ctx,carry,()=>{
+        provisions(ctx);
+        work.querySelector('.mt-open')?.focus({preventScroll:true});
+      });
+    }
+    const notes=BO.mannaTable.record(ctx.camp);
+    const stamp=BO.mannaTable.ribbon(ctx.camp);
+    if(!two&&store.given===7&&notes?.active===true){family();return;}
+    const tents=tapAfterDrag(button(stamp?'장막 다시 보기 · '+stamp:notes?'장막 이어 하기':'식구 수대로 나누기',()=>{
+      family();work.querySelector('.mt-tent:not(:disabled),.mt-tool')?.focus({preventScroll:true});
+    },'mt-open'));
     const labels=two?['오늘','내일']:crew.map(a=>a.name);
     const art=world(two?!!store.packed:true);
     const grain=tapAfterDrag(button('한 몫',()=>feedback('그릇을 짚거나 사진에서 그릇까지 끌어요.'),'wf-handful'));
@@ -76,11 +94,17 @@
           'aria-label':supplied+'몫'+(dewStripe?' · 푸른 두 줄 무늬':'')},'●'.repeat(supplied));
         b.replaceChildren(two?el('b',{},labels[i]):pic(crew[i].id+'-avatar','',''),
           bowl,el('span',{},two?(supplied+'몫'):labels[i]));
+        if(two&&i===0&&stamp){
+          b.setAttribute('aria-description','만나 장막에서 받은 '+stamp+' 무늬');
+          const patch=el('span',{class:'mt-patch mt-'+notes.mark,title:'장막의 '+stamp+' 무늬','aria-hidden':'true'},el('span',{class:'mt-symbol'}));
+          b.querySelector('b').append(patch);
+        }
         b.classList.toggle('wf-supplied',!!supplied);
       }
       grain.disabled=two?packed:store.given===7;
       grain.hidden=grain.disabled;
       grain.textContent=two?'오늘에서 한 몫':'한 몫씩 · '+(3-bowls.filter((b,i)=>store.given&(1<<i)).length)+'몫 남음';
+      tents.hidden=two||store.given!==7;
       open.hidden=!two||!packed;
       if(two&&store.paired===3)open.textContent='두 날의 사진 다시 보기';
       work.classList.toggle('wf-packed',grain.disabled);
@@ -108,9 +132,9 @@
     for(const source of two?[art,grain,bowls[0]]:[art,grain]){
       carry(work,source,bowls,()=>el('span',{class:'wf-carry-grain','aria-hidden':'true'}),()=>!grain.disabled,serve);
     }
-    work.replaceChildren(art,grain,dish,open);draw();
+    work.replaceChildren(art,grain,dish,open,tents);draw();
     if(two&&store.sorting&&store.packed){daybook(ctx,false);return;}
-    if(two&&checkpoints.manna?.done)message.textContent='만나를 나누던 수첩 속 그릇이에요.';
+    if(two&&checkpoints.manna?.done)message.textContent=stamp?'장막에서 남긴 '+stamp+' 무늬예요.':'만나를 나누던 수첩 속 그릇이에요.';
     if(!two&&checkpoints.elim?.done){
       const spot=checkpoints.elim.shelter?'샘 곁 그늘막':'종려나무 그늘';
       message.textContent=spot+'에서 쉬던 세 친구의 그릇이에요.';

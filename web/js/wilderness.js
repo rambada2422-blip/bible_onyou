@@ -38,6 +38,7 @@
     s.earned=stages.map((_,i)=>s.earned[i]===true);
     if(typeof s.sound!=='boolean')s.sound=true;
     if(!s.sketches||typeof s.sketches!=='object'||Array.isArray(s.sketches))s.sketches={};
+    if(!Array.isArray(s.tentNotes))s.tentNotes=[];
     for(const key of ['marah','elim','manna','sabbath','rock']){
       const record=s.sketches[key];
       if(!record||typeof record!=='object'||Array.isArray(record))delete s.sketches[key];
@@ -777,11 +778,11 @@
       },()=>{if(jump)waterStudy(other);});
     }
     function gameLabel(id){
-      return BO.wildernessGames.label(id,s.sketches[id],games[id]);
+      return BO.wildernessGames.label(id,s.sketches[id],games[id],s);
     }
     function refreshGame(id){
       ui.screen.querySelectorAll('[data-game="'+id+'"]').forEach(b=>b.textContent=gameLabel(id));
-      if(ui.gameBadge&&stage.id===id)ui.gameBadge.textContent=BO.wildernessGames.label(id,s.sketches[id]);
+      if(ui.gameBadge&&stage.id===id)ui.gameBadge.textContent=BO.wildernessGames.label(id,s.sketches[id],null,s);
     }
     function studio(id,panel){
       if(!Object.hasOwn(games,id))return;
@@ -794,6 +795,9 @@
         const work=el('div',{class:'wf-sketch'});
         const replay=button('다시 해 보기',()=>{
           const done=store.done;
+          if(id==='manna'){
+            const note=BO.mannaTable.record(s);if(note)note.active=false;
+          }
           checkpoints[id]={done,routes:store.routes,heard:store.heard};
           if(panel){studio(id,panel);refreshGame(id);app.save();return;}
           const d=dialog;d.addEventListener('close',()=>studio(id),{once:true});d.close();app.save();
@@ -906,8 +910,8 @@
           if(store.rest===7)message.textContent='그늘에서 잠깐 쉬는 세 친구예요.';
           else message.textContent=store.shelter?'오른쪽 그늘막을 찾아봐요.':'왼쪽 종려나무 아래의 그늘을 찾아봐요.';
         }else{
-          const context={work,store,checkpoints,crew,st,lead,message,replay,world,feedback,complete,button,save:app.save,dewStripe:s.dewStripe===true};
-          if(id==='sabbath'||id==='rock'){
+          const context={work,store,checkpoints,crew,st,lead,message,replay,world,feedback,complete,button,save:app.save,camp:s,dewStripe:s.dewStripe===true};
+          if(id==='manna'||id==='sabbath'||id==='rock'){
             context.save=()=>{app.save();refreshGame(id);};
             context.hand=!!panel;
           }
@@ -925,11 +929,11 @@
     function stopList(){
       const regionName=mountain?'시내산':'광야';
       const stops=el('details',{class:'wf-stops'},el('summary',{},mountain?regionName+' 답사 경로':'지도·놀이'));
-      if(young()&&p.phase===3&&(stage.id==='sabbath'||rock())){
+      if(young()&&p.phase===3&&(stage.id==='manna'||stage.id==='sabbath'||rock())){
         // 지도·놀이 한 줄에서 바로 손을 움직인다. 다른 장소와 기존 큰 창은 아래에 이어 둔다.
         const id=stage.id,summary=stops.firstElementChild;
         const box=el('section',{class:'wf-live-panel','aria-label':games[id]});
-        ui.gameBadge=el('strong',{},BO.wildernessGames.label(id,s.sketches[id]));
+        ui.gameBadge=el('strong',{},BO.wildernessGames.label(id,s.sketches[id],null,s));
         summary.replaceChildren(el('span',{},'지도·놀이'),ui.gameBadge);
         app.tapAfterDrag(summary);
         stops.classList.add('wf-live-stop');stops.append(box);
@@ -1154,7 +1158,7 @@
         }
         content.append(reward,next);
         if(small){
-          if(stage.id==='sabbath')content.append(stopList());
+          if(stage.id==='manna'||stage.id==='sabbath')content.append(stopList());
           content.append(button('다른 친구로 다시 하기',replayYoung),readRelay());
         }else{
         if(!mountain&&s.index===end)content.append(button('시내산 수첩으로',()=>route(trail)));
@@ -1175,7 +1179,7 @@
         if(p.observed)content.append(dayPhotos(true));
       }
       const regionName=mountain?'시내산':'광야';
-      if(!small||complete&&stage.id!=='sabbath')content.append(stopList());
+      if(!small||complete&&stage.id!=='manna'&&stage.id!=='sabbath')content.append(stopList());
       let view=ui.frameBar?el('div',{class:'wf-pair'},ui.field,ui.frameBar):ui.field;
       if(stage.observations&&!small){
         const sights=stage.observations.map((v,i)=>button(v.label,()=>inspect(i),'wf-observe-tab'));
