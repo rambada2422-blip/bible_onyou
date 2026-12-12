@@ -228,9 +228,13 @@
   background:#192539;padding:3px 5px;pointer-events:none}
 .by-palace-mark.by-near,.by-palace-mark:disabled {opacity:1;border:3px solid #c3ff97;box-shadow:0 0 0 2px #164539;background:#14463d14}
 .by-palace-mark:disabled span {background:#14463d}
-.by-palace-mark.by-linked,.by-palace-mark.by-actor[aria-pressed=true] {border:3px solid #c3ff97;box-shadow:0 0 0 2px #164539;opacity:1}
+.by-palace-mark.by-linked {border:3px solid #c3ff97;box-shadow:0 0 0 2px #164539;opacity:1}
 .by-palace-mark.by-linked span {background:#14463d}
 .by-palace-mark.by-actor {width:19%;height:22%}
+/* 다시 고를 수 있는 얼굴은 점선과 물음표, 찾은 얼굴은 실선과 체크로 구분한다. */
+.by-actor[aria-pressed=true]:enabled {border:3px dashed #ffce72;box-shadow:0 0 0 2px #77380f,inset 0 0 0 1px #77380f}
+.by-actor[aria-pressed=true]::before {content:'?';position:absolute;top:-15px;right:0;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#74340c;color:#fff4ca;box-shadow:0 0 0 2px #fff4ca;font:800 17px/1 var(--f-body);pointer-events:none}
+.by-actor[aria-pressed=true]:disabled::before {content:'✓';background:#14463d;color:white}
 .by-palace-board .by-actor span {font-size:.82rem;bottom:auto;top:103%}
 .by-portrait {position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:28%;aspect-ratio:1;border:3px solid #fff7dc;box-shadow:0 0 0 2px #164539;border-radius:50%;overflow:hidden;background:#f4e4c4}
 .by-portrait img,.by-portrait .by-raster {width:100%;height:100%;display:block}
