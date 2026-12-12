@@ -68,6 +68,10 @@ async function check(browser,mode){
     await loc('.cl-view input').press('End');await ready();await tap('지금 찍기');
     const late=await save();assert.equal(late.cloudCuts[0],null);assert(late.cloudCuts[1]>=5.9);
     await tap('지금 찍기');assert.deepEqual(await save(),late);
+    await loc('.cl-view input').press('Home');await ready();
+    await skip('1초 뒤');await skip('1초 뒤');await tap('지금 찍기');
+    assert.match(await loc('.cl-prompt').innerText(),/1초 전을 눌러/);
+    assert.deepEqual(await save(),late);await photo('03b-처음쪽');
     await tap('지도 보기');await dialog.waitFor({state:'detached'});
     assert(await loc('.cl-open').evaluate(b=>b===document.activeElement));
     await p.reload();await entries();await ready();

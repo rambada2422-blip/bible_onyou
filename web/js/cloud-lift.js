@@ -6,7 +6,8 @@
   const phases=['머물 때','떠오른 뒤'];
   function phase(t){
     if(!Number.isFinite(t)||t<0||t>6)return -1;
-    return t<=1.25?0:t>=4?1:-1;
+    // 렌더링한 지붕선을 기준으로 초반은 맞닿고 3초부터는 구름 아래가 뚜렷하게 보인다.
+    return t<1.8?0:t>=3?1:-1;
   }
   function entry(saved,fx){
     // 저장에는 시각 두 개만 남긴다. 사진을 다시 볼 때 같은 원본에서 그린다.
@@ -123,7 +124,9 @@
         pause();
         const t=target(displayed===null?video.currentTime:displayed),i=phase(t);
         if(i<0){
-          next.textContent='두 모습 사이예요. 시간을 조금 더 앞이나 뒤로 옮겨 봐요.';
+          const move=count()===0?'1초 전이나 1초 뒤를 살펴봐요.':
+            times[0]===null?'1초 전을 눌러 지붕을 덮은 구름을 찾아요.':'1초 뒤를 눌러 구름 아래를 살펴봐요.';
+          next.textContent='두 모습 사이예요. '+move;
           return;
         }
         if(times[i]!==null){
