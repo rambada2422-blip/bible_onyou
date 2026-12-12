@@ -35,9 +35,11 @@ BO3D.gameModules.ui = function (G) {
   };
   function setObjective(t) { objText.textContent = t; }
   function toast(html, who) {
-    // 첫 탐험과 요단의 알림을 도움말과 거리 표시 아래에서 함께 흐르게 한다.
-    if (G.state === 'explore' && (G.cur === 'jordan' || (G.cur === 'horeb' && G.step === 0))) G.hud.appendChild(toastEl);
+    // 호렙의 부품을 찾는 동안에는 어느 단계에서든 알림이 거리와 방향을 가리지 않게 한다.
+    var partSearch = G.cur === 'horeb' && G.detectorPart >= 0;
+    if (G.state === 'explore' && (G.cur === 'jordan' || partSearch || (G.cur === 'horeb' && G.step === 0))) G.hud.appendChild(toastEl);
     else G.ui.insertBefore(toastEl, G.dexBtn);
+    toastEl.classList.toggle('part-note', partSearch);
     toastEl.replaceChildren();
     if (who) { G.add(toastEl, [G.avatar(who), G.el('span', {}, G.el('b', { text: G.C.chars[who].name + ' ', style: 'color:' + G.C.chars[who].color }), html)]); }
     else G.add(toastEl, G.el('span', { text: html }));

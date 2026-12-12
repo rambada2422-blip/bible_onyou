@@ -35,6 +35,11 @@
 
 .toast3 { position: absolute; left: var(--gutter-l); right: var(--gutter-r); top: 138px; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 16px; background: var(--paper); color: var(--text); font-size: 15px; line-height: 1.4; box-shadow: 0 8px 22px rgba(0, 0, 0, .28); pointer-events: none !important; }
 .hud3 .toast3 { position: static; }
+/* 거리 신호와 겹치지 않게 알림이 내려오는 10px와 가로 화면의 도감 자리를 비운다. */
+.hud3 .track3:not([hidden]) + .toast3.part-note { margin-top: 4px; }
+@media (orientation: landscape) and (max-height: 460px) {
+  .g3 .hud3 .toast3.part-note { margin-right: 117px; }
+}
 .toast3 b { font-family: var(--f-display); font-weight: 400; }
 .toast3.show { animation: toastin .3s ease both; }
 @keyframes toastin { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
