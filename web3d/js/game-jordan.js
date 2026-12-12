@@ -191,7 +191,11 @@ BO3D.gameModules.jordan = function (G) {
     var now = performance.now(), dt = Math.min(0.5, Math.max(0, (now - lastT) / 1000)); lastT = now;
     if (!help) return;
     if (help.id in G.clue) { help = null; G.track.hidden = true; return; }
-    if (G.cur !== 'jordan' || G.state !== 'explore' || !G.overlay.hidden || !G.player) { G.track.hidden = true; return; }
+    if (G.cur !== 'jordan' || G.state !== 'explore' || !G.overlay.hidden || !G.player) {
+      help.turnAtRest = false;
+      G.track.hidden = true;
+      return;
+    }
     help.wait += dt;
     if (!help.on) {
       if (help.wait < G.JD.signal.after[G.S.tier]) return;
@@ -202,15 +206,22 @@ BO3D.gameModules.jordan = function (G) {
     // 두어 걸음 더 움직여도 뒤로 돌라는 신호로 즉시 바뀌지 않게 여유를 둔다.
     var reached = d < 2 || (help.near === true && d < 4.5);
     var at = reached ? t.pos() : { x: s[0], z: s[1] };
-    if (help.near !== reached) {
-      help.near = reached;
-      offerBearing();
-    }
     var rel = Math.atan2(at.x - p.x, at.z - p.z) - G.camYaw;
     G.track.hidden = false;
     G.trackArrow.style.transform = 'rotate(' + (-rel) + 'rad)';
     var aim = Math.abs(Math.atan2(Math.sin(rel),Math.cos(rel))) < 0.12;
-    var label = reached ? (aim ? G.JD.signal.here : '걸음을 멈추고 시선 돌리기') :
+    // 신호는 이동 계산보다 먼저 갱신되므로 지난 프레임의 속도 대신 현재 입력을 본다.
+    // 멈추면 촬영 자리 도착을 알리고, 아직 방향이 다르면 '단서 쪽' 단추를 다시 제시한다.
+    var k = G.keys;
+    var walking = Math.hypot(G.stick.x, G.stick.y) >= 0.12 || k.w || k.a || k.s || k.d ||
+      k.arrowup || k.arrowleft || k.arrowdown || k.arrowright;
+    var turnAtRest = reached && !aim && !walking;
+    if (help.near !== reached || (turnAtRest && !help.turnAtRest)) {
+      help.near = reached;
+      offerBearing();
+    }
+    help.turnAtRest = turnAtRest;
+    var label = reached ? (!aim && walking ? '걸음을 멈추고 시선 돌리기' : G.JD.signal.here) :
       G.JD.signal.label + Math.round(d) + 'm · 걷기';
     if (G.trackText.textContent !== label) G.trackText.textContent = label;
   }
