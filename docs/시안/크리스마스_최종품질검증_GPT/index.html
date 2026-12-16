@@ -33,8 +33,10 @@ const comparisons=[
   '기존 GPT 시제품',old('proposal-help-390x844'),'Claude 최신판 · 9b92cdaa','후속/14-help.jpg'],
  ['지붕 가림','앞사람을 가리는 두 지붕','정상 걷기에서 발견한 위치를 좌표 (0.61, 0.04)로 재현했습니다. 같은 자리에서 시선을 가리는 두 집만 옅게 하자 주인공의 초록색 옷과 발밑 고리가 함께 보였습니다.',
   '최종판 · 한 채 33%',shot('roof-before'),'독립 렌더링 시안 · 두 채 18%',shot('roof-after')],
- ['작은 화면','도움 다음에 되돌리기가 보이는가','320×568 세로에서 도움 3단계를 연 실제 화면입니다. 마을 보기 위치만 옮긴 시안은 지도와 조작 크기를 유지하고 되돌리기 아래를 583px에서 544px로 올립니다.',
-  '최종판 · 단추 아래 15px 잘림',shot('small-before'),'독립 CSS 시안 · 44px 전체 표시',shot('small-after'),'시험한 CSS 열기','small-screen.css'],
+ ['작은 화면','도움 다음에 되돌리기가 보이는가','320×568 세로에서 도움 3단계를 연 실제 화면입니다. 마을 보기 위치를 옮긴 실제 수정판은 지도와 조작 크기를 유지하고 되돌리기 아래를 583px에서 544px로 올립니다.',
+  '최종판 · 단추 아래 15px 잘림',shot('small-before'),'Claude 수정판 · 44px 전체 표시','후속/80087ba_도움3_320.jpg','실행 검증한 CSS 열기','small-screen.css'],
+ ['시간표 입구','고센을 바로 찾고 같은 수레로 돌아오기','이전 시간표의 원정 입구는 아래로 내려가야 했습니다. 새 320 화면의 첫 시간표에는 y=256~308px에 청록색 고센 단추가 있습니다. 배달 중 다시 열었을 때는 같은 수레로 돌아왔습니다.',
+  '새 8~10세 시간표 · 320×568','후속/80087ba_시간표_320.jpg','같은 프로필 · 320×568','후속/80087ba_도움3_320.jpg'],
  ['관찰 보상','내가 본 두 장소를 다시 열기','최종판은 배달 후 걸음 수와 관찰한 곳의 개수를 알려 줍니다. 시안에서는 이 판에서 본 가족과 집 사진을 눌러 다시 볼 수 있습니다.',
   '최종판 · 마을로 돌아온 순간',shot('16-notebook'),'독립 화면 시안 · 관찰 사진 두 장',shot('record-study'),'사진 두 장을 직접 펼치기','record.html'],
  ['강기슭 복구','WebGL을 쓸 수 없을 때','최초 검증판은 왕궁으로 돌아갔습니다. Claude 수정판에서는 장소 그림으로 강기슭을 관찰하고 기존 부두를 거쳐 엔딩까지 완주했습니다.',
@@ -46,7 +48,7 @@ function show(i){
  document.querySelector('#title').textContent=title;document.querySelector('#note').textContent=description;
  for(const [k,caption,src] of [[0,a,srcA],[1,b,srcB]]){
   const fig=document.querySelectorAll('.pair figure')[k];fig.querySelector('figcaption').textContent=caption;fig.querySelector('a').href=src;
-  const img=fig.querySelector('img');img.src=src;img.alt=title+' · '+caption;img.style.aspectRatio=label==='작은 화면'?'320/568':'390/844';
+  const img=fig.querySelector('img');img.src=src;img.alt=title+' · '+caption;img.style.aspectRatio=['작은 화면','시간표 입구'].includes(label)?'320/568':'390/844';
  }
  const more=document.querySelector('#more');more.replaceChildren();
  if(link){const element=document.createElement('a');element.href=url;element.textContent=link;more.append(element);}

@@ -372,8 +372,8 @@ if(require.main===module) (async()=>{
       assert(log.hub.top>=0 && log.hub.bottom<=568 && log.hub.hit);
       await shot(p,'native-hub-320');
       await entrance.tap();
-      const f=await frameOf(p);
-      await f.locator('.gs-back').tap();
+      await p.locator('#village-shell[open][data-state=ready]').waitFor({timeout:90000});
+      await p.frameLocator('#village-frame').locator('.gs-back').tap({timeout:90000});
       await p.locator('#village-shell').waitFor({state:'hidden',timeout:90000});
       await delay(350);
       await pressClay(p);await p.locator('[data-go=e]').tap();

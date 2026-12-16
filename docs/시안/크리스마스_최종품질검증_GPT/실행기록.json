@@ -1819,6 +1819,44 @@
       "late_legs": 5,
       "finished": true,
       "campaign_driver_seconds": 349
+    },
+    "controls_revision": {
+      "sha": "80087ba58edb778bd03acde1dce6c0f96337068d",
+      "release": "site-cab8211c159cc659",
+      "controls": {
+        "errors": [],
+        "http": [],
+        "hub": {
+          "top": 256,
+          "bottom": 308,
+          "width": 288,
+          "height": 52,
+          "scrollY": 0,
+          "hit": true
+        },
+        "undo": {
+          "top": 500.25,
+          "bottom": 544.25,
+          "width": 180,
+          "height": 44,
+          "scrollY": 0,
+          "hit": true
+        },
+        "before": {
+          "x": 5,
+          "y": 4
+        },
+        "after": {
+          "x": 4,
+          "y": 4
+        },
+        "resume": "same cart, no new village traversal",
+        "passed": true
+      },
+      "webgl_off_complete": true,
+      "parts": 10,
+      "legs": 5,
+      "campaign_driver_seconds": 190
     }
   }
 }
