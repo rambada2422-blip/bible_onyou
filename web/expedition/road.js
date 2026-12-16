@@ -18,7 +18,7 @@
   root.hidden = false;
   document.body.classList.add('on-road');
   root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
-    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1></div><div class="rd-marker" id="rd-progress"></div></div>
+    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p></div><div class="rd-marker" id="rd-progress"></div></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
     <button hidden id="rd-find">✧ 반짝임 살피기</button><button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
     <div class="rd-dashboard"><div class="rd-objective"><span id="rd-objective-label">지금 할 일</span><p id="rd-task"></p><div id="rd-inventory"></div></div>
@@ -43,6 +43,13 @@
     dirs = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
   const blocked = '#^P~Br',
     stepMs = 175;
+  // 고센 수레 퍼즐의 3단계 도움 (고센 설계 8절 P1, GPT 검토 반영). 길 계산은 kiln-hint.js, 화면 글은 kilnWords가 나이별로 고른다.
+  // 도움과 막힘 표시는 저장하지 않는다. 점수·걸음 기록·최단 동선에도 손대지 않는다 (규칙서 3.3).
+  const kilnMap = roadMaps.find((m) => m.id === 'kiln'),
+    kilnSolver = window.KilnHint && kilnMap ? window.KilnHint.create(kilnMap, blocked) : null;
+  let kilnHelp = null,
+    kilnStuck = false,
+    kilnRewind = false;
   function points(map) {
     const result = {};
     map.rows.forEach((row, y) =>
@@ -150,6 +157,8 @@
     s = game.s;
     manual = reduced.matches;
     miss = null;
+    // 현장을 바꾸거나 수레 동선 연습을 오가면 도움은 처음부터 (수레가 같은 자리여도).
+    kilnHelp = null;
     footprints = [];
     frogClock = 0;
     prevTime = null;
@@ -300,6 +309,163 @@
     const x = 2 * s.cart.x - s.x, y = 2 * s.cart.y - s.y;
     return { x, y, blocked: !charCan(x, y) };
   }
+  // 수레 퍼즐 도움 글: [8~10세, 11~13세 (나이를 고르지 않았을 때도), 14~19세]. Claude가 쓰고 따로 검증한다.
+  // 자리 이름은 지도 표지(map.signs)에서 읽는다. 이름을 바꾸기로 하면 한 곳만 고친다 (설계 7절 9·19번, GPT 검토 2-6).
+  function kilnWords(id) {
+    const tier = window.OnyouCampaign?.tier?.(),
+      band = tier === 0 ? 0 : tier === 2 ? 2 : 1,
+      bench = map.signs.L,
+      drop = map.signs.D,
+      goal = s.loaded ? drop : bench;
+    // 이름이 받침으로 끝나면 '이다' (예: 벽돌 마당이다), 아니면 '다' (말림터다).
+    const isIt = (word) => {
+      const code = word.charCodeAt(word.length - 1) - 0xac00;
+      return word + (code >= 0 && code < 11172 && code % 28 ? '이다' : '다');
+    };
+    const words = {
+      goalBench: [
+        '빛나는 ' + bench + '까지 빈 수레를 밀자.',
+        '먼저 빈 수레를 빛나는 ' + bench + '에 대자.',
+        '첫 목적지는 빛나는 ' + isIt(bench) + '. 빈 수레를 그 칸까지 옮길 순서를 생각해 보자.'
+      ],
+      goalDrop: [
+        '이제 빛나는 ' + drop + '까지 수레를 밀자.',
+        '벽돌을 실은 수레의 목적지는 빛나는 ' + isIt(drop) + '.',
+        '목적지는 빛나는 ' + isIt(drop) + '. 수레는 밀 수만 있으니 마지막에 어느 쪽에서 밀지부터 생각해 보자.'
+      ],
+      block: [
+        '곧장 밀면 수레는 주황 테두리 칸 앞에서 멈춘다. 도움을 한 번 더 누르면 설 자리가 보인다.',
+        '곧장 밀면 주황 테두리 칸에 막힌다. 옆으로 돌아갈 길을 찾아보자.',
+        '목적지 쪽으로 곧장 밀면 주황 테두리 칸에 막힌다. 수레를 다른 줄로 옮길 방법을 찾아보자.'
+      ],
+      clear: [
+        '체크 표시 칸에는 수레를 막는 것이 없다. 도움을 한 번 더 누르면 설 자리가 보인다.',
+        '목적지 쪽으로 곧장 미는 길은 비어 있다.',
+        '곧장 미는 길에 장애물은 없다. 어느 쪽에 서야 그 방향으로 밀 수 있을지 보자.'
+      ],
+      standHere: [
+        '지금 선 자리가 맞다. ‘수레 밀기’를 누르자.',
+        '지금 자리에서 수레 쪽으로 밀면 된다.',
+        '지금 선 칸이 다음에 밀 자리다. 수레 쪽으로 밀어 보자.'
+      ],
+      standThere: [
+        '민트색 고리가 있는 칸으로 걸어가서 수레 쪽으로 밀자.',
+        '고리가 있는 칸에 서서 수레를 밀자.',
+        '다음에 설 자리는 고리 칸이다. 거기서 수레 쪽으로 밀어 보자.'
+      ],
+      benchHere: [
+        '수레가 ' + bench + '에 닿았다. 빛나는 ‘흙 다지기’ 단추를 누르자.',
+        '수레가 ' + bench + '에 닿았다. 흙 다지기를 눌러 벽돌을 싣자.',
+        '수레가 ' + bench + '에 닿았다. 이제 흙을 다져 벽돌을 실을 차례다.'
+      ],
+      benchAway: [
+        '빈 수레는 ' + bench + '에 있다. 수레 바로 옆 칸에 서서 ‘흙 다지기’를 누르자.',
+        '빈 수레가 ' + bench + '에 있다. 곁으로 가서 흙을 다지자.',
+        '빈 수레는 이미 ' + bench + '에 있다. 곁에 서야 흙을 다질 수 있다.'
+      ],
+      benchThere: [
+        '민트색 고리 칸으로 가서 ‘흙 다지기’를 누르자.',
+        bench + ' 곁의 고리 칸으로 가서 흙을 다지자.',
+        bench + ' 곁의 고리 칸에 서면 흙을 다질 수 있다.'
+      ],
+      stuck: [
+        '이 자리에서는 수레가 ' + goal + '에 갈 수 없다. ↶ 되돌리기를 눌러 보자.',
+        '이제 수레를 ' + goal + '까지 옮길 수 없다. 한 수 되돌려 보자.',
+        '수레가 더는 ' + goal + '에 닿을 수 없는 자리에 들어갔다. 되돌려서 미는 순서를 바꿔 보자.'
+      ],
+      rewind: [
+        '↶ 되돌리기를 눌러 수레가 막히기 전으로 돌아가자.',
+        '↶ 되돌리기로 수레가 막히기 전으로 돌아가자.',
+        '↶ 되돌리기로 수레가 막히기 전의 자리까지 돌아가자.'
+      ],
+      still: [
+        '아직 수레가 막힌 자리다. ↶ 되돌리기를 한 번 더 누르자.',
+        '아직 막힌 자리다. 한 번 더 되돌리자.',
+        '아직 수레가 막힌 자리다. 막히기 전까지 더 되돌리자.'
+      ],
+      free: [
+        '이제 다시 수레가 ' + goal + '에 갈 수 있다.',
+        '다시 ' + goal + '까지 옮길 수 있는 자리로 돌아왔다.',
+        '수레가 다시 ' + goal + '에 닿을 수 있는 자리로 돌아왔다.'
+      ],
+      restart: [
+        '되돌려도 수레가 막히기 전으로 못 간다. 메뉴 ☰의 ‘이 현장 다시 시작’을 누르자.',
+        '되돌려도 막히기 전으로 못 돌아간다. 메뉴 ☰에서 ‘이 현장 다시 시작’을 고르자.',
+        '되돌리기로는 막히기 전으로 돌아갈 수 없다. 메뉴 ☰에서 ‘이 현장 다시 시작’을 고르자.'
+      ]
+    }[id];
+    return words[band];
+  }
+  function kilnKey() {
+    return map.id === 'kiln' && s.cart ? [s.cart.x, s.cart.y, s.loaded ? 1 : 0].join(',') : '';
+  }
+  // 도움 단추, 막힘 판정, 단추 강조. refresh()가 지금 할 일을 쓰기 전에 부른다.
+  function kilnRefresh() {
+    const on = map.id === 'kiln' && !!kilnSolver && !!s.cart && !game.finished && !s.delivered && s.wrap === undefined;
+    // 밀기·흙 다지기·되돌리기·다시 시작으로 수레가 바뀌면 도움은 1단계부터 다시. 걷기와 막힌 밀기는 단계를 그대로 둔다 (GPT 검토 1-5).
+    if (kilnHelp && (!on || kilnHelp.key !== kilnKey())) kilnHelp = null;
+    // 걷기만으로는 답이 바뀌지 않으므로 이 판정은 기억해 둔 값을 주로 쓴다. 저장을 다시 열 때도 여기서 확인한다 (GPT 검토 3-3).
+    kilnStuck = on && !kilnSolver.solvable(s);
+    kilnRewind = kilnStuck && game.undo.some((u) => u?.cart && !u.delivered && kilnSolver.solvable(u));
+    $('rd-model').hidden = map.id !== 'kiln';
+    hintButton.hidden = !on;
+    const level = kilnHelp ? kilnHelp.level : 0;
+    hintButton.textContent = '도움 ' + '●'.repeat(level) + '○'.repeat(3 - level);
+    hintButton.setAttribute('aria-description', '누를 때마다 목적지, 막는 칸, 다음에 설 자리를 하나씩 더 보여 준다. 지금 ' + level + '단계.');
+    $('rd-undo').classList.toggle('rd-hint-undo', kilnRewind);
+    $('rd-menu').classList.toggle('rd-hint-menu', kilnStuck && !kilnRewind);
+    $('rd-act').classList.toggle('rd-hint-act', on && !!kilnHelp && !s.loaded && near('L') && dist(s.cart, sites.L) === 0);
+    // 자동 시험과 화면 읽기 도구가 지금 보이는 도움을 읽을 수 있게 남긴다 (그림에는 영향 없음).
+    hintButton.dataset.level = String(level);
+    hintButton.dataset.view = on ? JSON.stringify(kilnView()) : '';
+  }
+  // 도움 단추: 누를 때마다 1→2→3단계, 그 뒤로는 3단계에 머문다. 점수와 기록은 바꾸지 않는다.
+  function kilnHintStep() {
+    if (hintButton.hidden || dialog.open) return;
+    stop();
+    const key = kilnKey(),
+      same = kilnHelp && kilnHelp.key === key ? kilnHelp : null;
+    const advice = kilnSolver.advise(s, same?.advice.stand || undefined);
+    kilnHelp = { key, level: Math.min(3, (same ? same.level : 0) + 1), advice, since: performance.now() };
+    refresh();
+    say(kilnHintLine(), 6500, true);
+  }
+  function kilnHintLine() {
+    const a = kilnHelp.advice,
+      level = kilnHelp.level;
+    if (kilnStuck || !a.solvable) return kilnWords(kilnRewind ? 'rewind' : 'restart');
+    if (a.stand?.load) return near('L') ? kilnWords('benchHere') : kilnWords(level < 3 ? 'benchAway' : 'benchThere');
+    if (level === 1) return kilnWords(s.loaded ? 'goalDrop' : 'goalBench');
+    if (level === 2) return kilnWords(a.block ? 'block' : 'clear');
+    return kilnWords(s.x === a.stand.x && s.y === a.stand.y ? 'standHere' : 'standThere');
+  }
+  // 그림에 넘길 도움 표식. 막힌 동안에는 단계와 상관없이 수레만 가리킨다 (GPT 검토 3-3).
+  function kilnView() {
+    if (map.id !== 'kiln' || hintButton.hidden) return null;
+    if (kilnStuck) return { stuck: true, cart: { ...s.cart } };
+    if (!kilnHelp) return null;
+    const a = kilnHelp.advice,
+      level = kilnHelp.level,
+      bench = !!a.stand?.load;
+    return {
+      level,
+      since: kilnHelp.since,
+      goal: a.goal,
+      block: level >= 2 && !bench ? a.block : null,
+      lane: level >= 2 && !bench && !a.block ? a.lane : [],
+      // 흙 다지기 차례에 곁에 서 있으면 발밑 고리와 동작 단추로 알려 준다. 멀면 3단계에서 곁의 칸 하나만 (GPT 검토 1-2).
+      stand: level >= 3 || (bench && near('L')) ? a.stand : null,
+      cart: { ...s.cart }
+    };
+  }
+  // 수레 미리보기가 도움 표식과 같은 칸을 가리키면 도움 표식만 남긴다 (GPT 검토 2-4). 막힌 동안에는 수레 표식만 남긴다 (3-3).
+  function kilnPreviewHidden() {
+    if (map.id === 'kiln' && kilnStuck) return true;
+    const view = kilnHelp && kilnView(),
+      p = view && !view.stuck && cartPreview();
+    if (!p) return false;
+    return [view.block, view.stand].some((c) => c && c.x === p.x && c.y === p.y);
+  }
   function findable() {
     if (s.sketch || game.finished || s.wrap !== undefined || game.practice || s.water < 0) return false;
     return dist(s, map.sketch) <= (game.entries[game.i - 1]?.sketch ? 2 : 1);
@@ -327,7 +493,8 @@
         points: sites,
         bump,
         ghost: map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
-        cartPreview: cartPreview(),
+        cartPreview: kilnPreviewHidden() ? null : cartPreview(),
+        kilnHelp: kilnView(),
         sketch: findable() ? map.sketch : null,
         miss,
         footprints,
@@ -390,6 +557,7 @@
     }
   }
   function objective() {
+    if (map.id === 'kiln' && kilnStuck) return kilnWords(kilnRewind ? 'rewind' : 'restart');
     if (map.id === 'kiln')
       return s.delivered
         ? '해 지기 전에 챙길 장비를 골라라.'
@@ -510,6 +678,7 @@
     $('rd-place').textContent = map.place + '  /  ' + map.ref;
     $('rd-title').textContent = map.title;
     $('rd-progress').textContent = practiceDesert ? '따로 걷기' : tour ? '후반 원정' : num + ' / 07';
+    kilnRefresh();
     $('rd-task').textContent = objective();
     $('rd-act').textContent = active();
     $('rd-undo').disabled = !game.undo.length || game.finished;
@@ -559,6 +728,12 @@
       const last = !game.retracingAttempt && game.lastWalk;
       hint = last ? '지난 길은 점선 · '+last.steps+'걸음 · 물 '+last.water+'모금' : '점선은 지난번에 걸은 길이다.';
     }
+    // 막힌 동안에는 '옆으로 돌아가자' 같은 안내를 하지 않는다. 지금 할 일 줄의 복구 행동만 남긴다 (GPT 검토 3-2·3-3).
+    else if (kilnStuck) hint = '';
+    // 도움을 켠 동안에는 지금 단계의 도움 글을 이 줄에 남긴다. 알림은 몇 초 뒤 사라지고 320×568에서는 화면 아래로 잘린다 (문구 별도 검증 12-16).
+    else if (kilnHelp && !hintButton.hidden) hint = kilnHintLine();
+    // 작업대 곁에서는 동작 단추가 '흙 다지기'이므로 수레를 밀라는 줄을 내지 않는다.
+    else if (map.id === 'kiln' && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) hint = '‘흙 다지기’를 누르면 벽돌을 싣는다.';
     else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
     else if (preview) hint = '수레를 화살표 쪽으로 밀어 한 칸 움직일 수 있다.';
     else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';
@@ -572,6 +747,7 @@
       })[phase];
     }
     if (hint && !saveBroken) $('rd-inventory').textContent = hint;
+    $('rd-inventory').classList.toggle('rd-hint-line', !saveBroken && !!kilnHelp && !hintButton.hidden && !kilnStuck);
     showDesertPlan();
     if (map.id === 'reeds' && s.wrap === undefined) {
       const id = nearbyBank();
@@ -589,6 +765,7 @@
     $('rd-world').setAttribute(
       'aria-label',
       map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords() +
+      (kilnHelp && !hintButton.hidden ? ' 도움 ' + kilnHelp.level + '단계: ' + kilnHintLine() : '') +
       (map.id === 'desert' ? ' ' + $('rd-env').textContent + '. 길 살피기는 G, 닫기는 Esc.' : '') +
       (map.id === 'years' ? ' ' + $('rd-env').textContent + '. ' + $('rd-act').textContent + '.' : '')
     );
@@ -1008,6 +1185,8 @@
       say('휴가 옆을 가리킨다. 수레 앞은 막혔어. 옆으로 돌아가 보자.');
       return false;
     }
+    // 벽에 부딪친 입력이나 막힌 미리보기로는 판정하지 않는다. 실제로 민 뒤에만 센다.
+    const wasOpen = pushing && map.id === 'kiln' && !!kilnSolver && !s.delivered && kilnSolver.solvable(s);
     snapshot();
     miss = null;
     if (map.id === 'sea') {
@@ -1043,6 +1222,11 @@
         stop();
         say('벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
       }
+      // 배달은 먼저 빼고, 사람 자리·수레 자리·실음·흙 다지기까지 넣어 다시 센다. 실패음·빨간 경고·자동 초기화는 하지 않는다.
+      if (wasOpen && !s.delivered && !kilnSolver.solvable(s)) {
+        stop();
+        say(kilnWords('stuck'), 7000, true);
+      }
     }
     if (map.id === 'desert') {
       const mark = applyDesertTurn(x, y);
@@ -1071,9 +1255,12 @@
     footprints = [];
     miss = null;
     motion = null;
+    const wasStuck = kilnStuck;
     save();
     refresh();
-    say(old.notes.length > s.notes.length ? map.signs[old.notes.at(-1)] + ' 기록도 한 수 전으로 돌아왔다.' : '한 수 전으로 돌아왔다.');
+    if (map.id === 'kiln' && kilnStuck) say(kilnWords(kilnRewind ? 'still' : 'restart'), 5200, true);
+    else if (map.id === 'kiln' && wasStuck) say(kilnWords('free'), 4200, true);
+    else say(old.notes.length > s.notes.length ? map.signs[old.notes.at(-1)] + ' 기록도 한 수 전으로 돌아왔다.' : '한 수 전으로 돌아왔다.');
   }
   function restart() {
     close();
@@ -1088,6 +1275,7 @@
     if (found) s.sketch = true;
     footprints = [];
     miss = null;
+    kilnHelp = null;
     game.undo = [];
     game.rewinds = 0;
     motion = null;
@@ -1280,6 +1468,7 @@
       '나무틀이 차오른다. 표시가 황동 띠 안에 들어오면 손을 뗀다.',
       [],
       (box, ops) => {
+        box.prepend(newEl('p', $('rd-model').textContent, 'rd-model'));
         const track = newEl('div', undefined, 'rd-gauge'),
           needle = newEl('i');
         track.append(needle);
@@ -2181,6 +2370,8 @@
       (box, ops) => {
         if (map.id==='desert') box.insertBefore(newEl('p',
           '길게 짚거나 G로 길을 살핀다. 둥근 볕, 세모 그늘, 파란 물방울은 한 모금을 쓸 자리다. 걷는 중에 G나 Esc로 멈춘다.','rd-helptext'),ops);
+        if (map.id==='kiln') box.insertBefore(newEl('p',
+          '‘도움’ 단추를 누를 때마다 목적지, 막는 칸, 다음에 설 자리를 하나씩 더 보여 준다. 키보드로는 H다.','rd-helptext'),ops);
         box.insertBefore(
           newEl(
             'p',
@@ -2231,6 +2422,13 @@
   const waitButton = btn('그늘 기다리기', waitInPlace, 'rd-wait');
   const campButton = btn('하늘 비교', compareCamp, 'rd-camp');
   $('rd-act').after(frameButton, waitButton, campButton);
+  const hintButton = btn('도움 ○○○', kilnHintStep, 'rd-hint');
+  hintButton.id = 'rd-hint';
+  hintButton.hidden = true;
+  hintButton.setAttribute('aria-label', '도움');
+  hintButton.setAttribute('aria-keyshortcuts', 'H');
+  // 지도를 가리지 않게 조작 줄의 되돌리기 앞에 둔다 (광야의 '그늘 기다리기'와 같은 자리, GPT 검토 1-6).
+  campButton.after(hintButton);
   $('rd-menu').onclick = menu;
   $('rd-book').onclick = journal;
   $('rd-help').onclick = help;
@@ -2450,6 +2648,9 @@
     } else if ((k === 't' || k === '.') && map.id === 'desert') {
       e.preventDefault();
       waitInPlace();
+    } else if (k === 'h' && !hintButton.hidden) {
+      e.preventDefault();
+      if (!e.repeat) kilnHintStep();
     }
   });
   new ResizeObserver(() => { dirty = true; }).observe(canvas);

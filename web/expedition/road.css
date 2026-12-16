@@ -790,3 +790,57 @@ body.on-road {
   }
   .rd-dashboard:has(.rd-wait:not([hidden])) {padding:6px 0;gap:6px}
 }
+/* 고센 P1 (GPT 검토 반영): 제목 아래 수첩 표지 모양의 모형 표시, 지도 오른쪽 아래 도움 단추, 복구 단추 강조.
+   실패음·빨간 경고 없이 민트와 금빛으로만 가리킨다. */
+.rd-heading .rd-model,
+#rd-dialog .rd-model {
+  display: inline-block;
+  margin: 5px 0 0;
+  padding: 2px 9px 2px 10px;
+  font: 700 14px/1.4 Dodum, sans-serif;
+  letter-spacing: 0;
+  color: #3b2a1c;
+  background: #f1dfb8;
+  border-left: 4px solid #8a5a35;
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: inset 0 0 0 1px #c9a46d;
+}
+#rd-dialog .rd-model { margin: 0 0 6px; }
+.rd-actions button.rd-hint {
+  grid-row: 2;
+  color: #fff1c9;
+  background: #17383c;
+  border: 2px solid #72f5de;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+@media (max-width: 650px) {
+  .rd-actions:has(.rd-hint:not([hidden])) { grid-template-columns: 1fr 1fr; width: 60%; }
+  .rd-actions:has(.rd-hint:not([hidden])) #rd-undo { grid-column: span 2; }
+  .rd-actions button.rd-hint { grid-row: auto; font-size: 13px; padding: 0 6px; }
+}
+@media (max-height: 500px) and (min-width: 548px) {
+  .rd-actions:has(.rd-hint:not([hidden])) { min-width: 108px; grid-template-columns: minmax(0, 1fr); width: 108px; }
+  .rd-actions:has(.rd-hint:not([hidden])) #rd-undo { grid-column: auto; }
+}
+@media (max-width: 359px) {
+  .rd-actions:has(.rd-hint:not([hidden])) #rd-act { font-size: 14px; padding-inline: 3px; word-break: keep-all; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) { padding: 6px 0; gap: 6px; }
+  /* 320×568에서 두세 줄 도움 글이 와도 되돌리기 단추가 화면 안에 남게 글줄 간격만 줄인다 (수레 퍼즐에만). */
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective p { margin: 1px 0; line-height: 1.28; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective > div { line-height: 1.28; }
+}
+.rd-actions #rd-undo.rd-hint-undo,
+.rd-top #rd-menu.rd-hint-menu,
+.rd-actions #rd-act.rd-hint-act {
+  box-shadow: 0 0 0 3px #72f5de, 0 0 12px #72f5de99;
+}
+.rd-actions #rd-undo.rd-hint-undo { color: #e9fffb; background: #1f4b4a; }
+@media (prefers-reduced-motion: no-preference) {
+  .rd-actions #rd-undo.rd-hint-undo,
+  .rd-top #rd-menu.rd-hint-menu,
+  .rd-actions #rd-act.rd-hint-act { animation: rd-hint-glow 1.2s ease-in-out 2; }
+}
+@keyframes rd-hint-glow { 50% { box-shadow: 0 0 0 5px #ffdd99, 0 0 16px #ffdd99aa; } }
+/* 도움을 켠 동안 '지금 할 일' 아랫줄에 남기는 도움 글. 도움 단추와 같은 민트 빛으로 잇는다. */
+.rd-objective > div.rd-hint-line { color: #a8f3e6; }
