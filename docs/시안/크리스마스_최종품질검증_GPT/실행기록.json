@@ -1936,5 +1936,283 @@
         "load_observed_ms": 8640
       }
     ]
+  },
+  "native_full_regressions": {
+    "7ea2a153a7b1c4614717b7d16d45ac28a55d1999": {
+      "official_pass": 81,
+      "official_total": 82,
+      "failing": [
+        "whole-game-sweep: twice timed out at 20 min"
+      ],
+      "supplemental": "16 combinations passed within full. PC T3 passed separately. PC T2 timed out twice on reload, then loaded in 60829 ms and passed same identity in a diagnostic run."
+    },
+    "9b92cdaabbffa06cb0774c9bc3ebf17b1c8db49e": {
+      "official_pass": 82,
+      "official_total": 84,
+      "failing": [
+        "walk3d: restart confirmation",
+        "save-guard: no terminal success marker"
+      ],
+      "whole_game_sweep": {
+        "passed": 18,
+        "total": 18,
+        "errors": 0,
+        "under_44px_warnings": 0,
+        "seconds": 659
+      }
+    }
+  },
+  "latest_verified": {
+    "sha": "beacf1f7e90c973ed595c382a7864f88f99bbe4b",
+    "release": "site-53e08e66aa680ed2",
+    "browser": "Chromium / SwiftShader",
+    "real_device": false,
+    "real_child": false,
+    "normal": {
+      "fresh_profile": true,
+      "age": "8~10세",
+      "friend": "최온",
+      "milestones": [
+        "직접 본 두 장소와 실제 사진 크기 {\"names\":[\"family\",\"corner\"],\"dimensions\":[320,240]}",
+        "같은 저장의 고센 선택 현장 {\"own\":{\"village\":\"done\",\"next\":1,\"campaign\":0},\"times\":{\"ready\":2.47,\"family\":7.2,\"corner\":12.24,\"model\":17.77,\"delivered\":18.64,\"river\":21.68}}",
+        "마지막 10초 장면 · 사진 건넨 순간과 내 사진을 보고 연구실로 복귀",
+        "8~10세 휴대폰 390×844 새 게임 → 열 재앙 10/10 → 홍해 → 광야 → 시내산 → 성막 → 연구실 사진 전달 · 199초 · 되짚음 15 m · 광야 12걸음/물 1 · 사진 arrival · 1번째 시도"
+      ]
+    },
+    "nogl": {
+      "fresh_profile": true,
+      "age": "8~10세",
+      "friend": "최온",
+      "milestones": [
+        "같은 저장의 고센 선택 현장 {\"own\":{\"next\":1,\"campaign\":0}}",
+        "마지막 10초 장면 · 사진 건넨 순간과 내 사진을 보고 연구실로 복귀",
+        "8~10세 휴대폰 390×844 새 게임 → 열 재앙 10/10 → 홍해 → 광야 → 시내산 → 성막 → 연구실 사진 전달 · 140초 · 되짚음 15 m · 광야 12걸음/물 1 · 사진 arrival · 1번째 시도"
+      ]
+    },
+    "art_grading": {
+      "overall": 86,
+      "mobile": 85,
+      "faces": 63,
+      "distant_background": 68,
+      "major_scenes": 91
+    },
+    "roof": {
+      "position": [
+        0.61,
+        0.04
+      ],
+      "occluder_opacity": [
+        0.18,
+        0.18
+      ],
+      "after_exit": [
+        1,
+        1
+      ],
+      "reversals_at_corner": 40
+    },
+    "viewports": {
+      "320x568": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          222.5,
+          451.3,
+          87.5,
+          44
+        ],
+        "undo": [
+          130,
+          500.3,
+          180,
+          44
+        ],
+        "undo_hit": true
+      },
+      "360x800": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          250.5,
+          645.3,
+          99.5,
+          44
+        ],
+        "undo": [
+          146,
+          694.3,
+          204,
+          44
+        ],
+        "undo_hit": true
+      },
+      "390x844": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          271.5,
+          636.9,
+          108.5,
+          44
+        ],
+        "undo": [
+          158,
+          685.9,
+          222,
+          44
+        ],
+        "undo_hit": true
+      },
+      "412x915": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          286.9,
+          658.7,
+          115.1,
+          44
+        ],
+        "undo": [
+          166.8,
+          707.7,
+          235.2,
+          44
+        ],
+        "undo_hit": true
+      },
+      "844x390": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          726,
+          219.1,
+          108,
+          44
+        ],
+        "undo": [
+          726,
+          268.1,
+          108,
+          44
+        ],
+        "undo_hit": true
+      },
+      "768x1024": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          623,
+          802.7,
+          122,
+          44
+        ],
+        "undo": [
+          623,
+          851.7,
+          122,
+          44
+        ],
+        "undo_hit": true
+      },
+      "1280x800": {
+        "overflow_village": 0,
+        "overflow_notebook": 0,
+        "hint": [
+          1059.6,
+          703.3,
+          122,
+          44
+        ],
+        "undo": [
+          1059.6,
+          752.3,
+          122,
+          44
+        ],
+        "undo_hit": true
+      }
+    },
+    "reopen": "same puzzle state",
+    "motion": {
+      "capture_frames": 28,
+      "sampled_poses": 34,
+      "pose_hz": 3.04,
+      "clip_seconds": 9.583333,
+      "max_speed": 2.7,
+      "last_speed": 0
+    },
+    "controls_320": {
+      "errors": [],
+      "http": [],
+      "hub": {
+        "top": 256,
+        "bottom": 308,
+        "width": 288,
+        "height": 52,
+        "scrollY": 0,
+        "hit": true
+      },
+      "undo": {
+        "top": 500.25,
+        "bottom": 544.25,
+        "width": 180,
+        "height": 44,
+        "scrollY": 0,
+        "hit": true
+      },
+      "before": {
+        "x": 5,
+        "y": 4
+      },
+      "after": {
+        "x": 4,
+        "y": 4
+      },
+      "resume": "same cart, no new village traversal",
+      "passed": true
+    },
+    "targeted_tests_exit_codes": {
+      "goshen-corner-fade": [
+        0
+      ],
+      "village-first-step": [
+        1,
+        0
+      ],
+      "village-notebook": [
+        0
+      ],
+      "kiln-cart-load": [
+        0
+      ],
+      "road-end-photo": [
+        0
+      ],
+      "village-friend": [
+        0
+      ],
+      "village-solo-file": [
+        0
+      ],
+      "hub-goshen": [
+        0
+      ],
+      "save3d": [
+        0
+      ],
+      "walk3d": [
+        0
+      ],
+      "save-guard": [
+        0
+      ],
+      "kiln-small-village": [
+        0
+      ],
+      "story-resume3d": [
+        0
+      ]
+    },
+    "whole_suite_on_this_sha": false
   }
 }
