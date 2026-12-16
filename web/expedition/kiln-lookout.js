@@ -571,7 +571,9 @@
         hint.hidden=true;
       }else{
         act.textContent=({camp:'거점 살피기',bench:'작업대',high:'전망 보기',lookout:'관찰하기',yard:'뜰 관측틀 펼치기'})[near]||'살피기';
-        act.classList.toggle('young',age===0&&Boolean(near));
+        // 기록한 거점에서는 단추를 키우지 않는다 (강기슭·부두와 같은 규칙).
+        // (12-17 아이 흉내 9판: 거점을 기록한 뒤에도 커진 '거점 살피기'로 수첩만 거듭 열었다.)
+        act.classList.toggle('young',age===0&&Boolean(near)&&!(near==='camp'&&s.step!=='camp'));
         const target=guide(),gx=target.x-s.x,gz=target.z-s.z;
         hint.hidden=!(age===0||hinted||s.step==='lookout');
         if(!hint.hidden){
