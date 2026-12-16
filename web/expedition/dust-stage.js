@@ -334,6 +334,7 @@
       g.setTransform(d,0,0,d,0,0);
       optic.setTransform(d,0,0,d,0,0);
     }
+    const HOME={u:.577,v:.459};
     function render({t,u,v,age,power,marked=false}) {
       if(w<2 || h<2)resize();
       cx=clamp(u*w,r+6,w-r-6);cy=clamp(v*h,r+8,h-r-8);
@@ -342,8 +343,8 @@
       // An irregular oval keeps the subject in the patch. Legs, shadow, and
       // heading move together; the surrounding texture never drifts with it.
       const q=t*.57;
-      bugX=w*.577+span*(.74*Math.sin(q)+.24*Math.sin(q*1.9+.32));
-      bugY=h*.459+span*(.64*Math.sin(q*1.29+.98)+.21*Math.cos(q*.85));
+      bugX=w*HOME.u+span*(.74*Math.sin(q)+.24*Math.sin(q*1.9+.32));
+      bugY=h*HOME.v+span*(.64*Math.sin(q*1.29+.98)+.21*Math.cos(q*.85));
       const dx=.74*Math.cos(q)+.456*Math.cos(q*1.9+.32);
       const dy=.826*Math.cos(q*1.29+.98)-.179*Math.sin(q*.85);
       const angle=Math.atan2(dy,dx);
@@ -396,6 +397,8 @@
     function center(){
       const rect=canvas.getBoundingClientRect();return [cx+rect.left,cy+rect.top];
     }
+    // 이가 맴도는 자리 (화면 비율). 세 번 헛짚은 아이에게 확대경을 이쪽으로 옮겨 줄 때 쓴다.
+    function home(){return {...HOME};}
     function point() {
       const rect=canvas.getBoundingClientRect();
       return {x:rect.left+(visible?cx-r+glassX:bugX),y:rect.top+(visible?cy-r+glassY:bugY), visible};
@@ -413,7 +416,7 @@
       return frame.toDataURL('image/jpeg',.86);
     }
     resize();
-    return {resize,render,hit,point,center,sample};
+    return {resize,render,hit,point,center,home,sample};
   }
 
   let referencePhoto;
