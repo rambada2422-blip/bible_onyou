@@ -45,9 +45,10 @@
     return {tier,seen:[],pos:{...RiverScenery.start},phase:'field',translated:false,pouch:false,lookout:false,photo:null,reward:null,water:water()};
   }
   function start({world,ui,sound}) {
-    let raw=null, saved=null, conflict=false, full=false, disposed=false;
+    let raw=null, saved=null, conflict=false, full=false, disposed=false, unread=null;
     try {raw=localStorage.getItem(key); saved=JSON.parse(raw);} catch (_) {}
-    if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) saved=null;
+    // 읽지 못한 원문은 첫 저장 전에 따로 남긴다 (최종판 P2, 12-16).
+    if (!saved || !Object.hasOwn(tiers,saved.tier) || !Array.isArray(saved.seen)) {saved=null;unread=raw;}
     const url=new URL(location.href),arrived=url.searchParams.get('tier');
     const entering=Object.hasOwn(tiers,arrived);
     // 한 기기에서 이어 보던 가족 카드는 따로 열고 새 탐사의 첫 기록은 섞지 않는다.
@@ -73,9 +74,12 @@
           show('conflict',{title:'다른 창에 새 수첩이 있어요',choices:[choose('최근 기록 열기',()=>location.reload())]});
           return false;
         }
+        // 원문을 남기지 못하면 원래 저장에 쓰지 않는다.
+        if(unread!==null && !window.OnyouCampaign?.keepUnreadable(key,unread,3)) throw Error('읽지 못한 기록 보존');
         const next=JSON.stringify(saved);
         if (raw!==next) localStorage.setItem(key,next);
         raw=next;full=false;
+        if(unread!==null){unread=null;window.OnyouCampaign?.warnStorage('damaged');}
       } catch (_) {full=true;}
       lastSave=performance.now();
       return true;

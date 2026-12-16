@@ -43,9 +43,11 @@
     let world=null, firstFrame=0;
     let raw=null;
     try { raw=localStorage.getItem(key); } catch (_) {}
-    let saved;
+    let saved, unread=null;
     try { saved=JSON.parse(raw); } catch (_) {}
     if (!saved || saved.v!==1 || !saved.run || !Object.hasOwn(tiers,saved.tier) || !(phases.includes(saved.run.phase)||oldPhases.includes(saved.run.phase))) {
+      // 읽지 못한 원문은 첫 저장 전에 따로 남긴다 (최종판 P2, 12-16).
+      unread=raw;
       saved={v:1,tier:null,run:freshRun(),gear:{},reward:null};
     }
     const incoming=new URLSearchParams(location.search).get('tier');
@@ -97,9 +99,12 @@
             choices:[choice('새 기록으로 이어가기',()=>location.reload(),true)]});
           return;
         }
+        // 원문을 남기지 못하면 원래 저장에 쓰지 않는다.
+        if(unread!==null && !window.OnyouCampaign?.keepUnreadable(key,unread,3)) throw Error('읽지 못한 기록 보존');
         const next=JSON.stringify(saved);
         localStorage.setItem(key,next);
         raw=next;storageWarning=false;
+        if(unread!==null){unread=null;window.OnyouCampaign?.warnStorage('damaged');}
       } catch (_) { storageWarning=true; }
       lastSave=performance.now();
     }

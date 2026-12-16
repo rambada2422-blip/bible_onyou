@@ -81,11 +81,20 @@
       return { v: 1, i: desertIndex, gear: null, entries: [], s: initial(desertIndex), finished: false, undo: [], sound: tour.sound() };
     return { v: 1, i: 0, gear: null, entries: [], s: initial(0), finished: false, undo: [], sound: false };
   }
+  // 저장 보호 (최종판 P2, 12-16). 읽은 원문을 기억해 두고, 쓰기 전에 그대로인지 본다.
+  // - 읽지 못한 저장(깨진 글, 다른 판의 모르는 모양)은 첫 저장 전에 원문을 따로 남긴다 (campaign.js keepUnreadable).
+  //   남기지 못하면 원래 저장에 쓰지 않고 이 창에서만 이어 간다.
+  // - 그 사이 다른 창이 같은 키에 새 기록을 썼으면 덮지 않는다 (뒤로 가기로 돌아온 화면처럼 알림을 놓친 경우).
+  let storedRaw = null,
+    unreadRaw = null;
   function load() {
+    let raw = null;
     try {
+      raw = localStorage.getItem(key);
+      storedRaw = raw;
       // 분리하기 전에 연령 칸에 남은 직접 방문은 한 번 읽고 이후 연습만 별도 저장한다.
       const oldKey = practiceDesert && tourTier !== null ? tour.desertKey(tourTier) : null;
-      const a = JSON.parse(localStorage.getItem(key) ?? (oldKey && localStorage.getItem(oldKey)));
+      const a = JSON.parse(raw ?? (oldKey && localStorage.getItem(oldKey)));
       if (
         a?.v === 1 &&
         roadMaps[a.i] &&
@@ -96,9 +105,12 @@
         Array.isArray(a.undo) &&
         a.s.flags &&
         a.s.used
-      )
+      ) {
+        unreadRaw = null;
         return a;
+      }
     } catch {}
+    unreadRaw = raw;
     return fresh();
   }
   let game = load(),
@@ -166,7 +178,18 @@
   bind();
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify(game));
+      const now = localStorage.getItem(key);
+      if (now !== storedRaw) {
+        window.OnyouCampaign?.warnStorage('stale');
+        throw Error('다른 창의 기록 보존');
+      }
+      // 원문은 `<키>.unreadable` 칸에 (차 있으면 다음 칸, 세 칸까지). 남기지 못하면 원래 저장에 쓰지 않는다.
+      if (unreadRaw !== null && !window.OnyouCampaign?.keepUnreadable(key, unreadRaw, 3)) throw Error('읽지 못한 기록 보존');
+      const next = JSON.stringify(game);
+      if (next !== now) localStorage.setItem(key, next);
+      storedRaw = next;
+      if (unreadRaw !== null) window.OnyouCampaign?.warnStorage('damaged');
+      unreadRaw = null;
     } catch {
       saveBroken = true;
     }
@@ -2669,6 +2692,13 @@
     refresh();
   });
   addEventListener('hashchange', () => location.reload());
+  // 뒤로 가기로 돌아온 화면은 그 사이 다른 화면이 남긴 기록을 다시 읽는다.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    try {
+      if (localStorage.getItem(key) !== storedRaw) location.reload();
+    } catch {}
+  });
   document.addEventListener('visibilitychange', () => {
     clearCheck();
     stop();

@@ -96,12 +96,18 @@
     document.body.appendChild(box);
   }
   // 손상된 원문을 이 기기에만 한 부 남긴다. 보관할 수 없으면 원문에 쓰지 않는다.
-  function keepUnreadable(key, raw) {
-    var backup = key + '.unreadable';
-    var kept = localStorage.getItem(backup);
-    if (kept !== null && kept !== raw) return false;
-    if (kept === null) localStorage.setItem(backup,raw);
-    return localStorage.getItem(backup) === raw;
+  // slots: 앞 칸에 다른 원문이 있으면 다음 칸(`.unreadable.2` …)에 둔다. 기본은 한 칸 (원정·고센 현장은 세 칸, 12-16).
+  function keepUnreadable(key, raw, slots) {
+    for (var n = 1; n <= (slots || 1); n++) {
+      var backup = key + '.unreadable' + (n > 1 ? '.' + n : '');
+      var kept = localStorage.getItem(backup);
+      if (kept === raw) return true;
+      if (kept === null) {
+        localStorage.setItem(backup,raw);
+        return localStorage.getItem(backup) === raw;
+      }
+    }
+    return false;
   }
   function validCampaign(data) { return isObject(data) && data.v === 1 && isObject(data.slots); }
   function parsed(raw) { try { return JSON.parse(raw); } catch (_) { return null; } }
