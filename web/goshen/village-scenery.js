@@ -478,8 +478,11 @@
     limits: {minX: X(0) - .2, maxX: X(9) + .4, minZ: Z(0) + .2, maxZ: Z(7)}
   };
   const motion = {speed: 2.7, accel: .2, decel: .14};
+  // 해 질 녘 빛 (GPT 미술안 A '광원·그림자', '카메라·시간'): 해는 그대로 화면 왼쪽 위에 두고 조금 낮추어
+  // 집 그림자를 길게 눕힌다. 빛은 금빛, 하늘빛 채움은 줄여 밝은 모래 위에서 금빛 표식이 더 또렷하게 보이게 한다.
+  const light = {background: '#e2b98a', fog: ['#d9b07e', .012], sky: [0xffd79a, 0x7a6050, .62], sun: [0xffb870, 1.15, [-10, 9.6, -5]]};
   window.VillageScenery = {
     build, terrain, animate, places, goalSpots, start, allows, region, shadows, landmarks, occluders,
-    bounds, camera, motion, guard: false, follow, cell: {X, Z, rows, size: CELL}, route
+    bounds, camera, motion, light, guard: false, follow, cell: {X, Z, rows, size: CELL}, route
   };
 })();

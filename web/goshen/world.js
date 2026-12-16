@@ -334,10 +334,12 @@
     }
     selectMap(paper);
     kit.config.srgbOutput=true;
-    const scene=new T.Scene();scene.background=new T.Color('#e8d8b8');scene.fog=new T.FogExp2(kit.K('#d6c7a4'),.012);
+    // 현장마다 빛을 따로 둘 수 있다(field.light). 없으면 지금까지의 한낮 빛 그대로 (담길·강기슭).
+    const tone={background:'#e8d8b8',fog:['#d6c7a4',.012],sky:[0xfff5dd,0x9aaba0,.91],sun:[0xffe8c6,.94,[-10,16,-5]],...field?.light};
+    const scene=new T.Scene();scene.background=new T.Color(tone.background);scene.fog=new T.FogExp2(kit.K(tone.fog[0]),tone.fog[1]);
     const camera=new T.OrthographicCamera(-8,8,5,-5,.1,95);
-    scene.add(new T.HemisphereLight(0xfff5dd,0x9aaba0,.91));
-    const sun=new T.DirectionalLight(0xffe8c6,.94);sun.position.set(-10,16,-5);scene.add(sun);
+    scene.add(new T.HemisphereLight(...tone.sky));
+    const sun=new T.DirectionalLight(tone.sun[0],tone.sun[1]);sun.position.set(...tone.sun[2]);scene.add(sun);
     // Only stationary geometry is rendered into this shadow map, once.
     sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-11,top:11,near:.5,far:47});
