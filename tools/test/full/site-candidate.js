@@ -7,6 +7,7 @@
  *   2. 시간표 '3D 고센 마을 걸어 보기' → 원정 '#road-goshen' → 3D 마을이 그려지고, 할 일 상자 앞 초상이 고른 친구 그림으로
  *      실제로 읽힌다 (묶음에서는 그림이 media/ 파일이라 길이 맞는지 본다) → 조이스틱으로 첫걸음 → 마을의 '원정 지도로 돌아가기' → 수레 지도.
  *   3. 같은 기록으로 새 창에서 첫 주소를 다시 열어 '이어서 탐험하기'가 보일 때까지 (GPT 1553fafb 측정과 같은 뜻).
+ *   3-2. 새 아이의 기기: 시간표의 금빛 '열 재앙 원정' → 첫째 재앙 강기슭 3D → 조이스틱 위 '누른 채 밀기' → 걸으면 사라지고 기록에 남는다.
  *   4. 다른 입구 문서(preview3d·nile·river-quay·kiln-lookout·goshen)를 바로 열어도 오류가 없다.
  *   모든 단계에서 페이지 오류 0, 실패한 요청 0, 묶음 밖(다른 서버)으로 나가는 요청 0. 시간은 이 PC의 참고값이다 (통신·CPU를 늦추지 않음, 저사양은 low-spec.js).
  * 휴대폰 실기기가 아닌 Chromium(SwiftShader) 모의 화면이고, 실제 GitHub Pages에 올린 것도 아니다. */
@@ -18,6 +19,7 @@ const fs = require('node:fs'),
 const { chromium } = require('playwright');
 const { serve } = require('../third/site-server');
 const { proxy } = require('../game-server');
+const { joystick } = require('../mobile-stick');
 
 const root = path.resolve(__dirname, '../../..');
 const site = path.resolve(process.argv[2] || path.join(root, 'dist', fs.readFileSync(path.join(root, 'dist/site-path.txt'), 'utf8').trim()));
@@ -144,6 +146,51 @@ const summary = [];
       await p.close();
     }
     await context.close();
+
+    /* 3-2. 시간표의 금빛 '열 재앙 원정' 길: 새 아이의 기기에서 첫째 재앙 강기슭 3D까지 → 첫걸음 안내 → 걸으면 사라짐 */
+    {
+      const gold = await browser.newContext(mobile);
+      // 강기슭 월드의 위치를 읽는 관찰 (river-first-step.js와 같음). 마을 창이 없는 기기라 이 창에만 둔다.
+      await gold.addInitScript(() => {
+        window.borderProbe = {};
+        Object.defineProperty(window, 'GoshenWorld', { configurable: true, set(api) {
+          Object.defineProperty(window, 'GoshenWorld', { value: { ...api, create(canvas, options) {
+            return api.create(canvas, { ...options, onFrame(f) { borderProbe.frame = f; options.onFrame(f); } });
+          } } });
+        } });
+      });
+      const { p: g, errors: errs } = await page(gold);
+      await g.goto(server.url, { waitUntil: 'commit' });
+      await g.getByRole('button', { name: '탐험 시작', exact: true }).first().tap();
+      await g.locator('.tier').first().tap();
+      await g.getByRole('button', { name: '출발 준비 완료', exact: true }).tap();
+      await g.locator('#campaign-open').tap();
+      const t0 = Date.now();
+      await g.locator('#campaign-continue').tap();
+      await g.waitForURL(/\/bible_onyou\/goshen\.html\?mission=riverbank/);
+      await g.waitForFunction(() => window.borderProbe && window.borderProbe.frame, null, { timeout: 90000 });
+      await g.waitForFunction(() => { const c = document.querySelector('#gs-stick .gs-coach'); return c && !c.hidden; });
+      const drawn = Date.now() - t0;
+      assert.equal(await g.locator('#gs-stick .gs-coach-label').textContent(), '누른 채 밀기');
+      await g.screenshot({ path: path.join(out, '6-2-강기슭-첫걸음안내.jpg'), quality: 80 });
+      const stick = await joystick(g);
+      const goal = await g.evaluate(() => RiverScenery.goalSpots.river);
+      const limit = Date.now() + 30000;
+      while (await g.evaluate(() => { const c = document.querySelector('#gs-stick .gs-coach'); return !!c && !c.hidden; })) {
+        assert(Date.now() < limit, '30초 안에 한 몸길이를 걷는다');
+        const f = await g.evaluate(() => borderProbe.frame), dx = goal.x - f.x, dz = goal.z - f.z, len = Math.hypot(dx, dz) || 1;
+        await stick.steer(dx / len, dz / len);
+        await g.waitForTimeout(90);
+      }
+      await stick.dispose();
+      await g.waitForTimeout(300);
+      const river = await g.evaluate(() => JSON.parse(localStorage.getItem('bo_riverbank_v1') || 'null'));
+      assert(river && river.walked === true && river.tier === 'young', '첫걸음이 강기슭 기록에 남음 ' + JSON.stringify(river && { walked: river.walked, tier: river.tier }));
+      await g.screenshot({ path: path.join(out, '6-3-강기슭-걸은뒤.jpg'), quality: 80 });
+      assert.deepEqual(errs, [], '3-2 오류 없음');
+      summary.push(`3-2 새 기기 금빛 '열 재앙 원정' → 강기슭 3D ${(drawn / 1000).toFixed(1)}초, '누른 채 밀기' → 걸은 뒤 사라지고 기록에 남음`);
+      await gold.close();
+    }
 
     /* 4. 다른 입구 문서 */
     for (const name of ['preview3d.html', 'nile.html', 'river-quay.html', 'kiln-lookout.html', 'goshen.html']) {
