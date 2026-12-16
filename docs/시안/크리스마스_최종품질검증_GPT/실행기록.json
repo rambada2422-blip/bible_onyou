@@ -1753,5 +1753,25 @@
       },
       "errors": []
     }
+  },
+  "cpu_throttle_only": {
+    "errors": [],
+    "http": [],
+    "graphics": {
+      "width": 320,
+      "height": 568,
+      "available": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "times": {
+      "ready": 0.34,
+      "family": 3.11,
+      "corner": 8.16,
+      "model": 19.26,
+      "delivered": 20.96,
+      "river": 41.1
+    },
+    "passed": true,
+    "rate": 4
   }
 }

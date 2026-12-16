@@ -352,6 +352,22 @@ if(require.main===module) (async()=>{
       await shot(p,'clay');
     }
     else if(mode==='motion')await movement(p);
+    else if(mode==='lowcpu'){
+      const session=await p.context().newCDPSession(p);
+      await session.send('Emulation.setCPUThrottlingRate',{rate:4});
+      await p.setViewportSize({width:320,height:568});
+      await landing(p,false);
+      const f=await frameOf(p);
+      log.graphics=await f.evaluate(()=>{
+        const canvas=document.getElementById('goshen-world');
+        const gl=canvas.getContext('webgl2') || canvas.getContext('webgl');
+        const tag=gl?.getExtension('WEBGL_debug_renderer_info');
+        return {width:canvas.width,height:canvas.height,available:!!gl,
+          renderer:tag?gl.getParameter(tag.UNMASKED_RENDERER_WEBGL):gl?.getParameter(gl.RENDERER)};
+      });
+      assert(log.graphics.available,'3D renderer must be live for the CPU-only case');
+      await timedWalk(p,true);
+    }
     else if(mode==='timing')await timedWalk(p);
     else if(mode==='matrix')await matrix(p);
     else if(mode==='fallback')await fallback(p);
