@@ -1773,5 +1773,52 @@
     },
     "passed": true,
     "rate": 4
+  },
+  "followup": {
+    "intermediate_sha": "2ecdabf533af9e18102e4b809e423cf575fa9bec",
+    "intermediate_build": "site-3fc8c74e7029f46b",
+    "river_blocked": true,
+    "intermediate_normal_story_seconds": 381,
+    "intermediate_restore_marker": {
+      "direct_exit": 0,
+      "actual": "오류 없음",
+      "runner_requires": "no errors",
+      "two_real_attempts_seconds": [
+        45,
+        58
+      ]
+    },
+    "fixed_sha": "9b92cdaabbffa06cb0774c9bc3ebf17b1c8db49e",
+    "fixed_build": "site-2bbf77f9564f0566",
+    "fixed_webgl_off_from_title": {
+      "seeded": false,
+      "injected_prototype": false,
+      "parts": 10,
+      "entries": 10,
+      "late_legs": 5,
+      "river_visit_order": [
+        "bank",
+        "river"
+      ],
+      "completed_after_wrong_tap": 0,
+      "correct_pit_next": "quay",
+      "sea_reopen_m": 59,
+      "returned_m": 15,
+      "finished": true,
+      "campaign_driver_seconds": 207,
+      "native_scene_screens": [
+        "후속/수정판_강기슭.jpg",
+        "후속/WebGL끔_완주.jpg"
+      ]
+    },
+    "fixed_webgl_on_from_title": {
+      "seeded": false,
+      "optional_goshen": "3D family and corner → model → cart delivery → village and equipment",
+      "parts": 10,
+      "entries": 10,
+      "late_legs": 5,
+      "finished": true,
+      "campaign_driver_seconds": 349
+    }
   }
 }

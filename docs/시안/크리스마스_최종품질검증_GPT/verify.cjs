@@ -352,6 +352,22 @@ if(require.main===module) (async()=>{
       await shot(p,'clay');
     }
     else if(mode==='motion')await movement(p);
+    else if(mode==='art'){
+      await landing(p,false);
+      const f=await frameOf(p),stick=await controls(p,f);
+      await shot(p,'06-village');
+      await stick.walk(-1.8,0);await stick.walk(0,0);
+      await stick.walk(0,-1.8);await stick.walk(3.30,-1.50);
+      await shot(p,'11-yard');
+      await f.locator('#gs-action').tap();
+      await button(f,'수첩 모형 펴기').tap();
+      await p.locator('#village-shell').waitFor({state:'hidden',timeout:90000});
+      await delay(350);
+      await pressClay(p);
+      await p.locator('[data-go=e]').tap();
+      for(let i=0;i<3;i++)await p.locator('#rd-hint').tap();
+      await shot(p,'14-help');
+    }
     else if(mode==='lowcpu'){
       const session=await p.context().newCDPSession(p);
       await session.send('Emulation.setCPUThrottlingRate',{rate:4});
