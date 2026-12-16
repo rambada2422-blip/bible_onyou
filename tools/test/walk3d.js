@@ -567,7 +567,11 @@ async function runTier(browser, tierIndex, url) {
     await shot('endcard');
     assert.equal((await st()).state, 'end2');
     // 다시 시작할 때 답과 부품 수집 상태가 남지 않는지도 화면 조작으로 확인한다.
+    // 3D '처음부터 다시'는 확인 창에서 지워질 것을 보여 주고 '기록 지우고 새로 시작'을 고른 뒤에만 지운다 (12-16 저장 점검 H1).
     await p.getByRole('button', { name: '처음부터 다시', exact: true }).click();
+    const wipe = p.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' });
+    assert.match(await wipe.innerText(), /찾은 부품 3개/, '확인 창이 지워질 부품 수를 보여 준다');
+    await wipe.getByRole('button', { name: '기록 지우고 새로 시작', exact: true }).click();
     await p.getByRole('button', { name: '탐험 시작', exact: true }).click();
     await p.locator('.route-opts .btn').filter({ hasText: '모세' }).click();
     afterLastPart = false;

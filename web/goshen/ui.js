@@ -17,6 +17,15 @@
     const timing = byId('gs-timing');
     const target = timing.querySelector('.gs-target');
     const needle = timing.querySelector('.gs-needle');
+    // 조이스틱을 처음 보는 아이에게 '누른 채 밀기'를 도형 하나로 보여 준다 (GPT 최종 품질 검증 P1-5, 12-17).
+    // 글은 미션이 hud({coach})로 넘기고, 빈 글이면 숨긴다. 손가락 입력은 그대로 조이스틱이 받는다.
+    let coach = stick.querySelector('.gs-coach');
+    if (!coach) {
+      coach = document.createElement('span');
+      coach.className = 'gs-coach'; coach.hidden = true; coach.setAttribute('aria-hidden','true');
+      coach.innerHTML = '<i class="gs-coach-knob"></i><b class="gs-coach-label"></b>';
+      stick.append(coach);
+    }
     const controller = new AbortController();
     const keys = new Set();
     let handlers = {};
@@ -152,10 +161,21 @@
       if ('near' in patch) attribute(action,'data-near',Boolean(patch.near));
       if ('objective' in patch) text(byId('gs-task'),patch.objective);
       if ('actor' in patch) byId('gs-actor').hidden=!text(byId('gs-actor'),patch.actor);
+      // 아이가 고른 친구의 초상 (GPT 최종 품질 검증 P2-1). 꾸밈 그림이라 화면 읽기에서는 빠진다.
+      if ('me' in patch) {
+        const face=byId('gs-me');
+        if (face) {
+          if (patch.me&&patch.me.src) {
+            if (face.getAttribute('src')!==patch.me.src) face.setAttribute('src',patch.me.src);
+            face.dataset.friend=patch.me.id; face.hidden=false;
+          } else { face.hidden=true; face.removeAttribute('src'); delete face.dataset.friend; }
+        }
+      }
       if ('objective' in patch || 'actor' in patch) {
         byId('gs-task-box').hidden=!byId('gs-task').textContent && byId('gs-actor').hidden;
       }
       if ('feedback' in patch) byId('gs-feedback').hidden=!text(byId('gs-feedback'),patch.feedback);
+      if ('coach' in patch) coach.hidden=!text(coach.querySelector('.gs-coach-label'),patch.coach||'');
       if ('action' in patch) text(action.querySelector('span'),patch.action || '살펴보기');
       if ('actionDisabled' in patch) action.disabled=!!patch.actionDisabled;
       if ('hidden' in patch) setToggle(patch.hidden);

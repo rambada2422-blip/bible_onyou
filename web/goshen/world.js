@@ -95,17 +95,18 @@
     }
   }
 
-  function palm(b,x,z,h,seed) {
-    const rnd=kit.rng(seed),bend=.18+rnd()*.28;
+  function palm(b,x,z,h,seed,turn=0) {
+    // turn: 줄기가 기우는 쪽과 잎 방향을 함께 돌린다. 0이면 예전 그대로 (동쪽으로 기움, 고센 마을 P2-3).
+    const rnd=kit.rng(seed),bend=.18+rnd()*.28,cx=Math.cos(turn),cz=Math.sin(turn);
     for(let i=0;i<7;i++) {
       const a=i/7,c=(i+1)/7;
-      const p=point(x+bend*a*a,h*a,z),q=point(x+bend*c*c,h*c,z);
+      const p=point(x+bend*a*a*cx,h*a,z+bend*a*a*cz),q=point(x+bend*c*c*cx,h*c,z+bend*c*c*cz);
       rod(b,i%2?'#ad8254':'#916f49',p,q,.16-.055*a);
     }
-    const tones=['#375d4b','#4b7255','#5e8258','#72905a'];
+    const tones=['#375d4b','#4b7255','#5e8258','#72905a'],tx=x+bend*cx,tz=z+bend*cz;
     for(let k=0;k<9;k++) {
-      const angle=k*tau/9+rnd()*.17, ax=Math.cos(angle), az=Math.sin(angle), span=h*(.35+rnd()*.14);
-      const spine=t=>point(x+bend+span*ax*t,h+.49*Math.sin(Math.PI*t)-.34*t*t,z+span*az*t);
+      const angle=k*tau/9+rnd()*.17+turn, ax=Math.cos(angle), az=Math.sin(angle), span=h*(.35+rnd()*.14);
+      const spine=t=>point(tx+span*ax*t,h+.49*Math.sin(Math.PI*t)-.34*t*t,tz+span*az*t);
       rod(b,'#807a4d',spine(0),spine(.43),.028);
       for(let j=0;j<8;j++){
         const t=j/9, u=(j+1)/9, a=spine(t), e=spine(u);
@@ -116,7 +117,7 @@
         }
       }
     }
-    for(let k=0;k<3;k++) orb(b,'#99623e',x+bend+.13*Math.cos(k*2),h-.25,z+.13*Math.sin(k*2),.095,.18,.075);
+    for(let k=0;k<3;k++) orb(b,'#99623e',tx+.13*Math.cos(k*2),h-.25,tz+.13*Math.sin(k*2),.095,.18,.075);
   }
 
   function person(b,x,z,turn,guard) {
@@ -550,28 +551,37 @@
       if(lim){x=clamp(x,lim.minX,lim.maxX);z=clamp(z,lim.minZ,lim.maxZ);}
       return point(x,.77,z);
     }
-    // 카메라 쪽으로 몸통(높이 .9)에서 쏜 선이 지나는 집 한 채만 .33까지 옅게 한다 (GPT C: 진입 .12초·복원 .20초).
-    // 옅어진 동안만 그 집 재질을 반투명으로 둔다. 다른 집과 땅은 그대로다. 발밑에는 옅은 고리를 남긴다.
+    // 카메라 쪽으로 몸통(높이 .9)과 다리(높이 .35)에서 쏜 선이 지나는 집을 모두 .18까지 옅게 한다 (GPT C: 진입 .12초·복원 .20초).
+    // GPT 최종 품질 검증 P1-1 (12-17): 앞집 한 채만 .33으로 옅게 하던 때는 모퉁이(0.61, 0.04)에서 뒷집이 몸통·다리를 가렸다.
+    // 이미 옅어진 집은 상자를 .25 넓혀 판정해 가장자리에서 깜빡이지 않는다. 옅어진 동안만 그 집 재질을 반투명으로 둔다.
+    // 다른 집과 땅은 그대로다. 발밑에는 옅은 고리를 남긴다. faded는 가장 앞의 집(예전과 같은 값), occluded는 옅게 할 집 전부다.
     const occluders=field?.occluders||[],toCamera=camOffset.clone().normalize();
     for(const o of occluders)o.alpha=1;
-    let faded=null;
+    let faded=null,occluded=[];
     const footRing=occluders.length?new T.Mesh(new T.RingGeometry(.34,.42,28),new T.MeshBasicMaterial({color:'#fff3d6',transparent:true,opacity:.75,depthWrite:false,depthTest:false,side:T.DoubleSide})):null;
     if(footRing){footRing.rotation.x=-Math.PI/2;footRing.renderOrder=5;footRing.visible=false;scene.add(footRing);}
+    function crossing(o,height,grow){
+      let t0=0,t1=Infinity;
+      for(const [from,d,lo,hi] of [[p.x,toCamera.x,o.minX-grow,o.maxX+grow],[height,toCamera.y,0,o.h],[p.z,toCamera.z,o.minZ-grow,o.maxZ+grow]]){
+        if(Math.abs(d)<1e-9){if(from<lo||from>hi)return Infinity;continue;}
+        let a=(lo-from)/d,b=(hi-from)/d;if(a>b)[a,b]=[b,a];
+        t0=Math.max(t0,a);t1=Math.min(t1,b);
+      }
+      return t0<=t1?t0:Infinity;
+    }
     function fadeOccluders(dt){
       let hit=null,best=Infinity;
+      occluded=[];
       for(const o of occluders){
-        let t0=0,t1=Infinity;
-        for(const [from,d,lo,hi] of [[p.x,toCamera.x,o.minX,o.maxX],[.9,toCamera.y,0,o.h],[p.z,toCamera.z,o.minZ,o.maxZ]]){
-          if(Math.abs(d)<1e-9){if(from<lo||from>hi){t0=Infinity;break;}continue;}
-          let a=(lo-from)/d,b=(hi-from)/d;if(a>b)[a,b]=[b,a];
-          t0=Math.max(t0,a);t1=Math.min(t1,b);
-        }
-        if(t0<=t1&&t0<best){best=t0;hit=o;}
+        const grow=o.alpha<.999?.25:0,t=Math.min(crossing(o,.9,grow),crossing(o,.35,grow));
+        if(t===Infinity)continue;
+        occluded.push(o);
+        if(t<best){best=t;hit=o;}
       }
       faded=hit;
       for(const o of occluders){
-        const target=o===hit?.33:1;
-        o.alpha=target<o.alpha?Math.max(target,o.alpha-dt*.67/.12):Math.min(target,o.alpha+dt*.67/.20);
+        const target=occluded.includes(o)?.18:1;
+        o.alpha=target<o.alpha?Math.max(target,o.alpha-dt*.82/.12):Math.min(target,o.alpha+dt*.82/.20);
         const m=o.mesh.material;m.opacity=o.alpha;m.transparent=o.alpha<.999;m.depthWrite=o.alpha>=.999;
       }
       footRing.visible=Boolean(hit);
@@ -750,7 +760,7 @@
       onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field?.region ? field.region(p.x,p.z) : field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
         edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil,
-        ...(motion?{speed:Math.hypot(vel.x,vel.z),facing:party[0].group.rotation.y,faded:faded?.id||null}:{})});
+        ...(motion?{speed:Math.hypot(vel.x,vel.z),facing:party[0].group.rotation.y,faded:faded?.id||null,occluded:occluded.map(o=>o.id)}:{})});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
@@ -829,6 +839,19 @@
         shot.width=Math.max(1,Math.round(canvas.width*scale));shot.height=Math.max(1,Math.round(canvas.height*scale));
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
         return shot.toDataURL('image/jpeg',.83);
+      },
+      // 마을 수첩의 작은 사진 (GPT 최종 품질 검증 P1-4, 12-17): 지금 장면에서 땅 위 (x,z)를 가운데 둔 4:3을 오려
+      // 가로 max 화소 JPEG로 돌려준다. 사람이 보는 화면 그대로이며 진행 상태는 바꾸지 않는다.
+      snapshot(x,z,max=320,quality=.72){
+        if(!renderer||drawing)return null;
+        size();resolution.photo();renderer.render(scene,camera);
+        const w=canvas.width,h=canvas.height,v=this.project(x,z,.8);
+        const cw=Math.min(w,h*4/3),ch=cw*3/4;
+        const left=clamp(v.x*w-cw/2,0,w-cw),top=clamp(v.y*h-ch*.55,0,h-ch);
+        const shot=document.createElement('canvas');
+        shot.width=Math.max(1,Math.round(Math.min(cw,max)));shot.height=Math.max(1,Math.round(shot.width*3/4));
+        shot.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,shot.width,shot.height);
+        try{return shot.toDataURL('image/jpeg',quality);}catch(_){return null;}
       },
       captureEvidence(target,recordSubjects=false,subjects=[]) {
         // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.

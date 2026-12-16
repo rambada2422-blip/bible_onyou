@@ -222,6 +222,6 @@ async function notes2d(browser, origin) {
     const origin = await gameOrigin(browser);
     for (const step of [restart3d, unreadable3d, prologue, quay, fields, notes2d])
       if (!only || only.includes(step.name)) await step(browser, origin);
-    console.log('저장 보호: 3D 처음부터 다시 확인 창 3곳, 못 읽은 기록 보관 (3D·첫 탐사·부두·개구리·바닷길), 부두 다른 창 보호, 2D 없어진 장면 메모 · 오류 없음');
+    console.log('저장 보호: 3D 처음부터 다시 확인 창 3곳, 못 읽은 기록 보관 (3D·첫 탐사·부두·개구리·바닷길), 부두 다른 창 보호, 2D 없어진 장면 메모 · 오류 없음 · no errors');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

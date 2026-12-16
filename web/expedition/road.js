@@ -125,6 +125,8 @@
     motion = null,
     zoom = false,
     bump = null,
+    // 벽돌을 실은 순간 수레를 한 번만 밝게 두른다 (GPT 최종 품질 검증 P2-2, 0.18초). 동작 줄이기에서는 쓰지 않는다.
+    loadGlow = null,
     msgUntil = 0,
     campTurn = null,
     lastPaint = 0,
@@ -532,6 +534,7 @@
         route,
         points: sites,
         bump,
+        loadGlow,
         ghost: map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
         cartPreview: preview,
         kilnHelp: kilnView(),
@@ -560,12 +563,16 @@
       // 밀기 화살표가 가리키는 칸도 남긴다 (화살표가 없으면 빈 글자).
       const push = preview ? preview.x + ',' + preview.y : '';
       if (canvas.dataset.push !== push) canvas.dataset.push = push;
+      // 수레 자리와 모양 (P2-2 시험이 실은 벽돌·바퀴 테·실은 순간의 고리를 화소로 확인한다).
+      const cartMark = JSON.stringify(art.cartMark());
+      if (canvas.dataset.cart !== cartMark) canvas.dataset.cart = cartMark;
     }
   }
   function frame(now) {
     if (!document.hidden) {
       const animated = !dialog.open && (!reduced.matches || (map.id === 'frogs' && !manual));
       if (bump && now >= bump.until) { bump = null; dirty = true; }
+      if (loadGlow && now >= loadGlow.until) { loadGlow = null; dirty = true; }
       if (miss && now >= miss.until) { miss = null; dirty = true; }
       if (dirty || (animated && now - lastPaint >= 30)) {
         if (!dialog.open && !manual && map.id === 'frogs' && prevTime !== null)
@@ -579,6 +586,10 @@
       }
     }
     raf = requestAnimationFrame(frame);
+  }
+  function glowLoad() {
+    loadGlow = reduced.matches ? null : { until: performance.now() + 180 };
+    dirty = true;
   }
   function near(id, r = 1) {
     return sites[id] && dist(s, sites[id]) <= r;
@@ -1531,6 +1542,7 @@
           if (amount >= 0.47 && amount <= 0.82) {
             snapshot();
             s.loaded = true;
+            glowLoad();
             spendTurn();
             close();
             save();
@@ -1614,6 +1626,7 @@
                 if (depth === 3) {
                   snapshot();
                   s.loaded = true;
+                  glowLoad();
                   spendTurn();
                   close();
                   save();

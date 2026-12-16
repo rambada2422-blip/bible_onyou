@@ -71,6 +71,9 @@ const base = { tier: 't1', ch: 'choeon', route: 'EX-01', parts: 3, dex: { sheep:
       assert.equal(await page.locator('.journal-note p').textContent(), note);
       await page.screenshot({ path: path.join(folder, 'returned-note.png') });
       await button('처음부터 다시').tap();
+      // 3D '처음부터 다시'는 확인 창에서 '기록 지우고 새로 시작'을 고른 뒤에만 지운다 (12-16 저장 점검 H1).
+      assert.match(await page.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' }).innerText(), /내가 쓴 탐험 기록/);
+      await page.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' }).getByRole('button', { name: '기록 지우고 새로 시작', exact: true }).tap();
       await button('탐험 시작').tap();
       assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).horebNote, key), undefined);
     });
