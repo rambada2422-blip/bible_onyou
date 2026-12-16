@@ -265,6 +265,10 @@
       return '';
     }
     function pulse(now) {
+      // 여러 번 빗나가면(8~10세 세 번, 11세 이상 다섯 번) 바늘이 밝은 칸 가운데에 멈춰 다음 당김이 꼭 맞는다.
+      // (12-17 아이 흉내 6판: 빗나가면 바늘이 처음부터 다시 움직여, 아주 빨리 연타하거나 1.5초·3초 박자로 누르는 8~10세는
+      //  바늘이 늘 밝은 칸 밖일 때 눌러 끝없이 빗나갔다. 모의 계산은 인계 문서 8-13절.)
+      if((run.misses||0)>=(saved.tier==='young'?3:5)) return .5;
       const cycle=(now-tensionStart)/periods[saved.tier];
       return 1-Math.abs((cycle%1)*2-1);
     }

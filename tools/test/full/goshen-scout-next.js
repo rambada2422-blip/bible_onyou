@@ -2,7 +2,8 @@
 // 앞 재앙에서 넘어온 8~10세 아이는 집 앞에서 '집 살펴보기'를 누른 뒤에도 같은 단추가 계속 빛나,
 // 다시 눌러도 '이미 수첩에 표시한 자리예요.'만 보았다 (봇이 1분 넘게 같은 단추를 누름).
 // 이제 살피자마자 남은 곳(밭, 둘 다 봤으면 가방)에 주황 화살표가 잠깐 뜨고, 살핀 곳 곁의 단추는 '어디로?'로 돌아가
-// 누르면 남은 곳을 가리킨다. 살핀 집을 화면에서 짚어도 남은 곳을 가리킨다. 새 문구 없음.
+// 누르면 남은 곳을 가리킨다. 살핀 집을 화면에서 짚어도 남은 곳을 가리킨다.
+// 끈 당기기: 8~10세가 세 번 빗나가면 바늘이 밝은 칸 가운데에 멈춰 다음 당김이 맞는다. 새 문구 없음.
 // 입체(소프트웨어 WebGL, 앞 재앙에서 넘어온 주소)와 가벼운 그림 지도(WebGL 없음) 두 가지로 본다.
 // 조작은 화면 터치와 이동 막대로 한다.
 'use strict';
@@ -133,6 +134,43 @@ async function pass(browser, origin, mode) {
       const saved = await run();
       assert.deepEqual(saved.seen, {house:true, field:true});
       assert.equal(saved.phase, 'load');
+      // 8. 끈 당기기: 바늘이 밝은 칸 밖일 때 세 번 당기면(8~10세) 바늘이 밝은 칸 가운데에 멈추고, 다음 당김이 맞는다.
+      //    (빗나가면 바늘이 처음부터 다시 움직여, 아주 빨리 연타하거나 일정한 박자로 누르는 아이는 늘 밖에서 눌렀다.)
+      await act.tap();
+      await p.locator('#gs-timing').waitFor({state:'visible'});
+      for (let miss = 1; miss <= 3; miss++) {
+        const before = (await run()).misses || 0;
+        // 바늘이 밝은 칸 밖에 보이는 바로 그 화면에서 누른다 (게임은 마지막으로 보인 눈금으로 판정한다).
+        await p.evaluate(() => new Promise((done, fail) => {
+          const until = performance.now() + 10000;
+          (function look() {
+            const needle = document.querySelector('.gs-needle').getBoundingClientRect(), target = document.querySelector('.gs-target').getBoundingClientRect();
+            const x = needle.x + needle.width / 2;
+            if (x < target.x - 8 || x > target.x + target.width + 8) { document.getElementById('gs-action').click(); return done(); }
+            if (performance.now() > until) return fail(new Error('바늘이 밝은 칸 밖으로 나가지 않음'));
+            requestAnimationFrame(look);
+          })();
+        }));
+        await p.waitForFunction(n => (JSON.parse(localStorage.getItem('bo_goshen_v1')).run.misses || 0) > n, before, {timeout:5000});
+        assert.equal((await run()).phase, 'load', miss + '번째 빗나감 뒤에도 아직 싣는 중');
+      }
+      // 1.5초 동안 매 화면 바늘이 밝은 칸 가운데(3px 안)에 있어야 한다.
+      const rest = await p.evaluate(() => new Promise(done => {
+        const until = performance.now() + 1500; let frames = 0, off = 0, worst = 0;
+        (function look() {
+          const needle = document.querySelector('.gs-needle').getBoundingClientRect(), target = document.querySelector('.gs-target').getBoundingClientRect();
+          const d = Math.abs(needle.x + needle.width / 2 - (target.x + target.width / 2));
+          frames++; worst = Math.max(worst, d); if (d > 3) off++;
+          if (performance.now() > until) return done({frames, off, worst});
+          requestAnimationFrame(look);
+        })();
+      }));
+      if (rest.off) { await shot('실패-바늘이-멈추지-않음'); }
+      assert.equal(rest.off, 0, '세 번 빗나간 뒤 바늘이 밝은 칸 가운데에 멈춤 ' + JSON.stringify(rest));
+      await shot('3-세번-빗나간-뒤-바늘');
+      await act.filter({hasText:'끈 당기기'}).tap();
+      await p.waitForFunction(() => JSON.parse(localStorage.getItem('bo_goshen_v1')).run.phase === 'carry', null, {timeout:5000});
+      result.strap = {misses:(await run()).misses, frames:rest.frames, worst:+rest.worst.toFixed(1)};
     } finally { await stick.dispose(); }
     assert.deepEqual(errors, []);
     result.points = await points();
@@ -149,7 +187,7 @@ async function pass(browser, origin, mode) {
       const origin = await gameOrigin(browser);
       const result = await pass(browser, origin, mode);
       results.push(result);
-      console.log(mode === 'arrival' ? '입체 (앞 재앙에서 넘어옴)' : '가벼운 그림 지도', '· 집 살핀 뒤 단추 어디로?·밭 화살표 · 밭 살핀 뒤 가방 화살표 · 밭까지 ' + (result.toField / 1000).toFixed(1) + '초 · 화살표 ' + result.points.join('→'));
+      console.log(mode === 'arrival' ? '입체 (앞 재앙에서 넘어옴)' : '가벼운 그림 지도', '· 집 살핀 뒤 단추 어디로?·밭 화살표 · 밭 살핀 뒤 가방 화살표 · 밭까지 ' + (result.toField / 1000).toFixed(1) + '초 · 화살표 ' + result.points.join('→') + ' · 끈 ' + result.strap.misses + '번 빗나간 뒤 바늘 멈춤(' + result.strap.frames + '화면, 최대 ' + result.strap.worst + 'px) → 짐 듦');
     } finally { await browser.close(); }
   }
   await fs.writeFile(path.join(out, 'result.json'), JSON.stringify(results, null, 2));
