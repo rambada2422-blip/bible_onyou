@@ -185,13 +185,19 @@
     return mesh;
   }
 
+  // 중경의 두 종려 (GPT 최종 품질 P2-3, 12-17): 같은 높이의 잎이 되풀이되지 않게 입구 북쪽 (2,2)는 높게 하고 잎을 돌린다.
+  // 짐 진 일꾼이 북쪽으로 걷다 동쪽으로 꺾는 3열 곁 (4,6)은 낮게 하고 줄기를 화단 남동쪽(카메라 쪽)으로 옮겨 기울여,
+  // 높은 시점에서 잎이 일꾼과 꺾이는 모퉁이를 덜 덮게 한다. 칸과 화단은 그대로라 지나갈 수 있는 곳은 같다.
+  const palmLook = {'2,2': {h: 4.15, turn: -.6, dx: 0, dz: 0}, '4,6': {h: 2.45, turn: Math.PI / 4, dx: .38, dz: .38}};
   function planter(h, b, c, r, seed) {
     // 지나갈 수 없는 초목 칸: 낮은 흙 둔덕 + 종려 한 그루 + 덤불 (칸 전체를 채워 막힌 칸으로 읽히게)
     const {box, orb, palm, tri, point, kit} = h, x = X(c), z = Z(r), rnd = kit.rng(seed);
     for (const [ax, az, lw, ld] of [[x, z + .82, 1.7, .16], [x, z - .82, 1.7, .16], [x + .82, z, .16, 1.7], [x - .82, z, .16, 1.7]])
       box(b, '#b08960', ax, .14, az, lw, .28, ld);
     box(b, '#8d7a52', x, .06, z, 1.5, .1, 1.5);
-    palm(b, x + (rnd() - .5) * .3, z + (rnd() - .5) * .3, 3.1 + rnd() * .7, seed);
+    const px = x + (rnd() - .5) * .3, pz = z + (rnd() - .5) * .3, ph = 3.1 + rnd() * .7, look = palmLook[c + ',' + r];
+    if (look) palm(b, px + look.dx, pz + look.dz, look.h, seed, look.turn);
+    else palm(b, px, pz, ph, seed);
     for (let i = 0; i < 9; i++) {
       const bx = x + (rnd() - .5) * 1.3, bz = z + (rnd() - .5) * 1.3, s = .16 + rnd() * .16;
       if (i % 3 === 0) orb(b, ['#6f8459', '#7f9461', '#5e7550'][i % 3], bx, s * .8, bz, s * 1.3, s * .9, s * 1.2);
@@ -218,9 +224,10 @@
     occluders.length = 0; shadows.length = 0;
     const b = new kit.Builder(), rnd = kit.rng(77);
     // 바깥 경계: 먼 쪽(북·서)에 낮은 흙담. 4행 서쪽은 입구로 비운다. 가까운 쪽(남·동)은 화면을 가리지 않게 비운다.
+    // 먼 북쪽 담과 담 너머 원경은 저녁 안개 색(#d9b07e) 쪽으로 조금 옮겨 명암을 낮춘다 (P2-3: 배경이 물러나고 중경의 일꾼이 먼저 보이게).
     const wallNorth = Z(0) - 1.15, wallWest = X(0) - 1.15;
-    box(b, '#c09468', (wallWest + X(9) + 1.2) / 2, .45, wallNorth, X(9) + 1.2 - wallWest, .9, .32);
-    box(b, '#dcb98c', (wallWest + X(9) + 1.2) / 2, .93, wallNorth, X(9) + 1.25 - wallWest, .08, .38);
+    box(b, '#c69b6e', (wallWest + X(9) + 1.2) / 2, .45, wallNorth, X(9) + 1.2 - wallWest, .9, .32);
+    box(b, '#dbb789', (wallWest + X(9) + 1.2) / 2, .93, wallNorth, X(9) + 1.25 - wallWest, .08, .38);
     for (const [za, zb] of [[wallNorth, Z(4) - .95], [Z(4) + .95, Z(7) + 1.1]]) {
       box(b, '#c09468', wallWest, .45, (za + zb) / 2, .32, .9, zb - za);
       box(b, '#dcb98c', wallWest, .93, (za + zb) / 2, .38, .08, zb - za);
@@ -230,8 +237,8 @@
     // 담 너머 먼 집과 종려: 수평선과 깊이 (원경)
     for (let i = 0; i < 9; i++) {
       const fx = -14 + i * 3.1, fz = -10.6 - rnd() * 1.4, fw = 1.6 + rnd() * 1.4, fh = 1.4 + rnd() * 1.1;
-      box(b, i % 2 ? '#c99d73' : '#bd8f66', fx, fh / 2, fz, fw, fh, 1.4);
-      box(b, '#e3c497', fx, fh + .05, fz, fw + .08, .1, 1.48);
+      box(b, i % 2 ? '#cfa477' : '#c79b6e', fx, fh / 2, fz, fw, fh, 1.4);
+      box(b, '#e0bd8e', fx, fh + .05, fz, fw + .08, .1, 1.48);
     }
     for (const [px, pz, ph, ps] of [[-12.6, -9.6, 3.6, 3], [-8.2, -11.8, 3.2, 5], [-2.2, -10.2, 3.9, 7], [3.6, -11.6, 3.3, 9], [-13.2, -3.5, 3.4, 11], [-13, 3.6, 3, 13]]) h.palm(b, px, pz, ph, ps);
     // 지나갈 수 없는 초목 칸 (P)

@@ -95,17 +95,18 @@
     }
   }
 
-  function palm(b,x,z,h,seed) {
-    const rnd=kit.rng(seed),bend=.18+rnd()*.28;
+  function palm(b,x,z,h,seed,turn=0) {
+    // turn: 줄기가 기우는 쪽과 잎 방향을 함께 돌린다. 0이면 예전 그대로 (동쪽으로 기움, 고센 마을 P2-3).
+    const rnd=kit.rng(seed),bend=.18+rnd()*.28,cx=Math.cos(turn),cz=Math.sin(turn);
     for(let i=0;i<7;i++) {
       const a=i/7,c=(i+1)/7;
-      const p=point(x+bend*a*a,h*a,z),q=point(x+bend*c*c,h*c,z);
+      const p=point(x+bend*a*a*cx,h*a,z+bend*a*a*cz),q=point(x+bend*c*c*cx,h*c,z+bend*c*c*cz);
       rod(b,i%2?'#ad8254':'#916f49',p,q,.16-.055*a);
     }
-    const tones=['#375d4b','#4b7255','#5e8258','#72905a'];
+    const tones=['#375d4b','#4b7255','#5e8258','#72905a'],tx=x+bend*cx,tz=z+bend*cz;
     for(let k=0;k<9;k++) {
-      const angle=k*tau/9+rnd()*.17, ax=Math.cos(angle), az=Math.sin(angle), span=h*(.35+rnd()*.14);
-      const spine=t=>point(x+bend+span*ax*t,h+.49*Math.sin(Math.PI*t)-.34*t*t,z+span*az*t);
+      const angle=k*tau/9+rnd()*.17+turn, ax=Math.cos(angle), az=Math.sin(angle), span=h*(.35+rnd()*.14);
+      const spine=t=>point(tx+span*ax*t,h+.49*Math.sin(Math.PI*t)-.34*t*t,tz+span*az*t);
       rod(b,'#807a4d',spine(0),spine(.43),.028);
       for(let j=0;j<8;j++){
         const t=j/9, u=(j+1)/9, a=spine(t), e=spine(u);
@@ -116,7 +117,7 @@
         }
       }
     }
-    for(let k=0;k<3;k++) orb(b,'#99623e',x+bend+.13*Math.cos(k*2),h-.25,z+.13*Math.sin(k*2),.095,.18,.075);
+    for(let k=0;k<3;k++) orb(b,'#99623e',tx+.13*Math.cos(k*2),h-.25,tz+.13*Math.sin(k*2),.095,.18,.075);
   }
 
   function person(b,x,z,turn,guard) {
