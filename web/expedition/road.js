@@ -3,7 +3,7 @@
   // 후반 원정에서 들어온 길: 수르 광야의 그늘 지도 하나만 걷고 마라의 물가(본편)로 돌아간다.
   // 그늘을 기다릴지 볕길로 곧장 갈지는 세 친구의 일이다. 본문의 사건은 본편에서 그대로 읽는다.
   const tour = location.hash === '#desert-campaign' && window.OnyouCampaign ? window.OnyouCampaign : null;
-  if (!['#road', '#road-arrival'].includes(location.hash) && !tour) return;
+  if (!['#goshen', '#road', '#road-arrival'].includes(location.hash) && !tour) return;
   const desertIndex = roadMaps.findIndex((m) => m.id === 'desert');
   if (tour)
     roadMaps[desertIndex] = {
@@ -17,7 +17,7 @@
   const root = document.getElementById('road');
   root.hidden = false;
   document.body.classList.add('on-road');
-  root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
+  root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-village" hidden>3D 마을</button><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
     <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1></div><div class="rd-marker" id="rd-progress"></div></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
     <button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
@@ -67,9 +67,12 @@
       return { v: 1, i: desertIndex, gear: null, entries: [], s: initial(desertIndex), finished: false, undo: [], sound: tour.sound() };
     return { v: 1, i: 0, gear: null, entries: [], s: initial(0), finished: false, undo: [], sound: false };
   }
+  let protectSave = false;
   function load() {
     try {
-      const a = JSON.parse(localStorage.getItem(key));
+      const raw = localStorage.getItem(key);
+      protectSave = raw != null;
+      const a = JSON.parse(raw);
       if (
         a?.v === 1 &&
         roadMaps[a.i] &&
@@ -79,10 +82,13 @@
         Array.isArray(a.entries) &&
         Array.isArray(a.undo) &&
         a.s.flags &&
-        a.s.used
-      )
+        a.s.used &&
+        (a.i !== 0 || (Number.isInteger(a.s.cart?.x) && Number.isInteger(a.s.cart?.y)))
+      ) {
+        protectSave = false;
         return a;
-    } catch {}
+      }
+    } catch { protectSave = true; }
     return fresh();
   }
   let game = load(),
@@ -118,6 +124,7 @@
   }
   bind();
   function save() {
+    if (protectSave) {saveBroken = true;return}
     try {
       localStorage.setItem(key, JSON.stringify(game));
     } catch {
@@ -229,7 +236,30 @@
       return { id, x: sites[id].x + offset * 0.82, y: sites[id].y + 0.15, h: Math.sin(frac * Math.PI), dir };
     });
   }
+  let village = null;
+  let villageMode = location.hash === '#goshen';
+  function enterVillage(){
+    if(village || dialog.open || map.id !== 'kiln' || game.finished || game.practice)return;
+    stop();
+    const delivered = !!s.delivered;
+    try {
+      village = window.goshenVillage(delivered, () => {
+        village = null;
+        root.inert = false;
+        canvas.focus({ preventScroll: true });
+        if (delivered && s.delivered) chooseGear();
+        else say(objective());
+      });
+      root.inert = true;
+    } catch {
+      root.inert = false;
+      say('이 기기에서는 2D 일터에서 계속해요.');
+      if(delivered) chooseGear();
+    }
+  }
+  $('rd-village').onclick=()=>{villageMode=true;enterVillage()};
   function frame(now) {
+    if(village){raf=requestAnimationFrame(frame);return}
     if (!document.hidden && now - lastPaint >= 30) {
       if (!dialog.open && !manual && prevTime !== null) frogClock += Math.min(0.09, (now - prevTime) / 1000);
       prevTime = now;
@@ -276,7 +306,7 @@
   function objective() {
     if (map.id === 'kiln')
       return s.delivered
-        ? '해 지기 전에 챙길 장비를 골라라.'
+        ? villageMode && !game.practice ? '마을로 돌아가 말림터를 살펴봐요.' : '해 지기 전에 챙길 장비를 골라라.'
         : s.loaded
           ? '벽돌을 실은 수레를 동쪽 말림터로 운반하라.'
           : s.cart.x === sites.L.x && s.cart.y === sites.L.y
@@ -294,7 +324,7 @@
         return s.delivered
           ? game.practice
             ? '동선 비교'
-            : '장비 선택'
+             : villageMode ? '마을로 돌아가기' : '장비 선택'
           : !s.loaded && near('L') && dist(s.cart, sites.L) === 0
             ? '흙 다지기'
             : dist(s, s.cart) === 1
@@ -351,6 +381,7 @@
     });
   }
   function refresh() {
+    $('rd-village').hidden = map.id !== 'kiln' || game.finished || !!game.practice;
     refreshPad();
     frameButton.hidden = map.id !== 'frogs' || game.finished;
     waitButton.hidden = map.id !== 'desert' || game.finished;
@@ -382,7 +413,7 @@
                   : s.loaded
                     ? '수레 · 벽돌'
                     : '수레 · 비어 있음';
-    $('rd-inventory').textContent = saveBroken
+    $('rd-inventory').textContent = protectSave ? '기존 저장을 보호 중이에요. 이 창에서만 진행돼요.' : saveBroken
       ? '이 창에서만 진행이 보관된다.'
       : game.gear === 'lens'
         ? '휴대 장비  ·  관찰 렌즈'
@@ -967,7 +998,7 @@
     }
     switch (map.id) {
       case 'kiln':
-        if (s.delivered) chooseGear();
+        if (s.delivered) villageMode && !game.practice ? enterVillage() : chooseGear();
         else if (!s.loaded && near('L') && dist(s.cart, sites.L) === 0) prepareBrick();
         else if (dist(s, s.cart) === 1) move(s.cart.x - s.x, s.cart.y - s.y);
         else say(near('L') ? '작업대에 빈 수레를 대면 틀을 쓸 수 있다.' : map.hint);
@@ -1358,7 +1389,7 @@
   };
   let lastKey = 0;
   addEventListener('keydown', (e) => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey || document.hidden) return;
+    if (village || dialog.open || e.ctrlKey || e.metaKey || e.altKey || document.hidden) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (keys[k]) {
       e.preventDefault();
@@ -1388,6 +1419,7 @@
   });
   addEventListener('storage', (e) => {
     if (e.key !== key) return;
+    if(village){village();village=null;root.inert=false}
     stop();
     if (dialog.open) close();
     game = load();
@@ -1412,4 +1444,10 @@
     } catch {}
   } else if (game.finished) journal();
   else if (map.id === 'desert' && s.water < 0) exhausted();
+  else if(villageMode && map.id === 'kiln' && !game.practice){
+    if (s.wrap !== undefined) finish(s.wrap);
+    else if(!s.turn || s.delivered) enterVillage();
+    else say('하던 일터에서 이어가요. 3D 마을 단추로 돌아갈 수 있어요.');
+  }
+  else if(villageMode) say('저장된 원정에서 이어가요. 원정 메뉴에서 수레를 다시 풀 수 있어요.');
 })();
