@@ -3,6 +3,8 @@
 //    지금 갈 곳(강둑)과 아직 안 읽은 곁 장소에서는 그대로 커진다.
 // 2. 수첩 물길 짚기: 같은 단계에서 두 번 빗나가면 지금 짚을 핀에 금빛 원, 바르게 짚으면 원이 사라진다.
 //    '현장 다시 보기'는 연한 단추라 핀이 먼저 눈에 띈다 (글자 대비는 4.5 이상).
+// 3. 경비병: 들켜서 옹기 뒤로 돌아온 아이가 머뭇거린 뒤 강둑 고리로 곧장 걸어도, 다시 걷기 시작한 때부터 2.5초는 보지 않는다.
+//    (그 자리에서 곧장 걸으면 1.1~1.7초 만에 늘 다시 시야에 들어가, 머뭇거리는 아이는 끝없이 되돌아왔다. 12-17 아이 흉내 4판)
 // 모든 조작은 화면 터치로 한다. 기존 nile-quay.js의 걷기·관측 도우미와 같은 방식이다.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -47,6 +49,34 @@ async function walk(page, touch, landmark) {
     throw Error(landmark + '까지 걸어가지 못함 · ' + JSON.stringify(position));
   } finally {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+}
+
+const world = page => page.evaluate(() => { const d = document.getElementById('world').dataset; return { x: Number(d.x), z: Number(d.z), near: d.near || '', knock: !document.getElementById('knock').hidden }; });
+
+// 아이처럼 목표 쪽으로 스틱을 밀고, 매 화면 상태를 본다. hold이면 목표에 닿은 뒤 스틱을 놓고 그 자리에서 기다린다.
+async function push(page, touch, goal, until, timeout, hold = false) {
+  const stick = await page.locator('#stick').boundingBox();
+  const center = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
+  const reach = Math.min(stick.width, stick.height) * 0.4;
+  let pressed = true;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
+  try {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+      const w = await world(page);
+      if (until(w)) return w;
+      const dx = goal.x - w.x, dz = goal.z - w.z, distance = Math.hypot(dx, dz);
+      if (hold && distance < 0.3) {
+        if (pressed) { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); pressed = false; }
+      } else if (pressed) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: center.x + reach * dx / distance, y: center.y + reach * dz / distance }] });
+      }
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    }
+    return null;
+  } finally {
+    if (pressed) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
 }
 
@@ -155,6 +185,35 @@ async function photograph(page) {
     await pin('bank');
     assert.equal(await page.locator('#panel-name').innerText(), '부두에서 찾은 두 흔적');
     lines.push("수첩 물길: '현장 다시 보기' 연한 단추(대비 " + backLook.contrast.toFixed(1) + "), 빗나감 1번 원 없음 · 2번 부두 핀에 원 → 부두 짚으면 원 사라짐 → 둘째 단계 2번 빗나가면 삽자국 핀에 원 → 완성");
+
+    // 3. 경비병: 새 기록으로 부두를 기록한 뒤(되돌아올 자리 = 옹기 뒤) 경비병 앞에 서서 들킨다.
+    const context2 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, offline: true });
+    context2.on('weberror', event => errors.push(event.error().message));
+    const page2 = await openOfflineBundle(context2, file);
+    const touch2 = await context2.newCDPSession(page2);
+    await page2.locator('#age0').tap();
+    await page2.locator('#enter').tap();
+    await page2.locator('#panel').getByRole('button', { name: '현장으로', exact: true }).tap();
+    await page2.waitForFunction(() => document.querySelector('#world').dataset.stage === 'dock');
+    await walk(page2, touch2, 'dock');
+    await page2.locator('#act').tap();
+    await photograph(page2);
+    const seen = await push(page2, touch2, { x: 0.65, z: -0.3 }, w => w.knock, 40000, true);
+    assert(seen, '경비병 바로 앞에 서 있으면 들킨다');
+    const respawn = await world(page2);
+    assert(Math.abs(respawn.x + 3.2) < 0.05 && Math.abs(respawn.z - 0.55) < 0.05, '들키면 옹기 뒤(-3.2, 0.55)로 돌아온다 ' + JSON.stringify(respawn));
+    await page2.screenshot({ path: path.join(output, '4-들킨-뒤-옹기-뒤.jpg'), quality: 84 });
+    // 아이는 '톡!'에 놀라 4초 머뭇거린다. 들킨 때 받은 2초는 여기서 다 지나간다.
+    await page2.waitForTimeout(4000);
+    assert.deepEqual(await world(page2), { ...respawn, knock: false }, '머뭇거리는 동안 옹기 뒤에서는 들키지 않고 제자리');
+    let knocked = null;
+    const started = Date.now();
+    const arrived = await push(page2, touch2, { x: 8, z: -2.4 }, w => { if (w.knock && !knocked) knocked = { ...w, seconds: (Date.now() - started) / 1000 }; return w.near === 'bank' || w.knock; }, 20000);
+    const walked = (Date.now() - started) / 1000;
+    assert.equal(knocked, null, '다시 걷기 시작하면 강둑 고리까지 곧장 걸어도 들키지 않는다 · ' + JSON.stringify(knocked));
+    assert(arrived && arrived.near === 'bank', '강둑에 닿는다 ' + JSON.stringify(arrived));
+    await context2.close();
+    lines.push('경비병: 경비병 앞에서 들킴 → 옹기 뒤(-3.2, 0.55) → 4초 머뭇거린 뒤 강둑 고리로 곧장 ' + walked.toFixed(1) + '초 걸어 들키지 않고 닿음');
     assert.deepEqual(errors, []);
     for (const line of lines) console.log(line);
     console.log('부두 아이 신호 · ' + lines.length + '건 · no errors');

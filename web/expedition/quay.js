@@ -46,6 +46,9 @@
   let age = game.age, s = game.slots[age], active = false, hidden = false, near = '', focus = null;
   let scene, camera, renderer, resolution, art, party, guardModel, cone, marker, mapContext, planCanvas;
   let t = 0, previous = 0, idle = 0, toastUntil = 0, invincible = 0, hintUntil = 0, nextSave = 0, lastFrame = 0;
+  // 들킨 뒤에는 아이가 다시 걷기 시작할 때부터 2.5초 동안 경비병이 보지 않는다. 되돌아온 옹기 뒤에서 강둑 고리로 곧장 걸으면
+  // 1.1~1.7초 만에 늘 다시 시야에 들어가, 1초쯤 머뭇거리는 아이는 끝없이 되돌아왔다 (12-17 아이 흉내 점검).
+  let graceOnMove = false;
   let camX = -9, camZ=0, guard = {x:.6,z:-.8,angle:0}, fx = 0, fz = 0, stickId = null, modalClose = null, silentStore = false;
   let captureClock=0, voice=null, audioContext=null;
   // 물가 끝 (출 7:21): 발밑 고리, 물고기 짚기, 최온의 몸짓.
@@ -637,18 +640,19 @@
   function blocked(x,z){return Math.hypot(x-cover.x,z-cover.z)<.72;}
   function patrol(dt,canDetect){
     const cycle=t*levels[age].speed*.56;guard.x=.65+Math.sin(cycle)*.75;guard.z=-.95;guard.angle=.12+Math.sin(cycle*.91)*1.5;
-    if(!canDetect||invincible>t)return;
+    if(!canDetect||invincible>t||graceOnMove)return;
     const dx=s.x-guard.x,dz=s.z-guard.z,d=Math.hypot(dx,dz);
     const along=clamp(((cover.x-guard.x)*dx+(cover.z-guard.z)*dz)/(d*d||1),0,1);
     const obscured=Math.hypot(guard.x+along*dx-cover.x,guard.z+along*dz-cover.z)<.89;
     if(d>3.4||obscured||(hidden&&distance(s,cover)<2.1))return;
     if(Math.cos(guard.angle)*dz+Math.sin(guard.angle)*dx<Math.cos(levels[age].angle)*d)return;
     const back=s.checkpoint>=2?{x:6.7,z:.4}:s.checkpoint?{x:-3.2,z:.55}:{x:-10,z:0};
-    s.x=back.x;s.z=back.z;stopStick();stand();invincible=t+2;el('knock').hidden=false;chime('caught');store();
+    s.x=back.x;s.z=back.z;stopStick();stand();invincible=t+2;graceOnMove=true;el('knock').hidden=false;chime('caught');store();
   }
   function update(dt){
     const move=active&&!panel.open&&!focus;
     if(move){
+      if(graceOnMove&&(fx||fz)){graceOnMove=false;invincible=Math.max(invincible,t+2.5);}
       const speed=hidden?1.8:3.7;
       const dx=clamp(s.x+fx*speed*dt,-11.8,11.8),dz=clamp(s.z+fz*speed*dt,-3.1,5.4);
       if(!blocked(dx,s.z))s.x=dx;if(!blocked(s.x,dz))s.z=dz;
