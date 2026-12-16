@@ -35,6 +35,15 @@ const { chromium } = require('playwright');
     const has = (sel, cls) => p.locator(sel).evaluate((el, c) => el.classList.contains(c), cls);
     const shot = async (name) => { await p.waitForTimeout(160); await p.screenshot({ path: path.join(out, name + '.jpg'), quality: 84 }); };
     const press = async () => { await hintButton.click(); return view(); };
+    // 지도에 그린 이름표 두 개(목적지 이름표와 '빈 수레')가 겹치지 않는가 (12-16 GPT 총괄 지적: 320 화면에서 겹침)
+    const tagsApart = async () => {
+      await p.waitForTimeout(150);
+      const t = JSON.parse((await p.locator('#rd-world').getAttribute('data-tags')) || 'null');
+      assert(t && t.sign, '이름표 상자가 기록되어야 함');
+      if (!t.cart) return true;
+      const a = t.sign, b = t.cart;
+      return a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+    };
     const menuRestart = async () => {
       await p.locator('#rd-menu').click();
       await p.getByRole('button', { name: '이 현장 다시 시작', exact: true }).click();
@@ -53,6 +62,8 @@ const { chromium } = require('playwright');
     assert.deepEqual(v.goal, { x: 4, y: 4 });
     assert.equal(v.stand, null, '1단계에서는 설 자리를 보여 주지 않는다');
     assert.match(await toast(), /빛나는 흙 작업대까지 빈 수레를 밀자/);
+    assert(await has('#rd-toast', 'rd-sr-only'), '아랫줄에 같은 도움 글이 보이면 알림은 화면에 다시 띄우지 않는다 (화면 읽기 도구에만)');
+    assert(await tagsApart(), '처음 자리에서 빈 수레와 흙 작업대 이름표가 겹치지 않는다');
     assert.equal(await inv(), '빛나는 흙 작업대까지 빈 수레를 밀자.', '알림이 사라져도 지금 할 일 아랫줄에 도움 글이 남는다');
     assert(await has('#rd-inventory', 'rd-hint-line'));
     v = await press();
@@ -160,6 +171,7 @@ const { chromium } = require('playwright');
     v = await press();
     assert.deepEqual(v, { stuck: true, cart: { x: 3, y: 7 } }, '막힌 동안 도움은 수레만 가리킨다');
     assert.match(await toast(), /↶ 되돌리기를 눌러/);
+    assert(!(await has('#rd-toast', 'rd-sr-only')), '막힌 동안에는 아랫줄이 비므로 알림을 화면에 띄운다');
     await press();
     v = await press();
     assert.deepEqual(v, { stuck: true, cart: { x: 3, y: 7 } }, '세 단계 모두 수레와 복구 행동만');
@@ -237,6 +249,7 @@ const { chromium } = require('playwright');
     await press();
     await press();
     assert.match(await inv(), /체크 표시 칸에는 수레를 막는 것이 없다/);
+    assert(await tagsApart(), '320×568 처음 자리에서 이름표가 겹치지 않는다');
     for (const sel of ['#rd-inventory', '#rd-undo', '#rd-hint', '#rd-act']) {
       const box = await p.locator(sel).boundingBox();
       assert(box && box.y >= 0 && box.y + box.height <= 568, sel + ' 가 320×568 화면 안에 있다 ' + JSON.stringify(box));
@@ -245,6 +258,7 @@ const { chromium } = require('playwright');
     // 작업대 곁 아랫줄도 이 크기에서 되돌리기 단추를 화면 밖으로 밀지 않는다.
     await walk('e');
     assert.equal(await inv(), '‘흙 다지기’를 눌러 나무틀을 채우면 벽돌을 싣는다.');
+    assert(await tagsApart(), '320×568 작업대 곁에서도 이름표가 겹치지 않는다 (수레가 작업대 칸에 있을 때)');
     for (const sel of ['#rd-inventory', '#rd-undo', '#rd-hint', '#rd-act']) {
       const box = await p.locator(sel).boundingBox();
       assert(box && box.y >= 0 && box.y + box.height <= 568, sel + ' 가 작업대 곁에서도 320×568 화면 안에 있다 ' + JSON.stringify(box));
@@ -254,7 +268,7 @@ const { chromium } = require('playwright');
     assert.deepEqual(errors, []);
     console.log('수레 도움 1→2→3·연타 3 유지 · 작업대 곁/멀리 · 집 앞 막힌 밀기·걷기에 고리 유지 · 배달 뒤 도움 끝');
     console.log('막힘 알림 한 번·복구 행동 줄·되돌리기 강조 · 두 걸음 뒤 세 번 되돌려 풀림 · 이력 32개 소진·저장 재개·다시 시작 안내 · 세 나이 글');
-    console.log('지금 할 일 아랫줄에 도움 글 · 다시 시작·연습 오가기에 단계 초기화 · 320×568에서 아랫줄과 단추가 화면 안 (도움 2단계·작업대 곁) · no errors');
+    console.log('지금 할 일 아랫줄에 도움 글 (알림은 화면 읽기에만) · 다시 시작·연습 오가기에 단계 초기화 · 320×568에서 아랫줄과 단추가 화면 안, 이름표 겹침 0 (도움 2단계·작업대 곁) · no errors');
   } finally {
     await browser.close();
   }

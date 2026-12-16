@@ -779,7 +779,10 @@ function makeRoadArt(canvas, redraw) {
       v = (clientY - r.top - layout.oy) / (layout.k * 0.5);
     return { x: Math.round((u + v) / 2), y: Math.round((v - u) / 2) };
   }
+  // 마지막으로 그린 kiln 이름표 상자 (화면 좌표). 자동 시험이 겹침을 확인한다.
+  let lastTags = null;
   function draw(map, s, ui, now) {
+    if (!ui.lens) lastTags = null;
     const rect = ui.lens ? canvas : canvas.getBoundingClientRect(),
       w = rect.width,
       h = rect.height;
@@ -1160,12 +1163,15 @@ function makeRoadArt(canvas, redraw) {
         '#fff0bf'
       );
     }
-    function tag(pos, words, accent, strong) {
+    // avoid: 먼저 그린 이름표의 상자. 겹치면 이 이름표를 그 위로 (위가 모자라면 아래로) 비켜 그린다 (320 화면에서 '빈 수레'와 '흙 작업대'가 겹치던 것, 12-16).
+    function tag(pos, words, accent, strong, avoid) {
       const pt = projected(pos.x, pos.y);
       ctx.font = 'bold ' + (w < 500 ? 11 : 13) + 'px Dodum, sans-serif';
       const tw = ctx.measureText(words).width;
-      const px = Math.max(tw * 0.5 + 6, Math.min(w - tw * 0.5 - 6, pt.x)),
-        py = pt.y - layout.k * 0.78;
+      const px = Math.max(tw * 0.5 + 6, Math.min(w - tw * 0.5 - 6, pt.x));
+      let py = pt.y - layout.k * 0.78;
+      if (avoid && px - tw / 2 - 6 < avoid.r + 3 && px + tw / 2 + 6 > avoid.l - 3 && py - 14 < avoid.b + 3 && py + 6 > avoid.t - 3)
+        py = avoid.t - 3 - 6 - 14 >= 2 ? avoid.t - 3 - 6 : avoid.b + 3 + 14;
       ctx.fillStyle = '#1a2a2ce8';
       ctx.fillRect(px - tw / 2 - 5, py - 13, tw + 10, 18);
       if (strong) {
@@ -1177,10 +1183,12 @@ function makeRoadArt(canvas, redraw) {
       ctx.textAlign = 'center';
       ctx.fillText(words, px, py);
       ctx.textAlign = 'left';
+      return { l: px - tw / 2 - 6, r: px + tw / 2 + 6, t: py - 14, b: py + 6 };
     }
     if (map.id === 'kiln' && !s.delivered) {
-      tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? map.signs.D : map.signs.L, '#ffdd99', !!help && !help.stuck);
-      if (s.turn < 2) tag(s.cart, '빈 수레', '#e8f5e9');
+      const sign = tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? map.signs.D : map.signs.L, '#ffdd99', !!help && !help.stuck);
+      const cart = s.turn < 2 ? tag(s.cart, '빈 수레', '#e8f5e9', false, sign) : null;
+      if (!ui.lens) lastTags = { sign, cart };
     }
     // 2차-07: 지금 서 있는 자리에서 한 걸음에 갈 수 없는 칸을 흐리게 덮고 작은 ✕를 둔다.
     for (const c of ui.walls || []) {
@@ -1409,5 +1417,5 @@ function makeRoadArt(canvas, redraw) {
     }
     ctx.restore();
   }
-  return { draw, cellAt, projected, reedsPair, sketch, campScene };
+  return { draw, cellAt, projected, reedsPair, sketch, campScene, tags: () => lastTags };
 }

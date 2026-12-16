@@ -844,3 +844,10 @@ body.on-road {
 @keyframes rd-hint-glow { 50% { box-shadow: 0 0 0 5px #ffdd99, 0 0 16px #ffdd99aa; } }
 /* 도움을 켠 동안 '지금 할 일' 아랫줄에 남기는 도움 글. 도움 단추와 같은 민트 빛으로 잇는다. */
 .rd-objective > div.rd-hint-line { color: #a8f3e6; }
+/* 같은 글이 화면에 이미 보일 때 알림은 화면 읽기 도구에만 (12-16) */
+.rd-frame #rd-toast.rd-sr-only,
+.rd-shell #rd-toast.rd-sr-only {
+  color: transparent;
+  background: transparent;
+  border-color: transparent;
+}

@@ -191,8 +191,10 @@
     plan = null;
     if (wasPlanning) refresh();
   }
-  function say(text, ms = 3600, keepWhileWalking = false) {
+  // quiet: 같은 글이 화면의 다른 줄에 이미 보일 때. 알림 칸은 글자를 투명하게 해 화면 읽기 도구에만 읽히게 한다 (민트 도움 글 겹침, 12-16).
+  function say(text, ms = 3600, keepWhileWalking = false, quiet = false) {
     campTurn = map.id === 'years' && !keepWhileWalking ? s.turn : null;
+    $('rd-toast').classList.toggle('rd-sr-only', quiet);
     $('rd-toast').textContent = text;
     msgUntil = performance.now() + ms;
     $('rd-toast').classList.add('up');
@@ -428,7 +430,8 @@
     const advice = kilnSolver.advise(s, same?.advice.stand || undefined);
     kilnHelp = { key, level: Math.min(3, (same ? same.level : 0) + 1), advice, since: performance.now() };
     refresh();
-    say(kilnHintLine(), 6500, true);
+    // 막히지 않았으면 같은 글이 '지금 할 일' 아랫줄에 남으므로 알림은 화면에 다시 띄우지 않는다.
+    say(kilnHintLine(), 6500, true, !kilnStuck && !saveBroken && $('rd-inventory').classList.contains('rd-hint-line'));
   }
   function kilnHintLine() {
     const a = kilnHelp.advice,
@@ -513,6 +516,11 @@
       now
     );
     if (map.id === 'desert') drawDesertTrail();
+    // kiln 이름표 상자를 시험이 읽을 수 있게 남긴다 (바뀔 때만 쓴다).
+    if (map.id === 'kiln') {
+      const tags = JSON.stringify(art.tags());
+      if (canvas.dataset.tags !== tags) canvas.dataset.tags = tags;
+    }
   }
   function frame(now) {
     if (!document.hidden) {
