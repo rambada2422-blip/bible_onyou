@@ -732,8 +732,8 @@
     else if (kilnStuck) hint = '';
     // 도움을 켠 동안에는 지금 단계의 도움 글을 이 줄에 남긴다. 알림은 몇 초 뒤 사라지고 320×568에서는 화면 아래로 잘린다 (문구 별도 검증 12-16).
     else if (kilnHelp && !hintButton.hidden) hint = kilnHintLine();
-    // 작업대 곁에서는 동작 단추가 '흙 다지기'이므로 수레를 밀라는 줄을 내지 않는다.
-    else if (map.id === 'kiln' && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) hint = '‘흙 다지기’를 누르면 벽돌을 싣는다.';
+    // 작업대 곁에서는 동작 단추가 '흙 다지기'이므로 수레를 밀라는 줄을 내지 않는다. 단추를 누르면 나무틀 창이 먼저 열리므로 그 순서대로 쓴다 (문구 재검증 12-16).
+    else if (map.id === 'kiln' && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) hint = '‘흙 다지기’를 눌러 나무틀을 채우면 벽돌을 싣는다.';
     else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
     else if (preview) hint = '수레를 화살표 쪽으로 밀어 한 칸 움직일 수 있다.';
     else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';

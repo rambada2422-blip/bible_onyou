@@ -293,15 +293,23 @@ async function tightenStrap(p, stick, loose) {
   await p.locator('#gs-action').tap();
   const bar = p.locator('#gs-timing');
   await bar.waitFor({ state: 'visible' });
-  const rect = await p.locator('#gs-action').boundingBox();
   if (loose) {
-    await p.waitForFunction(() => {
-      const needle = document.querySelector('.gs-needle').getBoundingClientRect();
-      const target = document.querySelector('.gs-target').getBoundingClientRect();
-      const x = needle.x + needle.width / 2;
-      return x < target.x - 8 || x > target.x + target.width + 8;
-    }, null, { polling: 'raf', timeout: 10000 });
-    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    // 일찍 당기기도 바늘이 밝은 칸 밖에 보이는 바로 그 화면에서 페이지 안에서 누른다 (게임은 마지막으로 보인 눈금으로 판정한다).
+    // 밖인 것을 본 뒤 손가락으로 누르면, 느린 컨테이너에서는 그 사이 바늘이 밝은 칸에 들어가 제대로 당긴 것이 될 수 있다 (12-16 전체 점검에서 한 번).
+    const misses = () => p.evaluate(() => JSON.parse(localStorage.getItem('bo_goshen_v1'))?.run?.misses || 0);
+    const before = await misses();
+    await p.evaluate(() => new Promise((done, fail) => {
+      const until = performance.now() + 10000;
+      (function look() {
+        const needle = document.querySelector('.gs-needle').getBoundingClientRect();
+        const target = document.querySelector('.gs-target').getBoundingClientRect();
+        const x = needle.x + needle.width / 2;
+        if (x < target.x - 8 || x > target.x + target.width + 8) { document.querySelector('#gs-action').click(); return done(); }
+        if (performance.now() > until) return fail(new Error('needle never left the bright window'));
+        requestAnimationFrame(look);
+      })();
+    }));
+    await p.waitForFunction(n => (JSON.parse(localStorage.getItem('bo_goshen_v1'))?.run?.misses || 0) > n, before, { timeout: 5000 });
   }
   // 느린 기기에서는 바늘이 가운데 온 걸 보고 누르는 사이에 바늘이 지나갈 수 있다. 아이처럼 될 때까지 다시 당긴다.
   // 이 컨테이너처럼 아주 느린 기기에서는 시험 도구가 누르는 사이에도 바늘이 지나간다.

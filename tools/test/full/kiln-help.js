@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
     assert.deepEqual((await st()).s.cart, { x: 4, y: 4 });
     assert.equal(await level(), 0, '수레를 밀면 도움은 처음부터');
     assert.equal(await hintButton.innerText(), '도움 ○○○');
-    assert.equal(await inv(), '‘흙 다지기’를 누르면 벽돌을 싣는다.', '작업대 곁에서는 수레를 밀라는 줄 대신 흙 다지기');
+    assert.equal(await inv(), '‘흙 다지기’를 눌러 나무틀을 채우면 벽돌을 싣는다.', '작업대 곁에서는 수레를 밀라는 줄 대신 흙 다지기 (나무틀 창이 먼저 열린다)');
     assert(!(await has('#rd-inventory', 'rd-hint-line')));
     v = await press();
     assert.deepEqual(v.stand, { x: 3, y: 4, load: true }, '곁에 서 있으면 발밑 고리');
@@ -242,11 +242,19 @@ const { chromium } = require('playwright');
       assert(box && box.y >= 0 && box.y + box.height <= 568, sel + ' 가 320×568 화면 안에 있다 ' + JSON.stringify(box));
     }
     await shot('08-320-help2');
+    // 작업대 곁 아랫줄도 이 크기에서 되돌리기 단추를 화면 밖으로 밀지 않는다.
+    await walk('e');
+    assert.equal(await inv(), '‘흙 다지기’를 눌러 나무틀을 채우면 벽돌을 싣는다.');
+    for (const sel of ['#rd-inventory', '#rd-undo', '#rd-hint', '#rd-act']) {
+      const box = await p.locator(sel).boundingBox();
+      assert(box && box.y >= 0 && box.y + box.height <= 568, sel + ' 가 작업대 곁에서도 320×568 화면 안에 있다 ' + JSON.stringify(box));
+    }
+    await shot('09-320-bench');
 
     assert.deepEqual(errors, []);
     console.log('수레 도움 1→2→3·연타 3 유지 · 작업대 곁/멀리 · 집 앞 막힌 밀기·걷기에 고리 유지 · 배달 뒤 도움 끝');
     console.log('막힘 알림 한 번·복구 행동 줄·되돌리기 강조 · 두 걸음 뒤 세 번 되돌려 풀림 · 이력 32개 소진·저장 재개·다시 시작 안내 · 세 나이 글');
-    console.log('지금 할 일 아랫줄에 도움 글 · 다시 시작·연습 오가기에 단계 초기화 · 320×568에서 아랫줄과 단추가 화면 안 · no errors');
+    console.log('지금 할 일 아랫줄에 도움 글 · 다시 시작·연습 오가기에 단계 초기화 · 320×568에서 아랫줄과 단추가 화면 안 (도움 2단계·작업대 곁) · no errors');
   } finally {
     await browser.close();
   }
