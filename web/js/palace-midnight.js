@@ -37,7 +37,8 @@
   }
   function page(ref,closed){app.openFieldScroll('11:1, 12:7, 21–38',verses,ref,closed);}
 
-  function road(hero,tools,state,marks,read,shutter){
+  // todo(pending): 8~10세 원정에서 짚을 곳이 남았는지 화면에 알린다 (그 밖에는 null).
+  function road(hero,tools,state,marks,read,shutter,todo){
     const status=el('p',{class:'pf-feedback',role:'status'});
     const viewport=el('div',{class:'midnight-pan',role:'group',tabindex:'0','aria-label':'출발 행렬 관찰경 · 좌우로 밀거나 방향키로 이동'});
     const panorama=el('div',{class:'midnight-road-strip'},photo('road','길을 따라 걷는 사람들과 가축의 행렬'));
@@ -54,6 +55,7 @@
         const fresh=!marks[key];marks[key]=true;app.save();ring.setAttribute('aria-pressed','true');
         if(fresh)shutter();
         status.textContent=spot.note+' · '+count()+'/2';
+        nudge();
       }
       const ring=pin(spot.name,spot.x,1.7*spot.y-45.5,record);
       recordAt.push(record);
@@ -80,6 +82,20 @@
       panorama.style.left=(-.7*position)+'%';
       left.disabled=position===0;right.disabled=position===100;
       if(save){state.midnightPan=position;app.save();}
+      nudge();
+    }
+    // 8~10세 원정: 아직 짚지 않은 원이 화면 밖에 있으면 그쪽으로 미는 단추를 진하게 한다 (palace-survey.css).
+    function nudge(){
+      if(!todo)return;
+      let goLeft=false,goRight=false;
+      roadClues.forEach((spot,i)=>{
+        if(marks[labels[i]])return;
+        const x=1.7*spot.x-.7*position;
+        if(x<7)goLeft=true;else if(x>93)goRight=true;
+      });
+      left.toggleAttribute('data-midnight-go',goLeft&&!left.disabled);
+      right.toggleAttribute('data-midnight-go',goRight&&!right.disabled);
+      todo(count()<2);
     }
     let drag=null;
     viewport.addEventListener('pointerdown',e=>{
@@ -286,6 +302,9 @@
     const marks=app.state.palace.midnightMarks ||= {};
     hero.dataset.midnightView=view;simplify(hero,view);
     const small=young();
+    // 8~10세 원정: 문의 세 표식, 행렬의 아이들과 가축을 다 짚기 전에는 표시한다. 남은 원은 금빛으로 빛나고 아래 '다음'은
+    // 옅다 (palace-survey.css). 원정의 '다음'은 그때까지 글 안내만 띄우고 머문다 (palace.js tourNeed). 아이 흉내 16판에서 찾음.
+    const todo=small&&hero.dataset.midnightTour==='true'?pending=>hero.toggleAttribute('data-midnight-todo',pending):null;
     const title=el('b',{class:'pf-place'}),tools=el('div',{class:'pf-tools'},title);
     slot.replaceChildren(tools);
     function read(key,ref){marks[key]=true;app.save();openBook(ref);}
@@ -298,9 +317,11 @@
         const ring=pin(name,x,y,()=>{
           marks[key]=true;app.save();ring.setAttribute('aria-pressed','true');
           status.textContent=name+'을 찾았어요. · '+count()+'/3';
+          todo?.(count()<3);
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
+      todo?.(count()<3);
       status.textContent='『탐험대 이야기』 문 양옆과 위를 짚어 보세요. · '+count()+'/3';
       tools.append(status,button('표식이 있는 자리 · 출 12:7',()=>read('doorVerse','12:7')));
       return 'palace-midnight-house';
@@ -326,7 +347,7 @@
     }
     if(view==='road'){
       title.textContent=small?'누가 함께 떠났을까?':'휴의 관찰경 · 누가 함께 떠났을까?';
-      road(hero,tools,state,marks,read,shutter);return 'palace-midnight-road';
+      road(hero,tools,state,marks,read,shutter,todo);return 'palace-midnight-road';
     }
     if(view==='waiting'){
       title.textContent='유월절을 준비한 집';hero.replaceChildren(door());

@@ -219,6 +219,8 @@
         }
       }
       function showPhoto(view) {
+        // 열째 재앙의 현장은 원정에서만 짚을 곳을 다 짚어야 넘어간다 (tourNeed). 8~10세 표시가 원정에서만 붙게 알린다.
+        if(theme==='midnight')hero.dataset.midnightTour=String(tour);
         cue=photoChapter.field(hero,fieldSlot,view,s,openBook,showPhoto,()=>{
           // 셔터 소리는 유월절 방처럼 음악 단추를 따른다. 음악을 끈 아이(원정에서 소리를 끈 아이 포함)에게는 울리지 않는다.
           if (!narration && !bookOpen && !watchDialog.open && score?.button.dataset.muted!=='true') camera.play('shutter');
