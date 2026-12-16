@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고센 수첩 · 관찰한 장소 다시 보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#19281f;color:#273e31;font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif}
+main{position:relative;width:min(100vw,46.21vh);aspect-ratio:390/844;margin:auto;container-type:inline-size;background:url("화면/16-notebook.jpg") center/100% 100% no-repeat}
+.tray{position:absolute;left:5%;right:5%;bottom:36.1%;padding:2.1cqw 3cqw 2.8cqw;background:#f6ecd6;border:1px solid #9b8663;box-shadow:0 -3px 14px #3a2b1940;border-radius:12px 12px 4px 4px;transform:rotate(-.6deg)}
+h1{font-size:3.3cqw;margin:0 0 1.5cqw;font-weight:700}.choices{display:flex;gap:2cqw}.stamp{flex:1;background:#fffaf0;color:#324c41;cursor:pointer;border:1px solid #ac9a77;border-radius:3px;padding:1cqw;min-height:44px;line-height:1.4;font-family:inherit;font-size:3cqw;font-weight:700;display:flex;align-items:center;gap:1.5cqw;text-align:left}
+.photo{display:block;flex:0 0 11cqw;height:11cqw;background-repeat:no-repeat;border:1px solid #b1a17c;border-radius:2px}
+.family{background-image:url("화면/06-village.jpg");background-size:340%;background-position:39% 60%}
+.corner{background-image:url("화면/09-corner.jpg");background-size:330%;background-position:71% 51%}
+button:focus-visible{outline:3px solid #005950;outline-offset:2px}
+dialog{border:1px solid #a39274;border-radius:14px;padding:14px;background:#fff8e7;color:#243e30;max-width:min(86vw,340px);width:86vw}dialog::backdrop{background:#24352999}
+dialog .photo{width:100%;height:auto;aspect-ratio:1.5}dialog h2{font-size:20px;margin:8px 0}dialog button{width:100%;min-height:44px;background:#315c4d;color:white;border:0;border-radius:7px;font:inherit;font-weight:700}
+</style>
+<main aria-label="실제 마을 복귀 화면을 이용한 수첩 시안">
+<section class="tray"><h1>마을에서 남긴 기록</h1><div class="choices">
+<button class="stamp" data-place="family"><span class="photo family"></span>문 앞의 가족</button>
+<button class="stamp" data-place="corner"><span class="photo corner"></span>집 앞 모퉁이</button>
+</div></section></main>
+<dialog aria-labelledby="title"><div class="photo"></div><h2 id="title"></h2><button>수첩으로 돌아가기</button></dialog>
+<script>
+const sheet=document.querySelector('dialog');
+for(const stamp of document.querySelectorAll('.stamp'))stamp.onclick=()=>{
+  sheet.querySelector('.photo').className='photo '+stamp.dataset.place;
+  sheet.querySelector('h2').textContent=stamp.textContent.trim();
+  sheet.showModal();
+};
+sheet.querySelector('button').onclick=()=>sheet.close();
+</script>
+</html>
