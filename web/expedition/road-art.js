@@ -518,8 +518,24 @@ function makeRoadArt(canvas, redraw) {
     }
     ctx.restore();
   }
-  function cart(loaded) {
+  // 수레 (GPT 최종 품질 검증 P2-2, 12-17): 갈색 바닥 위에서 빈 수레와 실은 수레가 한 장으로 구별되게
+  // 바퀴에 어두운 테를 두르고, 실은 벽돌은 윗면을 한 단계 밝게 하고 네 장 사이를 띄운다.
+  // glow(1→0): 실은 직후 0.18초 한 번만 두르는 금빛 고리 (동작 줄이기에서는 0).
+  const loadBrick = ['#ecb07c', '#b8724b', '#87492f'];
+  function cart(loaded, glow = 0) {
     shadow(0, 1);
+    if (glow > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, glow) * 0.85;
+      ctx.strokeStyle = '#ffe7a3';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 19, 10, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    oval(-8, 3, 3.8, 4.8, '#241c14');
+    oval(8, 2, 3.8, 4.8, '#241c14');
     oval(-8, 3, 3, 4, '#4c4334');
     oval(8, 2, 3, 4, '#4c4334');
     box(0, -8, 13, 13, 5, timber);
@@ -533,7 +549,7 @@ function makeRoadArt(canvas, redraw) {
     );
     if (loaded)
       for (let j = 0; j < 4; j++)
-        box(((j % 2) - Math.floor(j / 2)) * 4, -10 + ((j % 2) + Math.floor(j / 2)) * 1.9, 5, 4, 3, sunBrick);
+        box(((j % 2) - Math.floor(j / 2)) * 4.3, -10 + ((j % 2) + Math.floor(j / 2)) * 2.05, 4.4, 3.5, 3, loadBrick);
     else box(0, -8, 7, 7, 1, ['#584838', '#644d3e', '#6b513d']);
     oval(-8, 3, 1.2, 1.4, '#bc946a');
     oval(8, 2, 1.2, 1.4, '#bc946a');
@@ -787,9 +803,10 @@ function makeRoadArt(canvas, redraw) {
     return { x: Math.round((u + v) / 2), y: Math.round((v - u) / 2) };
   }
   // 마지막으로 그린 kiln 이름표 상자 (화면 좌표). 자동 시험이 겹침을 확인한다.
-  let lastTags = null;
+  let lastTags = null,
+    lastCart = null;
   function draw(map, s, ui, now) {
-    if (!ui.lens) lastTags = null;
+    if (!ui.lens) lastTags = lastCart = null;
     const rect = ui.lens ? canvas : canvas.getBoundingClientRect(),
       w = rect.width,
       h = rect.height;
@@ -982,7 +999,15 @@ function makeRoadArt(canvas, redraw) {
         c.x = ui.motion.cart.x + (c.x - ui.motion.cart.x) * f;
         c.y = ui.motion.cart.y + (c.y - ui.motion.cart.y) * f;
       }
-      actors.push({ x: c.x, y: c.y, depth: c.x + c.y + 0.22, paint: () => cart(s.loaded) });
+      actors.push({ x: c.x, y: c.y, depth: c.x + c.y + 0.22, paint: () => {
+        const glow = ui.loadGlow && now < ui.loadGlow.until ? (ui.loadGlow.until - now) / 180 : 0;
+        cart(s.loaded, glow);
+        // 시험이 화면에서 수레를 찾게: 앞 벽돌 윗면 자리(수레 좌표 0.45, -11)의 캔버스 화소 좌표와 지금 모양.
+        if (!ui.lens) {
+          const m = ctx.getTransform(), top = m.transformPoint(new DOMPoint(0.45, -11)), rim = m.transformPoint(new DOMPoint(-8, 7.3));
+          lastCart = { x: Math.round(top.x), y: Math.round(top.y), rim: [Math.round(rim.x), Math.round(rim.y)], loaded: !!s.loaded, glow: glow > 0 ? 1 : 0 };
+        }
+      } });
       for (const [j, [x, y]] of [
         [0.2, 1.5],
         [7.7, 1.7],
@@ -1424,5 +1449,5 @@ function makeRoadArt(canvas, redraw) {
     }
     ctx.restore();
   }
-  return { draw, cellAt, projected, reedsPair, sketch, campScene, tags: () => lastTags };
+  return { draw, cellAt, projected, reedsPair, sketch, campScene, tags: () => lastTags, cartMark: () => lastCart };
 }
