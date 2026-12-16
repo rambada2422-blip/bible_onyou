@@ -107,6 +107,20 @@
     return el('button', {class:'btn wide', on:{click:app.openGoshen}}, '휴와 담길 탐사 · 넷째 재앙');
   }
   function openExpedition() { location.assign('expedition.html'); }
+  /* 최종판 P1-3 (GPT 최종 품질 검증, 12-17): 시간표 첫 화면에서 3D 고센 마을을 바로 찾게 한다.
+     '출애굽기 원정' 단추는 지도 맨 아래(390×844에서 y=1800)에 있고 표지가 물벽 장면이라, 고센을 찾던 아이가 다른 장에 들어갔다.
+     원정 지도의 '#road-goshen' 입구를 그대로 쓴다: 새 원정은 마을부터, 수레를 밀던 원정은 그 수레에서,
+     다음 현장으로 간 원정은 그 현장에서 이어 간다 (road.js가 원정 기록을 읽어 정한다). 원정 기록은 여기서 읽기만 한다. */
+  function goshenVillageButton() {
+    var road = null;
+    try { road = JSON.parse(localStorage.getItem('onyou.exodus.road.v1')); } catch (e) { road = null; }
+    var known = !!road && road.v === 1 && typeof road === 'object';
+    var label = known && road.finished === true ? ['일곱 현장 원정 · 길 끝의 기록']
+      : known && Number(road.i) > 0 ? ['일곱 현장 원정 이어 하기']
+      : [el('span', { class: 'hub-goshen-tag', text: '3D' }), ' 고센 마을 걸어 보기'];
+    return el('button', { class: 'btn wide hub-goshen', id: 'hub-goshen',
+      on: { click: function () { location.assign('expedition.html#road-goshen'); } } }, label);
+  }
 
   /* ════════════ 열 재앙 원정 (첫째 재앙부터 유월절의 출발까지 한 줄로) ════════════ */
   var campaign = window.OnyouCampaign;
@@ -1300,6 +1314,7 @@
           el('div', { class: 'hub-hero' }, pic('timemachine', '', ''),
             el('div', {}, el('h2', { id: 'hub-now-title', text: '탐험 지도' }), el('p', { text: hint }))),
           first,
+          goshenVillageButton(),
           detours.map(function (option) {
             return el('button', { class: 'btn wide', on: { click: function () { depart(option.to); } } }, option.label + ' · 이어서 탐험하기');
           })),

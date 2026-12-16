@@ -860,6 +860,17 @@ button.openbible { font:inherit; }
 .hub-kicker { margin: 18px 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .02em; color: #E9C980; }
 .hub-now { display: flex; flex-direction: column; gap: 10px; }
 .hub-now .hub-kicker { margin-top: 4px; margin-bottom: 0; }
+/* 최종판 P1-3 (12-17): 시간표 첫 화면의 고센 마을 입구. 본편(금빛)과 다른 청록색, 원정 지도의 '3D 마을 보기'와 같은 빛. */
+.entry-map .hub-now .hub-goshen {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 6px 14px; font: 18px/1.25 var(--f-display); color: #f3fff9;
+  background: linear-gradient(#2f736c, #1f5551); border: 2px solid #93e2cb; border-radius: 16px;
+  box-shadow: 0 4px #123634, 0 8px 16px #07183244;
+}
+.entry-map .hub-now .hub-goshen-tag {
+  flex: none; padding: 1px 7px; font: 700 13px/1.4 var(--f-display); letter-spacing: .04em;
+  color: #123634; background: #a8f3e6; border-radius: 999px;
+}
 .hub-more { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .hub-more .hub-kicker { margin-bottom: 0; }
 .hub-links { margin-top: 16px; }

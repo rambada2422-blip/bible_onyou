@@ -889,6 +889,20 @@ body.on-road {
 .rd-heading .rd-village { position: relative; }
 .rd-heading .rd-village::after { content: ''; position: absolute; inset: -6px -2px; }
 .rd-heading .rd-village:focus-visible { outline: 3px solid #ffdd99; outline-offset: 2px; }
+/* 320×568 같은 작은 세로 화면 (GPT 최종 품질 검증 P1-2, 12-17): '3D 마을 보기'를 제목 줄 오른쪽 위로 올려 한 줄을 아낀다.
+   집 앞에서 도움 3을 열면 되돌리기 아래가 583px로 첫 화면 밖이었다. 단추는 44px로 두고, 제목 글은 단추 자리를 비운다.
+   GPT가 시험한 CSS 그대로 (docs/시안/크리스마스_최종품질검증_GPT/small-screen.css). 마을 단추가 없는 지도와 큰 화면은 그대로. */
+@media (max-width: 339px) and (max-height: 620px) and (orientation: portrait) {
+  .rd-heading:has(#rd-village:not([hidden])) { position: relative; }
+  .rd-heading:has(#rd-village:not([hidden])) #rd-village {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    margin: 0;
+    min-height: 44px;
+  }
+  .rd-heading:has(#rd-village:not([hidden])) #rd-title { padding-right: 100px; }
+}
 #village-shell {
   position: fixed;
   inset: 0;
