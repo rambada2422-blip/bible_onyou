@@ -826,6 +826,9 @@ body.on-road {
 @media (max-width: 359px) {
   .rd-actions:has(.rd-hint:not([hidden])) #rd-act { font-size: 14px; padding-inline: 3px; word-break: keep-all; }
   .rd-dashboard:has(.rd-hint:not([hidden])) { padding: 6px 0; gap: 6px; }
+  /* 320×568에서 두세 줄 도움 글이 와도 되돌리기 단추가 화면 안에 남게 글줄 간격만 줄인다 (수레 퍼즐에만). */
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective p { margin: 1px 0; line-height: 1.28; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective > div { line-height: 1.28; }
 }
 .rd-actions #rd-undo.rd-hint-undo,
 .rd-top #rd-menu.rd-hint-menu,
@@ -839,3 +842,5 @@ body.on-road {
   .rd-actions #rd-act.rd-hint-act { animation: rd-hint-glow 1.2s ease-in-out 2; }
 }
 @keyframes rd-hint-glow { 50% { box-shadow: 0 0 0 5px #ffdd99, 0 0 16px #ffdd99aa; } }
+/* 도움을 켠 동안 '지금 할 일' 아랫줄에 남기는 도움 글. 도움 단추와 같은 민트 빛으로 잇는다. */
+.rd-objective > div.rd-hint-line { color: #a8f3e6; }
