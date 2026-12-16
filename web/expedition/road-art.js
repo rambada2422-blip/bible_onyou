@@ -891,6 +891,71 @@ function makeRoadArt(canvas, redraw) {
         });
       }
     }
+    // 고센 P1 도움 표식 (GPT 검토 2-2·2-3·2-4). 1단계 목적지는 금빛, 2단계 막는 칸은 주황 테두리, 3단계 설 자리는 민트 고리.
+    // 선은 화면 기준 약 2px의 짙은 외곽선과 밝은 선, 고리는 칸 너비의 약 80%. 막힌 동안에는 수레만 금빛 점선 고리로 가리킨다.
+    const help = map.id === 'kiln' && !ui.lens ? ui.kilnHelp : null,
+      hair = 24 / layout.k;
+    const helpRing = (color, part, dir, dashed) => {
+      const rx = 17.6, ry = 8.8, end = part === 'front' ? Math.PI : Math.PI * 2;
+      ctx.lineCap = 'round';
+      if (dashed) ctx.setLineDash([5 * hair, 4 * hair]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, end);
+      ctx.strokeStyle = '#18363b';
+      ctx.lineWidth = 6 * hair;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2 * hair;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (!dir) return;
+      // 수레 쪽 테두리만 굵게 하고 끝에 작은 꺾쇠를 둔다 (GPT 검토 1-1). 수레 쪽이 고리 뒤편이어도 보이게 맨 위에 그린다.
+      const c = Math.atan2(dir[0] + dir[1], dir[0] - dir[1]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, c - 0.75, c + 0.75);
+      ctx.strokeStyle = '#18363b';
+      ctx.lineWidth = 9.5 * hair;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5.2 * hair;
+      ctx.stroke();
+      const a = Math.atan2((dir[0] + dir[1]) * 12, (dir[0] - dir[1]) * 24),
+        tipX = Math.cos(c) * rx + Math.cos(a) * 7,
+        tipY = Math.sin(c) * ry + Math.sin(a) * 7;
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      ctx.rotate(a);
+      poly([[4, 0], [-4, 4.5], [-4, -4.5]], color);
+      ctx.strokeStyle = '#18363b';
+      ctx.lineWidth = 1.6 * hair;
+      ctx.stroke();
+      ctx.restore();
+    };
+    const helpDir = (h) => (h.stand && !h.stand.load ? [h.stand.dx, h.stand.dy] : null);
+    if (help && help.stuck) place(help.cart.x, help.cart.y, () => helpRing('#ffdd99', 'all', null, true));
+    else if (help) {
+      // 1단계: 처음 1.2초 주기로 두 번 부드럽게 밝힌 뒤 고정한다. 동작 줄이기 설정이면 바로 고정한다.
+      const t = (now - help.since) / 1200,
+        glow = reduced || help.level !== 1 || !(t >= 0 && t < 2) ? 1 : 1 - 0.55 * Math.pow(Math.sin(Math.PI * t), 2);
+      place(help.goal.x, help.goal.y, () => {
+        const diamond = [[-22, 0], [0, -11], [22, 0], [0, 11]];
+        ctx.globalAlpha = 0.22 + 0.33 * glow;
+        poly(diamond, '#ffdd99');
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        diamond.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.strokeStyle = '#18363b';
+        ctx.lineWidth = 6 * hair;
+        ctx.stroke();
+        ctx.globalAlpha = 0.5 + 0.5 * glow;
+        ctx.strokeStyle = '#ffdd99';
+        ctx.lineWidth = 2.2 * hair;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+      if (help.stand) place(help.stand.x, help.stand.y, () => helpRing('#72f5de', 'all', null));
+    }
     if (map.id === 'sea') {
       for (const [x,y,count] of s.stepsBack || []) place(x,y,() => prints(count,'#66412db5'));
       for (const {x,y} of ui.footprints) place(x,y,() => {
@@ -1011,6 +1076,27 @@ function makeRoadArt(canvas, redraw) {
       } else poly([[5,0],[-5,6],[-5,-6]],color,'#ffedc8');
       ctx.restore();
     }
+    if (help && help.stuck) place(help.cart.x, help.cart.y, () => helpRing('#ffdd99', 'front', null, true));
+    else if (help) {
+      // 2단계: 막는 칸의 바닥 마름모에 주황 모서리. 막는 칸이 없으면 곧장 미는 칸마다 작은 민트 체크 (막힘 없음).
+      if (help.block) place(help.block.x, help.block.y, () => {
+        ctx.beginPath();
+        [[-22, 0], [0, -11], [22, 0], [0, 11]].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#18363b';
+        ctx.lineWidth = 6.5 * hair;
+        ctx.stroke();
+        ctx.strokeStyle = '#ff9a3c';
+        ctx.lineWidth = 2.6 * hair;
+        ctx.stroke();
+      });
+      for (const c of help.lane || []) place(c.x, c.y, () => {
+        line([[-5, 0], [-1.5, 3.5], [6, -4]], '#18363b', 5 * hair);
+        line([[-5, 0], [-1.5, 3.5], [6, -4]], '#72f5de', 2.2 * hair);
+      });
+      if (help.stand) place(help.stand.x, help.stand.y, () => helpRing('#72f5de', 'front', helpDir(help)));
+    }
     if (ui.sketch) place(ui.sketch.x, ui.sketch.y, () => {
       ctx.translate(0,-16 - Math.sin(time*2)*2);
       oval(0,0,7,7,'#70452fcf');
@@ -1074,7 +1160,7 @@ function makeRoadArt(canvas, redraw) {
         '#fff0bf'
       );
     }
-    function tag(pos, words, accent) {
+    function tag(pos, words, accent, strong) {
       const pt = projected(pos.x, pos.y);
       ctx.font = 'bold ' + (w < 500 ? 11 : 13) + 'px Dodum, sans-serif';
       const tw = ctx.measureText(words).width;
@@ -1082,13 +1168,18 @@ function makeRoadArt(canvas, redraw) {
         py = pt.y - layout.k * 0.78;
       ctx.fillStyle = '#1a2a2ce8';
       ctx.fillRect(px - tw / 2 - 5, py - 13, tw + 10, 18);
+      if (strong) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px - tw / 2 - 6, py - 14, tw + 12, 20);
+      }
       ctx.fillStyle = accent;
       ctx.textAlign = 'center';
       ctx.fillText(words, px, py);
       ctx.textAlign = 'left';
     }
     if (map.id === 'kiln' && !s.delivered) {
-      tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? '말림터' : '흙 작업대', '#ffdd99');
+      tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? map.signs.D : map.signs.L, '#ffdd99', !!help && !help.stuck);
       if (s.turn < 2) tag(s.cart, '빈 수레', '#e8f5e9');
     }
     // 2차-07: 지금 서 있는 자리에서 한 걸음에 갈 수 없는 칸을 흐리게 덮고 작은 ✕를 둔다.
