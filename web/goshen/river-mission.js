@@ -69,6 +69,16 @@
     let info=null, panel='', hidden=false, idle=performance.now(), lastSave=0;
     let feedback='', until=0, lastHud='', grace=0, checkpoint={...RiverScenery.start};
     let hideGlowUntil=0, nextNudge=0, goalKey='', spottedAt=0;
+    // 첫걸음 안내 (12-17). 원정의 금빛 단추로 들어오는 첫 3D 현장이라 고센 마을(GPT 최종 품질 P1-5)과 같은 '누른 채 밀기'를 조이스틱 위에 띄운다.
+    // 실제로 한 몸길이를 걸어야 거두고 기록에 남긴다 (탭만으로는 걷지 않음). 그림 현장(WebGL 없음)은 조이스틱이 없어 띄우지 않는다.
+    const BODY=1.7;
+    let walked=true, travelled=0, from=null;
+    function hasWalked(record) {
+      if(photos||!record)return true;
+      const before=[record,...Object.values(record.otherTiers||{})].some(r=>r&&(r.walked===true||(Array.isArray(r.seen)&&r.seen.length>0)));
+      const at=record.pos||RiverScenery.start;
+      return before||record.phase!=='field'||record.translated===true||Math.hypot(at.x-RiverScenery.start.x,at.z-RiverScenery.start.z)>BODY;
+    }
     function save() {
       if (!saved || conflict || disposed) return false;
       try {
@@ -108,6 +118,7 @@
     function menu() {
       const choices=Object.entries(tiers).map(([tier,label])=>choose(label,()=>{
         saved=fresh(tier);world.setTier(tier);world.restore(saved.pos);grace=performance.now()+1300;
+        walked=hasWalked(saved);travelled=0;from=null;
         window.OnyouCampaign?.enter('blood',{tier,sound:!sound.muted});
         if(save())back();
       }));
@@ -177,7 +188,7 @@
       // ‘어디로?’가 한 곳을 짚는 동안 다른 목적지의 화살표가 반대 방향을 가리키지 않게 한다.
       const edges=info?.pointing?[]:list.map(g=>world.project(g.x,g.z)).filter(v=>v.x<.05||v.x>.95||v.y<.14||v.y>.86).map(v=>({x:+v.x.toFixed(2),y:+v.y.toFixed(2)}));
       const patch={visible:true,edges,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||(list.length?'어디로?':'가까이 가기'),
-        actionDisabled:!label&&!list.length,near:!!label,hidden,hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
+        actionDisabled:!label&&!list.length,near:!!label,hidden,coach:walked?'':'누른 채 밀기',hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
         feedback:full?'이 기기의 저장 공간이 부족해요. 열린 탐사는 계속할 수 있어요.':now<until?feedback:'',timing:null};
       const signature=JSON.stringify(patch);
       if(signature!==lastHud){ui.hud(patch);lastHud=signature;}
@@ -554,6 +565,12 @@
       info=next;if(!saved || panel || document.hidden || disposed)return;
       sound.frame(next);
       if(next.moving){if(invitation)foldInvitation();idle=performance.now();saved.pos={x:next.x,z:next.z};}
+      if(!walked){
+        // 실제로 움직인 프레임의 거리만 더한다 (한 프레임 최대 0.5: 들켜서 제자리로 돌아가는 것은 걸음이 아니다).
+        if(from&&next.moving)travelled+=Math.min(.5,Math.hypot(next.x-from.x,next.z-from.z));
+        from={x:next.x,z:next.z};
+        if(travelled>=BODY){walked=true;saved.walked=true;save();}
+      }
       // 걸리기 직전: 시야에 들어서면 0.55초 동안 부채꼴이 붉게 빛난다. 그 사이에 숨거나 벗어나면 걸리지 않는다.
       if(!next.seenByGuard || performance.now()<=grace)spottedAt=0;
       else if(!spottedAt){spottedAt=performance.now();world.alarm(.6);}
@@ -578,6 +595,7 @@
     window.addEventListener('storage',e=>{if(e.key===key && saved)save();},options);
     if(saved) {
       checkpoint=saved.checkpoint||{...RiverScenery.start};world.setTier(saved.tier);world.restore(saved.pos);
+      walked=hasWalked(saved);
       if(entering&&save()&&!full){
         url.searchParams.delete('tier');url.searchParams.delete('sound');
         try{history.replaceState(history.state,'',url.href);}catch(_){}
