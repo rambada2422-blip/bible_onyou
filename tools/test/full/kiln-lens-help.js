@@ -1,11 +1,11 @@
 // 크리스마스 최종판 (12-17) · 여섯째 재앙 작업장 바깥: 화덕 곁 관측틀과 기록한 거점 (아이 흉내 9판에서 찾음).
-// 글을 읽지 않는 8~10세 흉내는 관측틀 창에서 첫 단추라 금빛이던 '샤론의 단서'만 거듭 눌렀고, 사진은 가운데만 짚어
+// 글을 읽지 않는 8~10세 흉내는 관측틀 창과 사진 고르기 창에서 첫 단추라 금빛이던 '샤론의 단서'만 거듭 눌렀고, 사진은 가운데만 짚어
 // 관측틀을 바닥 더미로 옮기지 못했다 (같은 화면 10번). 거점을 기록한 뒤에도 커진 '거점 살피기'로 수첩만 다시 열었다.
-// 이제 관측틀 창의 단서 단추는 다른 단추와 같은 빛이고, 더미 밖을 8~10세 세 번 (11세 이상 다섯 번) 짚으면 관측틀이
+// 이제 두 창의 단서 단추는 다른 단추와 같은 빛이고, 더미 밖을 8~10세 세 번 (11세 이상 다섯 번) 짚으면 관측틀이
 // 더미로 미끄러져 가서 머문다. 머무는 동안 끌지 않고 짚으면 그 자리를 기록하고, 끌면 손가락을 따라간다.
 // 기록한 거점에서는 '거점 살피기'가 커지지 않는다. 새 문구 없음.
 // 1) 8~10세 390: 단서 단추 빛 → 가운데를 두 번 짚음 (손가락 한 번이 두 번 세지지 않음) → 세 번째에 1.5초 안에 더미와 안내 글
-//    → 왼쪽 위를 짚어도 머문 자리를 기록 → 사진 고르기.
+//    → 왼쪽 위를 짚어도 머문 자리를 기록 → 사진 고르기 (여기서도 단서 단추는 금빛이 아님) → 화덕의 재.
 // 2) 11~13세 390: 네 번까지 그대로, 다섯 번째에 더미 → 끌어서 왼쪽 위로 옮기면 따라가고 기록되지 않음 → 더미를 짚어 기록.
 // 3) 8~10세 320, 동작 줄이기: '이 자리 기록'을 두 번 눌러도 그대로, 세 번째에 바로 더미 (그 누름으로는 기록되지 않음)
 //    → '이 자리 기록'으로 기록.
@@ -129,6 +129,12 @@ async function young(browser, home) {
       await L.tapAt(.18, .21);
       await L.recorded('머문 뒤 왼쪽 위를 짚음');
       await L.p.screenshot({path:path.join(out, '1-기록.jpg'), quality:86});
+      const clue2 = L.panel.getByRole('button', {name:'샤론의 단서', exact:true}), replay = L.panel.getByRole('button', {name:'말 없는 장면 다시 보기', exact:true});
+      const [c2, r2] = [await clue2.evaluate(e => getComputedStyle(e).backgroundColor), await replay.evaluate(e => getComputedStyle(e).backgroundColor)];
+      assert.notEqual(c2, GOLD, '사진 고르기: 단서 단추가 금빛');
+      assert.equal(c2, r2, '사진 고르기: 단서 단추와 다시 보기 단추의 빛이 같아야 함');
+      await L.panel.locator('[data-kiln-photo="ash"]').tap();
+      await L.p.waitForFunction(() => document.querySelector('#kilnTitle')?.textContent === '모세가 날린 것');
       assert.deepEqual(L.errors, []);
       result.young = ms; await L.p.close();
     }
