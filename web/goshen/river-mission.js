@@ -495,7 +495,8 @@
     }
     function family() {
       const young=saved.tier==='young';
-      const choices=[choose('출 7:24 말씀 인장',()=>scroll('7:24',family)),choose('그 뒤 바로의 반응',ending)];
+      // 앞으로 가는 단추(이야기의 다음)만 진하게 한다. 같은 모양 단추가 넷이면 글을 건너뛰는 아이는 갈 곳을 못 고른다 (12-17 아이 흉내 점검).
+      const choices=[choose('출 7:24 말씀 인장',()=>scroll('7:24',family)),{...choose('그 뒤 바로의 반응',ending),primary:true}];
       if(young)choices.push(choose('쉬운 풀이 듣기',()=>sound.voice.say(reading)));
       // 그림 현장(사진 출처 'picture')의 사진은 이 상세 그림 그 자체라 단추를 두지 않는다 (별도 검증 꼭 고침 3, 12-16).
       if(saved.photo.source!=='picture')choices.push(choose('구덩이 상세 사진 보기',()=>{
@@ -513,11 +514,11 @@
     function ending() {
       show('end',{eyebrow:'왕궁의 바로 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
         // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다. 부두가 남았으면 그 이름으로 부른다.
-        choices:[choose(window.OnyouCampaign?.quay?.pending(saved.tier)?'나일강 부두로':'둘째 재앙으로',()=>{
+        choices:[{...choose(window.OnyouCampaign?.quay?.pending(saved.tier)?'나일강 부두로':'둘째 재앙으로',()=>{
           if(window.OnyouCampaign?.go('frogs',{tier:saved.tier,sound:!sound.muted}))return;
           const next=(window.GoshenPacked?'./':'../')+'river-quay.html';
           location.assign(next+'?tier='+saved.tier+'&sound='+(sound.muted?'off':'on')+'#frogs');
-        }),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose(photos?'두 장소 다시 보기':'두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
+        }),primary:true},choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose(photos?'두 장소 다시 보기':'두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
     }
     function act() {
       if(!saved || !info || panel)return;
