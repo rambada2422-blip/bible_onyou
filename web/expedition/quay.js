@@ -23,13 +23,19 @@
     try {
       const saved = JSON.parse(localStorage.getItem(storage));
       if (saved && Array.isArray(saved.slots)) return { age:clamp(Number(saved.age)||0,0,2)|0, sound:saved.sound!==false,
-        slots:ages.map((_,i)=>{const s=Object.assign(initial(),saved.slots[i]);s.x=Number.isFinite(s.x)?clamp(s.x,-11.8,11.8):-10;s.z=Number.isFinite(s.z)?clamp(s.z,-3.1,5.4):0;return s;}) };
+        slots:ages.map((_,i)=>{
+          const s=Object.assign(initial(),saved.slots[i]);
+          s.x=Number.isFinite(s.x)?clamp(s.x,-11.8,11.8):-10;
+          s.z=Number.isFinite(s.z)?clamp(s.z,-3.1,5.4):0;
+          s.completed=s.completed===true;
+          return s;
+        }) };
     } catch (_) { /* Storage may be unavailable when opened as a local file. */ }
     return {age:1,sound:true,slots:ages.map(initial)};
   }
   const game = restore();
   let age = game.age, s = game.slots[age], active = false, hidden = false, near = '', focus = null;
-  let scene, camera, renderer, art, party, guardModel, cone, marker, mapContext, planCanvas;
+  let scene, camera, renderer, resolution, art, party, guardModel, cone, marker, mapContext, planCanvas;
   let t = 0, previous = 0, idle = 0, toastUntil = 0, invincible = 0, hintUntil = 0, nextSave = 0, lastFrame = 0;
   let camX = -9, camZ=0, guard = {x:.6,z:-.8,angle:0}, fx = 0, fz = 0, stickId = null, modalClose = null, silentStore = false;
   let captureClock=0, voice=null, audioContext=null;
@@ -57,10 +63,17 @@
   function stopStick(){fx=fz=0;stickId=null;el('stick').firstElementChild.style.transform='';}
   function stand(){hidden=false;el('hide').setAttribute('aria-pressed','false');}
   function target(){return !s.dock?'dock':age===1&&!s.talk?'boatman':!s.bank?'bank':'map';}
-  function progress(){idle=0;hintUntil=0;el('bag').classList.remove('beckon');store();hud();}
+  let mapPin='';
+  const directionTarget=()=>mapPin&&hintUntil>t?mapPin:target();
+  function progress(){mapPin='';idle=0;hintUntil=0;el('bag').classList.remove('beckon');store();hud();}
   function hud(){const k=target();world.dataset.stage=s.completed?'done':k;el('goal').textContent=s.completed?'남은 흔적 탐험':({dock:'부두에서 강물 살피기',boatman:'빈 항아리의 주인 찾기',bank:'사람들이 물을 구한 자리 찾기',map:'수첩에서 물길 잇기'})[k];tellCampaign();}
   // 열 재앙 원정: 강기슭을 마친 아이에게 부두는 첫째 재앙의 둘째 장소다. 하던 일과 마친 순간을 원정 기록에 알린다 (2차-02).
-  function tellCampaign(){const tour=window.OnyouCampaign&&window.OnyouCampaign.quay;if(s.completed)['frogsOpen','dustOpen','pastureOpen'].forEach(id=>{el(id).hidden=false;});if(!tour||!active)return;if(s.completed)tour.finish(age);else tour.progress('부두 · '+el('goal').textContent,age);}
+  function tellCampaign(){
+    updateEntries();
+    const tour=window.OnyouCampaign&&window.OnyouCampaign.quay;
+    if(!tour||!active)return;
+    if(s.completed)tour.finish(age);else tour.progress('부두 · '+el('goal').textContent,age);
+  }
   function say(text,secs=4){el('message').textContent=text;toastUntil=t+secs;}
   function textNode(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
   function button(label,fn,primary=false){const b=textNode('button',label,primary?'primary':'');b.onclick=fn;return b;}
@@ -71,21 +84,29 @@
     modalClose=onCancel;if(!panel.open)panel.showModal(); panel.scrollTop=0;
   }
   panel.addEventListener('cancel',e=>{e.preventDefault();(modalClose||dismiss)();});
+  function updateEntries(){
+    // 강기슭을 거쳐 부두에 도착한 경우에만 지금 고른 연령의 완료를 확인한다.
+    const locked=fromRiverbank&&!s.completed;
+    for(const gate of entries)gate.hidden=locked;
+  }
   function selectAge(i){
     age=game.age=i;s=game.slots[age];ages.forEach((_,j)=>el('age'+j).setAttribute('aria-pressed',String(j===i)));
-    el('enter').textContent=s.completed?'부두 다시 둘러보기':s.started?'탐험 이어 하기':'부두로 들어가기';store();
+    el('enter').textContent=s.completed?'부두 다시 둘러보기':s.started?'탐험 이어 하기':'부두로 들어가기';
+    updateEntries();
+    store();
   }
   ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});
   const entry = new URL(location.href);
   const entryHash = entry.hash || (document.body.dataset.entry ? '#'+document.body.dataset.entry : '');
+  const passedSound = entry.searchParams.has('sound');
   const riverTier = ['young','middle','older'].indexOf(entry.searchParams.get('tier'));
-  if(['#frogs','#dust8','#pasture9','#quay'].includes(entryHash) && riverTier>=0){
+  if(['','#frogs','#dust8','#pasture9','#quay'].includes(entryHash) && riverTier>=0){
     age=riverTier;
     if(entry.searchParams.has('sound'))game.sound=entry.searchParams.get('sound')!=='off';
     entry.searchParams.delete('tier');entry.searchParams.delete('sound');
     try {history.replaceState(history.state,'',entry.href);} catch (_) {}
   }
-  selectAge(age);
+  if(!passedSound&&window.OnyouCampaign?.sound()===false)game.sound=false;
   function verseNodes(refs,child){
     if(age===0)return [textNode('p','어린이 풀이 · 출 '+refs.map(i=>'7:'+i).join(', '),'credit'),child];
     return [...refs.map(i=>textNode('blockquote','출 7:'+i+'　'+verse(i))),textNode('p',attr,'credit')];
@@ -94,18 +115,47 @@
     const k=target(), refs=k==='dock'?[20,21]:k==='boatman'?[24]:age===2?[22,23,24]:[24];
     const child=k==='dock'?'모세와 아론이 하나님이 말씀하신 대로 했어요. 강물이 피로 변해서 마실 수 없었어요.':'사람들은 강가를 파서 마실 물을 찾았어요.';
     const nodes=verseNodes(refs,child);if(age===0)nodes.push(textNode('p',k==='dock'?'≈　붉은 물결 그림':'⛏　삽자국 그림','trail-icon'));
-    nodes.push(...waterLines().map(line=>textNode('p',line,'water-line')));
-    show('퀘스트 수첩','부두에서 끊긴 물길',nodes,[button('듣기',()=>age===0?speak(k==='dock'?scriptLines.dock:scriptLines.bank,k==='dock'?'dock':'bank'):readVerses(refs)),button('현장으로',dismiss,true)]);
+    const clues=riverClue(),water=waterLines().map(line=>textNode('p',line,'water-line'));
+    // 어린이의 두 현장 기록이 겹칠 때도 물고기와 냄새는 첫 장에 나란히 남긴다.
+    const flax=s.flax===true,reed=s.reed===true;
+    const split=age===0&&(flax||reed)&&(water.length===3||(clues.length>0&&water.length>0));
+    if(flax||reed){
+      const found=[];
+      if(flax)found.push('아마끈 손목띠');
+      if(reed)found.push(split?'갈대 사이의 낮은 창':'갈대 사이의 낮은 창 · 부두와 강둑');
+      const notes=textNode('div','',age===0?'quay-notes young':'quay-notes');
+      notes.append(...(split?water.slice(0,2):[...clues,...water]),textNode('p','『탐험대 이야기』 '+found.join(' / '),'water-line'));
+      nodes.push(notes);
+    }else nodes.push(...clues,...water);
+    const choices=[button('듣기',()=>age===0?speak(k==='dock'?scriptLines.dock:scriptLines.bank,k==='dock'?'dock':'bank'):readVerses(refs)),button('현장으로',dismiss,true)];
+    if(split)choices.push(button('강기슭 쪽지 보기',()=>{
+      const extra=textNode('div','','quay-river-note');
+      extra.append(...clues,...water.slice(2));
+      show('퀘스트 수첩','강기슭 쪽지',[extra],[button('수첩으로',quest,true)],quest);
+    }));
+    show('퀘스트 수첩','부두에서 끊긴 물길',nodes,choices);
   }
   function bag(){
     const k=target(), key=k;
     const details=k==='boatman'?'빈 물항아리가 놓인 곳에서 뱃사공의 이야기를 들어 봐.':scriptLines[k];
     const name=k==='map'?'수첩':sites[k].name;
-    const again=()=>{dismiss();hintUntil=t+12;say(name+' 방향을 따라가 보자.',4);};
-    show('가방 속 통역기','샤론의 단서',[details],[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)]);
+    const guide=()=>{mapPin='';hintUntil=t+12;say(name+' 방향을 따라가 보자.',4);};
+    const again=()=>{dismiss();guide();};
+    const choices=[button('다시 듣기',()=>speak(details,key)),button('길 안내',again),button('닫기',dismiss)];
+    if(mapContext)choices.push(BO.riverMap.friends({canvas:planCanvas,dialog:show,dismiss,button,
+      observe:interact,guide,journal:quest,gear:s.flax?'band':null}));
+    show('가방 속 통역기','샤론의 단서',[details],choices);
     speak(details,key);
   }
-  function keepSound(value){game.sound=value;store();}
+  function keepSound(value){
+    game.sound=value;store();
+    window.OnyouCampaign?.enter(null,{sound:value});
+  }
+  window.addEventListener('onyou-soundchange',event=>{
+    const previous=game.sound;game.sound=event.detail===true;
+    if(!game.sound)stopAudio();
+    if(previous!==game.sound&&active&&panel.open&&panel.textContent.includes('부두에서 잠시 쉬기'))pause();
+  });
   function atScene(hash){try{history.replaceState(null,'',location.pathname+location.search+hash);}catch(_){/* 주소를 쓸 수 없는 환경 */}}
   function openPastures(){
     home();atScene('#pasture9');
@@ -131,23 +181,30 @@
     window.FrogField.open(age, {sound:game.sound, wrist:s.flax, soundChanged:keepSound, nextMission:openDust});
   }
   function openKiln(params){
-    const url=new URL(document.body.dataset.kilnLookout,location.href);
+    const url=new URL(document.body.dataset.kilnLookout,document.baseURI);
     url.hash=new URLSearchParams(params).toString();
     location.assign(url);
   }
   // 강기슭에서 건너온 아이(#quay)에게는 부두가 남은 동안 둘째 재앙 이후의 입구를 숨긴다. 부두를 마쳐야 둘째 재앙이 열린다.
   const fromRiverbank=entryHash==='#quay';
+  const entries=['frogsOpen','dustOpen','pastureOpen'].map(el);
   if(fromRiverbank){
     document.body.classList.add('quay-cover');
     el('landing').querySelector('.eyebrow').textContent='출애굽기 7장　/　첫째 재앙 · 두 번째 장소';
     el('landing').querySelector('.lead').textContent='강기슭 다음은 나일강 부두예요. 피로 변한 강물과 사람들이 물을 구한 자리를 기록해요.';
-    if(!s.completed)['frogsOpen','dustOpen','pastureOpen'].forEach(id=>{el(id).hidden=true;});
   }
-  if(document.body.dataset.kilnLookout && !['#frogs','#dust8','#pasture9'].includes(entryHash) && !(fromRiverbank&&!s.completed)){
+  if(document.body.dataset.kilnLookout && !['#frogs','#dust8','#pasture9'].includes(entryHash)){
     const kiln=button('여섯째 재앙 · 작업장 바깥',()=>openKiln({age:String(age),sound:game.sound?'1':'0'}));
     kiln.id='kilnOpen';
     el('pastureOpen').after(kiln);
+    entries.push(kiln);
   }
+  selectAge(age);
+  // 개구리 현장을 포함한 나머지 표지 스크립트도 끝나야 첫 조작을 받는다.
+  document.addEventListener('DOMContentLoaded',()=>{
+    el('landing').querySelector('.cover-copy').hidden=false;
+    el('adult').hidden=false;
+  },{once:true});
   el('frogsOpen').onclick=openFrogs;
   el('dustOpen').onclick=openDust;
   el('pastureOpen').onclick=openPastures;
@@ -227,11 +284,11 @@
   // 물고기 무리의 화면 좌표 (CSS 픽셀). 3D가 없으면 평면 지도의 좌표.
   function fishScreen(){
     const r=(renderer?canvas:planCanvas).getBoundingClientRect(),list=[];
-    for(const f of fishSpots){
+    for(const f of renderer?fishMeshes.map(g=>g.position):fishSpots){
       let x,y;
       if(renderer){const v=new window.THREE.Vector3(f.x,-.24,f.z).project(camera);x=(v.x+1)/2*r.width;y=(1-v.y)/2*r.height;}
       else{const W=planCanvas.width,H=planCanvas.height,k=Math.min(W/14,H/8.5);x=(W/2+(f.x-camX)*k)*r.width/W;y=(H*.52+(f.z-camZ)*k*.82)*r.height/H;}
-      if(x>8&&x<r.width-8&&y>8&&y<r.height-8)list.push([x+r.left,y+r.top]);
+      if(x>=0&&x<=r.width&&y>=0&&y<=r.height)list.push([x+r.left,y+r.top]);
     }
     return list;
   }
@@ -242,10 +299,51 @@
     fishing=false;chime('found');
     if(age===0)waterNote('fish');else if(age===1)pickWord('fish');else pickVerse('fish');
   }
-  canvas.addEventListener('pointerdown',tapWater);
+  // 물가의 사진과 단서는 수첩에서 가져온다. 목격한 내용을 덧붙일 뿐 부두의 조건을 대신하지 않는다.
+  function riverClue(){
+    try{
+      const save=JSON.parse(localStorage.getItem('bo_riverbank_v1'));
+      const tier=['young','middle','older'][age],record=save?.tier===tier?save:save?.otherTiers?.[tier];
+      const water=record?.water;
+      if(!water?.fish&&!water?.smell)return [];
+      const nodes=[textNode('p','강기슭 기록 · 출 7:21 · '+[water.fish?'물고기 사진':'',water.smell?'냄새 기록':''].filter(Boolean).join(' · '),'water-line')];
+      if(water.fish&&/^data:image\/jpeg;base64,/.test(water.shot?.image)){
+        const img=new Image();img.src=water.shot.image;img.alt='휴가 강기슭에서 찍은 물고기';img.className='panel-photo';nodes.unshift(img);
+      }
+      return nodes;
+    }catch(_){return [];}
+  }
+  function pickQuay(event){
+    if(!active||panel.open||focus||!event.isPrimary||event.button!==0)return;
+    ripple(world,event);
+    if(fishing){tapWater(event);return;}
+    if(fishScreen().some(([x,y])=>Math.hypot(x-event.clientX,y-event.clientY)<30)){
+      if(near==='water')waterside();
+      else say('물고기가 떠 있어요. 붉은 물가 끝으로 걸어가요.',4);
+      return;
+    }
+    const screen=renderer?(x,z,y)=>project(canvas,camera,x,z,y):(x,z)=>{
+      const w=planCanvas.width,h=planCanvas.height,k=Math.min(w/14,h/8.5);
+      return [w/2+(x-camX)*k,h*.52+(z-camZ)*k*.82];
+    };
+    const people=[s,...companions,guard].map((p,i)=>({x:p.x,z:p.z,y:.73,ry:1,member:i,id:['lead','hint','notes','guard'][i]}));
+    const hit=pick(event,screen,[...people,...Object.entries(sites).map(([id,spot])=>({...spot,id})),
+      {id:'boatman',x:-4.53,z:1.5,y:.76,ry:1},{id:'palace',x:3.7,z:-2.94,y:.8,ry:1},
+      {id:'palace',x:2.42,z:-2.94,y:.76,ry:1},{id:'palace',x:4.91,z:-3.19,y:.76,ry:1}]);
+    mapPin='';
+    if(hit?.id==='lead'||hit?.id===near)return interact();
+    if(hit?.id==='notes')return quest();
+    if(hit?.id==='guard')return say('옹기 뒤에서 숨기를 눌러요.',3);
+    hintUntil=t+7;
+    if(!hit||hit.id==='hint')return say(sites[target()]?sites[target()].name+' 쪽으로 걸어가요.':'수첩에서 물길을 이어요.',3);
+    if(mapContext&&sites[hit.id])mapPin=hit.id;
+    const dx=hit.x-s.x,dz=hit.z-s.z;
+    say((Math.abs(dx)>Math.abs(dz)?dx<0?'←':'→':dz<0?'↑':'↓')+' '+sites[hit.id].name+' 가까이 가서 다시 눌러요.',4);
+  }
+  canvas.addEventListener('pointerdown',pickQuay);
   // 자동 조작 시험이 화면에 보이는 물고기 한 마리를 찾는다.
   window.__quayFish=Object.assign(()=>fishScreen().sort((a,b)=>Math.abs(a[0]-innerWidth/2)-Math.abs(b[0]-innerWidth/2))[0]||null,{all:fishScreen});
-  world.addEventListener('pointerdown',e=>{if(e.target!==canvas&&e.target.id==='plan-view')tapWater(e);});
+  world.addEventListener('pointerdown',e=>{if(e.target!==canvas&&e.target.id==='plan-view')pickQuay(e);});
   function smell(){
     fishing=false;
     const hold=button('꾹 누르기 · 냄새 맡기',()=>{});hold.className='hold';
@@ -289,25 +387,38 @@
   }
   function finishFocus(){
     const id=focus;focus=null;el('focus').hidden=true;el('hud').hidden=false;s[id]=true;
+    if(id==='dock')el('act').focus({preventScroll:true});
     if(id==='dock')s.checkpoint=1;if(id==='bank')s.checkpoint=2;progress();chime('found');
     if(id==='bank')drawMap();else say(age===1?'휴가 빈 항아리 옆 사람을 가리킨다. 샤론으로 말을 들어 보자.':'온우가 강의 물빛을 수첩에 남겼다. 이제 사람들이 걸어간 자리를 찾아보자.',6);
   }
   function focusOn(id){stopStick();stand();focus=id;captureClock=0;el('focus').hidden=false;el('hud').hidden=true;
-    el('focus-note').textContent='움직이는 금빛 원이 흰 원과 겹칠 때 기록하세요.';}
-  function closeFocus(){focus=null;el('focus').hidden=true;el('hud').hidden=false;idle=0;}
+    drawFocus(0);
+    el('focus-note').textContent='움직이는 금빛 원이 흰 원과 겹칠 때 기록하세요.';
+    el('shutter').focus({preventScroll:true});}
+  function closeFocus(){focus=null;el('focus').hidden=true;el('hud').hidden=false;idle=0;el('act').focus({preventScroll:true});}
   el('cancelFocus').onclick=closeFocus;
   function aligned(){return Math.abs(captureClock%2.6-1.3)<=(levels[age].capture+(s.flax ? .24 : 0))/2;}
+  function drawFocus(elapsed){
+    // 걸음은 큰 화면 간격에서 벽을 넘지 않게 80ms로 자른다. 관측틀 시계는 따로 잰다.
+    // 가장 짧은 기회(0.6초)도 세 화면 이상 보이게 하며, 멈춘 탭의 시간은 제외한다.
+    captureClock+=Math.min(.2,elapsed);
+    const circle=el('focus').querySelector('b'),ready=aligned();
+    circle.style.transform='scale('+(1+.49*Math.cos(captureClock*Math.PI/2.6))+')';
+    circle.style.borderColor=ready?'#9ff2b8':'#edba61';
+    const signal=String(ready);
+    if(el('focus').dataset.ready!==signal)el('focus').dataset.ready=signal;
+  }
   function capture(){if(!focus)return;if(aligned())finishFocus();else{el('focus-note').textContent='두 원의 크기가 맞고 테두리가 연둣빛이 될 때 눌러 봐.';chime('caught');}}
   el('shutter').addEventListener('pointerdown',e=>{if(e.isPrimary){e.preventDefault();capture();}});
   el('shutter').onclick=e=>{if(e.detail===0)capture();};
   function interact(){
     if(!active||panel.open||focus)return;
-    const k=near;
+    mapPin='';const k=near;
     if(k==='water'){waterside();return;}
     if(!k){if(s.bank){drawMap(age===2&&s.completed&&s.palace&&!s.bonus);return;}say('단서 곁으로 조금 더 다가가 보자.');return;}
     if(k==='dock'){if(!s.dock)focusOn(k);else quest();return;}
     if(k==='boatman'){
-      s.talk=true;progress();show('뱃사공 · 샤론의 통역','빈 물항아리',['“여기서 길을 수가 없어서, 항아리를 그대로 들고 갔지.”',textNode('p','휴가 강둑 쪽으로 이어진 발자국을 살핀다.','controls-tip')],[button('발자국 따라가기',dismiss,true)]);return;
+      s.talk=true;progress();show('뱃사공 · 샤론의 통역','빈 물항아리',[...riverClue(),'“여기서 길을 수가 없어서, 항아리를 그대로 들고 갔지.”',textNode('p','휴가 강둑 쪽으로 이어진 발자국을 살핀다.','controls-tip')],[button('발자국 따라가기',dismiss,true)]);return;
     }
     if(k==='bank'){
       if(!s.dock || (age===1&&!s.talk)){say(!s.dock?'물길을 잇기 전에 부두에서 강물의 흔적을 담아 보자.':'빈 항아리의 주인을 찾아 그가 본 길도 확인하자.');return;}
@@ -325,26 +436,131 @@
   el('quest').onclick=()=>s.bank&&!s.completed?drawMap():quest();el('act').onclick=interact;el('bag').onclick=bag;
   el('hide').onclick=()=>{hidden=!hidden;el('hide').setAttribute('aria-pressed',String(hidden));say(hidden?'몸을 낮췄다. 옹기 뒤에서는 시야가 끊긴다.':'다시 일어섰다.',2);};
   function home(){dismiss();if(focus)closeFocus();active=false;store();stopStick();stand();el('hud').hidden=true;el('landing').hidden=false;selectAge(age);}
+  // 대화를 다시 그리면 키보드 초점이 사라진다. 누른 단추의 이름만 바꾼다.
+  function pauseSound(enabled,change){
+    const label=()=>enabled?'소리 끄기':'소리 켜기';
+    const toggle=button(label(),()=>{
+      enabled=!enabled;change(enabled);toggle.textContent=label();
+    });
+    toggle.type='button';
+    return toggle;
+  }
   function pause(){
     show('탐험 일시정지','부두에서 잠시 쉬기',['출 7:14–25 · 세 아이의 장비와 관찰 기록은 이 기기에 저장됩니다.'],[
-      button('계속 탐험',dismiss,true),button(game.sound?'소리 끄기':'소리 켜기',()=>{game.sound=!game.sound;store();pause();}),
+      button('계속 탐험',dismiss,true),pauseSound(game.sound,keepSound),
       ...(s.completed?[button('가족 카드',family)]:[]),button('첫 화면',home)
     ]);
   }
   el('pause').onclick=pause;
+  // 네 현장의 조이스틱과 같은 이동량. 창 전환·대화·손가락 입력이 시작되면 키를 놓는다.
+  function keyboard(stick,enabled,move,act,hide){
+    const held=new Set(),axes={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],
+      KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
+    stick.tabIndex=0;stick.setAttribute('role','group');
+    stick.title='방향키 또는 WASD로 이동 · E로 행동 · H로 숨기';
+    stick.setAttribute('aria-label',stick.title);
+    function apply(){
+      let x=0,z=0;
+      for(const code of held){x+=axes[code][0];z+=axes[code][1];}
+      const len=Math.max(1,Math.hypot(x,z));
+      move(x/len,z/len);
+      stick.firstElementChild.style.transform='translate('+x/len*21+'px,'+z/len*21+'px)';
+    }
+    function stop(){if(held.size){held.clear();apply();}}
+    window.addEventListener('keydown',e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented||!enabled()||document.querySelector('dialog[open]'))return;
+      if(axes[e.code]){e.preventDefault();held.add(e.code);apply();return;}
+      if(e.repeat)return;
+      if(e.code==='KeyH'||e.code==='KeyE'||(e.code==='Space'&&!e.target.closest('button,a,input'))){
+        e.preventDefault();stop();if(e.code==='KeyH')hide();else act();
+      }
+    });
+    window.addEventListener('keyup',e=>{if(held.delete(e.code))apply();});
+    window.addEventListener('blur',stop);
+    document.addEventListener('visibilitychange',stop);
+    document.addEventListener('pointerdown',stop,true);
+    document.addEventListener('focusin',e=>{if(e.target.closest('dialog'))stop();});
+  }
+  function project(canvas,camera,x,z,y=0){
+    const v=new THREE.Vector3(x,y,z).project(camera);
+    return [(v.x+1)*canvas.clientWidth/2,(1-v.y)*canvas.clientHeight/2];
+  }
+  // 포인터가 닿은 화면에서 월드의 물체와 사람을 고른다. 로우 사양의 평면 지도도 자체 투영을 넘긴다.
+  function pick(event,screen,items){
+    const r=event.target.getBoundingClientRect();
+    const x=event.clientX-r.left,y=event.clientY-r.top;
+    const drawing=BO.riverMap.choose(event.target,x,y,items);
+    if(drawing)return drawing;
+    let match=null,best=1;
+    for(const spot of items){
+      const [u,v]=screen(spot.x,spot.z,spot.y||0);
+      const [right]=screen(spot.x+(spot.rx||.52),spot.z,spot.y||0);
+      const [,top]=screen(spot.x,spot.z,(spot.y||0)+(spot.ry||.55));
+      const score=((x-u)/Math.max(24,Math.abs(right-u)))**2+((y-v)/Math.max(24,Math.abs(v-top)))**2;
+      if(score<best){match=spot;best=score;}
+    }
+    return match;
+  }
+  function ripple(field,event){
+    const ring=document.createElement('i');ring.className='quay-ripple';ring.setAttribute('aria-hidden','true');
+    ring.style.left=event.clientX+'px';ring.style.top=event.clientY+'px';field.append(ring);
+    setTimeout(()=>ring.remove(),640);
+  }
+  // 셋째와 다섯째 현장 관찰은 보행 속도와 별개의 실제 경과 시간으로 진행한다.
+  // 일시 정지나 탭 전환 때 마지막으로 본 위치에서 이어 가고, 완료는 직접 선택한다.
+  function observation(prefix,duration,restart){
+    const progress=document.createElement('progress'),again=document.createElement('button');
+    progress.max=duration;progress.setAttribute('aria-label','현장 관찰');
+    again.textContent='장면 다시 보기';again.onclick=restart;
+    const strip=document.createElement('div');strip.className='field-observation';
+    strip.append(progress,again);el(prefix+'Hud').append(strip);
+    const act=el(prefix+'Act');
+    let start=0;
+    function update(){
+      const elapsed=Math.min(duration,Math.max(0,(performance.now()-start)/1000));
+      const waiting=elapsed<duration;
+      progress.value=elapsed;progress.hidden=!waiting;again.hidden=waiting;act.disabled=waiting;
+      return elapsed;
+    }
+    return {update,begin(time){start=performance.now()-time*1000;act.textContent='계속';update();}};
+  }
+  // 세 친구도 이동 후 실제로 보이는 위치를 짚는다. 첫 아이는 현장 행동, 뒤따르는 친구는 단서와 수첩.
+  function partySpots(stage,leader){
+    return [leader,...stage.companions].map((p,i)=>({x:p.x,z:p.z,y:.63,rx:.27,ry:.74,member:i}));
+  }
+  // 느린 3D 화면에서 스틱을 놓는 사이 목적지를 지나치지 않도록 긴 걸음만 줄인다.
+  // 진행선과 중심 사이의 거리와 남은 거리를 따로 본다. 지나가거나 옆으로 비키면 원래 속도다.
+  function approachStep(mode,pointer,actor,target,x,z,step,easeLongSteps=false){
+    if(mode!=='3d'||pointer===null||!target)return step;
+    const strength=Math.hypot(x,z),extra=strength*step-.08;
+    if(extra<=0)return step;
+    const u=target.x-actor.x,v=target.z-actor.z;
+    const ahead=(u*x+v*z)/strength,side=Math.abs(u*z-v*x)/strength;
+    if(ahead<=.6*side||ahead>=1.25||side>=.6)return step;
+    const fade=n=>{const a=clamp(n,0,1);return a*a*(3-2*a);};
+    const weight=fade((1.25-ahead)/.55)*fade((ahead-.6*side)/.17)*fade((.6-side)/.35);
+    // 스틱을 더 밀수록 실제 걸음도 늘어나며, 계속 밀면 중심을 통과한다.
+    // 흙마당은 스틱을 놓은 입력이 몇 프레임 늦게 올 때가 있다. 초속 3.8칸 기준
+    // 20fps보다 느린 긴 걸음에서만 더 감속하고, 중심을 지나면 곧장 원래 속도로 걷는다.
+    const response=easeLongSteps ? .2-.08*fade((step-.19)/.19) : .2;
+    return step*(1-weight*extra/(response+extra));
+  }
+  window.BO.quayControls={keyboard,project,pick,ripple,observation,partySpots,approachStep,pauseSound};
+
   const stick=el('stick');
+  keyboard(stick,()=>active&&!focus&&stickId===null,(x,z)=>{fx=x;fz=z;},interact,()=>el('hide').click());
   function setStick(e){const b=stick.getBoundingClientRect(),r=b.width*.38,dx=(e.clientX-b.left-b.width/2)/r,dz=(e.clientY-b.top-b.height/2)/r,mag=Math.max(1,Math.hypot(dx,dz));
     fx=dx/mag;fz=dz/mag;stick.firstElementChild.style.transform='translate('+fx*r*.67+'px,'+fz*r*.67+'px)';}
   stick.addEventListener('pointerdown',e=>{if(stickId!==null)return;e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e);});
   stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e);});
   ['pointerup','pointercancel','lostpointercapture'].forEach(evt=>stick.addEventListener(evt,e=>{if(e.pointerId===stickId)stopStick();}));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopStick();stopAudio();store();if(active&&!panel.open&&!focus)pause();}});
+  document.addEventListener('visibilitychange',()=>{previous=0;if(document.hidden){stopStick();stopAudio();store();if(active&&!panel.open&&!focus)pause();}});
   window.addEventListener('pagehide',store);
   function startWorld(){
     if(renderer||mapContext)return;
     try{
-      const T=window.THREE;renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.outputEncoding=T.sRGBEncoding;window.BO3D.models.config.srgbOutput=true;
+      const T=window.THREE;renderer=new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power'});
+      resolution=OnyouFieldResolution.bind(renderer,canvas,1.6);renderer.outputEncoding=T.sRGBEncoding;window.BO3D.models.config.srgbOutput=true;
       scene=new T.Scene();camera=new T.OrthographicCamera(-8,8,4,-4,.1,130);art=window.NileHarborArt.create(scene);
       party=['hero','curious','scribe'].map(k=>window.NileHarborArt.character(k));guardModel=window.NileHarborArt.character('guard');scene.add(...party,guardModel);
       const points=[0,0,0], idx=[];for(let i=0;i<=32;i++){const a=-levels[age].angle+i/32*2*levels[age].angle;points.push(Math.sin(a)*3.4,0,Math.cos(a)*3.4);if(i)idx.push(0,i,i+1);}
@@ -367,9 +583,10 @@
   window.addEventListener('resize',resize);
   const companions=[{x:0,z:0},{x:0,z:0}];
   function start(){
-    const first=!s.started;s.started=true;active=true;stopStick();stand();camX=s.x;camZ=s.z;hintUntil=idle=0;invincible=t+1.5;
+    mapPin='';const first=!s.started;s.started=true;active=true;stopStick();stand();camX=s.x;camZ=s.z;hintUntil=idle=0;invincible=t+1.5;
     companions.forEach((p,i)=>{p.x=s.x-.7-i*.45;p.z=s.z+.8;});store();startWorld();
     if(cone){const pos=cone.geometry.attributes.position;for(let i=0;i<=32;i++){const a=(-1+i/16)*levels[age].angle;pos.setXYZ(i+1,Math.sin(a)*3.4,0,Math.cos(a)*3.4);}pos.needsUpdate=true;}
+    window.OnyouCampaign?.enter(null,{sound:game.sound});
     el('landing').hidden=true;el('hud').hidden=false;hud();if(game.sound&&!audioContext){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioContext=new AC();}catch(_){}}
     const arrival=fromRiverbank?'강기슭을 살핀 세 아이가 강을 따라 나일강 부두에 닿았다. 샤론은 가방 속에 숨어 계속 통역한다. 이제 부두에서 귀환 부속의 신호를 따라간다.':'창세기로 향하던 타임머신이 시공간의 틈을 만나 출애굽 현장에 불시착했다. 샤론은 가방 속에 숨어 통역한다. 세 아이는 이제 부두에서 귀환 부속의 신호를 따라간다.';
     if(first){show('최현 박사의 수신 메모',fromRiverbank?'강기슭에서 부두로':'세 아이가 도착한 곳',[arrival,textNode('p','왼손 원으로 걷고, 오른손으로 관찰하거나 숨으세요. 위쪽 목표를 누르면 본문이 열립니다.','controls-tip'),...(mapContext?['이 기기에서는 평면 현장 지도로 탐험합니다.']:[])],[button('현장으로',()=>{dismiss();if(age===0)speak(scriptLines.dock,'dock');say('휴가 붉은 물결이 보이는 부두 쪽을 가리킨다.',4);},true)]);}
@@ -415,12 +632,11 @@
     world.dataset.party=JSON.stringify([s,...companions].map(p=>[+p.x.toFixed(2),+p.z.toFixed(2)]));world.dataset.edge=String(t-edgeAt<.9);
     world.dataset.gesture=String(t<gestureUntil);world.dataset.fishing=String(fishing);
     if(t>=toastUntil)el('message').textContent='';
-    const targetId=target(),hint=el('direction');let sign=null;
+    const targetId=directionTarget(),hint=el('direction');let sign=null;
     if(!s.completed&&sites[targetId]&&(age===0||hintUntil>t)){sign=sites[targetId];const dx=sign.x-s.x,dz=sign.z-s.z;hint.textContent=(Math.abs(dx)>Math.abs(dz)?dx>0?'오른쪽':'왼쪽':dz>0?'아래쪽':'위쪽')+' · '+sign.name;
-      if(distance(sign,s)<levels[age].radius)hint.textContent=sign.icon+'　'+sign.name+' · 액션';}
+      if(distance(sign,s)<levels[age].radius)hint.textContent=sign.icon+'　'+sign.name+' · '+(mapContext&&near===targetId?el('act').textContent:'액션');}
     hint.hidden=!sign||!!focus||panel.open;
     if(marker){marker.visible=!!sign||!!near;const at=sign||sites[near];if(at)marker.position.set(at.x,.14,at.z);marker.scale.setScalar(1+Math.sin(t*3)*.07);}
-    if(focus){captureClock+=dt;const w=Math.cos(captureClock*Math.PI/2.6);const circle=el('focus').querySelector('b');circle.style.transform='scale('+(1+.49*w)+')';circle.style.borderColor=aligned()?'#9ff2b8':'#edba61';}
     const lead= Math.hypot(fx,fz)>.08&&move;let last=s;
     companions.forEach((p,i)=>{const dx=last.x-p.x,dz=last.z-p.z,d=Math.hypot(dx,dz);p.moving=d>1.05;if(p.moving){const step=Math.min(d-1.02,dt*(4.25+i*.15));p.x+=dx/d*step;p.z+=dz/d*step;p.angle=Math.atan2(dx,dz);}last=p;});
     if(renderer){
@@ -438,22 +654,20 @@
   function drawFlat(){
     const ctx=mapContext,W=planCanvas.width,H=planCanvas.height,k=Math.min(W/14,H/8.5);
     const xy=p=>[W/2+(p.x-camX)*k,H*.52+(p.z-camZ)*k*.82];
-    ctx.fillStyle='#ddbc84';ctx.fillRect(0,0,W,H);const water=xy({x:0,z:-3.45})[1];ctx.fillStyle='#9d4543';ctx.fillRect(0,0,W,water);
-    ctx.lineWidth=1;ctx.strokeStyle='#dea48d';for(let i=0;i<17;i++){const x=(i*97+t*5)%(W+40)-40,y=water-8-(i*21)%91;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+8,y+3,x+20,y);ctx.stroke();}
-    ctx.textAlign='center';ctx.font='bold 15px sans-serif';for(const p of Object.values(sites)){const [x,y]=xy(p);ctx.fillStyle='#584d36';ctx.beginPath();ctx.ellipse(x,y,13,7,0,0,Math.PI*2);ctx.fill();ctx.fillText(p.icon+' '+p.name,x,y-12);}
-    const [gx,gy]=xy(guard);ctx.save();ctx.translate(gx,gy);ctx.scale(1,.82);ctx.fillStyle='#b7662999';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,3.4*k,Math.PI/2-guard.angle-levels[age].angle,Math.PI/2-guard.angle+levels[age].angle);ctx.closePath();ctx.fill();ctx.restore();
-    ctx.fillStyle='#e8dcc0';for(const f of fishSpots){const [x,y]=xy(f);ctx.beginPath();ctx.ellipse(x,y,7,3,0,0,Math.PI*2);ctx.fill();}
-    const [cx,cy]=xy(cover);ctx.fillStyle='#9e5a36';ctx.beginPath();ctx.ellipse(cx,cy,.75*k,.52*k,0,0,Math.PI*2);ctx.fill();
-    [guard,...companions.slice().reverse(),s].forEach((p,i)=>{const [x,y]=xy(p);ctx.fillStyle=['#81542c','#f0cc79','#3a7474','#c65d47'][i];ctx.beginPath();ctx.arc(x,y,hidden&&i===3?7:10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff1ce';ctx.stroke();});
+    BO.riverMap.harbor(ctx,{W,H,k,xy,t,spots:fishSpots,sites,cover,guard,
+      angle:levels[age].angle,team:[{x:s.x,z:s.z,moving:Math.hypot(fx,fz)>.08},...companions],
+      sign:!s.completed&&(age===0||hintUntil>t)?sites[directionTarget()]:null,low:hidden,nose:t<gestureUntil,gear:s.flax?'band':null,focus});
   }
   function frame(now){
     lastFrame=0;if(!active){previous=0;return;}
-    const dt=previous?Math.min(.08,(now-previous)/1000):0;previous=now;if(!document.hidden)t+=dt;
+    const elapsed=previous&&!document.hidden?Math.max(0,(now-previous)/1000):0;
+    const dt=Math.min(.08,elapsed);previous=document.hidden?0:now;t+=dt;
+    if(focus)drawFocus(elapsed);
     update(dt);
     const pos=focus?sites[focus]:s,lerp=1-Math.exp(-dt*6);
     camX+=(pos.x-camX)*lerp;camZ+=(pos.z-camZ)*lerp;
     if(renderer){const a=world.clientWidth/world.clientHeight;const h=focus?3.1:Math.max(4.45,3.35/a);
-      camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.position.set(camX,16,camZ+14);camera.lookAt(camX,0,camZ-.46);camera.updateProjectionMatrix();art.update(t);renderer.render(scene,camera);}
+      camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.position.set(camX,16,camZ+14);camera.lookAt(camX,0,camZ-.46);camera.updateProjectionMatrix();art.update(t);resolution.frame();renderer.render(scene,camera);}
     else drawFlat();
     lastFrame=requestAnimationFrame(frame);
   }

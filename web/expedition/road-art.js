@@ -1,5 +1,5 @@
 // 원근을 공유하는 타일, 소품, 인물. 화면의 같은 변환을 터치 좌표에도 쓴다.
-function makeRoadArt(canvas) {
+function makeRoadArt(canvas, redraw) {
   const ctx = canvas.getContext('2d');
   const climates = {
     amber: ['#41333e', '#ab6847', '#e2ad73', '#b68e62', '#c7a875', '#986549', '#704e42'],
@@ -19,7 +19,7 @@ function makeRoadArt(canvas) {
   let landscape = null,
     backgroundFor = '';
   let layout,
-    reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const noise = (x, y, n = 0) => {
     const f = Math.sin(x * 127.1 + y * 311.7 + n * 73.17) * 43758.5453;
     return f - Math.floor(f);
@@ -570,15 +570,98 @@ function makeRoadArt(canvas) {
     oval(4, -5, 1, 1, '#38452e');
     ctx.restore();
   }
+  function ripples(time) {
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const r = 5 + 5 * ((time * 1.25 + i) % 3);
+      ctx.strokeStyle = '#fff3c9';
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 1 - r / 25;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, r, r * 0.35, -0.05, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 같은 강둑을 낮은 발판과 둑 위 시선으로 각각 절반씩 그려, 직접 걸은 순서대로 붙인다.
+  function reedsPair(order, ratio = 50) {
+    ctx.clearRect(0,0,540,156);
+    const cut = Math.round(270 + (50-ratio)*4.2);
+    (order?.length === 2 ? order : ['J', 'S']).forEach((id,i) => {
+      ctx.save();
+      const width = i===0 ? cut-2 : 540-cut;
+      const scale = Math.max(1,width/268);
+      ctx.translate(i===0 ? 0 : cut,0);
+      ctx.beginPath();
+      ctx.rect(0,0,width,156);
+      ctx.clip();
+      ctx.translate((width-268*scale)/2, -(scale-1)*(id==='J'?108:80));
+      ctx.scale(scale,scale);
+      const sky = ctx.createLinearGradient(0,0,0,156);
+      sky.addColorStop(0,'#eabe87');
+      sky.addColorStop(0.42,'#8ab9ae');
+      sky.addColorStop(1,'#326676');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0,0,268,156);
+      for (let j = 0; j < 35; j++) {
+        oval(noise(i,j) * 268,65 + noise(2,j) * 88,4 + noise(1,j)*10,1.1,'#c7e1c668');
+      }
+      if (id === 'J') {
+        ctx.translate(140,111);
+        ctx.scale(4.2,4.2);
+        ripples(0);
+        ctx.translate(-26,-4);
+        reeds(0.1,0);
+        ctx.translate(48,4);
+        reeds(0.45,0);
+      } else {
+        poly([[0,26],[90,68],[166,48],[268,55],[268,0],[0,0]],'#cfa36e');
+        const bank=22*(scale-1)/scale;
+        // 누이 발아래까지 높은 둑을 이어 물 위에 서 있는 듯 보이지 않게 한다.
+        poly([[170,40],[268,40],[268,62+3.4*bank],[213,65+3.4*bank],[187,60+3.4*bank]],'#cfa36e');
+        oval(216,58+3.4*bank,23,4,'#b28454');
+        ctx.translate(80,110);
+        ctx.scale(3.4,3.4);
+        reeds(0.25,0);
+        basket();
+        // 둑 쪽을 확대해도 누이의 머리와 상자 밑면이 함께 보이게 한다.
+        ctx.translate(39,-16+bank);
+        ctx.scale(0.65,0.65);
+        person(0,0,'#7c998b',-1,0,false,false);
+      }
+      ctx.restore();
+    });
+  }
+  function prints(count, color) {
+    for(let i=0;i<count;i++) {
+      const x = (i - (count-1)/2) * 8;
+      oval(x-1.6, 1.4, 1.2, 2.2, color);
+      oval(x+1.6, -1.4, 1.2, 2.2, color);
+    }
+  }
   function landmark(ch, map, state, seed, time, sunSide) {
     if (ch === 'P') palm(seed, time);
     else if (ch === '#') building(seed);
     else if (ch === '^') rock(seed, map.id === 'desert' ? sunSide : 0);
     else if (ch === 'r') reeds(seed, time);
-    else if (ch === ':' || ch === 'X' || ch === 'Y') tent();
-    else if (ch === 'B') {
+    else if (ch === ':') tent();
+    else if (ch === 'X' || ch === 'Y') {
+      oval(5,0,21 - (state.turn % 4) * 3,4,'#30384e63');
+      tent();
+      if(ch==='Y') {
+        line([[-15,-12],[-1,-22],[12,-18]],'#407570',2.4);
+        line([[18,-2],[18,-21]],'#50362c',1.4);
+        poly([[18,-21],[27,-18],[18,-15]],'#97d4c3');
+      }
+      if (state.flags[ch+'rest'] && !state.flags[ch] && state.turn % 4 < 2) {
+        box(9, -4, 6, 5, 4, timber);
+        box(14, -1, 5, 5, 4, sunBrick);
+        line([[9,-8],[12,-6],[12,-3]],'#f6d697',1.4);
+      }
+    } else if (ch === 'B') {
       reeds(seed, time);
-      basket();
+      if (state.flags.J) ripples(time);
+      if (state.flags.S) basket();
     } else if (ch === 'L') {
       box(0, -8, 13, 11, 4, timber);
       oval(0, -3, 8, 3.5, '#a76644');
@@ -592,7 +675,7 @@ function makeRoadArt(canvas) {
       box(0, -6, 13, 11, 9, ['#b98b63', '#9c724e', '#815b44']);
       oval(0, -14, 5, 2, '#4d4038');
     } else if (ch === 'H' || ch === 'A' || ch === 'S') {
-      if (!state.flags[ch]) person(0, 0, ch === 'H' ? '#b87851' : '#7c998b', 0, time, false, false);
+      if (ch === 'S' || !state.flags[ch]) person(ch === 'S' ? 8 : 0, 0, ch === 'H' ? '#b87851' : '#7c998b', 0, time, false, false);
     } else if (ch === 'R') {
       box(0, -7, 11, 10, 3, ['#a5765c', '#89664f', '#735540']);
       for (let j = 0; j < 4; j++) {
@@ -697,16 +780,17 @@ function makeRoadArt(canvas) {
     return { x: Math.round((u + v) / 2), y: Math.round((v - u) / 2) };
   }
   function draw(map, s, ui, now) {
-    const rect = canvas.getBoundingClientRect(),
+    const rect = ui.lens ? canvas : canvas.getBoundingClientRect(),
       w = rect.width,
       h = rect.height;
     if (!w || !h) return;
-    const d = Math.min(devicePixelRatio || 1, 2);
+    const d = ui.lens ? 1 : Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) {
       canvas.width = Math.round(w * d);
       canvas.height = Math.round(h * d);
     }
     ctx.setTransform(d, 0, 0, d, 0, 0);
+    const reduced = motionPreference.matches;
     const time = reduced || ui.paused ? 0 : now / 1000;
     let f = ui.motion && !reduced ? Math.min(1, (now - ui.motion.at) / 170) : 1;
     f = 1 - Math.pow(1 - f, 2);
@@ -720,9 +804,15 @@ function makeRoadArt(canvas) {
     if (backgroundFor !== map.id) {
       backgroundFor = map.id;
       landscape = new Image();
+      if (redraw) landscape.onload = redraw;
       landscape.src = assets[vistas[map.id]];
     }
     layout = transform(w, h, map, hero, ui.overview);
+    if (ui.lens) {
+      // 셔터를 누른 순간의 월드 좌표와 도약 높이로 촬영한다. 조작 표식과 촬영자는 뺀다.
+      const {x,y,h:jump} = ui.lens, k = w / 1.9;
+      layout = {k, ox:w/2 - (x-y)*k, oy:h*0.43 - (x+y)*k/2 + (jump*11+3)*k/24};
+    }
     vista(w, h, pal, time, night, map.id === 'desert' ? ui.sunSide : 0);
     const tiles = [];
     map.rows.forEach((row, y) => Array.from(row).forEach((ch, x) => tiles.push({ x, y, ch, depth: x + y })));
@@ -773,7 +863,7 @@ function makeRoadArt(canvas) {
           ctx.setLineDash([]);
         }
         if (ui.route.some((p) => p.x === x && p.y === y)) oval(0, 0, 2, 1.1, '#fff1be');
-        if (map.signs[ch]) {
+        if (map.signs[ch] && !ui.lens) {
           ctx.strokeStyle = s.flags[ch] ? '#8aa98d' : '#f5d995';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 2]);
@@ -792,6 +882,21 @@ function makeRoadArt(canvas) {
       ctx.setLineDash([3, 4]);
       line(path, '#316e74b5', 2);
       ctx.setLineDash([]);
+    }
+    if (map.id === 'kiln') {
+      for (const [x,y,dx,dy] of s.wheels || []) {
+        place(x,y,() => {
+          ctx.rotate(Math.atan2((dx+dy)/2, dx-dy));
+          for (const y of [-3,3]) line([[-13,y],[13,y]], '#70472999', 1.4);
+        });
+      }
+    }
+    if (map.id === 'sea') {
+      for (const [x,y,count] of s.stepsBack || []) place(x,y,() => prints(count,'#66412db5'));
+      for (const {x,y} of ui.footprints) place(x,y,() => {
+        oval(0,0,8,5,'#fce09b');
+        prints(1,'#5e3a2b');
+      });
     }
     const actors = [
       ...tiles.map((t) => ({ ...t, paint: () => landmark(t.ch, map, s, noise(t.x, t.y), time, ui.sunSide) }))
@@ -831,20 +936,27 @@ function makeRoadArt(canvas) {
     }
     if (map.id === 'frogs') {
       for (const o of ui.frogs) {
-        actors.push({ x: o.x, y: o.y, depth: o.x + o.y + 0.3, paint: () => frog(0, 0, o.h, o.dir) });
+        actors.push({ x: o.x, y: o.y, depth: o.x + o.y + 0.3, paint: () => {
+          if (ui.stepMode && o.h > 0.01) {
+            ctx.setLineDash([1.8,1.5]);
+            line([[0,0],[0,-o.h*11]],'#fff1b9',1.5);
+            ctx.setLineDash([]);
+          }
+          frog(0,0,o.h,o.dir);
+        }});
       }
     }
     if (map.id === 'sea') {
       for (const [j, id] of ['A', 'H'].entries())
         if (s.flags[id])
           actors.push({
-            x: hero.x - 0.25 - j * 0.22,
-            y: hero.y + 0.3,
+            x: hero.x + (j ? 0.14 : -0.43),
+            y: hero.y + (j ? -0.43 : 0.14),
             depth: hero.x + hero.y + 0.18,
             paint: () => person(-1, 0, j ? '#b87851' : '#7c998b', 0, time, f < 1, false)
           });
     }
-    actors.push({
+    if (!ui.lens) actors.push({
       x: hero.x,
       y: hero.y,
       depth: hero.x + hero.y + 0.5,
@@ -862,23 +974,77 @@ function makeRoadArt(canvas) {
       place(a.x, a.y, () => {
         if (a.ch && ['P', '#', '^'].includes(a.ch)) {
           const pt = projected(a.x, a.y),
-            height = layout.k * (a.ch === 'P' ? 1.9 : 1);
+            height = layout.k * (a.ch === 'P' ? 2.4 : 1);
           const overlaps = (o) => {
             const q = projected(o.x, o.y);
             return (
               a.depth > o.x + o.y &&
-              Math.abs(q.x - pt.x) < layout.k * 0.81 &&
+              Math.abs(q.x - pt.x) < layout.k * (a.ch === 'P' ? 1.25 : 0.81) &&
               pt.y - q.y < height &&
               pt.y >= q.y
             );
           };
-          if (overlaps(hero) || (s.cart && overlaps(s.cart))) ctx.globalAlpha = 0.33;
+          if (overlaps(ui.lens || hero) || (s.cart && overlaps(s.cart))) ctx.globalAlpha = 0.33;
         }
         a.paint();
       })
     );
+    if (ui.cartPreview) {
+      const { x, y, blocked } = ui.cartPreview;
+      if (blocked && ui.bump && now < ui.bump.until) place(hero.x,hero.y,() => {
+        person(-14, 0, '#29778b', -1, time, false, false);
+        line([[-16,-12],[-19,-11],[-24,-15]],'#e4aa77',2);
+        oval(-24,-15,1.7,1.7,'#e4aa77');
+      });
+      const start = projected(s.cart.x, s.cart.y), end = projected(x,y);
+      const distance = Math.hypot(end.x-start.x, end.y-start.y);
+      ctx.save();
+      ctx.translate(start.x, start.y-4);
+      ctx.rotate(Math.atan2(end.y-start.y, end.x-start.x));
+      const color = blocked ? '#96372a' : '#155d58';
+      line([[distance*0.38,0],[distance,0]],'#ffe7ab',5);
+      line([[distance*0.38,0],[distance,0]],color,2.5);
+      ctx.translate(distance,0);
+      if (blocked) {
+        oval(0,0,8,8,color);
+        for(const n of [-1,1]) line([[-4,4*n],[4,-4*n]],'#ffedc8',2);
+      } else poly([[5,0],[-5,6],[-5,-6]],color,'#ffedc8');
+      ctx.restore();
+    }
+    if (ui.sketch) place(ui.sketch.x, ui.sketch.y, () => {
+      ctx.translate(0,-16 - Math.sin(time*2)*2);
+      oval(0,0,7,7,'#70452fcf');
+      poly([[0,-7],[2,-2],[7,0],[2,2],[0,7],[-2,2],[-7,0],[-2,-2]],'#ffe295','#fff1bd');
+    });
+    if (ui.miss) {
+      const {x,y,late,dir} = ui.miss;
+      place(x,y,() => {
+        ctx.translate(0,-35);
+        oval(0,0,16,13,'#213739ed');
+        ctx.scale(1.55,1.55);
+        ctx.translate(0,3);
+        if (late) {
+          for (const side of [-1,1]) {
+            line([[3*side,-1],[6*side,-5]],'#94daca',1);
+            oval(7*side,-7,1,1.5,'#cafffc');
+          }
+          oval(0,-2,5,1,'#cafffc');
+        } else frog(0,0,0,dir);
+      });
+    }
     if (map.id === 'years') {
-      const pt = projected(s.x, s.y);
+      for (const id of ['X','Y']) {
+        const site = ui.points[id];
+        if (s.flags[id] || Math.abs(s.x-site.x) + Math.abs(s.y-site.y) > 1) continue;
+        place(site.x,site.y,() => {
+          const packed = s.flags[id+'rest'] && ui.cloud;
+          const side = packed ? 19 : -16;
+          person(side, 4, id==='Y' ? '#508e83' : '#b87851', packed ? -1 : 1, time, !s.flags[id+'rest'], false);
+          if(id==='Y' && s.campChecks)
+            person(side-10,10,'#c57358',1,time,packed,false);
+          if (packed) box(side-3,-6,6,4,4,timber);
+        });
+      }
       const lift = ui.cloud;
       ctx.save();
       ctx.globalAlpha = 0.72;
@@ -950,7 +1116,7 @@ function makeRoadArt(canvas) {
       const pt = projected(ui.goal.x, ui.goal.y),
         words = ui.goal.name,
         m = 14,
-        bob = Math.sin(now / 300) * 2;
+        bob = Math.sin(time * 3.33) * 2;
       ctx.font = 'bold ' + (w < 500 ? 12 : 14) + 'px Dodum, sans-serif';
       const tw = ctx.measureText(words).width,
         top = pt.y - layout.k * 1.4,
@@ -1000,6 +1166,11 @@ function makeRoadArt(canvas) {
       ctx.textAlign = 'left';
     }
     if (ui.bump && now < ui.bump.until) {
+      if (ui.bump.tie) place(ui.bump.tie.x, ui.bump.tie.y, () => {
+        const offset = Math.sin(time*13)*2;
+        line([[-10,-6],[-3,-1+offset],[5,1],[10,4]],'#954623',2);
+        line([[-1,-3],[1,2]],'#ffe599',2);
+      });
       const pt = projected(ui.bump.x, ui.bump.y);
       line(
         [
@@ -1031,5 +1202,121 @@ function makeRoadArt(canvas) {
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, w, h);
   }
-  return { draw, cellAt, projected };
+  function sketch(map) {
+    ctx.save();
+    ctx.translate(56,60);
+    ctx.scale(2,2);
+    ctx.fillStyle = map.id === 'reeds' ? '#669c9b' : '#e9cb93';
+    ctx.fillRect(-28,-30,56,56);
+    if (map.id === 'kiln') {
+      for (const y of [4,8]) line([[-22,y+6],[0,y],[21,y+7]],'#916342',1.5);
+      cart(true);
+    } else if (map.id === 'reeds') {
+      reeds(0.32,0);
+      ctx.translate(8,7);
+      ripples(0);
+    } else if (map.id === 'frogs') {
+      ctx.scale(1.65,1.65);
+      ctx.translate(0,5);
+      frog(0,0,0.84,1);
+      for(const side of [-1,1]) oval(side*7,-9,1,1.8,'#497a84');
+    } else if (map.id === 'sea') {
+      ctx.rotate(-0.44);
+      for(let j=0;j<3;j++) {
+        ctx.translate(0, j ? 11 : -11);
+        prints(j+1,'#77452e');
+      }
+    } else if (map.id === 'desert') {
+      oval(-15,-18,6,6,'#fff4c1');
+      rock(0.2,-1);
+    } else if (map.id === 'ridge') {
+      ctx.scale(1.85,1.85);
+      landmark('R',map,{},0.25,0,-1);
+    } else {
+      ctx.translate(0,7);
+      landmark('X',map,{turn:1, flags:{Xrest:true}},0.7,0,-1);
+    }
+    ctx.restore();
+  }
+  // 두 야영지를 비교하는 그림. 왼쪽은 처음 진을 치던 때, 오른쪽은 지금의 턴을 읽는다.
+  function campScene({night,firstNight,lift,phase,water,offered,look,hand}) {
+    function sky(first) {
+      const dark = first ? firstNight : night;
+      const rising = !first && lift;
+      const gradient = ctx.createLinearGradient(0,0,0,139);
+      gradient.addColorStop(0,dark ? '#152639' : '#50859a');
+      gradient.addColorStop(.7,dark ? '#604961' : '#f7cd93');
+      gradient.addColorStop(1,dark ? '#da8150' : '#daa36c');
+      ctx.fillStyle=gradient;
+      ctx.fillRect(0,0,180,156);
+      if(dark) for(let i=0;i<33;i++)
+        oval(5+169*noise(i,1),7+83*noise(i,6),.9,.8,'#ffe7b4');
+      oval(143,32,11,11,dark?'#fce3b7':'#fff4bd');
+      if (dark) oval(148,28,11,11,'#2c3147');
+      for(let i=0;i<3;i++){
+        const y=76+i*19;
+        poly([[0,y],[25,y-9],[68,y-5],[110,y-14],[145,y-6],[180,y-19],[180,156],[0,156]],
+          [dark?'#473953':'#ac7967',dark?'#6b454b':'#ba8361',dark?'#82594f':'#da9e6e'][i]);
+      }
+      for(let i=0;i<22;i++) oval(173*noise(i,4),109+45*noise(i,8),1+3*noise(8,i),.8,'#64372577');
+      ctx.save();
+      ctx.translate(91,112);ctx.scale(1.95,1.95);tent();
+      if(!first) line([[-15,-12],[-1,-22],[12,-18]],'#4c716f',1.9);
+      ctx.restore();
+      for(let i=0;i<2;i++){
+        const walking=!first && phase==='meet' && i===0, departing=!first && phase==='leave';
+        const x=walking?16:i?151:28, y=walking?143:132;
+        const dir=departing?1:i?-1:1;
+        if(walking) for(let j=0;j<4;j++) oval(2+j*3,148-j%2*3,1.4,.9,'#784e36');
+        person(x,y,i?'#50837d':'#b1664e',dir,.11,walking,false);
+        if(!first && phase!=='wait') {
+          box(x-5*dir,y-9,7,4,8,timber);
+          line([[x-6*dir,y-13],[x,y-12],[x+2*dir,y-8]],'#ffe0ae',1.3);
+        } else box(x+(i?-11:8),132,8,6,6,sunBrick);
+      }
+      const y=rising ? 23 : 57;
+      oval(89,y+8,42,8,dark?'#ea8a4a':'#cfb99a');
+      for(let i=0;i<7;i++) oval(54+i*11,y+6*Math.sin(i*1.4),13,10+i%3,dark?'#ffce82':'#fff5d5');
+      oval(83,y-5,18,12,dark?'#ffe5a1':'#fffbe8');
+    }
+    ctx.save();ctx.scale(canvas.width/360,canvas.height/156);
+    for (let i=0;i<2;i++) {
+      ctx.save();ctx.translate(180*i,0);
+      ctx.beginPath();ctx.rect(0,0,180,156);ctx.clip();
+      sky(i===0);
+      if(look===i) {
+        ctx.save();ctx.beginPath();ctx.arc(88,54,47,0,Math.PI*2);ctx.clip();
+        ctx.translate(88,54);ctx.scale(1.65,1.65);ctx.translate(-88,-54);
+        sky(i===0);ctx.restore();
+        ctx.beginPath();ctx.arc(88,54,47,0,Math.PI*2);ctx.lineWidth=5;ctx.strokeStyle='#f5d994';ctx.stroke();
+        line([[124,84],[149,112]],'#573827',10);
+        line([[124,82],[149,110]],'#d9a64d',5);
+      }
+      ctx.restore();
+    }
+    line([[180,0],[180,156]],'#253339',3);
+    if(water){
+      // 같은 자리의 두 동료를 가까이에서 살핀다. 빈손과 물병의 윤곽을 색 없이도 구별한다.
+      ctx.save();ctx.translate(0,-42);ctx.scale(2,1.28);sky(false);ctx.restore();
+      for(let i=0;i<2;i++){
+        ctx.save();ctx.translate(i?269:91,146);ctx.scale(i?-4.4:4.4,4.4);
+        person(0,0,i?'#31706f':'#aa593d',1,0,false,true);
+        line([[2,-12],[5,-8],[8,-9]],'#d5a178',2.2);
+        if(hand!==i || offered) {
+          line([[7,-9],[8,-12],[10,-12],[10,-9]],'#213b41',1.1);
+          oval(9,-7.3,3,3.9,'#215562');
+          oval(8.5,-7.6,2.3,3,'#66bbca');
+          line([[8,-11],[10,-11]],'#fdf3b4',1.3);
+          line([[7,-7],[10,-7]],'#fcf0af',.7);
+        } else {
+          oval(8.5,-9,1.4,1,'#ffd2a1');
+          line([[7,-12],[7,-14]],'#fff1b1',.7);
+          line([[10,-11],[12,-13]],'#fff1b1',.7);
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  return { draw, cellAt, projected, reedsPair, sketch, campScene };
 }

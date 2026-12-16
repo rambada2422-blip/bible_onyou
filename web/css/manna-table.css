@@ -1,0 +1,79 @@
+/* 『탐험대 이야기』의 그림 수첩. 색과 함께 잎·해·물결 표식, 손과 몫으로 구분한다. */
+.wf-sketch button.mt-open,.wf-live-panel .wf-sketch button.mt-open {width:100%;margin-top:6px;min-height:44px;background:#19584f;color:#fffbe4}
+.wf-sketch .mt-open[hidden],.wf-dialog-body:has(.mt-table)>button[hidden] {display:none!important}
+.wf-sketch.mt-table,.wf-live-panel .wf-sketch.mt-table {position:relative;display:block;isolation:isolate;min-width:0}
+.mt-tents {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1.3vw,10px)}
+.wf-sketch .mt-tents button.mt-tent {--cloth:#b05c42;--edge:#793d30;appearance:none;position:relative;display:grid;gap:4px;grid-template-rows:40px auto 41px 36px auto;align-items:center;justify-items:center;overflow:hidden;background:linear-gradient(#fbe7bc 0 55%,#f8f0d6 55%);color:#372d20;border:2px solid #ad865c;border-radius:18px 18px 10px 10px;padding:0 2px 7px;min-height:44px;min-width:0;line-height:1.2;touch-action:none;opacity:1;font-size:.93rem}
+.wf-sketch .mt-tents button.mt-0 {--cloth:#34775e;--edge:#205340}
+.wf-sketch .mt-tents button.mt-2 {--cloth:#437d99;--edge:#23546e}
+.mt-roof {width:calc(100% + 6px);height:42px;display:grid;place-items:center;position:relative;background:repeating-linear-gradient(106deg,var(--cloth) 0 11px,var(--edge) 11px 19px);border-bottom:5px solid var(--edge);box-shadow:0 3px 0 #73412828}
+.mt-symbol {display:block;position:relative;height:25px;width:25px;border-radius:50%;background:#fff1c9;border:1px solid #fff8e0;box-shadow:0 1px 3px #44332652}
+.mt-symbol::before {content:"";position:absolute;inset:5px 4px;border-radius:100% 1px;background:#2f7455;transform:rotate(-15deg)}
+.mt-1 .mt-symbol::before {inset:5px;border-radius:50%;background:#dc7628;box-shadow:0 0 0 2px #ffd071}
+.mt-2 .mt-symbol::before {inset:6px 4px;border-radius:35% 60%;background:none;border-block:3px solid #32678b;transform:rotate(8deg)}
+.mt-people {display:flex;justify-content:center;align-items:flex-end;width:100%;height:100%;padding-inline:2px;box-sizing:border-box}
+.mt-person {position:relative;display:block;flex:0 1 22px;max-width:22px;height:38px;--dress:#318271}
+.mt-p1 {--dress:#a14e34;height:33px}
+.mt-p2 {--dress:#486789;height:35px}
+.mt-person::before {content:"";display:block;position:absolute;width:min(90%,18px);aspect-ratio:1;top:3px;left:50%;transform:translateX(-50%);border-radius:48%;background:radial-gradient(circle at 35% 58%,#362c24 0 7%,transparent 8%),radial-gradient(circle at 67% 58%,#362c24 0 7%,transparent 8%),linear-gradient(155deg,#43362d 37%,#d68e57 38%);box-shadow:0 0 0 1px #956340;z-index:1}
+.mt-person::after {content:"";position:absolute;inset:39% 11% 0;background:linear-gradient(transparent 62%,#f7cc85 63% 73%,transparent 74%),var(--dress);border-radius:50% 50% 26% 26%}
+.mt-person i {position:absolute;height:13px;bottom:6px;width:5px;background:#995131;border:1px solid #fff5c9;border-radius:5px;left:1px;transform-origin:center 90%;transform:rotate(135deg)}
+.mt-person.mt-hand i {transform:rotate(-24deg);height:17px;bottom:13px;left:1px}
+.mt-wait .mt-hand i {animation:mt-ask .48s ease-in-out alternate 5}
+@keyframes mt-ask {to {transform:rotate(-4deg) translateY(-3px)}}
+.mt-portions {display:flex;justify-content:center;gap:5px 1px;width:100%;max-width:124px;flex-wrap:wrap;align-content:center;min-height:28px}
+.mt-cup {display:block;position:relative;width:clamp(15px,18%,23px);height:11px;border-radius:2px 2px 11px 11px;background:#a35d34;border-bottom:3px solid #71402c;box-sizing:border-box;margin-top:2px}
+.mt-cup:not(.mt-empty)::before {content:"";position:absolute;inset:-4px 1px auto;height:6px;border:1px solid #bd9858;background:radial-gradient(#bf9a56 0 17%,transparent 20%) 0 0/5px 5px,#fffbe7;border-radius:50%}
+.mt-cup.mt-blue {border-block-color:#154d80;background:linear-gradient(#9c5129 0 30%,#154d80 30% 55%,#ffe1b5 55% 80%,#154d80 80%)}
+.mt-cup.mt-empty {background:none;border:1.5px dashed #8b653c}
+.mt-cup.mt-spare {background:#9c4b35;transform:rotate(12deg);outline:1px solid #a14a20;outline-offset:1px}
+.mt-count {font-size:clamp(12.5px,3.5vw,15px);letter-spacing:-.04em;white-space:nowrap}
+.wf-sketch .mt-tents button.mt-full {border-color:#477f67;background:linear-gradient(#fbe7bc 0 53%,#daebcd 53%)}
+.wf-sketch .mt-tents button.mt-extra {border-style:dashed;border-color:#a44721}
+.wf-sketch .mt-tents button[aria-pressed=true],.wf-sketch .mt-tents button.wf-aim {outline:3px solid #ba620a;outline-offset:-5px;box-shadow:0 0 0 2px #f8bf40}
+.mt-tools {display:flex;align-items:stretch;justify-content:space-between;gap:6px;margin-top:8px}
+.wf-sketch .mt-tools button {min-height:44px;flex:1 1 40%;margin:0;padding:6px 3px;line-height:1.2;font-size:clamp(.85rem,3.5vw,1rem);border-radius:12px;background:#fff8dc;color:#1f4037;border:1px solid #537568}
+.wf-sketch .mt-tools button.mt-tool {flex-basis:55%;background:#24544d;color:#fff9e8}
+.wf-sketch .mt-tools button.mt-stock {touch-action:none;background:#914a25;border-bottom:4px solid #703b20}
+.wf-sketch .mt-tools button.mt-selected {outline:3px solid #ffd861;outline-offset:-5px}
+.wf-sketch.mt-table button:focus-visible {outline:3px solid #214fa6;outline-offset:1px}
+.mt-carry {z-index:3;position:absolute;transform:translate(-50%,-80%);background:#9c532b;color:#fff4d9;display:grid;place-items:center;padding:0 9px;height:26px;border-radius:7px 7px 22px 22px;border:2px solid #fff9eb;box-shadow:0 5px 9px #381e1a64;pointer-events:none}
+.wf-sketch .mt-patch {display:inline-block;margin-left:4px;vertical-align:middle}
+.wf-sketch .mt-patch .mt-symbol {width:22px;height:22px;box-sizing:border-box}
+.wf-sketch .mt-patch .mt-symbol::before {inset:5px}
+.mt-stock.wf-lift {touch-action:none}
+@media (max-height:480px) and (min-width:480px){
+  .wf-dialog:has(.mt-table) {width:min(96vw,760px);max-height:97dvh}
+  .wf-dialog:has(.mt-table) .wf-dialog-body {padding:6px 12px}
+  .wf-dialog:has(.mt-table) p,.wf-live-panel:has(.mt-table) p {margin:3px 0;line-height:1.16;font-size:.89rem}
+  .wf-dialog:has(.mt-table) small {font-size:.77rem}
+  .wf-sketch.mt-table,.wf-live-panel .wf-sketch.mt-table {display:grid;grid-template-columns:minmax(0,1fr) minmax(102px,24%);gap:9px;align-items:center}
+  .wf-sketch .mt-tents button.mt-tent {grid-template-rows:30px auto 35px 32px auto;gap:1px;padding-bottom:3px}
+  .mt-roof {height:29px;border-bottom:2px solid var(--edge)}
+  .mt-person {max-height:34px}
+  .mt-tools {flex-direction:column;gap:6px;margin-top:0}
+  .wf-sketch .mt-tools button {flex-basis:auto}
+}
+@media (prefers-reduced-motion:reduce){.mt-wait .mt-hand i{animation:none}}
+/* 두 날의 기록도 그릇에서 사진까지 손을 놓지 않도록 한 화면에 둔다. */
+.wf-dialog:has(.wf-dishes) {max-height:96dvh}
+.wf-dialog-body:has(.wf-dishes) .wf-game-art {max-height:26dvh;width:auto;max-width:100%;margin:auto}
+.wf-dialog-body:has(.wf-dishes)>p {margin-block:7px;line-height:1.3}
+@media (max-height:650px) {
+  .wf-dialog:has(.wf-dishes) .wf-dialog-body {padding:6px 10px}
+  .wf-dialog-body:has(.wf-dishes) .wf-game-art {max-height:20dvh}
+  .wf-dialog-body:has(.wf-dishes)>button {margin:0}
+}
+@media (max-height:480px) and (min-width:480px) {
+  .wf-dialog:has(.wf-dishes) {width:min(97vw,760px);max-height:98dvh}
+  .wf-dialog:has(.wf-dishes,.mt-table) header {padding:3px 11px}
+  .wf-dialog:has(.wf-dishes) .wf-dialog-body {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 7px}
+  .wf-dialog-body:has(.wf-dishes)>small,.wf-dialog-body:has(.wf-dishes)>p:first-of-type,.wf-dialog-body:has(.wf-dishes)>.wf-sketch {grid-column:1 / -1}
+  .wf-dialog-body:has(.wf-dishes)>small {font-size:.77rem}
+  .wf-dialog-body:has(.wf-dishes)>p {margin:0;line-height:1.18;font-size:.89rem}
+  .wf-dialog-body .wf-sketch:has(.wf-dishes) {display:grid;grid-template-columns:minmax(0,43%) 1fr;align-items:center;gap:4px 8px}
+  .wf-dialog-body .wf-sketch:has(.wf-dishes) .wf-game-art {grid-column:1;grid-row:1 / span 2;max-height:min(147px,46dvh)}
+  .wf-dialog-body .wf-sketch:has(.wf-dishes)>:is(button,.wf-dishes) {grid-column:2;margin:0}
+  .wf-dialog-body .wf-sketch .wf-dishes button.wf-dish {gap:1px;padding:3px 2px;line-height:1.08;font-size:.91rem}
+  .wf-dialog-body .wf-dishes img {height:30px;width:30px}
+}

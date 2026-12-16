@@ -73,6 +73,144 @@
     drawPicture(picture,stage,'song','song','',0);
     return song;
   }
+  // 물벽을 따라 한 걸음 옮기면 물결 두 곳에서 짧게 포말이 튄다.
+  function waterSpray(frame,step){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||!frame.animate)return;
+    const previous=frame.querySelector('.rs-spray');
+    if(previous)previous.remove();
+    const spray=el('div',{class:'rs-spray','aria-hidden':'true'});
+    const left=(step/5)%2===1;
+    for(let i=0;i<18;i++){
+      const drop=el('i',{});
+      drop.style.left=(left?37+i*.81:83+i*1.08)+'%';
+      drop.style.top=(left?2+i*1.37:31-i*2)+'%';
+      const drift=(left?1:-1)*(4+Math.random()*9),height=(6+Math.random()*13);
+      drop.animate([{transform:'translate(0,0)',opacity:.3},{transform:'translate('+drift*.62+'px,-'+height+'px)',opacity:.95,offset:.38},
+        {transform:'translate('+drift+'px,'+height*.9+'px)',opacity:0}],{duration:510+Math.random()*300,delay:i*4,fill:'both'});
+      spray.append(drop);
+    }
+    frame.append(spray);setTimeout(()=>spray.remove(),920);
+  }
+  // 원래 그림의 실제 부분을 확대한다. 사진은 나이별 수첩에 조준 위치만 남긴다.
+  function journeyLens(sound,stop,onShot){
+    const tier=app.state.tier||'t2',saved=app.state.seaWindow?.[tier];
+    const targets=[
+      {id:'child',label:'올려다보는 아이',x:25,y:45,who:'choeon',name:'최온',cue:'왼쪽에서 누군가의 옷을 잡은 아이를 찾아봐.',
+        answer:'아이가 고개를 들었어. 눈길을 따라 위를 볼까?',gaze:'ahead'},
+      {id:'wall',label:'물벽의 물보라',x:33,y:17,who:'hyu',name:'휴',cue:'아이의 시선 위로 푸르게 솟은 물결을 찾아봐.',
+        answer:'물보라가 머리보다 높아! 그런데 발밑은 어떨까?',gaze:'water'},
+      {id:'feet',label:'마른 땅과 맨발',x:61,y:82,who:'onwoo',name:'온우',cue:'그림 아래에서 맨발로 걷는 아이를 찾아봐.',
+        answer:'발이 닿는 길은 말라 있어. 앞서가는 사람들도 살펴보자.',gaze:'ground'},
+      {id:'line',label:'굽어지는 행렬',x:72,y:51,who:'hyu',name:'휴',cue:'아침빛 아래 멀리 이어지는 줄을 찾아봐.',
+        answer:'두 물벽 사이로 행렬이 굽이굽이 이어져. 우리 곁의 아이도 보이니?',gaze:'ahead'}
+    ];
+    const valid=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y);
+    const photos=new Map();
+    if(Array.isArray(saved?.prints))for(const shot of saved.prints){
+      if(valid(shot)&&targets.some(t=>t.id===shot.id))photos.set(shot.id,shot);
+    }
+    const openButton=button(onShot?'사람들 곁으로':'물벽 사이 사진 다시 보기',openLens,'rs-control rs-eye');
+    function count(){return photos.size+' / '+targets.length;}
+    function label(){if(onShot)openButton.textContent=photos.size?'다시 둘러보기 · '+count():'사람들 곁으로';}
+    label();
+    function openLens(){
+      stop();
+      const source=BO.redSeaImages?.walls||'./assets/red-sea/walls.webp';
+      const latest=app.state.seaWindow?.[tier],first=valid(latest)?latest:{x:49,y:49};
+      let x=first.x,y=first.y,drag,current;
+      const lens=el('dialog',{class:'rs-lens','aria-labelledby':'rs-lens-title'});
+      const leave=button('돌아가기',()=>lens.close());
+      const region=el('strong',{}),amount=el('small',{});
+      const stage=el('div',{class:'rs-near',tabindex:'0',role:'group',
+        'aria-label':'가까이 보기. 그림을 밀거나 방향키로 시선을 옮기고 엔터로 찍어요.'});
+      const focus=el('div',{class:'rs-aim','aria-hidden':'true'});
+      const target=el('i',{class:'rs-find-place',hidden:true,'aria-hidden':'true'});
+      const map=el('div',{class:'rs-horizon',role:'img','aria-label':'왼쪽의 아이와 물벽, 오른쪽의 행렬과 아래쪽의 맨발. 가까이 볼 자리를 짚어요.'},
+        el('img',{src:source,alt:'',draggable:'false'}),focus,target);
+      const find=button('같이 찾기',help);
+      const shutter=button('이 모습 찍기',shoot,'rs-primary');
+      const prints=el('div',{class:'rs-looks',role:'group','aria-label':'내가 찍은 사진'});
+      const text=el('span',{}),voice=el('div',{class:'rs-voice',role:'status'},text);
+      let friend;
+      function say(t,message){
+        if(friend!==t.who){friend=t.who;voice.replaceChildren(app.pic(friend+'-avatar','',''),text);}
+        text.textContent=t.name+' · '+message;
+      }
+      function showPhoto(node,position){
+        node.style.backgroundImage='url("'+source+'")';
+        // 3배 확대. 위치를 중심에 맞추고 가장자리에서 화면 밖을 보여주지 않는다.
+        node.style.backgroundPosition=(position.x*1.5-25)+'% '+(position.y*1.5-25)+'%';
+      }
+      function aim(a,b){
+        x=Math.max(16.67,Math.min(83.33,a));y=Math.max(16.67,Math.min(83.33,b));
+        showPhoto(stage,{x,y});focus.style.left=x+'%';focus.style.top=y+'%';
+        const tolerance=tier==='t1'?1.2:tier==='t3'?.8:1;
+        current=targets.find(t=>Math.hypot((x-t.x)/10,(y-t.y)/15)<=tolerance);
+        stage.classList.toggle('framed',Boolean(current));focus.classList.toggle('framed',Boolean(current));
+        region.textContent=current?current.label:'관찰경을 옮겨요';
+        shutter.textContent=current&&photos.has(current.id)?'다시 찍기':'이 모습 찍기';
+      }
+      function keep(){
+        if(!app.state.seaWindow||typeof app.state.seaWindow!=='object'||Array.isArray(app.state.seaWindow))app.state.seaWindow={};
+        app.state.seaWindow[tier]={x,y,prints:Array.from(photos.values())};
+        app.save();label();
+      }
+      function help(){
+        const next=targets.find(t=>!photos.has(t.id))||targets[0];
+        say(next,next.cue);target.hidden=false;target.style.left=next.x+'%';target.style.top=next.y+'%';
+      }
+      function gallery(){
+        amount.textContent='내 사진 · '+count();prints.replaceChildren();
+        for(const [id,position] of photos){
+          const t=targets.find(target=>target.id===id);
+          const shot=button('',()=>{
+            aim(position.x,position.y);keep();say(t,t.answer);stage.focus({preventScroll:true});
+            stage.scrollIntoView({block:'nearest'});
+          },'rs-lens-photo');
+          shot.setAttribute('aria-label',t.label+' 사진 열기');
+          shot.append(el('span',{},t.label));showPhoto(shot,position);prints.append(shot);
+        }
+      }
+      function shoot(){
+        if(!current){help();return;}
+        const t=current;target.hidden=true;
+        photos.set(t.id,{id:t.id,x,y});keep();gallery();sound('shutter');
+        if(onShot)onShot(t);
+        say(t,photos.size===targets.length?'네 장을 모았어. 아래 사진을 짚으면 다시 살펴볼 수 있어.':t.answer);
+      }
+      function controls(node,overview){
+        function point(e){
+          const box=node.getBoundingClientRect();
+          if(overview)aim((e.clientX-box.left)*100/box.width,(e.clientY-box.top)*100/box.height);
+          else aim(drag.x-(e.clientX-drag.startX)*100/box.width/3,drag.y-(e.clientY-drag.startY)*100/box.height/3);
+        }
+        node.addEventListener('pointerdown',e=>{
+          if(!e.isPrimary||e.button!==0)return;
+          drag={x,y,startX:e.clientX,startY:e.clientY,id:e.pointerId};
+          node.setPointerCapture(e.pointerId);point(e);
+        });
+        node.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)point(e);});
+        node.addEventListener('lostpointercapture',()=>{drag=null;keep();});
+      }
+      controls(stage,false);controls(map,true);
+      stage.addEventListener('keydown',e=>{
+        const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key];
+        if(d){e.preventDefault();aim(x+d[0],y+d[1]);keep();}
+        else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)shoot();}
+      });
+      lens.append(el('header',{},el('h2',{id:'rs-lens-title'},'물벽 사이에서'),leave),
+        el('div',{class:'rs-lens-pages'},
+          el('section',{},stage,el('div',{class:'rs-lens-count'},region,amount),voice),
+          el('section',{},map,el('p',{},'작은 그림을 짚거나 큰 그림을 밀어 봐요.'),
+            el('div',{class:'rs-lens-tools'},shutter,find),prints)));
+      lens.addEventListener('close',()=>{lens.remove();openButton.focus({preventScroll:true});},{once:true});
+      openButton.after(lens);aim(x,y);gallery();
+      say(targets[0],photos.size?'남긴 사진을 다시 보거나 원하는 순서로 찾아봐.':'물벽과 사람들 곁으로 가 보자. 어디부터 볼까?');
+      lens.showModal();
+    }
+    return {button:openButton,has:()=>photos.size>0};
+  }
+
   // tour: 후반 원정에서 들어온 길. 마른 길은 물벽 사이(1인칭)에서 한 번만 걷고, 여기서는 바닷가·건너편·소고·일지를 잇는다.
   function open(leave,onward,{coastEntry=false,revisit=false,entry=0,sideTrip=false,tour=null}={}) {
     let s=app.state.redSea;
@@ -85,8 +223,18 @@
     }
     if(s.echoBeat!==undefined && (s.beat!==3 || !Number.isInteger(s.echoBeat) || s.echoBeat<0 || s.echoBeat>5))delete s.echoBeat;
     if(s.looked!==undefined && (!Number.isInteger(s.looked)||s.looked<0||s.looked>3))delete s.looked;
-    const music=BO.sceneMusic.create(),instrument=BO.redSeaPlay.instrument();
+    const fx=BO.wildFeel.audio();
+    const music=BO.sceneMusic.create({campaign:!!tour}),instrument=BO.redSeaPlay.instrument();
+    let effectTimer;
+    function stopEffect(){clearTimeout(effectTimer);fx.stop();}
+    function effect(name){
+      if(music.button.dataset.muted==='true'||document.hidden)return;
+      clearTimeout(effectTimer);fx.play(name);
+      effectTimer=setTimeout(stopEffect,560);
+    }
+    music.button.addEventListener('click',()=>{if(music.button.dataset.muted==='true'){stopEffect();instrument.close();}});
     const sound={close:instrument.close,hit(kind){
+      if(music.button.dataset.muted==='true'||document.hidden)return;
       if(kind!=='step')music.duck();
       instrument.hit(kind);
     }};
@@ -107,7 +255,7 @@
       if(!revisit){saveProgress();return;}
       try { history.replaceState({redSeaCoast:{view:s.view,seen:s.seen}},''); } catch (_) {}
     }
-    function quiet(){stopAction();sound.close();}
+    function quiet(){stopAction();sound.close();stopEffect();}
     function exit(fn){
       quiet();music.close();window.removeEventListener('pagehide',quiet);window.removeEventListener('blur',quiet);fn();
     }
@@ -141,11 +289,37 @@
         music.setCue('red-sea-'+(chapter===3?'morning':tracks[key]),.42);
         drawPicture(picture,stage,key,scene,view,dist);
       }
+      function touchScene(onPress){
+        let drag;
+        picture.classList.add('rs-explore');
+        picture.addEventListener('dragstart',e=>e.preventDefault());
+        picture.addEventListener('pointerdown',e=>{
+          if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+          drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+          picture.setPointerCapture(e.pointerId);
+        });
+        picture.addEventListener('lostpointercapture',()=>{drag=null;});
+        picture.addEventListener('pointerup',e=>{
+          if(!drag||e.pointerId!==drag.id)return;
+          const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+          const box=picture.getBoundingClientRect();drag=null;
+          if(Math.abs(dy)>Math.max(18,Math.abs(dx)))return;
+          onPress((e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height,dx);
+        });
+      }
       if(chapter===0){
         const choices=[['shore','앞바다 보기',1],['rear','뒤쪽 길 보기',2]];
-        const knobs=choices.map(([view,label,bit])=>button(label,()=>{
+        function observe(view,bit){
           s.view=view;s.seen|=bit;saveCoast();coast();
-        }));
+          effect(view==='shore'?'ripple':'stone');
+        }
+        const knobs=choices.map(([view,label,bit])=>button(label,()=>observe(view,bit)));
+        touchScene((x,y,dx)=>{
+          const left=Math.abs(dx)>25?dx<0:x<.5;
+          const [view,,bit]=choices[left?1:0];observe(view,bit);
+        });
+        picture.dataset.left='뒤쪽 길';
+        picture.dataset.right='앞바다';
         const moses=button('모세가 전한 말 살피기',()=>{
           s.view='moses';saveCoast();coast();next.focus({preventScroll:true});
         });
@@ -154,7 +328,12 @@
         function coast(){
           const r=coastView(picture,stage,music,s.view);
           story.replaceChildren(note(r));
-          knobs.forEach((b,i)=>{ b.setAttribute('aria-pressed',String(s.view===choices[i][0])); });
+          knobs.forEach((b,i)=>{
+            const [view,label,bit]=choices[i];
+            b.setAttribute('aria-pressed',String(s.view===view));b.setAttribute('aria-label',label);
+            b.textContent=label+((s.seen&bit)?' ✓':'');
+          });
+          status.textContent=s.view==='moses'?'':s.seen===3?'두 방향을 살폈어요.':s.seen===1?'먼지를 따라 뒤쪽 길도 살펴요.':s.seen===2?'앞쪽은 어디까지 갈 수 있을까요?':'그림을 옆으로 밀거나 양쪽을 짚어 봐요.';
           moses.hidden=s.seen!==3 || s.view==='moses';next.hidden=!revisit && s.view!=='moses';
         }
         controls.append(...knobs);footer.append(moses,next);coast();
@@ -181,28 +360,100 @@
         }
         footer.append(enter,reverse,next,again);cross();
       }else if(chapter===1){
+        // 별도 답사를 다시 열어도 본편의 위치나 완료 상태를 덮어쓰지 않는다.
+        const tier=app.state.tier||'t2';
+        const prior=sideTrip&&(app.state.seaWalkNotes?.[tier]||
+          (app.state.redSea?.chapter===1?app.state.redSea:null));
+        const resume=prior&&Number.isInteger(prior.distance)&&prior.distance>0&&prior.distance<100?
+          button('지난 걸음부터 · '+prior.distance+'%',()=>{
+            s.looked=(Number(prior.looked)||0)&3;s.together=(Number(prior.together)||0)&3;
+            move(prior.distance);forward.control.focus({preventScroll:true});
+          }):null;
+        function remember(){
+          if(!sideTrip)return;
+          const all=app.state.seaWalkNotes;
+          if(!all||typeof all!=='object'||Array.isArray(all))app.state.seaWalkNotes={};
+          if(s.distance===100)delete app.state.seaWalkNotes[tier];
+          else if(s.distance>0)app.state.seaWalkNotes[tier]={distance:s.distance,looked:s.looked||0,together:s.together||0};
+          app.save();
+        }
         const slider=el('input',{type:'range',class:'rs-range',min:'0',max:'100',step:'5','aria-label':'마른 길에서 나의 위치'});
         const walking=BO.redSeaPlay.walkingButton;
-        const back=walking('뒤로 걷기',()=>step(-5)),forward=walking('앞으로 걷기',()=>step(5));
-        stopAction=()=>{back.stop();forward.stop();};
+        const back=walking('뒤로 걷기',()=>manual(-5)),forward=walking('앞으로 걷기',()=>manual(5));
+        const follow=button('친구 따라 걷기',()=>timer?pauseWalk():autoWalk());
+        let timer=0;
+        function pauseWalk(){
+          clearTimeout(timer);timer=0;
+          follow.textContent='친구 따라 걷기';follow.setAttribute('aria-pressed','false');
+        }
+        function autoWalk(){
+          if(!picture.isConnected||document.hidden||s.returned){pauseWalk();return;}
+          const moving=step(5);
+          if(!moving||[35,70].includes(s.distance)){
+            pauseWalk();
+            if(moving)status.textContent='친구들이 기다려요. 함께 살필 곳을 그림에서 골라요.';
+            return;
+          }
+          follow.textContent='잠깐 멈추기';follow.setAttribute('aria-pressed','true');
+          timer=setTimeout(autoWalk,390);
+        }
+        function manual(delta){pauseWalk();return step(delta);}
+        stopAction=()=>{back.stop();forward.stop();pauseWalk();};
         const reverse=button('건너온 바다 돌아보기',()=>{s.returned=true;saveProgress();cross();next.focus({preventScroll:true});},'rs-primary');
         const next=button('노랫소리를 따라가기',()=>turn(2),'rs-primary');
         const distanceLabel=el('span',{}), track=el('label',{class:'rs-track'},distanceLabel,slider);
-        slider.addEventListener('input',()=>move(Number(slider.value)));
+        slider.addEventListener('input',()=>{pauseWalk();move(Number(slider.value));});
         const route=el('ol',{class:'rs-route','aria-label':'건너는 길'},['바람 부는 입구','물벽 사이','건너편'].map(t=>el('li',{},t)));
         const help=el('small',{class:'rs-walk-help'},'한 번 누르면 한 걸음, 길게 누르면 계속 걸어요.');
         const sightings=[['water','물벽 올려다보기',1],['ground','발밑 내려다보기',2]];
         const observation=el('div',{class:'rs-look',role:'group','aria-label':'휴의 관찰 수첩'});
         const tally=el('small',{class:'rs-sighting-count'});
         const lookButtons=sightings.map(([key,label,bit])=>button(label,()=>{
-          s.gaze=s.gaze===key?'ahead':key;s.looked=(s.looked||0)|bit;saveProgress();cross();
+          pauseWalk();s.gaze=s.gaze===key?'ahead':key;
+          s.looked=(s.looked||0)|bit;saveProgress();remember();cross();
+          effect(key==='water'?'ripple':'sand');
+          status.textContent=s.gaze==='ahead'?'다시 길을 봐요.':key==='water'?'휴와 물벽을 살폈어요.':'휴와 발밑을 살폈어요.';
         }));
-        observation.append(tally,...lookButtons);
+        touchScene((x,y,dx)=>{
+          if(s.returned)return;
+          if(Math.abs(dx)>25)manual(dx<0?-10:10);
+          else if(s.distance>=35&&s.distance<100&&(y<.36||y>.7))lookButtons[y<.36?0:1].click();
+          else manual(x<.28?-5:5);
+        });
+        const signals=[['choeon','최온',35,0],['onwoo','온우',70,1]].map(([id,name,start,index])=>{
+          const partner=name+(index?'와':'과');
+          const call=button('',()=>{
+            stopAction();s.gaze=sightings[index][0];
+            s.looked=(s.looked||0)|sightings[index][2];
+            s.together=(s.together||0)|(1<<index);saveProgress();remember();cross();
+            effect('found');
+            status.textContent='『탐험대 이야기』 '+partner+' '+(index?'발밑':'물벽')+'을 살피고 나란히 섰어요.';
+          },'rs-companion');
+          call.setAttribute('aria-label',partner+' 함께 보기');
+          const face=el('i',{'aria-hidden':'true'});
+          face.style.backgroundImage='url("'+app.pic(id+'-avatar','','').src+'")';
+          call.append(face,el('span',{},partner+' 함께'));
+          return {start,call};
+        });
+        const lens=journeyLens(effect,stopAction,t=>{
+          s.gaze=t.gaze;
+          if(t.gaze!=='ahead')s.looked=(s.looked||0)|(t.gaze==='water'?1:2);
+          saveProgress();remember();cross();
+          status.textContent='휴의 수첩에 남겼어요 · '+t.label;
+        });
+        observation.append(tally,...lookButtons,lens.button);
         let previous=-1;
         function cross(){
           const i=s.returned?3:s.distance===100?2:s.distance>=35?1:0;
           const r=passageView(picture,stage,music,i,s.distance);
           observation.hidden=i!==1;
+          if(resume)resume.hidden=s.distance!==0;
+          follow.disabled=s.distance===100;
+          const waiting=signals.findIndex(({start},n)=>i===1&&s.distance>=start&&!(s.together&(1<<n)));
+          signals.forEach(({call},n)=>{
+            if(waiting===n){if(!picture.contains(call))picture.append(call);}
+            else call.remove();
+          });
           const look=i===1 && sightings.some(([key])=>key===s.gaze)?s.gaze:'ahead';
           picture.dataset.gaze=look;
           lookButtons.forEach((control,index)=>control.setAttribute('aria-pressed',String(look===sightings[index][0])));
@@ -222,14 +473,22 @@
           const next=Math.max(0,Math.min(100,value));
           if(next===s.distance)return;
           const focused=document.activeElement===forward.control;
-          s.distance=next;s.gaze='ahead';saveProgress();cross();
+          s.distance=next;s.gaze='ahead';status.textContent='';saveProgress();remember();cross();
+          if(next>=35&&next<100){
+            waterSpray(picture,next);
+            if(next===35||next===70)status.textContent=picture.querySelector('.rs-companion')?
+              '그림에서 친구를 짚고 함께 살펴봐요.':'함께 걸어요. 사람들 곁에서 다른 모습도 찾아볼까요?';
+          }
+          if(next===100)status.textContent='건너편에 도착했어요!';
           if(focused && next===100)reverse.focus({preventScroll:true});
         }
         function step(delta){
           move(s.distance+delta);sound.hit('step');
           return s.distance>0 && s.distance<100;
         }
-        controls.append(route,track,back.control,forward.control,help,observation);footer.append(reverse,next);cross();
+        controls.append(route,track,back.control,forward.control,follow,help,observation);
+        if(resume)controls.append(resume);
+        footer.append(reverse,next);cross();
       }else if(chapter===2){
         story.append(note(songView(picture,stage,music)));
         const done=button('홍해 탐험 일지 열기',()=>turn(3),'rs-primary');
@@ -246,6 +505,7 @@
           if(i===1 && s.looked){
             const observed=['물벽','마른 땅'].filter((word,index)=>s.looked&(1<<index));
             d.append(el('p',{class:'rs-journal-look'},'휴와 살핀 곳 · '+observed.join(' · ')));
+            if(s.together)d.append(el('p',{},'나란히 걸은 친구 · '+['최온','온우'].filter((_,n)=>s.together&(1<<n)).join(' · ')));
           }
           d.addEventListener('toggle',()=>{
             if(d.open)illustrate(['rear','return','song'][i],['coast','return','song'][i],i===0?'rear':'');
@@ -253,6 +513,10 @@
           d.open=i===2;story.append(d);
         });
         controls.append(button('홍해 다시 목격하기',()=>{tourFirst=undefined;s=fresh();if(!sideTrip)app.state.redSea=s;s.finished=true;turn(0);}));
+        const personal=BO.redSeaPlay.songPage(sound,quiet);
+        if(personal.has())controls.append(personal.entry);
+        const lens=journeyLens(effect,quiet);
+        if(lens.has())controls.append(lens.button);
         if(tour){
           const trip=tour.trip();
           if(trip)story.append(tripLines(trip));
@@ -261,6 +525,29 @@
           footer.append(button('수르 광야로 떠나기',()=>exit(tour.next),'rs-primary'),button('원정 화면으로',()=>exit(leave)));
         }else footer.append(button('마라로 떠나기',()=>exit(app.openWilderness),'rs-primary'),button('광야 수첩으로 이어가기',()=>exit(onward)));
       }
+      const photos=el('div',{class:'rs-photos'});
+      const filmEntry=button('홍해 횡단 영상 보기',()=>film(),'rs-control rs-film-entry');
+      function showPhotos(){
+        const prints=app.redSeaFilmPlayer.album(index=>film(index));
+        if(prints.childElementCount)photos.replaceChildren(el('b',{},'『탐험대 이야기』 휴의 행렬 사진'),prints);
+      }
+      function film(index){
+        const current=filmEntry.closest('.rs-screen');
+        quiet();music.setPaused(true);
+        app.redSeaFilmPlayer.open(()=>{
+          app.show(current);music.setPaused(false);
+          if(chapter===3)showPhotos();
+          filmEntry.focus({preventScroll:true});
+        },music.button.dataset.muted==='true',index);
+      }
+      if(chapter===3){
+        story.append(photos,BO.familyFilm.entry(()=>{
+          quiet();music.setPaused(true);
+          return {muted:music.button.dataset.muted==='true',leave(){music.setPaused(false);}};
+        }));
+        showPhotos();
+      }
+      footer.append(filmEntry);
       if(sideTrip)footer.append(button('보던 탐험으로 돌아가기',()=>exit(app.openRedSea)));
       app.show(el('main',{class:'screen rs-screen',on:{click:music.gesture,keydown:music.gesture,pointerup:music.gesture}},el('nav',{class:'rs-nav'},button(tour?'원정 화면':'탐험 입구',()=>exit(leave),'rs-link'),music.button,el('span',{},tag)),
         el('div',{class:chapter===0?'rs-scroll rs-coast':'rs-scroll rs-journey'},el('header',{class:'rs-heading'},el('p',{},['출애굽기 14:1–14','출애굽기 14:15–31','출애굽기 15:1–21','출애굽기 14–15장'][chapter]),heading),

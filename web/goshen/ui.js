@@ -241,7 +241,7 @@
             const r=image.getBoundingClientRect();
             x=(event.clientX-r.left)/r.width;y=(event.clientY-r.top)/r.height;marker.hidden=true;
           }else mark();
-          if(pick.test(x,y))return;
+          if(pick.test(x,y,image.getBoundingClientRect()))return;
           if(touched)ripple();
           message.textContent=pick.miss||'다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
         });
@@ -269,7 +269,27 @@
           toggle.setAttribute('aria-expanded',String(expanded));
           toggle.textContent=expanded?'사진 접기':'사진 전체 보기';
         });
-        content.append(photo,toggle);
+        const mark=data.photoMark;
+        if(Array.isArray(mark)&&mark.length===2&&mark.every(n=>Number.isFinite(n)&&n>=0&&n<=1)){
+          const wrap=document.createElement('div'),spot=document.createElement('i');
+          wrap.className='gs-photo-focus';spot.setAttribute('aria-hidden','true');
+          spot.style.left=mark[0]*100+'%';spot.style.top=mark[1]*100+'%';
+          wrap.append(photo,spot);content.append(wrap,toggle);
+          // 원본 사진은 바꾸지 않는다. 전체 보기에서 테두리를 거두고 다시 접으면 방금 짚은 곳을 보인다.
+          const place=()=>{
+            if(!photo.naturalWidth)return;
+            const width=photo.clientWidth,height=photo.clientHeight;
+            const scale=Math.max(width/photo.naturalWidth,height/photo.naturalHeight);
+            spot.style.left=(width*.5+(mark[0]-.5)*photo.naturalWidth*scale)+'px';
+            spot.style.top=(height*.52+(mark[1]-.52)*photo.naturalHeight*scale)+'px';
+          };
+          photo.addEventListener('load',place,{once:true});
+          const observer=new ResizeObserver(place);observer.observe(photo);
+          const cleanup=new MutationObserver(()=>{
+            if(!wrap.isConnected){observer.disconnect();cleanup.disconnect();}
+          });
+          cleanup.observe(content,{childList:true});
+        }else content.append(photo,toggle);
       }
       if (Array.isArray(data.body)) data.body.forEach(line=>add('p',line));
       else if (data.body) add('p',data.body);
@@ -342,6 +362,9 @@
         if(canMove() && !node.disabled) run();
       });
     }
+    listen(byId('goshen-world'),'pointerdown',event=>{
+      if(canMove() && event.isPrimary && event.button===0)handlers.inspect?.(event);
+    });
     gameButton(action,()=>handlers.act?.());
     gameButton(hide,toggleHide);
     listen(help,'click',()=>{if(canMove()) handlers.hint?.();});
@@ -361,5 +384,19 @@
       dispose() {stopInput();controller.abort();if(dialog.open) dialog.close();handlers={};}
     };
   }
-  window.GoshenUI={create};
+  // 예전 저장 키와 맨 위의 현재 기록을 유지한다. 연령을 바꿀 때만 다른 연령의 기록을
+  // 같은 값 안에 한 층으로 보관하므로, 저장이 거부되어도 기존 수첩이 덮어써지지 않는다.
+  function selectRecord(current,arrived,fresh) {
+    if(!['young','middle','older'].includes(arrived)||current?.tier===arrived)return current;
+    const records={...current?.otherTiers};
+    if(current?.tier){
+      const {otherTiers,...old}=current;
+      records[current.tier]=old;
+    }
+    const next=records[arrived]?.tier===arrived ? records[arrived] : fresh(arrived);
+    delete records[arrived];
+    if(Object.keys(records).length)next.otherTiers=records;
+    return next;
+  }
+  window.GoshenUI={create,selectRecord};
 }());

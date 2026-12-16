@@ -7,16 +7,20 @@
   function create(options){
     let enabled=true;
     try{enabled=localStorage.getItem(preference)!=='off';}catch(_){}
-    const campaign=options?.campaign && window.OnyouCampaign;
-    if(campaign)enabled=campaign.sound()!==false;
+    const campaign=window.OnyouCampaign;
+    // 원정 밖에서도 전체 음소거를 지킨다. 음악을 따로 끈 기존 선택도 보존한다.
+    if(campaign && (options?.campaign || !campaign.sound()))enabled=campaign.sound()!==false;
     const Audio=window.AudioContext||window.webkitAudioContext;
     const button=BO.app2d.el('button',{type:'button',class:'rs-link rs-music'});
-    button.hidden=!Audio;
+    const quietToggle=options?.quietToggle===true;
+    button.hidden=!Audio&&!(quietToggle&&campaign);
     const buffers=new Map(),voices=new Set();
     let ctx,bus,current,pending=null,cue=null,active=false,held=false,blurred=false,closed=false,failed=false,version=0,attack=.42;
     function label(){
       button.dataset.muted=String(!enabled);
-      button.textContent=!enabled?'음악 켜기':failed?'음악 다시 듣기':current||pending?'음악 끄기':'음악 듣기';
+      const quiet=quietToggle&&(held||!Audio);
+      button.title=!enabled?'음악과 낭독, 영상 소리를 다시 켜요.':quiet?'낭독과 영상 소리도 함께 꺼져요.':'배경음악과 소리 조절';
+      button.textContent=!enabled?'음악 켜기':quiet?'소리 끄기':failed?'음악 다시 듣기':current||pending?'음악 끄기':'음악 듣기';
     }
     function stop(voice,fade){
       const now=ctx.currentTime;
@@ -79,16 +83,26 @@
     function setPaused(value){
       if(held===value)return;
       held=value;
-      if(held)pause();else play();
+      if(held)pause();else {label();play();}
     }
     function gesture(event){
       if(closed||button.contains(event.target)||!enabled)return;
       active=true;blurred=false;play();
     }
+    function applySound(event){
+      enabled=event.detail===true;
+      if(!enabled)pause();
+      label();
+    }
     function toggle(){
-      enabled=!(enabled&&!failed&&(current||pending));
-      try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
+      // 왕궁의 무반주 대화에서도 낭독과 영상의 소리를 이 자리에서 끌 수 있다.
+      setEnabled(!(enabled&&(quietToggle&&(held||!Audio)||!failed&&(current||pending))));
+    }
+    function setEnabled(value){
+      if(closed)return;
+      enabled=value;
       if(campaign)campaign.enter(null,{sound:enabled});
+      else try{localStorage.setItem(preference,enabled?'on':'off');}catch(_){}
       failed=false;active=true;blurred=false;
       if(enabled)play();else pause();
       label();
@@ -105,6 +119,7 @@
     function visibility(){if(document.hidden)hide();else show();}
     function close(){
       closed=true;pause();
+      window.removeEventListener('onyou-soundchange',applySound);
       window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',show);
       window.removeEventListener('blur',hide);window.removeEventListener('focus',show);
       document.removeEventListener('visibilitychange',visibility);
@@ -112,10 +127,11 @@
       buffers.clear();
     }
     button.addEventListener('click',toggle);label();
+    window.addEventListener('onyou-soundchange',applySound);
     window.addEventListener('pagehide',hide);window.addEventListener('pageshow',show);
     window.addEventListener('blur',hide);window.addEventListener('focus',show);
     document.addEventListener('visibilitychange',visibility);
-    return {button,gesture,setCue,setPaused,duck,close};
+    return {button,gesture,setCue,setPaused,duck,close,enable:()=>setEnabled(true)};
   }
   BO.sceneMusic={create};
 })();

@@ -79,3 +79,58 @@ button.pasture-token:active{cursor:grabbing}
 /* 2차-03: 사실·결정 칸은 조각을 놓아도 높이가 그대로다. 긴 말씀은 두 줄에서 줄임표로 끊는다 */
 .pasture-targets li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
   height:calc(2.84em + 16px);line-height:1.42;overflow-wrap:anywhere}
+
+.pasture-compare{position:relative;width:100%;max-height:49dvh;aspect-ratio:12/7;overflow:hidden;border:3px solid #78543b;border-radius:9px;touch-action:none;cursor:ew-resize}
+.pasture-compare img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:cover}
+.pasture-compare img:first-child{z-index:1;clip-path:inset(0 calc(100% - var(--divide)) 0 0)}
+.pasture-compare span{position:absolute;z-index:2;left:var(--divide);top:0;bottom:0;width:3px;background:#ffe7a1;box-shadow:0 0 4px #332014}
+.pasture-slide{display:block;width:100%;height:44px;accent-color:#305445}
+#pasturePanel .pasture-pin.recheck{outline:2px dashed #9d622b;outline-offset:2px}
+#pasturePanel [aria-pressed=true]{background:#d2e6be;color:#1c4c39}
+.pasture-clock.tilt-left{transform:rotate(-1.5deg)}
+.pasture-clock.tilt-right{transform:rotate(1.5deg)}
+@media(prefers-reduced-motion:reduce){.pasture-clock:is(.tilt-left,.tilt-right){transform:none}}
+
+#pastureBody summary{min-height:44px;padding-block:10px;cursor:pointer}
+
+/* 속도나 실수 안내가 바뀔 때 표식과 싣는 손의 자리가 바뀌지 않게 한다. */
+#pasturePanel:has(.pasture-clock) #pastureChoices{
+  position:static;display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-top:4px;padding:0
+}
+#pasturePanel:has(.pasture-clock) #pastureChoices button{padding-inline:4px}
+#pasturePanel:has(.pasture-clock) #pastureChoices button:last-child{grid-column:1/-1}
+#pasturePanel .pasture-clock + [role=status]{min-height:3.96em;line-height:1.32}
+@media(orientation:landscape){
+  #pastureField[data-stage=hoist] #pasturePanel:has(.pasture-clock){width:min(93vw,clamp(306px,47vw,448px))}
+}
+@media(max-height:590px),(max-width:390px){
+  #pasturePanel:has(.pasture-clock) .panel-inner{padding:10px 12px}
+  #pasturePanel:has(.pasture-clock) :is(#pastureTitle,#pastureTag){display:inline-block;vertical-align:middle;margin:0 7px 0 0}
+  #pasturePanel:has(.pasture-clock) #pastureBody p{font-size:.94rem;line-height:1.32;margin:5px 0}
+  #pasturePanel .pasture-clock{margin:7px 4px}
+  #pasturePanel:has(.pasture-clock) #pastureChoices button{font-size:.93rem}
+}
+@media(max-height:450px){
+  /* 사진 전체와 틀린 이유를 읽은 뒤 보조 단추까지 한 방향으로 내린다. */
+  #pasturePanel:has(.pasture-map,.pasture-compare) #pastureChoices{position:static}
+  #pasturePanel:has(.pasture-map) :is(#pastureTag,#pastureTitle){display:inline-block;margin:0 10px 5px 0}
+  #pastureBody:has(.pasture-map){display:grid;grid-template-columns:50px minmax(0,1fr);gap:6px;align-items:center}
+  #pastureBody:has(.pasture-map)>:not(.pasture-token,.pasture-map){grid-column:1/-1;margin-block:0}
+  #pastureBody .pasture-map{padding:6px}
+  #pasturePanel:has(.pasture-map) .pasture-pin img{max-height:38dvh;object-fit:contain}
+}
+
+/* 높은 전망까지 남긴 가족 카드에서 긴 본문을 읽는 동안에도 다음 현장 단추를 보이게 둔다. */
+@media (orientation:portrait) and (max-height:800px){
+  #pasturePanel:has(.family-sighting) .panel-inner{display:flex;flex-direction:column}
+  #pastureBody:has(>.family-sighting){overflow-y:auto;min-height:96px}
+  #pastureBody:has(>.family-sighting)+#pastureChoices{flex-shrink:0;position:static}
+}
+@media (orientation:portrait) and (max-height:620px){
+  #pasturePanel:has(.family-sighting) .panel-inner{padding:10px 14px}
+  #pasturePanel:has(.family-sighting) #pastureTitle{margin:2px 0 4px}
+  #pastureBody:has(>.family-sighting) figure{margin:0 auto 4px}
+  #pastureBody:has(>.family-sighting) figcaption{padding-block:3px;line-height:1.3}
+  #pastureBody:has(>.family-sighting) p{margin:3px 0;line-height:1.35}
+  #pastureBody:has(>.family-sighting)+#pastureChoices{margin-top:5px}
+}

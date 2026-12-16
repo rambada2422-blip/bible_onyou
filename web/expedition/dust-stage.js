@@ -11,8 +11,8 @@
     const T = window.THREE;
     let renderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, alpha:false, antialias:true, powerPreference:'low-power' });
-      renderer.setPixelRatio(ratio());
+      renderer = new T.WebGLRenderer({ canvas, alpha:false, antialias:OnyouFieldResolution.antialias(), powerPreference:'low-power' });
+      const resolution=OnyouFieldResolution.bind(renderer,canvas);
       renderer.outputEncoding = T.sRGBEncoding;
       window.BO3D.models.config.srgbOutput = true;
       const scene = new T.Scene();
@@ -63,11 +63,11 @@
           ring.position.set(state.guide.x, .09, state.guide.z);
           ring.scale.setScalar(1 + .06*Math.sin(state.t*3));
         }
-        renderer.render(scene, camera);
+        resolution.frame();renderer.render(scene, camera);
         previousWitness = watching;
         placed = true;
       }
-      return {mode:'3d', draw, resize, reset(){placed=false;}};
+      return {mode:'3d', screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos), draw, resize, reset(){placed=false;}};
     } catch (error) {
       renderer?.dispose();
       throw error;
@@ -156,23 +156,26 @@
       for(const y of [.29,.58])path([[-10.3,back,y],[-6.4,back,y],[-6.4,.4,y]],'#79684c',false,.06);
       for(let j=0;j<6;j++)path([[-10.28+j*.78,back,0],[-10.3+j*.78,back,.8]],'#806749',false,.079);
       goat(-7.9,-1.17,s.t);goat(-9,-.52,s.t+.9);
-      person(-7.2,-.05,0,3,s.t,Math.sin(s.t*2)*.45+.45,1.48);
+
       for(const x of [-3.49,-2.53])path([[x,2.15,0],[x,2.15,.63]],'#795c40',false,.08);
       block(-3.6,1.5,1.2,.68,.64,'#a07750','#bb966b');
       oval(-3.16,1.78,.7,.14,.077,'#9a5c43');
       path([[-3.16,1.78,.7],[-3.01,1.78,.79]],'#dcb77d',false,.037);
       oval(.1,-.84,.011,.64,.23,'#ba9265');
       path([[-.26,-.79,.02],[.12,-.82,.02],[.29,-.68,.02]],'#93764f',false,.024);
-      person(2.8,1.31,0,3,s.t,.82,1.37);
+
+      if(watching){
+        person(-7.2,-.05,0,3,s.t,Math.sin(s.t*2)*.45+.45,1.48);
+        person(2.8,1.31,0,3,s.t,.82,1.37);
+      }
       const trying=watching && e<2.4;
       person(7.03,-4.12,.99,6,s.t,0,1.74);
       person(4.73,-3.15,.77,5,s.t,trying?.46+.43*Math.cos(e*5):watching?.85:0,1.43);
       person(5.40,-3.3,.77,4,s.t,trying?.55+.35*Math.sin(e*5):watching?.38:0,1.43);
       if (!watching) {
-        [s,...party].map((v,i)=>({v,i})).sort((a,b)=>a.v.z-b.v.z).forEach(({v,i})=>{
-          const hop=v.moving?Math.abs(Math.sin(s.t*7+i))*.046:0;
-          person(v.x,v.z,hop,i,s.t,0,s.crouch?.76:1.18);
-        });
+        const map=BO.riverMap;
+        map.route(g,p(s.x,s.z),s.guide&&p(s.guide.x,s.guide.z),s.t,s.gear);
+        map.crew(g,[s,...party].map(v=>[...p(v.x,v.z),v.moving]),scale*1.08,s.t,s.crouch,false,s.gear,[[p(-7.2,-.05),'pen',6,scale*1.25],[p(2.8,1.31),'worker',5,scale*1.2]]);
         if (s.guide) {
           g.beginPath();g.ellipse(...p(s.guide.x,s.guide.z,.04),scale*.49,scale*.23,0,0,TAU);
           g.strokeStyle='#fff2b4';g.lineWidth=2;g.stroke();
@@ -180,7 +183,7 @@
       }
       positioned=true;lastWitness=watching;
     }
-    return {mode:'map',draw,resize,reset(){positioned=false;}};
+    return {mode:'map',screen:p,draw,resize,reset(){positioned=false;}};
   }
 
   function createStage(canvas) {
@@ -207,7 +210,7 @@
       view.draw(state,party,dt);
     }
     view.resize();
-    return {mode:view.mode,reset,render,resize:view.resize};
+    return {mode:view.mode,companions:party,screen:view.screen,reset,render,resize:view.resize};
   }
   window.DustStage={create:createStage};
 
@@ -331,10 +334,10 @@
       g.setTransform(d,0,0,d,0,0);
       optic.setTransform(d,0,0,d,0,0);
     }
-    function render({t,u,v,age}) {
+    function render({t,u,v,age,power,marked=false}) {
       if(w<2 || h<2)resize();
       cx=clamp(u*w,r+6,w-r-6);cy=clamp(v*h,r+8,h-r-8);
-      zoom=age===0?3.9:3.65;
+      zoom=power||(age===0?3.9:3.65);
       const short=Math.min(w,h), span=clamp(short*.048,14,29);
       // An irregular oval keeps the subject in the patch. Legs, shadow, and
       // heading move together; the surrounding texture never drifts with it.
@@ -384,7 +387,14 @@
         g.beginPath();g.arc(Math.cos(a)*(r+2.6),Math.sin(a)*(r+2.6),2,0,TAU);
         g.fillStyle='#ddbd77';g.fill();
       }
+      // 조준점은 사진 밖에 그려 실제 확대경 표본을 가리지 않는다.
+      g.beginPath();g.arc(0,0,tolerance,0,TAU);
+      g.strokeStyle=marked?'#173a32':'#513617aa';g.lineWidth=3;g.stroke();
+      g.strokeStyle=marked?'#bef7b3':'#fff0c5';g.lineWidth=1.5;g.setLineDash([5,5]);g.stroke();
       g.restore();
+    }
+    function center(){
+      const rect=canvas.getBoundingClientRect();return [cx+rect.left,cy+rect.top];
     }
     function point() {
       const rect=canvas.getBoundingClientRect();
@@ -403,7 +413,7 @@
       return frame.toDataURL('image/jpeg',.86);
     }
     resize();
-    return {resize,render,hit,point,sample};
+    return {resize,render,hit,point,center,sample};
   }
 
   let referencePhoto;

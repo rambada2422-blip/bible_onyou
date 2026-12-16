@@ -7,6 +7,8 @@
     { a:[6.29,.045,1.13], b:[7.19,.085,2.05], height:.88, offset:.81 }
   ];
   const mix = (a,b,p) => a+(b-a)*p;
+  // 손가락이 닿는 동안 개구리가 뛰어도, 방금 있던 발판과 다음 착지점에서 같은 도약을 찾는다.
+  const hopEnds=landings.flatMap(({a,b},i)=>[a,b].map(([x,y,z])=>({x,y:y+.14,z,i,rx:.58,ry:.72})));
 
   // Both bowl photographs use the same lens position, scale and physical subject,
   // independent of frog position, device rotation, or restoration of the return visit.
@@ -54,9 +56,9 @@
 
   function threeView(canvas) {
     const T = window.THREE;
-    const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+    const renderer = new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power'});
     try {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
+      const resolution=OnyouFieldResolution.bind(renderer,canvas);
       renderer.outputEncoding=T.sRGBEncoding;
       window.BO3D.models.config.srgbOutput=true;
       const scene=new T.Scene();
@@ -152,11 +154,12 @@
           guide.position.set(state.guide.x,.12,state.guide.z);
           guide.scale.setScalar(1+.08*Math.sin(state.t*3));
         }
-        renderer.render(scene,camera);
+        resolution.frame();renderer.render(scene,camera);
       }
-      return { mode:'3d', canvas, draw, resize, cycle:court.cycle, setAftermath:court.setAftermath,
+      return { mode:'3d', screen:(...pos)=>BO.quayControls.project(canvas,camera,...pos),
+        jumping:()=>court.frogs.map(f=>f.position), canvas, draw, resize, cycle:court.cycle, setAftermath:court.setAftermath,
         reset(){positioned=false;},
-        beforeCapture(){renderer.render(scene,camera);} };
+        beforeCapture(){resolution.photo();renderer.render(scene,camera);} };
     } catch(error) {
       renderer.dispose();
       throw error;
@@ -268,12 +271,10 @@
         ctx.beginPath();ctx.strokeStyle='#fff4b4';ctx.lineWidth=3;
         ctx.ellipse(px,py,scale*.50,scale*.24,0,0,Math.PI*2);ctx.stroke();
       }
-      const figures=(focus ? [] : [state,...followers]).map((pose,i)=>({pose,i}));
-      for(const {pose,i} of figures.sort((a,b)=>a.pose.z-b.pose.z)) {
-        const h=state.crouch ? .56 : .92;
-        oval(pose.x,pose.z,0,.21,.08,'#7d654f60');
-        oval(pose.x,pose.z,h*.45,.17,h*.40,['#c76045','#3d7971','#9c734b'][i]);
-        oval(pose.x,pose.z,h,.13,.14,'#966848');
+      if(!focus){
+        const map=BO.riverMap;
+        map.route(ctx,point(state.x,state.z),state.guide&&point(state.guide.x,state.guide.z),state.t,state.gear);
+        map.crew(ctx,[state,...followers].map(p=>[...point(p.x,p.z),p.moving]),scale*.95,state.t,state.crouch,false,state.gear,[[point(1.4,1.5),'house',4,scale*1.05]]);
       }
       materials.forEach(({point:spot,radius},i)=>{
         const p=landingProgress(state,i);
@@ -283,7 +284,7 @@
       });
       hops.forEach(frog);
     }
-    return {mode:'map',canvas,draw,resize,cycle:mapHop,setAftermath(value){quiet=value;},reset(){positioned=false;}};
+    return {mode:'map',screen:point,jumping:t=>landings.map((_,i)=>mapHop(t,i)),canvas,draw,resize,cycle:mapHop,setAftermath(value){quiet=value;},reset(){positioned=false;}};
   }
 
   function create(canvas) {
@@ -336,7 +337,7 @@
       photo.getContext('2d').drawImage(src,cx-cropW/2,cy-cropH/2,cropW,cropH,0,0,260,150);
       return photo.toDataURL('image/jpeg',.80);
     }
-    return {mode:view.mode,cycle:view.cycle,render,capture,reset,resize:view.resize,setAftermath};
+    return {mode:view.mode,companions:followers,bowl,hopEnds,screen:view.screen,jumping:view.jumping,cycle:view.cycle,render,capture,reset,resize:view.resize,setAftermath};
   }
   window.FrogStage={create};
 })();

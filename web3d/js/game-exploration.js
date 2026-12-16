@@ -81,7 +81,48 @@ BO3D.gameModules.exploration = function (G) {
       focusFrame.style.top = ((1 - Math.min(point.y, kind === 'peak' ? 0.5 : 0.8)) * 50).toFixed(2) + '%';
     }
   }
+  // 촬영 뒤나 요청한 관찰 지점에만 뜨는 방향 단추. 누를 때만 시선을 돌린다.
+  var guide, direction, bearing;
+  function clearView() {
+    direction = null;
+    guide.hidden = true;
+  }
+  function offerView(x, z, name) {
+    // 저사양에서 한 프레임을 오래 기다려도 조작하기 전에 사라지지 않게 한다.
+    direction = { x:x, z:z, place:G.cur, expires:G.lowQuality ? Infinity :
+      performance.now()+({t1:18000,t2:14000,t3:12000}[G.S.tier]) };
+    guide.lastChild.textContent = name;
+    guide.setAttribute('aria-label',name+' 바라보기');
+    updateView();
+  }
+  function updateView() {
+    if (!direction) return;
+    if (performance.now() >= direction.expires || G.cur !== direction.place ||
+        !G.player || !G.canMove() || (G.cur !== 'jordan' && !G.track.hidden) || G.camBtn.hidden) {
+      clearView(); return;
+    }
+    var p=G.player.group.position;
+    direction.yaw=Math.atan2(direction.x-p.x,direction.z-p.z);
+    bearing.style.transform='rotate('+(G.camYaw-direction.yaw)+'rad)';
+    guide.hidden=false;
+  }
+  G.offerView=offerView;
+  G.clearOfferedView=clearView;
+
+  // 도감에 실제로 저장된 게임 속 사진만 확대한다. 발견 표시만 있는 빈 칸은 건드리지 않는다.
+  G.albumPhoto = function (src, name) {
+    var tile = G.el('button',{class:'view-shot3',type:'button','aria-label':name+' 사진 크게 보기',
+      on:{click:function () {
+        var close=G.btn('사진 닫기',function(){dialog.close();});
+        var dialog=G.el('dialog',{class:'photo-dialog3','aria-label':name+' 사진'},
+          G.el('img',{src:src,alt:name}),G.el('b',{text:name}),close);
+        dialog.addEventListener('close',function(){dialog.remove();if(tile.isConnected)tile.focus({preventScroll:true});},{once:true});
+        document.body.appendChild(dialog);dialog.showModal();
+      }}},G.el('img',{src:src,alt:name}));
+    return tile;
+  };
   function updatePhotoFocus() {
+    updateView();
     updatePartCue();
     var jordan = G.cur === 'jordan' && G.overlay.hidden && G.state === 'explore' && G.jordanFocus;
     if (jordan) { var jp = G.jordanFocus(); setFocus(jp ? 'jordan' : '', jp); backCue.hidden = true; return; }
@@ -89,9 +130,13 @@ BO3D.gameModules.exploration = function (G) {
     // 양이 움직여 한두 프레임만 가까워지는 것으로 화살표가 깜빡이지 않게 0.3초 이어질 때 보여 준다.
     closeSince = view && view.close ? (closeSince === null ? G.now : closeSince) : null;
     if (view && view.close) lastClose = G.now;
-    // 너무 가까운 사진을 찍은 뒤에는 흰 모서리가 뜰 때까지 2.5초 동안 화살표를 남겨 둔다.
+    // 너무 가까운 사진을 찍은 뒤에는 흰 모서리가 뜰 때까지 잠시 후퇴 안내를 남긴다.
     backCue.hidden = !((closeSince !== null && G.now - closeSince >= 0.3) || (flock && G.now < backUntil && !(view && view.point)));
-    if (view && view.point) { setFocus('flock', view.point); return; }
+    if (view && view.point) {
+      if (direction) clearView();
+      backUntil = -9;
+      setFocus('flock', view.point); return;
+    }
     var peak = !flock && G.cur === 'horeb' && !G.prologue && G.overlay.hidden && (G.state === 'explore' || G.state === 'free') &&
       !(peakEntry.id in G.dex) ? peakPoint() : null;
     setFocus(peak ? 'peak' : '', peak);
@@ -99,7 +144,7 @@ BO3D.gameModules.exploration = function (G) {
   function flockFarAway() {
     return flockEntry.pos().distanceTo(G.camera.position) > flockEntry.range && !!photoPoint(flockEntry, true);
   }
-  function showBackCue() { backUntil = G.now + 2.5; backCue.hidden = false; G.hint.hidden = true; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
+  function showBackCue() { backUntil = G.now + (G.lowQuality || G.S.tier==='t1' ? 6 : 3.5); backCue.hidden = false; G.hint.hidden = true; backCue.classList.remove('pulse'); void backCue.offsetWidth; backCue.classList.add('pulse'); }
   // 아이에게 보이는 새 안내 (별도 검증: docs/인계/동시10-03_호렙사진부품_Claude.md 4절)
   var WAIT_OBJECTIVE = '오른쪽 화면을 밀어 언덕 위를 바라보세요.';
   var WAIT_TRACK = '언덕 위';
@@ -142,6 +187,9 @@ BO3D.gameModules.exploration = function (G) {
     var flockClose = lookingForFlock() && !found.some(function (f) { return f.d === flockEntry; }) &&
       ((flockView() || {}).close || G.now - lastClose < 0.6);
     if (flockClose) showBackCue();
+    if (lookingForFlock() && !flockClose && !found.some(function (f) {return f.d === flockEntry;})) {
+      offerView(G.P.flock[0], G.P.flock[1], '무리 쪽');
+    } else if (direction) clearView();
     if (G.prologue) {
       const flock = found.find(item => item.d === flockEntry);
       if (!flock) {
@@ -159,16 +207,27 @@ BO3D.gameModules.exploration = function (G) {
     var flockFar = lookingForFlock() && !found.some(function (f) { return f.d === flockEntry; }) && flockFarAway();
     var fresh = found.filter(function (f) { return !(f.d.id in G.dex); });
     var missing = found.filter(function (f) { return !G.dex[f.d.id]; });
-    missing.forEach(function (f) {
+    function crop(f) {
       var size = Math.min(cw, ch) * (f.d.crop || 0.5), sx = (f.n.x * 0.5 + 0.5) * cw - size / 2, sy = (1 - (f.n.y * 0.5 + 0.5)) * ch - size / 2;
       sx = Math.max(0, Math.min(cw - size, sx)); sy = Math.max(0, Math.min(ch - size, sy));
       var cv = document.createElement('canvas'); cv.width = cv.height = 220;
       try {
         cv.getContext('2d').drawImage(G.canvas, sx, sy, size, size, 0, 0, 220, 220);
-        G.dex[f.d.id] = cv.toDataURL('image/jpeg', 0.82);
-        if (f.d.id === 'sheep') G.flockMarks = flockInPhoto(cw, ch, sx, sy, size);
+        return { image: cv.toDataURL('image/jpeg', 0.82),
+          marks: f.d === flockEntry ? flockInPhoto(cw, ch, sx, sy, size) : [] };
       }
-      catch (e) { G.dex[f.d.id] = ''; }
+      catch (e) { return { image: '', marks: [] }; }
+    }
+    // 도감의 첫 사진과 그 사진에 대응하는 좌표는 덮어쓰지 않는다.
+    // 다시 탐험한 경우 이번 물음에만 지금 찍은 구도와 실제 보이는 동물을 쓴다.
+    var retake = !G.prologue && lookingForFlock() && G.dex.sheep &&
+      found.find(function (f) { return f.d === flockEntry; });
+    var study = retake ? crop(retake) : null;
+    if (study && (!study.image || !study.marks.length)) study = null;
+    missing.forEach(function (f) {
+      var shot = crop(f);
+      G.dex[f.d.id] = shot.image;
+      if (f.d === flockEntry) G.flockMarks = shot.marks;
     });
     if (G.prologue) {
       if (G.dex.sheep && G.flockMarks.length) G.prologue.captured();
@@ -189,22 +248,23 @@ BO3D.gameModules.exploration = function (G) {
       if (opensQuestion) { G.namesAfterQuestion = names; G.toast('도감에 새 사진을 담았어요.'); }
       else G.toast('도감에 새로 담았어요: ' + names + (dexCount() === G.DEX.length ? '. 도감을 모두 채웠어요!' : '') +
         (flockFar ? '. 움직이는 무리는 ' + farLine : flockClose ? '. 움직이는 무리는 ' + closeLine : ''));
-    } else G.toast(flockFar ? '움직이는 무리는 ' + farLine : flockClose ? '움직이는 무리는 ' + closeLine : '이미 도감에 있는 사진이에요: ' + best.d.name);
-    if (opensQuestion) G.showDetector(0);
+    } else if (opensQuestion) G.toast(study ? '새로 찍었어요. 도감에는 첫 사진을 남겨 뒀어요.' : '도감에 있는 사진을 살펴봐요.');
+    else G.toast(flockFar ? '움직이는 무리는 ' + farLine : flockClose ? '움직이는 무리는 ' + closeLine : '이미 도감에 있는 사진이에요: ' + best.d.name);
+    if (opensQuestion) G.showDetector(0, null, study);
   }
   function openDex() {
     var cells = G.DEX.map(function (d) {
       var has = d.id in G.dex;
       return G.el('div', { class: 'dexcell' + (has ? '' : ' none') },
-        has && G.dex[d.id] ? G.el('img', { src: G.dex[d.id], alt: d.name }) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
+        has && G.dex[d.id] ? G.albumPhoto(G.dex[d.id],d.name) : G.el('div', { class: 'ph', text: has ? '' : '?' }),
         G.el('b', { text: has ? d.name : '아직 못 찍었어요' }),
         G.el('span', { text: has ? d.desc : d.hint }),
         has && d.ref ? G.refChip(d.ref) : null);
     });
     var prevClass = G.overlay.className, prevKids = Array.prototype.slice.call(G.overlay.childNodes), wasHidden = G.overlay.hidden;
     G.sheetOverlay([G.el('div', { class: 'q-kicker', text: '탐험 도감 ' + dexCount() + ' / ' + G.DEX.length }),
-      G.el('p', { class: 'q-prompt', text: '본 것을 사진으로 담아 도감을 채워요.' }),
-      G.el('div', { class: 'dexgrid' }, cells)],
+      G.el('p', { class: 'q-prompt', text: dexCount() === G.DEX.length ? '도감을 모두 채웠어요.' : '본 것을 사진으로 담아 도감을 채워요.' }),
+      G.el('div', { class: 'dexgrid' }, cells), G.sceneDone ? G.bushReviewButton() : null],
       G.btn('닫기', function () { G.overlay.className = prevClass; G.overlay.replaceChildren.apply(G.overlay, prevKids); G.overlay.hidden = wasHidden; }));
   }
   function partMesh(kind) {
@@ -247,7 +307,7 @@ BO3D.gameModules.exploration = function (G) {
     G.setObjective(G.C3.horeb.quiz[i].objective);
     G.rememberDetectorAnswer(i, 'search');
   }
-  function showDetector(i, savedPage) {
+  function showDetector(i, savedPage, study) {
     var item = G.C3.horeb.quiz[i];
     G.detectorPart = -1; G.state = 'detector';
     G.track.hidden = true; G.hint.hidden = true; G.hudRef.hidden = true;
@@ -255,7 +315,7 @@ BO3D.gameModules.exploration = function (G) {
     G.detectorQuestion(item, i, function () {
       startPartSearch(i);
       if (i === 0 && G.namesAfterQuestion) { G.toast('도감에 새로 담았어요: ' + G.namesAfterQuestion); G.namesAfterQuestion = null; }
-    }, savedPage);
+    }, savedPage, study);
   }
   function takePart(i) {
     if (G.cur !== 'horeb' || G.state !== 'explore' || i !== G.detectorPart || G.partObjs[i].taken) return;
@@ -393,12 +453,23 @@ BO3D.gameModules.exploration = function (G) {
   G.stopBushWait = function () { bushWait = null; };
   return function initExploration() {
 
+    bearing=G.el('i',{'aria-hidden':'true'},G.icon('arrow'));
+    guide=G.el('button',{type:'button',class:'orient3',hidden:'',on:{click:function(){
+      updateView();
+      if(!direction)return;
+      G.camYaw=direction.yaw;G.lastDrag=G.now;G.hint.hidden=true;
+      if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)G.snapCamera();
+      clearView();
+      if (G.cur==='horeb') G.toast('움직이는 무리를 살펴보세요. 흰 모서리가 뜨면 직접 사진을 찍어요.');
+      G.camBtn.focus({preventScroll:true});
+    }}},bearing,G.el('span'));
+    G.ui.insertBefore(guide,G.hud);
     G.DEX = [
       { id: 'sheep', name: '양 떼', desc: '모세가 치던 장인 이드로의 양 떼', ref: '출 3:1', hint: '출발한 곳에서 가까운 곳에 모여 있어요.', range: 17,
         pos: function () { return v3(G.P.flock[0], G.H(G.P.flock[0], G.P.flock[1]) + 0.6, G.P.flock[1]); } },
       { id: 'moses', name: '모세', desc: '미디안 제사장 이드로의 사위. 장인의 양 떼를 치고 있었다', ref: '출 3:1', hint: '양 떼 가까이에서 찾아보세요.', range: 19,
         pos: function () { var p = G.moses.group.position; return v3(p.x, p.y + 1.1, p.z); } },
-      { id: 'horeb', name: '하나님의 산 호렙', desc: '모세가 양 떼를 이끌고 이른 산', ref: '출 3:1', hint: '가장 높은 봉우리를 화면 가운데에 두면 흰 모서리가 떠요. 그때 찍어 보세요.', range: 500, crop: 0.95,
+      { id: 'horeb', name: '하나님의 산 호렙', desc: '모세가 양 떼를 이끌고 이른 산', ref: '출 3:1', hint: '오른쪽 화면을 옆으로 밀어요. 가장 높은 봉우리가 가운데 보이면 흰 모서리 없이도 찍을 수 있어요.', range: 500, crop: 0.95,
         pos: function () { return v3(G.P.mountain[0], G.H(G.P.mountain[0], G.P.mountain[1]) * 0.62, G.P.mountain[1]); } },
       { id: 'bush', name: '불붙은 떨기나무', desc: '불이 붙었으나 타서 없어지지 않은 떨기나무', ref: '출 3:2', hint: '언덕 아래에서 올려다보면 보여요.', range: 36,
         pos: function () { return v3(G.P.bush[0], G.H(G.P.bush[0], G.P.bush[1]) + 1.3, G.P.bush[1]); } },

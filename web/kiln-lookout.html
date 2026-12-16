@@ -46,10 +46,12 @@
 <script src="../web3d/nile-harbor-art.js"></script>
 <script src="../web3d/kiln-lookout-art.js"></script>
 <script src="js/campaign.js"></script>
+<script src="js/field-resolution.js"></script>
 <script src="expedition/kiln-stage.js"></script>
 <script src="expedition/kiln-lens.js"></script>
 <script src="expedition/dust-stage.js"></script>
 <script src="expedition/kiln-records.js"></script>
+<script src="js/field-observations.js"></script>
 <script src="expedition/kiln-lookout.js"></script>
 <script>
 (() => {
@@ -71,6 +73,11 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     remember();
   }
+  if (!incoming.has('sound') && window.OnyouCampaign?.sound()===false) sound=false;
+  window.addEventListener('onyou-soundchange',event=>{
+    sound=event.detail===true;
+    renderOptions();
+  });
   function renderOptions() {
     for (const button of ages) button.setAttribute('aria-pressed', String(Number(button.dataset.age) === age));
     soundButton.setAttribute('aria-pressed', String(sound));
@@ -81,7 +88,11 @@
     try { localStorage.setItem('onyou-kiln-lookout-options', JSON.stringify({age, sound})); } catch (_) {}
   }
   for (const button of ages) button.onclick = () => { age = Number(button.dataset.age); remember(); };
-  soundButton.onclick = () => { sound = !sound; remember(); };
+  function setSound(value) {
+    sound=Boolean(value);remember();
+    window.OnyouCampaign?.enter(null,{sound});
+  }
+  soundButton.onclick = () => setSound(!sound);
   const report = document.getElementById('kilnReport');
   const adult = document.getElementById('kilnAdult');
   const reportButtons = [...report.querySelectorAll('[data-report-age]')];
@@ -109,9 +120,10 @@
     if (current) return;
     cover.hidden = true;
     field.hidden = false;
+    window.OnyouCampaign?.enter(null,{sound});
     current = window.KilnLookout.mount(field, {
       age, sound, onExit:leave,
-      soundChanged(value) { sound = Boolean(value); remember(); }
+      soundChanged:setSound
     });
   };
   renderOptions();

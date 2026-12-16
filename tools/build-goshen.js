@@ -11,7 +11,9 @@ function buildGoshen() {
   const photo = fs.readFileSync(path.join(root, 'web/assets/bg/plague-goshen.jpg')).toString('base64');
   const album = {};
   for (const key of ['egypt', 'goshen']) album[key] = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(root, 'web/assets/goshen-album', key + '.jpg')).toString('base64');
+  const riverPit = fs.readFileSync(path.join(root, 'web/assets/plague-details/river-pit.png')).toString('base64');
   const environment = script([
+    `window.RiverPitDetail = 'data:image/png;base64,${riverPit}';`,
     `window.RiverClips = {reading:'data:audio/mpeg;base64,${riverReading}'};`,
     `window.GoshenLegacyImage = 'data:image/jpeg;base64,${photo}';`,
     `window.GoshenAlbumImages = ${JSON.stringify(album)};`,

@@ -2,7 +2,7 @@
 .wf-screen [hidden] { display:none; }
 .wf-scroll { overflow:auto; flex:1; min-height:0; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
 .wf-nav { display:flex; justify-content:space-evenly; background:#1b403d; flex:none; }
-.wf-nav button { padding:5px 7px; color:#fff4dd; background:transparent; border:0; }
+.wf-nav button { min-width:44px; min-height:44px; padding:5px 7px; color:#fff4dd; background:transparent; border:0; }
 .wf-screen button,.wf-screen summary,.wf-screen select,.wf-dialog button { cursor:pointer; min-height:44px; font-family:inherit; }
 .wf-screen :focus-visible { outline:3px solid #b26c14; outline-offset:2px; }
 .wf-heading { padding:12px 16px 9px; }
@@ -176,3 +176,263 @@
 }
 .rp-screen .wf-relay li{background:rgba(255,255,255,.1)}
 .rp-screen .wf-relay li.wf-relay-mine{outline-color:#f2cf86}
+
+/* 답사 뒤 다시 여는 지도와 수첩 놀이 */
+.wf-field .wf-callable {pointer-events:auto;cursor:pointer;}
+.wf-camp-map {display:grid;gap:7px;padding-bottom:10px;}
+.wf-map-stop {display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.wf-map-stop>span {display:grid;place-items:center;width:1.65rem;aspect-ratio:1;border-radius:50%;background:#30544a;color:#fff9e0;}
+.wf-map-stop button[aria-current] {border:2px solid #32624e;}
+.wf-map-stop button[data-game],.wf-prize button[data-game] {background:#f5d797;color:#44351e;}
+.wf-game-tip,.wf-game-message {margin:8px 0;line-height:1.5;}
+.wf-game-message {color:#70421f;font-weight:bold;}
+.wf-sketch input {width:100%;min-height:44px;accent-color:#15564d;}
+.wf-check-water {position:relative;overflow:hidden;touch-action:pan-y;}
+.wf-game-art {display:block;width:100%;height:auto;border-radius:9px;}
+.wf-game-art+.wf-game-art {position:absolute;inset:0;}
+.wf-check-water:has(.wf-loupe-point)::after {content:'';position:absolute;inset-block:0;left:var(--split);border-left:3px solid #fff4b7;pointer-events:none;}
+.wf-sketch button.wf-loupe-point {position:absolute;left:40%;top:66%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:2px solid #fff1bb;box-shadow:0 0 0 2px #50312975;background:transparent;}
+.wf-sketch button.wf-loupe-point.wf-checked {box-shadow:0 0 0 180vw #162f3977;border-color:white;}
+.wf-sketch button.wf-loupe-point.wf-decoy {left:81%;top:56%;}
+.wf-branch-shade {position:absolute;left:0;bottom:5%;width:37%;height:16%;background:#18372fd1;border-radius:50%;border:2px dashed #fff2a3;}
+.wf-sketch button.wf-traveler {position:absolute;bottom:10%;transform:translateX(-50%);background:transparent;padding:0;border:0;width:14%;height:42%;min-height:44px;touch-action:none;cursor:grab;}
+.wf-sketch .wf-traveler img {width:100%;height:100%;object-fit:contain;pointer-events:none;}
+.wf-sketch .wf-traveler:disabled {opacity:1;filter:brightness(.82);}
+.wf-sketch button.wf-handful {display:block;margin:8px auto;touch-action:none;background:#245248;color:#fff4d2;}
+.wf-dishes {display:flex;gap:8px;}
+.wf-sketch button.wf-dish {flex:1;display:grid;place-items:center;gap:5px;}
+.wf-sketch button.wf-dish.wf-supplied {background:#dcebdd;}
+.wf-sketch button.wf-dish.wf-aim {outline:3px solid #cf7d34;}
+.wf-dish img {width:42px;height:42px;border-radius:50%;background:#f2dca4;}
+.wf-bowl {display:block;width:48px;line-height:18px;height:20px;background:#9a5732;border-radius:2px 2px 50% 50%;border-bottom:4px solid #6b3922;color:#fff5c8;box-shadow:inset 0 2px #d7a773;}
+
+/* EX-09 · 두 사진을 같은 위치에서 비교할 때만 좌우로 움직인다. */
+.pillar-lens [hidden] {display:none}
+.pillar-frame.pillar-compare {cursor:ew-resize}
+.pillar-compare .pillar-reticle {display:none}
+.pillar-compare .pillar-overlay {clip-path:inset(0 0 0 var(--day))}
+.pillar-compare::after {content:"";position:absolute;inset:0 auto 0 var(--day);width:3px;transform:translateX(-50%);background:#ffe3a0;box-shadow:0 0 4px #3e2c12;pointer-events:none}
+.wf-role.wf-called {outline:3px solid #ca7725;outline-offset:2px}
+.wf-sketch .wf-canopy {position:absolute;right:0;bottom:12%;width:37%;height:48%;background:repeating-linear-gradient(90deg,#894227 0 5%,#f6bb67 5% 15%,#306457 15% 21%);clip-path:polygon(50% 0,100% 22%,94% 22%,94% 100%,90% 100%,90% 22%,10% 22%,10% 100%,6% 100%,6% 22%,0 22%)}
+.wf-shaded-right .wf-branch-shade {left:auto;right:0}
+.wf-sketch>.wf-check-water+button {margin-top:8px}
+.wf-check-water[hidden],.wf-sketch [hidden] {display:none}
+
+.elim-groups {padding:.65rem .5rem;border-radius:.7rem;background:#fff1c9;color:#382b20}
+.elim-groups summary {font-weight:700;cursor:pointer;padding:.6rem .3rem}
+.elim-count {display:flex;flex-wrap:wrap;gap:.65rem}
+.elim-stack {display:grid;flex:1 1 12rem;min-width:0;align-content:start;gap:.3rem}
+.elim-stack:first-child {flex-basis:7rem}
+.elim-stack button.elim-row {display:flex;align-items:center;justify-content:space-around;gap:.18rem;min-height:44px;padding-inline:.3rem;background:#f5dfac;border:1px solid #a2885e}
+.elim-stack button.elim-row[aria-pressed=true] {background:#d4e3bd;box-shadow:inset 0 0 0 2px #3d6954}
+.elim-stack .elim-row.elim-missed {outline:3px solid #993f21;outline-offset:1px}
+.elim-spring {width:1rem;height:1rem;background:#2a8492;transform:rotate(45deg);border-radius:12% 55% 65% 55%;box-shadow:inset -3px -2px #165663}
+.elim-palm {display:block;position:relative;width:1rem;height:1.55rem;background:linear-gradient(90deg,transparent 39%,#8a5229 40% 60%,transparent 61%)}
+.elim-palm::before {content:'';display:block;position:absolute;inset:0 0 35%;background:#315c42;clip-path:polygon(0 65%,24% 28%,10% 13%,40% 21%,50% 0,64% 21%,95% 10%,75% 30%,100% 65%,65% 48%,83% 100%,49% 60%,12% 100%,36% 50%)}
+
+/* 한 친구가 직접 남긴 사진과 대답을 나란히 둔다. */
+.wf-near {position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;background:#25463e;padding:6px}
+.wf-near-pair {display:grid;min-height:0;gap:5px}
+.wf-near figure {position:relative;overflow:hidden;min-width:0;margin:0;border:2px solid #fff1d6;border-radius:8px}
+.wf-near canvas {display:block;width:100%;height:100%;object-fit:cover}
+.wf-near figcaption {position:absolute;bottom:4px;left:4px;max-width:calc(100% - 8px);background:#1b403d;color:#fff6d7;padding:2px 7px;border-radius:5px;font-weight:bold}
+.wf-near figure.wf-focused {border-color:#ffc250}
+.wf-near .wf-focused figcaption {background:#fbd275;color:#2d2d1b}
+.wf-near label {display:flex;align-items:center;gap:.6rem;padding:0 .5rem;color:#fff3ce;font-weight:700}
+.wf-near input {flex:1;min-width:44px;min-height:44px;margin:0;accent-color:#ffc250}
+.wf-near input:focus-visible {outline-color:#ffd97a}
+.wf-near-done {grid-template-rows:minmax(0,1fr)}
+.wf-relay li:has(img) {align-items:center;padding:.24rem .55rem}
+.wf-relay img {width:30px;height:30px;border-radius:50%;background:#e9dbbe}
+.wf-relay li.wf-answer {background:#20493f;color:#fff3ce;font-weight:700;animation-delay:.25s}
+.rp-screen .wf-relay li.wf-answer {background:#ffebbe;color:#253b34}
+.wf-relay li.wf-relay-mine {animation-delay:0s}
+.wf-near .wf-focused canvas {transform:scale(1.24)}
+/* 지도 놀이 · 손에 든 한 몫, 두 날의 장면, 직접 그리는 물길 */
+.wf-sketch {position:relative}
+.wf-sketch:not(.wf-packed) .wf-lift,.wf-river-map:not(.wf-water-done) {touch-action:none;cursor:grab;user-select:none}
+.wf-sketch button.wf-aim {outline:3px solid #b25419;outline-offset:-3px}
+.wf-sketch .wf-carry-grain,.wf-sketch .wf-carry-photo {pointer-events:none;position:absolute;transform:translate(-50%,-92%);z-index:2;filter:drop-shadow(0 3px 3px #39260970)}
+.wf-carry-grain {width:48px;height:45px;background:radial-gradient(circle at 50% 20%,#fff4c8 0 7px,transparent 8px),radial-gradient(circle at 28% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 72% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 50% 78%,#ffe5ac 0 8px,transparent 9px)}
+.wf-sketch .wf-carry-photo {width:92px;border:2px solid #fff8cd;border-radius:6px}
+.wf-sketch button.wf-handful[hidden],.wf-sketch button.wf-day-sort[hidden] {display:none}
+.wf-sketch.wf-packed .wf-dishes {margin-top:8px}
+.wf-day-keys {display:flex;flex-wrap:wrap;gap:8px}
+.wf-sketch button.wf-day-card:disabled canvas {opacity:.54}
+.wf-sketch .wf-day-sort {display:block;width:100%;margin-top:8px}
+.wf-day-cards,.wf-day-targets,.wf-river-keys {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin-bottom:8px}
+.wf-sketch button.wf-day-card,.wf-sketch button.wf-day-slot {display:grid;place-items:center;align-content:center;gap:5px;padding:6px;min-height:76px}
+.wf-day-cards canvas,.wf-day-targets canvas {width:100%;display:block;pointer-events:none;border-radius:6px}
+.wf-sketch .wf-day-card[aria-pressed=true] {outline:3px solid #b25419;outline-offset:-3px}
+.wf-sketch .wf-day-slot.wf-supplied:disabled {opacity:1;color:#23433e;background:#dcebdd}
+.wf-sketch .wf-day-slot:not(.wf-supplied) {border-style:dashed;border-width:2px}
+.wf-sketch .wf-day-slot small {font-size:.9rem}
+.wf-river-map {position:relative;aspect-ratio:1000/562;border-radius:8px;overflow:hidden;background:#7a5a42}
+.wf-river-map img,.wf-river-map canvas {display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.wf-river-count {display:block;margin-block:.4rem}
+.wf-river-drop {display:block;position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:#fff3b7;box-shadow:0 0 0 4px #135a65,0 0 0 6px #bcf9ff}
+@media(max-width:390px){
+  .wf-dialog:has(.wf-river-map,.wf-day-targets,.wf-dishes) {max-height:94dvh;width:95vw}
+  .wf-dialog:has(.wf-river-map,.wf-day-targets,.wf-dishes) .wf-dialog-body {padding:9px}
+  .wf-sketch button.wf-dish {padding-inline:4px}
+  .wf-sketch button.wf-day-card,.wf-sketch button.wf-day-slot {font-size:.95rem}
+}
+
+/* 도장을 다시 모을 때도 직접 찍어 둔 두 사진은 이번 조작과 구분해 보여 준다. */
+.pillar-pair {display:flex;align-items:center;justify-content:center;gap:.4rem;flex-wrap:wrap}
+.pillar-pair .pillar-open {margin:0}
+.pillar-pair .pillar-action:last-child {display:flex;align-items:center;justify-content:center;gap:.24rem;color:#fff5dc;background:#204443;border-color:#224949;padding-inline:.45rem}
+.pillar-pair button span {display:block;flex:none;position:relative;overflow:hidden;width:2rem;aspect-ratio:1.25;border:1px solid #efdaad;border-radius:.24rem}
+.pillar-pair button span img {position:absolute;max-width:none;pointer-events:none}
+@media(max-width:380px){.pillar-pair .pillar-action {font-size:.94rem;padding-inline:.32rem}.pillar-pair button span {width:1.5rem}}
+
+/* 작은 화면에서는 첫 도장부터 관찰경과 사진을 한눈에 보여 준다. */
+@media(max-height:790px),(max-width:380px) {
+  .sheet-body.arrive:has(.pillar-open) {gap:5px;padding-block:9px}
+  .sheet-body.arrive:has(.pillar-open) :is(.kicker,h2+p:not(.look-prompt)) {display:none}
+  .sheet-body.arrive:has(.pillar-open) h2 {font-size:1.35rem}
+  .sheet-body.arrive:has(.pillar-open) .look-prompt {line-height:1.35}
+  .sheet-body.arrive:has(.pillar-open) .pillar-stamp-cell {min-height:2.45rem;gap:.32rem;line-height:1.16;padding:.10rem .28rem}
+  .sheet-body.arrive:has(.pillar-open) .pillar-stamp-mark {width:1.85rem;height:1.85rem}
+  .sheet-body.arrive:has(.pillar-open) .pillar-stamp-mark svg {width:1.35rem;height:1.35rem}
+  .pillar-pair {display:grid;grid-template-columns:1fr 1.2fr;width:min(100%,22rem)}
+  .pillar-pair .pillar-action {font-size:.94rem;padding-inline:.25rem;gap:.2rem}
+  .pillar-pair .pillar-action:last-child {padding-inline:.2rem;gap:.15rem}
+  .pillar-pair .pillar-open svg {display:none}
+  .pillar-pair button span {width:1.45rem}
+}
+@media(max-height:640px) and (orientation:portrait) {
+  .sheet-body.arrive:has(.pillar-open) {gap:4px;padding-block:7px}
+  .sheet-body.arrive:has(.pillar-open) .look-prompt {font-size:.93rem}
+}
+
+/* 지도·놀이를 연 자리에서 두 손길을 바로 잇는다. 아래의 큰 창과 본편 진행은 그대로 둔다. */
+.wf-stops.wf-live-stop {min-width:0;margin:0;border:0}
+.wf-stops.wf-live-stop>summary {display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-height:44px;padding:.4rem .65rem;color:#183f36;background:#fae1ac;border:1px solid #b2874d;border-radius:8px;line-height:1.36;cursor:pointer}
+.wf-live-stop>summary span {flex:none}
+.wf-live-stop>summary span::before {content:'▸ ';font-size:.9em}
+.wf-live-stop[open]>summary span::before {content:'▾ '}
+.wf-live-stop>summary strong {font-size:.9rem;text-align:right}
+.wf-live-panel {margin:.3rem 0 .8rem;padding:.65rem;min-width:0;background:#fff8e6;color:#243f38;border-radius:9px;border:1px solid #bf994d}
+.wf-live-panel p {margin:.3rem 0;line-height:1.35;font-size:1rem}
+.wf-live-panel .wf-sketch .wf-button {margin:0;color:#143c39;background:#fff9ea}
+.wf-live-panel button {min-height:44px}
+.wf-live-panel [hidden] {display:none!important}
+:is(.wf-live-panel,.wf-dialog) .wf-sketch .wf-listener-toggle {width:100%;background:#225553;color:#fff9e5;border:1px solid #133c39;margin:3px 0 7px}
+:is(.wf-live-panel,.wf-dialog) .wf-river-map.wf-listening {cursor:crosshair;touch-action:auto}
+.wf-listen-mark {position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed #fff9c1;box-shadow:0 0 0 2px #173939,inset 0 0 0 1px #132;pointer-events:none}
+.wf-listen-mark.wf-source {border-style:solid;background:#ffbb3320;box-shadow:0 0 0 3px #176057,0 0 0 8px #fff7b990}
+.wf-audio-game {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem}
+:is(.wf-live-panel,.wf-dialog) .wf-audio-game :is(button,input) {grid-column:1/-1;width:100%;min-height:44px;margin:0;accent-color:#204d44}
+.wf-sound-bars {display:flex;gap:3px;height:21px}
+.wf-sound-bars i {flex:1;background:#e5d8be;border-radius:3px}
+.wf-sound-bars i.on {background:#226552}
+.wf-listen-count {font-size:.94rem;font-weight:650}
+:where(.wf-live-panel) button {box-sizing:border-box;padding:.42rem .6rem;line-height:1.35;min-width:44px;color:#213f39;background:#fffbef;border:1px solid #a59579;border-radius:8px}
+.wf-live-stop :is(summary,button,input):focus-visible {outline:3px solid #bc6419;outline-offset:-3px}
+@media(min-width:500px) and (max-height:440px) {
+  .wf-stops.wf-live-stop>summary {padding-block:.25rem;min-height:44px;line-height:1.22}
+  .wf-live-stop>summary strong {font-size:.91rem}
+  .wf-live-panel {padding:.35rem .5rem}
+  .wf-live-panel p {line-height:1.26;font-size:.94rem;margin:.18rem 0}
+  .wf-live-panel .wf-sketch {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3px 8px}
+  .wf-live-panel .wf-sketch>.wf-game-art,.wf-live-panel .wf-river-map {grid-column:1;grid-row:1/4;align-self:start}
+  .wf-live-panel .wf-sketch>.wf-handful,.wf-live-panel .wf-sketch>.wf-dishes,.wf-live-panel .wf-sketch>.wf-day-sort,
+  .wf-live-panel .wf-listener-toggle,.wf-live-panel .wf-river-count,.wf-live-panel .wf-river-keys,.wf-live-panel .wf-audio-game {grid-column:2}
+  .wf-live-panel .wf-sketch button.wf-handful,.wf-live-panel .wf-sketch.wf-packed .wf-dishes,.wf-live-panel .wf-sketch button.wf-day-sort,
+  .wf-live-panel .wf-sketch button.wf-listener-toggle,.wf-live-panel .wf-river-keys {margin:0}
+  .wf-live-panel .wf-sketch button {padding:.3rem .27rem;font-size:.92rem;line-height:1.22}
+  .wf-live-panel .wf-river-count {line-height:1.28;font-size:.95rem}
+  .wf-live-panel .wf-audio-game {gap:2px}
+  .wf-live-panel .wf-day-keys {grid-column:1/-1}
+  .wf-live-panel .wf-day-cards,.wf-live-panel .wf-day-targets {gap:5px;align-self:stretch}
+  .wf-live-panel .wf-sketch button.wf-day-slot,.wf-live-panel .wf-sketch button.wf-day-card {gap:3px}
+}
+@media(max-width:360px) {
+  .wf-stops.wf-live-stop>summary {padding-inline:.34rem;gap:.24rem}
+  .wf-live-stop>summary strong {text-wrap:balance;letter-spacing:-.015em}
+}
+/* 여섯째 날의 두 배와 일곱째 날의 쉼을 장막 무늬로 이어 보는 선택 놀이 */
+.wf-sketch button.wf-trip-open,.wf-live-panel .wf-sketch button.wf-trip-open {width:100%;margin:5px 0 0;border-color:#8a5a27;background:#fae1a5;color:#58320e}
+.wf-dialog:has(.wf-trip) {width:min(96vw,510px);max-height:96dvh}
+.wf-dialog:has(.wf-trip) .wf-dialog-body {padding:8px 11px}
+.wf-dialog:has(.wf-trip) header {padding:4px 11px}
+:is(.wf-dialog-body,.wf-live-panel):has(.wf-trip) p {margin:5px 0;line-height:1.25;text-wrap:pretty}
+:is(.wf-dialog-body,.wf-live-panel):has(.wf-trip) .wf-game-message:empty {display:none}
+.wf-sketch.wf-trip,.wf-live-panel .wf-sketch.wf-trip {position:relative;display:grid;grid-template-columns:1fr;gap:7px;align-items:stretch;isolation:isolate;font-size:1rem;line-height:1.23;min-width:0}
+.wf-sketch.wf-trip button {min-height:44px;min-width:44px;margin:0;padding:5px 3px;font-size:.94rem;line-height:1.25;border:1px solid #98724e;border-radius:10px;background:#fffcf0;color:#1b4235;word-break:keep-all}
+.wf-sketch.wf-trip button:is(.wf-trip-next,.wf-trip-rewind,.wf-trip-change:first-child) {background:#205c50;color:#fffdeb;border-color:#15423a}
+.wf-sketch.wf-trip :is(button,input):focus-visible,.wf-trip .wf-aim {outline:3px solid #2648bb;outline-offset:1px}
+.wf-trip-scene {position:relative;margin:0;min-width:0;align-self:stretch}
+.wf-trip-scene .wf-game-art {height:clamp(84px,18dvh,155px);object-fit:cover;object-position:50% 58%}
+.wf-trip-scene figcaption {position:absolute;inset:5px auto auto 5px;max-width:calc(100% - 10px);background:#2c423a;color:#fffae4;border-radius:7px;font-weight:bold;font-size:.9rem;padding:3px 8px}
+.wf-trip-panel {display:grid;gap:6px;align-content:center;text-align:center;min-width:0}
+.wf-trip-controls,.wf-trip-bowls,.wf-trip-homes,.wf-trip-counts {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;align-self:stretch}
+.wf-trip-tent {display:grid;gap:1px;grid-template-columns:1fr;align-items:center;justify-items:center;background:#fbe8c1;border-radius:8px;padding:3px 0}
+.wf-trip-tent b {display:flex;align-items:center;justify-content:center;gap:4px;font-size:.94rem;white-space:nowrap;line-height:1.25;color:#453421}
+.wf-trip-tent .mt-symbol {width:22px;height:22px;box-sizing:border-box}
+.wf-trip-panel .mt-people {height:38px}
+.wf-trip .mt-portions {gap:2px;max-width:none;align-items:center;min-height:17px;padding:2px 0}
+.wf-trip .mt-cup {width:20px;flex:0 1 20px;min-width:0}
+.wf-trip .wf-trip-amount .mt-portions,.wf-trip .wf-trip-counts .mt-portions {flex-wrap:nowrap}
+.wf-trip .wf-trip-house {display:grid;gap:5px;align-items:center}
+.wf-trip-house small {font-weight:bold;font-size:.9rem}
+.wf-trip-review {padding:4px;border-radius:10px;background:#faedcd;border:1px solid #ba9b67}
+.wf-trip-reason {padding:7px 3px;border-radius:9px;color:#47341a;background:#f4d797;display:block}
+.wf-trip-counts>span {display:block;font-weight:bold;border-radius:8px;padding:5px;background:#fbe6bf;color:#6b3817}
+.wf-trip-counts>span+span {background:#c8e5d3;color:#174638}
+.wf-trip .wf-trip-amount[aria-pressed=true] {background:#d6edcd;box-shadow:inset 0 0 0 2px #277154}
+.wf-trip-adjust label {display:grid;grid-template-columns:minmax(108px,auto) 1fr;gap:9px;align-items:center;text-align:left}
+.wf-trip-adjust input {min-width:0;width:100%;touch-action:none;margin:0;appearance:none;background:transparent;cursor:ew-resize}
+.wf-trip-adjust input::-webkit-slider-runnable-track {height:9px;border-radius:8px;background:#d7b37c;border:1px solid #8f613b}
+.wf-trip-adjust input::-webkit-slider-thumb {appearance:none;width:28px;height:28px;border:3px solid #185447;border-radius:50%;background:radial-gradient(#ffdd93 0 25%,#1f6756 29% 58%,#ffefc8 60%);margin-top:-10px}
+.wf-trip-adjust input::-moz-range-track {height:9px;border-radius:8px;background:#d7b37c;border:1px solid #8f613b}
+.wf-trip-adjust input::-moz-range-thumb {width:23px;height:23px;border:3px solid #185447;border-radius:50%;background:radial-gradient(#ffdd93 0 25%,#1f6756 29% 58%,#ffefc8 60%)}
+.wf-trip .mt-cup.mt-blue {background:linear-gradient(#ffe3b7 0 2px,#234e50 2px 4px,#ffe3b7 4px 6px,#234e50 6px 8px,#99421d 8px);border-color:#733619}
+.wf-trip .mt-carry {pointer-events:none;touch-action:none}
+.wf-sketch.wf-trip .wf-trip-memo {display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:stretch;padding:1px;border-radius:10px;border:1px dashed #855936;background:#fbe8c1}
+.wf-trip .wf-trip-memo .mt-portions {height:38px;box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,19px));padding-inline:2px}
+.wf-trip .wf-trip-memo .mt-cup {width:100%}
+.wf-trip .wf-trip-memo[aria-pressed=true] {border-style:solid}
+.wf-trip .wf-trip-memo .wf-trip-tent {align-content:center;display:grid}
+.wf-trip .wf-trip-memo .wf-trip-tent+.wf-trip-tent {border-left:1px solid #b69964;border-radius:0}
+.wf-trip .wf-trip-memo .wf-trip-tent b {font-size:.91rem}
+.wf-trip .wf-trip-memo .wf-trip-tent .mt-people {min-height:38px}
+@media (max-width:370px) {
+  .wf-trip-controls:has(:nth-child(3)) {grid-template-columns:1.15fr 1.15fr .78fr}
+  .wf-sketch.wf-trip .wf-trip-controls button {font-size:.87rem;letter-spacing:-.03em}
+}
+@media (min-width:480px) and (max-height:480px) {
+  .wf-dialog:has(.wf-trip) {width:min(98vw,860px);max-height:98dvh}
+  .wf-dialog:has(.wf-trip) .wf-dialog-body {padding:4px 9px}
+  .wf-dialog:has(.wf-trip) header {padding:2px 11px}
+  .wf-dialog:has(.wf-trip) small {font-size:.8rem}
+  :is(.wf-dialog-body,.wf-live-panel):has(.wf-trip) p {font-size:.9rem;margin:2px 0;line-height:1.25}
+  .wf-sketch.wf-trip,.wf-live-panel .wf-sketch.wf-trip {grid-template-columns:minmax(0,40%) 1fr;grid-template-rows:1fr auto;gap:5px 8px}
+  .wf-trip-scene {grid-column:1;grid-row:1}
+  .wf-trip-scene .wf-game-art {position:absolute;height:100%;object-fit:cover}
+  .wf-trip-controls {grid-column:1;grid-row:2;align-content:end}
+  .wf-trip-panel {grid-row:1/-1;grid-column:2;min-height:153px;gap:4px}
+  .wf-trip-counts>span {padding:3px}
+  .wf-trip-panel:has(.wf-trip-memo) {gap:1px}
+  .wf-trip-panel .wf-trip-memo .wf-trip-tent {padding-block:0}
+  .wf-trip .wf-trip-memo .wf-trip-tent .mt-people,.wf-trip .wf-trip-memo .mt-portions {min-height:34px;height:34px}
+  .wf-trip-panel .mt-people {height:34px}
+  .wf-sketch.wf-trip button {font-size:.88rem;letter-spacing:-.04em}
+  .wf-trip-controls:has(:nth-child(3)) {grid-template-columns:1fr 1fr;grid-auto-flow:row}
+  .wf-trip-scene figcaption {font-size:.82rem;padding:2px 4px}
+  .wf-trip-controls:has(:nth-child(3)) .wf-trip-next {grid-column:1/-1}
+  :is(.wf-dialog-body,.wf-live-panel) .wf-sketch:has(.wf-dishes) button.wf-trip-open {margin:0;grid-column:1;grid-row:2}
+  :is(.wf-dialog-body,.wf-live-panel) .wf-sketch.wf-packed:has(.wf-trip-open)>.wf-game-art {grid-row:1;width:auto;max-width:100%;max-height:78px;justify-self:center}
+  /* 두 사진을 모두 붙이면 비는 자리에 다시 보기와 장막을 나란히 둔다. */
+  .wf-dialog:has(.wf-day-cards[hidden]) {width:min(97vw,760px);max-height:98dvh}
+  .wf-dialog:has(.wf-day-cards[hidden]) header {padding:3px 11px}
+  :is(.wf-dialog-body,.wf-live-panel):has(.wf-day-cards[hidden]) {padding:4px 9px}
+  :is(.wf-dialog-body,.wf-live-panel):has(.wf-day-cards[hidden]) p {margin:3px 0;line-height:1.18;font-size:.9rem}
+  :is(.wf-dialog-body,.wf-live-panel) .wf-sketch:has(.wf-day-cards[hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:4px 8px;align-items:center}
+  .wf-sketch:has(.wf-day-cards[hidden]) .wf-day-targets {grid-column:1;grid-row:1/3;gap:5px;margin:0}
+  .wf-sketch:has(.wf-day-cards[hidden]) button.wf-day-slot {gap:3px;line-height:1.16;font-size:.92rem;padding:3px}
+  .wf-sketch:has(.wf-day-cards[hidden]) .wf-day-targets canvas {max-height:65px;object-fit:contain}
+  .wf-sketch:has(.wf-day-cards[hidden]) .wf-day-keys {grid-column:2;grid-row:1;display:grid;gap:4px;align-self:end}
+  .wf-sketch:has(.wf-day-cards[hidden]) button.wf-trip-open {grid-column:2;grid-row:2;align-self:start;margin:0}
+}

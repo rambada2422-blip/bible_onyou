@@ -23,11 +23,118 @@
     setCrop(image,xy);
     return image;
   }
-  function inFrame(key,xy){
-    const {aim,radius}=views[key];
+  // 두 사진에서 같은 자리를 확대한다. 수첩의 좌표는 연구실로 가져가는 원래 사진과 분리한다.
+  const landmarks=[
+    {name:'가운데 길',aim:[56,65],radius:[13,9],guide:'온우 · 길 가운데에도 사람들이 모여 있네.'},
+    {name:'오른쪽 무리',aim:views.witness.aim,radius:views.witness.radius,guide:'최온 · 오른쪽을 봐. 사람들이 산을 향해 서 있어.'},
+    {name:'산마루',aim:[50,22],radius:[18,16],guide:'휴 · 같은 산마루가 구름에 가려졌어.'}
+  ];
+  function inside({aim,radius},xy){
     return Math.hypot((xy[0]-aim[0])/radius[0],(xy[1]-aim[1])/radius[1])<=1;
   }
-  function mount({p,stage,s,advance,book,play,save,redraw,ask,refreshHints,next,restart}){
+  function comparePlaces({p,board,img,photo,review,viewTitle,key,save,play}){
+    const shots=landmarks.map((place,i)=>{
+      const xy=point(p.pairedPlaces?.[i],null);
+      return xy&&inside(place,xy)?xy:null;
+    });
+    const active=el('details',{class:'sf-pairs'});
+    const title=el('summary',{});
+    const lead=el('p',{},'『탐험대 이야기』 그림에서 동그라미를 밀어 두 사진의 같은 자리를 봐요.');
+    const tracking=el('span',{class:'sf-pair-aim','aria-hidden':'true'});
+    const front=el('img',{class:'sf-pair-overlay',src:source('arrival'),alt:'',draggable:'false'});
+    const divider=el('i',{class:'sf-pair-divider','aria-hidden':'true'});
+    const pair=el('div',{class:'sf-pair-crops'});
+    const lenses=['arrival','witness'].map((k,i)=>{
+      const lens=crop(k,[50,50]);
+      pair.append(el('figure',{},lens,el('figcaption',{},i?'구름이 덮인 때':'장막을 친 때')));
+      return lens;
+    });
+    const tip=el('p',{role:'status'});
+    const take=app.tapAfterDrag(button('이 자리 사진 남기기',stamp,'sf-shutter'));
+    const album=el('div',{class:'sf-pair-album','aria-label':'함께 본 자리'});
+    const cards=landmarks.map((place,i)=>{
+      const card=app.tapAfterDrag(button('',()=>{
+        if(shots[i]){aim(shots[i]);keep();tip.textContent=place.guide;}
+        else tip.textContent=['길 한가운데 작은 사람들을 찾아봐요.','오른쪽 길가에 서 있는 사람들을 찾아봐요.','가장 높은 산봉우리 위를 찾아봐요.'][i];
+      }));
+      album.append(card);return card;
+    });
+    let at=point(p.pairedAim,[32,46]),pointer=null;
+    function keep(){p.pairedAim=at;save();}
+    function aim(value){
+      at=value;
+      front.style.clipPath='inset(0 '+(100-at[0])+'% 0 0)';
+      divider.style.left=tracking.style.left=at[0]+'%';tracking.style.top=at[1]+'%';
+      const index=landmarks.findIndex(place=>inside(place,at));
+      tracking.classList.toggle('sf-aligned',index>=0);
+      lenses.forEach((lens,i)=>{
+        lens.style.backgroundPosition=at.map(n=>bounded((n-10)/.8,0,100)+'%').join(' ');
+        lens.setAttribute('aria-label',(i?'구름이 덮인 때':'장막을 친 때')+(index>=0?' · '+landmarks[index].name:'')+' 확대');
+      });
+      tip.textContent=index<0?'두 그림의 달라진 곳을 찾아요.':landmarks[index].guide;
+      cards.forEach((card,i)=>card.classList.toggle('sf-here',i===index));
+    }
+    function show(){
+      const n=shots.filter(Boolean).length;
+      title.textContent='같은 자리의 두 사진 겹치기 · '+n+' / 3';
+      cards.forEach((card,i)=>{
+        card.replaceChildren(el('span',{},landmarks[i].name+(shots[i]?' ✓':'')));
+        if(shots[i])card.prepend(crop('witness',shots[i]));
+        card.setAttribute('aria-label',landmarks[i].name+(shots[i]?' 사진 다시 보기':' 단서'));
+      });
+    }
+    function stamp(){
+      const index=landmarks.findIndex(place=>inside(place,at));
+      if(index<0){
+        play('tap');tip.textContent='조금 더 옮겨 봐요. 아래 단서를 짚어도 돼요.';return;
+      }
+      const old=shots[index];
+      shots[index]=at.slice();p.pairedPlaces=shots;keep();show();play('shutter');
+      tip.textContent=old?'이 자리에서 새로 고른 구도를 남겼어요.':shots.every(Boolean)?
+        '세 자리 모두 찾았어요. 아래 사진을 짚어 두 때를 다시 살펴봐요.':landmarks[index].name+' 사진을 남겼어요.';
+    }
+    function steer(e){
+      const rect=board.getBoundingClientRect();
+      aim([bounded(100*(e.clientX-rect.left)/rect.width,2,98),bounded(100*(e.clientY-rect.top)/rect.height,3,97)]);
+    }
+    board.addEventListener('pointerdown',e=>{
+      if(!active.open||!e.isPrimary||e.button!==0)return;
+      pointer=e.pointerId;board.setPointerCapture(pointer);steer(e);
+    });
+    board.addEventListener('pointermove',e=>{if(e.pointerId===pointer)steer(e);});
+    board.addEventListener('lostpointercapture',()=>{if(pointer!==null){keep();pointer=null;}});
+    board.addEventListener('keydown',e=>{
+      if(!active.open)return;
+      const direction={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];
+      if(direction){
+        e.preventDefault();aim([bounded(at[0]+direction[0],2,98),bounded(at[1]+direction[1],3,97)]);keep();
+      }
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)stamp();}
+    });
+    const oldTitle=viewTitle.lastChild.textContent;
+    function toggle(){
+      const on=active.open;
+      if(on){
+        board.setAttribute('role','group');board.setAttribute('aria-label','같은 자리에서 두 풍경 보기. 방향키로 옮기고 엔터로 사진을 남겨요.');
+        board.tabIndex=0;board.append(front,divider,tracking);aim(at);
+      }else{
+        board.removeAttribute('role');board.removeAttribute('aria-label');board.removeAttribute('tabindex');
+        front.remove();divider.remove();tracking.remove();
+      }
+      review.hidden=on;
+      img.src=source(on?'witness':key);img.alt=views[on?'witness':key].alt;
+      viewTitle.lastChild.textContent=on?'같은 자리의 두 풍경':oldTitle;
+      if(on&&active.isConnected&&innerHeight<700)board.scrollIntoView({block:'start'});
+    }
+    active.append(title,lead,pair,tip,take,album);show();photo.append(active);
+    active.open=p.pairedOpen===true;
+    active.addEventListener('toggle',()=>{p.pairedOpen=active.open;toggle();save();});
+    if(active.open)toggle();
+  }
+  function inFrame(key,xy){
+    return inside(views[key],xy)||(key==='witness'&&inside(landmarks[0],xy));
+  }
+  function mount({p,stage,s,advance,openDialog,book,play,save,redraw,ask,refreshHints,next,restart}){
     const phase=p.phase, complete=phase===3, repair=phase===1;
     const comparing=phase===2&&!!point(p.crowdPhoto,null);
     const key=phase<2||phase===2&&p.backLook&&!comparing||complete&&p.reviewEarly?'arrival':'witness', scene=views[key];
@@ -39,7 +146,7 @@
        '관측기 아래쪽 필름이 밀렸어요. 좌우로 밀어 경계에서 끊긴 산 능선을 이어 보세요.',
        '산에서 눈을 돌려 보세요. 멀리 모여 선 백성을 찾아 사진에 담으세요.'][phase];
     const status=el('p',{class:'sf-feedback',role:'status'});
-    const root=el('div',{class:'sf-game'});
+    const root=el('div',{class:'sf-game sf-ridge'});
     const board=el('div',{class:'sf-board','data-phase':String(phase)});
     const img=el('img',{class:'sf-world',src:source(key),alt:scene.alt,draggable:'false'});
     board.append(img);
@@ -63,8 +170,15 @@
     const personal=el('figure',{class:'sf-print sf-personal'});
     function showPersonal(){
       const shot=p.personalPhoto,valid=shot&&Object.hasOwn(views,shot.scene)&&point(shot.xy,null);
-      personal.hidden=!valid;
-      if(valid)personal.replaceChildren(crop(shot.scene,shot.xy),el('figcaption',{},'내가 고른 풍경'));
+      if(valid){
+        const col=['왼쪽','가운데','오른쪽'][Math.min(2,Math.floor(shot.xy[0]*.03))];
+        const row=['위','가운데','아래'][Math.min(2,Math.floor(shot.xy[1]*.03))];
+        personal.classList.remove('sf-empty-print');
+        personal.replaceChildren(crop(shot.scene,shot.xy),el('figcaption',{},'내가 고른 풍경 · '+(row===col?'한가운데':row+' '+col)));
+      }else{
+        personal.classList.add('sf-empty-print');
+        personal.replaceChildren(el('figcaption',{},'연구실 사진 한 장 · 다른 곳을 찍어도 여기에 남아요.'));
+      }
     }
     showPersonal();
     const badge=el('div',{class:'sf-credit'},BO.wildFeel.portrait(lead.id,complete?'smile':'neutral'),el('span',{},'탐험대 수첩 · '+lead.name));
@@ -74,9 +188,18 @@
       el('span',{},phase<2?'출애굽기 19장':'출애굽기 19–20장'),
       el('strong',{},key==='witness'?'시내산에 덮인 구름':repair?'셋째 날을 기다리며':'산 앞에 친 진영'));
     const photo=el('section',{class:'sf-scene','aria-label':'시내산 현장'},viewTitle,board);
+    // 단계가 바뀔 때 직전 조작이 키보드였으면 새 제목 다음의 Tab 한 번으로 관측창에 돌아간다.
+    const previous=document.activeElement;
+    const keyboard=previous?.closest('.sf-ridge')&&previous.matches(':focus-visible');
+    root.addEventListener('focusin',e=>{
+      if(!e.target.matches(':focus-visible')||e.target===head&&!keyboard)return;
+      root.classList.add('sf-keys');
+      e.target.scrollIntoView({block:e.target===head?'start':'nearest',inline:'nearest'});
+    });
     const tools=el('div',{class:'sf-tools'});
     let hintTarget;
     if(!complete&&!comparing){
+      if(keyboard)photo.insertBefore(head,board);
       board.tabIndex=0;board.setAttribute('role','group');
       board.setAttribute('aria-label',repair?'필름 정렬. 좌우 방향키로 필름을 움직이세요.':'현장 카메라. 방향키로 조준하고 엔터로 촬영하세요.');
       const reticle=el('span',{class:'sf-reticle','aria-hidden':'true'},el('i',{}),el('i',{}),el('i',{}),el('i',{}));
@@ -98,23 +221,53 @@
       if(lens){preview.append(lens,el('span',{},'관측창'));tools.append(preview);}
       const targeted=()=>!(phase===2&&p.backLook)&&inFrame(key,xy);
       const aligned=()=>Math.abs(offset)<=2;
+      // 수첩의 상세 설명은 한 번만 읽어 준다. 사진 곁에는 지금 손으로 할 일을 남긴다.
+      const instructionBar=el('span',{class:'sf-camera-tip'});
+      let triedFilm=false;
+      function advice(ready,missed){
+        if(phase===2&&p.backLook){
+          return missed?'아래 ‘구름이 덮인 때’를 눌러요.':'장막을 친 때예요. 구름 낀 때와 견줘 봐요.';
+        }
+        if(repair){
+          if(ready)return '능선이 이어졌어요. 이제 고정해요.';
+          if(!triedFilm)return '휴 · 아래 필름을 좌우로 밀어 보세요.';
+          return offset>0?'← 아래 필름을 왼쪽으로 밀어요.':'→ 아래 필름을 오른쪽으로 밀어요.';
+        }
+        if(ready)return '초점이 맞았어요. 사진을 찍어요.';
+        if(missed)return phase===0?'풍경 저장 · 큰 장막을 짚어 보세요.':'풍경 저장 · 멀리 선 백성을 짚어요.';
+        return phase===0?'최온 · 큰 장막에 초점을 맞춰 보세요.':'온우 · 가운데 길이나 오른쪽 무리에 초점을 맞춰 봐.';
+      }
+      function guide(missed=false){
+        const ready=repair?aligned():targeted();
+        const text=advice(ready,missed);
+        if(instructionBar.textContent!==text){
+          instructionBar.textContent=text;
+          instructionBar.dataset.state=ready?'ready':triedFilm||missed?'retry':'aim';
+        }
+        board.classList.toggle('sf-ready',ready);
+      }
       const announce=()=>{status.textContent=repair?(aligned()?'능선이 이어졌어요. 관측창을 고정해 보세요.':'그림의 위아래 경계에서 능선이 어긋난 만큼 움직이세요.'):
         targeted()?'관찰 대상이 렌즈 안에 들어왔어요.':'지금 렌즈에 담긴 풍경이에요.';};
       const refresh=()=>{
-        board.classList.toggle('sf-ready',repair?aligned():targeted());
+        guide();
         if(repair){strip.firstChild.style.transform='translateX('+offset+'%)';return;}
         reticle.style.left=xy[0]+'%';reticle.style.top=xy[1]+'%';
         setCrop(lens,xy);
       };
       function record(){
         if(repair){
-          if(!aligned()){status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';play('tap');return;}
+          if(!aligned()){
+            triedFilm=true;guide();
+            status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';
+            play('tap');return;
+          }
           delete p.finder;advance();return;
         }
-        if(phase===2&&p.backLook){status.textContent='이 길에 누가 나타났을까요? 구름이 덮인 풍경에서 같은 자리를 보세요.';return;}
+        if(phase===2&&p.backLook){guide(true);status.textContent='이 길에 누가 나타났을까요? 구름이 덮인 풍경에서 같은 자리를 보세요.';return;}
         play('shutter');
         if(!targeted()){
           p.personalPhoto={scene:key,xy:xy.slice()};save();showPersonal();
+          guide(true);
           status.textContent=phase===0?'이 풍경을 수첩에 담았어요. 큰 장막도 찾아볼까요?':'이 풍경을 수첩에 담았어요. 이번엔 멀리 선 백성을 찾아보세요.';
           return;
         }
@@ -150,11 +303,10 @@
         if(direction){e.preventDefault();nudge(...direction);}
         if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)record();}
       });
-      const shutter=button(repair?'관측창 고정':'사진 찍기',record,'sf-shutter');
+      const shutter=app.tapAfterDrag(button(repair?'관측창 고정':'사진 찍기',record,'sf-shutter'));
       tools.append(arrows);refresh();
       panel.append(tools,status,button('동료에게 묻기',ask,'sf-hint'));
-      photo.append(el('div',{class:'sf-action-bar'},
-        el('span',{},repair?'휴 · 아래 필름을 좌우로 밀어 보세요.':phase===0?'최온 · 큰 장막에 초점을 맞춰 보세요.':'온우 · 백성이 선 곳에 초점을 맞춰 보세요.'),shutter));
+      photo.append(el('div',{class:'sf-action-bar'},instructionBar,shutter));
       if(phase===2){
         const times=el('div',{class:'sf-review',role:'group','aria-label':'같은 자리의 두 풍경'});
         for(const k of ['arrival','witness']){
@@ -176,14 +328,19 @@
         button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
         button('금송아지 사건으로',next,'sf-shutter'),
         button('이 장소 다시 답사',restart,'sf-hint'));
-      photo.append(el('div',{class:'sf-review'},['arrival','witness'].map(k=>{
+      const review=el('div',{class:'sf-review'},['arrival','witness'].map(k=>{
         const b=button(views[k].name,()=>{p.reviewEarly=k==='arrival';save();redraw();});
         b.setAttribute('aria-pressed',String(key===k));return b;
-      })));
+      }));
+      photo.append(review);
+      comparePlaces({p,board,img,photo,review,viewTitle,key,save,play});
     }
     if(phase===1){
       const kept=button('',()=>book('19:2'),'sf-kept');
       kept.append(crop('arrival',photoFor('arrival')),el('span',{},'보관한 첫 사진 · 산 앞의 장막'));note.append(kept);
+    }
+    if(phase>=2&&key==='witness'&&BO.sinaiStory&&openDialog){
+      photo.append(BO.sinaiStory.entry({p,save,openDialog,board,photo}));
     }
     if(!comparing)photo.append(reading(complete?'20:18':phase===0?'19:2':phase===1?'19:11':'20:2'));
     if(phase>=2)note.append(button('십계명 원문 펼치기 · 출 20:1–17',()=>book('20:1'),'sf-verse'));

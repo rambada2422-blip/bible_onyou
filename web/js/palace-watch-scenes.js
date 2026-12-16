@@ -48,9 +48,12 @@
     },
     {
       photo:'twig', place:'메뚜기가 지나간 밭', ref:'출 10:12–15', call:'우박 뒤에 남아 있던 것들은 어떻게 됐을까? 밭을 들여다봐.',
-      clues:[clue(57,32,'잎이 사라진 줄기','손에 든 줄기에 푸른 잎이 거의 보이지 않아.'), clue(58,81,'빈 수확 바구니','바구니 안에 담긴 열매가 보이지 않아.')],
+      clues:[
+        {...clue(57,32,'잎이 사라진 줄기','손에 든 줄기에 푸른 잎이 거의 보이지 않아.'),detailPhoto:'locust-twig'},
+        {...clue(58,81,'빈 수확 바구니','바구니 안에 담긴 열매가 보이지 않아.'),detailPhoto:'locust-basket'}
+      ],
       question:'서풍이 불어 메뚜기가 떠나면 백성도 떠나게 될까?', guesses:['백성도 떠날 것 같아','백성은 남게 될 것 같아'],
-      before:record(2,'throne'), after:record(4,'wind')
+      before:record(2,'throne'), after:record(4,'locust-empty-shore')
     },
     {
       photo:'darkroom', place:'빛이 사라진 방', ref:'출 10:21–23', call:'어둠 속에서 잠시 눈을 익혀 봐. 방 안에 누가 보이니?',

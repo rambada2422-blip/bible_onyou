@@ -177,8 +177,12 @@ async function auditGoshenBoundaryAges(browser, origin) {
   const cases = [
     { age: 10, expected: 'young' },
     { age: 11, expected: 'middle' },
-    { age: 14, expected: 'middle' },
+    { age: 13, expected: 'middle' },
+    { age: 14, expected: 'older' },
     { age: 15, expected: 'older' },
+    { age: 17, expected: 'older' },
+    { age: 18, expected: 'older' },
+    { age: 19, expected: 'older' },
     { age: null, expected: null }
   ];
   const results = [];

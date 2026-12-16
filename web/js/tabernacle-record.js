@@ -100,15 +100,268 @@
     g.restore();
   }
 
+  // 손잡이의 위치에 맞춰 펼친 면과 둥글게 말린 단면을 따로 그린다.
+  // 두 원화는 읽기만 한다. 탐험대가 가져온 돗자리는 그림 앞의 별도 작업판에 있다.
+  function weave() {
+    const fabric=el('canvas',{width:490,height:150});
+    const g=fabric.getContext('2d');
+    if (!g) return fabric;
+    const bands=['#b0462c','#e39845','#fee2a0','#215858','#fbce71','#903b2a','#23545a','#e7a751'];
+    for(let x=0;x<490;x+=2) {
+      g.fillStyle=bands[Math.floor(x/9)%bands.length];g.fillRect(x,0,2,150);
+      g.fillStyle=x%4?'#521e1535':'#ffefb760';g.fillRect(x,0,1,150);
+    }
+    for(const y of [7,132]){
+      g.fillStyle='#263f43';g.fillRect(0,y,490,11);
+      g.fillStyle='#fde3a2';
+      for(let x=2;x<490;x+=11){
+        g.beginPath();g.moveTo(x,y+5);g.lineTo(x+5,y+1);g.lineTo(x+10,y+5);g.lineTo(x+5,y+9);g.fill();
+      }
+    }
+    for(let y=2;y<150;y+=4){
+      g.fillStyle='#f5e49c4a';g.fillRect(0,y,490,1);
+      g.fillStyle='#2e1a114f';g.fillRect(0,y+1,490,1);
+    }
+    return fabric;
+  }
+  function drawRoll(mat,fabric,progress) {
+    const g=mat.getContext('2d');
+    if(!g)return;
+    const x=135+490*progress,r=Math.sqrt(100+1056*progress);
+    g.clearRect(0,0,820,520);
+    g.save();g.transform(1,0,-.35,.8,64,345);
+    g.fillStyle='#60321455';g.fillRect(x-r+6,10,640-x+r,154);
+    if(x<625)g.drawImage(fabric,x-135,0,625-x,150,x,0,625-x,150);
+    for(let i=0;i<150;i+=6){
+      g.fillStyle=i%12?'#a45423':'#6d4432';g.fillRect(625,i,11+i%7,3);
+    }
+    // 원통이 구를 때 직물과 단면이 함께 돌아가고 감긴 길이에 따라 반지름이 커진다.
+    g.shadowColor='#592d24a8';g.shadowBlur=12;g.shadowOffsetX=7;
+    g.fillStyle='#965534';g.fillRect(x-r,-r*.64,r*2,150);g.shadowColor='transparent';
+    for(let j=-Math.floor(r);j<=r;j++){
+      const source=Math.floor((x-135+r*Math.asin(j/r)+490)%490);
+      g.drawImage(fabric,source,0,1,150,x+j,-r*.64,1.5,150);
+    }
+    const lit=g.createLinearGradient(x-r,0,x+r,0);
+    lit.addColorStop(0,'#3a100fcc');lit.addColorStop(.33,'#fff3c782');lit.addColorStop(.57,'#fff7a509');lit.addColorStop(1,'#4c1e14dd');
+    g.fillStyle=lit;g.fillRect(x-r,-r*.64,2*r,150);
+    g.translate(x,150-r*.64);g.scale(1,.66);
+    g.fillStyle='#f0ba67';g.strokeStyle='#62341e';g.lineWidth=3;
+    g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();g.stroke();
+    g.beginPath();
+    for(let t=0;t<r;t+=.2){
+      const a=t-2*(r-10);g.lineTo(t*Math.cos(a),t*Math.sin(a));
+    }
+    g.stroke();g.restore();
+  }
+
+  function expeditionMat(saved,left,right,fx,young,firstChoice) {
+    const packing=el('details',{class:'tent-packing'});
+    const progress=el('b',{}),summary=el('summary',{},'선택 · 돗자리 말고 펴기',progress);
+    const picture=el('canvas',{width:820,height:520,role:'img'}),mat=el('canvas',{width:820,height:520,'aria-hidden':'true'});
+    const fabric=weave(),g=picture.getContext('2d');
+    const action=(label,fn,cls='xt-action')=>el('button',{type:'button',class:cls,on:{click:fn}},label);
+    const watch=action('사람들',inspect,'tent-look');
+    const range=el('input',{class:'tent-roll',type:'range',min:0,max:100,step:1,'aria-label':'돗자리 끝 움직이기'});
+    const scene=el('div',{class:'tent-cloth'},picture,mat,watch,range);
+    const prompt=el('p',{class:'tent-instruction'});
+    const message=el('p',{class:'tent-caption',role:'status'});
+    const keep=action('돗자리 펴 두기',()=>pack(false)),go=action('돗자리 말아 메기',()=>pack(true));
+    const retry=action('한 번 더',()=>{saved.cases=0;app.save();prepare();keep.focus({preventScroll:true});});
+    const album=el('div',{class:'tent-album'}),seen=el('p',{class:'tent-found'});
+    // 관찰한 사진을 고른 뒤 아래 두 시점 단추로 짝을 찾는다. 표식과 원정 기록은 건드리지 않는다.
+    let looking='',returnTo='';
+    const detail=el('canvas',{width:290,height:130,'aria-hidden':'true'});
+    const feedback=el('p',{role:'status'});
+    const back=action('그림 고르기',()=>{
+      returnTo=looking;looking='';match.hidden=true;packing.open=true;
+    });
+    const match=el('div',{class:'tent-match'},detail,feedback,back);
+    match.hidden=true;
+    function choose(key,crop){
+      looking=key;packing.open=false;match.hidden=false;
+      detail.getContext('2d')?.drawImage(crop,0,0);
+      feedback.textContent=(key==='camp'?'장막 곁 사람들':'줄지어 걷는 사람들')+' · 어느 때인가요?';
+      firstChoice.focus({preventScroll:true});
+      match.scrollIntoView({block:'center'});
+    }
+    function check(key){
+      if(!looking)return;
+      if(key!==looking){
+        feedback.textContent=looking==='camp'?'사람들이 장막 곁에 있어요. 다시 살펴봐요.':'사람들이 길을 따라가요. 다시 살펴봐요.';
+        return;
+      }
+      if(!saved.pairs||typeof saved.pairs!=='object'||Array.isArray(saved.pairs))saved.pairs={};
+      if(!saved.pairs[key]){saved.pairs[key]=true;app.save();fx('found');}
+      feedback.textContent=key==='camp'?'머문 때 · 장막 곁 그림과 맞아요.':'떠난 때 · 길 위의 그림과 맞아요.';
+      found();
+    }
+    const controls=el('div',{class:'tent-stops'},keep,go,retry);
+    packing.append(summary,el('div',{class:'tent-activity'},prompt,scene,controls,message,album));
+    const block=el('div',{class:'tent-observe'},packing,seen);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let count,animation=0,origin=0,shown=0;
+    const clues=['휴 · 길을 따라 사람들이 줄지어 걷고 있어요.','최온 · 장막 옆에 사람들이 모여 있어요.'];
+    function found(){
+      const notes=saved.people||{};
+      seen.hidden=!notes.camp&&!notes.road;
+      const labelFor=(key,title)=>notes[key]?title+(saved.pairs?.[key]?' ✓':''):'';
+      seen.textContent='살핀 그림 · '+[labelFor('camp','장막 곁'),labelFor('road','길 위')].filter(Boolean).join(' · ');
+      album.replaceChildren();
+      for(const key of ['camp','road']){
+        if(!notes[key])continue;
+        const camp=key==='camp',crop=el('canvas',{width:290,height:130,'aria-hidden':'true'});
+        crop.getContext('2d')?.drawImage(camp?left:right,camp?139:389,camp?126:168,290,130,0,0,290,130);
+        const label=camp?'장막 곁':'길 위';
+        const card=action('',()=>choose(key,crop),'tent-sample');
+        card.dataset.sample=key;
+        card.append(crop,el('span',{},label+(saved.pairs?.[key]?' · 짝 찾음 ✓':' · 짝 찾기')));
+        album.append(card);
+      }
+    }
+    function inspect(){
+      const key=count===0?'road':'camp';
+      if(!saved.people||typeof saved.people!=='object'||Array.isArray(saved.people))saved.people={};
+      if(!saved.people[key]){
+        saved.people[key]=true;app.save();fx('found');
+      }
+      watch.setAttribute('aria-pressed','true');
+      message.textContent=clues[count===0?0:1];
+      found();
+    }
+    function position(value){
+      shown=value;range.value=String(Math.round(value*100));
+      range.setAttribute('aria-valuetext',value===1?'말아 멘 돗자리':value===0?'펼친 돗자리':'말린 부분 '+range.value+'%');
+      drawRoll(mat,fabric,value);
+    }
+    function roll(end){
+      cancelAnimationFrame(animation);
+      const start=shown;
+      if(start===end||reduced.matches||!packing.open){position(end);return;}
+      let from;
+      function step(now){
+        if(!mat.isConnected)return;
+        from??=now;
+        const u=packing.open?Math.min(1,(now-from)/740):1;
+        position(start+(end-start)*(u*u*(3-2*u)));
+        if(u<1)animation=requestAnimationFrame(step);
+      }
+      animation=requestAnimationFrame(step);
+    }
+    function prepare(animate=false){
+      count=[1,2].includes(saved.cases)?saved.cases:0;
+      const road=count===0,photo=road?right:left;
+      if(g){
+        g.drawImage(photo,0,0);
+        const sand=g.createLinearGradient(0,305,0,520);
+        sand.addColorStop(0,'#b67b43');sand.addColorStop(.18,'#edbf77');sand.addColorStop(1,'#da9b58');
+        g.fillStyle=sand;g.beginPath();g.moveTo(0,298);g.bezierCurveTo(320,309,454,352,820,264);
+        g.lineTo(820,520);g.lineTo(0,520);g.fill();
+        for(let i=0;i<390;i++){
+          const x=(i*197)%820,y=335+184*(.5+.5*Math.sin(i*3.7));
+          g.fillStyle=i%2?'#73463253':'#fae2ac8f';g.fillRect(x,y,2+i%7,1+i%3);
+        }
+      }
+      picture.setAttribute('aria-label',road?'성막 위 높이 떠오른 구름과 길 위의 행렬':'성막에 낮게 머무는 구름과 장막 곁의 사람들');
+      watch.classList.toggle('road',road);
+      watch.setAttribute('aria-pressed',String(!!saved.people?.[road?'road':'camp']));
+      progress.textContent=' · '+count+'/2';
+      keep.hidden=go.hidden=range.hidden=count===2;retry.hidden=count!==2;
+      message.textContent=[
+        young?'오른쪽으로 말아요. 왼쪽으로 펴요. 지금은 떠날 때일까요?':'오른쪽으로 밀면 말리고 왼쪽으로 밀면 펼쳐져요.',
+        '돗자리를 말았어요. 이번에도 사람들이 걷고 있나요?',
+        '돗자리를 폈어요. 두 그림에서 사람들이 어디에 있었는지 다시 볼까요?'
+      ][count];
+      prompt.textContent=count===2?'『탐험대 이야기』 두 그림을 살폈어요.':young?'『탐험대 이야기』 사람들을 보고 돗자리 끝을 밀거나 아래에서 골라요.':'『탐험대 이야기』 그림 속 사람들을 살핀 뒤 돗자리 끝을 밀어 보세요.';
+      origin=count===1?1:0;
+      if(animate)roll(origin);
+      else {cancelAnimationFrame(animation);position(origin);}
+      found();
+    }
+    function pack(leaving){
+      if(keep.hidden)return;
+      if(leaving!==(count===0)){
+        message.textContent=count===0?'구름이 성막에서 멀어졌어요. 길 위의 사람들을 찾아보세요.':'성막에 머무는 구름이 보여요. 장막 곁을 살펴보세요.';
+        fx('tap');roll(origin);return;
+      }
+      saved.cases=count+1;app.save();fx('found');prepare(true);
+      (count===2?retry:range).focus({preventScroll:true});
+    }
+    let cancelled=false;
+    range.addEventListener('pointerdown',()=>{cancelled=false;cancelAnimationFrame(animation);});
+    range.addEventListener('keydown',e=>{
+      cancelled=false;
+      if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+        e.preventDefault();if(!e.repeat)pack(['ArrowRight','End'].includes(e.key));
+      }
+    });
+    range.addEventListener('input',()=>{
+      cancelAnimationFrame(animation);position(Number(range.value)/100);
+    });
+    range.addEventListener('change',()=>{
+      if(cancelled)return;
+      const edge=young ? .68 : .82;
+      if(shown>=edge||shown<=1-edge)pack(shown>=edge);
+      else {message.textContent='조금 더 끝까지 밀어 보세요.';roll(origin);}
+    });
+    range.addEventListener('pointercancel',()=>{cancelled=true;roll(origin);});
+    packing.addEventListener('toggle',()=>{
+      if(packing.open){
+        if(returnTo){
+          const card=album.querySelector('[data-sample="'+returnTo+'"]');
+          card?.focus({preventScroll:true});album.scrollIntoView({block:'center'});returnTo='';
+        }else summary.scrollIntoView({block:'start'});
+      }
+      else {cancelAnimationFrame(animation);position(origin);}
+    });
+    prepare();
+    return {block,match,check};
+  }
+
   // tour: 후반 원정. 두 표식을 찍으면 성막 구간을 마치고, 귀환 준비가 귀환 구간이 된다.
   function open(saved, finish, home, bookLabel, tour) {
-    const score=BO.sceneMusic.create(), effects=BO.wildFeel.audio();
+    const score=BO.sceneMusic.create({campaign:!!tour}), effects=BO.wildFeel.audio();
     const audible=app.state.wilderness?.sound!==false;
+    const fx=key=>{if(audible&&score.button.dataset.muted!=='true'&&!document.hidden)effects.play(key);};
     score.button.hidden ||= !audible;
     score.setPaused(!audible);
     const listeners=new AbortController();
     let split = Number.isInteger(saved.split) ? Math.max(0,Math.min(100,saved.split)) : 0;
     const select = (label,handler,cls) => el('button',{type:'button',class:cls,on:{click:handler}},label);
+    // 원정과 길 잇기 모두 산과 구름 사이의 두 장면을 수첩의 같은 기록으로 연다.
+    // 돌아와도 기존의 표식과 조립 조건만 적용한다.
+    const stops=[
+      {key:'tabletNotes',label:'두 돌판 살펴보기',open:BO.tabletStudy.open},
+      {key:'curtainNotes',label:'성막 천 살펴보기',open:BO.curtainStudy.open}
+    ];
+    const options=el('div',{class:'tent-stops'});
+    const detours=el('section',{class:'tent-detours'},el('p',{},'선택 · 수첩 속 두 장면도 살펴봐요.'),options);
+    for(const stop of stops){
+      stop.button=select(stop.label,()=>study(stop),'xt-action');
+      stop.button.setAttribute('aria-label',stop.label);
+      stop.button.setAttribute('aria-haspopup','dialog');
+      options.append(stop.button);
+    }
+    listVisits();
+    function listVisits(){
+      for(const stop of stops){
+        const n=app.state.exodusTrail[stop.key];
+        const complete=stop.key==='tabletNotes'?n?.marks?.length===3:n?.observed;
+        stop.button.textContent=stop.label+(complete?' ✓':'');
+        stop.button.setAttribute('aria-description',complete?'관찰을 마쳤어요.':'');
+        if(stop.key==='curtainNotes')BO.curtainStudy.markStop?.(stop.button,n);
+      }
+    }
+    function study(stop){
+      const trail=app.state.exodusTrail;
+      if(!trail[stop.key]||typeof trail[stop.key]!=='object')trail[stop.key]={};
+      saved.detour=stop.key;app.save();
+      effects.stop();score.setPaused(true);
+      stop.open(trail[stop.key],()=>{
+        delete saved.detour;app.save();listVisits();
+        score.setPaused(!audible);stop.button.focus({preventScroll:true});
+      },'구름 기록으로');
+    }
     const heading=el('h1',{tabindex:'-1'},'구름이 떠오르면');
     const left=el('canvas',{'aria-hidden':'true'}), right=el('canvas',{'aria-hidden':'true'});
     drawMap(left,false); drawMap(right,true);
@@ -117,7 +370,8 @@
     const picture=el('div',{class:'tent-map'},left,right,seam,mapPin);
     const slider=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'두 기록을 겹쳐 보기'});
     const caption=el('p',{class:'tent-caption',role:'status'});
-    const still=select('머문 때',()=>set(0),'xt-action'), move=select('떠난 때',()=>set(100),'xt-action');
+    const still=select('머문 때',()=>{set(0);packing.check('camp');},'xt-action');
+    const move=select('떠난 때',()=>{set(100);packing.check('road');},'xt-action');
     const seal=select('말씀 두루마리 열기',()=>read(split>=50?'40:36':'40:37','overview'),'xt-action');
     const stamps=el('div',{class:'tent-stamps','aria-label':'내 수첩에 찍은 표식'});
     function record(label,ref,source,x,y,key) {
@@ -150,9 +404,14 @@
       BO.returnVoyage.open({trip:saved.trip, maps:{camp:left,road:right}, host:screen, music:score,
         tour:tour&&{note:text=>tour.note('lab',text),delivered:tour.delivered,progress:tour.progress},
         bookLabel:tour?'수첩에 남은 사진 보기':bookLabel,
-        fx(key){if(audible)effects.play(key);},
-        back(){set(split);showStamps();voyage.focus();}, finish:leave(finish)});
+        fx,
+        back(){
+          set(split);showStamps();
+          // 회전 후 모달이 닫힐 때 브라우저가 이미 초점을 되돌렸어도 실제 위치는 화면 밖일 수 있다.
+          voyage.focus({preventScroll:true});voyage.scrollIntoView({block:'nearest',inline:'nearest'});
+        }, finish:leave(finish)});
     }
+    const packing=expeditionMat(saved,left,right,fx,young,still);
     function showStamps() {
       campPrint.hidden=!saved.campMark; roadPrint.hidden=!saved.roadMark;
       voyage.hidden=!saved.campMark || !saved.roadMark;
@@ -172,7 +431,7 @@
     function stamp() {
       const key=split<=20?'campMark':split>=80?'roadMark':null;
       if (!key) return;
-      if (!saved[key] && audible) effects.play('found');
+      if (!saved[key]) fx('found');
       saved[key]=true; set(split); showStamps(); app.save();
       (key==='campMark'?campPrint:roadPrint).focus();
     }
@@ -216,16 +475,18 @@
       el('div',{class:'xt-scroll'},el('article',{class:'tent-page'},
         el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
         el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
-        el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
+        packing.block,BO.cloudLift.entry(saved,fx),detours,el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
-        slider,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
+        slider,packing.match,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
         el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),tour?'xt-action':'xt-primary')))));
     for (const type of ['pointerdown','keydown','click']) screen.addEventListener(type,score.gesture,true);
     for (const type of ['blur','pagehide']) window.addEventListener(type,effects.stop,{signal:listeners.signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop();},{signal:listeners.signal});
     app.show(screen);showStamps();set(split);heading.focus({preventScroll:true});
-    if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
+    const detour=stops.find(st=>st.key===saved.detour);
+    if(detour)study(detour);
+    else if ((saved.trip?.open || tour?.auto) && saved.campMark && saved.roadMark) startVoyage();
     else if (Object.hasOwn(verses,saved.reading)) read(saved.reading,saved.seal);
   }
-  BO.tabernacleRecord = {open};
+  BO.tabernacleRecord = {open, drawMap};
 })();

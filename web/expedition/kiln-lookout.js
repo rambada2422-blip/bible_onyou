@@ -155,6 +155,12 @@
         try{localStorage.setItem(key,JSON.stringify({...s,photo:null}));}catch(_){}
       }
     }
+    window.addEventListener('onyou-soundchange',event=>{
+      if(!running||sound===event.detail)return;
+      sound=event.detail===true;
+      if(!sound)silent();
+      if(panel.open&&panel.dataset.view==='pause')pause();
+    },{signal:events.signal});
     function silent(){if(voice){voice.pause();voice=null;}}
     function speak(src){silent();if(!sound)return;voice=new Audio(src);voice.play().catch(()=>{});}
     function stopMedia(){
@@ -162,7 +168,9 @@
         clip.onended=clip.onerror=null;clip.pause();clip.removeAttribute('src');clip.load();clip=null;
       }
     }
-    function release(){id=null;dx=dz=0;stick.firstElementChild.style.transform='';}
+    const keys=new Set();
+    let approachingCamp=false;
+    function release(){keys.clear();id=null;approachingCamp=false;dx=dz=0;stick.firstElementChild.style.transform='';}
     function resetIdle(){idle=0;hinted=false;bag.classList.remove('beckon');}
     function dismiss(){stopMedia();if(panel.open)panel.close();cancel=null;highView=false;release();resetIdle();}
     function dialog(key,head,nodes,buttons,back=pause,style=''){
@@ -182,19 +190,37 @@
       if(s.completed)window.OnyouCampaign?.complete('boils',age);
       show();
     }
-    function startFilm(){
+    function startFilm(backToPhotos){
       const video=elem('video'),status=text('p','','kiln-film-status');
-      const toAfter=()=>{if(running&&s.step==='film'){s.observed=true;go('after');}};
-      video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=true;video.controls=true;video.preload='metadata';
+      const toAfter=()=>{
+        if(!running||clip!==video)return;
+        if(backToPhotos){backToPhotos();return;}
+        if(s.step==='film'){s.observed=true;go('after');}
+      };
+      video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=!matchMedia('(prefers-reduced-motion:reduce)').matches;video.controls=true;video.preload='metadata';
       video.setAttribute('aria-label','소리와 자막이 없는 작업장 관찰 영상');
       status.setAttribute('role','status');const retry=button('','영상 다시 불러오기',()=>{
-        status.textContent='';retry.hidden=true;video.src=filmUrl;video.load();video.play().catch(()=>{});
+        status.textContent='';retry.hidden=true;toggle.hidden=restart.hidden=false;video.src=filmUrl;video.load();play();
       });retry.hidden=true;
-      const forward=next('장면 건너뛰기',toAfter);
-      dialog('','작업장 바깥',[video,status],[retry,forward],pause,'film');
-      clip=video;video.onended=toAfter;video.onerror=()=>{
+      function play(){video.play().catch(()=>{if(!video.error&&clip===video)status.textContent='재생 단추를 눌러 주세요.';});}
+      const toggle=button('kilnFilmToggle','재생',()=>video.paused?play():video.pause());
+      const restart=button('kilnFilmRestart','처음부터',()=>{video.currentTime=0;play();});
+      const jump=backToPhotos?'세 물건으로':'장면 건너뛰기';
+      const forward=next(jump,toAfter);
+      dialog('','작업장 바깥',[video,status],[toggle,restart,retry,forward],backToPhotos||pause,'film');
+      const observe=window.BO?.fieldObservations?.button('06',age,()=>video.pause());
+      if(observe)choices.insertBefore(observe,forward);
+      clip=video;
+      video.onplay=()=>{toggle.hidden=false;toggle.textContent='잠깐 멈춤';restart.textContent='처음부터';status.textContent='';forward.textContent=jump;};
+      video.onpause=()=>{toggle.textContent='이어 보기';};
+      video.onended=()=>{
         if(clip!==video)return;
-        status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;forward.textContent='현장 그림으로 계속';
+        toggle.hidden=true;restart.textContent='다시 보기';forward.textContent=backToPhotos?jump:'전망으로';
+        status.textContent=backToPhotos?'손이 향한 쪽을 떠올리며 세 물건을 다시 살펴봐요.':'손이 향한 쪽을 보았나요? 준비되면 전망으로 가요.';
+      };
+      video.onerror=()=>{
+        if(clip!==video)return;
+        status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;toggle.hidden=restart.hidden=true;forward.textContent=backToPhotos?jump:'현장 그림으로 계속';
       };video.src=filmUrl;
     }
     function pickPhoto(){
@@ -206,12 +232,15 @@
           response.textContent=manuscript[k];
           const ref=k==='frog'?'출 8:6':'출 7:20';response.append(text('small','　'+ref,'credit'));
         });
-        b.dataset.kilnPhoto=k;b.setAttribute('aria-label',e.alt);
+        b.dataset.kilnPhoto=k;b.setAttribute('aria-label',e.name);b.setAttribute('aria-description',e.alt);
         const img=elem('img');img.src=e.src;img.alt=e.alt;img.draggable=false;
         const thumb=elem('span','','kiln-thumb');thumb.append(img);b.append(thumb,text('span',e.name));row.append(b);
       }
       const h=button('','샤론의 단서',()=>hintTo(response));h.className='kiln-inline-hint';
-      dialog('현장 수첩','모세가 날린 것 찾기',[manuscript.question,row,response],[h,button('','말 없는 장면 다시 보기',()=>go('film'))],pause,'photos');
+      // 관측틀은 이미 마쳤다. 필름을 다시 보더라도 순서·응답과 사진을 고르던 저장 위치를 유지한다.
+      const replay=button('','말 없는 장면 다시 보기',()=>startFilm(present));
+      function present(){dialog('현장 수첩','모세가 날린 것 찾기',[manuscript.question,row,response],[h,replay],pause,'photos');}
+      present();
     }
     function found(){
       const nodes=[manuscript.found];
@@ -433,9 +462,24 @@
       const x=(e.clientX-b.left-b.width/2)/r,z=(e.clientY-b.top-b.height/2)/r,n=Math.max(1,Math.hypot(x,z));
       dx=x/n;dz=z/n;stick.firstElementChild.style.transform='translate('+dx*r*.67+'px,'+dz*r*.67+'px)';
     }
+    const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    function drive(e){
+      if(!running||panel.open||id!==null||!['camp','lookout','yard'].includes(s.step))return;
+      const key=({KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight'})[e.code]||e.key;
+      if(!Object.hasOwn(directions,key)||e.altKey||e.metaKey||e.ctrlKey)return;
+      e.preventDefault();
+      if(e.type==='keydown')keys.add(key);else keys.delete(key);
+      dx=dz=0;
+      for(const key of keys){dx+=directions[key][0];dz+=directions[key][1];}
+      const length=Math.hypot(dx,dz)||1;
+      dx/=length;dz/=length;
+      stick.firstElementChild.style.transform='translate('+dx*21+'px,'+dz*21+'px)';
+    }
+    for(const kind of ['keydown','keyup'])window.addEventListener(kind,drive,{signal:events.signal});
     stick.onpointerdown=e=>{
       if(!e.isPrimary||id!==null||!['camp','lookout','yard'].includes(s.step))return;
-      e.preventDefault();stick.setPointerCapture(e.pointerId);id=e.pointerId;steer(e);
+      approachingCamp=age===0&&s.step==='camp'&&nearest()!=='camp';
+      keys.clear();e.preventDefault();stick.setPointerCapture(e.pointerId);id=e.pointerId;steer(e);
     };
     stick.onpointermove=e=>{if(e.pointerId===id)steer(e);};
     for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,e=>{
@@ -479,11 +523,21 @@
       if(document.hidden)return;
       const free=!panel.open;
       if(free||highView||panel.dataset.view==='strap')t+=dt;
-      const walking=free&&['camp','lookout','yard'].includes(s.step)&&Math.hypot(dx,dz)>.07;
+      let walking=free&&['camp','lookout','yard'].includes(s.step)&&Math.hypot(dx,dz)>.07;
       if(walking){
         const speed=(slow>0?1.45:crouch?1.8:3.65)*dt;
         const x=clamp(s.x+dx*speed,-6.9,6.3),z=clamp(s.z+dz*speed,-3.5,5.6);
-        if(onPath(x,s.z))s.x=x;if(onPath(s.x,z))s.z=z;
+        // 첫 거점에 닿은 어린이가 손을 떼기 전에 지나치지 않도록,
+        // 거점에서 다시 멀어지는 순간 그 손가락의 이동만 끝낸다.
+        const camp=places.camp;
+        if(approachingCamp&&near==='camp'&&
+            Math.hypot(x-camp.x,z-camp.z)>Math.hypot(s.x-camp.x,s.z-camp.z)){
+          release();walking=false;save();
+        }else{
+          if(onPath(x,s.z))s.x=x;if(onPath(s.x,z))s.z=z;
+        }
+      }
+      if(walking){
         heading=Math.atan2(dx,dz);resetIdle();
         if(!shook&&!s.strapped&&Math.hypot(s.x-1.78,s.z-1.28)<.75){
           shook=true;slow=.85;feedback('탐험대 가방이 흔들려요.');
@@ -517,8 +571,13 @@
         act.textContent=({camp:'거점 살피기',bench:'작업대',high:'전망 보기',lookout:'관찰하기',yard:'뜰 관측틀 펼치기'})[near]||'살피기';
         act.classList.toggle('young',age===0&&Boolean(near));
         const target=guide(),gx=target.x-s.x,gz=target.z-s.z;
-        hint.hidden=!(age===0||hinted);
-        if(!hint.hidden)hint.textContent=(Math.abs(gx)+Math.abs(gz)<1?'':Math.abs(gx)>Math.abs(gz)?(gx>0?'→　':'←　'):(gz>0?'↓　':'↑　'))+target.name;
+        hint.hidden=!(age===0||hinted||s.step==='lookout');
+        if(!hint.hidden){
+          const direction=Math.round(Math.atan2(gz,gx)*4/Math.PI+8)%8;
+          const label=age===0&&s.step==='camp'&&near==='camp'?'거점 살피기를 눌러요':
+            (Math.hypot(gx,gz)<.65?'':['→','↘','↓','↙','←','↖','↑','↗'][direction]+'　')+target.name;
+          if(hint.textContent!==label)hint.textContent=label;
+        }
       }
       if(t>=noticeTime)note.textContent='';draw(walking);
     }
