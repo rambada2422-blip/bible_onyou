@@ -690,6 +690,20 @@
           detach(); app.openNile();
         }}}, '나일강 물길 탐험'));
       const screen=el('div', {class:'screen palace-screen'}, nav, section, footer, watch.dialog);
+      // 아이 흉내 12~17판 (12-17): 할 일을 마친 뒤에도 아래 안내 글이 옛 할 일을 말하고 있었다 (흑암 어두운 방 사진 등).
+      // 누르고 나면 보이는 안내 글만 지금 남은 할 일로 고치거나 숨긴다. 숨은 글은 지금처럼 '다음'을 누를 때만 나온다.
+      // 사진 창 가운데 body에 붙는 것이 있어 문서 전체에서 듣고, 이 화면이 사라지면 스스로 뗀다.
+      // 누름(click), 합성 click이 빠진 짧은 터치(pointerup, 떠나라고 한 밤 행렬), 손잡이를 자판으로 옮김(keyup, 메뚜기 바람).
+      if (tour) {
+        const noteEvents=['click','pointerup','keyup'];
+        const refreshNote=()=>setTimeout(()=>{
+          if(!tourNote.isConnected){for(const type of noteEvents)document.removeEventListener(type,refreshNote,true);return;}
+          if(tourNote.hidden)return;
+          const need=tourNeed();
+          tourNote.hidden=!need;tourNote.textContent=need?'『탐험대 이야기』 '+need:'';
+        },0);
+        for(const type of noteEvents)document.addEventListener(type,refreshNote,true);
+      }
       if(tourPicker)screen.classList.add('palace-tour-turns');
       if(fieldChapter){
         score.button.classList.add('pf-music');
