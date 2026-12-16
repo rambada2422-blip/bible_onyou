@@ -32,6 +32,13 @@
 .palace-screen[data-young] [data-hail-todo]:has(.hail-glass.found) + .pf-tools-slot .hail-take{background:#205045;color:#fffbdf;border-color:#1a4d44;}
 .palace-screen[data-young]:has([data-hail-todo]) .palace-cinema-foot .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
 .palace-screen[data-young] [data-hail-todo] + .pf-tools-slot .hw-open{background:#fff9e8;color:#294b43;border-color:#9a927a;}
+/* 메뚜기 (8~10세): 바람 방향이나 지나간 밭을 기록하기 전에는 아래 '다음'을 옅게 (우박·흑암과 같은 규칙).
+   지나간 밭에서는 사진의 두 원(줄기·바구니)을 금빛으로. 12-17 아이 흉내 13판: 진한 '다음'만 거듭 눌렀다. */
+.palace-screen[data-young]:has([data-locust-todo]) .palace-cinema-foot .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
+.palace-screen[data-young] [data-locust-todo] .pf-pin{border-color:#ffcf5c;box-shadow:inset 0 0 0 2px #40342caa,0 0 0 2px #40342caa,0 0 12px 3px #ffcf5c99;animation:locust-pin 1.1s ease-in-out infinite alternate;}
+.palace-screen[data-young] [data-locust-todo] .pf-pin span{background:#ffcf5c;}
+@keyframes locust-pin{to{box-shadow:inset 0 0 0 2px #40342caa,0 0 0 2px #40342caa,0 0 22px 8px #ffcf5ccc;}}
+@media(prefers-reduced-motion:reduce){.palace-screen[data-young] [data-locust-todo] .pf-pin{animation:none;}}
 /* 무음 안내가 낭독 단추 옆에서 본문 너비를 가져가지 않도록 별도 줄에 둔다. */
 .palace-panel .young-bar{flex-wrap:wrap;}
 .palace-panel .young-bar .young-line{flex:1 1 9em;}
