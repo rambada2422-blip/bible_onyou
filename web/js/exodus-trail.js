@@ -72,8 +72,8 @@
       return thumb;
     };
     if(i===0&&(cover||s.coastNotes?.marked||app.state.redSea?.seen))return sea('shore');
-    if(i===1&&app.state.redSeaPhotos)return photo('./assets/red-sea/crowd-21.webp','행렬 사진');
-    if(i===1&&(cover||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
+    // 행렬 정지 그림(crowd-21)은 왼쪽에만 물벽이 있어, 글이 '양쪽에 물이 벽처럼'(출 14:22)인 이 칸에는 두 물벽 그림을 쓴다.
+    if(i===1&&(cover||app.state.redSeaPhotos||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
     if(i===2&&(cover||s.miriamNotes?.beat===3||app.state.redSea?.beat===3))return sea('drum');
     if(i===3||i===4){
       const id=i===3?'elim':'manna';
@@ -92,7 +92,7 @@
       }
     }
     if(i===7&&(cover||s.covenantVerse))return el('span',{class:'xt-memory xt-scroll-cover','aria-hidden':'true'},app.icon('bookline'));
-    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.tablets||'./assets/calf/tablets.webp','산 아래 기록');
+    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.rings||'./assets/calf/rings.webp','산 아래 기록'); // 출 32:1–8 칸이라 32:2–3 금고리 그림 (깨진 돌판은 32:19, 12-16 별도 검증)
     if(i===9&&(cover||s.tabletNotes?.marks?.length))return thumbnail(canvas=>BO.tabletArt.draw(canvas));
     if(i===10&&(cover||s.curtainNotes?.observed))return el('span',{class:'xt-memory xt-swatches','aria-hidden':'true'});
     if(i===11&&(cover||s.tentRecord?.campMark))return thumbnail(canvas=>BO.tabernacleRecord.drawMap(canvas,false),[179,75,261,174]);

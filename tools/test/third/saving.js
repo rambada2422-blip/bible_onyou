@@ -9,16 +9,19 @@ const [out='dist/check/저장예외',dir]=process.argv.slice(2);
   const server=dir?await serve(dir):null;
   try{
     const url=server?server.url+'preview.html':await gameOrigin(b)+'/index.html';
-    for(const test of ['blocked','quota','broken','other','twice','cross-sound']){
+    for(const test of ['blocked','quota','broken','other','twice','full-slots','cross-sound']){
       const c=await b.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true});
       const p=await c.newPage(),errors=[];
       p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(22000);
       if(test==='blocked')await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('test','SecurityError');}}));
       if(test==='quota')await p.addInitScript(()=>Storage.prototype.setItem=function(){throw new DOMException('test','QuotaExceededError');});
-      if(['broken','twice'].includes(test))await p.addInitScript(test=>{
+      // twice: 보관 칸 하나가 이미 찼다. full-slots: 보관 칸 셋이 모두 찼다 (12-16 저장 점검 H5에서 칸을 셋으로 늘림).
+      if(['broken','twice','full-slots'].includes(test))await p.addInitScript(test=>{
+        if(sessionStorage.getItem('seeded'))return;sessionStorage.setItem('seeded','1');
         for(const key of ['bo_demo_v1','onyou.campaign.v1']){
           localStorage.setItem(key,'{broken');
-          if(test==='twice')localStorage.setItem(key+'.unreadable','older');
+          if(test!=='broken')localStorage.setItem(key+'.unreadable','older');
+          if(test==='full-slots'){localStorage.setItem(key+'.unreadable.2','older2');localStorage.setItem(key+'.unreadable.3','older3');}
         }
       },test);
       await p.goto(url+(test==='other'?'#palace':'#home'));
@@ -48,11 +51,14 @@ const [out='dist/check/저장예외',dir]=process.argv.slice(2);
         await note.waitFor();
         assert.equal(await p.evaluate(()=>OnyouCampaign.sound()),false);
         assert.equal(await p.evaluate(()=>OnyouCampaign.tier()),1);
-        if(test==='broken'||test==='twice'){
+        if(['broken','twice','full-slots'].includes(test)){
           for(const key of ['bo_demo_v1','onyou.campaign.v1']){
-            const [old,current]=await p.evaluate(key=>[localStorage.getItem(key+'.unreadable'),localStorage.getItem(key)],key);
+            const [old,second,third,current]=await p.evaluate(key=>[localStorage.getItem(key+'.unreadable'),localStorage.getItem(key+'.unreadable.2'),localStorage.getItem(key+'.unreadable.3'),localStorage.getItem(key)],key);
             if(test==='broken'){assert.equal(old,'{broken');assert.equal(JSON.parse(current).v,1);}
-            else{assert.equal(old,'older');assert.equal(current,'{broken');}
+            // 앞 칸의 예전 원문은 그대로 두고, 이번 원문은 다음 칸에 남긴 뒤에만 새 기록을 쓴다.
+            else if(test==='twice'){assert.equal(old,'older');assert.equal(second,'{broken');assert.equal(third,null);assert.equal(JSON.parse(current).v,1);}
+            // 남길 칸이 없으면 원문에 쓰지 않는다 (예전 한 칸일 때의 'twice'와 같은 보호).
+            else{assert.deepEqual([old,second,third],['older','older2','older3']);assert.equal(current,'{broken');}
           }
         }
       }

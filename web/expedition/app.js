@@ -194,7 +194,7 @@
       finished = count === chapters.length;
     const hero = node('section', 'hero'),
       copy = node('div', 'herotext');
-    hero.append(image('cover', '', '강을 건넌 일행이 맞은편 바닷가를 바라보는 모습'), copy);
+    hero.append(image('cover', '', '건너편 돌 비탈을 오르는 가족들 너머에 물벽과 건너오는 사람들이 보인다.'), copy);
     copy.append(
       node('span', 'overline', '출애굽기 현장 탐험'),
       node('h1', '', '구름을 따라'),

@@ -152,7 +152,7 @@ const before=version==='before', viewport={width:390,height:844}, log=[], errors
       await shot('4-복귀');
       await tap('지난 소고 듣기');
       await wait(1500);
-      assert.match(await by('eyebrow').innerText(),/건너편의 답가/);
+      assert.match(await by('eyebrow').innerText(),/내 소고 메아리/);
     }
     assert.deepEqual(requests,[]);
     assert.deepEqual(errors,[]);

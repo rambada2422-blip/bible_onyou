@@ -24,15 +24,26 @@
           typeof card.scene === 'string' && typeof card.bonus === 'boolean';
       }) &&
       isRecord(saved.notes) && Object.keys(saved.notes).every(function (id) {
-        return Object.prototype.hasOwnProperty.call(C.scenes, id) && typeof saved.notes[id] === 'string';
+        return typeof saved.notes[id] === 'string';
       });
+  }
+  /* 내용 수정으로 장면 id가 바뀌거나 빠져도 그 장면의 메모 때문에 2D 기록 전체를 버리지 않는다 (12-16 저장 점검 H5).
+     지금 없는 장면의 메모는 oldNotes로 옮겨 그대로 남긴다. 장면이 다시 생기면 손으로 되찾을 수 있다. */
+  function keepOldNotes(saved) {
+    Object.keys(saved.notes).forEach(function (id) {
+      if (Object.prototype.hasOwnProperty.call(C.scenes, id)) return;
+      if (!isRecord(saved.oldNotes)) saved.oldNotes = {};
+      saved.oldNotes[id] = saved.notes[id];
+      delete saved.notes[id];
+    });
+    return saved;
   }
   var previousSave = null, damagedSave = false;
   function load() {
     try {
       previousSave = localStorage.getItem(KEY);
       var saved = JSON.parse(previousSave);
-      if (validSave(saved)) return saved;
+      if (validSave(saved)) return keepOldNotes(saved);
     } catch (e) { /* 저장 값이 깨졌거나 저장소를 열 수 없는 환경 */ }
     damagedSave = previousSave !== null;
     return fresh();
@@ -46,7 +57,8 @@
       }
       var data = JSON.stringify(app.state);
       if (data === previousSave) return true;
-      if (damagedSave && !window.OnyouCampaign?.keepUnreadable(KEY, previousSave)) throw Error('기존 기록 보존');
+      // 보관 칸은 세 개 (원정 길·고센과 같다). 한 기기에서 두 번째로 못 읽는 일이 생겨도 새 기록을 이어 쓴다 (12-16 저장 점검 H5).
+      if (damagedSave && !window.OnyouCampaign?.keepUnreadable(KEY, previousSave, 3)) throw Error('기존 기록 보존');
       localStorage.setItem(KEY, data);
       previousSave = data;
       if (damagedSave) window.OnyouCampaign.warnStorage('damaged');

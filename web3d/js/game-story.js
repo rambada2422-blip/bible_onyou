@@ -17,7 +17,7 @@ BO3D.gameModules.story = function (G) {
       G.overlay.className = 'overlay3 menu3 pad';
       G.overlay.replaceChildren(G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
         G.el('p', { class: 'game-sub', text: age + ' · ' + details }),
-        G.btn('이어서 탐험하기', G.resume, 'wide'), G.btn('처음부터 다시', G.restart, 'quiet'), G.mapLink());
+        G.btn('이어서 탐험하기', G.resume, 'wide'), G.btn('처음부터 다시', function () { G.confirmRestart(progress); }, 'quiet'), G.mapLink());
       G.overlay.hidden = false;
       return;
     }
@@ -384,7 +384,7 @@ BO3D.gameModules.story = function (G) {
     kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + photos + ' / ' + G.DEX.length + '장을 담았어요. ' + nextPhoto })));
     kids_.push(G.bushReviewButton());
     kids_.push(G.el('div', { class: 'closebox reward3' }, G.el('h3', { text: '탐험대 이야기' }), G.el('p', { text: (G.partsFound < G.PARTS.length ? '남은 부품 ' + (G.PARTS.length - G.partsFound) + '개를 찾아 타임머신으로 돌아가요. ' : '부품을 다 찾았으니 타임머신으로 돌아가요. ') + '아지트에서 탐험 모자를 쓸 수 있게 됐어요. 믿음의 점수가 아니라, 다녀온 곳을 기념하는 물건이에요.' })));
-    sheetOverlay(kids_, [G.btn('처음부터', G.restart, 'plain'), G.btn('계속 탐험하기', freeExplore)]);
+    sheetOverlay(kids_, [G.btn('처음부터', function () { G.confirmRestart(); }, 'plain'), G.btn('계속 탐험하기', freeExplore)]);
   }
   function freeExplore() {
     G.overlay.hidden = true; G.sceneDone = true; G.state = 'free'; G.hud.hidden = false; G.camBtn.hidden = false; G.dexBtn.hidden = false;

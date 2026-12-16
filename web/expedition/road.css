@@ -806,6 +806,9 @@ body.on-road {
   box-shadow: inset 0 0 0 1px #c9a46d;
 }
 #rd-dialog .rd-model { margin: 0 0 6px; }
+/* 수첩 속 모형 표시는 수레 퍼즐(kiln)에서만. 위의 display가 hidden 속성을 덮어 일곱 현장 모두에 보이던 것을 막는다
+   (12-16 가로 화면 점검: 이 한 줄 높이 때문에 667×375 개구리·사막, 568×320 시내산·광야의 되돌리기가 잘렸다). */
+.rd-heading .rd-model[hidden] { display: none; }
 .rd-actions button.rd-hint {
   grid-row: 2;
   color: #fff1c9;

@@ -208,6 +208,7 @@ fs.mkdirSync(out, { recursive: true });
       await p.getByRole('button', { name: '다음 현장으로', exact: true }).click();
       await p.getByRole('heading', { name: '누이가 보던 강둑' }).waitFor();
       assert(await p.locator('#rd-village').isHidden(), '다음 현장에서는 마을 단추가 없다');
+      assert(await p.locator('#rd-model').isHidden(), '수첩 속 모형 표시는 수레 퍼즐에만 (다음 현장에서는 숨는다)');
       assert.equal((await json(p, ROAD)).i, 1);
       await stick.dispose();
       const total = Date.now() - t0;

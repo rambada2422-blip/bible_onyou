@@ -109,6 +109,20 @@
     }
     return false;
   }
+  // 재앙 현장·바닷길처럼 기록을 통째로 다시 쓰는 곳은 쓰기 바로 앞에 부른다 (12-16 저장 점검 H6).
+  // 지금 저장소의 원문을 그 현장이 읽을 수 없으면(readable이 거짓, 기본은 '객체가 아님') 세 칸 가운데 하나에 남긴 뒤 true.
+  // 남길 수 없으면 false: 부르는 쪽은 원래 기록에 쓰지 않는다. 한 번 확인한 키는 이 페이지에서 다시 보지 않는다.
+  var checkedBeforeWrite = {};
+  function keepBrokenBeforeWrite(key, readable) {
+    if (checkedBeforeWrite[key]) return true;
+    var raw = localStorage.getItem(key);
+    if (raw !== null && !(readable || isObject)(parsed(raw))) {
+      if (!keepUnreadable(key, raw, 3)) return false;
+      warnStorage('damaged');
+    }
+    checkedBeforeWrite[key] = true;
+    return true;
+  }
   function validCampaign(data) { return isObject(data) && data.v === 1 && isObject(data.slots); }
   function parsed(raw) { try { return JSON.parse(raw); } catch (_) { return null; } }
   function load() {
@@ -189,7 +203,7 @@
       else {
         var raw = localStorage.getItem(KEY);
         var broken = raw !== null && !validCampaign(parsed(raw));
-        if (broken && !keepUnreadable(KEY, raw)) throw Error('기존 기록 보존');
+        if (broken && !keepUnreadable(KEY, raw, 3)) throw Error('기존 기록 보존'); // 세 칸 (12-16 저장 점검 H5)
         if (raw !== next) localStorage.setItem(KEY, next);
         if (broken) warnStorage('damaged');
       }
@@ -314,7 +328,7 @@
 
   var lastNote = '';
   var api = {
-    warnStorage: warnStorage, keepUnreadable: keepUnreadable,
+    warnStorage: warnStorage, keepUnreadable: keepUnreadable, keepBrokenBeforeWrite: keepBrokenBeforeWrite,
     missions: missions,
     ages: AGES, tierLabels:TIER_LABELS, tierFromAge:tierFromAge,
     packed: packed,

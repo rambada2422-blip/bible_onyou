@@ -101,7 +101,7 @@
         answer:'물보라가 머리보다 높아! 그런데 발밑은 어떨까?',gaze:'water'},
       {id:'feet',label:'마른 땅과 맨발',x:61,y:82,who:'onwoo',name:'온우',cue:'그림 아래에서 맨발로 걷는 아이를 찾아봐.',
         answer:'발이 닿는 길은 말라 있어. 앞서가는 사람들도 살펴보자.',gaze:'ground'},
-      {id:'line',label:'굽어지는 행렬',x:72,y:51,who:'hyu',name:'휴',cue:'아침빛 아래 멀리 이어지는 줄을 찾아봐.',
+      {id:'line',label:'굽어지는 행렬',x:72,y:51,who:'hyu',name:'휴',cue:'멀리 굽어지며 이어지는 줄을 찾아봐.',
         answer:'두 물벽 사이로 행렬이 굽이굽이 이어져. 우리 곁의 아이도 보이니?',gaze:'ahead'}
     ];
     const valid=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y);
@@ -276,7 +276,7 @@
         el('b',{},'『탐험대 이야기』 '+actor[1]),el('span',{},[
           '앞바다와 뒤쪽 길을 번갈아 보자. 백성이 왜 두려워했을까?',
           '내 곁에서 걸어 봐. 건너편에 닿으면 함께 뒤를 돌아보자.',
-          '구원받은 백성이 지금 무엇을 하는지 봐. 우리도 소고로 답해 볼까?',
+          '구원받은 백성이 지금 무엇을 하는지 봐. 우리는 탐험대 소고로 장단을 쳐 볼까?',
           '바닷가에서 지켜본 일을 일지에 모았어.'
         ][chapter])));
       const story=el('div',{class:'rs-story','aria-live':'polite'});
@@ -284,7 +284,7 @@
       const footer=el('div',{class:'rs-footer'});
       const status=el('p',{class:'rs-status',role:'status'});
       const tag=chapter===3?'탐험 일지':(tour?'후반 원정 · 홍해 ':'홍해 본편 · ')+(chapter+1)+' / 3';
-      if(tour && chapter<3)tour.note(['바닷가에서 앞바다와 뒤쪽 길 살피기','물벽 사이의 길 걷기','미리암의 소고 장단 따라 치기'][chapter]);
+      if(tour && chapter<3)tour.note(['바닷가에서 앞바다와 뒤쪽 길 살피기','물벽 사이의 길 걷기','탐험대 소고로 장단 치기'][chapter]);
       function illustrate(key,scene,view='',dist=0){
         music.setCue('red-sea-'+(chapter===3?'morning':tracks[key]),.42);
         drawPicture(picture,stage,key,scene,view,dist);

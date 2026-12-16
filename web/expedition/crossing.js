@@ -45,11 +45,13 @@
         ? Number.isSafeInteger(e.tries)&&e.tries>=0&&(e.lift==null||coord(e.lift))
         : !e.bag&&windActions.includes(e.action)&&Number.isSafeInteger(e.n)&&e.n>0));
   }
+  // 이어 걸을 수 있는 기록의 모양. 쓰기 앞에서도 같은 기준으로 예전 기록을 따로 남길지 정한다 (12-16 저장 점검 H6).
+  const readable = r => r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit;
   function load() {
     const first = fresh();
     try {
       const r = JSON.parse(localStorage.getItem(key));
-      if (r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit) {
+      if (readable(r)) {
         const restored = { ...first, ...r, x: clamp(r.x, -1, 1) };
         if (!Array.isArray(restored.track)) restored.track = [];
         if (!restored.trails || typeof restored.trails !== 'object' || Array.isArray(restored.trails)) restored.trails = {};
@@ -241,6 +243,7 @@
   }
   function save() {
     try {
+      if (window.OnyouCampaign && !window.OnyouCampaign.keepBrokenBeforeWrite(key, readable)) { saveAlert.hidden = false; return; }
       localStorage.setItem(key, JSON.stringify(s));
       saveAlert.hidden = true;
     } catch { saveAlert.hidden = false; }
@@ -703,7 +706,7 @@
             if (mode !== 'end' || document.hidden) return;
             stroke(hit.rim, true);
             by('eyebrow').textContent =
-              '건너편의 답가   ' +
+              '내 소고 메아리   ' +
               sequence
                 .slice(0, index + 1)
                 .map((h) => (h.rim ? '딱' : '둥'))
@@ -729,7 +732,7 @@
       save();
       echo(s.song);
       by('detail').textContent =
-        '내 가락에 건너편의 소고가 답한다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
+        '『탐험대 이야기』 내 가락이 메아리로 돌아온다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
     }
   }
   function ending() {

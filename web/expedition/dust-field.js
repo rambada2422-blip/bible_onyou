@@ -45,7 +45,8 @@
   let hintFlashed=false,hintUntil=0,noticeUntil=0,modalBack=null,witnessTime=0,saveFailed=false;
   let u=.33,v=.55,power=4,locked=false,gesture=null,stillTime=0;
   const canvas=by('dustLoupe'),stick=by('dustStick');
-  function save(){try{localStorage.setItem(key(age),JSON.stringify(s));saveFailed=false;}catch(_){saveFailed=true;}}
+  // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+  function save(){try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(key(age))){saveFailed=true;return;}localStorage.setItem(key(age),JSON.stringify(s));saveFailed=false;}catch(_){saveFailed=true;}}
   function stopVoice(){if(audio){audio.pause();audio=null;}}
   function voice(url){
     stopVoice();if(!url||!opts.sound)return;

@@ -56,7 +56,8 @@
   let clock=0,lastFrame=0,frameId=0,heading=0,fx=0,fz=0,pointer=null,idle=0,hintTime=0;
   let nearby='',toastTime=0,lastSave=0,lastHop=-10,recoverUntil=0,failedSave=false;
   let audio=null,oscillatorContext=null,modalBack=null,hintIndex=0;
-  function write(){try{localStorage.setItem(saveKey(age),JSON.stringify(state));failedSave=false;}catch(_){failedSave=true;}}
+  // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+  function write(){try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(saveKey(age))){failedSave=true;return;}localStorage.setItem(saveKey(age),JSON.stringify(state));failedSave=false;}catch(_){failedSave=true;}}
   function aftermath(){return steps.indexOf(state.step)>=steps.indexOf('quiet');}
   function sync(){
     field.dataset.stage=focus&&state.step==='search'?'photo':state.step;
@@ -298,7 +299,10 @@
         dialog('왕궁 · 출 8:10','바로',body,[next('마당으로',enterQuiet)]);break;
       }
       case 'empty':{
-        const body=[copy.empty];
+        // 두 사진을 바꿔 볼 때 사진 아래 글과 장절도 그 사진의 것으로 함께 바꾼다
+        // (처음 사진에 빈 그릇 글이 남던 3차 결함). 글은 이미 검증된 원고 문구만 쓴다.
+        const words=node('p',copy.empty);words.setAttribute('aria-live','polite');
+        const body=[words];
         if(state.photos.empty){
           const img=node('img','','frog-empty');img.src=state.photos.empty;img.alt=goals.quiet;
           if(state.photos.bowl){
@@ -307,6 +311,8 @@
               const first=img.getAttribute('src')===state.photos.empty;
               img.src=first?state.photos.bowl:state.photos.empty;
               img.alt=first?copy.photoCaption:goals.quiet;
+              words.textContent=first?(child?copy.photo:copy.photoCaption):copy.empty;
+              by('frogTag').textContent=first?'현장 사진 · 출 8:3':copy.emptyTag;
               toggle.textContent=first?'다시 찍은 사진 보기':'처음 찍은 사진 보기';
               toggle.setAttribute('aria-pressed',String(first));
             });

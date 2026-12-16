@@ -19,9 +19,15 @@
   const cover = {x:-1,z:.4};
   const storage = 'onyou.nile-quay.v1';
   const initial = () => ({x:-10,z:0,started:false,dock:false,talk:false,palace:false,bank:false,completed:false,bonus:false,flax:false,reed:false,checkpoint:0,waterFish:false,waterSmell:false});
+  // 마지막으로 읽거나 쓴 저장 원문과, 읽지 못한 예전 기록 (12-16 저장 점검 H3).
+  // 세 나이의 부두 기록이 한 키에 있고 원정은 이 키로 첫째 재앙을 마쳤는지 본다. 그래서 다른 창이 새로 쓴 기록은 덮지 않고,
+  // 읽지 못한 기록은 따로 남긴 뒤에만 덮는다. 열 때는 원정이 주소로 넘긴 나이·소리처럼 바뀐 것이 있을 때만 쓴다.
+  let stored = null, unread = null, staleStore = false;
   function restore() {
     try {
-      const saved = JSON.parse(localStorage.getItem(storage));
+      stored = localStorage.getItem(storage);
+      const saved = JSON.parse(stored);
+      if (stored !== null && !(saved && Array.isArray(saved.slots))) unread = stored;
       if (saved && Array.isArray(saved.slots)) return { age:clamp(Number(saved.age)||0,0,2)|0, sound:saved.sound!==false,
         slots:ages.map((_,i)=>{
           const s=Object.assign(initial(),saved.slots[i]);
@@ -30,7 +36,10 @@
           s.completed=s.completed===true;
           return s;
         }) };
-    } catch (_) { /* Storage may be unavailable when opened as a local file. */ }
+    } catch (_) {
+      // 깨진 JSON이면 원문을 기억해 두고 처음 상태로 연다. 저장소를 못 쓰는 환경(파일로 열기)이면 원문도 없다.
+      if (typeof stored === 'string') unread = stored;
+    }
     return {age:1,sound:true,slots:ages.map(initial)};
   }
   const game = restore();
@@ -49,7 +58,21 @@
   const attr='성경전서 개역한글판 © 대한성서공회 1961. Korean Revised Version © Korean Bible Society 1961.';
   const audioFiles = {boatman:'assets/audio/nile-quay/sharon-boatman.mp3',verse20:'assets/audio/nile-quay/verse20.mp3',verse21:'assets/audio/nile-quay/verse21.mp3',verse22:'assets/audio/nile-quay/verse22.mp3',verse23:'assets/audio/nile-quay/verse23.mp3',dock:'assets/audio/nile-quay/sharon-dock.mp3',bank:'assets/audio/nile-quay/sharon-bank.mp3',map:'assets/audio/nile-quay/sharon-map.mp3',verse24:'assets/audio/nile-quay/verse24.mp3'};
   const scriptLines={dock:'나일강 부두로 가자. 붉은 물 가까이에서 관측틀을 맞춰 봐.',bank:'물을 마실 수 없게 되자 사람들은 강가를 팠어. 강둑의 삽자국을 찾아봐.',map:'물이 있던 곳과 사람들이 땅을 판 곳을 차례로 짚어 봐.'};
-  function store(){try{localStorage.setItem(storage, JSON.stringify(game));}catch(_){silentStore=true;}}
+  function store(){
+    if(staleStore)return;
+    const campaign=window.OnyouCampaign;
+    try{
+      // 이 페이지가 읽은 뒤 다른 창(또는 뒤로 가기로 되살아난 이전 페이지)이 새로 썼으면 덮지 않는다.
+      if(localStorage.getItem(storage)!==stored){staleStore=true;campaign?.warnStorage('stale');return;}
+      const next=JSON.stringify(game);
+      if(next===stored)return;
+      // 읽지 못한 예전 기록은 이 기기 안에 따로 남긴 뒤에만 덮는다. 남길 수 없으면 쓰지 않는다.
+      if(unread!==null&&!campaign?.keepUnreadable(storage,unread,3)){silentStore=true;campaign?.warnStorage('full');return;}
+      localStorage.setItem(storage,next);
+      if(unread!==null)campaign?.warnStorage('damaged');
+      stored=next;unread=null;silentStore=false;
+    }catch(_){silentStore=true;campaign?.warnStorage('full');}
+  }
   function stopAudio(){if(voice){voice.pause();voice=null;}if('speechSynthesis' in window) window.speechSynthesis.cancel();}
   function readText(text){if(!game.sound || !('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=.94;speechSynthesis.speak(u);}
   function speak(text, clip){stopAudio();if(!game.sound)return;if(clip && audioFiles[clip]){const a=new Audio(audioFiles[clip]); voice=a; a.play().catch(()=>{if(voice===a)readText(text);});}else readText(text);}
@@ -93,6 +116,8 @@
     age=game.age=i;s=game.slots[age];ages.forEach((_,j)=>el('age'+j).setAttribute('aria-pressed',String(j===i)));
     el('enter').textContent=s.completed?'부두 다시 둘러보기':s.started?'탐험 이어 하기':'부두로 들어가기';
     updateEntries();
+    // 열 때도 저장한다. 원정이 주소로 넘긴 나이·소리는 주소에서 지운 뒤라 여기서 남겨야 새로 고침 뒤에도 같다 (quay-dust 시험).
+    // store()는 바뀐 것이 없으면 쓰지 않고, 읽지 못한 기록은 따로 남긴 뒤에 쓴다.
     store();
   }
   ages.forEach((_,i)=>{el('age'+i).onclick=()=>selectAge(i);});

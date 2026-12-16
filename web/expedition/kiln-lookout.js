@@ -149,6 +149,8 @@
       // A second tab may already have earned this notebook's one pair of awards.
       if(previous?.completed&&!s.completed)return;
       if(previous?.bonus&&s.completed)s.bonus=true;
+      // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+      try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(key)){persistence=false;return;}}catch(_){persistence=false;return;}
       try{localStorage.setItem(key,JSON.stringify(s));persistence=true;return;}catch(_){persistence=false;}
       if(s.photo){
         // Keep the original in memory and preserve progress when the image will not fit.
