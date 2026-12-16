@@ -113,7 +113,7 @@
     let sound=options.sound!==false,running=true,stage,raf=0,prev=0,t=0,lastSave=0;
     let dx=0,dz=0,id=null,heading=.45,crouch=false,near='',idle=0,hintIndex=0,hinted=false;
     let afterTime=0,noticeTime=0,slow=0,shook=false,highView=false,voice=null,cancel=null,clip=null;
-    let aim={x:.08,y:.82},panning=null,framed=false;
+    let aim={x:.08,y:.82},panning=null,framed=false,missedShots=0,aimGlide=0;
     let persistence=true;
     section.hidden=false;section.classList.add('kiln-field');
     const canvas=elem('canvas','kilnCanvas');
@@ -133,7 +133,7 @@
     camera.hidden=true;frame.tabIndex=0;
     frame.setAttribute('aria-label','뜰 관측틀. 화면을 끌거나 방향키로 구도를 조절하세요.');
     const cameraButtons=elem('div','','kiln-yard-controls');
-    const center=button('kilnYardCenter','두 대상 함께 담기',()=>{aim={x:.5,y:.5};resetIdle();draw();});
+    const center=button('kilnYardCenter','두 대상 함께 담기',()=>{stopAimGlide();missedShots=0;aim={x:.5,y:.5};resetIdle();draw();});
     const shutter=button('kilnShutter','사진 찍기',shoot,'primary');
     const back=button('kilnYardBack','돌아가기',()=>go(s.retake?'family':'yard'));
     const cameraStatus=elem('p','kilnYardFeedback');cameraStatus.setAttribute('role','status');
@@ -189,6 +189,8 @@
       if(step==='reward')s.completed=true;
       if(step==='family')s.retake=false;
       highView=false;resetIdle();hintIndex=0;s.step=step;save();
+      // 뜰 사진은 들어올 때만 처음 구도로 돌린다. 일시정지에서 돌아와도 맞춘 구도는 남는다 (12-17 아이 흉내 10판).
+      if(step==='yardPhoto'){stopAimGlide();missedShots=0;aim={x:.08,y:.82};}
       if(s.completed)window.OnyouCampaign?.complete('boils',age);
       show();
     }
@@ -295,13 +297,32 @@
       video.onerror=()=>{if(clip===video){status.textContent='영상을 불러오지 못했어요.';retry.hidden=false;}};
       video.src=replayUrl;video.play().catch(()=>{});
     }
+    function stopAimGlide(){if(aimGlide)cancelAnimationFrame(aimGlide);aimGlide=0;}
+    function centerAim(){
+      // 빗나간 사진이 8~10세 세 번 (11세 이상 다섯 번)이면 관측틀이 '두 대상 함께 담기' 자리로 미끄러져 간다.
+      // (12-17 아이 흉내 10판: 금빛 '사진 찍기'만 거듭 눌렀고, 관측틀을 끌지 않았다.)
+      stopAimGlide();missedShots=0;
+      const from={...aim},start=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+      const glide=now=>{
+        if(!running||s.step!=='yardPhoto'){aimGlide=0;return;}
+        const k=still?1:Math.min(1,Math.max(0,(now-start)/800)),e=k*k*(3-2*k);
+        aim={x:from.x+(.5-from.x)*e,y:from.y+(.5-from.y)*e};draw();
+        aimGlide=k<1?requestAnimationFrame(glide):0;
+      };
+      aimGlide=requestAnimationFrame(glide);
+    }
     function shoot(){
       if(s.step!=='yardPhoto'||panel.open)return;
+      if(aimGlide){stopAimGlide();aim={x:.5,y:.5};}
       draw();let photo;
       try{photo=stage.capture();}catch(_){
         cameraStatus.textContent='사진을 담지 못했어요. 관측틀을 다시 열어 찍어 보세요.';return;
       }
-      if(!jpeg(photo)){cameraStatus.textContent='붕대 감은 팔과 짐승이 함께 보이게 관측틀을 옮겨요.';return;}
+      if(!jpeg(photo)){
+        cameraStatus.textContent='붕대 감은 팔과 짐승이 함께 보이게 관측틀을 옮겨요.';
+        if(++missedShots>=(age===0?3:5))centerAim();
+        return;
+      }
       s.photo=photo;
       const dest=s.retake&&s.completed?'family':s.resumeAfterPhoto||['ending','link','match'][age];
       s.resumeAfterPhoto=null;
@@ -309,7 +330,7 @@
     }
     frame.onpointerdown=e=>{
       if(!e.isPrimary||s.step!=='yardPhoto')return;
-      frame.setPointerCapture(e.pointerId);panning={id:e.pointerId,x:e.clientX,y:e.clientY,ax:aim.x,ay:aim.y};resetIdle();
+      stopAimGlide();frame.setPointerCapture(e.pointerId);panning={id:e.pointerId,x:e.clientX,y:e.clientY,ax:aim.x,ay:aim.y};resetIdle();
     };
     frame.onpointermove=e=>{
       if(!panning||panning.id!==e.pointerId)return;
@@ -321,7 +342,7 @@
     frame.onpointerup=frame.onpointercancel=frame.onlostpointercapture=()=>{panning=null;};
     frame.onkeydown=e=>{
       const delta={ArrowLeft:[-.08,0],ArrowRight:[.08,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[e.key];
-      if(!delta)return;e.preventDefault();resetIdle();
+      if(!delta)return;e.preventDefault();resetIdle();stopAimGlide();
       aim={x:clamp(aim.x+delta[0],0,1),y:clamp(aim.y+delta[1],0,1)};draw();
     };
     function show(){
@@ -345,7 +366,7 @@
         case 'worker':
           dismiss();afterTime=0;act.disabled=true;act.textContent='가리킨 뜰로';break;
         case 'yardPhoto':
-          dismiss();aim={x:.08,y:.82};framed=null;cameraStatus.textContent='';draw();break;
+          dismiss();framed=null;cameraStatus.textContent='';draw();break;
         case 'link':case 'linked':case 'match':case 'bonus':case 'bonusResult':
           window.KilnRecords.render({step:s.step,age,state:s,go,dialog,next,speak,save,stopVoice:silent,
             resetIdle,pause,hintTo,picture:()=>picture(s)});break;
@@ -515,8 +536,10 @@
     function guide(){
       if(s.step==='camp')return places.camp;
       if(s.step==='yard')return places.yard;
-      if(s.x<1.00)return {x:1.2,z:1.71,name:'좁은 길'};
-      if(s.x<2.35)return {x:2.53,z:.76,name:'좁은 길'};
+      // 길목에 닿으면 (화살표가 사라지는 거리 .65) 다음 곳을 가리킨다. 화살표 없는 '좁은 길'은 뜨지 않는다.
+      // (12-17 아이 흉내 10판: 둘째 길목 곁 2.0,1.1에서 화살표 없이 '좁은 길'만 남아 멈췄다.)
+      for(const [edge,x,z] of [[1.00,1.2,1.71],[2.35,2.53,.76]])
+        if(s.x<edge&&Math.hypot(s.x-x,s.z-z)>=.65)return {x,z,name:'좁은 길'};
       return places.lookout;
     }
     function tick(now){
