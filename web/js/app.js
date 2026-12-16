@@ -305,14 +305,28 @@
         el('button', { class: 'btn wide', id: 'road-next', on: { click: function () { startLeg('tent'); } } }, '성막에서 구름 살펴보기'),
         el('button', { class: 'btn plain wide', on: { click: renderCampaign } }, '원정 화면으로')))));
   }
+  // 연구실에 건넨 사진. 원정 기록(수첩)에 남은 것을 먼저 읽고, 없으면 그 나이의 귀환 기록에서 읽는다.
+  function roadEndPhoto(road) {
+    var tier = C.tiers[road.tier]?.id || app.state.tier;
+    var trip = BO.returnVoyage.roadBook(tier).trip;
+    return road.marks.photo || (trip && trip.delivered ? trip.photo : null);
+  }
+  // 원정을 마친 뒤 원정 화면 (GPT 최종 품질 검증 P2-5): 다시 열면 건넨 사진을 단추에 작게 보여 준다.
+  // 누르면 열리는 사진과 같은 구도다. 그림은 꾸밈이라 화면 읽기에는 단추 이름만 읽는다. 사진이 없는 예전 기록은 글만 둔다.
+  function roadAlbumButton(road) {
+    var photo = roadEndPhoto(road), thumb = photo && BO.returnVoyage.print(photo);
+    if (!thumb) return el('button', { class: 'btn wide', id: 'road-album', on: { click: renderRoadEnd } }, '수첩에 남은 사진 보기');
+    thumb.removeAttribute('role'); thumb.removeAttribute('aria-label'); thumb.setAttribute('aria-hidden', 'true');
+    return el('button', { class: 'btn wide road-album-photo', id: 'road-album', 'data-scene': photo.scene, 'data-xy': photo.xy.join(','),
+      on: { click: renderRoadEnd } }, thumb, el('span', { text: '수첩에 남은 사진 보기' }));
+  }
   // 연구실에 사진을 건넨 뒤: 수첩에 남은 사진 한 장과 세 친구가 걸어온 길.
   function renderRoadEnd() {
     markScene('#campaign');
     var road = campaign.roadStatus(), first = campaign.status();
     // 별도 원정에서 나이만 바꾼 뒤에도 그 원정의 사진을 읽는다. 지도 나이와 진행은 유지한다.
     var tier = C.tiers[road.tier]?.id || app.state.tier;
-    var trip = BO.returnVoyage.roadBook(tier).trip;
-    var photo = road.marks.photo || (trip && trip.delivered ? trip.photo : null);
+    var photo = roadEndPhoto(road);
     var lines = (road.marks.sea ? campaign.seaLines(road.marks.sea).slice(0, 1) : [])
       .concat(road.marks.desert ? campaign.desertLines(road.marks.desert).slice(0, 1) : []);
     show(settle(el('div', { class: 'screen sky hub campaign' },
@@ -517,7 +531,7 @@
       : el('div', { id: 'campaign-departed' },
         leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
           (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
-          : el('button', { class: 'btn wide', id: 'road-album', on: { click: renderRoadEnd } }, '수첩에 남은 사진 보기'),
+          : roadAlbumButton(road),
         el('button', { class: 'btn plain wide entry-pillars', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     var legRows = !road.open ? null : campaign.legsFor().map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;

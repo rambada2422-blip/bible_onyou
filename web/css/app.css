@@ -815,6 +815,9 @@ button.openbible { font:inherit; }
 
 /* 후반 원정의 사진 한 장 */
 .campaign-photo > .sf-crop { border-radius:12px; }
+/* 원정을 마친 뒤 '수첩에 남은 사진 보기' 단추 속의 작은 사진 (GPT P2-5). 건넨 사진과 같은 구도. */
+.btn.road-album-photo { justify-content:flex-start; gap:14px; padding:7px 18px 7px 12px; text-align:left; }
+.road-album-photo > .sf-crop { width:76px; flex:none; border:2px solid #fbf7ee; border-radius:6px; transform:rotate(-2deg); box-shadow:0 2px 0 rgba(0,0,0,.18); }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 #road-sinai-card .campaign-prints {grid-template-columns:repeat(var(--prints),minmax(0,1fr))}
