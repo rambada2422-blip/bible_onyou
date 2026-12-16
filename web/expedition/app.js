@@ -658,7 +658,7 @@
   document.addEventListener('visibilitychange', syncSound);
   document.getElementById('count').textContent = state.records.length + '/9';
   const roadLink = node('a', 'road-return', '길 위의 탐험으로');
-  roadLink.href = '#road';
+  roadLink.href = '#road-goshen';
   document.querySelector('.mast-inner').append(roadLink);
   addEventListener('hashchange', () => location.reload());
   home();

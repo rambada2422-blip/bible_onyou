@@ -12,6 +12,7 @@ function embedded(file) {
 }
 function build() {
   const quay = require('./build-nile-quay')();
+  const village = require('./build-goshen').villageCopy();
   const html = read('expedition.html')
     .replace(
       /<link rel="stylesheet" href="([^"]+)">/g,
@@ -27,6 +28,7 @@ function build() {
       return '<script>' + js.replace(/<\/script/gi, '<\\/script') + '</script>';
     })
     .replace('</body>', () => '<script type="application/json" id="packed-quay">'+JSON.stringify(quay).replace(/</g,'\\u003c')+'</script></body>')
+    .replace('</body>', () => '<script type="application/json" id="packed-village">'+JSON.stringify(village).replace(/</g,'\\u003c')+'</script></body>')
     .replace('</head>', () => '<!-- ' + read('assets/fonts/OFL.txt') + ' -->\n</head>');
   fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist/expedition.html'), html);

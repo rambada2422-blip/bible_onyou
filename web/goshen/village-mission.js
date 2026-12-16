@@ -1,0 +1,257 @@
+/* 고센 마을 탐험 (최종판 P4·P5, 12-16).
+   마을 입구 → 골목 걷기 → 짐을 진 사람 보기 → 모퉁이 단서 → 벽돌 마당 → 수첩 모형 펴기 → (원정 지도의 수레 퍼즐)
+   → 마을로 돌아와 기록 → 다음 현장 준비. 관찰은 모두 고를 수 있고, 건너뛰어도 퍼즐과 P1 도움으로 끝까지 간다.
+   세 친구는 보기만 한다. 마을 사람은 이름이 없고 말을 주고받지 않는다 (규칙서 3.3·11장). */
+(function () {
+  'use strict';
+  const key = 'onyou.goshen-village.v1';
+  const roadKey = 'onyou.exodus.road.v1';
+  const choose = (label, run) => ({label, run});
+  const V = () => window.VillageScenery;
+  const bandOf = () => {
+    const tier = window.OnyouCampaign?.tier?.();
+    return tier === 0 ? 'young' : tier === 2 ? 'older' : 'middle';
+  };
+  function fresh() {
+    return {v: 1, step: 'explore', pos: {x: V().start.x, z: V().start.z}, seen: [], at: Date.now()};
+  }
+  // 원정 지도의 수레 퍼즐이 끝났는지 (같은 기기의 원정 저장을 읽기만 한다).
+  function kilnDone() {
+    try {
+      const road = JSON.parse(localStorage.getItem(roadKey));
+      if (!road || !Array.isArray(road.entries)) return null;
+      if (road.i > 0 || road.entries.length > 0) return {steps: null, past: true};
+      if (road.s && road.s.delivered) return {steps: Number.isFinite(road.s.steps) ? road.s.steps : road.s.turn, past: false};
+    } catch (_) {}
+    return null;
+  }
+  function start({world, ui, sound, embedded, post}) {
+    let raw = null, saved = null, conflict = false, full = false, disposed = false, unread = null;
+    try { raw = localStorage.getItem(key); saved = JSON.parse(raw); } catch (_) {}
+    if (!saved || saved.v !== 1 || !Array.isArray(saved.seen) || !['explore', 'puzzle', 'return', 'done'].includes(saved.step)) {
+      if (raw !== null) unread = raw;
+      saved = fresh();
+    }
+    const band = bandOf();
+    world.setTier(band);
+    let recordFirst = false, info = null, panel = '', lastSave = 0, feedback = '', until = 0, lastHud = '', goalKey = '', idle = performance.now(), nextNudge = 0;
+    function save() {
+      if (conflict || disposed) return false;
+      try {
+        if (localStorage.getItem(key) !== raw) {
+          conflict = true;
+          show('conflict', {title: '다른 창에 새 마을 기록이 있어요', body: '다시 열면 가장 최근 기록으로 이어져요.', choices: [choose('최근 기록 열기', () => location.reload())]});
+          return false;
+        }
+        // 읽지 못한 예전 기록은 따로 남긴 뒤에만 새로 쓴다 (P2와 같은 방식).
+        if (unread !== null && !window.OnyouCampaign?.keepUnreadable(key, unread, 3)) throw Error('읽지 못한 기록 보존');
+        saved.at = Date.now();
+        const next = JSON.stringify(saved);
+        if (raw !== next) localStorage.setItem(key, next);
+        raw = next; full = false;
+        if (unread !== null) { unread = null; window.OnyouCampaign?.warnStorage('damaged'); }
+      } catch (_) { full = true; }
+      lastSave = performance.now();
+      return true;
+    }
+    function say(text) { feedback = text; until = performance.now() + 4200; idle = performance.now(); lastHud = ''; }
+    function show(id, options) {
+      panel = id; world.setPaused(true); sound.voice?.stop?.(); sound.pause?.(true);
+      ui.hud({visible: false}); ui.panel(options);
+    }
+    function back() {
+      panel = ''; ui.closePanel(); world.setPaused(false); sound.pause?.(document.hidden);
+      idle = performance.now(); lastHud = ''; paint();
+    }
+    const words = {
+      objective: {
+        young: '짐을 진 사람을 따라 벽돌 마당까지 가 보자',
+        middle: '짐을 진 사람이 가는 길을 따라 벽돌 마당을 찾아가자',
+        older: '짐을 진 사람들이 어느 길로 도는지 보며 벽돌 마당까지 가자'
+      },
+      atYard: {young: '수첩 모형을 펴서 수레를 밀어 보자', middle: '벽돌 마당에서 수첩 모형을 펴 보자', older: '벽돌 마당에서 수첩 모형을 펴 보자'},
+      back: {young: '수첩 기록을 보고 다음 현장을 준비하자', middle: '마당에서 수첩 기록을 보고 다음 현장을 준비하자', older: '마당에서 수첩 기록을 보고 다음 현장을 준비하자'}
+    };
+    function objective() {
+      if (saved.step === 'return') return words.back[band];
+      if (info?.near === 'yard') return words.atYard[band];
+      return words.objective[band];
+    }
+    function goals() {
+      const spot = V().goalSpots;
+      return [spot.yard];
+    }
+    function showWay(seconds) {
+      const goal = goals()[0];
+      if (!goal) return false;
+      world.pointTo(goal, seconds); nextNudge = performance.now() + 9000;
+      return true;
+    }
+    function action() {
+      if (!info) return '';
+      switch (info.near) {
+        case 'family': return '문 앞 가족 보기';
+        case 'corner': return '모퉁이 살피기';
+        case 'cloth': return '청록 천 살피기';
+        case 'yard': return saved.step === 'return' ? '수첩 기록 보기' : '수첩 모형 펴기';
+      }
+      return '';
+    }
+    function paint() {
+      if (panel || conflict) return;
+      const now = performance.now(), label = action();
+      const list = goals(), sig = JSON.stringify(list);
+      if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
+      const edges = info?.pointing ? [] : list.map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
+      const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(),
+        action: label || '어디로?', actionDisabled: false, near: !!label, muted: sound.muted,
+        bagGlow: now - idle >= {young: 20000, middle: 25000, older: 30000}[band],
+        feedback: full ? '이 기기의 저장 공간이 부족해요. 지금 탐험은 계속할 수 있어요.' : now < until ? feedback : '', timing: null};
+      const signature = JSON.stringify(patch);
+      if (signature !== lastHud) { ui.hud(patch); lastHud = signature; }
+    }
+    function note(id) {
+      if (!saved.seen.includes(id)) saved.seen.push(id);
+      sound.effect?.('find');
+      saved.pos = info ? {x: info.x, z: info.z} : saved.pos;
+      save();
+    }
+    const tale = '『탐험대 이야기』 · 고센 마을';
+    function family() {
+      note('family');
+      const body = {
+        young: ['문 앞에 엄마와 두 아이가 있어요.', '아이가 골목 쪽으로 손을 흔들어요. 그쪽으로 짐을 진 사람이 지나가요.'],
+        middle: ['엄마와 두 아이가 문 앞에 서 있어요. 아이가 골목 쪽을 가리키며 손을 흔들어요.', '그 골목으로 둥근 짐을 진 사람이 지나가요.'],
+        older: ['엄마와 두 아이가 문 앞에 서 있어요. 아이가 손짓한 골목으로 짐을 진 사람들이 오가요.', '출 1:12 · 이스라엘 자손은 괴롭힘을 받을수록 수가 더 늘어났어요.']
+      }[band];
+      show('family', {eyebrow: tale + ' · 입구', title: '문 앞의 가족', body, choices: [choose('골목으로 걷기', back)], onClose: back});
+    }
+    function corner() {
+      note('corner');
+      const body = {
+        young: ['짐을 진 사람이 청록 천이 걸린 집 앞에서 막혀요.', '그래서 북쪽으로 돌아가요. 집 너머에서 다시 보여요.'],
+        middle: ['동쪽으로 곧장 가면 청록 천이 걸린 집에 막혀요.', '짐을 진 사람은 집 앞에서 북쪽 줄로 돌아 벽돌 자리로 가요.'],
+        older: ['동쪽 길은 청록 천이 걸린 집에서 끊겨요. 짐은 집 앞에서 북쪽 줄로 돌아 벽돌 자리에 닿아요.', '수첩 모형에도 같은 집이 같은 자리에서 길을 막아요.']
+      }[band];
+      show('corner', {eyebrow: tale + ' · 모퉁이 기록', title: '집 앞에서 꺾인 길', body, choices: [choose('계속 걷기', back)], onClose: back});
+    }
+    function cloth() {
+      note('cloth');
+      const body = {
+        young: ['이 집 문에는 청록 천이 걸려 있어요.', '수첩 모형에서도 청록 천이 걸린 집을 찾아봐요.'],
+        middle: ['청록 천은 이 집을 알아보는 표시예요.', '수첩 모형에도 같은 집이 같은 자리에 있어요. 그 집이 수레 길을 막아요.'],
+        older: ['청록 천이 걸린 집은 마을과 수첩 모형에서 같은 자리에 있어요.', '집 바로 앞 칸과 그 아래 칸을 기억해 두면 모형에서 수레를 어느 쪽에서 밀지 정하기 쉬워요.']
+      }[band];
+      show('cloth', {eyebrow: tale + ' · 문 기록', title: '청록 천이 걸린 문', body, choices: [choose('계속 걷기', back)], onClose: back});
+    }
+    function yard() {
+      if (saved.step === 'return') return record();
+      const body = {
+        young: ['여기가 벽돌 마당이에요. 사람들이 짐을 내려놓고 다시 돌아가요.', '이제 수첩 속 모형에서 수레를 밀어 봐요.'],
+        middle: ['짐이 모이는 벽돌 마당이에요.', '수첩 속 모형으로 같은 마을의 길을 풀어 봐요. 모형의 수레와 작업대는 탐험대가 만든 것이에요.'],
+        older: ['출 1:11 · 애굽 사람들은 감독들을 세워 이스라엘 자손에게 고된 일을 시켰어요. 흙을 이기고 벽돌을 굽는 일도 있었어요(출 1:14).',
+          '수첩 속 모형의 수레와 작업대는 탐험대가 만든 것이에요. 실제 마당에는 없어요.']
+      }[band];
+      show('yard', {eyebrow: tale + ' · 벽돌 마당', title: '벽돌 마당', body,
+        choices: [choose('수첩 모형 펴기', openModel), choose('마을 더 둘러보기', back)], onClose: back});
+    }
+    function openModel() {
+      saved.step = 'puzzle'; note('yard');
+      if (!save()) return;
+      sound.effect?.('pack');
+      if (embedded) { post({step: 'puzzle'}); return; }
+      location.assign((window.GoshenPacked ? './' : '../') + 'expedition.html#road-goshen');
+    }
+    function record() {
+      const done = kilnDone();
+      const steps = done && Number.isFinite(done.steps) ? done.steps : null;
+      const body = {
+        young: ['수첩 속 모형에서 수레가 벽돌 자리에 닿았어요.' + (steps ? ' ' + steps + '걸음 만에 해냈어요.' : ''), '마당에서는 사람들이 오늘도 짐을 날라요.'],
+        middle: ['수첩 속 모형의 수레가 벽돌 자리에 닿았어요.' + (steps ? ' ' + steps + '걸음이었어요.' : ''), '모형에서 바뀐 것은 탐험대의 수첩이에요. 마당의 일은 그대로 이어져요.'],
+        older: ['수첩 모형의 수레가 벽돌 자리에 닿았어요.' + (steps ? ' ' + steps + '걸음 기록이에요.' : ''),
+          '탐험대가 바꾼 것은 수첩 속 모형뿐이에요. 출 1:13–14 · 애굽 사람들은 이스라엘 자손에게 엄하게 일을 시켰어요.']
+      }[band];
+      const seen = ['family', 'corner', 'cloth'].filter(id => saved.seen.includes(id)).length;
+      if (seen) body.push('마을에서 남긴 기록 ' + seen + '개가 수첩에 함께 있어요.');
+      show('record', {eyebrow: '『탐험대 이야기』 · 수첩 기록', title: '수첩 모형과 벽돌 마당', body,
+        choices: [choose('다음 현장 준비하기', nextSite), choose('마을 다시 둘러보기', back)], onClose: back});
+    }
+    function nextSite() {
+      saved.step = 'done';
+      if (!save()) return;
+      if (embedded) { post({step: 'gear'}); return; }
+      location.assign((window.GoshenPacked ? './' : '../') + 'expedition.html#road-goshen');
+    }
+    function notes() {
+      const names = {family: '입구 · 문 앞의 가족', corner: '모퉁이 · 집 앞에서 꺾인 길', cloth: '문 · 청록 천이 걸린 집', yard: '벽돌 마당 · 수첩 모형을 폄'};
+      const list = saved.seen.map(id => names[id]).filter(Boolean);
+      show('notes', {eyebrow: '탐험 수첩 · 고센 마을', title: list.length ? '마을에서 남긴 기록' : '아직 기록이 없어요',
+        body: list.length ? list : ['가까이 가면 오른쪽 아래 단추가 바뀌어요. 눌러서 기록해요.'],
+        choices: [choose('현장으로', back)], onClose: back});
+    }
+    function hints() {
+      show('help', {eyebrow: '『탐험대 이야기』 · 샤론의 가방', title: '길을 같이 볼까요?',
+        body: objective() + '. 바닥의 금빛 고리로 가요.' + (band === 'young' ? '' : ' 조이스틱에서 손을 떼면 멈춰요.'),
+        choices: [choose('화살표 보며 가기', () => { back(); showWay(3); }), choose('현장으로', back)], onClose: back});
+    }
+    function act() {
+      if (!info || panel) return;
+      idle = performance.now();
+      switch (info.near) {
+        case 'family': return family();
+        case 'corner': return corner();
+        case 'cloth': return cloth();
+        case 'yard': return yard();
+      }
+      if (showWay(2.2)) say(band === 'young' ? '화살표 쪽 금빛 고리로 걸어가요.' : '화살표가 가리키는 금빛 고리까지 걸어가요.');
+    }
+    function inspect(event) {
+      if (!info || panel || conflict) return;
+      const hit = world.pick(event);
+      if (!hit) { showWay(2); say('금빛 고리를 따라가요. 문 앞 가족이나 청록 천도 짚어 보세요.'); return; }
+      if (info.near === hit.id) return act();
+      if (['hyu', 'choeon', 'onwoo'].includes(hit.id)) { showWay(3); say(objective()); return; }
+      const spot = V().goalSpots[hit.id];
+      if (spot) { world.pointTo(spot, 3); nextNudge = performance.now() + 9000; say({family: '문 앞 가족', cloth: '청록 천이 걸린 문', yard: '벽돌 마당'}[hit.id] + ' 쪽으로 걸어가서 다시 눌러 봐요.'); }
+    }
+    function frame(next) {
+      info = next; V().follow(next.x, next.z);
+      // 퍼즐을 풀고 돌아온 첫 화면: 마당 곁 자리를 한 번 그려 자리·소리 구역을 정한 뒤 기록 창을 연다.
+      if (recordFirst) { recordFirst = false; if (!disposed) record(); return; }
+      if (panel || document.hidden || disposed) return;
+      if (next.moving) { idle = performance.now(); saved.pos = {x: next.x, z: next.z}; }
+      if (!next.near && !next.moving && performance.now() - idle > 9000 && performance.now() > nextNudge) showWay(2.2);
+      if (performance.now() - lastSave > 1800) save();
+      paint();
+    }
+    function home() {
+      save();
+      if (embedded) { post({step: 'close'}); return; }
+      location.assign((window.GoshenPacked ? './' : '../') + 'expedition.html#road-goshen');
+    }
+    ui.bind({inspect, move: (x, y) => world.move(x, y), hide() {}, act, notes, hint: hints, home,
+      mute() { sound.setMuted(!sound.muted); window.OnyouCampaign?.enter(null, {sound: !sound.muted}); paint(); }});
+    const events = new AbortController(), options = {signal: events.signal};
+    document.addEventListener('visibilitychange', () => { world.move(0, 0); sound.pause?.(document.hidden || !!panel); if (document.hidden) save(); }, options);
+    window.addEventListener('pagehide', save, options);
+    window.addEventListener('storage', e => { if (e.key === key) save(); }, options);
+    // 원정 지도에서 수레를 이미 날랐으면 마당에서 기록을 본다 (퍼즐을 풀고 돌아온 경우).
+    const done = kilnDone();
+    // 돌아온 자리: 벽돌 마당 바로 서쪽 (집 (6,4) 모서리에 걸리지 않는 칸 안쪽). 마당 행동 단추가 바로 보인다.
+    const besideYard = {x: V().goalSpots.yard.x - .75, z: V().goalSpots.yard.z + .1};
+    if (done && (saved.step === 'puzzle' || saved.step === 'explore')) {
+      saved.step = 'return';
+      saved.pos = besideYard;
+    }
+    // 저장된 자리가 지금 마을에서 막힌 곳이면 (예전 판의 기록 등) 단계에 맞는 자리에서 다시 시작한다.
+    if (!saved.pos || !Number.isFinite(saved.pos.x) || !Number.isFinite(saved.pos.z) || !V().allows(saved.pos.x, saved.pos.z))
+      saved.pos = saved.step === 'return' || saved.step === 'done' ? besideYard : {x: V().start.x, z: V().start.z};
+    world.restore(saved.pos);
+    save();
+    recordFirst = saved.step === 'return';
+    if (recordFirst) ui.hud({visible: false});
+    else back();
+    return {frame, refreshSound() { if (!panel && !recordFirst) paint(); }, dispose() { save(); disposed = true; events.abort(); }, get step() { return saved.step; }};
+  }
+  window.VillageMission = {start, key};
+})();

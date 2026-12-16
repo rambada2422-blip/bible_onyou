@@ -1,0 +1,89 @@
+/* 고센 마을 창 (최종판 P5, 12-16). 원정 지도(#road-goshen) 위에 3D 고센 마을을 한 겹 띄운다.
+   마을은 web/goshen의 같은 3D 현장(world.js)을 쓴다. 묶음판은 #packed-village 사본을, 원본은 goshen/index.html을 연다.
+   마을이 보내는 말: ready(그려짐) · puzzle(수첩 모형 펴기) · gear(다음 현장 준비) · close(지도로) · nogl(3D를 못 그림).
+   창을 닫을 때는 종이 넘김(0.22초)을 보이고, 닫힌 뒤 0.25초 안의 손가락·키 입력은 지도에 넘기지 않는다 (GPT C 움직임표). */
+(function () {
+  'use strict';
+  const key = 'onyou.goshen-village.v1';
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let shell = null, frame = null, wipe = null, handler = null, failed = false, closing = false, readyTimer = 0;
+  function step() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      return saved && saved.v === 1 && typeof saved.step === 'string' ? saved.step : null;
+    } catch (_) { return null; }
+  }
+  function swallow() {
+    // 마을 창의 마지막 손가락이 지도 칸이나 단추를 누르지 않게 한다.
+    const until = performance.now() + 250, types = ['pointerdown', 'pointerup', 'click', 'touchstart', 'keydown'];
+    const stop = event => { if (performance.now() < until) { event.stopPropagation(); event.preventDefault(); } };
+    for (const type of types) document.addEventListener(type, stop, {capture: true});
+    setTimeout(() => { for (const type of types) document.removeEventListener(type, stop, {capture: true}); }, 320);
+  }
+  function reveal() {
+    clearTimeout(readyTimer);
+    if (shell) shell.dataset.state = 'ready';
+  }
+  function build() {
+    shell = document.createElement('dialog');
+    shell.id = 'village-shell';
+    shell.setAttribute('aria-label', '고센 마을 탐험');
+    const leave = document.createElement('button');
+    leave.type = 'button'; leave.id = 'leave-village'; leave.textContent = '원정 지도로';
+    frame = document.createElement('iframe');
+    frame.id = 'village-frame'; frame.title = '고센 마을';
+    wipe = document.createElement('div');
+    wipe.className = 'vs-wipe'; wipe.setAttribute('aria-hidden', 'true');
+    wipe.innerHTML = '<span>고센 마을</span>';
+    shell.append(leave, frame, wipe);
+    document.body.append(shell);
+    leave.addEventListener('click', () => close('close'));
+    shell.addEventListener('cancel', event => { event.preventDefault(); close('close'); });
+    addEventListener('message', event => {
+      if (!shell.open || closing || event.source !== frame.contentWindow) return;
+      const data = event.data;
+      if (!data || data.type !== 'onyou-village') return;
+      if (data.step === 'ready') { reveal(); return; }
+      if (data.step === 'nogl') { failed = true; close('nogl'); return; }
+      if (['puzzle', 'gear', 'close'].includes(data.step)) close(data.step);
+    });
+  }
+  function load() {
+    const packed = document.getElementById('packed-village');
+    if (packed) { frame.srcdoc = JSON.parse(packed.textContent); return; }
+    // 원본 폴더(web/)에서는 goshen/index.html, 사이트 묶음에서는 goshen.html이 같은 마을이다.
+    frame.src = document.querySelector('script[src$="expedition/road.js"]') ? 'goshen/index.html?mission=village' : 'goshen.html?mission=village';
+  }
+  function open(onClose) {
+    if (failed || closing) return false;
+    if (!shell) build();
+    if (shell.open) return true;
+    handler = onClose;
+    shell.dataset.state = 'loading';
+    load();
+    shell.showModal();
+    // 그림이 늦게 와도 2.5초 뒤에는 종이를 걷는다 (마을이 'ready'를 못 보낸 경우).
+    readyTimer = setTimeout(reveal, 2500);
+    return true;
+  }
+  function close(reason) {
+    if (!shell || !shell.open || closing) return;
+    closing = true;
+    clearTimeout(readyTimer);
+    shell.dataset.state = 'closing';
+    setTimeout(() => {
+      shell.close();
+      frame.removeAttribute('srcdoc');
+      frame.src = 'about:blank';
+      closing = false;
+      swallow();
+      const done = handler; handler = null;
+      done?.(reason);
+    }, reduced() ? 0 : 220);
+  }
+  window.VillageShell = {
+    open, close, step,
+    get failed() { return failed; },
+    get isOpen() { return Boolean(shell && shell.open); }
+  };
+})();

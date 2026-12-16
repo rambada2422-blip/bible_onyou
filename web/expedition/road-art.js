@@ -260,7 +260,7 @@ function makeRoadArt(canvas, redraw) {
       }
     }
   }
-  function building(seed) {
+  function building(seed, cloth = false) {
     shadow(-4, 2, 22);
     const h = 16 + Math.floor(seed * 9);
     box(0, -10, 20, 21, h, ['#d9b387', '#b78b67', '#997253']);
@@ -288,6 +288,13 @@ function makeRoadArt(canvas, redraw) {
       ],
       '#634b3c'
     );
+    // 최종판 P5: 고센 마을 3D와 같은 집 (6,4)의 문에 청록 천을 건다. 두 장면에서 이 집을 알아보는 표시다.
+    if (cloth) {
+      line([[4.2, -3.5], [10.8, -6.8]], '#6f4d38', 1.3);
+      poly([[4.7, -3.3], [10.3, -6.1], [10.3, 1.1], [7.5, 1.9], [4.7, 3.9]], '#245b58');
+      line([[6.4, -4.1], [6.4, 3.0]], '#3c8a80', 0.8);
+      line([[8.6, -5.2], [8.6, 1.6]], '#1b4643', 0.8);
+    }
     line(
       [
         [-14, -h + 5],
@@ -639,9 +646,9 @@ function makeRoadArt(canvas, redraw) {
       oval(x+1.6, -1.4, 1.2, 2.2, color);
     }
   }
-  function landmark(ch, map, state, seed, time, sunSide) {
+  function landmark(ch, map, state, seed, time, sunSide, cloth = false) {
     if (ch === 'P') palm(seed, time);
-    else if (ch === '#') building(seed);
+    else if (ch === '#') building(seed, cloth);
     else if (ch === '^') rock(seed, map.id === 'desert' ? sunSide : 0);
     else if (ch === 'r') reeds(seed, time);
     else if (ch === ':') tent();
@@ -967,7 +974,7 @@ function makeRoadArt(canvas, redraw) {
       });
     }
     const actors = [
-      ...tiles.map((t) => ({ ...t, paint: () => landmark(t.ch, map, s, noise(t.x, t.y), time, ui.sunSide) }))
+      ...tiles.map((t) => ({ ...t, paint: () => landmark(t.ch, map, s, noise(t.x, t.y), time, ui.sunSide, map.id === 'kiln' && t.x === 6 && t.y === 4) }))
     ];
     if (map.id === 'kiln') {
       const c = { ...s.cart };

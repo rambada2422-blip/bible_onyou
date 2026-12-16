@@ -5,6 +5,20 @@ const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'web/goshen');
 const read = file => fs.readFileSync(path.resolve(source, file), 'utf8');
 const script = code => '<script>\n' + code.replace(/<\/script/gi, '<\\/script') + '\n</script>';
+function pack(environment) {
+  const html = read('index.html')
+    .replace(/<link\b[^>]*\bhref=["'](?:\.\/)?style\.css["'][^>]*>/i, () => '<style>' + read('style.css') + '</style>')
+    .replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*><\/script>/gi, (_, file) => script(read(file)))
+    .replace('</head>', () => environment + '</head>');
+  if (!html.includes('window.GoshenPacked') || /<(script|link)\b[^>]+(?:src|href)=["'](?:\.\/)?(?:world\.js|style\.css)["']/.test(html)) {
+    throw new Error('고센 묶음에 외부 코드 참조가 남았습니다.');
+  }
+  return html;
+}
+// 원정 지도(dist/expedition.html)의 마을 창에 넣는 사본 (최종판 P5). 마을은 사진·낭독 파일을 쓰지 않으므로 넣지 않는다.
+function villageCopy() {
+  return pack(script(["window.GoshenPacked = true;", "window.GoshenOpen = 'village';"].join('\n')));
+}
 function buildGoshen() {
   const audio = fs.readFileSync(path.join(root, 'web/assets/audio/palace/04-02.mp3')).toString('base64');
   const riverReading = fs.readFileSync(path.join(root, 'web/assets/audio/palace/01-06.mp3')).toString('base64');
@@ -20,16 +34,11 @@ function buildGoshen() {
     'window.GoshenPacked = true;',
     `window.GoshenYoungAudio = 'data:audio/mpeg;base64,${audio}';`
   ].join('\n'));
-  const html = read('index.html')
-    .replace(/<link\b[^>]*\bhref=["'](?:\.\/)?style\.css["'][^>]*>/i, () => '<style>' + read('style.css') + '</style>')
-    .replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*><\/script>/gi, (_, file) => script(read(file)))
-    .replace('</head>', () => environment + '</head>');
-  if (!html.includes('window.GoshenPacked') || /<(script|link)\b[^>]+(?:src|href)=["'](?:\.\/)?(?:world\.js|style\.css)["']/.test(html)) {
-    throw new Error('고센 묶음에 외부 코드 참조가 남았습니다.');
-  }
+  const html = pack(environment);
   const dist = path.join(root, 'dist');
   fs.mkdirSync(dist, {recursive:true});
   fs.writeFileSync(path.join(dist, 'goshen.html'), html);
 }
+buildGoshen.villageCopy = villageCopy;
 module.exports = buildGoshen;
 if (require.main === module) buildGoshen();

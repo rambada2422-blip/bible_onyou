@@ -3,7 +3,10 @@
   // 후반 원정에서 들어온 길: 수르 광야의 그늘 지도 하나만 걷고 마라의 물가(본편)로 돌아간다.
   // 그늘을 기다릴지 볕길로 곧장 갈지는 세 친구의 일이다. 본문의 사건은 본편에서 그대로 읽는다.
   const tour = location.hash === '#desert-campaign' && window.OnyouCampaign ? window.OnyouCampaign : null;
-  if (!['#road', '#road-arrival'].includes(location.hash) && !tour) return;
+  if (!['#road', '#road-arrival', '#road-goshen'].includes(location.hash) && !tour) return;
+  // 최종판 P5 (12-16): '#road-goshen'은 같은 원정에 3D 고센 마을을 붙인 입구다. 마을 → 수첩 모형(수레 퍼즐) → 마을 기록 → 장비.
+  // '#road'는 예전처럼 지도만 연다. 저장(onyou.exodus.road.v1)은 둘이 같고, 마을 기록은 따로(onyou.goshen-village.v1) 둔다.
+  const villageRoad = location.hash === '#road-goshen' && !tour && !!window.VillageShell;
   const desertIndex = roadMaps.findIndex((m) => m.id === 'desert');
   if (tour)
     roadMaps[desertIndex] = {
@@ -18,7 +21,7 @@
   root.hidden = false;
   document.body.classList.add('on-road');
   root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
-    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p></div><div class="rd-marker" id="rd-progress"></div></div>
+    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p><button id="rd-village" class="rd-village" type="button" hidden>3D 마을 보기</button></div><div class="rd-marker" id="rd-progress"></div></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
     <button hidden id="rd-find">✧ 반짝임 살피기</button><button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
     <div class="rd-dashboard"><div class="rd-objective"><span id="rd-objective-label">지금 할 일</span><p id="rd-task"></p><div id="rd-inventory"></div></div>
@@ -433,6 +436,7 @@
     kilnStuck = on && !kilnSolver.solvable(s);
     kilnRewind = kilnStuck && game.undo.some((u) => u?.cart && !u.delivered && kilnSolver.solvable(u));
     $('rd-model').hidden = map.id !== 'kiln';
+    $('rd-village').hidden = !villageOpenable();
     hintButton.hidden = !on;
     const level = kilnHelp ? kilnHelp.level : 0;
     hintButton.textContent = '도움 ' + '●'.repeat(level) + '○'.repeat(3 - level);
@@ -591,7 +595,9 @@
     if (map.id === 'kiln' && kilnStuck) return kilnWords(kilnRewind ? 'rewind' : 'restart');
     if (map.id === 'kiln')
       return s.delivered
-        ? '해 지기 전에 챙길 장비를 골라라.'
+        ? villageWaits()
+          ? '마을로 돌아가 벽돌 마당에서 수첩 기록을 보자.'
+          : '해 지기 전에 챙길 장비를 골라라.'
         : s.loaded
           ? '벽돌을 실은 수레를 동쪽 말림터로 운반하라.'
           : s.cart.x === sites.L.x && s.cart.y === sites.L.y
@@ -620,7 +626,9 @@
         return s.delivered
           ? game.practice
             ? '동선 비교'
-            : '장비 선택'
+            : villageWaits()
+              ? '마을로 돌아가기'
+              : '장비 선택'
           : !s.loaded && near('L') && dist(s.cart, sites.L) === 0
             ? '흙 다지기'
             : dist(s, s.cart) === 1
@@ -1251,7 +1259,7 @@
         if (!game.bestKiln || s.steps < game.bestKiln.steps)
           game.bestKiln = { steps: s.steps, pushes: s.pushes, trail: s.trail.slice() };
         stop();
-        say('벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
+        say(villageWaits() ? '벽돌이 말림터에 도착했다. 마을로 돌아가 기록을 보자.' : '벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
       }
       // 배달은 먼저 빼고, 사람 자리·수레 자리·실음·흙 다지기까지 넣어 다시 센다. 실패음·빨간 경고·자동 초기화는 하지 않는다.
       if (wasOpen && !s.delivered && !kilnSolver.solvable(s)) {
@@ -1654,6 +1662,30 @@
     if (game.finished) journal();
     else say('떠났던 원정으로 돌아왔다.');
   }
+  // 고센 마을 창 (최종판 P5). 마을 기록이 끝나기 전에는 장비 고르기 전에 마을로 한 번 돌아간다.
+  function villageOpenable() {
+    return villageRoad && map.id === 'kiln' && !game.finished && !game.practice && !window.VillageShell.failed && s.wrap === undefined;
+  }
+  function villageWaits() {
+    return villageOpenable() && window.VillageShell.step() !== 'done';
+  }
+  function openVillage() {
+    if (!villageOpenable()) return false;
+    stop();
+    if (dialog.open) close();
+    save();
+    return window.VillageShell.open((reason) => {
+      if (reason === 'gear' && s.delivered) chooseGear();
+      else if (reason === 'puzzle' && !s.delivered)
+        say(window.OnyouCampaign?.tier?.() === 0
+          ? '수첩 속 모형이에요. 짐을 진 사람이 돈 길처럼 수레를 밀어 봐요.'
+          : '수첩 속 모형이다. 마을에서 짐을 진 사람이 돈 길을 떠올리며 수레를 밀자.', 6500, true);
+      else if (reason === 'nogl')
+        say('이 기기에서는 3D 마을을 그릴 수 없어요. 수첩 모형으로 이어 가요.', 6500, true);
+      refresh();
+      canvas.focus({ preventScroll: true });
+    });
+  }
   function chooseGear() {
     const result = cartCount() + '  /  내 최단 ' + (game.bestKiln?.steps ?? s.steps ?? s.turn) + '걸음';
     if (game.practice) {
@@ -1833,7 +1865,8 @@
     }
     switch (map.id) {
       case 'kiln':
-        if (s.delivered) chooseGear();
+        if (s.delivered && villageWaits()) openVillage();
+        else if (s.delivered) chooseGear();
         else if (!s.loaded && near('L') && dist(s.cart, sites.L) === 0) prepareBrick();
         else if (dist(s, s.cart) === 1) move(s.cart.x - s.x, s.cart.y - s.y);
         else say(near('L') ? '작업대에 빈 수레를 대면 틀을 쓸 수 있다.' : map.hint);
@@ -2656,7 +2689,7 @@
   };
   let lastKey = 0;
   addEventListener('keydown', (e) => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey || document.hidden) return;
+    if (dialog.open || window.VillageShell?.isOpen || e.ctrlKey || e.metaKey || e.altKey || document.hidden) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (map.id==='desert' && (k==='g' || (k==='Escape' && (plan || walking)))) {
       e.preventDefault();
@@ -2717,9 +2750,12 @@
     refresh();
     tune();
   });
+  $('rd-village').onclick = () => openVillage();
   refresh();
   tune();
   raf = requestAnimationFrame(frame);
+  // 처음 들어온 고센 (수레를 아직 한 번도 밀지 않았고 마을에서 모형을 펴기 전): 3D 마을부터 연다.
+  const villageFirst = villageOpenable() && !s.turn && !s.delivered && !game.entries.length && !['puzzle', 'return', 'done'].includes(window.VillageShell.step());
   if (tour) {
     $('rd-book').hidden = true;
     root.querySelector('.rd-word').lastChild.textContent = practiceDesert ? ' 수르 광야' : ' 후반 원정 · 광야';
@@ -2733,4 +2769,5 @@
     } catch {}
   } else if (game.finished) journal();
   else if (map.id === 'desert' && s.water < 0) exhausted();
+  else if (villageFirst) openVillage();
 })();

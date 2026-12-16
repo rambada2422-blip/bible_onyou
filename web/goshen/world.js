@@ -426,7 +426,19 @@
     const pointing=()=>pointerTarget!==null&&performance.now()<pointerUntil;
     const coneColor=new T.Color('#ba6a25'),warnColor=new T.Color('#ff2414');
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
-    const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
+    // 최종판 P3 (12-16) · 고센 마을만 켜는 현장 선택 사항. 담길·강기슭에는 이 값들이 없어 예전과 똑같이 움직인다.
+    // bounds: 걸을 수 있는 사각 범위. camera: {offset, span:[최소 폭, 화면비 배수], follow, lead, limits}.
+    // motion: {speed, accel, decel} 출발·정지 시간(초). guard:false면 감시자와 시야를 두지 않는다.
+    // occluders: build()가 채우는 [{mesh,minX,maxX,minZ,maxZ,h}]. 인물을 가린 집 한 채만 옅게 한다.
+    const bounds=field?.bounds||{minX:-7.55,maxX:7.85,minZ:-3.7,maxZ:3.35};
+    const view=field?.camera||null, motion=field?.motion||null, noGuard=field?.guard===false;
+    const camOffset=view?point(...view.offset):point(2.8,9.8,14.2);
+    const flat=Math.hypot(camOffset.x,camOffset.z);
+    // 손가락 방향은 카메라가 보는 방향에서 구한다. 남동쪽 카메라에서 화면 오른쪽은 북동(↗), 아래는 남동(↘)이다.
+    const [rightX,rightZ,downX,downZ]=view?[camOffset.z/flat,-camOffset.x/flat,camOffset.x/flat,camOffset.z/flat]:[.981,-.194,.194,.981];
+    const vel={x:0,z:0},want={x:0,z:0};
+    let turnUntil=-10;
+    const trail=[];
     let tier='young',hidden=false,paused=false,halt=false,last=0,time=0,frame=0,step=0,trailIndex=0;
     let insideBowl=false, angleOffset=0;
     function frameBowl() {
@@ -441,7 +453,7 @@
       const w=Math.max(2,Math.round(canvas.clientWidth)),h=Math.max(2,Math.round(canvas.clientHeight));
       if(w===canvasWidth && h===canvasHeight)return false;
       canvasWidth=w;canvasHeight=h;
-      const aspect=w/h, span=Math.max(field ? 8.7 : 11.6,(field ? 7.1 : 8.0)*aspect);
+      const aspect=w/h, span=view?Math.max(view.span[0],view.span[1]*aspect):Math.max(field ? 8.7 : 11.6,(field ? 7.1 : 8.0)*aspect);
       camera.left=-span/2;camera.right=span/2;camera.top=span/aspect/2;camera.bottom=-camera.top;
       if(insideBowl)camera.zoom=span/Math.max(3.65,3.2*aspect);
       camera.updateProjectionMatrix();if(!drawing)renderer.setSize(w,h,false);atmosphere.setSize(w,span);
@@ -478,6 +490,47 @@
         member.update(dt,moving||(!instant&&!settled)?(hidden?.8:2.2):0);
       });
     }
+    // 마을(field.motion): 두 친구는 앞사람이 지나간 길을 그대로 밟는다. 집 모서리를 가로지르지 않는다.
+    // 몸은 실제로 움직인 쪽을 보고, 다리 박자에는 실제 속도를 준다 (GPT C 움직임표 · 발 미끄럼 줄이기).
+    const spacing=[0,.82,1.58];
+    function trailPoint(distance){
+      let left=distance,prev={x:p.x,z:p.z};
+      for(const c of trail){
+        const d=Math.hypot(c.x-prev.x,c.z-prev.z);
+        if(d>=left&&d>0){const f=left/d;return {x:prev.x+(c.x-prev.x)*f,z:prev.z+(c.z-prev.z)*f};}
+        left-=d;prev=c;
+      }
+      return prev;
+    }
+    function seedTrail(){
+      // 다시 놓일 때는 화면 안쪽(카메라 반대쪽)으로 두 친구를 세운다. 막혔으면 옆, 그것도 막혔으면 같은 자리.
+      trail.length=0;
+      for(const [ax,az] of [[-downX,-downZ],[-rightX,-rightZ],[rightX,rightZ],[downX,downZ]]){
+        const far={x:p.x+ax*spacing[2],z:p.z+az*spacing[2]},mid={x:p.x+ax*spacing[1],z:p.z+az*spacing[1]};
+        if(terrainAllows(mid.x,mid.z)&&terrainAllows(far.x,far.z)){trail.push(mid,far);return;}
+      }
+    }
+    function placeTrail(instant,dt){
+      const head=trail[0];
+      if(!head||Math.hypot(p.x-head.x,p.z-head.z)>.12){trail.unshift({x:p.x,z:p.z});if(trail.length>48)trail.length=48;}
+      party.forEach((member,i)=>{
+        const pos=member.group.position,spot=trailPoint(spacing[i]);
+        const mx=spot.x-pos.x,mz=spot.z-pos.z,moved=Math.hypot(mx,mz);
+        pos.x=spot.x;pos.z=spot.z;
+        member.group.scale.set(1.12,1.12,1.12);
+        const pace=instant||dt<=0?0:Math.min(3.4,moved/dt);
+        if(!instant&&pace>.03){
+          const turn=Math.atan2(mx,mz),diff=Math.atan2(Math.sin(turn-member.group.rotation.y),Math.cos(turn-member.group.rotation.y));
+          member.group.rotation.y+=diff*(1-Math.exp(-dt*14));
+        }else if(!instant&&pointing()){
+          const turn=Math.atan2(pointerTarget.x-pos.x,pointerTarget.z-pos.z),diff=Math.atan2(Math.sin(turn-member.group.rotation.y),Math.cos(turn-member.group.rotation.y));
+          member.group.rotation.y+=diff*(1-Math.exp(-dt*10));
+        }
+        member.group.rotation.x=0;
+        member.shadow.position.x=pos.x;member.shadow.position.z=pos.z;
+        member.update(dt,pace);
+      });
+    }
     function terrainAllows(x,z) {
       if(field) return field.allows(x,z);
       // The houses and palms stand outside the lane. Cross the channel on its dry road or short plank bridge.
@@ -486,13 +539,52 @@
       if(x>.04 && x<.61 && (z>2.68 || z< -2.26))return false;
       return true;
     }
+    function lookTarget(){
+      if(!view)return point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55);
+      // 가는 쪽으로 앞 여백(최고 속도에서 view.lead). 돌아서도 카메라 방위는 돌지 않는다.
+      // 가장자리에서는 시야 중심만 view.limits 안에 둔다 (추적 보간이 부드럽게 만든다).
+      const lead=(view.lead||0)/Math.max(.001,motion?.speed||2.7),lim=view.limits;
+      let x=p.x+vel.x*lead,z=p.z+vel.z*lead;
+      if(lim){x=clamp(x,lim.minX,lim.maxX);z=clamp(z,lim.minZ,lim.maxZ);}
+      return point(x,.77,z);
+    }
+    // 카메라 쪽으로 몸통(높이 .9)에서 쏜 선이 지나는 집 한 채만 .33까지 옅게 한다 (GPT C: 진입 .12초·복원 .20초).
+    // 옅어진 동안만 그 집 재질을 반투명으로 둔다. 다른 집과 땅은 그대로다. 발밑에는 옅은 고리를 남긴다.
+    const occluders=field?.occluders||[],toCamera=camOffset.clone().normalize();
+    for(const o of occluders)o.alpha=1;
+    let faded=null;
+    const footRing=occluders.length?new T.Mesh(new T.RingGeometry(.34,.42,28),new T.MeshBasicMaterial({color:'#fff3d6',transparent:true,opacity:.75,depthWrite:false,depthTest:false,side:T.DoubleSide})):null;
+    if(footRing){footRing.rotation.x=-Math.PI/2;footRing.renderOrder=5;footRing.visible=false;scene.add(footRing);}
+    function fadeOccluders(dt){
+      let hit=null,best=Infinity;
+      for(const o of occluders){
+        let t0=0,t1=Infinity;
+        for(const [from,d,lo,hi] of [[p.x,toCamera.x,o.minX,o.maxX],[.9,toCamera.y,0,o.h],[p.z,toCamera.z,o.minZ,o.maxZ]]){
+          if(Math.abs(d)<1e-9){if(from<lo||from>hi){t0=Infinity;break;}continue;}
+          let a=(lo-from)/d,b=(hi-from)/d;if(a>b)[a,b]=[b,a];
+          t0=Math.max(t0,a);t1=Math.min(t1,b);
+        }
+        if(t0<=t1&&t0<best){best=t0;hit=o;}
+      }
+      faded=hit;
+      for(const o of occluders){
+        const target=o===hit?.33:1;
+        o.alpha=target<o.alpha?Math.max(target,o.alpha-dt*.67/.12):Math.min(target,o.alpha+dt*.67/.20);
+        const m=o.mesh.material;m.opacity=o.alpha;m.transparent=o.alpha<.999;m.depthWrite=o.alpha>=.999;
+      }
+      footRing.visible=Boolean(hit);
+      if(hit)footRing.position.set(p.x,.03,p.z);
+    }
+    let lastNear=null;
     function nearest() {
       let near=null,best=Infinity;
       for(const place of stops) {
-        const d=Math.hypot(place.x-p.x,place.z-p.z);
-        if(d<place.range && d<best){near=place.id;best=d;}
+        // exit이 있는 장소는 들어갈 때 range, 나올 때 exit (마을: 1.15/1.40). 경계에서 행동 단추가 깜빡이지 않는다.
+        const d=Math.hypot(place.x-p.x,place.z-p.z),reach=place.id===lastNear&&place.exit?place.exit:place.range;
+        if(d<reach && d<best){near=place.id;best=d;}
       }
       if(!near && field?.waterside?.(p.x,p.z))near='water';
+      lastNear=near;
       return near;
     }
     let prevDx=0,prevDz=0;
@@ -504,8 +596,21 @@
       if(paused){if(resized&&!drawing)renderer.render(scene,camera);return;}
       time+=dt;
       const mag=Math.min(1,Math.hypot(input.x,input.y));
-      const speed=insideBowl?0:hidden?1.22:2.7;
-      const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
+      const speed=insideBowl?0:hidden?1.22:motion?motion.speed:2.7;
+      let dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
+      if(motion){
+        // 마을: 0→최고 속도 motion.accel초, 정지 motion.decel초. 90° 넘게 꺾으면 0.10초 동안 새 방향은 60%까지만.
+        if(mag>.03&&(want.x||want.z)&&dx*want.x+dz*want.z<0)turnUntil=time+.1;
+        if(mag>.03){want.x=dx;want.z=dz;}
+        const cut=time<turnUntil?.6:1,wx=dx*cut,wz=dz*cut,ox=vel.x,oz=vel.z;
+        const faster=Math.hypot(wx,wz)>=Math.hypot(ox,oz)-1e-6;
+        const limit=motion.speed/(faster?motion.accel:motion.decel)*dt;
+        let ex=wx-ox,ez=wz-oz;const gap=Math.hypot(ex,ez);
+        if(gap>limit){ex*=limit/gap;ez*=limit/gap;}
+        vel.x=ox+ex;vel.z=oz+ez;
+        // 앞뒤 속도의 평균으로 옮긴다. 30·60fps의 멈춤 거리가 거의 같다.
+        dx=(ox+vel.x)/2;dz=(oz+vel.z)/2;
+      }
       // 담길에서 프레임이 늦어도 긴 직선의 걸음을 잃지 않는다. 한 번에 0.49m 이내로
       // 제한하고 기존 0.09초 이하로 쪼개 매 걸음 지면을 확인한다. 목표 쪽 마지막 한 걸음과
       // 가림·정지·복귀와 초소의 시간은 원래처럼 처리한다.
@@ -534,13 +639,17 @@
       prevDx=dx;prevDz=dz;
       for(let left=travel;left>0;left-=.09){
         const stride=Math.min(.09,left);
-        const nx=clamp(p.x+dx*stride,-7.55,7.85),nz=clamp(p.z+dz*stride,-3.7,3.35);
+        const nx=clamp(p.x+dx*stride,bounds.minX,bounds.maxX),nz=clamp(p.z+dz*stride,bounds.minZ,bounds.maxZ);
+        // 마을에서는 막힌 축의 속도를 버린다. 벽에 비스듬히 밀면 열린 쪽으로만 미끄러진다.
         if(terrainAllows(nx,p.z))p.x=nx;
+        else if(motion)vel.x=0;
         if(terrainAllows(p.x,nz))p.z=nz;
+        else if(motion)vel.z=0;
         else if(field?.shore && dz<-.3 && p.z<field.shore(p.x)+1.2)edgeAt=time;
       }
-      const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=mag>.03&&travelled>.0001;
-      placeParty(false,dt,moving,dx,dz);
+      const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=motion?travelled>.03*Math.max(dt,.001):mag>.03&&travelled>.0001;
+      if(motion)placeTrail(false,dt);
+      else placeParty(false,dt,moving,dx,dz);
       step+=travelled;
       if(step>.39){
         const track=tracks[trailIndex++%tracks.length],side=trailIndex%2===0?-.09:.09;
@@ -559,13 +668,13 @@
       const reach=tier==='young'?.79:tier==='older'?1.12:1;
       vision.scale.setScalar(reach);
       const gx=p.x-guard.position.x,gz=p.z-guard.position.z,dist=Math.hypot(gx,gz);
-      const inCone=dist<radius*reach && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle);
+      const inCone=!noGuard && dist<radius*reach && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle);
       const near=nearest();
       let danger=false;
       if(field){
         // 걸리기 직전: 시야보다 조금 넓은 자리에 들어서면 부채꼴이 붉게 깜빡인다.
         const wide=dist<radius*reach*1.45 && dist>.001 && (gx*Math.sin(facing)+gz*Math.cos(facing))/dist>Math.cos(angle*1.35);
-        danger=(wide&&!hidden)||time<alarmUntil;
+        danger=!noGuard&&((wide&&!hidden)||time<alarmUntil);
         const blink=.5+.5*Math.sin(time*(reduced?6:15));
         cone.material.color.copy(danger?warnColor:coneColor);
         cone.material.opacity=danger?(time<alarmUntil?.85:.5+.35*blink):.39;
@@ -599,9 +708,10 @@
       if(insideBowl){
         angleOffset=clamp(angleOffset+input.x*dt*1.1,-1.05,1.05);frameBowl();
       }else{
-        look.lerp(point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55),1-Math.exp(-dt*4.5));
-        camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
+        look.lerp(lookTarget(),1-Math.exp(-dt*(view?.follow||4.5)));
+        camera.position.copy(look).add(camOffset);camera.lookAt(look);
       }
+      if(occluders.length)fadeOccluders(dt);
       let visitedBag=null;
       if(parcel){
         const carrying=parcelPhase==='carry',delivered=['album','read','complete'].includes(parcelPhase);
@@ -635,22 +745,29 @@
         pointerUntil=performance.now()+pointerDuration;
         pointerDuration=0;
       }
-      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
+      onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field?.region ? field.region(p.x,p.z) : field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
-        edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil});
+        edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil,
+        ...(motion?{speed:Math.hypot(vel.x,vel.z),facing:party[0].group.rotation.y,faded:faded?.id||null}:{})});
     }
     function restore(pos) {
       if(!pos || !Number.isFinite(pos.x)||!Number.isFinite(pos.z))return;
-      p.x=clamp(pos.x,-7.55,7.85);p.z=clamp(pos.z,-3.7,3.35);
+      p.x=clamp(pos.x,bounds.minX,bounds.maxX);p.z=clamp(pos.z,bounds.minZ,bounds.maxZ);
       if(!terrainAllows(p.x,p.z)){p.x=origin.x;p.z=origin.z;}
-      input.x=0;input.y=0;step=0;
+      input.x=0;input.y=0;step=0;vel.x=vel.z=want.x=want.z=0;
       for(const t of tracks)t.m.visible=false;
-      placeParty(true,0,false,0,0);look.set(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55);
+      if(motion){seedTrail();placeTrail(true,0);}
+      else placeParty(true,0,false,0,0);
+      look.copy(lookTarget());
+      // 마을: 복원 직후 기록 창이 열려 화면이 멈춰도 새 자리가 보이게 카메라와 한 장면을 바로 맞춘다.
+      if(motion&&renderer){camera.position.copy(look).add(camOffset);camera.lookAt(look);if(canvasWidth)renderer.render(scene,camera);}
     }
     restore(origin);
+    if(motion&&Number.isFinite(origin.turn))party.forEach(k=>{k.group.rotation.y=origin.turn;});
     guard.position.set(patrolOrigin.x,0,patrolOrigin.z);guard.rotation.y=Math.PI/2;
     guardShadow.position.set(patrolOrigin.x,.016,patrolOrigin.z);vision.position.set(patrolOrigin.x,.032,patrolOrigin.z);vision.rotation.y=Math.PI/2;
-    camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
+    if(noGuard){guard.visible=guardShadow.visible=vision.visible=false;}
+    camera.position.copy(look).add(camOffset);camera.lookAt(look);
     size();atmosphere.update(0);
     // 담길은 곧바로 복원 위치에서 첫 프레임을 그린다. 강기슭은 입구 뒤에 서 있을 수 있다.
     if(field)renderer.render(scene,camera);
@@ -684,7 +801,7 @@
         const scale=w*camera.zoom/(camera.right-camera.left);
         let match=null,best=1;
         const characters=party.map(({group},i)=>({id:['hyu','choeon','onwoo'][i],...group.position,height:1.55*group.scale.y}));
-        for(const item of [...characters,{id:'guard',...guard.position,height:1.46},...spots,
+        for(const item of [...characters,...(noGuard?[]:[{id:'guard',...guard.position,height:1.46}]),...spots,
           ...(parcel?[{id:'pack',x:parcel.position.x,z:parcel.position.z,y:parcel.position.y,rx:.52,rz:.65}]:[])]){
           const v=this.project(item.x,item.z,item.height?item.height*.54:item.y??.1);
           const dx=(v.x*w-px)/Math.max(22,(item.rx||.34)*scale+5);
@@ -701,7 +818,7 @@
         camera.zoom=insideBowl?Math.max(1,(camera.right-camera.left)/Math.max(3.65,3.2*canvasWidth/canvasHeight)):1;
         camera.updateProjectionMatrix();
         if(insideBowl)frameBowl();
-        else {restore(p);camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);}
+        else {restore(p);camera.position.copy(look).add(camOffset);camera.lookAt(look);}
         renderer.render(scene,camera);
       },
       capture(){
@@ -771,7 +888,7 @@
         }
         return outline;
       },
-      setPaused(value){paused=Boolean(value);input.x=0;input.y=0;prevDx=prevDz=0;last=0;},
+      setPaused(value){paused=Boolean(value);input.x=0;input.y=0;prevDx=prevDz=0;last=0;vel.x=vel.z=0;},
       setTier(value){tier=['young','middle','older'].includes(value)?value:'young';},
       dispose(){
         halt=true;cancelAnimationFrame(frame);

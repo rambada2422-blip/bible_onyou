@@ -851,3 +851,69 @@ body.on-road {
   background: transparent;
   border-color: transparent;
 }
+/* 최종판 P5 (12-16): 고센 마을 창. 제목 아래 '3D 마을 보기', 마을은 지도 위 한 겹의 창으로 연다.
+   마을의 왼쪽 위 화살표가 지도로 돌아가는 단추다. 창 자체의 '원정 지도로'는 마을을 그리기 전(종이 표지)에만 보인다. */
+.rd-heading .rd-village {
+  display: inline-block;
+  margin: 5px 0 0 8px;
+  min-height: 34px;
+  padding: 4px 12px;
+  font: 700 14px/1.3 Dodum, sans-serif;
+  color: #fff3d6;
+  background: #245b58;
+  border: 1px solid #93e2cb88;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rd-heading .rd-village[hidden] { display: none; }
+.rd-heading .rd-village:focus-visible { outline: 3px solid #ffdd99; outline-offset: 2px; }
+#village-shell {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: #e8d8b8;
+  overflow: hidden;
+}
+#village-shell[open] { display: block; }
+#village-shell::backdrop { background: #163332; }
+#village-frame { border: 0; display: block; width: 100%; height: 100%; }
+.vs-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: #faf0d7;
+  color: #193b38;
+  font: 700 20px/1.4 Gowun, serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  transition: transform 0.22s ease-in-out;
+}
+#village-shell[data-state='ready'] .vs-wipe { transform: translateX(-101%); }
+#leave-village {
+  position: absolute;
+  z-index: 3;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 14px;
+  color: #fff;
+  background: #244b4d;
+  border: 1px solid #f4e6c955;
+  border-radius: 9px;
+  font: 700 14px/1.3 Dodum, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#village-shell[data-state='ready'] #leave-village,
+#village-shell[data-state='closing'] #leave-village { display: none; }
+@media (prefers-reduced-motion: reduce) { .vs-wipe { transition: none; } }
