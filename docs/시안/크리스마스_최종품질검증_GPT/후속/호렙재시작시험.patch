@@ -1,0 +1,11 @@
+--- a/tools/test/walk3d.js
++++ b/tools/test/walk3d.js
+@@ -568,6 +568,8 @@
+     assert.equal((await st()).state, 'end2');
+     // 다시 시작할 때 답과 부품 수집 상태가 남지 않는지도 화면 조작으로 확인한다.
+     await p.getByRole('button', { name: '처음부터 다시', exact: true }).click();
++    await p.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' })
++      .getByRole('button', { name: '기록 지우고 새로 시작', exact: true }).click();
+     await p.getByRole('button', { name: '탐험 시작', exact: true }).click();
+     await p.locator('.route-opts .btn').filter({ hasText: '모세' }).click();
+     afterLastPart = false;
