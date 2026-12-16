@@ -9,6 +9,14 @@
 .po-show-spots header [aria-pressed=true],.po-kit-enter .pf-action {background:#24483e;color:#fff6e3}
 .po-kit-enter:has([hidden]),.po-lens [hidden].pf-action {display:none}
 .po-kit-enter .pf-action {width:100%}
+/* 8~10세 (아이 흉내 15판에서 찾음, 12-17): 지금 그림의 단서를 찾은 뒤(data-busy 없음) 아직 찾지 않은 단서 이름은 금빛 테로
+   빛나고, 선택 놀이 '휴와 차림 맞춰 보기'는 옅게 둔다. 세 단서를 다 찾으면 '방 전체 보기'를, 수첩의 세 그림을 다 맞추면
+   '관찰경으로'를 진하게 한다. */
+.po-lens[data-young]:not([data-busy]) .po-lens-choices [data-todo] {border-color:#ffcf5c;box-shadow:0 0 0 2px #40342caa,0 0 12px 3px #ffcf5c99;animation:young-tab 1.1s ease-in-out infinite alternate}
+@keyframes young-tab {to {box-shadow:0 0 0 2px #40342caa,0 0 22px 8px #ffcf5ccc}}
+@media(prefers-reduced-motion:reduce){.po-lens[data-young]:not([data-busy]) .po-lens-choices [data-todo] {animation:none}}
+.po-lens[data-young] .po-kit-enter .pf-action {background:#fff9e8;color:#294b43;border:1px solid #9a927a}
+.po-lens[data-young][data-done] header .pf-action:last-child,.po-kit[data-young][data-done] header .pf-action {background:#24483e;color:#fff6e3}
 @media(orientation:portrait) and (max-height:684px){
   .po-lens-portrait[open] {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:.38rem}
   .po-lens-portrait :is(header,.po-lens-mat,.po-lens-name,.po-lens-choices) {grid-column:1/-1}

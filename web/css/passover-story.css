@@ -40,6 +40,9 @@
 .night-time {font-variant-numeric:tabular-nums;font-size:.9rem;white-space:nowrap}
 .night-play button {flex:1}
 .po-night .night-toggle {font-weight:700;background:#204948;color:#fff4d7;border-color:#193840;flex:1.5}
+/* 8~10세: 이야기가 끝나면 앞으로 가는 '방으로'를 진하게, '다시 보기'는 옅게 (아이 흉내 15판에서 찾음, 12-17). */
+.po-night[data-young][data-ended] .night-toggle {font-weight:400;background:#fffaf0;color:#2d281f;border-color:#936337}
+.po-night[data-young][data-ended] .night-home {font-weight:700;background:#204948;color:#fff4d7;border-color:#193840}
 .night-controls p {margin:0;font-size:.94rem;padding-block:3px;line-height:1.42}
 .night-tabs {display:grid;grid-template-columns:1fr 1fr 1fr 1.45fr 1.24fr;gap:5px}
 .night-tabs .night-tab {padding-inline:2px;position:relative}
