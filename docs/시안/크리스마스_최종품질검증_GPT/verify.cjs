@@ -286,7 +286,7 @@ async function timedWalk(p,alreadyEntered=false){
 }
 
 
-module.exports={observe,timedWalk};
+module.exports={observe,timedWalk,pressClay,deliver};
 if(require.main===module) (async()=>{
   const browser=await chromium.launch({args:mode==='fallback'?['--disable-webgl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   try{

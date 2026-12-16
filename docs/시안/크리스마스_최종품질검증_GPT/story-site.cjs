@@ -6,6 +6,12 @@ const root = path.resolve(__dirname, '../../..');
 const origin = process.argv[2] || 'http://127.0.0.1:3722';
 const out = path.resolve(process.argv[3] || 'dist/final-story');
 const lossAfterRiver=process.argv[4]==='no-gl-after-river';
+const noGL=process.argv[4]==='no-gl-from-title';
+if(noGL) {
+  const {chromium}=require('playwright');
+  const launch=chromium.launch.bind(chromium);
+  chromium.launch=(opts={})=>launch({...opts,args:[...(opts.args||[]),'--disable-webgl']});
+}
 if (!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname)) throw Error('Use a local build.');
 fs.mkdirSync(out,{recursive:true});
 const {observe,timedWalk}=require('./verify.cjs');
@@ -33,6 +39,8 @@ if(lossAfterRiver){
     console.log('강기슭을 정상 조작한 뒤 다음 문서부터 WebGL 사용 불가');
   };
 }
+const {paperVillage,riverPictures}=require('./native-photo-path.cjs');
+if(noGL) require(path.join(root,'tools/test/campaign/scenes')).riverbank=page=>riverPictures(page,out);
 const arrival = require(path.join(root, 'tools/test/full/road-return'));
 const handOver = arrival.handOver;
 arrival.handOver = (page, plan, chosen, shot) => handOver(page, plan, chosen, async name => {
@@ -66,11 +74,11 @@ first.run = (browser,url,plan,onward) => {
       console.log('시간표에서 확인한 친구와 나이',await p.locator('.hub-head .who').innerText());
       await p.getByRole('button',{name:'출애굽기 원정',exact:true}).tap();
       await p.locator('#cx-road').tap();
-      const times=await timedWalk(p,true);
-      const own=await p.evaluate(()=>({village:JSON.parse(localStorage.getItem('onyou.goshen-village.v1')).step,
+      const times=noGL ? await paperVillage(p) : await timedWalk(p,true);
+      const own=await p.evaluate(()=>({village:JSON.parse(localStorage.getItem('onyou.goshen-village.v1'))?.step,
         next:JSON.parse(localStorage.getItem('onyou.exodus.road.v1')).i,
         campaign:OnyouCampaign.status(0).count}));
-      if(own.village!=='done'||own.next!==1||own.campaign!==0)throw Error('Unexpected handoff '+JSON.stringify(own));
+      if((!noGL&&own.village!=='done')||own.next!==1||own.campaign!==0)throw Error('Unexpected handoff '+JSON.stringify(own));
       console.log('같은 저장의 고센 선택 현장',JSON.stringify({own,times}));
       await p.getByRole('button',{name:'원정 메뉴',exact:true}).tap();
       await p.getByRole('button',{name:'탐험 입구',exact:true}).tap();
