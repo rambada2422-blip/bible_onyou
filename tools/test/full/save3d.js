@@ -101,6 +101,13 @@ async function checkJourney(page, url) {
     }
   }
   await button('처음부터 다시').click();
+  // 3D '처음부터 다시'는 확인 창에서 '기록 지우고 새로 시작'을 고른 뒤에만 지운다 (12-16 저장 점검 H1).
+  assert.notEqual(await snapshot(), null, '확인 창에서 고르기 전에는 기록이 남는다');
+  const wipe = page.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' });
+  assert.match(await wipe.innerText(), /찾은 부품 3개/, '확인 창이 지워질 부품 수를 보여 준다');
+  await wipe.getByRole('button', { name: '기록 지우고 새로 시작', exact: true }).click();
+  // 창이 닫힌 뒤(close 이벤트)에 지우고 처음 화면을 연다.
+  await button('탐험 시작').waitFor();
   assert.equal(await snapshot(), null);
   await button('탐험 시작').click();
   assert.equal((await snapshot()).flagColor, null);

@@ -110,13 +110,21 @@
   /* 최종판 P1-3 (GPT 최종 품질 검증, 12-17): 시간표 첫 화면에서 3D 고센 마을을 바로 찾게 한다.
      '출애굽기 원정' 단추는 지도 맨 아래(390×844에서 y=1800)에 있고 표지가 물벽 장면이라, 고센을 찾던 아이가 다른 장에 들어갔다.
      원정 지도의 '#road-goshen' 입구를 그대로 쓴다: 새 원정은 마을부터, 수레를 밀던 원정은 그 수레에서,
-     다음 현장으로 간 원정은 그 현장에서 이어 간다 (road.js가 원정 기록을 읽어 정한다). 원정 기록은 여기서 읽기만 한다. */
+     다음 현장으로 간 원정은 그 현장에서 이어 간다 (road.js가 원정 기록을 읽어 정한다). 원정 기록과 마을 기록은 여기서 읽기만 한다. */
   function goshenVillageButton() {
-    var road = null;
+    var road = null, village = null;
     try { road = JSON.parse(localStorage.getItem('onyou.exodus.road.v1')); } catch (e) { road = null; }
-    var known = !!road && road.v === 1 && typeof road === 'object';
-    var label = known && road.finished === true ? ['일곱 현장 원정 · 길 끝의 기록']
-      : known && Number(road.i) > 0 ? ['일곱 현장 원정 이어 하기']
+    try { village = JSON.parse(localStorage.getItem('onyou.goshen-village.v1')); } catch (e) { village = null; }
+    var known = !!road && typeof road === 'object' && road.v === 1;
+    var at = known ? Number(road.i) : 0, site = known && road.s && typeof road.s === 'object' ? road.s : {};
+    var places = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
+    // 첫 현장에서 수레를 밀었거나 마을에서 수첩 모형을 편 뒤에는 원정 지도가 3D 마을 대신 2D 수레(수첩 모형)부터 연다
+    // (road.js의 villageFirst와 같은 조건). 그때는 '3D … 걸어 보기' 대신 이어 하기라고 쓴다 (12-17 문구 별도 검증).
+    var started = (known && (!!site.turn || !!site.delivered || (Array.isArray(road.entries) && road.entries.length > 0)))
+      || (!!village && typeof village === 'object' && ['puzzle', 'return', 'done'].indexOf(village.step) >= 0);
+    var label = known && road.finished === true ? ['일곱 현장 · 길 끝의 기록 보기']
+      : known && at > 0 ? ['일곱 현장 이어 하기' + (at === Math.floor(at) && places[at] ? ' · ' + places[at] + ' 현장' : '')]
+      : started ? ['고센 마을 이어 하기']
       : [el('span', { class: 'hub-goshen-tag', text: '3D' }), ' 고센 마을 걸어 보기'];
     return el('button', { class: 'btn wide hub-goshen', id: 'hub-goshen',
       on: { click: function () { location.assign('expedition.html#road-goshen'); } } }, label);

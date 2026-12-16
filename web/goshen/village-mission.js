@@ -70,8 +70,14 @@
         older: '짐을 진 사람들이 어느 길로 도는지 보며 벽돌 마당까지 가자'
       },
       atYard: {young: '수첩 모형을 펴서 수레를 밀어 보자', middle: '벽돌 마당에서 수첩 모형을 펴 보자', older: '벽돌 마당에서 수첩 모형을 펴 보자'},
-      back: {young: '수첩 기록을 보고 다음 현장을 준비하자', middle: '마당에서 수첩 기록을 보고 다음 현장을 준비하자', older: '마당에서 수첩 기록을 보고 다음 현장을 준비하자'}
+      back: {young: '수첩 기록을 보고 다음 현장을 준비하자', middle: '마당에서 수첩 기록을 보고 다음 현장을 준비하자', older: '마당에서 수첩 기록을 보고 다음 현장을 준비하자'},
+      // 첫걸음 안내 (GPT 최종 품질 검증 P1-5). 조이스틱 위에 도형과 함께 뜬다.
+      coach: '누른 채 밀기'
     };
+    // 실제로 한 몸길이(세 친구의 키 1.55×1.12 ≈ 1.7)를 걸으면 안내를 거두고 기록에 남긴다. 탭만 해서는 걷지 않으므로 안내가 남는다.
+    // 예전 기록(walked 없음)도 이미 걸은 흔적(다른 단계·본 장소·입구에서 먼 자리)이 있으면 다시 띄우지 않는다.
+    const BODY = 1.7;
+    let walked = true, travelled = 0, from = null;
     function objective() {
       if (saved.step === 'return') return words.back[band];
       if (info?.near === 'yard') return words.atYard[band];
@@ -104,6 +110,7 @@
       if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
       const edges = info?.pointing ? [] : list.map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
       const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(),
+        coach: walked || saved.step !== 'explore' ? '' : words.coach,
         action: label || '어디로?', actionDisabled: false, near: !!label, muted: sound.muted,
         bagGlow: now - idle >= {young: 20000, middle: 25000, older: 30000}[band],
         feedback: full ? '이 기기의 저장 공간이 부족해요. 지금 탐험은 계속할 수 있어요.' : now < until ? feedback : '', timing: null};
@@ -111,38 +118,90 @@
       if (signature !== lastHud) { ui.hud(patch); lastHud = signature; }
     }
     function note(id) {
+      snap(id);
       if (!saved.seen.includes(id)) saved.seen.push(id);
       sound.effect?.('find');
       saved.pos = info ? {x: info.x, z: info.z} : saved.pos;
       save();
     }
     const tale = '『탐험대 이야기』 · 고센 마을';
-    function family() {
-      note('family');
-      const body = {
+    // 세 관찰 장소의 이름과 글. 살펴볼 때와 수첩 사진을 다시 볼 때 같은 글을 쓴다.
+    const placeTitle = {family: '문 앞의 가족', corner: '집 앞에서 꺾인 길', cloth: '청록 천이 걸린 집'};
+    const seenText = {
+      family: {
         young: ['문 앞에 엄마와 두 아이가 있어요.', '집 앞 골목으로 짐을 진 사람이 지나가요.'],
         middle: ['엄마와 두 아이가 문 앞에 서 있어요.', '집 앞 골목으로 둥근 짐을 진 사람이 지나가요.'],
         older: ['엄마와 두 아이가 문 앞에 서 있어요. 집 앞 골목으로 짐을 진 사람들이 오가요.', '출 1:12 · 이스라엘 자손은 괴롭힘을 받을수록 수가 더 늘어났어요.']
-      }[band];
-      show('family', {eyebrow: tale + ' · 입구', title: '문 앞의 가족', body, choices: [choose('골목으로 걷기', back)], onClose: back});
-    }
-    function corner() {
-      note('corner');
-      const body = {
+      },
+      corner: {
         young: ['짐을 진 사람이 청록 천이 걸린 집 앞에서 옆길로 돌아가요.', '집 너머에서 다시 보여요.'],
         middle: ['동쪽으로 곧장 가면 청록 천이 걸린 집에 막혀요.', '짐을 진 사람은 집 앞에서 북쪽 줄로 돌아 벽돌 자리로 가요.'],
         older: ['동쪽 길은 청록 천이 걸린 집에서 끊겨요. 짐은 집 앞에서 북쪽 줄로 돌아 벽돌 자리에 닿아요.', '수첩 모형에도 같은 집이 같은 자리에서 길을 막아요.']
-      }[band];
-      show('corner', {eyebrow: tale + ' · 모퉁이 기록', title: '집 앞에서 꺾인 길', body, choices: [choose('계속 걷기', back)], onClose: back});
-    }
-    function cloth() {
-      note('cloth');
-      const body = {
+      },
+      cloth: {
         young: ['이 집에는 청록 천이 걸려 있어요.', '수첩 모형에서도 청록 천이 걸린 집을 찾아봐요.'],
         middle: ['청록 천 덕분에 이 집을 쉽게 알아볼 수 있어요.', '수첩 모형에도 같은 집이 같은 자리에 있어요. 그 집이 수레 길을 막아요.'],
         older: ['청록 천이 걸린 집은 마을과 수첩 모형에서 같은 자리에 있어요.', '집 바로 앞 칸과 그 아래 칸을 기억해 두면 모형에서 수레를 어느 쪽에서 밀지 정하기 쉬워요.']
-      }[band];
-      show('cloth', {eyebrow: tale + ' · 집 기록', title: '청록 천이 걸린 집', body, choices: [choose('계속 걷기', back)], onClose: back});
+      }
+    };
+    function family() {
+      note('family');
+      show('family', {eyebrow: tale + ' · 입구', title: placeTitle.family, body: seenText.family[band], choices: [choose('골목으로 걷기', back)], onClose: back});
+    }
+    function corner() {
+      note('corner');
+      show('corner', {eyebrow: tale + ' · 모퉁이 기록', title: placeTitle.corner, body: seenText.corner[band], choices: [choose('계속 걷기', back)], onClose: back});
+    }
+    function cloth() {
+      note('cloth');
+      show('cloth', {eyebrow: tale + ' · 집 기록', title: placeTitle.cloth, body: seenText.cloth[band], choices: [choose('계속 걷기', back)], onClose: back});
+    }
+    // 내가 본 장소의 작은 사진 (GPT 최종 품질 검증 P1-4, 12-17). 살펴보기를 누른 순간의 장면을 오려 마을 기록과 다른 열쇠에 둔다.
+    // 장소마다 처음 한 번만 찍는다. 못 읽는 사진 기록은 덮어쓰지 않고, 저장 공간이 모자라면 사진 없이 이름만 남는다.
+    const photoKey = 'onyou.goshen-village.photos.v1';
+    const picture = value => typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(value);
+    function album() {
+      try {
+        const raw = localStorage.getItem(photoKey);
+        if (raw === null) return {v: 1};
+        const value = JSON.parse(raw);
+        return value && typeof value === 'object' && value.v === 1 ? value : null;
+      } catch (_) { return null; }
+    }
+    function snap(id) {
+      if (!placeTitle[id] || typeof world.snapshot !== 'function') return;
+      const book = album();
+      if (!book || picture(book[id])) return;
+      const spot = V().goalSpots[id];
+      let url = null;
+      try { url = world.snapshot(spot.x, spot.z); } catch (_) { url = null; }
+      if (!picture(url)) return;
+      try { localStorage.setItem(photoKey, JSON.stringify({...book, [id]: url})); } catch (_) {}
+    }
+    function para(box, text) { const line = document.createElement('p'); line.textContent = text; box.append(line); }
+    // 본 장소만 작은 그림 단추로 펼친다. 사진이 없는 예전 기록은 빈 틀과 이름만 보인다.
+    function stamps(box, reopen) {
+      const list = ['family', 'corner', 'cloth'].filter(id => saved.seen.includes(id));
+      if (!list.length) return;
+      const book = album() || {}, tray = document.createElement('div');
+      tray.className = 'gs-stamps';
+      for (const id of list) {
+        const url = picture(book[id]) ? book[id] : null, button = document.createElement('button');
+        button.type = 'button'; button.className = 'gs-stamp'; button.dataset.place = id;
+        const frame = document.createElement(url ? 'img' : 'span');
+        frame.className = 'gs-stamp-photo';
+        if (url) { frame.src = url; frame.alt = ''; } else frame.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('span');
+        name.textContent = placeTitle[id];
+        button.append(frame, name);
+        button.addEventListener('click', () => look(id, url, reopen));
+        tray.append(button);
+      }
+      box.append(tray);
+    }
+    function look(id, url, reopen) {
+      show('look', {eyebrow: '『탐험대 이야기』 · 탐험 수첩', title: placeTitle[id], photo: url || undefined, photoAlt: url ? '내가 본 ' + placeTitle[id] : undefined,
+        body: seenText[id][band][0], choices: [choose('수첩으로 돌아가기', reopen)], onClose: reopen});
     }
     function yard() {
       if (saved.step === 'return') return record();
@@ -173,7 +232,8 @@
       }[band];
       const seen = ['family', 'corner', 'cloth'].filter(id => saved.seen.includes(id)).length;
       if (seen) body.push('마을에서 남긴 기록 ' + seen + '개가 수첩에 함께 있어요.');
-      show('record', {eyebrow: '『탐험대 이야기』 · 수첩 기록', title: '수첩 모형과 벽돌 마당', body,
+      show('record', {eyebrow: '『탐험대 이야기』 · 수첩 기록', title: '수첩 모형과 벽돌 마당',
+        mount: box => { body.forEach(line => para(box, line)); stamps(box, record); },
         choices: [choose('다음 현장 준비하기', nextSite), choose('마을 다시 둘러보기', back)], onClose: back});
     }
     function nextSite() {
@@ -183,10 +243,10 @@
       location.assign((window.GoshenPacked ? './' : '../') + 'expedition.html#road-goshen');
     }
     function notes() {
-      const names = {family: '입구 · 문 앞의 가족', corner: '모퉁이 · 집 앞에서 꺾인 길', cloth: '마당 곁 · 청록 천이 걸린 집', yard: '벽돌 마당 · 수첩 모형을 폄'};
-      const list = saved.seen.map(id => names[id]).filter(Boolean);
-      show('notes', {eyebrow: '탐험 수첩 · 고센 마을', title: list.length ? '마을에서 남긴 기록' : '아직 기록이 없어요',
-        body: list.length ? list : ['가까이 가면 오른쪽 아래 단추가 바뀌어요. 눌러서 기록해요.'],
+      const any = saved.seen.some(id => placeTitle[id] || id === 'yard');
+      show('notes', {eyebrow: '탐험 수첩 · 고센 마을', title: any ? '마을에서 남긴 기록' : '아직 기록이 없어요',
+        mount: any ? box => { stamps(box, notes); if (saved.seen.includes('yard')) para(box, '벽돌 마당에서 수첩 모형을 폈어요.'); } : undefined,
+        body: any ? undefined : ['가까이 가면 오른쪽 아래 단추가 바뀌어요. 눌러서 기록해요.'],
         choices: [choose('현장으로', back)], onClose: back});
     }
     function hints() {
@@ -220,6 +280,12 @@
       if (recordFirst) { recordFirst = false; if (!disposed) record(); return; }
       if (panel || document.hidden || disposed) return;
       if (next.moving) { idle = performance.now(); saved.pos = {x: next.x, z: next.z}; }
+      if (!walked) {
+        // 실제로 움직인 프레임의 거리만 더한다 (한 프레임 최대 0.5: 자리 옮김은 걸음이 아니다).
+        if (from && next.moving) travelled += Math.min(.5, Math.hypot(next.x - from.x, next.z - from.z));
+        from = {x: next.x, z: next.z};
+        if (travelled >= BODY) { walked = true; saved.walked = true; save(); }
+      }
       if (!next.near && !next.moving && performance.now() - idle > 9000 && performance.now() > nextNudge) showWay(2.2);
       if (performance.now() - lastSave > 1800) save();
       paint();
@@ -247,6 +313,8 @@
     if (!saved.pos || !Number.isFinite(saved.pos.x) || !Number.isFinite(saved.pos.z) || !V().allows(saved.pos.x, saved.pos.z))
       saved.pos = saved.step === 'return' || saved.step === 'done' ? besideYard : {x: V().start.x, z: V().start.z};
     world.restore(saved.pos);
+    walked = saved.walked === true || saved.step !== 'explore' || saved.seen.length > 0 ||
+      Math.hypot(saved.pos.x - V().start.x, saved.pos.z - V().start.z) > BODY;
     save();
     recordFirst = saved.step === 'return';
     if (recordFirst) ui.hud({visible: false});
