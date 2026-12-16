@@ -65,7 +65,7 @@
     stage?.setAftermath?.(aftermath());write();
   }
   function go(step){
-    if(state.step!==step){idle=0;hintIndex=0;by('frogBag').classList.remove('beckon');}
+    if(state.step!==step){pointed='';idle=0;hintIndex=0;by('frogBag').classList.remove('beckon');}
     state.step=step;
     if(step==='reward')state.completed=true;
     sync();
@@ -92,6 +92,7 @@
   function next(label,fn){const b=button(label,fn,true);b.dataset.frogNext='';return b;}
   function advance(step,label='계속'){return next(label,()=>go(step));}
   function hear(src){return button('듣기',()=>listen(src));}
+  let pointed='';
   function notice(text,seconds=4){by('frogNote').textContent=text;toastTime=clock+seconds;}
   function release(){fx=fz=0;pointer=null;by('frogStick').firstElementChild.style.transform='';}
   function stopPanel(){
@@ -138,20 +139,42 @@
     listen(readings[group+'Hints'][i]);return copy.hints[group][i];
   }
   function bag(){
+    pointed='';
     const group=hintGroup(),start=hintIndex;
     const hint=node('p',copy.hints[group][start]);
-    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[hint],[
-      button('다음 단서',()=>{hint.textContent=hintLine(group);}),next('현장으로',()=>{dismiss();hintTime=clock+12;})],dismiss);
+    const guide=()=>{hintTime=clock+12;};
+    const choices=[button('다음 단서',()=>{hint.textContent=hintLine(group);}),next('현장으로',()=>{dismiss();guide();})];
+    if(stage.mode==='map')choices.push(BO.riverMap.friends({canvas:by('frogView'),dialog,dismiss,button,
+      observe:action,guide,journal:quest,gear:options.wrist?'band':null}));
+    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[hint],choices,dismiss);
     hintLine(group);
   }
   function hintButton(group,output){
     const b=button('샤론의 단서',()=>{output.textContent='『탐험대 이야기』 '+hintLine(group);idle=0;});
     b.className='frog-inline-hint';return b;
   }
+  // 그릇을 찍은 뒤 수첩 단추는 현장 사진을 열고, 완료 뒤에는 가족 카드를 연다.
+  function discoveries(compact=false){
+    const items=[];
+    if(state.overlook)items.push(compact?'운하 전망':'운하 전망 · 강과 운하와 못');
+    if(state.oven)items.push(compact?'화덕 곁 개구리':'화덕 곁까지 올라온 개구리');
+    return items.join(' / ');
+  }
+  function fieldPhoto(){
+    const fig=photo(),notes=discoveries(age===0);
+    if(notes){
+      fig.classList.add('frog-found');
+      const caption=fig.querySelector('figcaption');
+      const label=state.photos.bowl?'':'『탐험대 이야기』 ';
+      caption.append(document.createElement('br'),node('strong',label+notes));
+    }
+    return fig;
+  }
   function quest(){
     if(state.completed){go('family');return;}
     if(state.step==='quiet'){notice(goals.quiet);return;}
-    dialog('휴의 수첩',goals.search,[node('p','◒','trail-icon'),age===0?copy.arrival:copy.arrivalOlder],
+    const notes=discoveries();
+    dialog('휴의 수첩',goals.search,[node('p','◒','trail-icon'),age===0?copy.arrival:copy.arrivalOlder,...(notes?['『탐험대 이야기』 '+notes]:[])],
       [next('현장으로',dismiss)],dismiss);
   }
   function dateBoard(){
@@ -205,19 +228,15 @@
   }
   function replayArise(){
     const child=age===0;
-    const clip=window.BO.plagueEvidenceFilm.show(7,{onContinue:reason=>{
-      if(!active||state.step!=='photoResult')return;
-      if(reason!=='ended'||!child||!options.sound){backToPhoto();return;}
-      // The six-second observation stays silent. Let the reading finish after the film.
-      dialog('다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[copy.arise],[button('돌아가기',backToPhoto,true)],backToPhoto);
-      listen(readings.arise,backToPhoto);
-    }});
+    const clip=window.BO.plagueEvidenceFilm.show(7,{hold:true,age,onReplay:stopVoice,
+      onEnded:()=>{if(active&&state.step==='photoResult'&&child&&options.sound)listen(readings.arise);},
+      onContinue:backToPhoto});
     dialog('다시 보기 · 출 8:5–6','애굽 땅을 덮은 개구리',[clip,...(child?[copy.arise]:[...passage([5,6]),glossary([5,6])])],[],backToPhoto);
   }
   function replay(){
     if(!state.completed)return;
     const clip=window.BO.plagueEvidenceFilm.replay(7,{completed:true,muted:!options.sound,onContinue:()=>go('family')});
-    if(clip)dialog('출 8:1–15','결말 뒤 다시 보기',[clip],[next('가족 카드로',()=>go('family'))],()=>go('family'));
+    if(clip)dialog('출 8:1–15','결말 뒤 다시 보기',[clip],[],()=>go('family'));
   }
   function openCourtNotebook(){
     if(!state.completed || state.step!=='family' || !window.FrogCourt)return;
@@ -234,7 +253,7 @@
     });
   }
   function family(){
-    const body=[photo(),...(age===0?[copy.youngFamily,copy.youngWord]:passage([12,13]))];
+    const body=[fieldPhoto(),...(age===0?[copy.youngFamily,copy.youngWord]:passage([12,13]))];
     const buttons=[next('첫 화면',()=>leave()),button('현장 다시 보기',()=>go('done')),button('결말 뒤 다시 보기',replay)];
     if(options.nextMission){
       const forward=button('셋째 재앙으로',()=>endVisit('흙마당으로',()=>{backHome();options.nextMission();}),true);
@@ -255,7 +274,7 @@
       case 'photoResult':case 'warning':case 'film':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:1–4 말씀과 8:5–6 장면은 '다시 보기'로 따로 본다.
         if(state.step!=='photoResult'){go('photoResult');break;}
-        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[photo(),...(child?[copy.photo]:[])],
+        dialog('현장 사진 · 출 8:3','그릇 안을 사진으로 찍기',[fieldPhoto(),...(child?[copy.photo]:[]),'‘다시 보기’에서 말씀과 6초 개구리 영상을 볼 수 있어요.'],
           [advance('court8','왕궁으로'),button('다시 보기',replayWarning),button('마당 둘러보기',dismiss)]);
         if(child)listen(readings.snap);break;
       case 'court8':case 'court9':{
@@ -281,7 +300,18 @@
       case 'empty':{
         const body=[copy.empty];
         if(state.photos.empty){
-          const img=node('img','','frog-empty');img.src=state.photos.empty;img.alt=goals.quiet;body.unshift(img);
+          const img=node('img','','frog-empty');img.src=state.photos.empty;img.alt=goals.quiet;
+          if(state.photos.bowl){
+            const compare=node('figure','','frog-comparison');
+            const toggle=button('처음 찍은 사진 보기',()=>{
+              const first=img.getAttribute('src')===state.photos.empty;
+              img.src=first?state.photos.bowl:state.photos.empty;
+              img.alt=first?copy.photoCaption:goals.quiet;
+              toggle.textContent=first?'다시 찍은 사진 보기':'처음 찍은 사진 보기';
+              toggle.setAttribute('aria-pressed',String(first));
+            });
+            compare.append(img,toggle);body.unshift(compare);
+          }else body.unshift(img);
         }
         dialog(copy.emptyTag,goals.quiet,body,[advance(age===2?'chain':'ending')]);break;
       }
@@ -296,12 +326,76 @@
       case 'family':family();break;
     }
   }
-  let shutterFrame=null;
+  let shutterFrame=null,slow=false,missUntil=0,tracking=null;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const pace=button('천천히 보기',()=>setPace(!slow));
+  pace.id='frogPace';by('frogLens').append(pace);
+  const ring=node('i','','frog-spot');
+  ring.hidden=true;ring.setAttribute('aria-hidden','true');field.prepend(ring);
+  // 사진에는 포함하지 않고 실제 위치에만 표시한다. 선택한 개구리와 그릇을 따라간다.
+  function markSpot(){
+    const aim=focus==='bowl'&&!aftermath();
+    const target=aim?stage.bowl:tracking&&!aftermath()?stage.jumping(clock)[tracking.i]:null;
+    ring.hidden=!target||panel.open;
+    if(ring.hidden)return;
+    const [x,y]=stage.screen(target.x,target.z,target.y);
+    const [edge]=stage.screen(target.x+(aim?.47:.30),target.z,target.y);
+    const width=Math.max(36,Math.abs(x-edge)*2);
+    ring.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+width*.48+'px';
+    ring.classList.toggle('ready',aim&&inWindow());
+  }
+  function setPace(value){
+    slow=value;pace.setAttribute('aria-pressed',String(value));
+    pace.textContent=value?'원래 빠르기':'천천히 보기';
+  }
+  // 실제 도약 위치를 짚으면 최온이 방향을 보여 준다. 거리가 가까워야 관측틀을 연다.
+  field.addEventListener('pointerdown',event=>{
+    if(active&&!panel.open&&event.isPrimary&&event.button===0&&event.target.id==='frogView'&&!focus)BO.quayControls.ripple(field,event);
+  });
+  function inspect(event){
+    if(!active||panel.open||event.button!==0||event.target.id!=='frogView')return;
+    const frogs=aftermath()?[]:stage.jumping(clock).map(({x,z,y},i)=>({x,z,y:y+.1,i,rx:.43,ry:.48}));
+    const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='bowl'?.68:.34,rx:.79,ry:.9}));
+    if(!focus){
+      const party=BO.quayControls.partySpots(stage,state);
+      // 간편 지도 인물은 3D보다 낮아, 발 그림자부터 머리까지가 선택 범위 가운데에 오도록 한다.
+      if(stage.mode==='map')for(const member of party)member.y=crouched?.32:.53;
+      spots.push(...party,...(aftermath()?[]:stage.hopEnds));
+      if(stage.mode==='3d')spots.push({id:'baker',x:3.67,z:-2.73,y:.73,rx:.42,ry:.91},
+        {id:'oven',x:8.22,z:1.16,y:.74,rx:1.16,ry:1.35});
+    }
+    const hit=BO.quayControls.pick(event,stage.screen,[...frogs,...spots]);
+    if(focus||!event.detail)BO.quayControls.ripple(field,event);
+    if(focus){
+      if(hit?.i===places[focus].index||hit?.id===focus)shoot(takeFrame());
+      else by('frogShutter').focus({preventScroll:true});
+      return;
+    }
+    pointed='';idle=0;
+    if(hit?.member!==undefined)return [action,bag,quest][hit.member]();
+    if(hit?.id==='baker'||hit?.id==='house'){
+      hintTime=clock+9;
+      notice(aftermath()?goals.quiet:'빵 굽는 사람이 있는 마당이에요. 그릇 쪽으로 가요.');
+      return;
+    }
+    const key=hit?.id||['canal','bowl','oven'][hit?.i];
+    if(key&&nearby===key)return action();
+    if(hit?.i!==undefined){
+      tracking={i:hit.i,until:clock+2.8};
+      chirp(true);
+      if(!key){notice('고리가 개구리를 따라가요. 숨기로 몸을 낮추거나 돌아가요.');return;}
+    }
+    if(!key){hintTime=clock+6;notice(aftermath()?goals.quiet:goals.search);return;}
+    pointed=key;hintTime=clock+9;
+    updateGuide();
+    notice(places[key].label+' 가까이 걸어가요.');
+  }
+  field.addEventListener('click',inspect);
   function closeLens(){
     shutterFrame=null;focus=null;by('frogLens').hidden=true;by('frogHud').hidden=false;release();idle=0;
   }
   function lens(k){
-    stopVoice();release();focus=k;by('frogHud').hidden=true;by('frogLens').hidden=false;
+    stopVoice();release();tracking=null;missUntil=0;setPace(reduce.matches);focus=k;by('frogHud').hidden=true;by('frogLens').hidden=false;
     by('frogShutter').textContent='사진 찍기';by('frogShutter').dataset.window='closed';
     by('frogCue').textContent='◒';sync();
   }
@@ -317,9 +411,21 @@
     }
     return sample.air;
   }
+  function photoWalk(){return state.step==='photoResult'&&!!state.photos.bowl;}
+  // 촬영을 마친 뒤 마당에 나오면 화덕 쪽 긴 걸음만 줄인다. 직접 짚은 곳이 있으면 그쪽을 우선한다.
+  function guideSite(){return pointed&&clock<hintTime?pointed:photoWalk()?'oven':'bowl';}
+  function updateGuide(){
+    const show=(age===0||clock<hintTime)&&['search','quiet'].includes(state.step)&&!focus;
+    by('frogHint').hidden=!show;
+    if(!show)return;
+    const id=guideSite(),place=places[id];
+    const dx=place.x-state.x,dz=place.z-state.z;
+    const dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'→':'←'):(dz>0?'↓':'↑');
+    by('frogHint').textContent=(nearby===id?'':dir+'　')+(id==='bowl'?'◒':place.label);
+  }
   function render(dt,moving=false){
-    const guide=(!panel.open&&!focus&&(age===0||hintTime>clock)&&['search','quiet'].includes(state.step))?places.bowl:null;
-    stage.render({t:clock,x:state.x,z:state.z,heading,moving,crouch:crouched,quiet:aftermath(),
+    const guide=(!panel.open&&!focus&&(age===0||hintTime>clock)&&['search','quiet'].includes(state.step))?places[guideSite()]:null;
+    stage.render({t:clock,x:state.x,z:state.z,heading,moving,crouch:crouched,quiet:aftermath(),gear:options.wrist?'band':null,
       bowlSeen:Boolean(state.photos.bowl),focusIndex:focus?places[focus].index:null,guide},dt);
   }
   function takeFrame(){
@@ -329,7 +435,9 @@
   function shoot(frame){
     if(!focus)return;
     if(!frame||frame.place!==focus){
-      by('frogCue').textContent=focus==='bowl'?'그릇 안을 사진으로 찍기':'다음 도약을 기다려요.';chirp(false);return;
+      setPace(true);missUntil=clock+1.2;
+      by('frogCue').textContent=focus==='bowl'?'조금 천천히 볼게요. 그릇 안에 내려앉을 때 찰칵!':'물가에서 뛰어오를 때 찍어요.';
+      chirp(false);return;
     }
     const {place:k,image:img}=frame;
     closeLens();chirp(true);
@@ -357,6 +465,7 @@
   }
   function action(){
     if(!active||panel.open||focus)return;
+    pointed='';
     switch(nearby){
       case 'canal':
         if(state.step==='search')lens('canal');else notice('운하');break;
@@ -381,7 +490,7 @@
   }
   function backHome(){
     write();dismiss();closeLens();active=false;cancelAnimationFrame(frameId);
-    field.hidden=true;by('world').hidden=false;lastFrame=0;by('frogsOpen').focus();
+    ring.hidden=true;field.hidden=true;by('world').hidden=false;lastFrame=0;by('frogsOpen').focus();
   }
   function endVisit(label,after){
     if(state.completed&&state.shoes){
@@ -391,10 +500,16 @@
     }else after();
   }
   function leave(){endVisit('첫 화면',backHome);}
+  window.addEventListener('onyou-soundchange',event=>{
+    if(!active||options.sound===event.detail)return;
+    options.sound=event.detail===true;
+    if(!options.sound)stopVoice();
+    if(panel.open&&panel.textContent.includes('탐험 일시정지'))pause();
+  });
   function pause(){
     dialog('개구리가 들어온 집','탐험 일시정지',[],[
-      next('계속 탐험',showStep),button(options.sound?'소리 끄기':'소리 켜기',()=>{
-        options.sound=!options.sound;options.soundChanged?.(options.sound);pause();
+      next('계속 탐험',showStep),BO.quayControls.pauseSound(options.sound,enabled=>{
+        options.sound=enabled;options.soundChanged?.(enabled);
       }),...(state.completed?[button('1분 가족 카드',()=>go('family'))]:[]),button('첫 화면',leave)
     ],showStep);
   }
@@ -411,6 +526,13 @@
   stick.addEventListener('pointerdown',e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);steer(e);});
   stick.addEventListener('pointermove',e=>{if(pointer===e.pointerId)steer(e);});
   for(const type of ['pointercancel','pointerup','lostpointercapture'])stick.addEventListener(type,e=>{if(pointer===e.pointerId)release();});
+  BO.quayControls.keyboard(stick,()=>active&&!focus&&pointer===null,(x,z)=>{fx=x;fz=z;},action,()=>by('frogHide').click());
+  window.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||!active||!focus||panel.open||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.code==='KeyE'||event.code==='Escape'){
+      event.preventDefault();by(event.code==='Escape'?'frogFold':'frogShutter').click();
+    }
+  });
   function nearest(){
     let id='',radius=levels[age].reach;
     for(const [key,p] of Object.entries(places)){
@@ -419,18 +541,31 @@
   }
   function tick(now){
     if(!active)return;
-    const dt=lastFrame?Math.min(.1,Math.max(0,(now-lastFrame)/1000)):0;lastFrame=now;
+    const elapsed=lastFrame?Math.max(0,(now-lastFrame)/1000):0;
+    const dt=Math.min(.1,elapsed);lastFrame=now;
     frameId=requestAnimationFrame(tick);
     if(document.hidden)return;
     const live=!panel.open;
     const walking=live&&!focus&&Math.hypot(fx,fz)>.08;
-    if(live)clock+=dt*levels[age].rate;
+    // 걸음은 짧게 나눠 움직이고, 관측틀은 느린 화면에서도 실제 경과를 더 반영한다.
+    // 가장 빠른 연령도 도약 0.952초 동안 최소 두 화면을 보여 준다.
+    if(live)clock+=(focus?Math.min(.45,elapsed):dt)*levels[age].rate*(focus&&slow?.55:1);
+    if(tracking&&clock>=tracking.until)tracking=null;
+    if(pointed&&clock>=hintTime)pointed='';
     if(walking){
       const speed=clock<recoverUntil?1.05:(crouched?1.9:3.8);
-      state.x=clamp(state.x+fx*speed*dt,-9.7,9.7);state.z=clamp(state.z+fz*speed*dt,-2.8,4.8);
+      const step=BO.quayControls.approachStep(stage.mode,pointer,state,places[guideSite()],fx,fz,speed*dt);
+      state.x=clamp(state.x+fx*step,-9.7,9.7);state.z=clamp(state.z+fz*step,-2.8,4.8);
       heading=Math.atan2(fx,fz);
       if(!state.shoes&&!crouched&&state.x>-3.3&&state.x<-2&&Math.abs(state.z-1.65)<1.25&&clock-lastHop>5){
         recoverUntil=clock+1;lastHop=clock;notice('젖은 나무 발판',2);
+      }
+      if(tracking&&!crouched&&!aftermath()){
+        const hop=stage.jumping(clock)[tracking.i];
+        if(hop&&hop.y<.22&&Math.hypot(hop.x-state.x,hop.z-state.z)<.55){
+          // 탐험대 발만 멈춘다. 개구리의 위치, 시간과 사건은 바꾸지 않는다.
+          release();tracking=null;notice('잠깐 멈췄어요. 옆으로 돌아가거나 숨기로 몸을 낮춰요.');
+        }
       }
       if(now-lastSave>1000){lastSave=now;write();}
     }
@@ -446,31 +581,40 @@
       }
     }else if(walking){idle=0;by('frogBag').classList.remove('beckon');}
     if(!live)return;
-    nearby=nearest();field.dataset.near=nearby;field.dataset.x=state.x.toFixed(2);field.dataset.z=state.z.toFixed(2);
-    const guide=(age===0||clock<hintTime)&&['search','quiet'].includes(state.step)&&!focus;
-    by('frogHint').hidden=!guide;
-    if(guide){
-      const dx=places.bowl.x-state.x,dz=places.bowl.z-state.z;
-      const dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'→':'←'):(dz>0?'↓':'↑');
-      by('frogHint').textContent=nearby==='bowl'?'◒':dir+'　◒';
+    const prior=nearby;
+    nearby=nearest();
+    if(nearby&&nearby!==prior&&pointed&&(pointed===nearby||nearby==='bowl')){
+      // 다른 곳을 찍고도 그릇까지 직접 찾아왔으면 예전 방향은 지운다.
+      if(nearby==='bowl')pointed='';
+      notice(places[nearby].label+' 곁이에요. 아래 단추를 눌러요.');
     }
+    field.dataset.near=nearby;field.dataset.x=state.x.toFixed(2);field.dataset.z=state.z.toFixed(2);
+    updateGuide();
     by('frogAct').classList.toggle('young',age===0&&!!nearby);
-    by('frogAct').textContent=({canal:'들여다보기',bowl:'들여다보기',oven:'관찰',house:'살피기',court:'관찰',wick:'제작'})[nearby]||'관찰';
+    const act=by('frogAct'),exploring=photoWalk();
+    const label=({canal:'들여다보기',bowl:'들여다보기',oven:exploring?'화덕 관찰':'관찰',house:'살피기',court:'관찰',wick:'제작'})[nearby]||(exploring?'사진 보기':'관찰');
+    if(act.textContent!==label){
+      act.style.wordBreak=exploring&&(!nearby||nearby==='oven')?'keep-all':'';
+      act.textContent=label;
+    }
     if(clock>=toastTime)by('frogNote').textContent='';
     if(focus){
       const ready=inWindow();by('frogShutter').dataset.window=ready?'open':'closed';by('frogLens').classList.toggle('air',ready);
-      by('frogCue').textContent=ready?'사진 찍기':focus==='bowl'?goals.photo:'도약을 기다려요.';
+      const sample=stage.cycle(clock,places[focus].index);
+      const forward=Number.isInteger(sample.count)?sample.count%2===0:sample.facing>0;
+      if(ready||clock>=missUntil)by('frogCue').textContent=ready?'지금 사진 찍기':focus==='bowl'?
+        (forward?'그릇으로 뛰어가요. 착지를 기다려요.':'다시 뛰어올 때까지 기다려요.'):'도약을 기다려요.';
     }
-    render(dt,walking);
+    render(dt,walking);markSpot();
   }
   function open(i,settings){
     if(active)return;
     age=i;options=settings;state=read(age);state.started=true;
-    active=true;by('world').hidden=true;field.hidden=false;
+    active=true;tracking=null;by('world').hidden=true;field.hidden=false;
     stage??=window.FrogStage.create(by('frogView'));stage.resize();stage.reset(state.x,state.z);
     field.dataset.renderer=stage.mode;clock=lastFrame=lastSave=idle=hintTime=toastTime=recoverUntil=0;
     hintIndex=0;lastHop=-10;heading=0;crouched=false;closeLens();
-    by('frogHide').setAttribute('aria-pressed','false');by('frogBag').classList.remove('beckon');by('frogNote').textContent='';
+    pointed='';by('frogHide').setAttribute('aria-pressed','false');by('frogBag').classList.remove('beckon');by('frogNote').textContent='';
     if(options.sound&&!oscillatorContext){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC)oscillatorContext=new AC();}catch(_){}}
     sync();render(0);showStep();frameId=requestAnimationFrame(tick);
   }

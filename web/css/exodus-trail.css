@@ -139,6 +139,8 @@
 .cs-dialog [hidden] {display:none}
 .cs-actor img {display:block;width:42px;height:42px}
 .cs-help p {margin:.12rem 0;line-height:1.4}
+/* 가운데 고리를 맞출 때와 위아래 고리를 걸 때 모두 안내 두 줄을 확보한다. */
+.cs-dialog:has(.cs-frame[data-view=edge], .cs-fastener:not([hidden])) .cs-help p {min-height:2.8em}
 .cs-card {margin:0;border-radius:12px;overflow:hidden;background:#254642;color:#fff5de}
 .cs-frame {position:relative;isolation:isolate}
 .cs-frame canvas {display:block;width:100%;height:auto}
@@ -303,3 +305,191 @@
 .rv-own {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:.4rem 0 .8rem}
 .rv-own .rv-use {margin:0}
 .rv-own .rv-use[aria-pressed=true] {outline:4px solid #c9862f;outline-offset:2px}
+
+/* 손을 놓아 회전 확정, 같은 표시가 수첩과 복원 칸까지 이어진다. */
+.xt-cell {touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+.xt-cell.xt-left,.xt-cell.xt-right {box-shadow:inset 0 0 0 3px #ffe8a1}
+.xt-cell.xt-left::after,.xt-cell.xt-right::after {position:absolute;right:4%;bottom:4%;background:#122733;color:#ffce69;border-radius:50%;width:1.45em;line-height:1.45;font-size:1.1rem}
+.xt-cell.xt-left::after {content:'↶'}
+.xt-cell.xt-right::after {content:'↷'}
+.xt-mark {position:relative;display:inline-flex;flex:none;width:1.65rem;height:1.65rem;border-radius:50%;vertical-align:middle;background:#ffdf98;color:#233e41;align-items:center;justify-content:center;gap:2px;box-shadow:0 0 0 1px #4f442b}
+.xt-mark[hidden] {display:none}
+.xt-mark i {display:block;position:relative}
+.xt-mark-sea i {width:5px;height:10px;border-radius:65% 35% 80% 50%;background:#28464b;transform:rotate(-12deg) translateY(-2px)}
+.xt-mark-sea i::after {content:'';position:absolute;top:115%;left:1px;width:4px;height:3px;border-radius:50%;background:#28464b}
+.xt-mark-sea i+i {transform:translateY(1px) scaleX(-1) rotate(-12deg)}
+.xt-mark-sand i:first-child {width:12px;height:12px;background:#267384;box-shadow:inset -2px -1px #143d48;border-radius:8% 60% 62% 60%;transform:rotate(45deg)}
+.xt-mark-sand i+i {display:none}
+.xt-mark-mount i {width:8px;height:13px;border:1.7px solid #293959;border-radius:2px;box-shadow:inset 0 3px #293959}
+.xt-mark-weave i {width:11px;height:14px;border-radius:50%;border:2px solid #54323a;transform:rotate(20deg)}
+.xt-mark-weave i+i {margin-left:-6px}
+.xt-cell .xt-mark {position:absolute;z-index:1;top:4%;right:4%;pointer-events:none;transform-origin:top right;transform:scale(.78)}
+.xt-play .xt-actions {flex-wrap:wrap}
+.xt-actions .xt-action {flex:auto;padding:6px 10px}
+.xt-actions .xt-action:disabled {opacity:.66;cursor:default}
+.xt-entry h2 .xt-mark {margin-right:.5rem}
+.xt-pages>.xt-continue {width:100%;text-align:left;border-color:#e4cb8c}
+.xt-entry summary,.xt-stamps summary,.xt-picks summary {box-sizing:border-box;line-height:1.35;min-height:44px;padding-block:.7rem}
+.xt-memory {display:inline-block;width:3rem;height:2rem;border-radius:4px;object-fit:cover;vertical-align:middle;pointer-events:none;border:1px solid #897041;margin-right:.5rem;box-sizing:border-box}
+.xt-swatches {background:linear-gradient(to bottom, transparent 42%, #ffd65c 44% 56%,transparent 58%),repeating-linear-gradient(90deg,#386e8a 0 3px,#efd39c 3px 8px,#ad6340 8px 12px)}
+.xt-pin:has(.xt-memory) {width:44%;height:44%;background:#152e34;overflow:hidden}
+.xt-pin .xt-memory {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;border:none;margin:0}
+.xt-pin:has(.xt-memory)::after {content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 3px #18282b}
+.xt-picks button {touch-action:none;user-select:none;-webkit-touch-callout:none}
+.xt-progress {display:flex;align-items:center;justify-content:space-between;margin:.7rem 0;gap:.2rem;flex-wrap:wrap}
+.xt-progress>span {display:inline-flex;align-items:center;justify-content:center;gap:.3rem;font-size:.9rem;opacity:.8}
+.xt-progress>span.xt-current {opacity:1;color:#ffe29f;font-weight:bold}
+.xt-progress>.xt-set .xt-mark {background:#b7e0bb}
+.xt-slot {display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:54px;border:2px dashed #eace94;border-radius:9px;margin:.6rem 0;padding:.45rem;background:#16293299}
+.xt-slot.xt-retry {border-color:#ffad77}
+.xt-slot.xt-open {background:#3f685b;border-style:solid}
+.xt-picks .xt-defer {border-color:#bc8c4e;background:#3e393e}
+.xt-float {position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-95%) rotate(-2deg);background:#fff0b7;color:#253932;max-width:12rem;border-radius:.5rem;border:2px solid #a97843;padding:.6rem;box-shadow:0 4px 5px #162c3399}
+@media (prefers-reduced-motion:no-preference) {
+  .xt-line {transition:transform .18s ease-out}
+  .xt-cell.joined {transition:background .2s ease-out,color .2s ease-out}
+  .xt-cell .xt-mark:not([hidden]),.xt-placed li:last-child {animation:xt-fresh .34s ease-out}
+  @keyframes xt-fresh {from {opacity:0;translate:0 -5px}}
+}
+.xt-play .xt-grid {background-size:cover;background-position:50% 50%}
+.xt-grid .xt-terrain {box-shadow:inset 0 0 0 1px #fff3ba28}
+.xt-weave .xt-grid {background-image:repeating-linear-gradient(90deg,#435778 0 5px,#916954 5px 9px,#9c8058 9px 18px,#584452 18px 24px)}
+.xt-grid.xt-draw,.xt-draw .xt-cell {touch-action:none}
+.xt-grid.xt-draw .xt-cell {cursor:crosshair}
+.xt-grid .xt-cell.xt-wrong {outline:3px dashed #ffb083;outline-offset:-4px}
+.xt-actions .xt-trace[aria-pressed=true] {background:#eed297;color:#223536}
+.xt-grid .xt-cell:focus-visible {z-index:2;outline:3px solid #fff5c9;outline-offset:1px}
+.xt-entry>.xt-action {margin-inline-end:.38rem}
+.xt-entry>.xt-action:last-child {margin-inline-end:0}
+.xt-play .xt-actions {gap:.4rem}
+@media(max-width:360px){.xt-actions .xt-action{font-size:.94rem;padding:6px}}
+.xt-screen .xt-memory.sf-crop {display:inline-block;width:3rem;height:2rem;vertical-align:middle}
+.xt-screen .xt-pin .xt-memory.sf-crop {width:100%;height:100%}
+.xt-scroll-cover {background:linear-gradient(115deg,#c8995c,#ffedb2 15% 85%,#c8995c);color:#4d3628}
+.xt-scroll-cover svg {width:100%;height:85%;display:block;margin-top:4%}
+
+.xt-study-visit {background:#f1ecce;color:#243a3b;border-radius:8px;padding:0 12px;margin-top:9px}
+.xt-study-visit summary {cursor:pointer;line-height:1.4;min-height:44px;padding-block:.7rem;box-sizing:border-box}
+.xt-study-visit .ts-record-entry {padding-bottom:10px}
+.xt-study-visit .xt-activity {flex-basis:100%}
+.xt-activity {font-size:.9rem;color:#23564a;font-weight:600}
+.xt-covenant-open .wf-verse span {-webkit-touch-callout:none;touch-action:pan-y}
+.xt-covenant-open .xt-verse-ribbon {position:relative}
+.xt-covenant-open .xt-verse-ribbon::after {content:'';position:absolute;top:-1px;right:3px;width:7px;height:13px;background:#706046;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.xt-covenant-open [aria-pressed=true].xt-verse-ribbon::after {background:#ffda84}
+.ts-picture .ts-sightline {position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.ts-frame .ts-write,.ts-actions .ts-follow {min-height:44px;padding:.3rem .8rem;border-radius:8px;color:#193331;background:#ffdf97;border:1px solid #a37b49;font:700 .94rem/1.25 var(--f-body)}
+.ts-actions .ts-follow {background:#315d58;color:#fff6d8;border-color:#173c37}
+.ts-sheet {margin-block:3dvh auto;width:min(94vw,570px);max-height:94dvh;padding:0;border:1px solid #997342;border-radius:14px;color:#293d39;background:#fff6e4;box-shadow:0 0 45px #091e20a8;overflow:auto;overscroll-behavior:contain}
+.ts-sheet::backdrop {background:#102727bf}
+.ts-sheet [hidden] {display:none}
+.ts-sheet header,.ts-sheet footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem;padding:.45rem .75rem}
+.ts-sheet header {position:sticky;top:0;background:#224640;color:#fff0cb;z-index:2}
+.ts-sheet h2 {font:1.3rem var(--f-display);margin:0}
+.ts-sheet .ts-back {padding:.35rem .5rem}
+.ts-bank,.ts-blanks {display:grid;gap:6px;padding:.5rem .65rem}
+.ts-bank {grid-template-columns:repeat(3,minmax(0,1fr))}
+.ts-bank .ts-piece {display:grid;grid-template-columns:minmax(0,1fr);place-content:center;padding:.3rem;border:1px solid #bea97e;border-radius:7px;background:#f9e7be;color:#392a17;touch-action:none;cursor:grab;min-height:72px;font-weight:700;font-size:.92rem}
+.ts-piece[aria-pressed=true] {outline:3px solid #277061}
+.ts-piece:disabled {opacity:.5}
+.ts-piece canvas {width:100%;height:auto;max-height:98px;object-fit:cover}
+.ts-result {margin:0 .65rem;color:#2f514a;min-height:2.7rem;line-height:1.42;font-weight:600}
+.ts-blanks .ts-blank {border:1px solid #b5a68e;border-radius:7px;background:#f1e8d5;color:#213937;display:flex;align-items:center;gap:.5rem;padding:.38rem .6rem;text-align:left;line-height:1.25}
+.ts-blank small {display:block;margin-top:.2rem;font-size:.87rem}
+.ts-blank canvas,.ts-blank>span:first-child {flex:none;width:54px;height:47px;border:1px solid #827355;border-radius:4px}
+.ts-blank>span:first-child {display:grid;place-content:center;font-size:1.35rem;border-style:dashed;background:#fff6de}
+.ts-blanks .ts-blank:disabled {background:#dcebd9;opacity:1}
+.ts-blanks .ts-blank.ts-hover {outline:3px solid #326e60}
+.ts-drag {pointer-events:none;position:fixed;z-index:3;transform:translate(-50%,-50%) rotate(-4deg);width:68px;border:2px solid #ffecbd;border-radius:5px;box-shadow:0 2px 4px #29170185}
+@media(max-height:610px){.ts-result{font-size:.9rem}.ts-blank canvas,.ts-blank>span:first-child{width:45px;height:39px}.ts-sheet footer button{padding-block:3px}.ts-bank,.ts-blanks{padding-block:.35rem}}
+
+.cs-frame[data-view=spread] {touch-action:none;cursor:zoom-in}
+.cs-frame.cs-lift::after {content:'';position:absolute;inset:6% 44%;background:linear-gradient(90deg,#ffffff62,#f9e9a229,#37290e5e);border-inline:1px solid #fff3ab;box-shadow:0 0 17px #62472a9c;pointer-events:none}
+.cs-frame .cs-fastener {position:absolute;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;background:#143a3da8;color:#fff0b2;border:3px dashed #ffe7a0;border-radius:50%;font-size:1.35rem;font-weight:700}
+.cs-frame .cs-fastener.cs-lit {background:#f8d574;color:#234}
+.cs-frame .cs-spark {position:absolute;left:50%;width:3rem;height:3rem;border:3px solid #fff9d4;box-shadow:inset 0 0 12px #fff9ae,0 0 12px #ffef6e;pointer-events:none;border-radius:50%}
+
+/* 가로로 든 휴대폰에서는 세 고리와 높이 조절 막대를 한 화면에 둔다. */
+@media (min-width:530px) and (max-height:500px) {
+  .ts-dialog.cs-dialog {width:min(100vw,890px);max-height:100dvh;border-radius:10px}
+  .cs-dialog>.ts-page {
+    display:grid;
+    grid-template-columns:minmax(0,1.37fr) minmax(208px,1fr);
+    grid-template-areas:"title nav" "picture help" "picture control" "picture loom" "actions actions";
+    align-items:center;
+    padding:7px 10px;
+    gap:5px 10px;
+  }
+  .cs-dialog .ts-nav {grid-area:nav;gap:4px}
+  .cs-dialog .ts-heading {grid-area:title;margin:0}
+  .cs-dialog .ts-heading small {font-size:12px}
+  .cs-dialog .ts-heading h1 {font-size:19px;margin:0}
+  .cs-dialog .cs-help {grid-area:help;gap:5px;margin:0;font-size:13.5px}
+  .cs-dialog .cs-help strong {font-size:13px}
+  .cs-dialog .cs-help p {line-height:1.25;margin:1px 0}
+  .cs-dialog:has(.cs-frame[data-view=edge],.cs-fastener:not([hidden])) .cs-help p {min-height:3.75em}
+  .cs-dialog .cs-actor img {width:31px;height:31px}
+  .cs-dialog .cs-card {grid-area:picture;align-self:center}
+  .cs-dialog .cs-card figcaption {padding:5px 8px;font-size:13px}
+  .cs-dialog .cs-tools {grid-area:control;gap:4px;margin:0;flex-wrap:nowrap}
+  .cs-dialog .cs-tools input {width:100px;min-width:44px;margin:0}
+  .cs-dialog .cs-actions {grid-area:actions;margin:0;gap:5px;justify-content:space-evenly}
+  .cs-dialog :is(.ts-nav,.cs-actions,.cs-tools,.cs-card) button {font-size:14px;padding:3px 7px}
+  .cs-dialog>.ts-page>.loom-open {grid-area:loom;font-size:14px;padding:3px 5px;gap:5px;margin:0}
+  .cs-dialog>.ts-page>.loom-open::before {width:1.35rem}
+  .cs-dialog>.ts-page>.loom-open canvas {max-width:52px}
+}
+.cs-dialog button.cs-align {
+  grid-area:control;width:100%;font-weight:700;
+  background:#315751;border-color:#274541;color:#fff7df;
+  margin-top:.55rem;
+}
+.ts-dialog .cs-pair {
+  box-sizing:border-box;padding:14px;width:min(95vw,690px);max-width:100%;max-height:98dvh;
+  background:#faf1df;color:#183b39;border:0;border-radius:14px;overscroll-behavior:contain;
+}
+.cs-pair::backdrop {background:#0a2328e8}
+.cs-pair[open] {display:grid;gap:8px}
+.cs-pair header,.cs-pair footer {display:flex;align-items:center;gap:6px;justify-content:space-between}
+.cs-pair footer {justify-content:flex-end}
+.cs-pair header div {flex:1}
+.cs-pair header small {font-size:13px}
+.cs-pair h2 {font:700 22px var(--f-title,serif);margin:0}
+.cs-pair figure {margin:0;background:#203f3c;border-radius:10px;overflow:hidden}
+.cs-pair .cs-pair-photo {display:block;width:100%;height:auto;cursor:ns-resize;touch-action:none}
+.cs-pair .cs-pair-photo:focus-visible {outline:3px solid #e0813a;outline-offset:-3px}
+.cs-pair figcaption {font-size:14px;line-height:1.34;padding:6px 10px;color:#fff6df}
+.cs-pair p {font-size:16px;line-height:1.35;white-space:pre-line;margin:0 0 6px;color:#193936;min-height:2.7em}
+.cs-pair-pad:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.cs-pair button.cs-primary {background:#ffcf80;color:#302d22;border:1px solid #896931;border-radius:7px;font-weight:700}
+.cs-pair .cs-pair-pad button:nth-child(n+3) {background:#def1e7}
+@media(max-width:500px) {
+  .ts-dialog .cs-pair {width:100vw;padding:10px}
+  .cs-pair header {display:grid;grid-template-columns:1fr 1fr}
+  .cs-pair header div {grid-column:1/-1}
+  .cs-pair header h2 {font-size:20px}
+  .cs-pair button {font-size:14px;padding:4px 8px}
+}
+@media(min-width:530px) and (max-height:500px) {
+  .cs-dialog button.cs-align {font-size:14px;padding:3px 6px;margin:0}
+  .cs-dialog .cs-tools button {min-width:44px}
+  .ts-dialog .cs-pair {
+    max-height:100dvh;width:min(100vw,790px);padding:7px 10px;gap:5px 10px;
+    grid-template-columns:minmax(0,1.28fr) minmax(230px,1fr);
+    grid-template-areas:"top top" "art controls" "art source";
+  }
+  .cs-pair header {grid-area:top}
+  .cs-pair header h2 {font-size:19px}
+  .cs-pair header small {font-size:12px}
+  .cs-pair figure {grid-area:art}
+  .cs-pair section {grid-area:controls;align-self:center}
+  .cs-pair footer {grid-area:source;justify-content:space-between;align-self:center}
+  .cs-pair p {font-size:14px}
+  .ts-dialog .cs-pair button {font-size:13.5px;padding:5px}
+  .cs-pair figcaption {font-size:13px;padding:4px 8px}
+}
+.cs-pair .cs-pair-pad button:disabled {background:#eee8dc;border-color:#adb4aa;color:#596864;cursor:default}
+.cs-pair :is(button,canvas) {touch-action:manipulation}
+.cs-pair canvas.cs-pair-photo {touch-action:none}
+.cs-pair figcaption {min-height:2.7em;box-sizing:content-box}
+.cs-pair header button {min-width:44px}

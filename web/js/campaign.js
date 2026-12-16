@@ -9,12 +9,24 @@
   var script = document.currentScript;
   var packed = !(script && script.src);
   // 원본 웹은 web/ 폴더가 기준이고, 한 파일 묶음(dist)은 같은 폴더에 나란히 놓인다.
-  var base = packed ? new URL('./', location.href) : new URL('../', script.src);
+  // 한 파일 원정의 부두 창에서는 주소가 about:srcdoc이다. 문서가 물려받은 폴더를 쓴다.
+  var base = packed ? new URL('./', document.baseURI) : new URL('../', script.src);
   var pages = packed
     ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' }
     : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' };
   var TIERS = ['young', 'middle', 'older'];
-  var AGES = ['8~10세', '11~13세', '14~19세'];
+  // 이전 숫자 나이는 읽기만 한다. 현재 원정의 0·1·2 또는 t1·t2·t3을 나이로 해석하지 않는다.
+  var AGE_BANDS = [[8,10],[11,13],[14,19]];
+  var AGES = AGE_BANDS.map(function (band) { return band[0] + '~' + band[1] + '세'; });
+  var TIER_LABELS = Object.freeze({young:AGES[0], middle:AGES[1], older:AGES[2]});
+  function tierFromAge(value) {
+    var age = typeof value==='string' && /^\d{1,2}$/.test(value) ? Number(value) : value;
+    if (!Number.isInteger(age)) return null;
+    for (var i=0; i<AGE_BANDS.length; i++) {
+      if (age>=AGE_BANDS[i][0] && age<=AGE_BANDS[i][1]) return TIERS[i];
+    }
+    return null;
+  }
   var missions = [
     { id: 'blood', ordinal: '첫째', title: '강기슭과 나일강 부두', ref: '출 7:14–25', page: 'goshen', intro: '피로 변한 강물과 사람들이 물을 찾아 판 자리를 살피고, 나일강 부두로 가요.' },
     { id: 'frogs', ordinal: '둘째', title: '개구리가 들어온 집', ref: '출 8:1–15', page: 'quay', hash: 'frogs', intro: '개구리가 어디까지 들어왔는지 빵 굽는 마당에서 찾아요.' },
@@ -56,21 +68,127 @@
   }
 
   function freshSlot() { return { done: {}, note: {}, at: null, departed: false }; }
-  function fresh() { return { v: 1, tier: null, sound: true, slots: {} }; }
+  function fresh() { return { v: 1, tier: null, slots: {} }; }
+  // 원정 설정이 생기기 전에는 장면의 음악 단추만 소리 선택을 기록했다.
+  function previousSound() {
+    try { return localStorage.getItem('bo_scene_music_v1') !== 'off'; }
+    catch (_) { return true; }
+  }
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  var volatileSave = null, announced = {};
+  function warnStorage(kind) {
+    if (announced[kind] || !document.body) return;
+    announced[kind] = true;
+    var messages = {
+      stale:'다른 창에서 기록이 바뀌었어요. 이 창에서는 저장을 멈췄어요. 새로 열면 다른 창의 기록으로 이어져요.',
+      damaged:'예전 기록을 읽지 못해 따로 보관했어요. 새 기록은 이 기기에 남아요.',
+      full:'저장할 수 없어요. 이 화면을 떠나면 방금 한 탐험이 사라질 수 있어요.'
+    };
+    var box = document.getElementById('onyou-save-warning') || document.createElement('aside');
+    box.id = 'onyou-save-warning';
+    box.setAttribute('role','status');
+    box.style.cssText = 'position:fixed;inset:max(6px,env(safe-area-inset-top)) 6px auto;z-index:99999;box-sizing:border-box;max-width:440px;margin:auto;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff3d6;color:#422714;border:2px solid #a65a1b;border-radius:12px;font:600 15px/1.45 sans-serif;box-shadow:0 4px 18px #1f151244';
+    var close = document.createElement('button');
+    close.type = 'button'; close.textContent = '확인';
+    close.style.cssText = 'min-width:52px;min-height:44px;border-radius:8px;background:#593315;color:white;font:600 15px sans-serif';
+    close.onclick = function () { box.remove(); };
+    box.replaceChildren(messages[kind],close);
+    document.body.appendChild(box);
+  }
+  // 손상된 원문을 이 기기에만 한 부 남긴다. 보관할 수 없으면 원문에 쓰지 않는다.
+  function keepUnreadable(key, raw) {
+    var backup = key + '.unreadable';
+    var kept = localStorage.getItem(backup);
+    if (kept !== null && kept !== raw) return false;
+    if (kept === null) localStorage.setItem(backup,raw);
+    return localStorage.getItem(backup) === raw;
+  }
+  function validCampaign(data) { return isObject(data) && data.v === 1 && isObject(data.slots); }
+  function parsed(raw) { try { return JSON.parse(raw); } catch (_) { return null; } }
   function load() {
-    var data = null;
-    try { data = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 저장을 쓸 수 없는 탭 */ }
-    if (!isObject(data) || data.v !== 1 || !isObject(data.slots)) data = fresh();
+    var data = volatileSave ? parsed(volatileSave) : null;
+    if (!data) {
+      try { data = parsed(localStorage.getItem(KEY)); } catch (_) { /* 첫 변경 전까지는 읽기만 한다. */ }
+    }
+    if (!validCampaign(data)) data = fresh();
     if (![0, 1, 2].includes(data.tier)) data.tier = null;
-    data.sound = data.sound !== false;
+    if (typeof data.sound !== 'boolean') data.sound = previousSound();
     return data;
   }
+  // 네이티브 재생기의 소리 단추와 다음 영상으로 넘어가는 순간에도 원정 무음을 지킨다.
+  var quietVolumes = new WeakMap(), soundTip, tipTimer;
+  function clearTip() {
+    clearTimeout(tipTimer);
+    if (soundTip) soundTip.remove();
+    soundTip = null;
+  }
+  function mutedTip(video) {
+    clearTip();
+    var host = video.closest('dialog[open]') || document.body;
+    if (!host) return;
+    var tip = document.createElement('div');
+    tip.setAttribute('role','status');
+    tip.className = 'onyou-muted-tip';
+    tip.style.cssText = 'position:fixed;z-index:99999;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(90vw,360px);pointer-events:none;border:1px solid #d5ba83;border-radius:12px;background:#122e32f5;color:#fff8dd;padding:10px 15px;font:600 15px/1.45 sans-serif;text-align:center;';
+    var toggle = document.querySelector('.rs-music[data-muted="true"]');
+    var nearby = host === document.body && toggle && !toggle.disabled && toggle.getClientRects().length;
+    tip.textContent = nearby ? '전체 소리가 꺼져 있어요. 화면의 ‘음악 켜기’를 먼저 눌러 주세요.' :
+      '전체 소리가 꺼져 있어요. 먼저 소리 설정에서 켜 주세요.';
+    host.appendChild(tip); soundTip=tip;
+    tipTimer=setTimeout(clearTip,3700);
+  }
+  function hush(video) {
+    if (!quietVolumes.has(video)) quietVolumes.set(video,video.volume);
+    if (!video.muted) video.muted=true;
+    // 음량 변경을 지원하는 브라우저에서 스피커를 누르는 순간의 짧은 출력도 줄인다.
+    if (video.volume!==0) try { video.volume=0; } catch (_) {}
+  }
+  function guardVideo(event) {
+    var video=event.target;
+    if (video.tagName!=='VIDEO'||load().sound) return;
+    var wanted=event.type==='volumechange'&&quietVolumes.has(video)&&!video.muted;
+    hush(video);
+    if (wanted) mutedTip(video);
+  }
+  ['loadstart','play','playing','volumechange'].forEach(function (name) {
+    document.addEventListener(name,guardVideo,true);
+  });
+  function soundChanged(enabled) {
+    if (enabled) clearTip();
+    document.querySelectorAll('video').forEach(function (video) {
+      if (!enabled) hush(video);
+      else if (quietVolumes.has(video)) {
+        // 재생기의 개별 음소거를 자동으로 풀지 않는다.
+        try { video.volume=quietVolumes.get(video); } catch (_) {}
+        quietVolumes.delete(video);
+      }
+    });
+    if (!enabled) document.querySelectorAll('audio').forEach(function (media) { media.muted = true; });
+    window.dispatchEvent(new CustomEvent('onyou-soundchange', {detail: enabled}));
+  }
+  window.addEventListener('storage', function (event) {
+    if (event.key !== KEY || !event.newValue) return;
+    try {
+      var before = JSON.parse(event.oldValue), current = JSON.parse(event.newValue);
+      if (current && (before || {}).sound !== current.sound) soundChanged(current.sound !== false);
+    } catch (_) { /* 손상된 외부 저장으로 소리를 바꾸지 않는다. */ }
+  });
   // 다른 창이 그 사이에 적은 기록을 덮지 않도록, 읽고 고치고 쓰는 일을 한 번에 한다.
   function update(change) {
-    var data = load();
+    var data = load(), wasOn = data.sound;
     var result = change(data);
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) { /* 이 창에서는 계속 진행한다 */ }
+    var next = JSON.stringify(data);
+    try {
+      if (volatileSave !== null) volatileSave = next;
+      else {
+        var raw = localStorage.getItem(KEY);
+        var broken = raw !== null && !validCampaign(parsed(raw));
+        if (broken && !keepUnreadable(KEY, raw)) throw Error('기존 기록 보존');
+        if (raw !== next) localStorage.setItem(KEY, next);
+        if (broken) warnStorage('damaged');
+      }
+    } catch (_) { volatileSave = next; warnStorage('full'); }
+    if (wasOn !== data.sound) soundChanged(data.sound);
     return result;
   }
   function slotOf(data, tier) {
@@ -101,6 +219,32 @@
   function stored(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
   }
+  // 새 왕궁 기록은 읽은 장과 직접 다녀온 현장을 따로 남긴다.
+  // 기존 저장에서만 옛 판정으로 얻던 7~10장 보상을 한 번 보존한다.
+  function palaceHistory(tier) {
+    var demo = stored('bo_demo_v1'), id = ['t1', 't2', 't3'][tier] || null;
+    var history = {read:{}, credit:{}};
+    if (!isObject(demo)) return history;
+    var active = tierIndex(demo.campaignTier) === null ? demo.tier : demo.campaignTier;
+    var kit = active === id ? demo : isObject(demo.tierStash) && demo.tierStash[id];
+    if (!isObject(kit) || !isObject(kit.palace)) return history;
+    var p = kit.palace, room = kit.passover;
+    if (isObject(p.readChapters)) {
+      order.forEach(function (key, i) {
+        if (p.readChapters[i] === true) history.read[i] = true;
+        if (i >= 6 && isObject(p.legacyCredit) && p.legacyCredit[key] === true) history.credit[key] = true;
+      });
+    } else {
+      var left = p.finished === true || (isObject(room) && (room.recorded === true || room.step === 12));
+      var through = left ? order.length : Number.isInteger(p.chapter) && p.chapter >= 0 && p.chapter < order.length ? p.chapter : 0;
+      order.slice(0, through).forEach(function (key, i) {
+        if (i >= 6) history.credit[key] = true;
+      });
+      // 옛 장 번호만으로 앞 장을 모두 보았다고 단정할 수 없다.
+      if (p.finished === true) history.read[9] = true;
+    }
+    return history;
+  }
   function earlier(tier) {
     var found = {}, name = TIERS[tier];
     var river = stored('bo_riverbank_v1');
@@ -115,16 +259,7 @@
     if (pasture && pasture.completed === true) found.livestock = true;
     var kiln = stored('onyou.kiln-lookout.v1.' + tier);
     if (kiln && kiln.completed === true) found.boils = true;
-    // 일곱째~열째 재앙은 예전에 왕궁 이야기로 읽었다. 그 나이로 그 장을 지나갔으면 마친 것으로 센다.
-    var demo = stored('bo_demo_v1');
-    if (isObject(demo) && demo.tier === ['t1', 't2', 't3'][tier] && isObject(demo.palace)) {
-      var chapter = demo.palace.chapter, room = demo.passover;
-      var left = demo.palace.finished === true || (isObject(room) && (room.recorded === true || room.step === 12));
-      if (left || chapter > 6) found.hail = true;
-      if (left || chapter > 7) found.locusts = true;
-      if (left || chapter > 8) found.darkness = true;
-      if (left) found.passover = true;
-    }
+    Object.assign(found, palaceHistory(tier).credit);
     return found;
   }
 
@@ -173,25 +308,34 @@
 
   var lastNote = '';
   var api = {
+    warnStorage: warnStorage, keepUnreadable: keepUnreadable,
     missions: missions,
-    ages: AGES,
+    ages: AGES, tierLabels:TIER_LABELS, tierFromAge:tierFromAge,
     packed: packed,
     tier: function () { return load().tier; },
     tierName: function () { var t = load().tier; return t === null ? null : TIERS[t]; },
     sound: function () { return load().sound; },
+    palaceHistory: function (tier) { return palaceHistory(tierIndex(tier)); },
     mission: mission,
     index: function (id) { return order.indexOf(id); },
     next: function (id) { return missions[order.indexOf(id) + 1] || null; },
     // 장면에 들어서거나 나이·소리를 바꿀 때 부른다.
     enter: function (id, options) {
       options = options || {};
-      return update(function (data) {
+      var selected = update(function (data) {
         var tier = tierIndex(options.tier);
         if (tier !== null) data.tier = tier;
         if (typeof options.sound === 'boolean') data.sound = options.sound;
         if (data.tier !== null && mission(id)) slotOf(data, data.tier).at = id;
         return data.tier;
       });
+      // 전체 음량 단추로 명시적으로 바꿨을 때만 구판의 장면 설정에도 반영한다.
+      // 장면 진입과 나이 변경만으로는 음악을 다시 켜지 않는다.
+      if (id === null && typeof options.sound === 'boolean') {
+        try { localStorage.setItem('bo_scene_music_v1', options.sound ? 'on' : 'off'); }
+        catch (_) { /* 저장소가 막힌 경우 위 update가 세션 안에서만 유지한다. */ }
+      }
+      return selected;
     },
     // 지금 찾고 있는 것을 한 줄로 남긴다. 다음 날 이어 할 때 원정 화면이 이 줄을 보여 준다.
     note: function (id, text, tier) {
@@ -246,7 +390,9 @@
       var count = Object.keys(done).length;
       var note = current ? slot.note[current.id] || '' : '';
       if (current && current.id === 'blood' && blood.stage === 'quay' && !note) note = QUAY_NOTE;
-      return { tier: t, done: done, count: count, parts: count, entries: count, current: current,
+      var read = palaceHistory(t).read;
+      return { palaceChapters: read, palaceRead: Object.keys(read).length,
+        tier: t, done: done, count: count, parts: count, entries: count, current: current,
         note: note, started: count > 0 || !!slot.at || blood.river, at: slot.at || null,
         finished: !current, departed: slot.departed === true, firstStage: blood.stage };
     },
@@ -345,9 +491,12 @@
     desertLines: function (walk) {
       if (!isObject(walk)) return [];
       var left = walk.water > 0 ? '남은 물은 ' + walk.water + '모금이었다.' : '물은 한 모금도 남지 않았다.';
-      var lines = [walk.waits > 0
-        ? '바위 그늘이 옮겨 오기를 ' + walk.waits + '번 기다렸다. ' + walk.turns + '걸음 만에 닿았고, ' + left
-        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ' + walk.turns + '걸음 만에 닿았고, ' + left];
+      // 이전 저장의 turns에는 제자리에서 기다린 횟수도 들어 있다. waits가 없으면 모두 걸음이다.
+      var waits = Number.isSafeInteger(walk.waits) && walk.waits > 0 ? walk.waits : 0;
+      var steps = Number.isSafeInteger(walk.turns) && walk.turns >= waits ? (walk.turns - waits) + '걸음 만에 닿았고, ' : '';
+      var lines = [(walk.shared ? '차양에서 최온과 짐 속의 물을 나눴다. ' : '') + (waits > 0
+        ? '바위 그늘이 옮겨 오기를 ' + waits + '번 기다렸다. '
+        : '그늘을 기다리지 않고 볕길로 곧장 걸었다. ') + steps + left];
       lines.push(walk.tired ? '마라에 닿았을 때 세 친구는 지쳐서, 진영 끝 그늘막에서 먼저 쉬어야 했다.'
         : '마라에 닿았을 때 세 친구는 기운이 남아, 물가 가까이에 자리를 잡았다.');
       return lines;

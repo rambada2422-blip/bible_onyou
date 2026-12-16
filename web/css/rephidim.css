@@ -48,3 +48,6 @@
   .rp-pin:not([aria-pressed="true"])::before {animation:rp-beacon 3.5s ease-in-out infinite;}
   @keyframes rp-beacon {0%,65%,100% {box-shadow:0 0 0 2px #392c21a8;} 83% {box-shadow:0 0 0 6px #fff0b246;}}
 }
+
+.rp-board .rp-next {outline:3px solid #ffed99;outline-offset:3px}
+.rp-flow {position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;width:13px;height:13px;background:#e7fffe;border:2px solid #166c78;box-shadow:0 0 8px 3px #9ae3e4}

@@ -52,7 +52,7 @@
       let drag,activePointer;
       strip.addEventListener('pointerdown',event=>{
         if(!event.isPrimary || event.button!==0)return;
-        drag={x:event.clientX,value:Number(slider.value)};activePointer=event.pointerId;
+        drag={x:event.clientX,y:event.clientY,value:Number(slider.value)};activePointer=event.pointerId;
         strip.setPointerCapture(event.pointerId);
       });
       strip.addEventListener('pointermove',event=>{
@@ -60,7 +60,16 @@
         const travel=(drag.x-event.clientX)*100/strip.clientWidth;
         change(Math.round(Math.max(0,Math.min(100,drag.value+travel))),true);
       });
-      strip.addEventListener('lostpointercapture',()=>{drag=null;});
+      strip.addEventListener('pointerup',event=>{
+        if(!drag||event.pointerId!==activePointer)return;
+        // 사진을 가로로 밀어 비교 값이 바뀐 경우에만 손잡이에서 관찰을 이어 간다.
+        const dx=Math.abs(event.clientX-drag.x),dy=Math.abs(event.clientY-drag.y);
+        if(dx>dy&&Number(slider.value)!==drag.value)slider.focus({preventScroll:true});
+        drag=null;
+      });
+      function release(event){if(event.pointerId===activePointer)drag=null;}
+      strip.addEventListener('pointercancel',release);
+      strip.addEventListener('lostpointercapture',release);
       function change(value,save) {
         slider.value=value;
         const place=value>=50?'goshen':'house';
@@ -80,10 +89,35 @@
         if(cue!==music){music=cue;setMusic(cue);}
       }
       slider.addEventListener('input',()=>change(Number(slider.value),true));
+      // 터치로 비교선을 옮기면 사라진 관찰 고리 대신 손잡이에 초점을 남긴다.
+      slider.addEventListener('change',()=>slider.focus({preventScroll:true}));
       const old=Number.isInteger(s.fliesDial) ? Math.min(100,Math.max(0,s.fliesDial)) : 0;
       change(old,false);
       feedback.textContent='관찰 '+count()+'/2';
       tools.append(controls,message);
+      // 회전해도 사진과 조작부가 함께 보이게 한다. 본문을 읽는 동안에는 스크롤을 따라가지 않는다.
+      function revealComparison(){
+        const active=document.activeElement;
+        if(!strip.isConnected||!(active===leftPin||active===rightPin||controls.contains(active)))return;
+        const scroll=hero.closest('.palace-scroll');
+        if(!scroll)return;
+        const view=scroll.getBoundingClientRect();
+        let {top}=strip.getBoundingClientRect(),{bottom}=controls.getBoundingClientRect();
+        // 확대 등으로 둘을 담을 수 없을 때는 현재 고리나 단추를 우선한다.
+        if(bottom-top>view.height-8)({top,bottom}=active.getBoundingClientRect());
+        if(top<view.top+4||bottom>view.bottom-4)scroll.scrollTop+=Math.floor(top-view.top-4);
+      }
+      for(const target of [leftPin,rightPin,controls]){
+        target.addEventListener('focusin',()=>requestAnimationFrame(revealComparison));
+      }
+      if(window.ResizeObserver){
+        const resize=new ResizeObserver(()=>{
+          if(!strip.isConnected){resize.disconnect();return;}
+          revealComparison();
+        });
+        resize.observe(strip);
+        resize.observe(controls);
+      }
     }else if(view==='village'||view==='bowl'){
       const village=view==='village';
       title.textContent=village?'경고에 나오는 땅 · 고센':'가족의 식탁 · 그릇 가장자리';

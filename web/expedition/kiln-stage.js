@@ -51,13 +51,13 @@
   function webView(canvas) {
     const T=window.THREE;
     if (!T || !window.NileHarborArt?.character || !window.KilnLookoutArt?.create) return null;
-    const config={antialias:true,alpha:false,powerPreference:'low-power'};
+    const config={antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power'};
     const context=canvas.getContext('webgl2',config) || canvas.getContext('webgl',config);
     if(!context)return null;
     let renderer,art;
     try{
       renderer=new T.WebGLRenderer({...config,canvas,context});
-      renderer.setPixelRatio(dpr());
+      const resolution=OnyouFieldResolution.bind(renderer,canvas);
       renderer.outputEncoding=T.sRGBEncoding;
       window.BO3D.models.config.srgbOutput=true;
       const scene=new T.Scene();
@@ -100,7 +100,7 @@
         camera.position.fromArray(c.eye);camera.lookAt(...c.target);
         camera.left=-2*c.horizontal*c.half*c.aspect;camera.right=camera.left+2*c.half*c.aspect;
         camera.top=2*c.center*c.half;camera.bottom=camera.top-2*c.half;
-        camera.updateProjectionMatrix();renderer.render(scene,camera);
+        camera.updateProjectionMatrix();resolution.frame();renderer.render(scene,camera);
       }
       function close(){
         art.dispose?.();
@@ -118,7 +118,7 @@
         point.fromArray(world).project(camera);
         return [(point.x+1)*w/2,(1-point.y)*h/2];
       }
-      return {mode:'3d',canvas,resize,paint,close,locate,subjects:()=>art.photoSubjects?.(),beforePhoto:()=>renderer.render(scene,camera)};
+      return {mode:'3d',canvas,resize,paint,close,locate,subjects:()=>art.photoSubjects?.(),beforePhoto:()=>{resolution.photo();renderer.render(scene,camera);}};
     }catch(_){
       art?.dispose?.();renderer?.dispose();return null;
     }

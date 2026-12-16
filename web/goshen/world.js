@@ -137,7 +137,9 @@
 
   function terrainTexture(){
     const c=document.createElement('canvas');c.width=1024;c.height=768;
-    const g=c.getContext('2d'),rnd=kit.rng(36);
+    // 수천 번 채운 흙 무늬를 마지막에 한 번 읽어 입체 장면의 바닥으로 쓴다.
+    // 2D 그리기와 3D 표시가 같은 그래픽 대기열을 길게 점유하지 않게 한다.
+    const g=c.getContext('2d',{willReadFrequently:true}),rnd=kit.rng(36);
     const px=x=>(x+20)*c.width/40,py=z=>(z+15)*c.height/30;
     g.fillStyle='#bea37e';g.fillRect(0,0,c.width,c.height);
     g.fillStyle='#73936c';g.beginPath();g.moveTo(px(.5),0);
@@ -197,7 +199,7 @@
       box(b,'#c2a97a',x,.27,z,.25,.035,.38);
     }
     // Travellers' parcels: a packed satchel at the crossing and folded cloth in the side lane.
-    for(const [x,z,ink] of [[.02,1.6,'#a56847'],[-6.15,2.64,'#b5955b']]){
+    for(const [x,z,ink] of [[-6.15,2.64,'#b5955b']]){
       orb(b,ink,x,.25,z,.43,.25,.28);
       box(b,'#dbbd82',x-.14,.28,z,.07,.39,.48);box(b,'#dbbd82',x+.14,.28,z,.07,.39,.48);
     }
@@ -206,7 +208,7 @@
     box(b,'#b18e58',6.6,.13,-2.45,1.25,.26,.68);
     for(let i=0;i<5;i++)box(b,'#d2b17b',6.04+.28*i,.28,-2.45,.24,.05,.72);
     person(b,2.28,-2.06,.6,false);
-    for (const [x,z,h,seed] of [[1.1,-3.75,3.5,1],[7.55,-2.9,3.7,4],[8.8,2.3,2.95,2],[-8.5,-.6,2.95,6],[-2,-7.6,3,3],[4.9,-6.55,3.4,10],[1.15,4.7,2.45,8]])palm(b,x,z,h,seed);
+    for (const [x,z,h,seed] of [[1.1,-3.75,3.5,1],[7.55,-2.9,3.7,4],[8.8,2.3,2.95,2],[-8.5,-.6,2.95,6],[-2,-7.6,3,3],[4.9,-6.55,3.4,10],[8.1,7.65,2.45,8]])palm(b,x,z,h,seed);
     for(const [x0,z0,cols,rows] of [[1.48,2.16,5,5],[3.52,2.05,13,7],[3.55,-4.9,13,5]]){
       for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
         const x=x0+i*.38+rnd()*.08,z=z0+j*.34+rnd()*.05;
@@ -268,12 +270,20 @@
     for(const [cx,cz,n,reach] of [[-4.8,-.9,38,1.05],[-6,.47,20,.85],[-3.2,.37,39,1.08],[-1.24,.45,34,.79],[-3.2,-1.55,15,.85]]){
       for(let i=0;i<n;i++)cells.push([cx+(rnd()-.5)*reach*1.65,.35+rnd()*1.6,cz+(rnd()-.5)*reach*1.6,rnd()*tau,.85+rnd()*1.4]);
     }
-    const positions = new Float32Array(cells.length*3);
+    const visitors=7;
+    const positions = new Float32Array((cells.length+visitors)*3);
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
     const material=new T.PointsMaterial({map:swarmImage(),size:1,transparent:true,depthWrite:false,sizeAttenuation:false});
     const flock=new T.Points(geometry,material);flock.frustumCulled=false;scene.add(flock);
-    return {setSize(w,width){material.size=clamp(w/width*.215,3.9,9);},update(t){
+    return {setSize(w,width){material.size=clamp(w/width*.215,3.9,9);},update(t,bag){
+      geometry.setDrawRange(0,cells.length+(bag?visitors:0));
+      if(bag)for(let i=0;i<visitors;i++){
+        const a=t*(2.4+i*.46)+i*3.13,offset=(cells.length+i)*3;
+        positions[offset]=Math.min(-.18,bag.x+.32*Math.cos(a));
+        positions[offset+1]=bag.y+.43+.14*Math.cos(a*1.6);
+        positions[offset+2]=bag.z+.32*Math.sin(a);
+      }
       for(let i=0;i<cells.length;i++){
         const [x,y,z,phase,speed]=cells[i],a=t*speed+phase;
         positions[3*i]=Math.min(-.18,x+.27*Math.cos(a*2.2)+.08*Math.sin(a*4.7));
@@ -284,21 +294,51 @@
     }};
   }
 
-  function create(canvas,{onFrame=()=>{}, field=null}={}) {
+  function create(canvas,{onFrame=()=>{}, field=null, paper=false}={}) {
     const helpers={T,kit,point,add,box,orb,tri,rod,pot,adobe,canopy,palm,person,unitRod};
     const origin=field?.start || start;
     const patrolOrigin=field?.patrolOrigin || {x:-2.5,z:-1.7};
     const stops=field?.places || places;
-    const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputEncoding=T.sRGBEncoding;
+    // 두 화면은 위치·지면·보폭·관찰과 근접 판정·동료·짐·숨기 상태를 공유한다.
+    // 그림 지도로 시작하는 동안에는 WebGL 문맥을 만들지 않는다.
+    let renderer=null,resolution=null,drawing=null,onlyPaper=false;
+    function enable3D(){
+      if(renderer)return true;
+      if(onlyPaper)return false;
+      try{
+        renderer=new T.WebGLRenderer({canvas,antialias:OnyouFieldResolution.antialias(),alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
+      }catch(error){
+        if(field)throw error;
+        onlyPaper=true;return false;
+      }
+      // 호렙과 같이 CPU가 그리는 기기에서는 발·짐에 붙인 접지 그림자를 유지하고
+      // 고정 지형의 깊이 지도와 기본 배율을 넘는 확대만 생략한다. 기기 정보는 저장하지 않는다.
+      let software=false;
+      try{
+        const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+        software=!!ext&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+      }catch(_){}
+      resolution=OnyouFieldResolution.bind(renderer,canvas,software?1:1.5);renderer.outputEncoding=T.sRGBEncoding;
+      renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+      return true;
+    }
+    function selectMap(next){
+      if(!field&&(next||!enable3D())){
+        drawing??=GoshenPaperMap.create(canvas);
+      }else{
+        if(field)enable3D();
+        drawing?.dispose();drawing=null;
+      }
+      return Boolean(drawing);
+    }
+    selectMap(paper);
     kit.config.srgbOutput=true;
     const scene=new T.Scene();scene.background=new T.Color('#e8d8b8');scene.fog=new T.FogExp2(kit.K('#d6c7a4'),.012);
     const camera=new T.OrthographicCamera(-8,8,5,-5,.1,95);
     scene.add(new T.HemisphereLight(0xfff5dd,0x9aaba0,.91));
     const sun=new T.DirectionalLight(0xffe8c6,.94);sun.position.set(-10,16,-5);scene.add(sun);
     // Only stationary geometry is rendered into this shadow map, once.
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-    renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
     sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-11,top:11,near:.5,far:47});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.0005;
@@ -321,6 +361,24 @@
       kid.group.traverse(part=>{if(part.isMesh){part.castShadow=false;part.receiveShadow=true;}});
       scene.add(kid.group);kid.shadow=shadow(0,0,1.02,.61);return kid;
     });
+    // 담길에서는 하나의 실제 가방을 들고 간다. 대화판이 열려도 옮기기 전 가방이 남지 않는다.
+    let parcel,parcelShadow,strap,flap,resting=false,parcelPhase='scout',tension=null;
+    if(!field){
+      const pack=new kit.Builder(),cloth=new kit.Builder();
+      box(pack,'#804d38',0,0,0,.82,.43,.46);
+      box(pack,'#bf7441',0,.09,0,.88,.29,.53);
+      const lid=new kit.Builder();
+      box(lid,'#337b71',0,0,.225,.85,.07,.47);
+      box(lid,'#92b99a',0,.01,.444,.86,.07,.041);
+      flap=lid.mesh(landscape.material);flap.position.set(0,.222,-.138);
+      for(const x of [-.23,.23])box(pack,'#ebc57a',x,.02,0,.082,.50,.58);
+      box(pack,'#ffdc88',0,.045,.29,.15,.12,.05);
+      for(const side of [-1,1])rod(cloth,'#694029',point(.24*side,0,0),point(.16*side,.24,0),.042);
+      rod(cloth,'#f6c575',point(-.16,.24,0),point(.16,.24,0),.047);
+      parcel=pack.mesh(landscape.material);strap=cloth.mesh(landscape.material);
+      strap.position.y=.21;parcel.add(strap,flap);scene.add(parcel);
+      parcel.position.set(.02,.26,2.22);parcelShadow=shadow(.02,2.22,1.25,.77);
+    }
     const guardBuilder=new kit.Builder();person(guardBuilder,0,0,0,true);
     const guard=guardBuilder.mesh(landscape.material);guard.castShadow=false;scene.add(guard);
     const guardShadow=shadow(0,0,.83,.48);
@@ -363,7 +421,9 @@
     const pointerEdge=new T.Mesh(new T.ShapeGeometry(arrowShape),new T.MeshBasicMaterial({color:'#5a2c0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
     pointerMesh.rotation.x=pointerEdge.rotation.x=-Math.PI/2;pointerEdge.scale.set(1.22,1.18,1);pointerEdge.position.set(0,-.01,.02);
     pointerEdge.renderOrder=3;pointerMesh.renderOrder=4;pointer.add(pointerEdge,pointerMesh);pointer.scale.setScalar(1.35);pointer.visible=false;scene.add(pointer);
-    let pointerTarget=null,pointerUntil=-10,alarmUntil=-10;
+    let pointerTarget=null,pointerUntil=-10,pointerDuration=0,alarmUntil=-10;
+    // 자동 길 안내와 같은 단조 시계를 써서 느린 기기에서도 다음 안내 전에 화살표를 거둔다.
+    const pointing=()=>pointerTarget!==null&&performance.now()<pointerUntil;
     const coneColor=new T.Color('#ba6a25'),warnColor=new T.Color('#ff2414');
     const p={...origin},input={x:0,y:0},look=point(origin.x+1.6,.73,.15);
     const rightX=.981, rightZ=-.194, downX=.194, downZ=.981;
@@ -384,11 +444,13 @@
       const aspect=w/h, span=Math.max(field ? 8.7 : 11.6,(field ? 7.1 : 8.0)*aspect);
       camera.left=-span/2;camera.right=span/2;camera.top=span/aspect/2;camera.bottom=-camera.top;
       if(insideBowl)camera.zoom=span/Math.max(3.65,3.2*aspect);
-      camera.updateProjectionMatrix();renderer.setSize(w,h,false);atmosphere.setSize(w,span);
+      camera.updateProjectionMatrix();if(!drawing)renderer.setSize(w,h,false);atmosphere.setSize(w,span);
       return true;
     }
     function placeParty(instant,dt,moving,dx,dz) {
-      const companions=[[-.54,.55],[.53,.80]];
+      // 짐을 들고 내릴 때 오른쪽 친구가 가방과 덮개를 가리지 않도록 한 발 비켜 선다.
+      const packing=parcel&&(parcelPhase==='carry'||parcelPhase==='load');
+      const companions=packing?[[-.78,.48],[1.38,.56]]:[[-.54,.55],[.53,.80]];
       party.forEach((member,i)=>{
         const pos=member.group.position;
         const offset=i?companions[i-1]:[0,0],gap=hidden?.38:1;
@@ -405,8 +467,8 @@
           // 최온이 코를 막고 강물에서 돌아선다 (출 7:21). 소리를 꺼도 몸짓으로 보인다.
           const diff=Math.atan2(Math.sin(-member.group.rotation.y),Math.cos(-member.group.rotation.y));
           member.group.rotation.y+=diff*(1-Math.exp(-dt*9));
-        }else if(moving) {
-          const head=Math.atan2(dx,dz);
+        }else if(moving||pointing()) {
+          const head=moving?Math.atan2(dx,dz):Math.atan2(pointerTarget.x-pos.x,pointerTarget.z-pos.z);
           const diff=Math.atan2(Math.sin(head-member.group.rotation.y),Math.cos(head-member.group.rotation.y));
           member.group.rotation.y+=diff*(instant?1:1-Math.exp(-dt*10));
         }
@@ -433,20 +495,50 @@
       if(!near && field?.waterside?.(p.x,p.z))near='water';
       return near;
     }
+    let prevDx=0,prevDz=0;
     function animate(now) {
       if(halt)return;
       frame=requestAnimationFrame(animate);const resized=size();
-      const dt=last?Math.min((now-last)/1000,.09):0;last=now;
+      const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(elapsed,.09);last=now;
       if(document.hidden)return;
-      if(paused){if(resized)renderer.render(scene,camera);return;}
+      if(paused){if(resized&&!drawing)renderer.render(scene,camera);return;}
       time+=dt;
       const mag=Math.min(1,Math.hypot(input.x,input.y));
       const speed=insideBowl?0:hidden?1.22:2.7;
       const dx=(rightX*input.x+downX*input.y)*speed, dz=(rightZ*input.x+downZ*input.y)*speed;
-      const oldX=p.x,oldZ=p.z,nx=clamp(p.x+dx*dt,-7.55,7.85),nz=clamp(p.z+dz*dt,-3.7,3.35);
-      if(terrainAllows(nx,p.z))p.x=nx;
-      if(terrainAllows(p.x,nz))p.z=nz;
-      else if(field?.shore && dz<-.3 && p.z<field.shore(p.x)+1.2)edgeAt=time;
+      // 담길에서 프레임이 늦어도 긴 직선의 걸음을 잃지 않는다. 한 번에 0.49m 이내로
+      // 제한하고 기존 0.09초 이하로 쪼개 매 걸음 지면을 확인한다. 목표 쪽 마지막 한 걸음과
+      // 가림·정지·복귀와 초소의 시간은 원래처럼 처리한다.
+      const oldX=p.x,oldZ=p.z;
+      let travel=dt;
+      if(!field&&!hidden&&mag>.03&&elapsed>.09&&elapsed<1.5){
+        const approaching=stops.some(s=>{
+          const x=s.x-p.x,z=s.z-p.z;
+          return x*dx+z*dz>0 && x*x+z*z<1.4*1.4;
+        });
+        // 초소가 있는 측면 통로에 발이 닿을 때에는 원래 보폭을 지킨다.
+        const span=Math.min(.18,elapsed);
+        const inLane=Math.min(p.z,p.z+dz*span)>patrolOrigin.z+radius*1.12*Math.sin(angle);
+        if(!approaching&&inLane)travel=span;
+      }
+      if(field&&!hidden&&elapsed>.09&&elapsed<1.5&&mag>.65){
+        // 강기슭도 직전 걸음과 방향이 이어진 길에서만 보충한다.
+        // 강가와 토기장이 옆의 짧은 조작과 꺾는 모퉁이에서는 예전 보폭을 유지한다.
+        const straight=prevDx*dx+prevDz*dz>speed*speed*mag*.9;
+        const careful=stops.some(q=>{
+          const x=q.x-p.x,z=q.z-p.z;
+          return x*x+z*z<Math.max(1.45,q.range)**2;
+        });
+        if(straight&&!careful)travel=Math.min(.165,elapsed);
+      }
+      prevDx=dx;prevDz=dz;
+      for(let left=travel;left>0;left-=.09){
+        const stride=Math.min(.09,left);
+        const nx=clamp(p.x+dx*stride,-7.55,7.85),nz=clamp(p.z+dz*stride,-3.7,3.35);
+        if(terrainAllows(nx,p.z))p.x=nx;
+        if(terrainAllows(p.x,nz))p.z=nz;
+        else if(field?.shore && dz<-.3 && p.z<field.shore(p.x)+1.2)edgeAt=time;
+      }
       const travelled=Math.hypot(p.x-oldX,p.z-oldZ),moving=mag>.03&&travelled>.0001;
       placeParty(false,dt,moving,dx,dz);
       step+=travelled;
@@ -488,14 +580,14 @@
           ring.scale.set(sx,sz,1);rim.scale.set(sx,sz,1);glow.scale.set(sx,sz,1);beam.scale.set(sx,1,sz);
           ring.material.opacity=.7+.3*pulse;rim.material.opacity=.55;glow.material.opacity=.14+.14*pulse;beam.material.opacity=.10+.08*pulse;
         });
-        pointer.visible=Boolean(pointerTarget)&&time<pointerUntil;
-        if(pointer.visible){
-          const tx=pointerTarget.x-p.x,tz=pointerTarget.z-p.z,len=Math.hypot(tx,tz)||1;
-          const lead=1.35+.2*Math.sin(time*(reduced?2:7));
-          pointer.position.set(p.x+tx/len*lead,.05,p.z+tz/len*lead);pointer.rotation.y=Math.atan2(tx,tz);
-          const fade=Math.min(1,(pointerUntil-time)/.4);
-          pointerMesh.material.opacity=.95*fade;pointerEdge.material.opacity=.8*fade;
-        }
+      }
+      pointer.visible=pointing();
+      if(pointer.visible){
+        const tx=pointerTarget.x-p.x,tz=pointerTarget.z-p.z,len=Math.hypot(tx,tz)||1;
+        const lead=1.35+.2*Math.sin(time*(reduced?2:7));
+        pointer.position.set(p.x+tx/len*lead,.05,p.z+tz/len*lead);pointer.rotation.y=Math.atan2(tx,tz);
+        const fade=clamp((pointerUntil-performance.now())/400,0,1);
+        pointerMesh.material.opacity=.95*fade;pointerEdge.material.opacity=.8*fade;
       }
       const bump=time-edgeAt;
       edgeRing.visible=Boolean(field?.shore)&&bump<.9;
@@ -510,8 +602,39 @@
         look.lerp(point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55),1-Math.exp(-dt*4.5));
         camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
       }
-      atmosphere.update(time*(reduced?.6:1));
-      renderer.render(scene,camera);
+      let visitedBag=null;
+      if(parcel){
+        const carrying=parcelPhase==='carry',delivered=['album','read','complete'].includes(parcelPhase);
+        const bob=!reduced&&moving&&carrying?.045*Math.sin(time*12):0;
+        const down=carrying&&resting&&!moving;
+        const egypt=down&&p.x<0;
+        const dx=down?.25:.56;
+        const x=carrying?(egypt?Math.min(-.46,p.x+dx):p.x+dx):delivered?4.12:.02;
+        const z=carrying?p.z+(down?1.08:.38):delivered?1.25:2.22;
+        const lift=carrying&&!down?(hidden?.5:.85):.26;
+        const ease=reduced?1:1-Math.exp(-dt*14);
+        parcel.position.set(x,parcel.position.y+(lift+bob-parcel.position.y)*ease,z);
+        if(egypt)visitedBag=parcel.position;
+        const angle=down?(egypt?-.14*(reduced?1:1+Math.sin(time*9)):-.71):0;
+        flap.rotation.x+=(angle-flap.rotation.x)*ease;
+        parcel.rotation.z=carrying&&!down?-.10:tension===null?0:(tension-.5)*.34;
+        strap.scale.y=carrying?1:tension===null?.6:.6+tension;
+        parcelShadow.position.set(x,.016,z);
+      }
+      atmosphere.update(time*(reduced?.6:1),visitedBag);
+      if(drawing){
+        drawing.paint({width:canvasWidth,height:canvasHeight,time,p,party,guard:guard.position,facing,
+          reach:radius*reach,angle,near,moving,hidden,parcel:parcel.position,phase:parcelPhase,tension,resting,
+          pointer:pointer.visible?pointerTarget:null,reduced,dx,dz,tracks});
+      }else{
+        resolution.frame();
+        renderer.render(scene,camera);
+      }
+      // 실제 화살표가 그려진 첫 화면부터 안내 시간을 센다.
+      if(pointer.visible&&pointerDuration){
+        pointerUntil=performance.now()+pointerDuration;
+        pointerDuration=0;
+      }
       onFrame({x:p.x,z:p.z,lookAngle:angleOffset,region:field ? (p.x < -1.8 ? 'river' : p.x > 1.8 ? 'bank' : 'lane') : (p.x<0?'egypt':'goshen'),moving,near,seenByGuard:inCone&&!concealed,concealed,danger,
         pointing:pointer.visible,goals:goals.length,
         edge:bump<.9,party:party.map(k=>[k.group.position.x,k.group.position.z]),gesture:time<gestureUntil});
@@ -528,21 +651,50 @@
     guard.position.set(patrolOrigin.x,0,patrolOrigin.z);guard.rotation.y=Math.PI/2;
     guardShadow.position.set(patrolOrigin.x,.016,patrolOrigin.z);vision.position.set(patrolOrigin.x,.032,patrolOrigin.z);vision.rotation.y=Math.PI/2;
     camera.position.copy(look).add(point(2.8,9.8,14.2));camera.lookAt(look);
-    size();atmosphere.update(0);renderer.render(scene,camera);
+    size();atmosphere.update(0);
+    // 담길은 곧바로 복원 위치에서 첫 프레임을 그린다. 강기슭은 입구 뒤에 서 있을 수 있다.
+    if(field)renderer.render(scene,camera);
     frame=requestAnimationFrame(animate);
     return {
-      move(x,y){const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
+      get paper(){return Boolean(drawing);},
+      get onlyPaper(){return onlyPaper;},
+      setPaper(value){
+        if(field)return false;
+        const result=selectMap(value);
+        canvasWidth=canvasHeight=0;last=0;
+        return result;
+      },
+      parcel(phase,pull,down=false){parcelPhase=phase;tension=pull;resting=down;},
+      move(x,y){if(!x&&!y)prevDx=prevDz=0;const len=Math.max(1,Math.hypot(x,y));input.x=x/len;input.y=y/len;},
       hide(value){hidden=Boolean(value);},
       gesture(){gestureUntil=time+2.4;},
       // 2차-01: 강 현장의 길잡이. 고센 현장(field 없음)에서는 아무 일도 하지 않는다.
       setGoals(list){goals=field&&Array.isArray(list)?list.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).slice(0,goalRings.length):[];},
       pointTo(target,seconds=2){
-        if(!field||!target)return;
-        pointerTarget={x:target.x,z:target.z};pointerUntil=time+seconds;
+        if(!target)return;
+        pointerTarget={x:target.x,z:target.z};pointerDuration=seconds*1000;pointerUntil=Infinity;
       },
       alarm(seconds=.9){if(field)alarmUntil=time+seconds;},
       // 땅 위 한 점이 화면의 어디에 있는지 (0~1). 화면 밖 장소에 가장자리 화살표를 그릴 때 쓴다.
-      project(x,z){const v=point(x,.1,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},
+      // 현재 카메라와 같은 좌표계에서, 사람은 발~머리, 물건은 바닥 너비까지 짚을 수 있다.
+      pick(event,spots=field?.landmarks||places){
+        if(drawing)return drawing.pick(event);
+        const bounds=canvas.getBoundingClientRect(), w=bounds.width,h=bounds.height;
+        const px=event.clientX-bounds.left,py=event.clientY-bounds.top;
+        const scale=w*camera.zoom/(camera.right-camera.left);
+        let match=null,best=1;
+        const characters=party.map(({group},i)=>({id:['hyu','choeon','onwoo'][i],...group.position,height:1.55*group.scale.y}));
+        for(const item of [...characters,{id:'guard',...guard.position,height:1.46},...spots,
+          ...(parcel?[{id:'pack',x:parcel.position.x,z:parcel.position.z,y:parcel.position.y,rx:.52,rz:.65}]:[])]){
+          const v=this.project(item.x,item.z,item.height?item.height*.54:item.y??.1);
+          const dx=(v.x*w-px)/Math.max(22,(item.rx||.34)*scale+5);
+          const dy=(v.y*h-py)/Math.max(22,(item.height ? .5*item.height:(item.rz||.4)*.65)*scale+6);
+          const d=dx*dx+dy*dy;
+          if(d<best){match=item;best=d;}
+        }
+        return match;
+      },
+      project(x,z,y=.1){const v=point(x,y,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},
       restore,
       inspectBowl(value,angle=0){
         insideBowl=Boolean(value);angleOffset=clamp(angle,-1.05,1.05);input.x=0;input.y=0;
@@ -553,15 +705,15 @@
         renderer.render(scene,camera);
       },
       capture(){
-        size();renderer.render(scene,camera);
+        size();resolution.photo();renderer.render(scene,camera);
         const shot=document.createElement('canvas'),scale=Math.min(1,800/Math.max(canvas.width,canvas.height));
         shot.width=Math.max(1,Math.round(canvas.width*scale));shot.height=Math.max(1,Math.round(canvas.height*scale));
         shot.getContext('2d').drawImage(canvas,0,0,shot.width,shot.height);
         return shot.toDataURL('image/jpeg',.83);
       },
-      captureEvidence(target,recordSubjects=false) {
+      captureEvidence(target,recordSubjects=false,subjects=[]) {
         // 휴가 보고 있는 장면에서 수평 사진을 오린다. 적중 영역도 같은 구도로 환산한다.
-        size();renderer.render(scene,camera);
+        size();resolution.photo();renderer.render(scene,camera);
         const polygon=this.photoTarget(target);
         const w=canvas.width,h=canvas.height;
         const cw=Math.min(w,h*1.55), ch=Math.min(h,cw*.74);
@@ -571,7 +723,16 @@
         shot.width=Math.round(Math.min(cw,800));shot.height=Math.round(shot.width*ch/cw);
         shot.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,shot.width,shot.height);
         const result={image:shot.toDataURL('image/jpeg',.85),outline:polygon.map(([x,y])=>[(x*w-left)/cw,(y*h-top)/ch])};
-        if(recordSubjects){
+        if(subjects.length){
+          // 같은 셔터의 카메라와 오려 낸 영역만 사용한다. 사진이 회전·축소되어도 다시 투영하지 않는다.
+          result.subjects=subjects.map(item=>this.photoTarget(item).map(([x,y])=>
+            [Math.round((x*w-left)/cw*10000)/10000,Math.round((y*h-top)/ch*10000)/10000]
+          )).filter(poly=>poly.some(([x,y])=>x>=0&&x<=1&&y>=0&&y<=1));
+          // 이전 수첩을 읽는 쪽에도 무리 사이의 빈 공간 대신 중앙에 가까운 한 마리를 준다.
+          const distance=poly=>Math.min(...poly.map(([x,y])=>Math.hypot(x-.5,y-.55)));
+          result.subjects.sort((a,b)=>distance(a)-distance(b));
+          if(result.subjects.length)result.outline=result.subjects[0];
+        }else if(recordSubjects){
           // 저장한 사진 좌표에 그 순간 실제로 그린 동물들의 외곽을 함께 기록한다.
           result.subjects=[];
           const axes=Array.from({length:12},(_,i)=>[Math.cos(i*tau/12),Math.sin(i*tau/12)]);
@@ -610,7 +771,7 @@
         }
         return outline;
       },
-      setPaused(value){paused=Boolean(value);input.x=0;input.y=0;last=0;},
+      setPaused(value){paused=Boolean(value);input.x=0;input.y=0;prevDx=prevDz=0;last=0;},
       setTier(value){tier=['young','middle','older'].includes(value)?value:'young';},
       dispose(){
         halt=true;cancelAnimationFrame(frame);
@@ -620,7 +781,7 @@
         // Original character materials belong to BO3D and may be used by the next scene.
         const shared=new Set();party.forEach(k=>k.group.traverse(o=>{if(o.material)shared.add(o.material);}));
         materials.forEach(m=>{if(!shared.has(m)){m.map?.dispose();m.dispose();}});
-        sun.shadow.map?.dispose();renderer.dispose();
+        sun.shadow.map?.dispose();drawing?.dispose();renderer?.dispose();
       }
     };
   }

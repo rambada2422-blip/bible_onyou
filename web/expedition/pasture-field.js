@@ -87,6 +87,7 @@
   }
   panel.addEventListener('close',()=>{if(!panel.open)delete field.dataset.panel;});
   panel.addEventListener('cancel',e=>{e.preventDefault();(back||pause)();});
+  let pointed='';
   function note(text){by('pastureNote').textContent=text;noticeUntil=time+4;}
   function passage(refs){return [...refs.map(ref=>el('blockquote','출 '+ref+'　'+c.verses[ref])),el('p',credit,'credit')];}
   function words(refs){
@@ -131,27 +132,40 @@
     const i=hintIndex;hintIndex=(i+1)%3;out.textContent='『탐험대 이야기』 '+c.hints[group][i];
     voice(clips[group+'Hints'][i]);renew();
   }
+  let lit=false;
   function lamp(){return Boolean(window.DustField?.hasLamp(age));}
+  function discoveries(){
+    return s.overlook?[el('p','『탐험대 이야기』 높은 전망 · 두 목장이 한눈에 보여요.',s.step==='family'?'family-sighting':'')]:[];
+  }
   function nightBook(){
     const page=el('section','','pasture-lamp-page');
-    page.append(...(s.marker?[picture('israel'),el('p',c.found)]:[el('p',c.question)]));
+    page.append(...(s.marker?[picture('israel'),el('p',c.found)]:[el('p',c.question)]),...discoveries());
     dialog('『탐험대 이야기』 기름 등불','밤에 읽는 수첩',[page],[next('현장으로',dismiss)],dismiss);
   }
   function bag(){
+    pointed='';
     const group=hintGroup(),line=el('p');
-    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[line,...(s.bottle?[c.bottle]:[])],[
+    const choices=[
       button('다음 단서',()=>sayHint(group,line)),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[]),
       next('현장으로',()=>{dismiss();hintUntil=time+12;})
-    ],dismiss);sayHint(group,line);
+    ];
+    if(stage.mode==='map')choices.push(BO.riverMap.friends({canvas:by('pastureView'),dialog,dismiss,button,
+      observe:action,guide:()=>{hintUntil=time+12;},journal:quest,gear:lit?'lamp':null}));
+    dialog('『탐험대 이야기』 가방 속 샤론','다음 단서',[line,...(s.bottle?[c.bottle]:[])],choices,dismiss);sayHint(group,line);
   }
   function goal(){
     if(s.step==='shepherd'||s.step==='fact')return c.goals[1];
     if(s.step==='divide')return c.goals[2];
+    if(s.step==='egypt'||s.step==='israel'){
+      if(s.retake)return places[s.step].label+' 다시 찍기';
+      const count=Number(!!s.photos.egypt)+Number(!!s.photos.israel);
+      return count===1?'1/2 · '+places[s.photos.egypt?'israel':'egypt'].label+'에서 사진 찍기':'0/2 · 두 전망에서 사진 찍기';
+    }
     if(s.step==='pulley'||s.step==='hoist')return '도르래에 장비 상자 싣기';
     return ['egypt','israel','lensEgypt','lensIsrael','map'].includes(s.step)?(age===2?c.olderGoal:c.goals[0]):'현장 수첩';
   }
   function go(step){
-    extra=null;if(step!==s.step){renew();hintIndex=0;noticeUntil=0;by('pastureNote').textContent='';}
+    extra=null;if(step!==s.step){renew();pointed='';hintIndex=0;noticeUntil=0;by('pastureNote').textContent='';}
     s.step=step;if(step==='reward')s.completed=true;save();
     if(s.completed)window.OnyouCampaign?.complete('livestock',age);
     show();
@@ -163,21 +177,36 @@
     window.OnyouCampaign?.note('livestock',s.completed?'':goal(),age);
     by('pastureHud').hidden=lens;by('pastureLens').hidden=!lens;by('pastureAct').disabled=false;
   }
+  let slower=false;
   function hoist(){
     const strip=el('div','','pasture-clock'),pointer=el('span'),b=button('상자 싣기',attempt,true),msg=el('p');
     const w=levels[age].band;strip.style.setProperty('--zone-start',(100*(.56-w/2))+'%');
     strip.style.setProperty('--zone-end',(100*(.56+w/2))+'%');
     b.dataset.pastureHoist='';b.dataset.ready='false';strip.append(pointer);msg.setAttribute('role','status');
-    let pressedReady=null;
+    let pressedReady=null,misses=0;
+    const pace=button('',()=>setPace(!slower));
+    function setPace(next){
+      slower=next;
+      pace.textContent=slower?'원래 빠르기':'같이 천천히 당기기';
+      pace.setAttribute('aria-pressed',String(slower));
+    }
+    setPace(matchMedia('(prefers-reduced-motion: reduce)').matches);
+    msg.textContent='상자에 담은 관측틀로 두 목장을 살펴봐요.';
     b.onpointerdown=e=>{if(e.isPrimary)pressedReady=b.dataset.ready==='true';};
     b.onpointercancel=()=>{pressedReady=null;};
     function attempt(event){
       const ready=event.detail===0||pressedReady===null?b.dataset.ready==='true':pressedReady;
       pressedReady=null;
-      if(!ready){msg.textContent='다시 싣기 · '+c.pulley;return;}
+      if(!ready){
+        misses++;
+        if(misses===2)setPace(true);
+        msg.textContent='다시 싣기 · '+(slower?'둘이 천천히 당겨요. 밝은 칸에서 눌러요.':c.pulley);
+        strip.classList.toggle('tilt-left',clock<.56);strip.classList.toggle('tilt-right',clock>=.56);
+        return;
+      }
       s.packed=true;go('egypt');
     }
-    dialog('『탐험대 이야기』','도르래',[c.pulley,strip,msg],[b,button('길로 돌아가기',()=>go('pulley'))],()=>go('pulley'));
+    dialog('『탐험대 이야기』','도르래',[c.pulley,strip,msg],[b,pace,button('길로 돌아가기',()=>go('pulley'))],()=>go('pulley'));
     hoistTime=0;updateHoist();
   }
   function updateHoist(){
@@ -187,11 +216,45 @@
     mark.style.left=(100*phase)+'%';b.dataset.ready=String(Math.abs(phase-.56)<=levels[age].band/2);
     clock=phase;
   }
+  // 이번에 직접 찍은 두 장만 포개어 본다. 표식 위치와 사진 순서는 그대로 보존한다.
+  function inspectPair(order,opening){
+    const box=el('div','','pasture-compare'),slide=el('input');
+    const images=order.map((k,i)=>{
+      const img=el('img');img.src=s.photos[k];img.alt=i?'오른쪽 목장 사진':'왼쪽 목장 사진';return img;
+    });
+    const divider=el('span');
+    box.append(...images,divider);
+    slide.type='range';slide.min=0;slide.max=100;slide.value=50;
+    slide.className='pasture-slide';slide.setAttribute('aria-label','두 목장 사진을 나누는 선');
+    function shift(value){
+      slide.value=String(Math.max(0,Math.min(100,Math.round(value))));
+      box.style.setProperty('--divide',slide.value+'%');
+      slide.setAttribute('aria-valuetext','왼쪽 '+slide.value+'%, 오른쪽 '+(100-slide.value)+'%');
+    }
+    slide.oninput=()=>shift(slide.value);
+    function rub(e){const r=box.getBoundingClientRect();shift(100*(e.clientX-r.left)/r.width);}
+    box.onpointerdown=e=>{if(e.isPrimary){box.setPointerCapture(e.pointerId);rub(e);}};
+    box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId))rub(e);};
+    // In landscape the return button can appear under the finger that opened
+    // the comparison. Ignore the second tap there, but keep Enter and Esc live.
+    function returnToMap(e){
+      if(opening.pointerType==='touch'&&e.detail&&e.timeStamp-opening.timeStamp<240&&
+          Math.hypot(e.clientX-opening.clientX,e.clientY-opening.clientY)<12)return;
+      map();
+    }
+    shift(50);
+    dialog('휴의 수첩','두 목장 사진 비교',['사진을 옆으로 밀어 같은 자리를 살펴봐요.',box,slide],
+      [button('지도로',returnToMap,true),button('왼쪽 사진만',()=>shift(100)),button('오른쪽 사진만',()=>shift(0))],map);
+  }
   function map(){
     const board=el('div','','pasture-map'),feedback=el('p');
     feedback.setAttribute('role','status');
     function place(k){
-      if(k==='egypt'){feedback.textContent=age===2?c.olderWrong:c.empty;renew();return;}
+      if(k==='egypt'){
+        feedback.textContent=age===2?c.olderWrong:c.empty;
+        board.querySelector('[data-pasture-pin="egypt"]').classList.add('recheck');
+        renew();return;
+      }
       s.marker='israel';go('found');
     }
     function protectNextScreen(e){
@@ -218,7 +281,7 @@
         const moved=Math.hypot(touch.x-e.clientX,touch.y-e.clientY);touch=null;
         if(moved>=8)return;
         if(changesScreen)protectNextScreen(e);
-        run();
+        run(e);
       };
       return b;
     }
@@ -251,14 +314,14 @@
       if(!moved)return;
       const target=document.elementsFromPoint(e.clientX,e.clientY)
         .map(n=>n.closest('[data-pasture-pin]')).find(n=>n&&board.contains(n));
-      if(!target)return;
+      if(!target){feedback.textContent='사진 위에 놓거나 사진을 직접 눌러요.';return;}
       if(target.dataset.pasturePin==='israel')protectNextScreen(e);
       place(target.dataset.pasturePin);
     };
     // 2차-03: 14~19세는 사진 설명 없이 출 9:4를 읽고 '이스라엘 자손의 목장'을 고른다.
     const ask=age===2?[...passage(['9:4']),words(['9:4']),c.olderQuestion]:[c.question];
-    dialog(age===2?'휴의 수첩 · 출 9:4':'휴의 수첩',age===2?c.olderGoal:c.goals[0],[...ask,token,board,feedback],['egypt','israel'].map(k=>
-      mapButton(places[k].label+' 다시 찍기',()=>{s.retake='map';go(k);},true)));
+    dialog(age===2?'휴의 수첩 · 출 9:4':'휴의 수첩',age===2?c.olderGoal:c.goals[0],[...ask,token,board,feedback],[mapButton('사진 포개기',e=>inspectPair(order,e),true),...['egypt','israel'].map(k=>
+      mapButton(places[k].label+' 다시 찍기',()=>{s.retake='map';go(k);},true))]);
   }
   function puzzle(){
     const middle=s.step==='fact',group=s.step,chips=middle?c.factChips:c.divideChips;
@@ -296,14 +359,17 @@
   }
   function replayFilm(){
     const back=()=>{if(active&&s.step==='found')show();};
-    const movie=window.BO.plagueEvidenceFilm.show(9,{onContinue:back});
+    const movie=window.BO.plagueEvidenceFilm.show(9,{hold:true,age,onContinue:back});
     dialog('다시 보기 · 출 9:6','빈 우리와 여물통',[movie,...(young()?[c.outcome]:[])],[],back);
   }
   function young(){return age===0;}
   function safeReplay(){
-    const movie=window.BO.plagueEvidenceFilm.show(9,{onContinue:()=>{if(active&&s.step==='family')show();}});
+    const movie=window.BO.plagueEvidenceFilm.show(9,{hold:true,age,onContinue:()=>{if(active&&s.step==='family')show();}});
     dialog('출 9:6','둘째 날의 목장',[movie],[],show);
   }
+  const observation=BO.quayControls.observation('pasture',5.7,()=>{
+    witnessTime=0;observation.begin(0);render(0);
+  });
   function show(){
     setHud();const young=age===0;
     switch(s.step){
@@ -319,11 +385,11 @@
       case 'found':case 'warning':case 'film':case 'reading':
         // 2차-03: 사진 뒤 넘김을 줄인다. 9:1–5와 9:6 장면은 '다시 보기'로 따로 본다.
         if(s.step!=='found'){go('found');break;}
-        dialog('목장 표식 · 출 9:6','두 목장의 기록',[picture('israel'),...(young?[c.outcome]:[...passage(['9:6']),words(['9:6'])])],
+        dialog('목장 표식 · 출 9:6','두 목장의 기록',[picture('israel'),...(young?[c.outcome]:[...passage(['9:6']),words(['9:6'])]),'‘다시 보기’에서 말씀과 6초 목장 영상을 볼 수 있어요.'],
           [advance('witness','현장으로'),button('다시 보기',replayWarning)]);
         if(young)voice(clips.found);break;
       case 'witness':
-        dismiss();witnessTime=0;by('pastureAct').textContent='계속';by('pastureAct').disabled=true;by('pastureHint').hidden=true;
+        dismiss();observation.begin(witnessTime);by('pastureHint').hidden=true;
         by('pastureNote').textContent='';render(0);break;
       case 'fact':case 'divide':puzzle();break;
       case 'checked':
@@ -336,13 +402,13 @@
         dialog('다섯째 재앙 · 탐험 기록',c.entry,[picture('israel'),c.description,'부속 조각 1개 · 도감 기록 1개',
           ...(s.bonus?['해석 보너스 · 출 9:4']:[]),...(failedSave?['기기 저장 공간을 확인해 주세요.']:[])],[advance('family','1분 가족 카드')]);break;
       case 'family':
-        dialog('1분 가족 카드 · 출 9:6',c.family,[picture('israel'),...(young?[c.familyText]:passage(['9:6']))],
+        dialog('1분 가족 카드 · 출 9:6',c.family,[picture('israel'),...(young?[c.familyText]:passage(['9:6'])),...discoveries()],
           [next('첫 화면',leave),button('현장 다시 보기',()=>go('done')),button('빈 우리 영상 다시 보기',safeReplay),
             ...(document.body.dataset.kilnLookout||window.OnyouCampaign ? [button('여섯째 재앙 · 작업장 바깥',()=>{
               save();
               if(!document.body.dataset.kilnLookout){window.OnyouCampaign.go('boils',{tier:age,sound:Boolean(opts.sound)});return;}
               window.OnyouCampaign?.enter('boils',{tier:age,sound:Boolean(opts.sound)});
-              const url=new URL(document.body.dataset.kilnLookout,location.href);
+              const url=new URL(document.body.dataset.kilnLookout,document.baseURI);
               url.hash=new URLSearchParams({age:String(age),sound:opts.sound?'1':'0'}).toString();
               location.assign(url);
             },true)] : [])],leave);
@@ -361,7 +427,11 @@
       s.retake='map';go(s.photos.egypt?'israel':'egypt');return;
     }
     if(resume){go(resume);if(resume==='done')note(places[k].label+' 사진');}
-    else go(k==='egypt'?'israel':'map');
+    else {
+      const next=s.photos.egypt&&s.photos.israel?'map':s.photos.egypt?'israel':'egypt';
+      go(next);
+      if(next!=='map'){hintUntil=time+9;note('사진을 남겼어요. '+places[next].label+'으로 가요.');}
+    }
   }
   by('pastureShutter').onclick=takePicture;
   by('pastureFold').onclick=()=>{
@@ -375,30 +445,52 @@
   function action(){
     if(panel.open||by('pastureHud').hidden)return;
     if(s.step==='witness'){if(witnessTime>=5.7)go(['ending','shepherd','divide'][age]);return;}
+    pointed='';
     if(near==='bench'){
       s.bottle=true;save();dialog('탐험대 장비','가죽 물병',[c.bottle],[next('현장으로',dismiss)],dismiss);return;
     }
     if(near==='high'){openHigh();return;}
     if(near==='pulley'&&s.step==='pulley'){go('hoist');return;}
-    if(near===s.step&&(s.step==='egypt'||s.step==='israel')){go(s.step==='egypt'?'lensEgypt':'lensIsrael');return;}
+    if(s.step==='egypt'||s.step==='israel'){
+      if((near==='egypt'||near==='israel')&&(!s.retake||near===s.step)){
+        go(near==='egypt'?'lensEgypt':'lensIsrael');return;
+      }
+      if(near==='shepherd'||near==='pulley'||near==='egypt'||near==='israel'){
+        hintUntil=time+9;
+        const target=guideSite();
+        updateGuide();
+        note((near==='shepherd'?'목자 곁이에요. ':'')+places[target].label+'에서 사진을 찍어요.');
+        return;
+      }
+    }
     if(near==='shepherd'&&s.step==='shepherd'){
       dialog('『탐험대 이야기』','목자의 손짓',[c.gesture,picture('israel')],[advance('fact','수첩 열기')]);return;
     }
     if(s.completed&&(near==='egypt'||near==='israel')){
       s.retake='done';go(near==='egypt'?'lensEgypt':'lensIsrael');return;
     }
-    if(s.completed)go('family');else note(goal());
+    if(s.completed)go('family');
+    else{
+      hintUntil=time+9;updateGuide();
+      note((near==='shepherd'?'목자 곁이에요. ':'')+goal());
+    }
   }
   function quest(){
     if(s.step==='witness')return;
     if(s.completed){go('family');return;}
     const body=s.step==='shepherd'?[c.goals[1]]:age===2?[c.olderSearch]:[c.question,el('p','🐑','trail-icon')];
-    dialog('휴의 수첩',goal(),body,[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
+    dialog('휴의 수첩',goal(),[...body,...discoveries()],[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
   }
+  window.addEventListener('onyou-soundchange',event=>{
+    if(!active||opts.sound===event.detail)return;
+    opts.sound=event.detail===true;
+    if(!opts.sound)stopVoice();
+    if(panel.open&&panel.textContent.includes('탐험 일시정지'))pause();
+  });
   function pause(){
     dialog(c.title,'탐험 일시정지',[],[
-      next('계속 탐험',()=>{extra=null;show();}),button(opts.sound?'소리 끄기':'소리 켜기',()=>{
-        opts.sound=!opts.sound;opts.soundChanged?.(opts.sound);pause();
+      next('계속 탐험',()=>{extra=null;show();}),BO.quayControls.pauseSound(opts.sound,enabled=>{
+        opts.sound=enabled;opts.soundChanged?.(enabled);
       }),...(s.completed?[button('1분 가족 카드',()=>go('family'))]:[]),button('첫 화면',leave)
     ],()=>{extra=null;show();});
   }
@@ -421,19 +513,73 @@
   });
   stick.addEventListener('pointermove',e=>{if(stickId===e.pointerId)steer(e);});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(e.pointerId===stickId)release();});
+  BO.quayControls.keyboard(stick,()=>active&&stickId===null&&!by('pastureHud').hidden,(x,z)=>{dx=x;dz=z;},action,()=>by('pastureHide').click());
+  field.addEventListener('pointerdown',event=>{
+    if(active&&!panel.open&&event.isPrimary&&event.button===0&&event.target.id==='pastureView'&&s.step!=='witness')BO.quayControls.ripple(field,event);
+  });
+  field.addEventListener('click',event=>{
+    if(!active||panel.open||event.target.id!=='pastureView'||s.step==='witness')return;
+    if(camera())return;
+    const spots=Object.entries(places).map(([id,place])=>({...place,id,y:id==='pulley'?1:.55,rx:1.05,ry:1.35}));
+    spots.push({...places.shepherd,id:'shepherd',x:7.62,z:-.39,y:.84,ry:1.1});
+    spots.push(...BO.quayControls.partySpots(stage,s));
+    const hit=BO.quayControls.pick(event,stage.screen,spots);
+    if(!event.detail)BO.quayControls.ripple(field,event);
+    if(hit?.member!==undefined)return [action,bag,quest][hit.member]();
+    renew();hintUntil=time+9;
+    pointed=hit&&canVisit(hit.id)?hit.id:'';
+    const key=pointed||guideSite();
+    const place=places[key];
+    if(!place)return action();
+    // 두 지점이 겹칠 때도 실제로 짚은 대상을 우선한다.
+    if(hit&&hit.id===key&&Math.hypot(place.x-s.x,place.z-s.z)<levels[age].radius){
+      near=key;return action();
+    }
+    updateGuide();
+    note((pointed?'':(hit?hit.label+' · ':''))+
+      (near===key?place.label+' 곁이에요. 아래 단추를 눌러요.':place.label+' 가까이 걸어가요.'));
+  });
+  window.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||!active||panel.open||!camera()||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.code==='KeyE'||event.code==='Escape'){
+      event.preventDefault();by(event.code==='KeyE'?'pastureShutter':'pastureFold').click();
+    }
+  });
   function nearest(){
+    if(pointed&&time>=hintUntil)pointed='';
+    if(pointed&&Math.hypot(s.x-places[pointed].x,s.z-places[pointed].z)<levels[age].radius)return pointed;
     let radius=levels[age].radius,k='';
     for(const [id,p] of Object.entries(places)){
       const distance=Math.hypot(s.x-p.x,s.z-p.z);if(distance<radius){radius=distance;k=id;}
     }return k;
   }
+  function canVisit(id){
+    if(id==='bench'||id==='high'||id===s.step||id==='shepherd')return true;
+    return (id==='egypt'||id==='israel')&&!s.retake&&(s.completed||s.step==='egypt'||s.step==='israel');
+  }
+  function guideSite(){
+    if(pointed&&time<hintUntil)return pointed;
+    if(s.retake||!['egypt','israel'].includes(s.step))return s.step;
+    if(s.photos.egypt)return 'israel';
+    if(s.photos.israel)return 'egypt';
+    return s.x>0?'israel':'egypt';
+  }
+  function updateGuide(){
+    const guide=guideSite();
+    const target=(age===0||hintUntil>time)?places[guide]:null;
+    by('pastureHint').hidden=!target||!!camera();
+    if(target){
+      const gx=target.x-s.x,gz=target.z-s.z;
+      by('pastureHint').textContent=(near===guide?'':Math.abs(gx)>Math.abs(gz)?(gx>0?'→　':'←　'):(gz>0?'↓　':'↑　'))+target.label;
+    }
+  }
   function render(dt,moving=false){
-    stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,focus:camera(),packed:s.packed,pulley:clock,
+    stage.render({t:time,x:s.x,z:s.z,heading,moving,crouch,gear:lit?'lamp':null,focus:camera(),packed:s.packed,pulley:clock,
       waterTrip:waterTime>0?Math.min(1,(2.6-waterTime)/2.6):0,witness:s.step==='witness'?witnessTime:null,
-      guide:(age===0||hintUntil>time)?places[s.step]:null},dt);
+      guide:(age===0||hintUntil>time)?places[guideSite()]:null},dt);
   }
   function stampedWaterCrossing(){
-    if(s.step!=='israel'||s.retake||s.waterPassed||s.x<-.7)return;
+    if(!['egypt','israel'].includes(s.step)||s.retake||s.waterPassed||s.x<-.7)return;
     s.waterPassed=true;
     if(!s.bottle){s.waterTrips=1;waterTime=2.6;note('탐험대 · 물 길으러 다녀오기');}
     else note('탐험대 · 가죽 물병');
@@ -449,7 +595,8 @@
     const reading=panel.open&&(panel.querySelector('details[open]')||audio&&!audio.paused);
     if(walking){
       const speed=crouch?1.85:3.8;
-      s.x=clamp(s.x+dx*speed*dt,-9.6,9.6);s.z=clamp(s.z+dz*speed*dt,-2.45,4.8);heading=Math.atan2(dx,dz);
+      const step=BO.quayControls.approachStep(stage.mode,stickId,s,places[guideSite()],dx,dz,speed*dt);
+      s.x=clamp(s.x+dx*step,-9.6,9.6);s.z=clamp(s.z+dz*step,-2.45,4.8);heading=Math.atan2(dx,dz);
       renew();stampedWaterCrossing();if(now-lastSave>900){lastSave=now;save();}
     }else if((live&&['pulley','egypt','israel','shepherd'].includes(s.step)&&!extra)||(panel.open&&!reading&&['fact','divide'].includes(s.step))){
       idle+=dt;
@@ -459,28 +606,29 @@
         beckon=true;hintUntil=time+10;by('pastureBag').classList.add('beckon');
       }
     }
-    if(s.step==='hoist'){hoistTime+=dt;updateHoist();render(dt);return;}
+    if(s.step==='hoist'){hoistTime+=dt*(slower?.52:1);updateHoist();render(dt);return;}
     if(!live)return;
     if(waterTime>0)waterTime=Math.max(0,waterTime-dt);
-    near=nearest();field.dataset.near=near;field.dataset.x=s.x.toFixed(2);field.dataset.z=s.z.toFixed(2);
+    const prior=near;
+    near=nearest();
+    if(near&&near!==prior&&pointed===near)note(places[near].label+' 곁이에요. 아래 단추를 눌러요.');
+    field.dataset.near=near;field.dataset.x=s.x.toFixed(2);field.dataset.z=s.z.toFixed(2);
     if(s.step==='witness'){
-      witnessTime+=dt;by('pastureAct').disabled=witnessTime<5.7;
+      witnessTime=observation.update();
       by('pastureHint').hidden=true;render(dt);return;
     }
-    const target=(age===0||hintUntil>time)?places[s.step]:null;
-    by('pastureHint').hidden=!target||!!camera();
-    if(target){
-      const gx=target.x-s.x,gz=target.z-s.z;
-      by('pastureHint').textContent=(near===s.step?'':Math.abs(gx)>Math.abs(gz)?(gx>0?'→　':'←　'):(gz>0?'↓　':'↑　'))+target.label;
-    }
+    updateGuide();
     by('pastureAct').textContent=({pulley:'도르래',egypt:'전망 보기',israel:'전망 보기',high:'높이 보기',bench:'물병',shepherd:'손짓 보기'})[near]||'관찰';
+    if((s.step==='egypt'||s.step==='israel')&&(near==='egypt'||near==='israel')&&s.photos[near])by('pastureAct').textContent='다시 찍기';
+    if((s.step==='egypt'||s.step==='israel')&&(near==='shepherd'||near==='pulley'||s.retake&&near!==s.step&&(near==='israel'||near==='egypt')))by('pastureAct').textContent='전망 찾기';
     by('pastureAct').classList.toggle('young',age===0&&Boolean(near));
     if(noticeUntil<=time)by('pastureNote').textContent='';
     render(dt,walking);
   }
   function open(i,settings={}){
     if(active)return;
-    age=i;s=load(age);opts=settings;active=true;s.started=true;
+    pointed='';age=i;s=load(age);opts=settings;active=true;s.started=true;
+    lit=lamp();
     if(!s.leftPhoto)s.leftPhoto=Math.random()<.5?'egypt':'israel';
     field.hidden=false;by('world').hidden=true;
     stage??=window.PastureStage.create(by('pastureView'));stage.resize();stage.reset(s.x,s.z);field.dataset.renderer=stage.mode;
@@ -495,9 +643,15 @@
   }
   window.PastureField={open,report,hasBottle:i=>load(i).bottle};
   window.addEventListener('resize',()=>{if(active){stage.resize();render(0);}});
-  window.addEventListener('blur',release);
-  window.addEventListener('pagehide',()=>{if(active){save();stopPanel();}});
-  document.addEventListener('visibilitychange',()=>{
-    if(active&&document.hidden){save();release();stopPanel();if(!panel.open)pause();}
+  function interrupt(){
+    if(!active)return;
+    save();release();stopPanel();if(!panel.open)pause();
+  }
+  window.addEventListener('blur',()=>{
+    if(active&&s.step==='witness')interrupt();else release();
   });
+  // 일부 브라우저는 숨김 통지 없이 탭을 동결하거나 이동 기록에 보관한다.
+  window.addEventListener('pagehide',interrupt);
+  document.addEventListener('freeze',interrupt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
 })();

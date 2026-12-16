@@ -51,9 +51,11 @@
         const i=keys.indexOf(s.frogLens);
         const count=keys.filter(k=>notes[k]).length;
         const clue=scene.clues[i];
-        // 확대된 흔적을 가운데로 옮기되, 사진 가장자리 너머의 빈 공간은 보이지 않게 한다.
-        const origin=p=>Math.min(100,Math.max(0,(2.25*p-50)/1.25));
-        picture.style.transformOrigin=clue ? origin(clue.x)+'% '+origin(clue.y)+'%' : '';
+        // 화덕과 반죽판은 부엌 전체와 다른 확대 사진이다. 오프라인 묶음과 웹에 같은 파일을 쓴다.
+        const detail=['dough-frog','oven-frog'][i];
+        picture.src=detail ? BO.palaceWatchImages?.[detail] || 'assets/palace-watch/'+detail+'.png' :
+          BO.palaceWatchImages?.[key] || 'assets/palace-watch/'+key+'.jpg';
+        picture.alt=clue?clue.name:alt;
         picture.classList.toggle('frog-zoom',!!clue);
         pins.forEach((control,n)=>{
           control.hidden=!!clue;

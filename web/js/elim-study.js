@@ -29,19 +29,103 @@
     const caption = el('figcaption');
     const seal = button('말씀 펼치기 · 출 15:27', read, 'ts-seal');
     const back = button(returnLabel, () => dialog.close(), 'ts-back');
+    // 그림 속 나무를 실제 수로 오해하지 않도록 출 15:27에 따른 기호를 따로 센다.
+    const young=app.state.tier==='t1';
+    const groups=el('details',{class:'elim-groups'+(young?' el-oneline':'')});
+    const legend=el('summary',{},'물샘과 종려나무 세기');
+    const collection=el('div',{class:'elim-count'});
+    const field=BO.elimLens.inventory();
+    const copy=field?app.tapAfterDrag(button('그늘막에서 센 묶음 옮기기',()=>{
+      saved.symbols|=field;
+      app.save();render();
+      feedback.textContent='그늘막과 수첩에서 센 묶음을 합쳤어요. 같은 묶음은 한 번만 세요.';
+      focusRow(rows.find((b,i)=>!(saved.symbols&(1<<i)))||compare);
+    },'cs-step')):null;
+    const feedback=el('p',{role:'status'});
+    const compare=button('기록 대조',check,'cs-step');
+    const again=button('다시 세기',()=>{
+      saved.symbols=0;app.save();render();
+      feedback.textContent=young?'맨 위 물샘 한 줄부터 세어 봐요.':'원하는 묶음부터 세어 봐요.';
+      focusRow(rows[0]);
+    },'cs-step');
+    // 피드백이 길어질 때에도 다시 누를 단추가 화면 아래에 걸리지 않게 한다.
+    function focusRow(node){
+      node.focus({preventScroll:true});
+      reveal(node);
+    }
+    function reveal(node){
+      const r=node.getBoundingClientRect();
+      if(r.bottom>window.innerHeight-8||r.top<8)node.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    const guide=el('p',{},young?'한 줄씩 짚어 세어요.':'출 15:27을 따라 수첩에 옮긴 기호예요. 한 줄씩 짚으며 세어 봐요.');
+    groups.append(legend,el('div',{class:'el-sheet'},guide,copy,collection,feedback,
+      el('div',{class:'cs-actions'},compare,again)));
+    saved.symbols=Number.isInteger(saved.symbols)?saved.symbols&1023:0;
+    const rows=[],counts=[];
+    for(const [name,shape,n,total] of [['물샘','spring',4,3],['종려나무','palm',10,7]]){
+      const count=el('strong',{});
+      const stack=el('section',{class:'elim-stack'},count);
+      const start=rows.length;
+      for(let i=0;i<total;i++){
+        const k=rows.length;
+        const row=button('',()=>{
+          saved.symbols^=1<<k;app.save();render();
+          if(young)(rows.find(b=>!b.hidden)||compare).focus({preventScroll:true});
+          feedback.textContent=name+' '+(i+1)+'번째 묶음'+(saved.symbols&(1<<k)?'을 셌어요.':'을 다시 볼게요.');
+          if(effectsEnabled&&score.button.dataset.muted!=='true')sound.play(shape==='spring'?'ripple':'leaves','elim');
+        },'elim-row');
+        row.setAttribute('aria-label',name+' '+(i+1)+'번째 묶음 · '+n+'개');
+        for(let j=0;j<n;j++)row.append(el('i',{class:'elim-'+shape,'aria-hidden':'true'}));
+        stack.append(row);rows.push(row);
+      }
+      counts.push(()=>{
+        const checked=rows.slice(start,start+total).filter((_,i)=>saved.symbols&(1<<(start+i))).length;
+        count.textContent=name+' · '+(checked*n);
+      });
+      collection.append(stack);
+    }
+    function render(){
+      counts.forEach(f=>f());
+      if(copy)copy.disabled=(saved.symbols&field)===field;
+      rows.forEach((b,i)=>{b.classList.remove('elim-missed');b.setAttribute('aria-pressed',String(!!(saved.symbols&(1<<i))));});
+      legend.textContent=young&&groups.open?'물가 그림으로 돌아가기':'물샘과 종려나무 세기'+(saved.symbols===1023?' ✓':'');
+      if(young){
+        const i=rows.findIndex((_,n)=>!(saved.symbols&(1<<n)));
+        rows.forEach((b,n)=>b.hidden=n!==i);
+        if(copy)copy.hidden=copy.disabled;
+        again.hidden=!!copy&&!copy.hidden;
+        guide.textContent=i<0?'다 셌어요. 온우의 기록과 맞춰 봐요.':
+          i<3?'물샘 네 곳씩 묶었어요. 한 줄만 짚어요.':'종려나무 열 그루씩 묶었어요. 한 줄만 짚어요.';
+      }
+    }
+    function check(){
+      const missing=rows.find((b,i)=>!(saved.symbols&(1<<i)));
+      if(missing){
+        feedback.textContent='아직 세지 않은 줄이 있어요. 테두리 안의 기호를 짚어 봐요.';
+        missing.classList.add('elim-missed');focusRow(missing);
+      }else{
+        feedback.textContent='물샘 12곳, 종려나무 70그루예요. 출 15:27에서 확인해요.';
+        focusRow(compare);
+        if(effectsEnabled&&score.button.dataset.muted!=='true')sound.play('found','elim');
+      }
+    }
+    if(young)groups.addEventListener('toggle',()=>{
+      render();if(groups.open)dialog.scrollTop=0;
+    });
+    render();
     const dialog = el('dialog', {class:'ts-dialog cs-dialog elim-dialog', 'aria-labelledby':'elim-study-title'},
       el('article', {class:'ts-page'},
         el('nav', {class:'ts-nav'}, back, score.button),
         el('header', {class:'ts-heading'}, el('small', {}, '『탐험대 이야기』 · 출애굽기 15:27'),
           el('h1', {id:'elim-study-title'}, '엘림의 샘과 종려나무')),
         el('div', {class:'ts-help cs-help'}, actor, el('div', {}, role, status)),
-        el('figure', {class:'cs-card'}, frame, caption), tools, el('div', {class:'cs-actions'}, seal)));
+        el('figure', {class:'cs-card'}, frame, caption), tools, el('div', {class:'cs-actions'}, seal),groups));
     function describe() {
       const campVisible = percent >= 72;
       target.dataset.spot = saved.water ? 'tent' : 'water';
       target.hidden = saved.water && !campVisible || saved.tent === true;
       target.setAttribute('aria-label', saved.water ? '물가의 장막 짚기' : '물결이 보이는 샘 짚기');
-      tools.hidden = !saved.water;
+      tools.hidden = !saved.water;groups.hidden=!saved.tent;
       const who = saved.tent ? 'onwoo' : saved.water ? 'hyu' : 'choeon';
       if (actor.dataset.who !== who) {
         actor.dataset.who = who;
@@ -78,7 +162,7 @@
       const first = !saved.water;
       if (first) saved.water = true;
       else saved.tent = true;
-      if (effectsEnabled) sound.play(first ? 'ripple' : 'shutter', 'elim');
+      if (effectsEnabled && score.button.dataset.muted!=='true') sound.play(first ? 'ripple' : 'shutter', 'elim');
       const moveFocus = document.activeElement === target;
       app.save(); paint(); describe();
       if (moveFocus) (first ? slider : seal).focus({preventScroll:true});
@@ -106,6 +190,10 @@
     for (const type of ['pointerdown','keydown','click']) dialog.addEventListener(type, score.gesture, true);
     for (const type of ['blur','pagehide']) window.addEventListener(type, sound.stop, {signal:controller.signal});
     document.addEventListener('visibilitychange', () => { if (document.hidden) sound.stop(); }, {signal:controller.signal});
+    window.addEventListener('resize',()=>{
+      const active=document.activeElement;
+      if(dialog.open&&groups.open&&groups.contains(active))reveal(active);
+    },{signal:controller.signal});
     dialog.addEventListener('close', () => {
       controller.abort(); score.close(); sound.stop(); dialog.remove(); leave();
     }, {once:true});

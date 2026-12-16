@@ -42,7 +42,64 @@
   // 2차-04: 8~10세는 칸 단추 없이 아래 '다음' 단추 하나로 동풍 → 지나간 밭 → 서풍을 차례로 본다.
   const SURVEY=['east','field','west'];
   function youngNext(marks,here){return SURVEY.find(key=>key!==here&&(key==='field'?!(marks.twig||marks.basket):!marks[key])) || 'west';}
-  function field(hero,slot,view,s,openBook,switchView,shutter){
+  function compareWinds(marks){
+    const trigger=button('바람 견주기',()=>{
+      const dialog=el('dialog',{class:'wind-compare','aria-label':'두 바람의 사진'});
+      const question=el('h2',{});
+      const pair=el('div',{class:'wind-pair'});
+      const feedback=el('p',{role:'status'});
+      let first=true;
+      const cards=[['동풍','서 ← 동','locust-swarm','들판을 덮은 메뚜기 떼'],['서풍','서 → 동','wind','풀이 눕고 바다 쪽 하늘이 열린다']].map(([wind,arrow,key,alt],i)=>{
+        const card=el('button',{type:'button',class:'wind-card','aria-pressed':'false',on:{click:()=>{
+          cards.forEach((c,j)=>{
+            c.setAttribute('aria-pressed',String(i===j));
+            c.classList.toggle('wind-retry',i===j&&i!==(first?1:0));
+          });
+          if(first){
+            if(!i){feedback.textContent='들판 위에 떼가 보여요. 떠날 때의 바람을 다시 찾아봐요.';return;}
+            feedback.textContent='서풍 · 출 10:19';
+            first=false;question.textContent='메뚜기가 날아온 때는 어느 쪽인가요?';
+          }else{
+            if(i){feedback.textContent='서풍에 메뚜기가 떠났어요. 날아온 때의 사진을 찾아봐요.';return;}
+            question.textContent='온 때와 떠난 때를 모두 찾았어요.';
+            feedback.textContent='동풍 · 날아온 때 · 출 10:13 / 서풍 · 떠난 때 · 출 10:19';
+            if(!marks.windPair){marks.windPair=true;app.save();}
+            cards.forEach(c=>{c.disabled=true;c.setAttribute('aria-pressed','true');});
+            close.focus({preventScroll:true});
+          }
+        }}},photo(key,alt),el('b',{},wind),el('span',{},arrow));
+        pair.append(card);
+        return card;
+      });
+      const close=button('사진으로 돌아가기',()=>dialog.close());
+      question.textContent='메뚜기가 떠난 때는 어느 쪽인가요?';
+      dialog.append(el('strong',{},'『탐험대 이야기』 휴의 두 사진'),question,pair,feedback,close);
+      dialog.addEventListener('close',()=>{dialog.remove();trigger.focus({preventScroll:true});},{once:true});
+      trigger.after(dialog);dialog.showModal();
+    });
+    trigger.classList.add('wind-button');
+    return trigger;
+  }
+  // 영상의 대사와 낭독은 동풍(10:12–15)이다. 서풍 사진에는 다음 장면의 첫 문장을 표시한다.
+  function alignStory(hero,view){
+    const panel=hero.closest('.palace-screen')?.querySelector('.palace-panel');
+    const reading=panel?.querySelector('details.palace-reading');
+    if(!reading)return;
+    const summary=reading.querySelector('summary');
+    const bar=panel.querySelector('.young-bar');
+    panel.querySelector('.wind-account')?.remove();
+    if(view!=='west'){
+      if(bar&&reading.contains(bar))reading.before(bar);
+      if(summary.dataset.windLabel)summary.textContent=summary.dataset.windLabel;
+      return;
+    }
+    summary.dataset.windLabel ||= summary.textContent;
+    summary.textContent='동풍 때의 글과 낭독';
+    if(bar)summary.after(bar);
+    const words=BO.palaceChapters[7].beats[4].words;
+    reading.before(el('p',{class:'wind-account'},words.slice(0,words.indexOf('.')+1)));
+  }
+  function field(hero,slot,view,s,openBook,switchView,shutter,music,advance,openMediaDialog){
     const marks=app.state.palace.locustMarks ||= {};
     const young=app.palaceWatch.young(7);
     // 영상 뒤 처음 열리는 칸은 동풍부터 (아직 아무것도 기록하지 않았을 때만).
@@ -68,6 +125,7 @@
     const survey=['field','east','west'].includes(view);
     if(survey){
       hero.dataset.locustSurvey='true';
+      queueMicrotask(()=>{if(hero.dataset.locustView===view)alignStory(hero,view);});
       const group=tabs([['east','날아온 떼'],['field','지나간 밭'],['west','떠난 떼']],'locustPlace','휴의 현장 기록');
       if(young){
         group.hidden=true;
@@ -84,40 +142,87 @@
       title.textContent=young?'수확할 것이 남았을까?':'최온의 현장 수첩 · 수확할 것이 남았을까?';
       hero.replaceChildren(photo('twig','농부가 잎 없는 줄기를 들고 있고 아래쪽 바구니가 비어 있다'));
       const count=()=>Number(!!marks.twig)+Number(!!marks.basket);
+      // 원정과 어린이의 순서대로 보기에서는 한 곳을 기록한다. 단독 자유 관찰은 바로 넘어갈 수도 있다.
+      const required=young||hero.dataset.locustTour==='true';
+      const guidance=()=>[
+        required?'0/2 · 줄기나 바구니 하나를 짚어요. 더 찾기는 선택!':'0/2 · 줄기와 바구니 살피기는 선택이에요.',
+        '1/2 · 기록 완료! 한 곳 더 볼 수 있어요.',
+        '두 모습을 수첩에 나란히 담았어요. · 2/2'
+      ][count()];
+      const inset=el('button',{type:'button',class:'locust-inset',hidden:true});
+      hero.append(inset);
       for(const [key,spot] of [['twig',twig],['basket',basket]]){
         const ring=pin(spot.name,spot.x,spot.y,()=>{
-          mark(key);ring.setAttribute('aria-pressed','true');shutter();
-          status.textContent=spot.note+' · 발견 '+count()+'/2';
+          if(!marks[key]){mark(key);shutter();}
+          ring.setAttribute('aria-pressed','true');
+          inset.replaceChildren(photo(spot.detailPhoto,spot.name+' 확대'));
+          inset.setAttribute('aria-label',spot.name+' 크게 보기');
+          inset.hidden=false;
+          inset.onclick=()=>{
+            const close=button('들판으로',()=>dialog.close());
+            const dialog=el('dialog',{class:'locust-photo','aria-label':spot.name},
+              photo(spot.detailPhoto,spot.name+' 확대'),el('p',{},spot.note),close);
+            dialog.addEventListener('close',()=>{
+              dialog.remove();inset.hidden=true;ring.focus({preventScroll:true});
+            },{once:true});
+            tools.append(dialog);dialog.showModal();
+          };
+          status.textContent=(young?'':spot.note+' ')+guidance();
+          const reminder=hero.closest('.palace-screen')?.querySelector('.palace-tour-need');
+          if(reminder){reminder.hidden=true;reminder.textContent='';}
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
-      status.textContent='줄기와 바구니 안을 짚어 보세요. · 발견 '+count()+'/2';
+      status.textContent=guidance();
       tools.append(status);
       if(young)status.dataset.youngTask='';
-      else tools.append(button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
+      else{
+        if(app.locustNotebook)tools.append(app.locustNotebook(marks,false,openMediaDialog));
+        tools.append(button('들판의 기록 · 출 10:15',()=>openBook('10:15')));
+      }
       return null;
     }
     if(view==='arrival'||view==='east'||view==='west'){
       const east=view!=='west', side=east?'east':'west', wind=east?'동풍':'서풍';
       const start=east?4:0, end=east?0:4, key=east?'locustEastDial':'locustWestDial';
       let value=Number.isInteger(s[key]) && s[key]>=0 && s[key]<=4?s[key]:start;
-      title.textContent=(young?'':'휴의 바람 기록계 · ')+wind;
+      title.textContent=(young?'':'휴의 바람 기록계 · ')+wind+(east?'':' · 출 10:19');
       hero.replaceChildren(east?photo('locust-swarm','들판 위 하늘을 덮으며 날아오는 메뚜기 떼'):photo('wind','풀잎이 눕고 바다 쪽 하늘이 열린다'));
       // 8~10세 영상 칸은 예상 고르기 한 가지만 한다. 바람 기록은 영상 뒤 현장에서 한다.
       if(young&&view==='arrival'){title.textContent='날아오는 메뚜기 떼';return 'palace-locust-east';}
       // 바람은 본문대로 흐른다. 플레이어는 관측 손잡이만 움직인다.
-      const trace=el('div',{class:'locust-trace '+side,'aria-hidden':'true'},el('span',{},east?'서 ← 동':'서 → 동'));
-      hero.append(trace);
+      const clue=el('span',{},east?'서 ← 동':'서 → 동');
+      const trace=el('div',{class:'locust-trace '+side,'aria-hidden':'true'},clue);
+      // 동풍 때는 왼쪽으로, 서풍 때는 오른쪽으로 휘는 관측 깃발. 정지 모드에서도 방향을 읽을 수 있다.
+      const vane=el('span',{class:'locust-vane '+side,'aria-hidden':'true'},el('i',{}));
+      const map=el('div',{class:'locust-map','aria-hidden':'true'},vane,trace);
+      hero.append(map);
       const instruction=east?'동쪽에서 서쪽으로':'서쪽에서 동쪽으로';
       const slider=el('input',{type:'range',min:0,max:4,step:1,value,'aria-label':wind+' 관측 손잡이'});
-      const track=el('div',{class:'locust-track'},el('span',{},'서'),slider,el('span',{},'동'));
+      const sides=[0,4].map((edge,i)=>{
+        const arrow=button(i?'동 →':'← 서',()=>{
+          if(edge===end){move(edge);return;}
+          clue.hidden=false;
+          map.classList.add('retrace');
+          status.textContent=young?'깃발 끝이 향한 쪽을 짚어요.':'깃발과 반대예요. 바람이 불어오는 곳과 가는 곳을 구별해 봐요.';
+        });
+        arrow.setAttribute('aria-label',(i?'동':'서')+'쪽으로 기록');
+        return arrow;
+      });
+      const track=el('div',{class:'locust-track'},sides[0],slider,sides[1]);
       const step=button('한 칸 따라가기',()=>move(value+(east?-1:1)));
+      const compare=compareWinds(marks);
       function sync(){
         slider.value=String(value);
         const progress=Math.abs(value-start);
         slider.setAttribute('aria-valuetext',instruction+' · '+progress+'/4');
         step.disabled=value===end;
-        status.textContent=value===end?wind+'을 따라간 방향이 수첩에 남았어요.':young?'바람이 불어 가는 '+(east?'서쪽':'동쪽')+'으로 손잡이를 옮겨 보세요. · '+progress+'/4':instruction+' 바람을 따라 손잡이를 옮겨 보세요. · '+progress+'/4';
+        compare.hidden=!(marks.east&&marks.west);
+        map.classList.remove('retrace');
+        vane.style.left=(16+value*17)+'%';
+        clue.hidden=!(young&&east||value===end);
+        status.textContent=value===end?(young?'방향을 기록했어요.':wind+' · '+instruction+' 기록했어요.'):
+          young?'깃발을 보고 방향을 골라요.':app.state.tier==='t3'?'바람의 이름은 어디에서 따왔을까요? 떼가 갈 쪽을 골라요.':'깃발을 보고 떼가 갈 쪽을 고르거나 손잡이를 끌어요.';
       }
       function move(to){
         value=Math.min(4,Math.max(0,to));s[key]=value;
@@ -126,6 +231,8 @@
       }
       slider.addEventListener('input',()=>move(Number(slider.value)));
       sync();tools.append(track,status,step);
+      if(!young&&survey&&app.locustNotebook)tools.append(app.locustNotebook(marks,false,openMediaDialog));
+      tools.append(compare);
       if(young)track.dataset.youngTask='';
       else tools.append(button(wind+'의 기록 · 출 '+(east?'10:13':'10:19'),()=>openBook(east?'10:13':'10:19')));
       return east?'palace-locust-east':'palace-locust-west';
@@ -134,7 +241,7 @@
       question:['왕궁에 불려 온 두 사람','audience','왕궁에 선 모세와 아론','10:8',null],
       company:['누가 함께 갈까?','flock','왕좌의 바로가 가리키는 쪽에 모세와 아론이 서 있다','10:9','palace-court'],
       limit:['바로가 내건 조건','throne','왕좌에 앉아 있는 바로','10:11','palace-court'],
-      shore:['서풍 뒤의 바다','wind','서풍이 지나간 바닷가와 풀','10:19','palace-locust-west'],
+      shore:['서풍 뒤의 바다','locust-empty-shore','왼쪽에 갈대가 보이고 메뚜기가 떠난 바다 위로 빈 수평선이 이어진다','10:19','palace-locust-west'],
       king:['그 뒤 왕궁에서','hail-end','왕궁 문 쪽을 바라보는 바로와 신하들','10:20',null]
     };
     const [heading,key,alt,ref,cue]=views[view];title.textContent=(young?'':view==='question'?'최온과 찾기 · ':'온우의 기록 · ')+heading;
@@ -156,6 +263,15 @@
     if(!marks||!Object.keys(marks).length)return null;
     const entry=el('section',{class:'pf-entry'},el('h3',{},'메뚜기가 온 들과 두 바람'),el('p',{},'『탐험대 이야기』 관찰 기록'),
       el('ul',{},Object.entries(labels).filter(([key])=>marks[key]).map(([,name])=>el('li',{},name))));
+    if(marks.twig&&marks.basket)entry.append(el('div',{class:'locust-pair'},...[twig,basket].map(spot=>
+      el('figure',{},photo(spot.detailPhoto,spot.name+' 확대'),el('figcaption',{},spot.name)))));
+    if(app.locustNotebook&&!app.palaceWatch.young(7)&&(marks.windNotebook||marks.east||marks.west||marks.twig||marks.basket)){
+      entry.append(app.locustNotebook(marks,true));
+    }
+    if(marks.east&&marks.west){
+      if(marks.windPair)entry.append(el('p',{},'✓ 두 바람 대조 · 출 10:13, 19'));
+      entry.append(compareWinds(marks));
+    }
     if(marks.shore&&marks.king)entry.append(button('말씀 인장 · 출 10:19–20',()=>openBook('10:20')));
     return entry;
   }

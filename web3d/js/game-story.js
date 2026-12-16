@@ -17,12 +17,22 @@ BO3D.gameModules.story = function (G) {
       G.overlay.className = 'overlay3 menu3 pad';
       G.overlay.replaceChildren(G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
         G.el('p', { class: 'game-sub', text: age + ' · ' + details }),
-        G.btn('이어서 탐험하기', G.resume, 'wide'), G.btn('처음부터 다시', G.restart, 'quiet'));
+        G.btn('이어서 탐험하기', G.resume, 'wide'), G.btn('처음부터 다시', G.restart, 'quiet'), G.mapLink());
       G.overlay.hidden = false;
       return;
     }
     var tier = G.S.tier, ch = G.S.ch, picked = false;
     var ids = ['choeon', 'hyu', 'onwoo'];
+    // 이어 하기는 위에서 3D 진행을 유지한다. 새 탐험도 선택만 미리 맞추고 직접 시작한다.
+    if (G.fromMap && fresh !== true) {
+      try {
+        var main = JSON.parse(localStorage.getItem('bo_demo_v1'));
+        var selected = G.C.tiers.find(function (option) { return option.id === main?.tier; });
+        if (main?.v === 1 && selected && ids.includes(main.char)) {
+          tier = selected.id; ch = main.char;
+        }
+      } catch (_) { /* 저장을 읽을 수 없으면 기존 선택으로 연다. */ }
+    }
     var tb = G.C.tiers.map(function (t) {
       return G.el('button', { class: 'tier', 'aria-pressed': 'false', on: { click: function () { tier = t.id; if (!picked) ch = t.char; sync(); } } },
         G.el('span', { class: 'age', text: t.label }), G.el('span', { class: 'nm', text: t.name }), G.el('span', { class: 'ds', text: t.desc }));
@@ -31,20 +41,23 @@ BO3D.gameModules.story = function (G) {
       return G.el('button', { class: 'char', 'aria-pressed': 'false', on: { click: function () { ch = id; picked = true; sync(); } } },
         G.avatar(id), G.el('span', { class: 'nm', text: G.C.chars[id].name }), G.el('span', { class: 'ag', text: G.C.chars[id].age + '살' }));
     });
+    var levelNote = G.el('p', { class: 'tier-note', role: 'status' });
     function sync() {
       G.C.tiers.forEach(function (t, i) { tb[i].setAttribute('aria-pressed', String(t.id === tier)); });
       ids.forEach(function (id, i) { cb[i].setAttribute('aria-pressed', String(id === ch)); });
+      levelNote.textContent = G.C.tiers.find(function (t) { return t.id === tier; }).desc;
     }
     sync();
-    G.overlay.className = 'overlay3 menu3 pad';
+    G.overlay.className = 'overlay3 menu3 setup3 pad';
     G.overlay.replaceChildren(
-      G.el('div', { class: 'eyebrow', text: '출애굽기 3장 · 3D 한 장면 샘플' }),
+      G.entryLabel('요단강과 호렙 · 3D 체험판'),
       G.el('h1', { class: 'game-title', text: '성경 탐험대' }),
-      G.el('p', { class: 'game-sub', text: '직접 걸어가서 그 자리를 지켜봐요' }),
-      G.el('h2', { text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb),
-      G.el('h2', { text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
+      G.el('p', { class: 'game-sub', text: '앞 이야기 · 세 친구는 애굽에서 이스라엘 사람들이 벽돌을 만드는 모습을 보았어요.' }),
+      G.el('h2', { class: 'pick-tier', text: '몇 살 탐험대인가요?' }), G.el('div', { class: 'tier-list' }, tb), levelNote,
+      G.el('h2', { class: 'pick-friend', text: '누가 되어 탐험할까요?' }), G.el('div', { class: 'char-row' }, cb),
       G.btn('탐험 시작', function () { G.S.tier = tier; G.S.ch = ch; if (G.C3 && BO3D.jordan) G.route(); else begin(); }, 'wide'),
       G.el('p', { class: 'fine', text: '감수 전 샘플입니다. 그래픽은 단순한 3D이며, 탐험하는 구조를 확인하기 위한 것입니다.' }));
+    G.overlay.scrollTop = 0;
     G.overlay.hidden = false;
   }
 
@@ -366,7 +379,10 @@ BO3D.gameModules.story = function (G) {
       kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 기록' }), G.el('p', { text: c.prompt }), note));
       // 뜻과 삶의 적용을 묻는 질문은 목사님 감수 뒤에 이 자리에 넣는다. 감수 업무는 아이 화면에 적지 않는다 (8~10세 검증 고칠 곳 8).
     }
-    kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + G.dexCount() + ' / ' + G.DEX.length + '장을 담았어요. 더 둘러보며 남은 사진을 찍을 수 있어요.' })));
+    var photos = G.dexCount();
+    var nextPhoto = photos === G.DEX.length ? '도감을 모두 채웠어요.' : '더 둘러보며 남은 사진을 찍을 수 있어요.';
+    kids_.push(G.el('div', { class: 'closebox' }, G.el('h3', { text: '탐험 도감' }), G.el('p', { text: '지금까지 ' + photos + ' / ' + G.DEX.length + '장을 담았어요. ' + nextPhoto })));
+    kids_.push(G.bushReviewButton());
     kids_.push(G.el('div', { class: 'closebox reward3' }, G.el('h3', { text: '탐험대 이야기' }), G.el('p', { text: (G.partsFound < G.PARTS.length ? '남은 부품 ' + (G.PARTS.length - G.partsFound) + '개를 찾아 타임머신으로 돌아가요. ' : '부품을 다 찾았으니 타임머신으로 돌아가요. ') + '아지트에서 탐험 모자를 쓸 수 있게 됐어요. 믿음의 점수가 아니라, 다녀온 곳을 기념하는 물건이에요.' })));
     sheetOverlay(kids_, [G.btn('처음부터', G.restart, 'plain'), G.btn('계속 탐험하기', freeExplore)]);
   }

@@ -4,6 +4,20 @@ BO3D.gameModules.ui = function (G) {
   'use strict';
   var objText, toastEl, panelBody, panelFoot, panel;
 
+  // 지도에서 들어온 경우에만 돌아갈 길을 둔다. WebGL 초기화가 실패해도 쓸 수 있다.
+  G.fromMap = new URLSearchParams(location.search).get('from') === 'home';
+  G.mapLink = function (small) {
+    // replaceChildren은 비어 있는 자리에 null을 주면 글자 그대로 표시한다.
+    if (!G.fromMap) return document.createDocumentFragment();
+    var path = location.pathname.includes('/web3d/') ? '../web/index.html' : './preview.html';
+    return G.el('a', { class: small ? 'map-back' : 'btn quiet', href: path + '#home',
+      'aria-label': '탐험 입구로 돌아가기', text: small ? '탐험 입구로' : '탐험 입구로 돌아가기' });
+  };
+  G.entryLabel = function (text) {
+    var label = G.el('div', { class: 'eyebrow', text: text });
+    return G.fromMap ? G.el('div', { class: 'map-head' }, G.mapLink(true), label) : label;
+  };
+
   function hideLoading() {
     var ld = document.getElementById('loading3');
     if (ld) ld.remove();
@@ -17,7 +31,7 @@ BO3D.gameModules.ui = function (G) {
         G.el('h1', { id: 'webgl-title', text: '이 기기에서는 3D 탐험을 열 수 없어요' }),
         G.el('p', { text: '다른 휴대폰이나 컴퓨터에서 다시 열어 주세요.' }),
         new URLSearchParams(location.search).get('mission') === 'prologue' ?
-          G.el('a',{class:'btn onpaper',href:(location.pathname.includes('/web3d/')?'../web/index.html':'./index.html')+'#horeb',text:'2D 호렙 탐사 열기'}) : null)));
+          G.el('a',{class:'btn onpaper',href:(location.pathname.includes('/web3d/')?'../web/index.html':'./index.html')+'#horeb',text:'2D 호렙 탐사 열기'}) : G.mapLink())));
   };
 
   G.setMuted = function (muted) {
@@ -27,9 +41,11 @@ BO3D.gameModules.ui = function (G) {
   };
   function setObjective(t) { objText.textContent = t; }
   function toast(html, who) {
-    // 첫 탐험의 알림은 도움말과 거리 표시 바로 아래에 놓는다.
-    if (G.cur === 'horeb' && G.state === 'explore' && G.step === 0) G.hud.appendChild(toastEl);
+    // 호렙의 부품을 찾는 동안에는 어느 단계에서든 알림이 거리와 방향을 가리지 않게 한다.
+    var partSearch = G.cur === 'horeb' && G.detectorPart >= 0;
+    if (G.state === 'explore' && (G.cur === 'jordan' || partSearch || (G.cur === 'horeb' && G.step === 0))) G.hud.appendChild(toastEl);
     else G.ui.insertBefore(toastEl, G.dexBtn);
+    toastEl.classList.toggle('part-note', partSearch);
     toastEl.replaceChildren();
     if (who) { G.add(toastEl, [G.avatar(who), G.el('span', {}, G.el('b', { text: G.C.chars[who].name + ' ', style: 'color:' + G.C.chars[who].color }), html)]); }
     else G.add(toastEl, G.el('span', { text: html }));
@@ -62,10 +78,11 @@ BO3D.gameModules.ui = function (G) {
       G.el('div', { class: 'narr-meta' }, gloss.refs[tier].map(function (ref) { return G.refChip(ref); })));
   }
 
-  function fieldPhoto(onIdentify, identifyOnly) {
+  function fieldPhoto(onIdentify, identifyOnly, study) {
     if (!G.dex.sheep) return null;
-    var photo = G.el('img', { alt: '', src: G.dex.sheep });
-    if (!G.flockMarks.length) {
+    var photo = G.el('img', { alt: '', src: study ? study.image : G.dex.sheep });
+    var targets = study ? study.marks : G.flockMarks;
+    if (!targets.length) {
       photo.alt = '광야에서 직접 찍은 동물 무리';
       return G.el('figure', { class: 'field-observation' }, photo, G.el('figcaption', {},
         G.el('b', { text: '내가 찍은 사진' }), '사진을 살펴보고 보기에서 골라요.'));
@@ -88,7 +105,7 @@ BO3D.gameModules.ui = function (G) {
           var rect = picture.getBoundingClientRect();
           if (e.detail) aim((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
           else aim(x, y);
-          var hit = G.flockMarks.some(function (p) {
+          var hit = targets.some(function (p) {
             return Math.hypot(x - p[0] / 1000, y - p[1] / 1000) <= Math.max(p[2] / 1000, 12 / rect.width);
           });
           marker.classList.toggle('found', hit);
@@ -101,14 +118,14 @@ BO3D.gameModules.ui = function (G) {
         }
       } }, photo, marker);
     return G.el('figure', { class: 'field-observation' }, picture, G.el('figcaption', {},
-      G.el('b', { text: '내가 찍은 사진' }), message,
+      G.el('b', { text: study ? '방금 찍은 사진' : '내가 찍은 사진' }), message,
       G.el('small', { id: 'field-photo-keys', text: '키보드는 방향키로 조준하고 Enter로 확인해요.' })));
   }
 
   /* 물음과 보기 순서는 승인된 horeb 자료에서 읽는다.
    * 샤론이 처음 말하는 물음 1 앞에서 자기소개를 한다 (docs/11 7.1, 7.2의 2·3번 글. 8~10세는 두 화면).
    * 세 물음 모두 맞힌 뒤에는 성경 표시와 샤론의 안내를 두 화면으로 나눈다 (docs/11 7.3). */
-  function detectorQuestion(item, index, onReady, savedPage) {
+  function detectorQuestion(item, index, onReady, savedPage, study) {
     var data = G.C3.horeb, sharon = G.C3.sharon, tier = G.S.tier, q = item.q[tier], solved = false;
     var split = q.prompt.search(/[.?] /);
     var speech = sharonSay('ask', split === -1 ? q.prompt : q.prompt.slice(0, split + 1));
@@ -155,7 +172,7 @@ BO3D.gameModules.ui = function (G) {
       showPanel([
         G.el('div', { class: 'q-kicker', 'data-detector-quiz': String(index), text: sharon.kicker + ' ' + (index + 1) + ' / ' + data.quiz.length }),
         G.el('div', { class: 'narr-meta' }, tier === 't2' ? G.refChip(item.ref) : G.el('span', { text: data.bookHint[tier] })),
-        speech, continuation, index === 0 ? fieldPhoto(correct) : null, G.el('div', { class: 'opts' }, opts), noteBox
+        speech, continuation, index === 0 ? fieldPhoto(correct, false, study) : null, G.el('div', { class: 'opts' }, opts), noteBox
       ], []);
     }
     function introPage(lines, next) {
@@ -183,7 +200,6 @@ BO3D.gameModules.ui = function (G) {
    * - 다른 말을 누르면 답을 보이지 않고, 남은 말이 든 문장을 '다시 읽을 구간'으로 표시한다.
    * - '단서가 필요해요'는 처음에 읽을 구간을, 4초가 지나 다시 누르면 남은 말을 반짝인다. */
   var READ_FIRST = 4000;
-  function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function findParts(text, words) {
     var hits = [];
     for (var k = 0; k < words.length; k++) {
@@ -235,7 +251,8 @@ BO3D.gameModules.ui = function (G) {
         var p = Number(w.dataset.at);
         w.classList.toggle('find-zone', p >= span[0] && p < span[1]);
       });
-      zoneAt = Date.now();
+      zoneAt = performance.now();
+      G.readingSentence = node;
     }
     node.addEventListener('click', function (e) {
       var w = e.target.closest('.find-word');
@@ -244,10 +261,21 @@ BO3D.gameModules.ui = function (G) {
         w.classList.remove('nudge'); w.classList.add('found'); w.setAttribute('aria-pressed', 'true');
         got++; done.push(Number(w.dataset.word));
         Array.prototype.forEach.call(node.querySelectorAll('.find-zone'), function (z) { z.classList.remove('find-zone'); });
-        zoneAt = 0;
+        zoneAt = 0; G.readingSentence = null;
         note.textContent = got === total ? '찾았어요!' : countWord(got) + ' 찾았어요. ' + countWord(total - got) + ' 남았어요.';
         if (G.FX) G.FX.audio.chime();
-        if (got === total) setTimeout(onAll, calm() ? 0 : 450);
+        if (got === total) {
+          // 느린 화면에서도 표시를 그린 뒤 읽을 시간을 둔다. 동작 줄이기에서도 글은 생략하지 않는다.
+          G.foundNote = note;
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              setTimeout(function () {
+                if (G.foundNote === note) G.foundNote = null;
+                if (node.isConnected) onAll();
+              }, 650);
+            });
+          });
+        }
         return;
       }
       if (e.target.closest('.w')) { zone(); note.textContent = '표시한 문장을 다시 읽어 보세요.'; }
@@ -255,8 +283,9 @@ BO3D.gameModules.ui = function (G) {
     function help() {
       if (!left().length) return;
       if (!zoneAt) { zone(); note.textContent = '표시한 문장을 천천히 읽어 보세요.'; }
-      else if (Date.now() - zoneAt < READ_FIRST) note.textContent = '표시한 문장을 먼저 끝까지 읽어 보세요.';
+      else if (performance.now() - zoneAt < READ_FIRST) note.textContent = '표시한 문장을 먼저 끝까지 읽어 보세요.';
       else {
+        G.readingSentence = null;
         note.textContent = '반짝이는 말을 눌러 보세요.';
         left().forEach(function (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
         left()[0].focus({ preventScroll: true });
@@ -325,7 +354,8 @@ BO3D.gameModules.ui = function (G) {
       G.el('div', { class: 'obj' }, G.icon('compass'), objText), G.flockHelp, G.track);
     G.knob = G.el('i', {}), G.base = G.el('div', { class: 'stick', hidden: '' }, G.knob);
     G.hint = G.el('div', { class: 'hint', hidden: '' }, '왼쪽 아래를 누른 채 밀면 걸어요. 오른쪽을 밀면 둘러봐요. 사진기 버튼으로 본 것을 찍어 도감에 담아요.');
-    toastEl = G.el('div', { class: 'toast3', hidden: '' });
+    if (window.matchMedia('(pointer:fine)').matches) G.hint.textContent = '방향키로 걷고 Q·E로 둘러봐요. F를 눌러 사진을 찍어요.';
+    toastEl = G.el('div', { class: 'toast3', hidden: '', role: 'status' });
     panelBody = G.el('div', { class: 'sheet-body pad' }), panelFoot = G.el('div', { class: 'sheet-foot pad' });
     panel = G.el('div', { class: 'panel3 sheet', hidden: '' }, panelBody, panelFoot);
     G.overlay = G.el('div', { class: 'overlay3', hidden: '' });

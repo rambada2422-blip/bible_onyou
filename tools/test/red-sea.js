@@ -42,7 +42,7 @@ async function visit(browser,origin,entry,viewport,out) {
   assert(await b('건너온 바다 돌아보기').isHidden());
   await visibleArt('wind');
   for(let i=0;i<8;i++)await tap('앞으로 걷기');
-  assert((await page.locator('.rs-story').innerText()).includes('양쪽에서 물이 벽처럼'));
+  assert((await page.locator('.rs-story').innerText()).includes('양쪽에 물이 벽처럼 서 있는 사이로'));
   await visibleArt('walls');
   if(raw){
     await tap('물벽 올려다보기');assert.equal(await page.locator('.rs-frame').getAttribute('data-gaze'),'water');

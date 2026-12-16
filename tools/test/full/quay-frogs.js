@@ -232,6 +232,11 @@ async function play(browser, age, viewport, preRead = false) {
     assert.equal(await field.getAttribute('data-stage'), 'photoResult', '다시 보기는 진행 단계를 바꾸지 않음');
     // Young explorers hear the reading after the silent film; older explorers can skip the clip.
     if (age === 0) {
+      await page.waitForFunction(()=>document.querySelector('#frogPanel video')?.ended===true,null,{timeout:20000});
+      await page.waitForTimeout(700);
+      assert(await panel.locator('video').isVisible(),'6초 뒤에도 본문과 영상이 함께 남아야 함');
+      assert.match(await text(),/8:5–6/);
+      await panel.locator('[data-frog-next]').tap();
       await panel.locator('video').waitFor({ state:'detached', timeout:20000 });
       await page.locator('#frogTitle').filter({ hasText:'그릇 안을 사진으로 찍기' }).waitFor({ timeout:30000 });
     } else {

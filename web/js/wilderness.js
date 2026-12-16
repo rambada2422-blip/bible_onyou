@@ -37,6 +37,17 @@
     if(!Array.isArray(s.earned))s.earned=[];
     s.earned=stages.map((_,i)=>s.earned[i]===true);
     if(typeof s.sound!=='boolean')s.sound=true;
+    if(!s.sketches||typeof s.sketches!=='object'||Array.isArray(s.sketches))s.sketches={};
+    if(!Array.isArray(s.tentNotes))s.tentNotes=[];
+    for(const key of ['marah','elim','manna','sabbath','rock']){
+      const record=s.sketches[key];
+      if(!record||typeof record!=='object'||Array.isArray(record))delete s.sketches[key];
+      else{
+        for(const field of ['rest','given'])if(!inRange(record[field],0,7))delete record[field];
+        if(record.pairedOnce!==true)delete record.pairedOnce;
+        for(const field of ['routes','paired'])if(!inRange(record[field],0,3))delete record[field];
+      }
+    }
     if(!inRange(s.baseCount,0,6+stages.length))s.baseCount=0;
     stages.forEach((_,i)=>{
       const p=s.stops[i];
@@ -123,6 +134,10 @@
       mark.style.left=markerX+'%';mark.style.top=(100*(stage.groundPoint[1]-y)/h)+'%';
       photo.append(mark);
       controls.append(el('label',{},el('span',{},'두 기록 포개기'),slider),tip);
+      // 독립 수첩은 광야를 아직 열지 않아도 쓸 수 있다. 두 진도는 따로 두고 무늬만 전달한다.
+      BO.morningDew.mount(controls,actions.dewBook||p,()=>{
+        app.save();actions.play('found');
+      });
       ground={controls,photo,set(percent,feedback){
         const i=percent>=markerX?1:0;
         p.groundSplit=percent;slider.value=String(percent);
@@ -155,11 +170,14 @@
   const waterCards={marah:'water',elim:'water',manna:'food',sabbath:'food',rock:'water'};
   function open(leave,trail,showShelf,mountain=false,entry,tour=null){
     const s=load(),sound=BO.wildFeel.audio();
+    if(!mountain&&app.state.exodusTrail?.mannaNotes?.dewStripe===true)s.dewStripe=true;
     const start=mountain?firstMountain:0, end=mountain?stages.length-1:firstMountain-1;
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
-    const play=key=>{if(s.sound&&!document.hidden)sound.play(key,stage.id);};
+    const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
+    const play=key=>{if(s.sound&&!muted()&&!document.hidden)sound.play(key,stage.id);};
+    function soundChanged(event){if(!event.detail)sound.stop();}
     function pause(){
       clearTimeout(timer);
       if(startTime!==null)elapsed+=performance.now()-startTime;
@@ -178,7 +196,7 @@
       if(document.hidden){pause();sound.stop();}else schedule();
     }
     function pageHide(){pause();sound.stop();}
-    function route(fn){closed=true;pause();sound.stop();music?.close();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('blur',pageHide);window.removeEventListener('focus',schedule);fn();}
+    function route(fn){closed=true;pause();sound.stop();music?.close();window.removeEventListener('onyou-soundchange',soundChanged);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('blur',pageHide);window.removeEventListener('focus',schedule);fn();}
     function sinai(){return stage.id==='sinai';}
     // 2차-06: 8~10세 판은 한 친구의 역할 하나만 직접 한다. 첫 판은 최온, 다시 할 때는 고른 친구. 나이를 고르지 않은 미리보기·직접 주소는 예전 판 그대로다.
     function young(){return s.mode===0&&!!app.state.tier&&!mountain;}
@@ -208,14 +226,83 @@
     }
     const relayLines=()=>rock()?['빈 항아리를 사진에 담았어요','반석에서 나는 물소리를 녹음했어요','흐르는 물길을 따라 수첩에 그렸어요']:
       ['접사 렌즈로 살펴봤어요','눈금을 「'+stage.units[stage.aim]+'」에 맞췄어요','「'+stage.choices[stage.match]+'」 이름표를 골랐어요'];
+    // 어린 연령은 맡은 한 가지 일만 직접 한다. 내 관찰과 뒤를 맡은 친구의 응답을 구분한다.
+    function exchange(){
+      const me=role(),mate=(me+1)%3;
+      const entries={
+        marah:[['백성','나무'],['물결을 봐!', '나무를 찾았어!', '파문이 보여!']],
+        elim:[['샘','장막'],['나뭇잎이 보여!', '샘을 찾았어!', '그늘이 보여!']],
+        sabbath:[['여섯째','일곱째'],['두 몫이야!', '장막이 보여!', '쉬는 날이야!']],
+        rock:[['항아리','물길'],['물소리가 들려!', '물길을 그렸어!', '물길이 이어졌어!']]
+      };
+      const entry=entries[stage.id];if(!entry)return null;
+      const [labels,answers]=entry;
+      const split=me===0&&inRange(p.closeup,0,100)?p.closeup:50;
+      const focus=split<34?0:split>66?1:-1;
+      const item=rock()?['항아리 사진','물소리 녹음','물길 그림'][me]:
+        me===0?(focus<0?'두 사진':labels[focus]+' 사진'):me===1?stage.units[stage.aim]+' 눈금':stage.choices[stage.match];
+      const answer=stage.frames&&me===0&&focus===1?'쉬는 날이야!':answers[me];
+      return {mate,labels,split,item,answer};
+    }
     function relay(){
-      const lines=relayLines();
-      return el('ol',{class:'wf-relay','aria-label':'세 친구의 기록'},crew.map((a,i)=>
-        el('li',{class:i===role()?'wf-relay-mine':'',title:lines[i]},el('b',{},a.name),el('span',{},label(i)))));
+      const lines=relayLines(),pair=exchange();
+      return el('ol',{class:'wf-relay','aria-label':'세 친구의 기록'},crew.map((a,i)=>{
+        const mine=i===role(),reply=pair&&i===pair.mate;
+        const content=reply?pair.answer:mine&&pair?pair.item:label(i);
+        return el('li',{class:mine?'wf-relay-mine':reply?'wf-answer':'',title:lines[i]},
+          pair?BO.wildFeel.portrait(a.id,reply?'smile':'neutral'):null,el('b',{},a.name),el('span',{},content));
+      }));
+    }
+    function readRelay(){
+      const pair=exchange();
+      const lines=relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ');
+      return readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+lines+
+        (pair?' 내가 맡은 기록은 '+pair.item+'. '+crew[pair.mate].name+'의 대답. '+pair.answer:''));
+    }
+    // 접사로 같은 자리의 두 기록을 나란히 본다. 눈금으로 어느 쪽을 크게 남길지 고른다.
+    function compareNear(complete){
+      const pair=exchange();if(!pair||rock()||!complete&&p.phase!==0)return;
+      const views=stage.frames?stage.photoCrops.map((crop,i)=>({crop,later:!!i})):
+        [stage.observations[stage.id==='marah'?1:0],stage.observations[2]];
+      const row=el('div',{class:'wf-near-pair'});
+      const photos=views.map(({crop,later},i)=>{
+        const source=el('canvas',{}),picture=el('canvas',{width:440,height:252,role:'img',
+          'aria-label':stage.evidence[i][0]+' · '+(stage.frames?stage.trail[i][0]:views[i].label)});
+        paint(source,later);
+        const k=source.width/800;
+        picture.getContext('2d').drawImage(source,...crop.map(v=>v*k),0,0,440,252);
+        const photo=el('figure',{},picture,el('figcaption',{},pair.labels[i]));
+        row.append(photo);return photo;
+      });
+      const root=el('div',{class:'wf-near'+(complete?' wf-near-done':'')},row);
+      const pick=el('input',{type:'range',min:0,max:100,step:5,value:pair.split,'aria-label':'크게 볼 사진 고르기'});
+      function show(){
+        const n=Number(pick.value),focus=n<34?0:n>66?1:-1;
+        row.style.gridTemplateColumns=(66-n*.32)+'fr '+(34+n*.32)+'fr';
+        photos.forEach((f,i)=>f.classList.toggle('wf-focused',focus===i));
+        pick.setAttribute('aria-valuetext',focus<0?'나란히':stage.evidence[focus][0]);
+        if(!complete){
+          const view=stage.evidence[focus===1?1:0];
+          ui.evidence.textContent=view[0]+' · 출 '+view[1];
+          ui.closeupVerse=view[1];
+        }
+      }
+      if(!complete){
+        ui.closeup=root;
+        root.addEventListener('click',e=>e.stopPropagation());
+        root.addEventListener('keydown',e=>e.stopPropagation());
+        pick.addEventListener('input',()=>{p.closeup=Number(pick.value);show();});
+        pick.addEventListener('change',()=>{app.save();play('tap');});
+        const water=stage.id==='marah'||stage.id==='elim';
+        if(water)BO.waterStudy.linkPhotos(row,pick);
+        root.append(el('label',{},water?'짚거나 밀기':'밀어서 확대',pick));
+      }
+      ui.field.append(root);show();
     }
     function readAloud(text){
       const st=el('p',{class:'wf-read-status',role:'status',hidden:true});
-      return el('div',{class:'wf-read'},app.readButton(text,st),st);
+      return el('div',{class:'wf-read'},app.readButton(text,st,null,()=>
+        !s.sound||muted()?'소리가 꺼져 있어요. 이 화면의 설정에서 켜고 다시 눌러 보세요.':''),st);
     }
     function picker(){
       return el('section',{class:'wf-pick','aria-label':'역할 고르기'},el('strong',{},'이번에는 누구 역할을 할까?'),
@@ -247,7 +334,7 @@
         root.querySelector('.sf-desk strong')?.after(relay());
         root.querySelectorAll('.sf-credit,.sf-task-title').forEach(n=>{n.hidden=true;});
         root.classList.add('wf-done');
-        desk.append(readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ')));
+        desk.append(readRelay(),stopList());
       }else{
         const say=direction?.textContent||'';
         if(direction&&p.phase!==1)direction.hidden=true;
@@ -273,7 +360,7 @@
       }
       if(stage.frames||sinai()){
         const mountainCue=laterView()&&!p.backLook?'wild-sinai-witness':'wild-tents';
-        music.setPaused(!s.sound||Boolean(dialog?.querySelector('.wf-edition')));
+        music.setPaused(!s.sound||Boolean(dialog?.querySelector('.wf-edition, .sf-silent-story')));
         music.setCue(stage.frames?'wild-sabbath-'+(laterView()?'rest':'sixth'):mountainCue);
         music.button.disabled=!s.sound;
         return;
@@ -324,7 +411,7 @@
       let openVerse=false,finishClue=false;
       const body=openDialog('탐험대 관찰경',box=>{
         mountObservations(box,stage,p,s.mode,index,feedback,{
-          play,view:updateScore,
+          play,view:updateScore,dewBook:s,
           read(){openVerse=true;dialog.close();},
           mark(){
             finishClue=p.phase===0&&s.actor===0&&p.pos===target();
@@ -376,7 +463,8 @@
       if(!ui||p.phase===3)return;
       if(ui.camp){ui.camp.hint(hint);return;}
       const a=crew[p.phase];
-      ui.aside.textContent=hint?a.name+' · '+a.lines[s.mode]:'';
+      // 맡은 친구의 대사는 이미 보인다. 같은 대사를 한 번 더 붙이면 손 아래의 눈금이 밀린다.
+      ui.aside.textContent=hint&&s.actor!==p.phase?a.name+' · '+a.lines[s.mode]:'';
       ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase));
       ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden);
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
@@ -420,6 +508,10 @@
       play(surface[1]);
       ui.sprite.classList.remove('wf-walk');void ui.sprite.offsetWidth;ui.sprite.classList.add('wf-walk');
       ui.status.textContent=surface[0]+' · '+(p.pos===target()?spotName()+'에 도착했어요.':'한 걸음 옮겼어요.');
+      if(!young()&&p.pos===target()&&!resting()&&s.actor!==p.phase){
+        ui.status.textContent+=' '+crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
+        ui.roles[p.phase].classList.add('wf-called');
+      }
       position();
     }
     function saveDayPhoto(){
@@ -454,10 +546,12 @@
     function position(){
       ui.sprite.style.left=x(p.pos);ui.pin.style.left=x(target());placeCrew();
       ui.pin.textContent=spotName();
+      for(const b of ui.roles)if(p.pos!==target()||s.actor===p.phase)b.classList.remove('wf-called');
       ui.left.disabled=p.pos===0;ui.right.disabled=p.pos===8;
       ui.field.setAttribute('aria-label',stage.title+'의 탐사로. 현재 '+(p.pos+1)+'번째 칸.');
       ui.track.textContent=p.pos===target()?'도착 · '+spotName():(p.pos<target()?'오른쪽':'왼쪽')+' '+Math.abs(target()-p.pos)+'칸 · '+spotName();
       ui.panel.hidden=resting()||!(s.actor===p.phase&&p.pos===target());
+      if(ui.closeup)ui.closeup.hidden=ui.panel.hidden;
       if(ui.rest)ui.rest.hidden=!(resting()&&p.pos===0);
       const charting=p.phase===2&&!ui.panel.hidden&&p.mapped<stage.trail.length;
       ui.pin.hidden=charting||!!(stage.frames&&p.phase===2&&!ui.panel.hidden);
@@ -490,6 +584,8 @@
       showHint();
     }
     function advance(){
+      // 휴가 실제로 물소리를 찾은 경우만 수첩에 남긴다. 다른 친구의 자동 진행은 제외한다.
+      if(rock()&&p.phase===1)(s.sketches.rock||={}).heard=true;
       p.phase++;resetHints();
       if(young()&&p.phase<3&&p.phase>role()){while(p.phase<3){fill(p.phase);p.phase++;}p.relayed=true;}
       if(stage.beats)p.beat=calf()?BO.calfField.view(p).beat:(stage.beatSteps||[0,2,4,stage.beats.length-1])[p.phase];
@@ -508,7 +604,14 @@
       if(right&&near&&ui.frames&&p.phase===2)ui.frames[p.frame].focus();
     }
     function showFace(i,expression){
-      ui.talk.replaceChildren(BO.wildFeel.portrait(crew[i].id,expression),el('div',{},el('b',{},'『탐험대 이야기』 '+crew[i].name),el('span',{},crew[i].lines[s.mode])));
+      // 다른 도구를 든 친구도 지금 필요한 관찰을 알려 준다.
+      let line=crew[i].lines[s.mode];
+      if(!young()&&p.phase<3&&i!==p.phase){
+        const first=stage.id==='marah'?'최온을 불러 물결 속을 들여다보자.':
+          stage.id==='elim'?'최온과 함께 샘 주변을 살펴보자.':'최온의 렌즈로 작은 흔적을 보자.';
+        line=[first,'휴를 불러 장비 눈금을 맞추자.','온우와 풍경을 수첩에 옮기자.'][p.phase];
+      }
+      ui.talk.replaceChildren(BO.wildFeel.portrait(crew[i].id,expression),el('div',{},el('b',{},'『탐험대 이야기』 '+crew[i].name),el('span',{},line)));
     }
     function currentEvidence(){
       if(stage.groundPoint&&p.phase===1){const view=stage.observations[1];return [view.caption,view.verse];}
@@ -516,13 +619,14 @@
     }
     function controls(){
       const evidence=currentEvidence();
-      ui.evidence=button(evidence[0]+' · 출 '+evidence[1],()=>scrollText(s.index,currentEvidence()[1]));
+      ui.evidence=button(evidence[0]+' · 출 '+evidence[1],()=>scrollText(s.index,ui.closeupVerse||currentEvidence()[1]));
       if(!(young()&&p.phase===2))ui.panel.append(el('div',{class:'wf-evidence'},ui.evidence));
       if(p.phase===0){
         ui.panel.append(ui.primary=button('접사 렌즈로 살펴보기',()=>{
           if(stage.groundPoint&&!p.grainMarked)inspect(0);
           else advance();
         },'wf-primary'));
+        if(stage.id==='marah'||stage.id==='elim')ui.panel.append(waterButton(stage.id));
       }else if(p.phase===1){
         const value=el('output',{}),glass=el('canvas',{width:'130',height:'60','aria-hidden':'true'});
         const dial=el('input',{type:'range',min:'0',max:'2',step:'1','aria-label':stage.adjust});
@@ -539,7 +643,12 @@
         ui.syncDial=sync;
         dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');});
         ui.panel.append(el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
-          ui.primary=button('장비 고정',()=>{if(p.dial===stage.aim)advance();else{ui.status.textContent='기준 눈금은 '+stage.units[stage.aim]+'예요. 다시 맞춰 보세요.';play('tap');}},'wf-primary'));sync();
+          ui.primary=button('장비 고정',()=>{
+            if(p.dial===stage.aim){advance();return;}
+            const unit=stage.units[stage.aim];
+            ui.status.textContent='기준 눈금은 '+unit+(unit.endsWith('쪽')?'이에요.':'예요.')+' 다시 맞춰 보세요.';
+            play('tap');
+          },'wf-primary'));sync();
       }else{
         ui.prompt=el('strong',{'aria-live':'polite'});
         ui.tags=el('div',{class:'wf-tags'});
@@ -571,17 +680,46 @@
     }
     function settings(){
       const before=young();
+      const events=new AbortController();
       openDialog('탐사 설정',box=>{
-        const mode=el('select',{'aria-label':'플레이어 연령 모드'},hintModes.map(({age},i)=>el('option',{value:String(i)},age+'세 모드')));
+        const mode=el('select',{'aria-label':'플레이어 연령 모드'},hintModes.map((_,i)=>el('option',{value:String(i)},['8~10세','11~13세','14~19세'][i]+' 모드')));
         mode.value=String(s.mode);
         mode.onchange=()=>{s.mode=Number(mode.value);resetHints();app.save();ui.updateRecord?.();
+          refreshWaterLabels();
           if(ui.camp)ui.camp.onMode();
           else if(p.phase<3){showFace(s.actor,'neutral');showHint();}else ui.cardText.textContent=stage.notes[s.mode];};
-        const toggle=button('',()=>{s.sound=!s.sound;app.save();toggle.textContent=s.sound?'소리 켜짐':'소리 꺼짐';toggle.setAttribute('aria-pressed',String(s.sound));if(s.sound)play('tap');else sound.stop();updateScore();});
-        toggle.textContent=s.sound?'소리 켜짐':'소리 꺼짐';toggle.setAttribute('aria-pressed',String(s.sound));
-        box.append(el('label',{},'플레이어 연령 ',mode),toggle);
+        // 전체 무음과 탐사 전용 설정을 구분한다. 전체 설정을 바꾸는 입력은 범위를 명시한다.
+        const notice=el('p',{role:'status'});
+        function display(){
+          const quiet=muted();
+          const globalQuiet=window.OnyouCampaign?.sound()===false;
+          toggle.textContent=quiet?(globalQuiet?'전체 소리 켜기':'장면 소리 켜기'):s.sound?'소리 켜짐':'소리 꺼짐';
+          toggle.setAttribute('aria-pressed',String(!quiet&&s.sound));
+          notice.textContent=quiet?(globalQuiet?'지금은 전체 무음이에요. 켜면 다른 장면에서도 소리가 나요.':
+            '전체 소리는 켜져 있고, 장면 소리는 꺼져 있어요. 켜면 다른 장면에서도 소리가 나요.'):
+            s.sound?'이곳에서 음악과 낭독, 효과음을 들을 수 있어요.':'이 탐사의 음악과 낭독, 효과음만 꺼져 있어요.';
+        }
+        const toggle=button('',()=>{
+          const quiet=muted();
+          s.sound=quiet||!s.sound;
+          app.save();updateScore();
+          if(quiet){
+            if(music)music.enable();
+            else window.OnyouCampaign?.enter(null,{sound:true});
+          }
+          if(s.sound){
+            ui.screen.querySelectorAll('.wf-read [data-read-muted]').forEach(st=>{
+              st.hidden=true;st.textContent='';delete st.dataset.readMuted;
+            });
+            play('tap');
+          }else{app.stopReading();sound.stop();}
+          display();
+        });
+        display();
+        window.addEventListener('onyou-soundchange',display,{signal:events.signal});
+        box.append(el('label',{},'플레이어 연령 ',mode),toggle,notice);
         if(!mountain&&!rock())box.append(el('p',{},'동료는 현장에서 따로 선택할 수 있어요.'));
-      },()=>{if(young()!==before)draw(true);});
+      },()=>{events.abort();if(young()!==before)draw(true);});
     }
     // 광야 다섯 곳의 관찰 카드를 물의 기록과 양식의 기록으로 견주어 본 뒤 시내산으로 떠난다. 카드의 두 줄은 현장에서 남긴 기록 그대로다.
     // 8~10세 화면에서는 '견주기'를 '비교하기'로 보여 준다 (대표 결정 2026-12-08). 창 안의 글과 같은 기준(연령 모드)으로 고른다.
@@ -595,7 +733,21 @@
         const name=kind=>kind==='water'?'물을 본 기록':'백성이 양식을 거둔 기록';
         function pick(st,kind){
           if(kind===waterCards[st.id]){s.sorted[st.id]=kind;app.save();play('found');status.textContent=st.card+' 카드를 「'+name(kind)+'」에 놓았어요.';}
-          else{play('tap');status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';}
+          else{
+            play('tap');
+            status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';
+            // 새로 그리면 지금 떠올릴 단서까지 닫힌다. 틀린 카드만 펼치고 다른 카드와 선택을 보존한다.
+            const row=Array.from(list.children).find(card=>card.dataset.card===st.id);
+            const details=row?.querySelector('details');
+            if(details){
+              details.open=true;
+              const head=details.querySelector('summary');
+              head.textContent='두 줄을 다시 살펴봐요';
+              head.focus({preventScroll:true});
+              row.scrollIntoView({block:'nearest'});
+            }
+            return;
+          }
           render();
         }
         // 2차-06: 8~10세는 카드를 한 장씩 나눈다. 나눈 카드는 접고, 다 나누면 지나온 길만 남긴다.
@@ -630,13 +782,215 @@
         render();
       });
     }
+    // 탐험대 수첩의 작은 놀이. 본편의 관문, 물통, 사진 및 답사 진도와 따로 남긴다.
+    const games={marah:'달라진 물결 찾기',elim:'그늘에서 모이기',manna:'세 친구의 그릇',sabbath:'두 날의 기록',rock:'온우의 물길 그리기'};
+    // 두 관찰 놀이는 답사 도중과 지도에서 같은 진행을 이어 쓴다.
+    function refreshWaterLabels(){
+      ui.screen.querySelectorAll('[data-water]').forEach(b=>b.textContent=BO.waterStudy.label(s,b.dataset.water));
+    }
+    function waterButton(id){
+      const b=button(BO.waterStudy.label(s,id),()=>waterStudy(id),'water-open');
+      b.dataset.water=id;
+      return b;
+    }
+    function waterStudy(id){
+      const other=id==='marah'?'elim':'marah';
+      let jump=false;
+      openDialog(id==='marah'?'파문 따라 그리기':'그늘막 줄 맞추기',box=>{
+        BO.waterStudy.mount({box,s,id,crew,play,
+          refresh:refreshWaterLabels,
+          other:s.earned[stageIds.indexOf(other)]?{
+            title:other==='marah'?'마라 그림 열기':'엘림 그늘막 열기',
+            run(){jump=true;dialog.close();}
+          }:null
+        });
+      },()=>{if(jump)waterStudy(other);});
+    }
+    function gameLabel(id){
+      return BO.wildernessGames.label(id,s.sketches[id],games[id],s);
+    }
+    function refreshGame(id){
+      ui.screen.querySelectorAll('[data-game="'+id+'"]').forEach(b=>b.textContent=gameLabel(id));
+      if(ui.gameBadge&&stage.id===id)ui.gameBadge.textContent=BO.wildernessGames.label(id,s.sketches[id],null,s);
+    }
+    function studio(id,panel){
+      if(!Object.hasOwn(games,id))return;
+      const st=stages.find(scene=>scene.id===id);
+      const checkpoints=s.sketches;
+      const store=checkpoints[id] ||= {};
+      function fill(box){
+        const lead=el('p',{class:'wf-game-tip'});
+        const message=el('p',{class:'wf-game-message',role:'status'});
+        const work=el('div',{class:'wf-sketch'});
+        const replay=button('다시 해 보기',()=>{
+          const done=store.done;
+          if(id==='manna'){
+            const note=BO.mannaTable.record(s);if(note)note.active=false;
+          }
+          checkpoints[id]={done,routes:store.routes,heard:store.heard};
+          if(id==='sabbath'&&(store.paired===3||store.pairedOnce===true))checkpoints[id].pairedOnce=true;
+          if(panel){studio(id,panel);refreshGame(id);app.save();return;}
+          const d=dialog;d.addEventListener('close',()=>studio(id),{once:true});d.close();app.save();
+        });
+        app.tapAfterDrag(replay);
+        const credit=el('small',{},'『탐험대 이야기』 기록 놀이 · 출 '+st.range);
+        box.append(credit,lead,work,message,replay);
+        function feedback(text,key='tap'){message.textContent=text;play(key);}
+        function complete(text){
+          store.done=true;app.save();feedback(text,'clear');
+          refreshGame(id);
+        }
+        function world(later){
+          const canvas=el('canvas',{class:'wf-game-art',role:'img','aria-label':st.title+(later?' · 나중':' · 처음')});
+          BO.drawWilderness(canvas,id,later);return canvas;
+        }
+        if(id==='marah'){
+          lead.textContent='두 사진을 겹쳐 봐요. 새로 보이는 물결 한가운데를 짚어요.';
+          const late=world(true);
+          const area=el('div',{class:'wf-check-water'},world(false),late);
+          const slider=el('input',{type:'range',min:'0',max:'100',value:'0','aria-label':'마라의 전후 사진 비교선'});
+          const focus=button('',()=>{
+            if(store.split<44){feedback('비교선을 더 오른쪽으로 밀어 봐요.');return;}
+            focus.classList.add('wf-checked');store.ripple=true;
+            complete('물결 속 나무를 찾았어요! 엘림의 샘에서도 푸른 물빛을 찾아봐요.');
+          },'wf-loupe-point');
+          focus.setAttribute('aria-label','물결 속 나무 확인');
+          const decoy=button('',()=>feedback('사람들이 서 있는 곳이에요. 물 가운데 무엇이 보이나요?'),'wf-loupe-point wf-decoy');
+          decoy.setAttribute('aria-label','물가의 사람들 확인');
+          function adjust(value){
+            store.split=Math.max(0,Math.min(100,Math.round(value)));
+            slider.value=String(store.split);
+            late.style.clipPath='inset(0 '+(100-store.split)+'% 0 0)';
+            area.style.setProperty('--split',store.split+'%');
+            focus.hidden=decoy.hidden=store.split<30;app.save();
+          }
+          slider.addEventListener('input',()=>adjust(Number(slider.value)));
+          area.addEventListener('pointerdown',e=>{
+            if(!e.isPrimary||e.target.closest('button'))return;
+            area.setPointerCapture(e.pointerId);
+            const r=area.getBoundingClientRect();adjust((e.clientX-r.left)/r.width*100);
+          });
+          area.addEventListener('pointermove',e=>{
+            if(area.hasPointerCapture(e.pointerId)){
+              const r=area.getBoundingClientRect();adjust((e.clientX-r.left)/r.width*100);
+            }
+          });
+          area.append(focus,decoy);
+          work.append(area,el('label',{},'처음 ↔ 나중',slider));adjust(inRange(store.split,0,100)?store.split:0);
+          if(store.ripple){focus.classList.add('wf-checked');message.textContent='찾은 물결을 다시 살펴봐요.';}
+        }else if(id==='elim'){
+          const change=button('',()=>{
+            store.shelter=!store.shelter;store.rest=0;app.save();render();
+            feedback(store.shelter?'휴가 샘 곁에 그늘막을 폈어요. 오른쪽으로 모여요.':'이번에는 종려나무 아래로 가요.');
+          });
+          const shelter=el('i',{class:'wf-canopy','aria-hidden':'true'});
+          const field=el('div',{class:'wf-check-water'},world(true));
+          const shade=el('span',{class:'wf-branch-shade','aria-hidden':'true'});
+          const pieces=crew.map(({name,id},i)=>{
+            const token=button('',()=>move(i,true),'wf-traveler');
+            token.setAttribute('aria-label',name+' 그늘로 부르기');
+            token.append(app.pic(id+'-full','',''));
+            let drag;
+            token.addEventListener('pointerdown',e=>{
+              if(!e.isPrimary||e.button!==0)return;
+              drag={x:e.clientX,y:e.clientY};token.setPointerCapture(e.pointerId);
+            });
+            token.addEventListener('pointermove',e=>{
+              if(!drag||!token.hasPointerCapture(e.pointerId))return;
+              const r=field.getBoundingClientRect();
+              token.style.left=Math.max(8,Math.min(92,100*(e.clientX-r.left)/r.width))+'%';
+            });
+            token.addEventListener('pointerup',e=>{
+              if(!drag)return;
+              if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){
+                drag.moved=true;const r=field.getBoundingClientRect();
+                const x=(e.clientX-r.left)/r.width;
+                move(i,(store.shelter?x>.63:x<.37)&&x>=0&&x<=1&&e.clientY>=r.top&&e.clientY<=r.bottom);
+              }
+            });
+            token.addEventListener('pointercancel',()=>{drag=null;render();});
+            token.addEventListener('click',e=>{if(drag?.moved&&e.detail)e.stopImmediatePropagation();drag=null;},true);
+            return token;
+          });
+          function render(){
+            field.classList.toggle('wf-shaded-right',!!store.shelter);
+            shelter.hidden=!store.shelter;
+            change.textContent=store.shelter?'종려나무로 길 바꾸기':'샘에 그늘막 펴기';
+            change.hidden=store.rest===7;
+            lead.textContent=store.shelter?'오른쪽 그늘막에 모여요. 친구를 짚거나 끌어 봐요.':
+              (checkpoints.marah?.done?'마라에서 온 ':'')+'친구를 짚거나 끌어서 그늘로 옮겨요.';
+            pieces.forEach((b,i)=>{
+              const arrived=!!(store.rest&(1<<i));
+              const x=arrived?8+11*i:54+18*i;
+              b.style.left=(store.shelter?100-x:x)+'%';
+              b.disabled=arrived;
+            });
+          }
+          function move(i,ok){
+            if(ok)store.rest=(store.rest||0)|(1<<i);
+            render();app.save();
+            if(store.rest===7){
+              store.routes=(store.routes||0)|(store.shelter?2:1);
+              complete('세 친구가 '+(store.shelter?'샘 곁 그늘막':'종려나무 그늘')+'에 모였어요. 함께 쉴 자리를 수첩에 표시했어요.');
+            }
+            else if(ok)feedback(crew[i].name+(i?'가':'이')+' 그늘에 도착했어요.','leaves');
+            else feedback('해가 비쳐요. '+(store.shelter?'오른쪽 그늘막':'왼쪽 종려나무')+' 아래로 가 볼까요?');
+          }
+          field.append(shade,shelter,...pieces);work.append(field,change);render();
+          if(store.rest===7)message.textContent='그늘에서 잠깐 쉬는 세 친구예요.';
+          else message.textContent=store.shelter?'오른쪽 그늘막을 찾아봐요.':'왼쪽 종려나무 아래의 그늘을 찾아봐요.';
+        }else{
+          const context={work,store,checkpoints,crew,st,lead,message,replay,world,feedback,complete,button,save:app.save,camp:s,dewStripe:s.dewStripe===true};
+          if(id==='manna'||id==='sabbath'||id==='rock'){
+            context.save=()=>{app.save();refreshGame(id);};
+            context.hand=!!panel||id==='rock';
+            context.quiet=()=>!s.sound||muted();
+          }
+          if(id==='rock')BO.wildernessGames.stream(context);
+          else BO.wildernessGames.provisions(context);
+        }
+      }
+      if(panel){panel.replaceChildren();fill(panel);return;}
+      // 큰 창이 열린 동안에는 같은 수첩의 작은 조작판을 비운다.
+      const small=ui.livePanel;
+      if(small)small.box.replaceChildren();
+      const body=openDialog(games[id],fill,()=>{if(small?.box.isConnected)small.mount();});
+      app.tapAfterDrag(body.previousElementSibling.querySelector('button'));
+    }
     function stopList(){
       const regionName=mountain?'시내산':'광야';
-      const stops=el('details',{class:'wf-stops'},el('summary',{},regionName+' 답사 경로'));
+      const stops=el('details',{class:'wf-stops'},el('summary',{},mountain?regionName+' 답사 경로':'지도·놀이'));
+      if(young()&&p.phase===3&&(stage.id==='manna'||stage.id==='sabbath'||rock())){
+        // 지도·놀이 한 줄에서 바로 손을 움직인다. 다른 장소와 기존 큰 창은 아래에 이어 둔다.
+        const id=stage.id,summary=stops.firstElementChild;
+        const box=el('section',{class:'wf-live-panel','aria-label':games[id]});
+        ui.gameBadge=el('strong',{},BO.wildernessGames.label(id,s.sketches[id],null,s));
+        summary.replaceChildren(el('span',{},'지도·놀이'),ui.gameBadge);
+        app.tapAfterDrag(summary);
+        stops.classList.add('wf-live-stop');stops.append(box);
+        const mount=()=>{if(stops.open&&box.isConnected)studio(id,box);};
+        ui.livePanel={box,mount};
+        stops.ontoggle=()=>{
+          if(!stops.open){box.replaceChildren();return;}
+          mount();summary.scrollIntoView({block:'start',inline:'nearest'});
+        };
+      }
+      const map=el('div',{class:'wf-camp-map'});
+      stops.append(map);
       stages.forEach((st,i)=>{
         if(i<start||i>end)return;
         const b=button(st.title+(s.earned[i]?' · 기록 있음':''),()=>{sound.stop();s.index=i;resetHints();draw(true);app.save();});
-        b.disabled=i!==start&&!s.earned[i-1]&&!s.stops[i].available&&!s.earned[i];stops.append(b);
+        b.disabled=i!==start&&!s.earned[i-1]&&!s.stops[i].available&&!s.earned[i];
+        if(i===s.index)b.setAttribute('aria-current','step');
+        const line=el('div',{class:'wf-map-stop'},el('span',{'aria-hidden':'true'},String(i-start+1)),b);
+        if(games[st.id]&&s.earned[i]){
+          const game=button(gameLabel(st.id),()=>studio(st.id));
+          game.dataset.game=st.id;line.append(game);
+          if(st.id==='marah'||st.id==='elim')line.append(waterButton(st.id));
+          const paths=s.sketches.elim?.routes;
+          if(st.id==='elim'&&paths)line.append(el('small',{},'내 길 · '+['','종려나무','샘 곁 그늘막','종려나무와 샘 곁 그늘막'][paths]));
+        }
+        map.append(line);
       });
       return stops;
     }
@@ -644,7 +998,7 @@
       s[bookmark]=s.index;stage=stages[s.index];p=s.stops[s.index];ui={};
       const complete=p.phase===3, heading=el('h1',{tabindex:'-1'},stage.title);
       if(stage.observations||stage.frames||mountain||rock()){
-        if(!music)music=BO.sceneMusic.create();
+        if(!music)music=BO.sceneMusic.create({campaign:!!tour});
         updateScore();
       }else if(music){music.close();music=null;}
       if(tour){
@@ -680,9 +1034,13 @@
         const gesture=e=>music?.gesture(e);
         const rockYoung=young();
         if(rockYoung)trimRock(ui.camp.root,p.phase===3);
+        else if(p.phase===3){
+          const action=button(gameLabel('rock'),()=>studio('rock'),'sf-button');
+          action.dataset.game='rock';ui.camp.root.querySelector('.sf-panel').append(action);
+        }
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
-            el('p',{},'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung&&p.phase<3?null:stopList()));
+            el('p',{},rockYoung&&complete?'출 17:1–7':'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung?null:stopList()));
         app.show(ui.screen);if(focus)ui.camp.head.focus({preventScroll:true});schedule();return;
       }
       if(mountain){
@@ -690,7 +1048,7 @@
         const restart=()=>{s.stops[s.index]=freshStop();s.stops[s.index].beat=0;resetHints();draw(true);app.save();};
         const next=()=>{sound.stop();s.index++;resetHints();draw(true);app.save();};
         const scene=sinai()?BO.sinaiField:BO.calfField;
-        ui.camp=scene.mount({p,stage,s,advance,book:ref=>scrollText(s.index,ref),play,save:app.save,
+        ui.camp=scene.mount({p,stage,s,advance,openDialog,book:ref=>scrollText(s.index,ref),play,save:app.save,
           redraw:()=>draw(true),ask:()=>{hint=Math.min(3,hint+1);showHint();schedule();},
           refreshHints:resetHints,progress:()=>{resetHints();showHint();schedule();},next,restart,journal:()=>route(trail),
           recordExit:tour&&calf()?()=>route(tour.next):undefined,exitLabel:'성막으로 떠나기'});
@@ -740,6 +1098,12 @@
           mark.setAttribute('aria-label',name+' 관찰');mark.style.left=cx+'%';mark.style.top=cy+'%';
           ui.field.append(mark);return mark;
         });
+        if(!small){
+          ui.friends.forEach((node,i)=>{
+            node.classList.add('wf-callable');
+            node.addEventListener('click',event=>{event.stopPropagation();call(i);});
+          });
+        }
         ui.field.addEventListener('click',event=>{
           if(event.target.closest('button'))return;
           const r=ui.field.getBoundingClientRect();walk(Math.max(0,Math.min(8,Math.round(((event.clientX-r.left)/r.width*100-8)/10.5))));
@@ -785,12 +1149,18 @@
           const ev=currentEvidence();
           content.append(goal,ui.aside,ui.talk,ui.panel,ui.status,readAloud(crew[r].name+' 차례예요. 그림에서 '+spotName()+' 표시를 눌러 걸어가요. 그다음 '+steps[r]+' '+
             crew[r].lines[0]+' 찾을 기록은 「'+ev[0]+'」이에요. 출애굽기 '+ev[1].replace(':','장 ')+'절에 나와요.'));
-        }else content.append(goal,moves,ui.aside,team,ui.talk,ui.panel,ui.status);
+        }else content.append(goal,moves,team,ui.talk,ui.panel,ui.aside,ui.status);
+        if(small)compareNear(false);
         showFace(s.actor,'neutral');position();showHint();
       }else{
+        if(small)compareNear(true);
         ui.cardText=el('p',{},stage.notes[s.mode]);
         if(small)ui.field.querySelector('.wf-frame-label').hidden=true;
-        const reward=el('section',{class:'wf-prize'},el('h2',{},small?'수첩에 모았어요':'현장 기록 보관 완료'),el('b',{},stage.card+' 관찰 카드'),ui.cardText,
+        const pairCard=small&&stage.id==='sabbath';
+        const bowlCard=small&&stage.id==='manna';
+        const reward=el('section',{class:'wf-prize'},
+          pairCard||bowlCard?el('h2',{},stage.card+' 관찰 카드'):el('h2',{},small?(exchange()?'내 기록':'수첩에 모았어요'):'현장 기록 보관 완료'),
+          pairCard?null:bowlCard?ui.cardText:[el('b',{},stage.card+' 관찰 카드'),ui.cardText],
           small?relay():null,
           button('말씀 인장 · 출 '+stage.seal,()=>scrollText(s.index,true)),
           small?null:button(p.reviewEarly?'나중 기록 다시 보기':'처음 기록 다시 보기',event=>{
@@ -813,9 +1183,15 @@
           reward.append(el('p',{class:'wf-effort',id:'road-marah-steps','data-steps':String(steps)},'『탐험대 이야기』 '+
             (tour.effort.tired?'그늘막에 들러 쉬느라 ':'물가 가까이에 자리를 잡아 ')+'마라에서 '+steps+'칸을 걸었다.'));
         }
+        if(!small&&games[stage.id]){
+          const activity=button(gameLabel(stage.id),()=>studio(stage.id));
+          activity.dataset.game=stage.id;reward.append(activity);
+          if(stage.id==='marah'||stage.id==='elim')reward.append(waterButton(stage.id));
+        }
         content.append(reward,next);
         if(small){
-          content.append(button('다른 친구로 다시 하기',replayYoung),readAloud(stage.card+' 관찰 카드. '+stage.notes[0]+' '+relayLines().map((t,i)=>crew[i].name+', '+t+'.').join(' ')));
+          if(stage.id==='manna'||stage.id==='sabbath')content.append(stopList());
+          content.append(button('다른 친구로 다시 하기',replayYoung),readRelay());
         }else{
         if(!mountain&&s.index===end)content.append(button('시내산 수첩으로',()=>route(trail)));
         content.append(button('이 장소 다시 답사',()=>{
@@ -835,7 +1211,7 @@
         if(p.observed)content.append(dayPhotos(true));
       }
       const regionName=mountain?'시내산':'광야';
-      if(!(small&&!complete))content.append(stopList());
+      if(!small||complete&&stage.id!=='manna'&&stage.id!=='sabbath')content.append(stopList());
       let view=ui.frameBar?el('div',{class:'wf-pair'},ui.field,ui.frameBar):ui.field;
       if(stage.observations&&!small){
         const sights=stage.observations.map((v,i)=>button(v.label,()=>inspect(i),'wf-observe-tab'));
@@ -846,6 +1222,7 @@
       ui.screen=el('main',{class:'screen wf-screen'+(small?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,el('div',{class:'wf-scroll'},el('header',{class:'wf-heading'},el('p',{},regionName+' 답사 '+(s.index-start+1)+' / '+(end-start+1)+' · 출 '+stage.range),heading),view,content));
       app.show(ui.screen);if(focus)heading.focus({preventScroll:true});schedule();
     }
+    window.addEventListener('onyou-soundchange',soundChanged);
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pageHide);
     window.addEventListener('blur',pageHide);window.addEventListener('focus',schedule);
     draw(false);app.save();

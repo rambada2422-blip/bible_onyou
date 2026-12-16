@@ -39,3 +39,85 @@ dialog{overflow:visible}.panel-inner{overflow:auto;max-height:inherit;border-rad
 #content .hold.holding{background-size:100% 100%;transition:background-size .7s linear}
 #content .water-line{color:#5b3d22;font-weight:650}
 @media (prefers-reduced-motion:reduce){#content .hold.holding{transition:none}}
+
+.quay-ripple{position:fixed;z-index:1;pointer-events:none;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid #ffeda9;box-shadow:0 0 0 1px #543e32;animation:quay-touch .62s ease-out forwards}
+@keyframes quay-touch{from{transform:scale(.6)}to{transform:scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.quay-ripple{animation:none;opacity:.8}}
+.top-actions button{white-space:nowrap;min-width:44px}
+.field-observation{display:none;position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));max-width:48%;background:#183c37e6;border-radius:12px}
+[data-stage=witness] .field-observation{display:block}
+.field-observation progress{width:min(37vw,220px);height:16px;accent-color:#f4d492;vertical-align:middle;margin:9px}
+.field-observation button{pointer-events:auto}
+.quest strong{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+#landing .cover-copy h1,#landing .lead{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+@media(max-height:430px) and (orientation:landscape){
+  #world #landing{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:safe center;gap:4px;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  #landing .brand{grid-area:1/1;align-self:center}
+  #landing #adult{grid-area:1/2}
+  #landing .cover-copy{grid-area:2/1/3/3;padding-top:0}
+  #landing .cover-copy h1{font-size:clamp(1.85rem,9vh,2.4rem)}
+  #landing .cover-copy .lead{font-size:.9rem;line-height:1.3;margin:3px 0 5px;max-width:38rem}
+  #landing .episode-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:min(88vw,500px);margin-top:4px}
+  #landing .episode-actions button{line-height:1.2}
+}
+
+/* PC에서는 조이스틱 곁에 키 조작을 함께 표시한다. */
+@media (min-width:960px) and (min-height:500px) and (hover:hover) {
+  .stick[role="group"]::after {
+    content:"방향키 또는 WASD로 이동\A E 행동  ·  H 숨기";
+    position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);
+    padding:7px 12px;border:1px solid #ffe3a561;border-radius:12px;background:#163532e6;
+    font-size:.85rem;font-weight:650;line-height:1.55;color:#fff2d8;white-space:pre;pointer-events:none;
+  }
+}
+
+/* 두 원의 크기와 색 외에 글자로도 촬영할 순간을 표시한다. */
+#focus[data-ready="true"] .focus-target::after {content:"지금";position:absolute;border-radius:1em;background:#143829;color:#e2ffe6;font-size:16px;font-weight:800;padding:2px 6px;pointer-events:none}
+
+/* 간편 지도에서 겹친 사람을 직접 짚기 어려울 때 가방 안에서 같은 역할을 고른다. */
+.map-friends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+dialog .map-friends button{display:grid;justify-items:center;align-content:center;gap:3px;margin:0;padding:6px 1px;background:#e7dbc0;color:#283a37;border:1px solid #968565;font-size:.84rem;line-height:1.4}
+dialog .map-friends strong{font-size:.97rem}
+dialog .map-friends canvas{display:block;width:min(100%,76px);height:auto;max-height:78px;object-fit:contain}
+dialog .map-friends button:focus-visible{outline:3px solid #ae4e1c;outline-offset:1px}
+#choices .map-friends-open,dialog .map-friends-open{min-height:44px}
+@media(max-height:430px){
+  dialog .map-friends canvas{max-height:52px}
+  dialog:has(.map-friends) h2,dialog:has(.map-friends) p{margin:2px 0 4px}
+  #dustField[data-renderer=map] #dustHint{left:auto;right:14px;transform:none}
+}
+
+[data-renderer=map] .actions:has(#act.near-young),
+[data-renderer=map] .actions:has(button.young){gap:22px}
+@media(max-width:390px) and (orientation:portrait){
+  #dustField[data-renderer=map] #dustHint,#pastureField[data-renderer=map] #pastureHint,#world[data-renderer=map] #direction{top:max(87px,calc(env(safe-area-inset-top) + 85px))}
+}
+
+/* 샛길을 찾은 뒤의 수첩. 가로로 짧은 화면에서 풀이와 관찰은 양쪽에, 단추는 글 밖에 둔다. */
+#content :is(.quay-notes,.quay-river-note) .panel-photo{object-fit:contain}
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px){
+  #panel .panel-inner:has(.quay-notes,.quay-river-note){display:flex;flex-direction:column}
+  #content:has(.quay-notes,.quay-river-note){overflow:auto;min-height:92px}
+  #content:has(.quay-notes,.quay-river-note)+#choices{position:static;margin-top:4px}
+  #content:has(.quay-notes.young),.quay-river-note:has(img){display:grid;grid-template-columns:1fr 1.15fr;column-gap:12px;line-height:1.35}
+  #content:has(.quay-notes.young) p,#content .quay-river-note p{margin:3px 0}
+  .quay-notes.young{grid-column:2;grid-row:1/span 3;padding-left:12px;border-left:1px solid #d3c6aa}
+  .quay-river-note img{grid-row:1/span 2;align-self:center}
+}
+
+/* 셋째와 다섯째의 가족 카드에 발견 기록도 있을 때 본문과 단추가 겹치지 않게 한다. */
+@media(max-height:620px){
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figure img{max-height:118px}
+}
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px){
+  .panel-inner:has(.family-sighting){display:flex;flex-direction:column;padding-block:7px}
+  .panel-inner:has(.family-sighting) :is(#dustTitle,#pastureTitle){margin:2px 0 3px;font-size:1.18rem}
+  :is(#dustBody,#pastureBody):has(>.family-sighting){
+    display:grid;grid-template-columns:40% 1fr;column-gap:12px;align-items:center;min-height:104px;overflow:auto
+  }
+  :is(#dustBody,#pastureBody):has(>.family-sighting) p{margin:2px 0;line-height:1.3;font-size:.96rem}
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figure{grid-row:1/span 3;margin:0}
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figure img{max-height:23vh}
+  :is(#dustBody,#pastureBody):has(>.family-sighting) figcaption{line-height:1.3;padding-block:2px}
+  .panel-inner:has(.family-sighting) :is(#dustChoices,#pastureChoices){position:static;margin-top:4px}
+}
