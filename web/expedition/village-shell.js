@@ -6,7 +6,7 @@
   'use strict';
   const key = 'onyou.goshen-village.v1';
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let shell = null, frame = null, wipe = null, handler = null, failed = false, closing = false, readyTimer = 0;
+  let shell = null, frame = null, wipe = null, handler = null, failed = false, closing = false, readyTimer = 0, waiting = false;
   function step() {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
@@ -23,6 +23,10 @@
   function reveal() {
     clearTimeout(readyTimer);
     if (shell) shell.dataset.state = 'ready';
+  }
+  // 마을이 2.5초 안에 'ready'를 못 보내면 종이만 걷고 '원정 지도로' 단추는 남긴다 (마을이 끝내 안 그려져도 나갈 수 있게, 12-17).
+  function uncover() {
+    if (shell && shell.dataset.state === 'loading') shell.dataset.state = 'shown';
   }
   function build() {
     shell = document.createElement('dialog');
@@ -51,6 +55,16 @@
   function load() {
     const packed = document.getElementById('packed-village');
     if (packed) { frame.srcdoc = JSON.parse(packed.textContent); return; }
+    // 한 파일 판을 마을 주소(#road-goshen)로 바로 열면 이 줄이 문서 끝에 묶어 둔 마을 사본보다 먼저 돈다.
+    // 문서를 다 읽은 뒤 다시 찾고, 그래도 없을 때만 곁의 마을 파일을 연다 (12-17: 한 파일만 있으면 빈 화면이던 것).
+    if (document.readyState === 'loading') {
+      // 다 읽기 전에 창을 닫았다 다시 열어도 한 번만 기다린다.
+      if (!waiting) {
+        waiting = true;
+        document.addEventListener('DOMContentLoaded', () => { waiting = false; if (shell && shell.open && !closing) load(); }, {once: true});
+      }
+      return;
+    }
     // 원본 폴더(web/)에서는 goshen/index.html, 사이트 묶음에서는 goshen.html이 같은 마을이다.
     frame.src = document.querySelector('script[src$="expedition/road.js"]') ? 'goshen/index.html?mission=village' : 'goshen.html?mission=village';
   }
@@ -62,8 +76,8 @@
     shell.dataset.state = 'loading';
     load();
     shell.showModal();
-    // 그림이 늦게 와도 2.5초 뒤에는 종이를 걷는다 (마을이 'ready'를 못 보낸 경우).
-    readyTimer = setTimeout(reveal, 2500);
+    // 그림이 늦게 와도 2.5초 뒤에는 종이를 걷는다 (마을이 'ready'를 못 보낸 경우). 나가는 단추는 마을이 'ready'를 보낼 때까지 둔다.
+    readyTimer = setTimeout(uncover, 2500);
     return true;
   }
   function close(reason) {

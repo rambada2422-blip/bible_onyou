@@ -84,6 +84,11 @@ fs.mkdirSync(out, { recursive: true });
         await t.p.locator('#hub-goshen').tap();
         await t.p.waitForURL(/expedition\.html#road-goshen$/);
         await t.p.locator('#village-shell[open]').waitFor({ timeout: 30000 });
+        // 12-17: 주소로 바로 들어온 마을 창이 빈 화면에 머물지 않고 3D 마을이 실제로 그려지는지까지 본다
+        // (한 파일 판의 빈 마을 화면 고침 뒤, 이 길은 지도에서 누를 때와 같은 묶은 마을 사본을 쓴다).
+        await t.p.locator('#village-shell[open][data-state="ready"]').waitFor({ timeout: 60000 });
+        const field = await (await t.p.locator('#village-frame').elementHandle()).contentFrame();
+        await field.locator('#gs-field:not([hidden])').waitFor({ timeout: 20000 });
         await t.p.screenshot({ path: path.join(out, '390-마을.png') });
       }
       assert.deepEqual(t.errors, []);

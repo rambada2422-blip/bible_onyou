@@ -932,7 +932,8 @@ body.on-road {
   pointer-events: none;
   transition: transform 0.22s ease-in-out;
 }
-#village-shell[data-state='ready'] .vs-wipe { transform: translateX(-101%); }
+#village-shell[data-state='ready'] .vs-wipe,
+#village-shell[data-state='shown'] .vs-wipe { transform: translateX(-101%); }
 #leave-village {
   position: absolute;
   z-index: 3;
