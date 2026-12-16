@@ -5,7 +5,8 @@
  *   - 이미 기록했고 지금 갈 곳이 아닌 장소에서는 단추 이름은 그대로(다시 읽기 가능) 두고 빛내지 않는다 (data-near=false).
  *   - 지금 갈 곳(처음 두 장소, 강기슭 사진, 다시 짚어 보기, 통역 전의 토기장이)은 그대로 빛난다.
  *   1. 새 게임 8~10세 390×844: 강물 → 화살표 → 강물 단추 빛 없음·다시 읽기 → 파낸 땅 → 화살표 없음·사진 단추 빛남
- *      → 사진·가족 카드 → '두 장소 다시 걷기'에서 강물이 다시 빛남
+ *      → 사진 짚기 창: '현장에서 다시 찍기'는 강조 단추가 아님, 구덩이 밖을 두 번 짚으면 구덩이 가운데에 금빛 원
+ *        (사진은 움직이지 않고 원은 손가락을 가로채지 않음) → 가족 카드 → '두 장소 다시 걷기'에서 강물이 다시 빛남
  *   2. 넣어 둔 기록: 11~13세 토기장이 통역 뒤(빛 없음)·전(빛남), 8~10세 기록한 강물에서 다시 열기(빛 없음)
  *      (사진 없는 '다시 짚어 보기' 기록은 불러올 때 'field'로 돌아가므로 1에서 실제로 거친다)
  * 휴대폰 실기기가 아닌 Chromium(SwiftShader) 모의 화면이다. */
@@ -106,8 +107,30 @@ fs.mkdirSync(out, { recursive: true });
       await p.locator('#gs-action').tap();
       const shot = (await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY)).photo;
       const pick = button(p, '내 사진에서 사람들이 판 땅 짚기');
+      await pick.waitFor();
+      await p.waitForFunction(() => { const i = document.querySelector('.gs-pick-photo img'); return i && i.complete && i.naturalWidth > 0; });
       const cx = shot.outline.reduce((a, v) => a + v[0], 0) / shot.outline.length, cy = shot.outline.reduce((a, v) => a + v[1], 0) / shot.outline.length;
-      const r = await pick.boundingBox(); await pick.tap({ position: { x: r.width * cx, y: r.height * cy } });
+      // 사진 짚기 창에서는 사진이 할 일이라 '현장에서 다시 찍기'를 진한 강조 단추로 만들지 않는다.
+      assert.notEqual(await button(p, '현장에서 다시 찍기').getAttribute('class'), 'primary', "사진 짚기 창의 '현장에서 다시 찍기'는 강조 단추가 아니다");
+      await p.screenshot({ path: path.join(out, '3-사진짚기-다시찍기-강조없음.jpg'), quality: 82 });
+      // 구덩이 밖(사진 모서리)을 두 번 짚으면 두 번째에 구덩이 가운데에 금빛 원이 뜬다. 원은 손가락을 가로채지 않는다.
+      const inside = (poly, x, y) => { let hit = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit; } return hit; };
+      const away = [[0.06, 0.08], [0.94, 0.08], [0.06, 0.92], [0.94, 0.92]].find(([x, y]) => !inside(shot.outline, x, y));
+      assert(away, '사진 모서리 가운데 구덩이 밖인 곳이 있다');
+      const r = await pick.boundingBox();
+      await pick.tap({ position: { x: r.width * away[0], y: r.height * away[1] } });
+      await p.locator('.gs-pick-photo + [role=status]').filter({ hasText: /다시 살펴봐요/ }).waitFor();
+      assert.equal(await p.locator('.gs-pick-guide').count(), 0, '한 번 빗나가면 아직 원이 없다');
+      await pick.tap({ position: { x: r.width * away[0], y: r.height * away[1] } });
+      await p.locator('.gs-pick-guide').waitFor({ timeout: 3000 });
+      const g = await p.locator('.gs-pick-guide').evaluate((el) => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, pe: getComputedStyle(el).pointerEvents, hidden: el.getAttribute('aria-hidden') }; });
+      const r2 = await pick.boundingBox();
+      assert(Math.abs(r2.x - r.x) < 0.5 && Math.abs(r2.y - r.y) < 0.5 && Math.abs(r2.width - r.width) < 0.5, '원이 떠도 사진이 움직이지 않는다');
+      const gx = r.x + r.width * cx, gy = r.y + r.height * cy;
+      assert(Math.hypot(g.x - gx, g.y - gy) < 6, '금빛 원은 구덩이 가운데 ' + JSON.stringify({ g, gx, gy }));
+      assert.equal(g.pe, 'none'); assert.equal(g.hidden, 'true');
+      await p.screenshot({ path: path.join(out, '4-두번빗나간뒤-금빛원.jpg'), quality: 82 });
+      await pick.tap({ position: { x: r.width * cx, y: r.height * cy } });
       await p.getByRole('heading', { name: '강기슭에 남긴 한 장' }).waitFor();
       await button(p, '그 뒤 바로의 반응').tap(); await button(p, '두 장소 다시 걷기').tap();
       await p.waitForFunction(() => borderProbe.frame && borderProbe.frame.goals === 2);
@@ -115,7 +138,7 @@ fs.mkdirSync(out, { recursive: true });
       assert.deepEqual(await action(p), { label: '강물 바라보기', near: 'true' }, '다시 짚어 보기의 강물: 빛난다');
       await stick.dispose();
       assert.deepEqual(errors, []);
-      summary.push(`1 390 8~10세: 강물 기록 뒤 ${(after / 1000).toFixed(1)}초에 다음 곳 화살표 ${lasted.toFixed(1)}초, 기록한 강물 단추는 빛 없음·다시 읽기 됨, 파낸 땅 뒤 사진 단추 빛남, 다시 짚어 보기의 강물은 다시 빛남`);
+      summary.push(`1 390 8~10세: 강물 기록 뒤 ${(after / 1000).toFixed(1)}초에 다음 곳 화살표 ${lasted.toFixed(1)}초, 기록한 강물 단추는 빛 없음·다시 읽기 됨, 파낸 땅 뒤 사진 단추 빛남, 사진 짚기 창 '다시 찍기' 강조 없음·두 번 빗나가면 구덩이에 금빛 원, 다시 짚어 보기의 강물은 다시 빛남`);
       await c.close();
     }
 

@@ -140,6 +140,9 @@ button:disabled {cursor:default}
 @keyframes gs-sand {from {transform:scale(.3);opacity:.95} to {transform:scale(1.5);opacity:0}}
 @keyframes gs-sand-fade {from {opacity:.9} to {opacity:0}}
 @media (prefers-reduced-motion:reduce) {.gs-pick-ripple {animation:gs-sand-fade .6s linear forwards}}
+.gs-pick-guide {position:absolute;pointer-events:none;width:48px;height:48px;margin:-24px 0 0 -24px;border:3px solid #f6d77f;border-radius:50%;box-shadow:0 0 0 2px #4b3a28b3,0 0 14px #f6d77fcc;animation:gs-pick-pulse 1.3s ease-in-out infinite}
+@keyframes gs-pick-pulse {50% {transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce) {.gs-pick-guide {animation:none}}
 
 /* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. (고센·강기슭 공통 적용) */
 #gs-panel.gs-river-panel {overflow:visible}

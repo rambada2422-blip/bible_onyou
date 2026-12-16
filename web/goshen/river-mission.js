@@ -18,6 +18,12 @@
     }
     return inside;
   }
+  // 사진 속 구덩이 테두리의 가운데 (두 번 빗나간 아이에게 짚을 자리를 보여 줄 때 쓴다).
+  function middleOf(polygon) {
+    if(!Array.isArray(polygon)||!polygon.length)return null;
+    const at=[polygon.reduce((sum,p)=>sum+p[0],0)/polygon.length,polygon.reduce((sum,p)=>sum+p[1],0)/polygon.length];
+    return matchesGround(polygon,at[0],at[1])?at:null;
+  }
   function touchesFish(shot,x,y,bounds,young){
     // 작은 꼬리 끝을 누른 손가락은 받아 주되, 무리 사이 물이나 모래를 통째로 인정하지 않는다.
     const pad=young?15:11;
@@ -462,7 +468,7 @@
       show('photo',{eyebrow:'휴가 찍은 강기슭',title:young?'사진에서 파낸 땅을 짚어 봐요':saved.tier==='middle'?'사람들은 왜 강 옆을 파서 물을 구했을까?':'표징의 목적을 알려 주는 말씀은?',
         body:young?'사진 안에서 구덩이를 눌러요.':saved.tier==='middle'?'토기장이의 손짓을 따라 찍은 사진에, 마실 물을 구한 까닭이 담긴 두 절을 이어요.':'내 사진에 바로가 알아야 했던 일을 밝히는 말씀을 연결해요.',
         source:saved.tier==='middle' && saved.photo.refs.length ? '연결한 말씀 '+saved.photo.refs.map(ref=>'출 '+ref).join(', ')+' · 두 절 중 한 절을 연결했어요.' : '',
-        photo:young?null:saved.photo.image,pickPhoto:young?{src:saved.photo.image,test:(x,y)=>{
+        photo:young?null:saved.photo.image,pickPhoto:young?{src:saved.photo.image,spot:middleOf(saved.photo.outline),test:(x,y)=>{
           if(!matchesGround(saved.photo.outline,x,y))return false;
           complete();return true;
         }}:null,choices});
