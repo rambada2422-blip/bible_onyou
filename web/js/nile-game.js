@@ -487,7 +487,7 @@
         list.append(item);
       });
       journal.replaceChildren(el('h2', {}, isLockCourse ? '수문 항해 일지' : '항해 일지'),
-        el('p', {}, '갈대 사이에 아기 모세의 바구니를 놓았어요. ', app.refChip('출 2:3', true)),
+        el('p', {}, '오래전, 모세의 어머니가 아기를 갈대 상자에 담아 강가 갈대 사이에 두었어요. ', app.refChip('출 2:3', true)),
         button(isLockCourse ? '첫 네 물길로' : '수문 탐험으로', 'river-course-link', switchCourse), list, button('물길로 돌아가기', 'river-primary', () => journal.close()));
       journal.showModal();
       const opened=journal.querySelector('details[open]');

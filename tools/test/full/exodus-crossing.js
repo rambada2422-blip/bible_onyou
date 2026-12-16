@@ -148,8 +148,11 @@ const { chromium, firefox, webkit } = require('playwright');
         (await state()).song.map((h) => h.rim),
         [false, true, false]
       );
-      assert.match(await p.locator('#cx-eyebrow').innerText(), /건너편의 답가/);
-      assert.match(await p.locator('#cx-detail').innerText(), /소고가 답한다/);
+      assert.match(await p.locator('#cx-eyebrow').innerText(), /내 소고 메아리/);
+      assert.doesNotMatch(await p.locator('#cx-detail').innerText(), /건너편의 소고가 답한다/);
+      // 미리암과 여인들은 탐험대의 장단에 답하지 않는다 (규칙 §11, 12-16 성경 점검 A4). 내 가락은 메아리로 돌아온다.
+      assert.match(await p.locator('#cx-detail').innerText(), /『탐험대 이야기』 내 가락이 메아리로 돌아온다/);
+      assert.match(await p.locator('#cx-detail').innerText(), /미리암과 여인들이 소고를 들고 춤추었다\.\s+출 15:20–21/);
       if (light) await picture('건너편');
       await p.getByRole('button', { name: '본문 단서' }).click();
       assert.match(await p.locator('#cx-detail').innerText(), /물이 갈라져/);

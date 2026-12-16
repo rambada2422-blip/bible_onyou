@@ -383,7 +383,7 @@
       } else if (state.route === 'near') {
         tag.textContent = '가까이 뒤따라가기';
         mainText.textContent = '짐끈을 제때 묶었어요! 세 친구가 떠나는 백성을 가까이 뒤따라 합류해요.';
-        subText.textContent = '『탐험대 이야기』 세 친구의 가방 정리를 마치고 바로 뒤를 따라 나섰어요.';
+        subText.textContent = '『탐험대 이야기』 세 친구는 가방 정리를 마치고 곧장 이스라엘 백성의 뒤를 따라 나섰어요.';
       } else {
         tag.textContent = '조금 더 걸어 합류하기';
         if (state.reason === 'early') {

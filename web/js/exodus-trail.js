@@ -72,8 +72,8 @@
       return thumb;
     };
     if(i===0&&(cover||s.coastNotes?.marked||app.state.redSea?.seen))return sea('shore');
-    if(i===1&&app.state.redSeaPhotos)return photo('./assets/red-sea/crowd-21.webp','행렬 사진');
-    if(i===1&&(cover||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
+    // 행렬 정지 그림(crowd-21)은 왼쪽에만 물벽이 있어, 글이 '양쪽에 물이 벽처럼'(출 14:22)인 이 칸에는 두 물벽 그림을 쓴다.
+    if(i===1&&(cover||app.state.redSeaPhotos||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
     if(i===2&&(cover||s.miriamNotes?.beat===3||app.state.redSea?.beat===3))return sea('drum');
     if(i===3||i===4){
       const id=i===3?'elim':'manna';

@@ -703,7 +703,7 @@
             if (mode !== 'end' || document.hidden) return;
             stroke(hit.rim, true);
             by('eyebrow').textContent =
-              '건너편의 답가   ' +
+              '내 소고 메아리   ' +
               sequence
                 .slice(0, index + 1)
                 .map((h) => (h.rim ? '딱' : '둥'))
@@ -729,7 +729,7 @@
       save();
       echo(s.song);
       by('detail').textContent =
-        '내 가락에 건너편의 소고가 답한다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
+        '『탐험대 이야기』 내 가락이 메아리로 돌아온다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
     }
   }
   function ending() {

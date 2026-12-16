@@ -299,6 +299,18 @@ async function play(browser, age, viewport, preRead = false) {
     if (age === 2) await shot('04-빈-그릇-현장-기록');
     assert.match(await text(), /같은 그릇을 다시 들여다봐요. 그릇 안이 비었어요/);
     assert.equal((await saved()).photos.bowl, photo);
+    // 처음 찍은 사진으로 바꾸면 빈 그릇 글과 출 8:13–14가 그 사진의 글과 출 8:3으로 함께 바뀌고, 되돌리면 돌아온다.
+    const compared = panel.locator('img.frog-empty'), tag = page.locator('#frogTag');
+    await panel.getByRole('button', { name:'처음 찍은 사진 보기', exact:true }).tap();
+    assert.equal(await compared.getAttribute('src'), photo);
+    assert.doesNotMatch(await text(), /그릇 안이 비었어요/, '처음 사진 아래에 빈 그릇 글이 남지 않는다');
+    assert.match(await tag.innerText(), /출 8:3$/);
+    assert.match(await text(), age === 0 ? /그릇 안에 개구리가 있어요/ : /빵 굽는 마당에서 찍은 탐험대 기록이에요/);
+    await panel.getByRole('button', { name:'다시 찍은 사진 보기', exact:true }).tap();
+    assert.notEqual(await compared.getAttribute('src'), photo);
+    assert.match(await text(), /같은 그릇을 다시 들여다봐요. 그릇 안이 비었어요/);
+    assert.doesNotMatch(await text(), /그릇 안에 개구리가 있어요|빵 굽는 마당에서 찍은 탐험대 기록이에요/);
+    assert.match(await tag.innerText(), /출 8:13–14$/);
     await next();
     if (age === 2) {
       await stage('chain');

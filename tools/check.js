@@ -15,9 +15,12 @@ const run = (args, ms) => spawnSync('node', args, { cwd: root, encoding: 'utf8',
 const last = (s) => (s || '').trim().split('\n').filter(Boolean).slice(-3).join(' / ').slice(0, 300);
 
 /* 1. 문법 */
-const skip = (f) => /vendor|art\.js$|avatars\.js$|glbdata\.js$/.test(f);
+// 큰 데이터 파일 세 개(art.js·avatars.js·glbdata.js)만 이름이 같을 때 뺀다. 예전 식은 이름 끝만 봐서
+// start.js·road-art.js·nile-art.js 같은 코드 파일까지 빠졌다 (12-16 확인). 시험 하위 폴더와 그림 도구도 본다.
+const skip = (f) => /vendor|^art\.js$|^avatars\.js$|^glbdata\.js$/.test(f);
 const jsFiles = [];
-for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen', 'web/expedition']) {
+for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen', 'web/expedition',
+  'tools/test/full', 'tools/test/third', 'tools/test/campaign', 'tools/test/stress', 'tools/art', 'tools/art-src']) {
   const d = path.join(root, dir);
   if (!fs.existsSync(d)) continue;
   for (const f of fs.readdirSync(d)) if (f.endsWith('.js') && !skip(f)) jsFiles.push(path.join(dir, f));
