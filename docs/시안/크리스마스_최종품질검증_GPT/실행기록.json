@@ -1857,6 +1857,19 @@
       "parts": 10,
       "legs": 5,
       "campaign_driver_seconds": 190
+    },
+    "webgl_on_80087ba5": {
+      "source": "80087ba58edb778bd03acde1dce6c0f96337068d",
+      "release": "site-cab8211c159cc659",
+      "profile": "fresh",
+      "age": "8~10세",
+      "friend": "최온",
+      "goshen_entry": "#hub-goshen",
+      "milestones": [
+        "같은 저장의 고센 선택 현장 {\"own\":{\"village\":\"done\",\"next\":1,\"campaign\":0},\"times\":{\"ready\":2.07,\"family\":4.13,\"corner\":8.41,\"model\":13.34,\"delivered\":14.2,\"river\":16.82}}",
+        "마지막 10초 장면 · 사진 건넨 순간과 내 사진을 보고 연구실로 복귀",
+        "8~10세 휴대폰 390×844 새 게임 → 열 재앙 10/10 → 홍해 → 광야 → 시내산 → 성막 → 연구실 사진 전달 · 241초 · 되짚음 15 m · 광야 12걸음/물 1 · 사진 arrival · 1번째 시도"
+      ]
     }
   },
   "low_spec_80087ba5": {
@@ -1885,6 +1898,42 @@
         },
         "fps": 1.7,
         "errors": []
+      }
+    ]
+  },
+  "reload_80087ba5": {
+    "site": "site-cab8211c159cc659",
+    "renderer": "Chromium / SwiftShader",
+    "viewport": "1280x800",
+    "sound_button": "toggle twice on title",
+    "rows": [
+      {
+        "format": "site",
+        "selected": "열 재앙 원정\n8~10세 · 휴",
+        "commit_ms": 22,
+        "continue_visible_ms": 283,
+        "load_observed_ms": 288
+      },
+      {
+        "format": "site",
+        "selected": "열 재앙 원정\n11~13세 · 온우",
+        "commit_ms": 11,
+        "continue_visible_ms": 139,
+        "load_observed_ms": 143
+      },
+      {
+        "format": "standalone",
+        "selected": "열 재앙 원정\n8~10세 · 휴",
+        "commit_ms": 40,
+        "continue_visible_ms": 29583,
+        "load_observed_ms": 29592
+      },
+      {
+        "format": "standalone",
+        "selected": "열 재앙 원정\n11~13세 · 온우",
+        "commit_ms": 41,
+        "continue_visible_ms": 8617,
+        "load_observed_ms": 8640
       }
     ]
   }
