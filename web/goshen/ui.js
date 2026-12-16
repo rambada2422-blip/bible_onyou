@@ -161,6 +161,16 @@
       if ('near' in patch) attribute(action,'data-near',Boolean(patch.near));
       if ('objective' in patch) text(byId('gs-task'),patch.objective);
       if ('actor' in patch) byId('gs-actor').hidden=!text(byId('gs-actor'),patch.actor);
+      // 아이가 고른 친구의 초상 (GPT 최종 품질 검증 P2-1). 꾸밈 그림이라 화면 읽기에서는 빠진다.
+      if ('me' in patch) {
+        const face=byId('gs-me');
+        if (face) {
+          if (patch.me&&patch.me.src) {
+            if (face.getAttribute('src')!==patch.me.src) face.setAttribute('src',patch.me.src);
+            face.dataset.friend=patch.me.id; face.hidden=false;
+          } else { face.hidden=true; face.removeAttribute('src'); delete face.dataset.friend; }
+        }
+      }
       if ('objective' in patch || 'actor' in patch) {
         byId('gs-task-box').hidden=!byId('gs-task').textContent && byId('gs-actor').hidden;
       }

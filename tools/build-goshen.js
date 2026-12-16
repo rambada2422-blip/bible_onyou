@@ -16,8 +16,15 @@ function pack(environment) {
   return html;
 }
 // 원정 지도(dist/expedition.html)의 마을 창에 넣는 사본 (최종판 P5). 마을은 사진·낭독 파일을 쓰지 않으므로 넣지 않는다.
+// 마을 안내 상자의 고른 친구 초상 (GPT 최종 품질 검증 P2-1). 2D 처음 화면과 같은 그림. 두 묶음 모두 넣는다:
+// 원정 지도를 #road-goshen으로 바로 열면 마을 창이 묶음 사본보다 먼저 옆의 goshen.html을 연다.
+function friendFaces() {
+  const faces = {};
+  for (const id of ['choeon', 'hyu', 'onwoo']) faces[id] = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'web/assets/char', id + '-avatar.svg')).toString('base64');
+  return 'window.GoshenFriendFaces = ' + JSON.stringify(faces) + ';';
+}
 function villageCopy() {
-  return pack(script(["window.GoshenPacked = true;", "window.GoshenOpen = 'village';"].join('\n')));
+  return pack(script(["window.GoshenPacked = true;", "window.GoshenOpen = 'village';", friendFaces()].join('\n')));
 }
 function buildGoshen() {
   const audio = fs.readFileSync(path.join(root, 'web/assets/audio/palace/04-02.mp3')).toString('base64');
@@ -35,7 +42,8 @@ function buildGoshen() {
     `window.GoshenLegacyImage = 'data:image/jpeg;base64,${photo}';`,
     `window.GoshenAlbumImages = ${JSON.stringify(album)};`,
     'window.GoshenPacked = true;',
-    `window.GoshenYoungAudio = 'data:audio/mpeg;base64,${audio}';`
+    `window.GoshenYoungAudio = 'data:audio/mpeg;base64,${audio}';`,
+    friendFaces()
   ].join('\n'));
   const html = pack(environment);
   const dist = path.join(root, 'dist');

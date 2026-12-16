@@ -25,6 +25,23 @@
     } catch (_) {}
     return null;
   }
+  // 아이가 '누가 되어 탐험할까요?'에서 고른 친구 (GPT 최종 품질 검증 P2-1). 같은 기기의 2D 기록을 읽기만 한다.
+  // 원정 나이와 2D 나이가 다르면 그 나이에 고른 친구를 모르므로 두지 않는다 (원정 화면 머리글과 같은 규칙).
+  const friendNames = {choeon: '최온', hyu: '휴', onwoo: '온우'};
+  function chosenFriend() {
+    try {
+      const s = JSON.parse(localStorage.getItem('bo_demo_v1'));
+      if (!s || typeof s !== 'object' || !Object.hasOwn(friendNames, s.char)) return null;
+      const tier = window.OnyouCampaign?.tier?.();
+      if (Number.isInteger(tier) && ['t1', 't2', 't3'][tier] !== s.tier) return null;
+      return s.char;
+    } catch (_) { return null; }
+  }
+  // 초상은 2D 처음 화면과 같은 그림. 묶은 판은 data 주소, 원본 폴더에서는 그림 파일을 쓴다.
+  function faceOf(id) {
+    const packed = window.GoshenFriendFaces?.[id];
+    return packed || (window.GoshenPacked ? '' : '../assets/char/' + id + '-avatar.svg');
+  }
   function start({world, ui, sound, embedded, post}) {
     let raw = null, saved = null, conflict = false, full = false, disposed = false, unread = null;
     try { raw = localStorage.getItem(key); saved = JSON.parse(raw); } catch (_) {}
@@ -34,6 +51,16 @@
     }
     const band = bandOf();
     world.setTier(band);
+    // 들판에서는 휴가 앞장선다 (원정 화면의 '휴가 앞장서요'와 같은 설정). 고른 친구의 초상을 안내 상자에 두고, 처음 걸을 때 한 번 알린다.
+    // ('내가 고른 휴가'는 쉬는 '휴가'로 읽히므로 휴를 고른 아이에게는 붙이지 않는다. 별도 검증 12-17.)
+    const me = chosenFriend(), meFace = me ? faceOf(me) : '';
+    const lead = !me ? '' : me === 'hyu' ? '휴가 앞장서요. 최온과 온우가 뒤따라요.' : '휴가 앞장서요. 내가 고른 ' + friendNames[me] + '도 함께 걸어요.';
+    let leadShown = false;
+    // 처음 마을에서만 (아직 아무 곳도 보지 않음). 새 게임은 '누른 채 밀기' 안내와 겹치지 않게 실제로 첫걸음을 뗀 순간에 띄운다.
+    function showLead() {
+      if (leadShown || !lead || saved.step !== 'explore' || saved.seen.length) return;
+      leadShown = true; say(lead, 6500); paint();
+    }
     let recordFirst = false, info = null, panel = '', lastSave = 0, feedback = '', until = 0, lastHud = '', goalKey = '', idle = performance.now(), nextNudge = 0;
     function save() {
       if (conflict || disposed) return false;
@@ -54,7 +81,7 @@
       lastSave = performance.now();
       return true;
     }
-    function say(text) { feedback = text; until = performance.now() + 4200; idle = performance.now(); lastHud = ''; }
+    function say(text, ms = 4200) { feedback = text; until = performance.now() + ms; idle = performance.now(); lastHud = ''; }
     function show(id, options) {
       panel = id; world.setPaused(true); sound.voice?.stop?.(); sound.pause?.(true);
       ui.hud({visible: false}); ui.panel(options);
@@ -109,7 +136,7 @@
       const list = goals(), sig = JSON.stringify(list);
       if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
       const edges = info?.pointing ? [] : list.map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
-      const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(),
+      const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(), me: meFace ? {id: me, src: meFace} : null,
         coach: walked || saved.step !== 'explore' ? '' : words.coach,
         action: label || '어디로?', actionDisabled: false, near: !!label, muted: sound.muted,
         bagGlow: now - idle >= {young: 20000, middle: 25000, older: 30000}[band],
@@ -284,7 +311,7 @@
         // 실제로 움직인 프레임의 거리만 더한다 (한 프레임 최대 0.5: 자리 옮김은 걸음이 아니다).
         if (from && next.moving) travelled += Math.min(.5, Math.hypot(next.x - from.x, next.z - from.z));
         from = {x: next.x, z: next.z};
-        if (travelled >= BODY) { walked = true; saved.walked = true; save(); }
+        if (travelled >= BODY) { walked = true; saved.walked = true; save(); showLead(); }
       }
       if (!next.near && !next.moving && performance.now() - idle > 9000 && performance.now() > nextNudge) showWay(2.2);
       if (performance.now() - lastSave > 1800) save();
@@ -319,6 +346,8 @@
     recordFirst = saved.step === 'return';
     if (recordFirst) ui.hud({visible: false});
     else back();
+    // 이미 걸어 본 마을 기록(첫걸음 안내가 없음)이면 들어오자마자 알린다.
+    if (!recordFirst && walked) showLead();
     return {frame, refreshSound() { if (!panel && !recordFirst) paint(); }, dispose() { save(); disposed = true; events.abort(); }, get step() { return saved.step; }};
   }
   window.VillageMission = {start, key};
