@@ -86,6 +86,9 @@
   function stopStick(){fx=fz=0;stickId=null;el('stick').firstElementChild.style.transform='';}
   function stand(){hidden=false;el('hide').setAttribute('aria-pressed','false');}
   function target(){return !s.dock?'dock':age===1&&!s.talk?'boatman':!s.bank?'bank':'map';}
+  // 이미 기록을 마쳤고 지금 갈 곳이 아닌 장소: 단추 이름은 남겨 다시 읽게 하되 8~10세에게 크게 키우지는 않는다.
+  // 강둑은 수첩 물길을 다 이을 때까지 지금 할 일이다 (12-17 아이 흉내 점검, 강기슭과 같은 규칙).
+  function settled(k){const done={dock:s.dock,boatman:s.talk,bank:s.completed,palace:s.palace,flax:s.flax,reed:s.reed}[k];return !!done&&k!==target();}
   let mapPin='';
   const directionTarget=()=>mapPin&&hintUntil>t?mapPin:target();
   function progress(){mapPin='';idle=0;hintUntil=0;el('bag').classList.remove('beckon');store();hud();}
@@ -267,16 +270,19 @@
   }
   el('adult').onclick=dashboard;
   function drawMap(royal=false){
-    let first=null;const map=document.createElement('div');map.className='field-map';
+    let first=null,misses=0;const map=document.createElement('div');map.className='field-map';
     const note=textNode('p',royal?'바로가 있던 강가를 짚고, 그가 돌아간 곳을 짚자.':'물을 길으러 왔던 곳을 짚고, 사람들이 다시 물을 찾은 곳을 짚자.','map-note');
     const marks=[['dock','부두',15,56],['palace','궁문',53,25],['boatman','물항아리',44,80],['bank',age===0?'⛏ 삽자국':'파인 둑',85,53]];
+    // 같은 단계에서 두 번 빗나가면 지금 짚을 핀에 금빛 원을 띄운다. 글을 건너뛰는 아이도 다음 핀을 찾게 한다 (12-17 아이 흉내 점검).
+    const hintPin=want=>{for(const pin of map.querySelectorAll('[data-pin]'))pin.classList.toggle('pin-hint',pin.dataset.pin===want);};
+    const miss=()=>{misses++;if(misses>=2)hintPin(first===null?'dock':(royal?'palace':'bank'));};
     function choose(id,b){
       if(first===null){
-        if(id!=='dock'){note.textContent='출 7:20을 다시 떠올려 봐. 물이 변한 현장은 어디였지?';return;}
-        first=id;b.setAttribute('aria-pressed','true');note.textContent=royal?'바로가 돌이킨 곳은 어디였을까?':'이제 물을 구하려 사람들이 향한 곳을 짚어 봐.';return;
+        if(id!=='dock'){note.textContent='출 7:20을 다시 떠올려 봐. 물이 변한 현장은 어디였지?';miss();return;}
+        first=id;misses=0;hintPin('');b.setAttribute('aria-pressed','true');note.textContent=royal?'바로가 돌이킨 곳은 어디였을까?':'이제 물을 구하려 사람들이 향한 곳을 짚어 봐.';return;
       }
-      if(id==='dock'){first=null;b.setAttribute('aria-pressed','false');note.textContent='첫 위치를 다시 고를 수 있어.';return;}
-      if(id!==(royal?'palace':'bank')){note.textContent=royal?'출 7:23에서 바로가 들어간 곳을 살펴봐.':'그 자리에서는 흙을 판 흔적을 보지 못했어. 출 7:24를 보고 다시 이어 보자.';return;}
+      if(id==='dock'){first=null;misses=0;hintPin('');b.setAttribute('aria-pressed','false');note.textContent='첫 위치를 다시 고를 수 있어.';return;}
+      if(id!==(royal?'palace':'bank')){note.textContent=royal?'출 7:23에서 바로가 들어간 곳을 살펴봐.':'그 자리에서는 흙을 판 흔적을 보지 못했어. 출 7:24를 보고 다시 이어 보자.';miss();return;}
       if(royal)s.bonus=true;s.completed=true;progress();
       if(age===2&&s.palace&&!s.bonus&&!royal){
         show('현장 수첩 · 물길 완성','두 갈래의 발걸음',['사람들이 강가에서 물을 구한 길을 기록했다. 궁문에서 살핀 바로는 어디로 갔을까?',textNode('blockquote','출 7:23　'+verse(23)),textNode('p',attr,'credit')],[button('바로의 발걸음 잇기',()=>drawMap(true),true),button('기본 보상 받기',rewards)],rewards);
@@ -284,7 +290,9 @@
     }
     for(const [id,label,x,y] of marks){const b=button(label,()=>choose(id,b));b.dataset.pin=id;b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-pressed','false');map.append(b);}
     const refs=royal?[23]:[24];const content=verseNodes(refs,'사람들은 강가를 파서 마실 물을 찾았어요.');
-    show('아이들의 현장 수첩',royal?'바로의 발걸음':'강가의 두 흔적', [...content,map,note],[button('현장 다시 보기',dismiss)]);
+    // 핀이 먼저 눈에 띄게 '현장 다시 보기'는 연한 단추로 둔다 (강기슭 사진 짚기 창과 같은 규칙).
+    const back=button('현장 다시 보기',dismiss);back.classList.add('quiet');
+    show('아이들의 현장 수첩',royal?'바로의 발걸음':'강가의 두 흔적', [...content,map,note],[back]);
     if(age===0)speak(scriptLines.map,'map');
   }
   function waterLines(){
@@ -653,7 +661,7 @@
     near=activeSite();
     el('act').textContent=({boatman:'통역',dock:'관측',bank:'관측',reed:'살피기',flax:'제작',palace:'살피기',water:'물가'})[near]||(s.bank?'수첩':'관찰');
     if(fishing&&near!=='water'){fishing=false;say('물가에서 멀어져 물고기 짚기를 접었다.',3);}
-    el('act').classList.toggle('near-young',age===0&&!!near);world.dataset.near=near; world.dataset.x=s.x.toFixed(2);world.dataset.z=s.z.toFixed(2);
+    el('act').classList.toggle('near-young',age===0&&!!near&&!settled(near));world.dataset.near=near; world.dataset.x=s.x.toFixed(2);world.dataset.z=s.z.toFixed(2);
     world.dataset.party=JSON.stringify([s,...companions].map(p=>[+p.x.toFixed(2),+p.z.toFixed(2)]));world.dataset.edge=String(t-edgeAt<.9);
     world.dataset.gesture=String(t<gestureUntil);world.dataset.fishing=String(fishing);
     if(t>=toastUntil)el('message').textContent='';
