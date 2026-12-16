@@ -279,8 +279,8 @@ function brick(g) {
   const guide = [
     ['짚을 흙으로 가져오기', '짚단을 집어 흙더미까지 끌어 보자.'],
     ['흙을 골고루 이기기', '반죽을 오른쪽으로 밀어 짚을 섞자. 반죽과 이기기를 차례로 짚어도 된다.'],
-    ['나무틀에 채우기', '이긴 흙을 동료가 잡은 빈 틀에 옮겨 담자.'],
-    ['벽돌을 건네기', '틀에서 나온 벽돌을 오른쪽 말림터로 옮기자.']
+    ['나무틀에 채우기', '이긴 흙을 친구가 잡은 빈 틀에 옮겨 담자.'],
+    ['말림터로 옮기기', '틀에서 나온 모형 벽돌을 오른쪽 말림터로 옮기자.']
   ];
   const n = p.step;
   art(n ? 'clay' : 'yard');
@@ -340,10 +340,10 @@ function brick(g) {
   const moved = () => {
     tone('tap');
     if (n === 3) {
-      p.handoff = p.supported ? '틀째 함께 받침' : '한 장 배달';
+      p.handoff = p.supported ? '틀째 함께 받침' : '한 장 옮김';
       finish();
     }
-    else step(['짚이 흙 속에 들어갔다.', '흙에 짚이 고루 섞였다.', '동료가 틀을 들어 올렸다.'][n]);
+    else step(['짚이 흙 속에 들어갔다.', '흙에 짚이 고루 섞였다.', '친구가 틀을 들어 올렸다.'][n]);
   };
   let selected = false, missed = false;
   const choose = () => {
@@ -1259,10 +1259,10 @@ function guidedCampMemory(g) {
   const last=previous.at(-1);
   const compare=last && level>1;
   const mark=hasKnot(entry.knot)?entry.knot:flags.indexOf(last);
-  task('마지막 야영 · 내 짐',compare?'장막 자리가 바뀌었다. 등불을 누르거나 끌어 끈 무늬를 보고 지난번 맡긴 곳에 짐을 놓자.' :
-    last?'구름을 살피며 마지막으로 짐을 맡겼던 장막에 짐을 놓자.' :
+  task('마지막 야영 · 내 짐',compare?'장막 자리가 바뀌었다. 등불을 누르거나 끌어 끈 무늬를 보고, 지난번 짐을 두었던 곳에 다시 놓자.' :
+    last?'구름을 살피며 마지막으로 짐을 두었던 장막에 다시 놓자.' :
     '저장된 짐 자리가 없어요. 마지막 밤을 보낼 장막을 직접 정해요.');
-  help(last ? (level===3 && previous.length>1 ? previous.join(' → ')+' 순서로 맡겼다.' : last+' 장막에 맡겼다.') :
+  help(last ? (level===3 && previous.length>1 ? previous.join(' → ')+' 순서로 두었다.' : last+' 장막에 두었다.') :
     '짐을 집고 장막 하나를 골라요.',compare ? (hasKnot(entry.knot)?'지난 짐 끈 · ':'연습용 끈 · ')+knotName(level,mark):undefined);
   const bag=pin('짐',50,32,()=>{});
   const pack=document.createElement('img');
@@ -2204,7 +2204,7 @@ function cloud(g) {
       p.recovered = false;
     }
     p.trailNote = '내 관찰표 · '+p.skies.join(' → ') +
-      (p.camps ? ' / 짐을 맡긴 장막 · '+p.camps.join(' → ') : '');
+      (p.camps ? ' / 짐을 둔 장막 · '+p.camps.join(' → ') : '');
     if (p.camps && hasKnot(p.knot)) p.trailNote+=' / 마지막 짐 끈 · '+knotName(g.level,p.knot);
     if (n===pattern.length-1) return finish();
     step(leave ? '일행이 길을 나섰다. 새 야영지에 닿았다.' :
@@ -2214,8 +2214,8 @@ function cloud(g) {
   if (g.level && tent>=0 && !p.recovered) {
     task(lifted ? '떠나기 전에 짐 찾기' : night ? '불빛 아래 내 짐 살피기' : '같은 자리에서 아침 맞기',
       lifted ? '구름이 떠올랐다. 지난번에 짐을 둔 장막을 짚자.' :
-      '짐을 다시 옮길 필요가 없다. 우리 짐을 맡긴 장막을 찾아 '+(night?'등을 켜자.':'표식을 확인하자.'));
-    const clue = '야영 '+campCount+' · '+current()+'에 맡김';
+      '짐을 다시 옮길 필요가 없다. 우리 짐을 둔 장막을 찾아 '+(night?'등을 켜자.':'표식을 확인하자.'));
+    const clue = '야영 '+campCount+' · '+current()+'에 둠';
     if (g.level===1) g.status(clue);
     else action('지난 야영 수첩 보기',()=>tell(clue),true);
     const tents=flags.map((flag,i)=>{
@@ -2254,7 +2254,7 @@ function cloud(g) {
     task('짐을 어디에 둘까?',g.level===1 ? (lifted ? '짐을 집어 길로 옮겨요.' : '짐을 집어 장막에 놓아요.') :
       '구름의 위치에 맞춰 짐을 내려놓거나 길로 가져가자.');
     if (!lifted) {
-      task('어느 장막에 맡길까?', '우리 짐을 둘 장막을 고르고 표식을 기억하자. 다음 관찰에도 같은 자리에서 찾아야 한다.');
+      task('어느 장막에 둘까?', '탐험대 장막 가운데 우리 짐을 둘 곳을 고르고 표식을 기억하자. 다음 관찰에도 같은 자리에서 찾아야 한다.');
       const place = g.pin('짐',50,34,()=>{});
       const bag = document.createElement('img');
       bag.src = assets.basket;
@@ -2269,7 +2269,7 @@ function cloud(g) {
           p.nextKnot=(p.nextKnot+1)%3;
           seal.textContent=knotMark(g.level,p.nextKnot);
           g.status('짐 끈 · '+name()+' 무늬');
-          tell('짐에 새 끈을 묶었다. 장막에 놓으면 같은 무늬의 표를 받아요.');
+          tell('짐에 새 끈을 묶었다. 내 표에도 같은 무늬를 그려 두자.');
           g.save();
         },true);
       }

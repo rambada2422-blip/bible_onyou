@@ -220,7 +220,7 @@ fs.mkdirSync(out, { recursive: true });
     /* 2. 세 나이 글 */
     for (const [tier, goal, yardLine] of [
       [0, '짐을 진 사람을 따라 벽돌 마당까지 가 보자', /이제 수첩 속 모형에서 수레를 밀어 봐요/],
-      [2, '짐을 진 사람들이 어느 길로 도는지 보며 벽돌 마당까지 가자', /출 1:11 · 애굽 사람들은 감독들을 세워/]
+      [2, '짐을 진 사람들이 어느 길로 도는지 보며 벽돌 마당까지 가자', /출 1:11 · 애굽 사람들이 세운 감독들 아래에서/]
     ]) {
       const { context, p, errors } = await open({ seed: { [CAMPAIGN]: age(tier) } });
       const frame = await villageFrame(p);

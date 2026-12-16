@@ -203,7 +203,7 @@
         '',
         finished
           ? '애굽 일터에서 광야의 끝까지, 아홉 현장의 기록을 모았다.'
-          : '흙 묻은 손으로 벽돌을 건네고, 갈대 사이 작은 바구니를 따라 광야로 떠나는 여정.'
+          : '흙 묻은 손으로 모형 벽돌을 빚고, 갈대 사이 작은 바구니를 따라 광야로 떠나는 여정.'
       ),
       button(
         finished
@@ -266,7 +266,7 @@
   function memory(p) {
     switch (chapters[index].game) {
       case 'brick':
-        return p.handoff ? '동료와 함께 말림터로 · ' + p.handoff : '';
+        return p.handoff ? '친구와 함께 말림터로 · ' + p.handoff : '';
       case 'sea':
         return '건너편에서 직접 두드린 소고 가락';
       case 'river':
@@ -619,7 +619,7 @@
     pages.replaceChildren();
     const count = state.records.length;
     pages.append(node('p', 'minor', count + ' / 9개 현장 기록'));
-    if (!count) pages.append(node('p', '', '첫 벽돌을 건네면 일터의 기록이 이곳에 남는다.'));
+    if (!count) pages.append(node('p', '', '첫 모형 벽돌을 만들면 일터의 기록이 이곳에 남는다.'));
     state.records.forEach((r, i) => {
       const v = chapters[i],
         sec = node('section', 'entry');

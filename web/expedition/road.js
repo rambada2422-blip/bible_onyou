@@ -317,8 +317,14 @@
     if (!s.flags[id+'rest']) return cloudUp() ? 'meet' : 'pitch';
     return cloudUp() ? 'leave' : 'wait';
   }
+  // 처음 닿은 야영지(meet)에서는 구름이 떠 있어도 '떠오른다'고 쓰지 않는다. 구름이 머문 곳에 진을 친다 (출 40:36–37).
+  function cloudWords() {
+    if (!cloudUp()) return '구름이 머문다';
+    const camp = available('XY')[0];
+    return camp && campPhase(camp) === 'meet' ? '구름이 아직 머물지 않았다' : '구름이 떠오른다';
+  }
   const campActions = {
-    early:'첫 진부터', passed:'떠난 자리', meet:'모여 기다리기',
+    early:'첫 진부터', passed:'떠난 자리', meet:'머물 때까지 기다리기',
     pitch:'진 치기', wait:'구름 기다리기', leave:'함께 출발'
   };
   function frogPositions() {
@@ -739,9 +745,7 @@
             : map.id === 'ridge'
               ? '증언 ' + s.notes.length + '/3'
               : map.id === 'years'
-                ? cloudUp()
-                  ? '구름이 떠오른다'
-                  : '구름이 머문다'
+                ? cloudWords()
                 : map.id === 'reeds'
                   ? '관찰 ' + s.notes.length + '/2'
                   : s.loaded
@@ -779,7 +783,7 @@
     else if (atCamp) {
       hint = ({
         early:'첫째 야영지로 먼저 돌아가자.',passed:'이곳의 일행은 길을 나섰다.',
-        meet:'일행이 모일 때까지 길게 눌러 보자.',
+        meet:'구름이 내려와 머물 때까지 길게 눌러 보자.',
         pitch:'구름이 머물렀다. 진을 치고 쉬자.',
         wait:'길게 누르면 떠오를 때까지 기다린다.',
         leave:'손을 떼고 다시 누르면 출발한다.'
@@ -1678,8 +1682,8 @@
       if (reason === 'gear' && s.delivered) chooseGear();
       else if (reason === 'puzzle' && !s.delivered)
         say(window.OnyouCampaign?.tier?.() === 0
-          ? '수첩 속 모형이에요. 짐을 진 사람이 돈 길처럼 수레를 밀어 봐요.'
-          : '수첩 속 모형이다. 마을에서 짐을 진 사람이 돈 길을 떠올리며 수레를 밀자.', 6500, true);
+          ? '수첩 속 모형이에요. 짐을 진 사람이 돌아서 간 길처럼 수레를 밀어 봐요.'
+          : '수첩 속 모형이다. 마을에서 짐을 진 사람이 돌아서 간 길을 떠올리며 수레를 밀자.', 6500, true);
       else if (reason === 'nogl')
         say('이 기기에서는 3D 마을을 그릴 수 없어요. 수첩 모형으로 이어 가요.', 6500, true);
       refresh();
@@ -2003,7 +2007,7 @@
           spendTurn();
           save();
           refresh();
-          say(cloudUp() ? '아직 일행이 모이는 중이다.' : '구름이 머문다. 이제 진을 치자.');
+          say(cloudUp() ? '구름이 아직 내려와 머물지 않았다.' : '구름이 머문다. 이제 진을 치자.');
           break;
         }
         if (!s.flags[id + 'rest']) {
@@ -2135,13 +2139,13 @@
     const seen = new Set();
     let look=-1, given=false, studying=water || lens, done=have;
     const explanation = {
-      meet:'구름은 높지만 둘째 진의 일행은 아직 모이는 중이다. 다음 구름을 기다리자.',
+      meet:'구름이 아직 내려와 머물지 않았고, 일행도 아직 오는 중이다. 구름이 머물면 그때 진을 치자.',
       pitch:'첫 진처럼 구름이 장막에 닿았다. 짐을 내려놓고 진을 치자.',
       wait:'짐이 장막 옆에 있고 구름도 아직 머문다. 조금 더 쉬자.',
       leave:'구름과 장막 사이로 하늘이 보인다. 잠시 쉬었던 일행과 출발하자.'
     }[phase];
     const choices = [
-      ['meet','도착할 일행 기다리기'],
+      ['meet','구름이 머물 때까지 기다리기'],
       ['pitch','짐 내려 진 치기'],
       ['wait','이대로 쉬기'],
       ['leave','짐 메고 출발하기']
@@ -2149,7 +2153,7 @@
     const skyText = high ? '지붕과 구름 사이에 하늘이 보인다.' : '구름이 지붕 가까이 머문다.';
     const people = phase==='meet' ? '모이는 중' : phase==='pitch' ? '막 도착' :
       phase==='wait' ? '짐을 내려놓음' : '쉬고 짐을 멤';
-    panel('탐험대 이야기 · 둘째 야영지','일행에게 남길 메모','',[],(box,ops)=>{
+    panel('탐험대 이야기 · 둘째 야영지','수첩에 남길 메모','',[],(box,ops)=>{
       box.classList.add('rd-watch');
       const stage=newEl('div',undefined,'rd-look');
       const picture=newEl('canvas');
@@ -2197,7 +2201,7 @@
             if(young && id!==phase && id!==alternative) continue;
             ops.append(btn(name,()=>{
               if(id!==phase) {
-                status.textContent = id==='leave' && phase==='meet' ? '떠오른 구름 아래, 뒤에 오는 일행을 먼저 기다리자.' :
+                status.textContent = id==='leave' && phase==='meet' ? '아직 이곳에 짐을 풀기 전이다. 구름이 내려와 머무는지 먼저 지켜보자.' :
                   '짐과 하늘을 다시 보자. '+(young ? explanation : skyText+' 일행은 '+people+'.');
                 return;
               }

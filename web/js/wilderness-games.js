@@ -325,11 +325,11 @@
         note.wins|=1<<note.home;
         reason.textContent='하루 '+n+'몫씩, 두 날 모두 맞았어요!';
         message.textContent='여섯째 날엔 두 배, 일곱째 날엔 쉼 · 출 16:22–30';
-      }else if(yesterday<n)reason.textContent='어제 '+(n-yesterday)+'몫이 모자랐어요.';
+      }else if(yesterday<n)reason.textContent='일곱째 날 몫을 '+(n-yesterday)+'몫 더 남겨서 여섯째 날에 먹을 몫이 줄었어요.';
       else if(level===2){
         const index=note.put[0]<family?0:1;
-        reason.textContent=names[crew[index]]+' 장막에 '+(sizes[crew[index]]-note.put[index])+'몫이 모자라요.';
-      }else reason.textContent='오늘 '+(n-sum(note.put))+'몫이 모자라요.';
+        reason.textContent=names[crew[index]]+' 장막 몫을 '+(sizes[crew[index]]-note.put[index])+'몫 덜 남겼어요.';
+      }else reason.textContent='오늘 먹을 몫을 '+(n-sum(note.put))+'몫 덜 남겼어요.';
       panel.append(rows,reason);
       const rewind=action('여섯째 날로',()=>{note.rest=false;same();},'wf-trip-rewind');
       const follow=won?choose:rewind;

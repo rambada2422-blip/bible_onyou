@@ -89,7 +89,9 @@ const SCENES = [
 // 새로 나눈 현장, 그림, 영상, 접근성 안내의 화면 문구도 해당 장면에 붙인다.
 // (2026-12-16) 3차에서 새로 생긴 글 파일 16개를 장면별로 더했다.
 const extra = {
-  'EX-00': ['web/js/nile-art.js', 'web/js/nile-rapids.js', 'web/js/brickyard-story.js'],
+  'EX-00': ['web/js/nile-art.js', 'web/js/nile-rapids.js', 'web/js/brickyard-story.js',
+    // (2026-12-16 최종판 P4) 3D 고센 마을 현장의 글 (출 1장 배경)
+    'web/goshen/village-mission.js', 'web/goshen/village-scenery.js'],
   'EX-06': ['web/js/kiln-window.js', 'web/js/hail-window.js', 'web/js/locust-notebook.js', 'web/js/darkness-notebook.js'],
   PLAGUE: ['web/expedition/dust-stage.js', 'web/expedition/frog-stage.js', 'web/expedition/kiln-stage.js',
     'web/expedition/pasture-stage.js', 'web/goshen/start.js', 'web/js/field-observations.js',
