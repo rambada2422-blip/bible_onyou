@@ -272,13 +272,42 @@ async function timedWalk(p,alreadyEntered=false){
   const start=Date.now(),f=await frameOf(p),stick=await controls(p,f);
   const mark=k=>{log.times[k]=Math.round((Date.now()-start)/10)/100;};
   log.times={};mark('ready');
+  const guide = f.locator('#gs-stick .gs-coach');
+  const hasJournal = await guide.isVisible();
+  if (mode === 'journal') assert.ok(hasJournal, 'guide on a new village profile');
+  if (hasJournal) {
+    assert.equal(await guide.locator('.gs-coach-label').innerText(), '누른 채 밀기');
+    await f.locator('#gs-stick').tap();
+    assert.ok(await guide.isVisible(), 'one tap keeps the instruction on screen');
+    await shot(p, 'guide');
+  }
   await stick.walk(-5.65,.25);await f.locator('#gs-action').click();await button(f,'골목으로 걷기').click();mark('family');
+  if (hasJournal) assert.equal(await guide.isVisible(), false, 'instruction clears after walking');
   await stick.walk(-1.8,0);await stick.walk(0,0);await f.locator('#gs-action').click();await button(f,'계속 걷기').click();mark('corner');
   await stick.walk(0,-1.8);await stick.walk(3.30,-1.50);
   await f.locator('#gs-action').click();await button(f,'수첩 모형 펴기').click();
   await p.locator('#village-shell').waitFor({state:'hidden'});await delay(330);mark('model');
   await pressClay(p);await deliver(p);mark('delivered');
-  await p.locator('#rd-act').click();const back=await frameOf(p);await button(back,'다음 현장 준비하기').click();
+  await p.locator('#rd-act').click();const back=await frameOf(p);
+  if (hasJournal) {
+    const places = back.locator('#gs-panel .gs-stamp');
+    await places.first().waitFor();
+    const names = await places.evaluateAll(nodes => nodes.map(node => node.dataset.place));
+    assert.deepEqual(names, ['family', 'corner']);
+    await shot(p, 'two-observed-places');
+    await places.first().tap();
+    const photo = back.locator('#gs-panel img.gs-photo');
+    await photo.waitFor();
+    const dimensions = await photo.evaluate(async element => {
+      await element.decode();
+      return [element.naturalWidth, element.naturalHeight];
+    });
+    assert.deepEqual(dimensions, [320, 240]);
+    await shot(p, 'observed-family');
+    await button(back, '수첩으로 돌아가기').tap();
+    console.log('직접 본 두 장소와 실제 사진 크기', JSON.stringify({ names, dimensions }));
+  }
+  await button(back,'다음 현장 준비하기').click();
   await p.locator('#village-shell').waitFor({state:'hidden'});await delay(350);
   await button(p,'관찰 렌즈').click();await button(p,'다음 현장으로').click();
   await p.getByRole('heading',{name:'누이가 보던 강둑'}).waitFor();mark('river');
@@ -430,7 +459,7 @@ if(require.main===module) (async()=>{
       assert(log.graphics.available,'3D renderer must be live for the CPU-only case');
       await timedWalk(p,true);
     }
-    else if(mode==='timing')await timedWalk(p);
+    else if(mode==='timing'||mode==='journal')await timedWalk(p);
     else if(mode==='matrix')await matrix(p);
     else if(mode==='fallback')await fallback(p);
     else throw Error('Unknown mode '+mode);
