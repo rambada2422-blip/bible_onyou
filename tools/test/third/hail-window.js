@@ -82,7 +82,7 @@ async function trial(b,home,tier,width,height){
     await p.mouse.move(r.x+r.width*.4,r.y+r.height*.4,{steps:15});await p.mouse.up();
     assert(+await q('.hw-pan input').inputValue()>50);
     await act(q('.hw-compare'));assert.equal(await q('.hw-guess button').count(),1);await tap('창가로');
-    // 먼 곳도 단서다: 우박 맞은 들의 나무는 꺾였고 고센의 종려나무는 서 있다 (출 9:25-26).
+    // 먼 곳도 단서다: 우박 맞은 들의 나무는 꺾였고 고센의 나무는 서 있다 (출 9:25-26). 집은 두 창에 다 있다.
     await find(0,2);assert.match(await status.innerText(),/꺾여 쓰러졌|곧게 서/);await shot('03-먼곳');
     await find(1,2);await act(q('.hw-compare'));assert.equal(await q('.hw-guess button').count(),tier===2?1:3);
     await shot('04-먼곳두장');await tap('창가로');

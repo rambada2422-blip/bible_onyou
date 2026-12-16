@@ -144,8 +144,17 @@
       const x=range(-250,1210);
       if(Math.abs(x-(hail?332:638))>116)palm(x,219,range(.08,.29),hail);
     }
-    if(hail){village(332,197);palm(404,212,.52,true);}
-    else{palm(640,206,.69);palm(686,209,.42);palm(589,210,.47);}
+    // 먼 곳의 단서는 나무다. 우박 맞은 들의 나무는 꺾였고 (출 9:25) 고센의 나무는 서 있다 (9:26).
+    // 고센에도 이스라엘 자손이 사는 집이 있었다 (출 12:7). 집은 두 창에 똑같이 두어 단서가 되지 않게 한다.
+    // 새로 더한 나무와 집은 난수 차례를 되돌려 그려 나머지 그림이 바뀌지 않게 한다.
+    if(hail){
+      village(332,197);palm(640,212,.69,true);
+      const keep=seed;palm(589,214,.47,true);palm(686,213,.42,true);seed=keep;
+    }
+    else{
+      const keep=seed;village(332,197);seed=keep;
+      palm(640,206,.69);palm(686,209,.42);palm(589,210,.47);
+    }
     for(let i=0;i<2750;i++){
       const x=range(-280,1240),y=range(196,324);
       stroke(x,y,x+range(-8,6),y+range(0,10),pick(['#d7aa6b52','#f1cb6e70','#42392947']),range(.7,2));
@@ -237,10 +246,11 @@
   const notes=[
     ['흙 위에 하얀 우박이 녹고 있어요.','둥근 돌의 표면에 햇빛이 닿았어요.'],
     ['이삭이 달린 줄기가 아래로 꺾였어요.','이삭이 달린 줄기가 곧게 서 있어요.'],
-    ['마을 곁의 나무가 꺾여 쓰러졌어요.','종려나무가 곧게 서 있어요.']
+    ['나무가 꺾여 쓰러졌어요.','나무가 곧게 서 있어요.']
   ];
   const names=[['흰 우박','둥근 돌'],['꺾인 보리','선 보리'],['꺾인 나무','선 나무']];
-  const rangeGoal=[[714,245],[235,705],[332,638]];
+  // 먼 곳의 과녁은 두 창 모두 같은 자리의 나무다 (우박 쪽은 꺾여 쓰러진 나무, 고센 쪽은 선 나무).
+  const rangeGoal=[[714,245],[235,705],[650,638]];
   function set(n,items){n.replaceChildren(...items);}
   const button=(title,onClick,cls='')=>el('button',{class:cls,type:'button',on:{click:onClick}},title);
   const actual=(s,v)=>s.hail===v?0:1;
@@ -345,7 +355,7 @@
         if(young)return (offset()<0?'왼쪽':'오른쪽')+'을 짚어요.';
         if(s.d===0)return '흙 위에 둥글고 밝은 것이 있나요?';
         if(s.d===1)return '앞쪽의 굵은 보리 줄기를 눈으로 따라가요.';
-        return '지평선 가까운 나무나 집을 찾아요.';
+        return '지평선 가까운 나무를 찾아요.';
       }
       function count(v){return s.shots[v].filter(Number.isFinite).length;}
       // 흙·이삭·먼 곳 모두 단서가 된다. 우박은 들의 나무도 꺾었다 (출 9:25).
@@ -387,7 +397,7 @@
         if(!ready())return;
         if(!found()){
           const side=offset()<0?'왼쪽':'오른쪽';
-          const miss=s.d===0?'빛만 보면 물과 돌을 헷갈려요.':s.d===1?'작은 줄기는 모양이 잘 안 보여요.':'하늘빛은 두 곳이 비슷해요.';
+          const miss=s.d===0?'빛만 보면 물과 돌을 헷갈려요.':s.d===1?'작은 줄기는 모양이 잘 안 보여요.':'먼 나무는 작아서 잘 안 보여요.';
           status.textContent=young?side+'에서 더 찾아봐요.':miss+' '+side+'을 살펴봐요.';
           return;
         }
