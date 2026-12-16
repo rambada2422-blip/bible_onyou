@@ -497,6 +497,9 @@
   // 수레 미리보기가 도움 표식과 같은 칸을 가리키면 도움 표식만 남긴다 (GPT 검토 2-4). 막힌 동안에는 수레 표식만 남긴다 (3-3).
   function kilnPreviewHidden() {
     if (map.id === 'kiln' && kilnStuck) return true;
+    // 빈 수레가 작업대 칸에 있고 곁에 서 있으면 동작 단추가 '흙 다지기'다. 이때는 밀기 화살표를 그리지 않아 다음 할 일을 하나로 읽게 한다.
+    // 그림만 바꾼다. 걷기·밀기·판정은 그대로다 (GPT 고센 B 우선순위 5번, 12-16).
+    if (map.id === 'kiln' && !s.delivered && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) return true;
     const view = kilnHelp && kilnView(),
       p = view && !view.stuck && cartPreview();
     if (!p) return false;
@@ -519,6 +522,7 @@
   function paint(now) {
     dirty = false;
     lastPaint = now;
+    const preview = kilnPreviewHidden() ? null : cartPreview();
     art.draw(
       map,
       s,
@@ -529,7 +533,7 @@
         points: sites,
         bump,
         ghost: map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
-        cartPreview: kilnPreviewHidden() ? null : cartPreview(),
+        cartPreview: preview,
         kilnHelp: kilnView(),
         sketch: findable() ? map.sketch : null,
         miss,
@@ -553,6 +557,9 @@
     if (map.id === 'kiln') {
       const tags = JSON.stringify(art.tags());
       if (canvas.dataset.tags !== tags) canvas.dataset.tags = tags;
+      // 밀기 화살표가 가리키는 칸도 남긴다 (화살표가 없으면 빈 글자).
+      const push = preview ? preview.x + ',' + preview.y : '';
+      if (canvas.dataset.push !== push) canvas.dataset.push = push;
     }
   }
   function frame(now) {

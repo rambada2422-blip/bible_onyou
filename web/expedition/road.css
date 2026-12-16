@@ -823,6 +823,21 @@ body.on-road {
   .rd-actions:has(.rd-hint:not([hidden])) { min-width: 108px; grid-template-columns: minmax(0, 1fr); width: 108px; }
   .rd-actions:has(.rd-hint:not([hidden])) #rd-undo { grid-column: auto; }
 }
+/* 낮은 가로 화면의 수레 퍼즐: 도움 3단계의 두 줄 글이 와도 '도움'과 '되돌리기'가 첫 화면 안에 남게 한다
+   (GPT 고센 B 우선순위 3번: 844×390에서 되돌리기 아래 9px가 잘렸다, 12-16).
+   제목이 들어갈 너비가 있으면 오른쪽 칸(지금 할 일·조작)을 제목 줄 높이부터 놓는다. */
+@media (max-height: 500px) and (min-width: 660px) {
+  .rd-main:has(.rd-hint:not([hidden])) > .rd-heading { grid-column: 1; grid-row: 1; }
+  .rd-main:has(.rd-hint:not([hidden])) > .rd-frame { grid-column: 1; grid-row: 2; }
+  .rd-main:has(.rd-hint:not([hidden])) > .rd-dashboard { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+}
+/* 더 좁은 가로 화면(예: 568×320)은 제목을 한 줄로 두고, 오른쪽 칸의 글줄 간격만 줄인다. */
+@media (max-height: 500px) and (min-width: 548px) and (max-width: 659px) {
+  .rd-dashboard:has(.rd-hint:not([hidden])) { gap: 3px; justify-content: flex-start; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective p { margin: 1px 0; line-height: 1.2; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective > div { line-height: 1.2; }
+  .rd-actions:has(.rd-hint:not([hidden])) { gap: 3px; }
+}
 @media (max-width: 359px) {
   .rd-actions:has(.rd-hint:not([hidden])) #rd-act { font-size: 14px; padding-inline: 3px; word-break: keep-all; }
   .rd-dashboard:has(.rd-hint:not([hidden])) { padding: 6px 0; gap: 6px; }
