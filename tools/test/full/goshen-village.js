@@ -107,9 +107,9 @@ fs.mkdirSync(out, { recursive: true });
       return { walk, release, dispose: async () => { await release(); await client?.detach(); } };
     }
     const keyDir = { n: 'ArrowUp', e: 'ArrowRight', s: 'ArrowDown', w: 'ArrowLeft' };
-    async function solveKiln(p) {
+    async function solveKiln(p, first = 'e') {
       const walk = async (str) => { for (const d of str) { await p.keyboard.press(keyDir[d]); await p.waitForTimeout(40); } };
-      await walk('e');
+      await walk(first);
       await p.locator('#rd-act').click();
       await p.getByRole('button', { name: '손으로 고르게 누르기', exact: true }).click();
       for (let j = 0; j < 3; j++) await p.getByRole('button', { name: '흙을 한 겹 누르기', exact: true }).click();
@@ -351,18 +351,32 @@ fs.mkdirSync(out, { recursive: true });
     /* 6. WebGL을 못 쓰는 기기 */
     {
       const noGL = () => {
-        if (window.parent === window) return;
-        const original = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
-          return /webgl/i.test(kind) ? null : original.call(this, kind, ...rest);
-        };
+        if (window.parent !== window) {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+            return /webgl/i.test(kind) ? null : original.call(this, kind, ...rest);
+          };
+          return;
+        }
+        // 원정 지도: 마을 창이 스스로 닫히는 바로 그 순간(알림이 뜨는 순간) '수레 밀기'를 누른다.
+        // 닫은 손가락이 없으니 이 누름이 버려지면 안 된다 (예전 판은 닫은 뒤 0.25초 입력을 모두 버렸다).
+        new MutationObserver((list, observer) => {
+          const toast = document.getElementById('rd-toast'), act = document.getElementById('rd-act');
+          if (!toast || !act || !/3D 마을을 그릴 수 없어요/.test(toast.textContent)) return;
+          observer.disconnect();
+          window.noglToast = toast.textContent;
+          act.click();
+        }).observe(document, { childList: true, subtree: true, characterData: true });
       };
       const { context, p, errors } = await open({ seed: { [CAMPAIGN]: age(1) }, init: noGL });
-      await p.locator('#village-shell').waitFor({ state: 'hidden', timeout: 30000 });
-      await p.waitForFunction(() => /3D 마을을 그릴 수 없어요/.test(document.getElementById('rd-toast').textContent));
+      await p.waitForFunction(() => window.VillageShell && window.VillageShell.failed && !window.VillageShell.isOpen && window.noglToast, null, { timeout: 30000 });
+      assert.match(await p.evaluate(() => window.noglToast), /수첩 모형으로 이어 가요/);
+      const pushed = await json(p, ROAD);
+      // '수레 밀기'는 동쪽으로 한 칸 가며 수레를 미는 것과 같다 (풀이의 첫 수).
+      assert.deepEqual([pushed.s.x, pushed.s.cart.x], [3, 4], '창이 스스로 닫힌 순간의 첫 누름이 수레를 민다');
       assert(await p.locator('#rd-village').isHidden(), '3D를 못 그리면 마을 단추를 거둔다');
       await shot(p, '12-WebGL없음-2D');
-      await solveKiln(p);
+      await solveKiln(p, '');
       assert.equal(await p.locator('#rd-act').innerText(), '장비 선택', '마을 없이도 장비 고르기로 간다');
       await p.locator('#rd-act').click();
       await p.locator('#rd-dialog[open]').waitFor();

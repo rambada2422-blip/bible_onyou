@@ -76,7 +76,8 @@
       frame.removeAttribute('srcdoc');
       frame.src = 'about:blank';
       closing = false;
-      swallow();
+      // 3D를 못 그려 창이 스스로 닫힐 때(nogl)는 닫은 손가락이 없으니 입력을 버리지 않는다.
+      if (reason !== 'nogl') swallow();
       const done = handler; handler = null;
       done?.(reason);
     }, reduced() ? 0 : 220);
