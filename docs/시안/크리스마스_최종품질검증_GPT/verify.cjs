@@ -352,6 +352,52 @@ if(require.main===module) (async()=>{
       await shot(p,'clay');
     }
     else if(mode==='motion')await movement(p);
+    else if(mode==='controls-fixed'){
+      await p.setViewportSize({width:320,height:568});
+      await p.goto(base+'/index.html');
+      await p.locator('#title-main').tap();
+      await p.locator('.tier').first().tap();
+      await p.locator('.char').first().tap();
+      await button(p,'출발 준비 완료').tap();
+      const entrance=p.locator('.hub #hub-goshen');
+      async function visibleRect(locator){
+        await locator.waitFor();
+        return locator.evaluate(el=>{
+          const r=el.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;
+          return {top:r.top,bottom:r.bottom,width:r.width,height:r.height,scrollY,
+            hit:el.contains(document.elementFromPoint(cx,cy))};
+        });
+      }
+      log.hub=await visibleRect(entrance);
+      assert(log.hub.top>=0 && log.hub.bottom<=568 && log.hub.hit);
+      await shot(p,'native-hub-320');
+      await entrance.tap();
+      const f=await frameOf(p);
+      await f.locator('.gs-back').tap();
+      await p.locator('#village-shell').waitFor({state:'hidden',timeout:90000});
+      await delay(350);
+      await pressClay(p);await p.locator('[data-go=e]').tap();
+      for(let i=0;i<3;i++)await p.locator('#rd-hint').tap();
+      await p.evaluate(()=>scrollTo(0,0));
+      const undo=p.locator('#rd-undo');
+      log.undo=await visibleRect(undo);
+      assert(log.undo.top>=0 && log.undo.bottom<=568 && log.undo.height>=44 && log.undo.hit && log.undo.scrollY===0);
+      await shot(p,'native-undo-320');
+      const cart=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('onyou.exodus.road.v1')).s.cart);
+      log.before=await cart();
+      await undo.tap();log.after=await cart();
+      assert.deepEqual(log.before,{x:5,y:4});assert.deepEqual(log.after,{x:4,y:4});
+      await p.setViewportSize({width:844,height:390});await delay(300);
+      await p.setViewportSize({width:320,height:568});await delay(300);
+      assert.deepEqual(await cart(),log.after);
+      await p.goto(base+'/index.html');
+      if(await p.locator('#title-main').innerText().then(t=>t.includes('이어서 탐험하기')))await p.locator('#title-main').tap();
+      else{await p.locator('#title-more > summary').tap();await button(p,'출애굽기 시간표').tap();}
+      await entrance.tap();await p.locator('#rd-act').waitFor();
+      await p.locator('#village-shell').waitFor({state:'hidden'});
+      assert.deepEqual(await cart(),log.after);
+      log.resume='same cart, no new village traversal';
+    }
     else if(mode==='art'){
       await landing(p,false);
       const f=await frameOf(p),stick=await controls(p,f);

@@ -72,8 +72,14 @@ first.run = (browser,url,plan,onward) => {
       await p.getByRole('button',{name:'출발 준비 완료',exact:true}).tap();
       await p.locator('.hub #campaign-open').waitFor();
       console.log('시간표에서 확인한 친구와 나이',await p.locator('.hub-head .who').innerText());
-      await p.getByRole('button',{name:'출애굽기 원정',exact:true}).tap();
-      await p.locator('#cx-road').tap();
+      const villageEntrance=p.locator('.hub #hub-goshen');
+      if(await villageEntrance.count()){
+        await villageEntrance.tap();
+        console.log('시간표 첫 화면의 고센 마을 단추를 사용');
+      }else{
+        await p.getByRole('button',{name:'출애굽기 원정',exact:true}).tap();
+        await p.locator('#cx-road').tap();
+      }
       const times=noGL ? await paperVillage(p) : await timedWalk(p,true);
       const own=await p.evaluate(()=>({village:JSON.parse(localStorage.getItem('onyou.goshen-village.v1'))?.step,
         next:JSON.parse(localStorage.getItem('onyou.exodus.road.v1')).i,
