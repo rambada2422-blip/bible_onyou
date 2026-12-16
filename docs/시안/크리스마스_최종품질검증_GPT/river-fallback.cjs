@@ -27,6 +27,29 @@ fs.mkdirSync(out,{recursive:true});
     assert.match(palace,/백성의 부르짖음/);
     assert.deepEqual(await state(),{stage:'riverbank',done:0});
     await p.screenshot({path:path.join(out,'first-nogl-next.jpg'),quality:84});
+    // Follow the offered alternative all the way through its first chapter.
+    // Leave the 76-second film running at its ordinary speed.
+    const forward=()=>p.locator('.palace-foot .onpaper').click();
+    await button('벽돌 바구니 살펴보기').click();
+    for(let i=0;i<4;i++) await forward();
+    await p.locator('.palace-option').first().click();
+    await forward();
+    await p.locator('[data-first-view="jar"]').waitFor({timeout:120000});
+    await button('기울인 물항아리 살펴보기').click();
+    await button('물을 찾으러 간 자리 보기').click();
+    await button('강가에 쌓인 흙 살펴보기').click();
+    await button('닫기').click();
+    await button('바로의 반응 확인하기').click();
+    await button('왕좌의 금빛 팔걸이 살펴보기').click();
+    await button('닫기').click();
+    await forward();
+    await p.waitForFunction(()=>BO.app2d.state.palace.chapter===1);
+    assert.deepEqual(await state(),{stage:'riverbank',done:0});
+    const record=await p.evaluate(()=>({palace:BO.app2d.state.palace.chapter,
+      places:BO.app2d.state.palace.firstMarks,river:OnyouCampaign.status(0).firstStage,
+      completed:OnyouCampaign.status(0).count}));
+    console.log('왕궁 첫 장의 두 사진·인장까지 모두 본 후',JSON.stringify(record));
+    await p.screenshot({path:path.join(out,'first-nogl-after-chapter.jpg'),quality:84});
     await p.goto(origin+'/');
     if(!await p.locator('#campaign-open').isVisible())await p.locator('#title-more > summary').click();
     await p.locator('#campaign-open').click();

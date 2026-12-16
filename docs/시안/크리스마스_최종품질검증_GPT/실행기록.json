@@ -1687,7 +1687,18 @@
       "photos_destination": "#palace-first",
       "campaign_firstStage_after_photos": "riverbank",
       "completed": 0,
-      "resume": "same first river error"
+      "resume": "same first river error",
+      "after_entire_palace_chapter": {
+        "palace_chapter_index": 1,
+        "firstMarks": [
+          "load",
+          "jar",
+          "bank",
+          "king"
+        ],
+        "firstStage": "riverbank",
+        "count": 0
+      }
     },
     "village_at_start": {
       "errors": [],
@@ -1710,6 +1721,37 @@
       "lab_records": 5,
       "parts": 10,
       "seconds_in_campaign_driver": 148
+    },
+    "independent_photo_study": {
+      "age": "8~10세",
+      "webgl": false,
+      "prefill": false,
+      "source_assets": [
+        "web/assets/bg/plague-water.jpg",
+        "web/assets/plague-details/river-pit.png"
+      ],
+      "fresh_on_title": true,
+      "after_one_location_reopened": [
+        "river"
+      ],
+      "after_miss": {
+        "stage": "riverbank",
+        "count": 0
+      },
+      "after_pit_and_reopen": {
+        "stage": "quay",
+        "count": 0
+      },
+      "after_quay": {
+        "stage": "done",
+        "count": 1,
+        "hash": "#frogs"
+      },
+      "both_photo_buttons_fit": {
+        "width": 320,
+        "height": 568
+      },
+      "errors": []
     }
   }
 }
