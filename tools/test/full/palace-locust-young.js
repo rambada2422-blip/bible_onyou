@@ -98,7 +98,7 @@ async function play(browser, origin, {age, width, height, reduced, name}) {
   for (const k of [0, 1]) {
     const r = await ring(pins.nth(k));
     assert.equal(r.border, GOLD, '지나간 밭: ' + (k + 1) + '번째 원이 금빛이 아님');
-    assert.equal(r.glow, reduced ? 'none' : 'locust-pin', '지나간 밭: ' + (k + 1) + '번째 원의 빛남 ' + r.glow);
+    assert.equal(r.glow, reduced ? 'none' : 'young-pin', '지나간 밭: ' + (k + 1) + '번째 원의 빛남 ' + r.glow);
   }
   if (!reduced) await p.screenshot({path:path.join(out, '2-지나간밭-들어옴.jpg'), quality:86});
   await stays('field', /줄기나 바구니 하나를 짚어 보세요/, '지나간 밭');

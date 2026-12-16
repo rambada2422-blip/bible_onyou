@@ -22,9 +22,11 @@
 .palace-screen[data-young] :is(.locust-track,.pf-tools) > .pf-action.wind-button{background:#e4f1e6;}
 .darkness-tag{position:absolute;top:.5rem;left:.5rem;background:#fff1bd;color:#432f18;
   pointer-events:none;border-radius:.35rem;padding:.26em .55em;border:1.5px solid #9c6828;box-shadow:0 2px 4px #1f180f70;}
+/* 흑암 (8~10세): 이 칸의 할 일이 남은 동안 '사진 남기기'·'표식 놓기'만 진하고 아래 '다음'은 옅다. 사진을 남기면 (빛이 있는 거처는 표식까지) '다음'이 진하다.
+   12-17 아이 흉내 14판: 찍은 뒤에도 '사진 남기기'가 진하고 '다음'이 옅게 남아 있었다. */
 .palace-screen[data-young] .pf-tools [data-mark-bright-home],
-.palace-screen[data-young] .pf-tools .darkness-take:enabled{background:#205045;color:#fffbdf;border-color:#1a4d44;}
-.palace-screen[data-young]:has(.darkness-take:not([hidden]),[data-mark-bright-home]:not([hidden])) .palace-foot button.onpaper{
+.palace-screen[data-young]:has([data-darkness-todo]) .pf-tools .darkness-take:enabled{background:#205045;color:#fffbdf;border-color:#1a4d44;}
+.palace-screen[data-young]:has([data-darkness-todo]) .palace-foot button.onpaper{
   background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
 /* 우박 밭 (8~10세): 찍을 흔적이 남은 동안 할 일 단추 하나만 진하게, 아래 '다음'은 옅게 (흑암과 같은 규칙).
    확대경이 흔적 위에 없으면 '찾아 줘', 흔적 위에 있으면 '흔적 찍기'. 12-17 아이 흉내 11판: 진한 '고센 밭으로'만 거듭 눌렀다. */
@@ -33,12 +35,13 @@
 .palace-screen[data-young]:has([data-hail-todo]) .palace-cinema-foot .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
 .palace-screen[data-young] [data-hail-todo] + .pf-tools-slot .hw-open{background:#fff9e8;color:#294b43;border-color:#9a927a;}
 /* 메뚜기 (8~10세): 바람 방향이나 지나간 밭을 기록하기 전에는 아래 '다음'을 옅게 (우박·흑암과 같은 규칙).
-   지나간 밭에서는 사진의 두 원(줄기·바구니)을 금빛으로. 12-17 아이 흉내 13판: 진한 '다음'만 거듭 눌렀다. */
+   지나간 밭에서는 사진의 두 원(줄기·바구니)을 금빛으로. 12-17 아이 흉내 13판: 진한 '다음'만 거듭 눌렀다.
+   흑암도 찍을 사람을 아직 짚지 않았으면 사진의 원을 금빛으로 (아이 흉내 14판). */
 .palace-screen[data-young]:has([data-locust-todo]) .palace-cinema-foot .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
-.palace-screen[data-young] [data-locust-todo] .pf-pin{border-color:#ffcf5c;box-shadow:inset 0 0 0 2px #40342caa,0 0 0 2px #40342caa,0 0 12px 3px #ffcf5c99;animation:locust-pin 1.1s ease-in-out infinite alternate;}
-.palace-screen[data-young] [data-locust-todo] .pf-pin span{background:#ffcf5c;}
-@keyframes locust-pin{to{box-shadow:inset 0 0 0 2px #40342caa,0 0 0 2px #40342caa,0 0 22px 8px #ffcf5ccc;}}
-@media(prefers-reduced-motion:reduce){.palace-screen[data-young] [data-locust-todo] .pf-pin{animation:none;}}
+.palace-screen[data-young] :is([data-locust-todo],[data-darkness-pick]) .pf-pin{border-color:#ffcf5c;box-shadow:inset 0 0 0 2px #40342caa,0 0 0 2px #40342caa,0 0 12px 3px #ffcf5c99;animation:young-pin 1.1s ease-in-out infinite alternate;}
+.palace-screen[data-young] :is([data-locust-todo],[data-darkness-pick]) .pf-pin span{background:#ffcf5c;}
+@keyframes young-pin{to{box-shadow:inset 0 0 0 2px #40342caa,0 0 0 2px #40342caa,0 0 22px 8px #ffcf5ccc;}}
+@media(prefers-reduced-motion:reduce){.palace-screen[data-young] :is([data-locust-todo],[data-darkness-pick]) .pf-pin{animation:none;}}
 /* 무음 안내가 낭독 단추 옆에서 본문 너비를 가져가지 않도록 별도 줄에 둔다. */
 .palace-panel .young-bar{flex-wrap:wrap;}
 .palace-panel .young-bar .young-line{flex:1 1 9em;}
