@@ -56,7 +56,8 @@
   let clock=0,lastFrame=0,frameId=0,heading=0,fx=0,fz=0,pointer=null,idle=0,hintTime=0;
   let nearby='',toastTime=0,lastSave=0,lastHop=-10,recoverUntil=0,failedSave=false;
   let audio=null,oscillatorContext=null,modalBack=null,hintIndex=0;
-  function write(){try{localStorage.setItem(saveKey(age),JSON.stringify(state));failedSave=false;}catch(_){failedSave=true;}}
+  // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+  function write(){try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(saveKey(age))){failedSave=true;return;}localStorage.setItem(saveKey(age),JSON.stringify(state));failedSave=false;}catch(_){failedSave=true;}}
   function aftermath(){return steps.indexOf(state.step)>=steps.indexOf('quiet');}
   function sync(){
     field.dataset.stage=focus&&state.step==='search'?'photo':state.step;

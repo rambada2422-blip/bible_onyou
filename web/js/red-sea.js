@@ -276,7 +276,7 @@
         el('b',{},'『탐험대 이야기』 '+actor[1]),el('span',{},[
           '앞바다와 뒤쪽 길을 번갈아 보자. 백성이 왜 두려워했을까?',
           '내 곁에서 걸어 봐. 건너편에 닿으면 함께 뒤를 돌아보자.',
-          '구원받은 백성이 지금 무엇을 하는지 봐. 우리도 소고로 장단을 남겨 볼까?',
+          '구원받은 백성이 지금 무엇을 하는지 봐. 우리는 탐험대 소고로 장단을 쳐 볼까?',
           '바닷가에서 지켜본 일을 일지에 모았어.'
         ][chapter])));
       const story=el('div',{class:'rs-story','aria-live':'polite'});
@@ -284,7 +284,7 @@
       const footer=el('div',{class:'rs-footer'});
       const status=el('p',{class:'rs-status',role:'status'});
       const tag=chapter===3?'탐험 일지':(tour?'후반 원정 · 홍해 ':'홍해 본편 · ')+(chapter+1)+' / 3';
-      if(tour && chapter<3)tour.note(['바닷가에서 앞바다와 뒤쪽 길 살피기','물벽 사이의 길 걷기','미리암의 소고 장단 따라 치기'][chapter]);
+      if(tour && chapter<3)tour.note(['바닷가에서 앞바다와 뒤쪽 길 살피기','물벽 사이의 길 걷기','탐험대 소고로 장단 치기'][chapter]);
       function illustrate(key,scene,view='',dist=0){
         music.setCue('red-sea-'+(chapter===3?'morning':tracks[key]),.42);
         drawPicture(picture,stage,key,scene,view,dist);

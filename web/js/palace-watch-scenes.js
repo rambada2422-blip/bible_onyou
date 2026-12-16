@@ -56,7 +56,7 @@
       before:record(2,'throne'), after:record(4,'locust-empty-shore')
     },
     {
-      photo:'darkroom', place:'빛이 사라진 방', ref:'출 10:21–23', call:'흑암이 덮였을 때 이 방 사람들은 사흘 동안 서로 볼 수 없었대. 사진에서 누가 있는지 찾아봐.',
+      photo:'darkroom', place:'빛이 사라진 방', ref:'출 10:21–23', call:'캄캄한 흑암이 덮인 사흘 동안, 이 방 사람들은 서로 볼 수 없었대. 누가 있는지 찾아봐.',
       clues:[clue(34,61,'웅크리고 앉은 아이','아이가 무릎을 세운 채 앉아 있어.'), clue(83,57,'벽에 기댄 사람','가까이에 다른 사람이 있는데도 서로 바라보지 못해.')],
       question:'가축까지 데려가야 한다는 모세의 대답을 듣고 바로는 어떻게 했을까?', guesses:['가축도 데려가게 했을 것 같아','백성을 보내지 않았을 것 같아'],
       before:record(1,'flock'), after:record(3,'refusal')

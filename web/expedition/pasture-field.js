@@ -57,6 +57,8 @@
   const stick=by('pastureStick');
   function save(){
     const slot=key(age);
+    // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+    try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(slot)){failedSave=true;return;}}catch(_){failedSave=true;return;}
     try{localStorage.setItem(slot,JSON.stringify(s));failedSave=false;return;}catch(_){failedSave=true;}
     // Keep the live photographs visible. If storage is full, preserve the selected
     // photo first, or just progress and equipment so a completed award survives.

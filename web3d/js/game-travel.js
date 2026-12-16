@@ -118,7 +118,7 @@ BO3D.gameModules.travel = function (G) {
       G.el('p', { class: 'den-msg', 'data-next-note': '', text: (G.S.tier === 't1' ? '다음 장면(출애굽기 3~4장)은 아직 준비 중이에요. '
         : '다음 장면(하나님의 이름과 세 가지 표징, 출 3:13-4:17)은 아직 준비 중이에요. ') +
         (G.C3 && BO3D.jordan ? '\'다른 이름으로 가 보기\'를 누르면 다른 이름을 골라 다시 떠날 수 있어요.' : '\'처음부터 다시\'를 누르면 다시 탐험할 수 있어요.') }),
-      G.el('div', { class: 'den-foot' }, G.btn('처음부터 다시', G.restart, 'quiet'), G.btn('다른 이름으로 가 보기', function () { if (G.C3 && BO3D.jordan) route(); else G.menu(); }, 'wide')));
+      G.el('div', { class: 'den-foot' }, G.btn('처음부터 다시', function () { G.confirmRestart(); }, 'quiet'), G.btn('다른 이름으로 가 보기', function () { if (G.C3 && BO3D.jordan) route(); else G.menu(); }, 'wide')));
     if (G.horebNote.trim()) {
       var journal = G.el('details', { class: 'journal-note' },
         G.el('summary', { text: '내 탐험 기록' }), G.el('p', { text: G.horebNote }));

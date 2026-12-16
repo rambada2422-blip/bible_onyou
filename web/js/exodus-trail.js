@@ -92,7 +92,7 @@
       }
     }
     if(i===7&&(cover||s.covenantVerse))return el('span',{class:'xt-memory xt-scroll-cover','aria-hidden':'true'},app.icon('bookline'));
-    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.tablets||'./assets/calf/tablets.webp','산 아래 기록');
+    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.rings||'./assets/calf/rings.webp','산 아래 기록'); // 출 32:1–8 칸이라 32:2–3 금고리 그림 (깨진 돌판은 32:19, 12-16 별도 검증)
     if(i===9&&(cover||s.tabletNotes?.marks?.length))return thumbnail(canvas=>BO.tabletArt.draw(canvas));
     if(i===10&&(cover||s.curtainNotes?.observed))return el('span',{class:'xt-memory xt-swatches','aria-hidden':'true'});
     if(i===11&&(cover||s.tentRecord?.campMark))return thumbnail(canvas=>BO.tabernacleRecord.drawMap(canvas,false),[179,75,261,174]);

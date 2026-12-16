@@ -42,7 +42,11 @@ async function withPage(browser, options, test) {
 async function openAwe(page, { missing = false } = {}) {
   await page.goto(preview);
   const restart = page.getByRole('button', { name: '처음부터 다시', exact: true });
-  if (await restart.isVisible()) await restart.click();
+  if (await restart.isVisible()) {
+    await restart.click();
+    // 3D '처음부터 다시'는 확인 창에서 한 번 더 고른 뒤에만 지운다 (12-16 저장 점검 H1).
+    await page.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' }).getByRole('button', { name: '기록 지우고 새로 시작' }).click();
+  }
   assert.equal(await page.locator('.awe-board img[src]').count(), 0, 'preload begins when Horeb starts');
   if (missing) await page.evaluate(() => { BO3D.aweData.bush_3 = 'AA'; });
   await page.getByRole('button', { name: '탐험 시작', exact: true }).click();
