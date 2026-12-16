@@ -20,7 +20,7 @@ const scenes = [
   {
     title: '수첩 속 벽돌 모형', art: 'notebook', view: '종이 모형의 재질 시안', spot: [37, 66],
     alt: '펼친 수첩 위의 종이 집, 바퀴 달린 나무 수레, 네모난 흙 작업대와 둥근 받침 위 벽돌.',
-    before: 'model-390x844', source: 'main · 기존 수레 퍼즐',
+    before: 'model-help', source: 'main · 집 앞에서 연 도움',
     note: '현재 퍼즐의 입체 지도와 되돌리기를 살린다. 모형임을 항상 표시하고 도움이 필요할 때만 한 칸을 강조한다. 시제품에서는 모퉁이의 한 번 밀기만 연출한다.'
   }
 ];
@@ -112,7 +112,8 @@ function render() {
   if (comparing) {
     byId('before-label').textContent = current.source + ' · 390×844';
     byId('before').src = 'captures/' + current.before + '.jpg';
-    byId('after').src = 'index.html?player=1&scene=' + scene;
+    const reviewMoment = scene === 2 ? '&moment=help' : '';
+    byId('after').src = 'index.html?player=1&scene=' + scene + reviewMoment;
     byId('compare-note').textContent = current.note;
     return;
   }
@@ -234,4 +235,9 @@ byId('compare').onclick = () => {
 document.querySelectorAll('[data-scene]').forEach((button, index) => {
   button.onclick = () => selectScene(index);
 });
+if (scene === 2 && params.get('moment') === 'help') {
+  example = true;
+  hintLevel = 3;
+  byId('feedback').textContent = hints[hintLevel].text;
+}
 render();
