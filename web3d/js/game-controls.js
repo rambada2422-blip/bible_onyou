@@ -55,9 +55,9 @@ BO3D.gameModules.controls = function (G) {
       if (G.cur === 'jordan' && G.now - G.lastToast > 7) { var eg = G.JL.edge(nx, nz); if (eg !== 'far') { G.lastToast = G.now; G.toast(eg === 'river' ? G.JD.edgeRiver : G.JD.edgeCrowd, G.S.ch === 'onwoo' ? 'hyu' : 'onwoo'); } }
       if (G.WALK(nx, p.z)) nz = p.z; else if (G.WALK(p.x, nz)) nx = p.x; else return;
     }
-    var moved = G.dist2(nx, nz, p.x, p.z);
+    var moved = G.dist2(nx, nz, p.x, p.z), vx = nx - p.x, vz = nz - p.z;
     p.set(nx, G.H(nx, nz), nz);
-    G.player.group.rotation.y = G.lerpAngle(G.player.group.rotation.y, Math.atan2(mx, mz), Math.min(1, dt * 12));
+    if (moved > 0.00001) G.player.group.rotation.y = G.lerpAngle(G.player.group.rotation.y, Math.atan2(vx, vz), 1 - Math.exp(-dt * 12));
     G.pspeed = moved / Math.max(dt, 0.001);
     if (!G.trail.length || G.dist2(G.trail[G.trail.length - 1][0], G.trail[G.trail.length - 1][1], nx, nz) > 0.3) { G.trail.push([nx, nz]); if (G.trail.length > 80) G.trail.shift(); }
     /* 걷는 동안 화면은 저절로 돌지 않는다. 조이스틱과 신호 화살표가 같은 화면 기준을 쓰므로,
