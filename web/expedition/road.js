@@ -317,7 +317,7 @@
     if (!s.flags[id+'rest']) return cloudUp() ? 'meet' : 'pitch';
     return cloudUp() ? 'leave' : 'wait';
   }
-  // 처음 닿은 야영지(meet)에서는 구름이 떠 있어도 '떠오른다'고 쓰지 않는다. 구름이 머문 곳에 진을 친다 (출 40:36–37).
+  // 처음 닿은 야영지(meet)에서는 구름이 떠 있어도 '떠오른다'고 쓰지 않는다. 구름이 머문 곳에 진을 친다 (출 40:36–37, 민 9:17).
   function cloudWords() {
     if (!cloudUp()) return '구름이 머문다';
     const camp = available('XY')[0];

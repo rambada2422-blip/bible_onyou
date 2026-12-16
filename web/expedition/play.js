@@ -335,7 +335,7 @@ function brick(g) {
   ];
   const [source, dest] = names[n];
   if (g.level && n===3 && hasNotch(p.brickSlot)) {
-    task(guide[n][0], pressNames[p.brickSlot]+' 홈에서는 '+['상자 모서리가','엮은 무늬가','갈대 잎이'][p.brickSlot]+' 잘 보인다. 벽돌을 오른쪽 말림터로 옮기자.');
+    task(guide[n][0], pressNames[p.brickSlot]+' 홈에서는 '+['상자 모서리가','엮은 무늬가','갈대 잎이'][p.brickSlot]+' 잘 보인다. 모형 벽돌을 오른쪽 말림터로 옮기자.');
   } else task(...guide[n]);
   const moved = () => {
     tone('tap');

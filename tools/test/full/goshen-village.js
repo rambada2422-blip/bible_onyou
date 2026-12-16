@@ -2,7 +2,7 @@
  * 배포한 한 파일(dist/expedition.html#road-goshen)과 마을 한 화면(dist/goshen.html?mission=village)을 조작한다.
  *   1. 새 게임 · 11~13세 · 390×844: 3D 마을 → 골목 → 모퉁이 기록 → 벽돌 마당 → 수첩 모형(기존 2D 수레 퍼즐) → 풀기
  *      → '마을로 돌아가기' → 마을 기록 → '다음 현장 준비하기' → 기존 장비 고르기. 마을 사람 이름·말 없음, 세 친구는 보기만.
- *   2. 세 나이의 목표 글과 벽돌 마당 글 (14~19세만 출 1:11·1:14 본문 줄).
+ *   2. 세 나이의 목표 글과 벽돌 마당 글 (본문 줄: 8~10세 출애굽기 1장, 11~13세 출 1:14, 14~19세 출 1:11·1:14).
  *   3. 화면 6종 (320×568, 360×800, 390×844, 412×915, 태블릿 768×1024, PC 1280×800): 마을 HUD가 화면 안, 서로 겹치지 않음.
  *   4. 중간에 닫기: 마을에서 걷다가 창을 닫고 다시 열면 같은 단계·가까운 자리에서 이어 간다.
  *   5. 예전 저장: 수레를 이미 민 원정·다음 현장 원정은 마을을 저절로 열지 않는다. '#road'는 예전처럼 지도만. 깨진 마을 기록은 따로 남긴다.
@@ -173,7 +173,7 @@ fs.mkdirSync(out, { recursive: true });
       assert.equal(await frame.locator('#gs-title').innerText(), '벽돌 마당');
       const yardText = await frame.locator('.gs-sheet-content').innerText();
       assert.match(yardText, /수첩 속 모형으로 같은 마을의 길을 풀어 봐요/);
-      assert.doesNotMatch(yardText, /출 1:11/, '11~13세 마당 글에는 본문 줄을 넣지 않는다');
+      assert.match(yardText, /출 1:14 · 이스라엘 자손은 흙을 이기고 벽돌을 굽는 고된 일을 했어요/, '11~13세 마당 글에는 출 1:14 본문 줄이 있다');
       await shot(p, '04-벽돌마당');
       await frame.getByRole('button', { name: '수첩 모형 펴기', exact: true }).tap();
       await p.locator('#village-shell').waitFor({ state: 'hidden' });
@@ -219,7 +219,7 @@ fs.mkdirSync(out, { recursive: true });
 
     /* 2. 세 나이 글 */
     for (const [tier, goal, yardLine] of [
-      [0, '짐을 진 사람을 따라 벽돌 마당까지 가 보자', /이제 수첩 속 모형에서 수레를 밀어 봐요/],
+      [0, '짐을 진 사람을 따라 벽돌 마당까지 가 보자', /출애굽기 1장 · 이스라엘 사람들은 억지로 힘든 일을 해야 했어요[\s\S]*이제 수첩 속 모형에서 수레를 밀어 봐요/],
       [2, '짐을 진 사람들이 어느 길로 도는지 보며 벽돌 마당까지 가자', /출 1:11 · 애굽 사람들이 세운 감독들 아래에서/]
     ]) {
       const { context, p, errors } = await open({ seed: { [CAMPAIGN]: age(tier) } });

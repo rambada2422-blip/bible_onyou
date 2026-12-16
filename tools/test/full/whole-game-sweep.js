@@ -52,7 +52,11 @@ async function examine(p, name, target, scope = 'body') {
       hit: !!first && el.contains(first),
       clipped: document.documentElement.scrollWidth > innerWidth + 2,
       broken: [...document.images].filter((i) => visible(i) && i.complete && i.naturalWidth === 0).map((i) => i.src.slice(-50)),
-      under44: items.filter((n) => !reach(n)).map(title)
+      // 창(메뉴 등)에 덮여 지금 누를 수 없는 단추는 크기를 따지지 않는다.
+      under44: items.filter((n) => {
+        const r = n.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!top && n.contains(top) && !reach(n);
+      }).map(title)
     };
   }, scope);
 }
