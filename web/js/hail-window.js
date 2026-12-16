@@ -38,14 +38,31 @@
     function stroke(x,y,u,v,c,k=1){
       g.strokeStyle=c;g.lineWidth=k;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
     }
-    function palm(x,y,size){
+    // broken: 우박이 들의 나무를 꺾었다 (출 9:25). 줄기 아랫동만 서 있고 윗동과 잎은 땅에 쓰러져 있다.
+    // 난수를 쓰는 횟수는 선 나무와 같게 두어 그림의 나머지 자리가 바뀌지 않게 한다.
+    function palm(x,y,size,broken=false){
       g.save();g.translate(x,y);g.scale(size,size);
-      path('M-7 2Q18 -62 8 -138L15 -138Q25 -68 6 2Z',gradient(0,0,16,0,'#644030','#d39552','#694835'));
-      for(let i=5;i<=120;i+=6){
-        const px=15-i*.08;
-        stroke(px-4,-i,px+5,-i-3,'#6844328a',1.5);
+      const bark=gradient(0,0,16,0,'#644030','#d39552','#694835');
+      if(broken){
+        path('M-7 2Q10 -34 9 -58L12 -51L14 -63L17 -54Q23 -30 6 2Z',bark);
+        path('M9 -58L12 -51L14 -63L17 -54L16 -49L10 -50Z','#ecd09a');
+        for(let i=5;i<=50;i+=6){
+          const px=15-i*.08;
+          stroke(px-4,-i,px+5,-i-3,'#6844328a',1.5);
+        }
+        // 윗동은 오른쪽 땅 위에 거의 눕고, 잎은 그 끝에서 땅에 납작하게 퍼진다.
+        g.save();g.translate(16,-2);g.rotate(1.5);
+        path('M-5 0Q3 -38 -1 -78L6 -78Q10 -38 5 0Z',gradient(0,0,10,0,'#5b3a2b','#b98049','#5e4030'));
+        path('M-5 0L-2 -6L1 1L5 -5L5 0Z','#ecd09a');
+        g.translate(2,-76);g.rotate(-1.5);g.scale(.9,.35);
+      }else{
+        path('M-7 2Q18 -62 8 -138L15 -138Q25 -68 6 2Z',bark);
+        for(let i=5;i<=120;i+=6){
+          const px=15-i*.08;
+          stroke(px-4,-i,px+5,-i-3,'#6844328a',1.5);
+        }
+        g.translate(11,-131);
       }
-      g.translate(11,-131);
       for(let j=0;j<14;j++){
         g.save();g.rotate(-1.15+2.3*(j%7)/6);g.scale(j<7?1:-1,1);
         const len=range(52,88),dy=range(-13,35);
@@ -53,11 +70,12 @@
           const u=n/25,v=(n+1)/25,t=sin(u*PI);
           const x=len*u,y=-88*u*(1-u)+u*dy;
           path('M'+x+' '+y+'l'+(6*t+2)+' '+(26*t+1)+'L'+(len*v)+' '+(-88*v*(1-v)+v*dy)+'Z',
-            pick(['#425a36','#426451','#687939','#8c973c','#36573e']));
+            pick(broken?['#5d5a35','#6a5d38','#7b6b3b','#8a7440','#51512f']:['#425a36','#426451','#687939','#8c973c','#36573e']));
         }
-        path('M0 0Q'+len*.5+' -44 '+len+' '+dy,null,'#d1b86e',1.3);
+        path('M0 0Q'+len*.5+' -44 '+len+' '+dy,null,broken?'#b59a5e':'#d1b86e',1.3);
         g.restore();
       }
+      if(broken)g.restore();
       g.restore();
     }
     function village(x,y){
@@ -124,9 +142,9 @@
     }
     for(let i=0;i<40;i++){
       const x=range(-250,1210);
-      if(Math.abs(x-(hail?332:638))>116)palm(x,219,range(.08,.29));
+      if(Math.abs(x-(hail?332:638))>116)palm(x,219,range(.08,.29),hail);
     }
-    if(hail){village(332,197);palm(404,212,.52);}
+    if(hail){village(332,197);palm(404,212,.52,true);}
     else{palm(640,206,.69);palm(686,209,.42);palm(589,210,.47);}
     for(let i=0;i<2750;i++){
       const x=range(-280,1240),y=range(196,324);
@@ -219,9 +237,9 @@
   const notes=[
     ['흙 위에 하얀 우박이 녹고 있어요.','둥근 돌의 표면에 햇빛이 닿았어요.'],
     ['이삭이 달린 줄기가 아래로 꺾였어요.','이삭이 달린 줄기가 곧게 서 있어요.'],
-    ['먼 집 곁에 나무가 보여요.','종려나무가 모여 있어요.']
+    ['마을 곁의 나무가 꺾여 쓰러졌어요.','종려나무가 곧게 서 있어요.']
   ];
-  const names=[['흰 우박','둥근 돌'],['꺾인 보리','선 보리'],['마을','종려나무']];
+  const names=[['흰 우박','둥근 돌'],['꺾인 보리','선 보리'],['꺾인 나무','선 나무']];
   const rangeGoal=[[714,245],[235,705],[332,638]];
   function set(n,items){n.replaceChildren(...items);}
   const button=(title,onClick,cls='')=>el('button',{class:cls,type:'button',on:{click:onClick}},title);
@@ -330,7 +348,8 @@
         return '지평선 가까운 나무나 집을 찾아요.';
       }
       function count(v){return s.shots[v].filter(Number.isFinite).length;}
-      function total(){return Number(pair(s,0))+Number(pair(s,1));}
+      // 흙·이삭·먼 곳 모두 단서가 된다. 우박은 들의 나무도 꺾었다 (출 9:25).
+      function total(){return Number(pair(s,0))+Number(pair(s,1))+Number(pair(s,2));}
       function need(){return older?2:1;}
       function sync(message=''){
         pan.value=aim();pan.setAttribute('aria-valuetext',levels[s.d]+' · 왼쪽부터 '+aim()+'%');
@@ -346,7 +365,7 @@
         if(status.textContent!==tip)status.textContent=tip;
         const brief=has(s,s.v,s.d)&&!has(s,1-s.v,s.d)?'옆 창에서도 '+levels[s.d]+' 사진을 찍어요.':
           total()>=need()?'견주기를 열고 고센을 골라요.':
-          older?'흙과 이삭을 두 창에서 각각 찍어요.':'흙이나 이삭을 두 창에서 찍어요.';
+          older?'흙, 이삭, 먼 곳 가운데 두 가지를 두 창에서 각각 찍어요.':'흙이나 이삭, 먼 곳을 두 창에서 찍어요.';
         guide.textContent=brief+' '+(young?'그림을 짚어요.':'그림을 짚거나 옆으로 밀어요.');
         request();
       }
@@ -373,7 +392,7 @@
           return;
         }
         s.shots[s.v][s.d]=aim();save();shutter();
-        sync(s.d===2?'집과 나무만으로는 몰라요. 흙이나 이삭을 살펴봐요.':notes[s.d][actual(s,s.v)]);
+        sync(notes[s.d][actual(s,s.v)]);
       }
       function keyboard(e){
         if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)capture();return;}
@@ -407,7 +426,7 @@
         const match=total()>=need(),done=!!s.solved;
         const explain=el('p',{class:'hw-hint'},done?'우박이 내리지 않은 곳은 고센이에요. · 출 9:26':
           match?'우박이 내리지 않은 고센은 어느 창일까요?':
-          older?'흙과 이삭을 각각 두 창에서 찍어야 견줄 수 있어요.':'두 창에서 똑같이 흙 또는 이삭을 찍어 봐요.');
+          older?'흙, 이삭, 먼 곳 가운데 두 가지를 각각 두 창에서 찍어야 견줄 수 있어요.':'두 창에서 똑같이 흙이나 이삭, 먼 곳을 찍어 봐요.');
         const line=el('div',{class:'hw-guess'});
         const info=el('p',{class:'hw-result',role:'status'});
         const back=button('창가로',()=>explore('',true));
@@ -415,7 +434,8 @@
         if(match&&!done){
           for(let v=0;v<=1;v++)line.append(button((v?'둘째':'첫')+' 창 선택',()=>{
             if(s.hail===v){
-              info.textContent=pair(s,0)?'흙 위 흰 알이 우박이에요. 반대편에는 무엇이 있나요?':'아래로 꺾인 이삭이 있는 곳이에요. 두 줄기를 다시 견줘요.';
+              info.textContent=pair(s,0)?'흙 위 흰 알이 우박이에요. 반대편에는 무엇이 있나요?':
+                pair(s,1)?'아래로 꺾인 이삭이 있는 곳이에요. 두 줄기를 다시 견줘요.':'나무가 꺾여 쓰러진 곳이에요. 두 창의 나무를 다시 견줘요.';
               return;
             }
             s.solved=true;

@@ -87,15 +87,22 @@ const SCENES = [
 ];
 
 // 새로 나눈 현장, 그림, 영상, 접근성 안내의 화면 문구도 해당 장면에 붙인다.
+// (2026-12-16) 3차에서 새로 생긴 글 파일 16개를 장면별로 더했다.
 const extra = {
   'EX-00': ['web/js/nile-art.js', 'web/js/nile-rapids.js', 'web/js/brickyard-story.js'],
+  'EX-06': ['web/js/kiln-window.js', 'web/js/hail-window.js', 'web/js/locust-notebook.js', 'web/js/darkness-notebook.js'],
   PLAGUE: ['web/expedition/dust-stage.js', 'web/expedition/frog-stage.js', 'web/expedition/kiln-stage.js',
-    'web/expedition/pasture-stage.js', 'web/goshen/start.js', 'web/js/field-observations.js'],
+    'web/expedition/pasture-stage.js', 'web/goshen/start.js', 'web/js/field-observations.js',
+    'web/goshen/paper-map.js', 'web/expedition/river-map.js'],
   'EX-07': ['web/js/passover-story.js'],
-  'EX-10': ['web/expedition/crossing-art.js'],
-  WILD: ['web/expedition/road-art.js', 'web/js/wilderness-games.js', 'web/js/morning-dew.js', 'web/js/cloud-lift.js'],
+  'EX-09': ['web/js/pillar-trail.js'],
+  'EX-10': ['web/expedition/crossing-art.js', 'web/js/sea-family.js'],
+  'ALT-02': ['web3d/js/jordan-story.js'],
+  WILD: ['web/expedition/road-art.js', 'web/js/wilderness-games.js', 'web/js/morning-dew.js', 'web/js/cloud-lift.js',
+    'web/js/water-study.js', 'web/js/elim-lens.js', 'web/js/manna-table.js', 'web/expedition/road-traces.js',
+    'web/js/sinai-story.js', 'web/js/weave-study.js'],
   COMMON: ['web/js/field-resolution.js', 'web/js/scene-music.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js',
-    'web3d/js/game-save.js', 'web3d/js/game-scene.js', 'web3d/js/game.js']
+    'web3d/js/game-save.js', 'web3d/js/game-scene.js', 'web3d/js/game.js', 'web/js/lab-story.js']
 };
 for (const scene of SCENES) scene.files.push(...(extra[scene.id] || []).filter(exists));
 

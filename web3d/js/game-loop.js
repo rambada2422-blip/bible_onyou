@@ -80,6 +80,10 @@ BO3D.gameModules.loop = function (G) {
     if (document.hidden || G.state === 'menu' || G.state === 'route' ||
         G.state === 'den' || G.aweCoversWorld() ||
         (G.foundNote && G.foundNote.isConnected && !G.wantShot)) {
+      // 압도 장면이 풍경을 덮어도 떨기나무의 탁탁 소리는 이어진다 (docs/09 5절).
+      // 장면 동안에는 거리 계산이 멈춰 있어 setFire는 튀는 소리만 낸다.
+      if (!document.hidden && G.aweCoversWorld() && G.FX && G.player)
+        G.FX.audio.setFire(G.dist2(G.player.group.position.x, G.player.group.position.z, G.P.bush[0], G.P.bush[1]));
       previousFrame = null;
       pausedView = null;
       return;

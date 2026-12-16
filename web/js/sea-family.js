@@ -174,7 +174,7 @@
       linked.hidden=!full;
       linked.textContent=full?'이은 순서 '+record.index+' / '+n:'';
       function captionText(){
-        if(done)return '출 14:22 · 이스라엘 자손이 바다 가운데를 마른 땅으로 걸어갔고, 양쪽에서 물이 벽처럼 섰다.';
+        if(done)return '출 14:22 · 양쪽에 물이 벽처럼 서 있는 사이로, 이스라엘 백성이 마른 바닥을 밟고 바다 한가운데를 지나갔다.';
         if(!full)return '남은 장면도 찍어 와요. 찍은 사진을 누르면 그때로 돌아가요.';
         return record.index?'다음으로 본 장면은 무엇이었나요?':'먼저 본 장면부터 차례로 눌러요.';
       }

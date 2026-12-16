@@ -82,14 +82,15 @@ async function trial(b,home,tier,width,height){
     await p.mouse.move(r.x+r.width*.4,r.y+r.height*.4,{steps:15});await p.mouse.up();
     assert(+await q('.hw-pan input').inputValue()>50);
     await act(q('.hw-compare'));assert.equal(await q('.hw-guess button').count(),1);await tap('창가로');
-    await find(0,2);assert.match(await status.innerText(),/집과 나무/);await shot('03-먼곳');
-    await find(1,2);await act(q('.hw-compare'));assert.equal(await q('.hw-guess button').count(),1);
+    // 먼 곳도 단서다: 우박 맞은 들의 나무는 꺾였고 고센의 종려나무는 서 있다 (출 9:25-26).
+    await find(0,2);assert.match(await status.innerText(),/꺾여 쓰러졌|곧게 서/);await shot('03-먼곳');
+    await find(1,2);await act(q('.hw-compare'));assert.equal(await q('.hw-guess button').count(),tier===2?1:3);
     await shot('04-먼곳두장');await tap('창가로');
     await find(0,1);await shot('05-이삭');await close();
     const partial=(await data()).hailWindows;assert.equal(partial.shots.flat().filter(Number.isFinite).length,3);
     await p.reload();await enter();assert.deepEqual((await data()).hailWindows,partial);
     await find(1,1);await shot('06-이삭');await act(q('.hw-compare'));
-    assert.equal(await q('.hw-guess button').count(),tier===2?1:3);await shot('07-두창');
+    assert.equal(await q('.hw-guess button').count(),3);await shot('07-두창');
     if(tier===2){
       await tap('창가로');await find(1,0);await find(0,0);await shot('08-흙');await act(q('.hw-compare'));
     }
