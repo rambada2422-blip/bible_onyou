@@ -867,6 +867,9 @@ body.on-road {
   touch-action: manipulation;
 }
 .rd-heading .rd-village[hidden] { display: none; }
+/* 보이는 알약은 34px로 두고, 손가락이 닿는 자리만 위아래로 넓혀 44px로 (작은 화면의 지도 높이를 줄이지 않는다). */
+.rd-heading .rd-village { position: relative; }
+.rd-heading .rd-village::after { content: ''; position: absolute; inset: -6px -2px; }
 .rd-heading .rd-village:focus-visible { outline: 3px solid #ffdd99; outline-offset: 2px; }
 #village-shell {
   position: fixed;
