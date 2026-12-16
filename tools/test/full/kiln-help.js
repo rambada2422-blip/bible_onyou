@@ -200,6 +200,27 @@ const { chromium } = require('playwright');
     assert.match(await toast(), /목적지 쪽으로 곧장 미는 길은 비어 있다/);
     await shot('06-older-help2');
 
+    /* 9. 다시 시작하면 도움 단계도 처음부터 (수레가 같은 자리로 돌아와도) */
+    assert.equal(await level(), 2);
+    await menuRestart();
+    assert.equal(await level(), 0, '다시 시작하면 도움 단계를 지운다');
+    assert.equal((await press()).level, 1);
+
+    /* 10. 수레 동선 다시 풀기(연습): 도움은 처음부터, 지난 최단 동선 잔상 위에 도움 표식을 그린다 (GPT 검토 2-4) */
+    await p.locator('#rd-menu').click();
+    await p.getByRole('button', { name: '수레 동선 다시 풀기', exact: true }).click();
+    assert((await st()).practice, '연습으로 들어왔다');
+    assert.equal(await level(), 0, '연습으로 들어가면 도움은 처음부터');
+    await press();
+    await press();
+    v = await press();
+    assert.deepEqual(v.stand, { x: 2, y: 4, dx: 1, dy: 0 }, '연습에서도 같은 도움');
+    await shot('07-practice-help3');
+    await p.locator('#rd-menu').click();
+    await p.getByRole('button', { name: '원정 복귀', exact: true }).click();
+    assert(!(await st()).practice);
+    assert.equal(await level(), 0, '원정으로 돌아오면 도움은 처음부터');
+
     assert.deepEqual(errors, []);
     console.log('수레 도움 1→2→3·연타 3 유지 · 작업대 곁/멀리 · 집 앞 막힌 밀기·걷기에 고리 유지 · 배달 뒤 도움 끝');
     console.log('막힘 알림 한 번·복구 행동 줄·되돌리기 강조 · 두 걸음 뒤 세 번 되돌려 풀림 · 이력 32개 소진·저장 재개·다시 시작 안내 · 세 나이 글 · no errors');

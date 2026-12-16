@@ -157,6 +157,8 @@
     s = game.s;
     manual = reduced.matches;
     miss = null;
+    // 현장을 바꾸거나 수레 동선 연습을 오가면 도움은 처음부터 (수레가 같은 자리여도).
+    kilnHelp = null;
     footprints = [];
     frogClock = 0;
     prevTime = null;
@@ -1268,6 +1270,7 @@
     if (found) s.sketch = true;
     footprints = [];
     miss = null;
+    kilnHelp = null;
     game.undo = [];
     game.rewinds = 0;
     motion = null;
