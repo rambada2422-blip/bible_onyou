@@ -188,13 +188,14 @@
       // ‘어디로?’가 한 곳을 짚는 동안 다른 목적지의 화살표가 반대 방향을 가리키지 않게 한다.
       const edges=info?.pointing?[]:list.map(g=>world.project(g.x,g.z)).filter(v=>v.x<.05||v.x>.95||v.y<.14||v.y>.86).map(v=>({x:+v.x.toFixed(2),y:+v.y.toFixed(2)}));
       const patch={visible:true,edges,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||(list.length?'어디로?':'가까이 가기'),
-        actionDisabled:!label&&!list.length,near:!!label,hidden,coach:walked?'':'누른 채 밀기',hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
+        actionDisabled:!label&&!list.length,near:!!label&&!settled(info?.near),hidden,coach:walked?'':'누른 채 밀기',hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
         feedback:full?'이 기기의 저장 공간이 부족해요. 열린 탐사는 계속할 수 있어요.':now<until?feedback:'',timing:null};
       const signature=JSON.stringify(patch);
       if(signature!==lastHud){ui.hud(patch);lastHud=signature;}
     }
     function notePlace(place) {
-      if(!saved.seen.includes(place))saved.seen.push(place);
+      const fresh=!saved.seen.includes(place);
+      if(fresh)saved.seen.push(place);
       sound.effect('find');
       checkpoint={...saved.pos};saved.checkpoint=checkpoint;
       if(!save())return;
@@ -203,7 +204,22 @@
       const body=[river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 애굽 사람들이 마실 물을 찾으려고 강가를 두루 파 놓은 자리를 보았어요.',focusLine(place)].filter(Boolean);
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
       show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
-        choices:[choose(again,back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
+        choices:[choose(again,onward),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,onward)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:onward});
+      // 처음 기록한 장소의 창을 닫으면 다음에 갈 곳을 2초 화살표로 짚는다 (12-17 아이 흉내 점검: 글을 읽지 않는 아이는
+      // 기록을 마친 뒤에도 같은 자리에서 단추만 다시 눌렀다). 다음 할 일이 같은 자리(강기슭 사진)면 짚지 않는다.
+      function onward(){
+        back();
+        if(!fresh||photos)return;
+        const next=closestGoal();
+        if(next&&next!==RiverScenery.goalSpots[place])showWay(2.2);
+      }
+    }
+    // 이미 기록을 마쳤고 지금 갈 곳이 아닌 장소: 단추 이름은 남겨 다시 읽을 수 있게 하되 빛내지는 않는다 (12-17).
+    // 다시 짚어 보기(revisit)나 강기슭 사진처럼 그 장소가 지금 갈 곳이면 그대로 빛난다.
+    function settled(place) {
+      if(!saved||!place)return false;
+      const done=place==='potter'?saved.translated===true:(place==='river'||place==='bank')&&saved.seen.includes(place);
+      return done&&!goals().includes(RiverScenery.goalSpots[place]);
     }
     // 2차-01: 관측틀 기록. 움직이는 금빛 원이 흰 원과 겹칠 때 '기록하기'를 누른다 (나일강 부두의 기록 놀이와 같은 꼴).
     const focusWindow={young:1.5,middle:.9,older:.6};
