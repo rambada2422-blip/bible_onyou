@@ -3,7 +3,10 @@
 // 다시 눌러도 '이미 수첩에 표시한 자리예요.'만 보았다 (봇이 1분 넘게 같은 단추를 누름).
 // 이제 살피자마자 남은 곳(밭, 둘 다 봤으면 가방)에 주황 화살표가 잠깐 뜨고, 살핀 곳 곁의 단추는 '어디로?'로 돌아가
 // 누르면 남은 곳을 가리킨다. 살핀 집을 화면에서 짚어도 남은 곳을 가리킨다.
-// 끈 당기기: 8~10세가 세 번 빗나가면 바늘이 밝은 칸 가운데에 멈춰 다음 당김이 맞는다. 새 문구 없음.
+// 끈 당기기: 8~10세가 세 번 빗나가면 바늘이 밝은 칸 가운데에 멈춰 다음 당김이 맞는다.
+// 짐 옮기기 (아이 흉내 7판에서 찾음): 짐을 든 동안 어디서나 빛나는 '가방 살피기'·'다시 들기'만 번갈아 눌러 3분 넘게 밭으로 가지 않았다.
+// 이제 짐을 들거나 다시 들면 밭에 주황 화살표가 잠깐 뜨고, 가방을 이미 살핀 쪽에서는 단추가 빛 없는 '어디로?'로 돌아가 누르면 밭을 가리킨다.
+// 새 문구 없음.
 // 입체(소프트웨어 WebGL, 앞 재앙에서 넘어온 주소)와 가벼운 그림 지도(WebGL 없음) 두 가지로 본다.
 // 조작은 화면 터치와 이동 막대로 한다.
 'use strict';
@@ -168,9 +171,40 @@ async function pass(browser, origin, mode) {
       if (rest.off) { await shot('실패-바늘이-멈추지-않음'); }
       assert.equal(rest.off, 0, '세 번 빗나간 뒤 바늘이 밝은 칸 가운데에 멈춤 ' + JSON.stringify(rest));
       await shot('3-세번-빗나간-뒤-바늘');
+      before = (await points()).length;
       await act.filter({hasText:'끈 당기기'}).tap();
       await p.waitForFunction(() => JSON.parse(localStorage.getItem('bo_goshen_v1')).run.phase === 'carry', null, {timeout:5000});
       result.strap = {misses:(await run()).misses, frames:rest.frames, worst:+rest.worst.toFixed(1)};
+      // 9. 짐을 들자마자 밭에 화살표가 뜬다.
+      await pointed(before, '밭', '짐을 든 뒤 밭을 가리킴');
+      // 10. 짐을 든 자리에서는 아직 그쪽 가방을 살피지 않아 '가방 살피기'가 빛난다. 살피면 '다시 들기'.
+      const side = await p.evaluate(() => window.borderProbe.frame.region === 'egypt' ? 'packEgypt' : 'packGoshen');
+      await act.filter({hasText:'가방 살피기'}).waitFor();
+      assert.equal(await act.getAttribute('data-near'), 'true', '짐을 든 자리의 가방 살피기는 빛남');
+      await act.tap();
+      await p.waitForFunction(k => JSON.parse(localStorage.getItem('bo_goshen_v1')).run[k] === true, side, {timeout:5000});
+      await act.filter({hasText:'다시 들기'}).waitFor();
+      // 11. 다시 들면 밭에 화살표가 뜨고, 이미 가방을 살핀 쪽이라 단추는 빛 없는 '어디로?'로 돌아간다.
+      before = (await points()).length;
+      await act.tap();
+      await pointed(before, '밭', '다시 든 뒤 밭을 가리킴');
+      await quietButton('가방을 살핀 쪽에서 짐을 든 채');
+      await p.waitForTimeout(250);
+      await shot('4-가방-살핀-뒤');
+      // 12. 눌러도 가방 살피기를 되풀이하지 않고 밭을 가리킨다.
+      before = (await points()).length;
+      await act.tap();
+      await pointed(before, '밭', '짐을 든 채 어디로?');
+      await told('밭 쪽으로 걸어가서 다시 눌러요.', '짐을 든 채 어디로?');
+      assert.equal((await run()).phase, 'carry', '어디로?는 짐을 내려놓지 않음');
+      // 13. 밭으로 가면 짐을 내려놓고 휴의 카메라가 열린다.
+      const carried = Date.now();
+      await walkTo(p, stick, 4.5, 0);
+      await act.filter({hasText:'짐 내려놓기'}).waitFor();
+      result.carry = {side, toField:Date.now() - carried};
+      await act.tap();
+      await p.waitForFunction(() => JSON.parse(localStorage.getItem('bo_goshen_v1')).run.phase === 'album', null, {timeout:5000});
+      await p.locator('.ga-scene canvas').waitFor();
     } finally { await stick.dispose(); }
     assert.deepEqual(errors, []);
     result.points = await points();
@@ -187,7 +221,7 @@ async function pass(browser, origin, mode) {
       const origin = await gameOrigin(browser);
       const result = await pass(browser, origin, mode);
       results.push(result);
-      console.log(mode === 'arrival' ? '입체 (앞 재앙에서 넘어옴)' : '가벼운 그림 지도', '· 집 살핀 뒤 단추 어디로?·밭 화살표 · 밭 살핀 뒤 가방 화살표 · 밭까지 ' + (result.toField / 1000).toFixed(1) + '초 · 화살표 ' + result.points.join('→') + ' · 끈 ' + result.strap.misses + '번 빗나간 뒤 바늘 멈춤(' + result.strap.frames + '화면, 최대 ' + result.strap.worst + 'px) → 짐 듦');
+      console.log(mode === 'arrival' ? '입체 (앞 재앙에서 넘어옴)' : '가벼운 그림 지도', '· 집 살핀 뒤 단추 어디로?·밭 화살표 · 밭 살핀 뒤 가방 화살표 · 밭까지 ' + (result.toField / 1000).toFixed(1) + '초 · 화살표 ' + result.points.join('→') + ' · 끈 ' + result.strap.misses + '번 빗나간 뒤 바늘 멈춤(' + result.strap.frames + '화면, 최대 ' + result.strap.worst + 'px) → 짐 듦 · 밭 화살표 → 가방 살핀(' + result.carry.side + ') 뒤 어디로?·밭 화살표 → 밭까지 ' + (result.carry.toField / 1000).toFixed(1) + '초 → 짐 내려놓기·카메라');
     } finally { await browser.close(); }
   }
   await fs.writeFile(path.join(out, 'result.json'), JSON.stringify(results, null, 2));
