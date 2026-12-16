@@ -26,8 +26,11 @@ function buildGoshen() {
   const album = {};
   for (const key of ['egypt', 'goshen']) album[key] = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(root, 'web/assets/goshen-album', key + '.jpg')).toString('base64');
   const riverPit = fs.readFileSync(path.join(root, 'web/assets/plague-details/river-pit.png')).toString('base64');
+  // WebGL이 없는 기기의 강기슭 그림 현장 (최종판 P0)이 쓰는 강물 그림.
+  const riverWater = fs.readFileSync(path.join(root, 'web/assets/bg/plague-water.jpg')).toString('base64');
   const environment = script([
     `window.RiverPitDetail = 'data:image/png;base64,${riverPit}';`,
+    `window.RiverWaterPhoto = 'data:image/jpeg;base64,${riverWater}';`,
     `window.RiverClips = {reading:'data:audio/mpeg;base64,${riverReading}'};`,
     `window.GoshenLegacyImage = 'data:image/jpeg;base64,${photo}';`,
     `window.GoshenAlbumImages = ${JSON.stringify(album)};`,

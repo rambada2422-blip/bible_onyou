@@ -61,8 +61,21 @@
       {label:'두 장소 사진 보기', run:() => location.assign((window.GoshenPacked ? './' : '../') + 'index.html'+returnScene)}
     ]});
   }
+  function photoField(error) {
+    // 3D를 그릴 수 없는 기기 (최종판 P0, 12-16): 막다른 안내 대신 같은 강기슭 미션을 장소 그림 카드로 잇는다.
+    // 저장(bo_riverbank_v1)·관측틀·말씀·보상·부두 연결은 3D와 같다. 그림을 여는 것만으로는 아무것도 기록하지 않는다.
+    console.warn('강기슭 3D를 열 수 없어 그림으로 엽니다.', error && error.message);
+    world = RiverPhotos.create(document.getElementById('gs-field'));
+    const started = RiverMission.start({world,ui,sound,photos:true});
+    world.attach(started);
+    return started;
+  }
   try {
-    if (river) mission = RiverMission.start({world:openWorld(),ui,sound});
+    if (river) {
+      let field = null, failure = null;
+      try { field = openWorld(); } catch (error) { failure = error; }
+      mission = field ? RiverMission.start({world:field,ui,sound}) : photoField(failure);
+    }
     else if (village) mission = VillageMission.start({world:openWorld(),ui,sound,embedded,post});
     else {
       // 고센의 첫 선택과 사진첩은 3D를 만들지 않고 열 수 있다.
