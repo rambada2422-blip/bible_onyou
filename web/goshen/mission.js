@@ -257,7 +257,9 @@
         if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민에게 길 묻기':'';
         return '온우의 말씀 펼치기';
       }
-      if(near==='house' || near==='field') return near==='house'?'집 살펴보기':'밭 살펴보기';
+      // 이미 살핀 집이나 밭 곁에서는 단추가 '어디로?'로 돌아가 남은 곳을 가리킨다.
+      // (12-17 아이 흉내 6판: 빛나는 '집 살펴보기'를 다시 눌러도 '이미 표시한 자리'만 나와 1분 넘게 멈췄다.)
+      if((near==='house' || near==='field')&&!run.seen?.[near]) return near==='house'?'집 살펴보기':'밭 살펴보기';
       if(near==='resident') return '주민에게 길 묻기';
       if(near==='pack' && saved.gear.material && !saved.gear.cloak) return '모래 망토 묶기';
       return '';
@@ -323,6 +325,8 @@
         if(run.phase==='scout' && run.seen.house && run.seen.field) {
           run.phase='load';message('두 곳을 살폈어요. 담길의 가방을 옮겨요.');
         }
+        // 살피자마자 다음 갈 곳(남은 집이나 밭, 다 봤으면 가방)에 주황 화살표를 잠깐 띄운다.
+        world.pointTo(waypoints[run.phase==='load'?'pack':run.seen.house?'field':'house'],3);
         store();
       } else message('이미 수첩에 표시한 자리예요.');
     }
@@ -533,7 +537,8 @@
       material:{x:-6,z:2.5,label:'천'},lookout:{x:6.5,z:-2.3,label:'전망'},resident:{x:2.2,z:-1.8,label:'주민'}
     };
     function guide(id){
-      const target=waypoints[id]||waypoints[run.phase==='load'?'pack':run.phase==='read'?'resident':
+      // 이미 살핀 집이나 밭을 짚으면 그 자리 대신 아직 남은 곳을 가리킨다.
+      const target=(!run.seen?.[id]&&waypoints[id])||waypoints[run.phase==='load'?'pack':run.phase==='read'?'resident':
         run.phase==='scout'&&!run.seen.house?'house':'field'];
       world.pointTo(target,3);
       message(target.label+' 쪽으로 걸어가서 다시 눌러요.');
