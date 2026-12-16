@@ -408,6 +408,7 @@
       const labels = ['낮 · 구름 기둥','밤 · 불 기둥'];
       // 각 사진의 조준 위치를 바꾸지 않고 동일한 기준점 위에 정렬한다.
       const compare = action('낮과 밤 겹쳐 보기', () => {
+        stopGlide();
         comparing = !comparing;
         frame.classList.toggle('pillar-compare', comparing);
         compare.setAttribute('aria-pressed',String(comparing));
@@ -447,6 +448,7 @@
         const thumb = el('img',{class:'pillar-landscape',alt:'',draggable:'false'});
         const label = el('span',{},name);
         const button = action('', () => {
+          stopGlide();
           if (Boolean(i) !== isNight()) toggleNight();
           aim(recordings[i]);updateTime();keep();
           report.textContent = name + (stamps()[i] ? ' 사진을 다시 보고 있어요.' : ' · 사진 찍기를 누르면 이번 도장이 찍혀요.');
@@ -488,8 +490,33 @@
         report.textContent = tip();
         showShots();
       }
+      // 아이 흉내 17판 (12-17): 글을 읽지 않는 아이는 시선을 올리지 않고 금빛 '사진 찍기'만 거듭 눌렀다.
+      // 8~10세 세 번, 11세 이상 다섯 번 헛누르면 시선이 0.8초 동안 앞쪽 기둥으로 올라간다 (동작 줄이기에서는 바로).
+      // 올라가는 동안 '사진 찍기'를 누르면 다 올라간 자리에서 찍고, 끌거나 다른 사진을 고르면 멈춘다 (여섯째 재앙 관측틀과 같은 도움).
+      let misses = 0, glide = 0;
+      const LIFT = 86;
+      function stopGlide() { if (glide) cancelAnimationFrame(glide); glide = 0; }
+      function lift() {
+        misses = 0; stopGlide();
+        const from = position, start = performance.now();
+        const land = () => { glide = 0; aim(LIFT); report.textContent = tip(); keep(); };
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { land(); return; }
+        const rise = now => {
+          const t = Math.min(1, (now - start) / 800);
+          if (t >= 1) { land(); return; }
+          aim(from + (LIFT - from) * (1 - Math.pow(1 - t, 3)));
+          glide = requestAnimationFrame(rise);
+        };
+        glide = requestAnimationFrame(rise);
+      }
       function shoot() {
-        if (position < 72) { report.textContent = '길 너머를 보세요. 시선을 앞쪽 기둥으로 옮겨요.'; return; }
+        if (glide) { stopGlide(); aim(LIFT); keep(); }
+        if (position < 72) {
+          report.textContent = '길 너머를 보세요. 시선을 앞쪽 기둥으로 옮겨요.';
+          if (++misses >= (app.state.tier === 't1' ? 3 : 5)) lift();
+          return;
+        }
+        misses = 0;
         const night = isNight();
         recordings[night ? 1 : 0] = position;
         app.state.pillarPhotos = recordings.slice();
@@ -500,12 +527,13 @@
         if (score.button.dataset.muted !== 'true') sound.play('shutter');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate?.([{opacity:.65},{opacity:1}], {duration:140});
       }
-      slider.addEventListener('input', () => {if(comparing) divide(Number(slider.value));else {aim(Number(slider.value));report.textContent=tip();}});
+      slider.addEventListener('input', () => {stopGlide();if(comparing) divide(Number(slider.value));else {aim(Number(slider.value));report.textContent=tip();}});
       slider.addEventListener('change',keep);
       const slide = e => divide((e.clientX-frame.getBoundingClientRect().left)/frame.clientWidth*100);
       let drag;
       frame.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !e.isPrimary) return;
+        stopGlide();
         drag = {id:e.pointerId,y:e.clientY,start:position};
         frame.setPointerCapture(e.pointerId);
         if (comparing) slide(e);
@@ -525,6 +553,7 @@
         el('div',{class:'pillar-instruments'},
           scale,slider,report,controls,prints,trail.enter,compare,book));
       lens.addEventListener('close',() => {
+        stopGlide();
         trail.close();
         lens.remove(); lens = null; saveView(null);
         if (journal?.node.isConnected) say(guide());
