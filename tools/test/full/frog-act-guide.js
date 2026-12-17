@@ -205,5 +205,6 @@ async function play(browser, age, viewport) {
   } finally {
     await browser.close();
   }
-  console.log('frog act guide ok');
+  // 전체 점검은 끝 표식 'no errors'가 있어야 합격으로 센다 (12-18 faaa7fa3 전체 점검에서 이 줄이 없어 ❌로 셈). 페이지 오류는 경우마다 위에서 확인한다.
+  console.log('frog act guide ok · 세 나이 · no errors');
 })().catch(error => { console.error(error); process.exit(1); });

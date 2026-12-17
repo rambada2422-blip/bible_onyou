@@ -209,5 +209,6 @@ async function play(browser, age, viewport) {
   } finally {
     await browser.close();
   }
-  console.log('dust bench guide ok');
+  // 전체 점검은 끝 표식 'no errors'가 있어야 합격으로 센다 (개구리 현장 시험과 같은 빠짐, 12-18). 페이지 오류는 경우마다 위에서 확인한다.
+  console.log('dust bench guide ok · 세 나이 · no errors');
 })().catch(error => { console.error(error); process.exit(1); });
