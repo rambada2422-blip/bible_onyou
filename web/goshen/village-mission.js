@@ -54,6 +54,7 @@
     // 들판에서는 휴가 앞장선다 (원정 화면의 '휴가 앞장서요'와 같은 설정). 고른 친구의 초상을 안내 상자에 두고, 처음 걸을 때 한 번 알린다.
     // ('내가 고른 휴가'는 쉬는 '휴가'로 읽히므로 휴를 고른 아이에게는 붙이지 않는다. 별도 검증 12-17.)
     const me = chosenFriend(), meFace = me ? faceOf(me) : '';
+    const portrait = meFace ? {id: me, src: meFace} : null;
     const lead = !me ? '' : me === 'hyu' ? '휴가 앞장서요. 최온과 온우가 뒤따라요.' : '휴가 앞장서요. 내가 고른 ' + friendNames[me] + '도 함께 걸어요.';
     let leadShown = false;
     // 처음 마을에서만 (아직 아무 곳도 보지 않음). 새 게임은 '누른 채 밀기' 안내와 겹치지 않게 실제로 첫걸음을 뗀 순간에 띄운다.
@@ -136,18 +137,20 @@
       const list = goals(), sig = JSON.stringify(list);
       if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
       const edges = info?.pointing ? [] : list.map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
-      const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(), me: meFace ? {id: me, src: meFace} : null,
+      const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(),
         coach: walked || saved.step !== 'explore' ? '' : words.coach,
         action: label || '어디로?', actionDisabled: false, near: !!label, muted: sound.muted,
         bagGlow: now - idle >= {young: 20000, middle: 25000, older: 30000}[band],
         feedback: full ? '이 기기의 저장 공간이 부족해요. 지금 탐험은 계속할 수 있어요.' : now < until ? feedback : '', timing: null};
       const signature = JSON.stringify(patch);
-      if (signature !== lastHud) { ui.hud(patch); lastHud = signature; }
+      if (signature !== lastHud) { ui.hud({...patch, me: portrait}); lastHud = signature; }
     }
     function note(id) {
       snap(id);
-      if (!saved.seen.includes(id)) saved.seen.push(id);
-      sound.effect?.('find');
+      if (!saved.seen.includes(id)) {
+        saved.seen.push(id);
+        sound.effect?.('find');
+      }
       saved.pos = info ? {x: info.x, z: info.z} : saved.pos;
       save();
     }
@@ -171,17 +174,21 @@
         older: ['청록 천이 걸린 집은 마을과 수첩 모형에서 같은 자리에 있어요.', '집 바로 앞 칸과 그 아래 칸을 기억해 두면 모형에서 수레를 어느 쪽에서 밀지 정하기 쉬워요.']
       }
     };
-    function family() {
-      note('family');
-      show('family', {eyebrow: tale + ' · 입구', title: placeTitle.family, body: seenText.family[band], choices: [choose('골목으로 걷기', back)], onClose: back});
-    }
-    function corner() {
-      note('corner');
-      show('corner', {eyebrow: tale + ' · 모퉁이 기록', title: placeTitle.corner, body: seenText.corner[band], choices: [choose('계속 걷기', back)], onClose: back});
-    }
-    function cloth() {
-      note('cloth');
-      show('cloth', {eyebrow: tale + ' · 집 기록', title: placeTitle.cloth, body: seenText.cloth[band], choices: [choose('계속 걷기', back)], onClose: back});
+    function visit(id, caption, onward) {
+      note(id);
+      if (conflict) return;
+      const photo = album()?.[id];
+      show(id, {eyebrow: tale + ' · ' + caption, title: placeTitle[id], body: seenText[id][band],
+        mount: picture(photo) ? box => {
+          const receipt = document.createElement('figure');
+          receipt.className = 'gs-field-photo';
+          const image = document.createElement('img');
+          image.src = photo; image.alt = placeTitle[id];
+          const label = document.createElement('figcaption');
+          label.textContent = '내 수첩에 담긴 사진';
+          receipt.append(image, label); box.append(receipt);
+        } : undefined,
+        choices: [choose(onward, back)], onClose: back});
     }
     // 내가 본 장소의 작은 사진 (GPT 최종 품질 검증 P1-4, 12-17). 살펴보기를 누른 순간의 장면을 오려 마을 기록과 다른 열쇠에 둔다.
     // 장소마다 처음 한 번만 찍는다. 못 읽는 사진 기록은 덮어쓰지 않고, 저장 공간이 모자라면 사진 없이 이름만 남는다.
@@ -285,9 +292,9 @@
       if (!info || panel) return;
       idle = performance.now();
       switch (info.near) {
-        case 'family': return family();
-        case 'corner': return corner();
-        case 'cloth': return cloth();
+        case 'family': return visit('family', '입구', '골목으로 걷기');
+        case 'corner': return visit('corner', '모퉁이 기록', '계속 걷기');
+        case 'cloth': return visit('cloth', '집 기록', '계속 걷기');
         case 'yard': return yard();
       }
       if (showWay(2.2)) say(band === 'young' ? '화살표 쪽 금빛 고리로 걸어가요.' : '화살표가 가리키는 금빛 고리까지 걸어가요.');

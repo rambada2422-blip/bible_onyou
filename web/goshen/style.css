@@ -284,3 +284,7 @@ button:disabled {cursor:default}
 .gs-stamp:focus-visible {outline:3px solid #005950;outline-offset:2px}
 .gs-stamp-photo {display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #b1a17c;border-radius:3px;background:#e9dfc4}
 span.gs-stamp-photo {background:repeating-linear-gradient(-45deg,#f1e8cf 0 6px,#e6dabd 6px 12px)}
+
+.gs-field-photo { display:flex; align-items:center; gap:.8rem; margin:.2rem 0 .5rem; padding:.35rem .6rem; border-left:.3rem solid #48776d; border-radius:.25rem; background:#ece3cb; color:#344d44; }
+.gs-field-photo img { width:clamp(3.5rem,15vw,5.25rem); aspect-ratio:4 / 3; object-fit:cover; border:2px solid #fff7df; transform:rotate(-2deg); }
+.gs-field-photo figcaption { font-size:.95rem; font-weight:650; }
