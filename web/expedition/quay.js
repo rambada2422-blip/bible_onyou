@@ -654,8 +654,12 @@
     if(move){
       if(graceOnMove&&(fx||fz)){graceOnMove=false;invincible=Math.max(invincible,t+2.5);}
       const speed=hidden?1.8:3.7;
-      const dx=clamp(s.x+fx*speed*dt,-11.8,11.8),dz=clamp(s.z+fz*speed*dt,-3.1,5.4);
+      const dx=clamp(s.x+fx*speed*dt,-11.8,11.8),dz=clamp(s.z+fz*speed*dt,-3.1,5.4),ox=s.x,oz=s.z;
       if(!blocked(dx,s.z))s.x=dx;if(!blocked(s.x,dz))s.z=dz;
+      // 12-18 고침 69: 두 축이 함께 막혀 제자리면 물항아리 둘레를 따라 미끄러진다. 뱃사공 곁에서 강둑·궁문 쪽으로 곧장 밀면
+      // 항아리 왼쪽 위에 닿아 그대로 멈췄다 (아이 흉내 67판). 미는 힘에서 항아리 쪽 몫만 빼므로 한가운데로 밀면 그대로 선다.
+      if(s.x===ox&&s.z===oz&&blocked(dx,dz)){const nx=ox-cover.x,nz=oz-cover.z,nl=Math.hypot(nx,nz)||1,inward=((dx-ox)*nx+(dz-oz)*nz)/nl;
+        const sx=clamp(dx-inward*nx/nl,-11.8,11.8),sz=clamp(dz-inward*nz/nl,-3.1,5.4);if(inward<0&&!blocked(sx,sz)){s.x=sx;s.z=sz;}}
       if(fz<-.3&&s.z<=-3.099)edgeAt=t;
       idle+=dt;if(!s.completed&&idle>=levels[age].idle){el('bag').classList.add('beckon');if(idle-dt<levels[age].idle){say('가방이 반짝인다. 샤론에게 다음 단서를 들을 수 있다.',5);hintUntil=t+6;}}
       if(t>=nextSave&&(fx||fz)){store();nextSave=t+1;}
