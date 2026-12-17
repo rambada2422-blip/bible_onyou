@@ -604,7 +604,21 @@
         const playButton = el('button', {class:'palace-film-play', on:{click:()=>{
           if(beat.film && !chapter.beats[s.beat-1]?.options && ![0,1].includes(s.filmGuesses?.[s.chapter])){
             if(photoChapter){prediction.hidden=false;invitation.hidden=false;}
-            panel.querySelector('.palace-option').focus();return;
+            // 고침 60 (12-18): 예상을 고르기 전에 이 단추를 누르면 첫 답에 초점만 옮겨 화면이 그대로였고, 둘째 답은 진행 줄 밑에
+            // 가려지곤 했다 (아이 흉내 57판 11~13세가 메뚜기 장에서 이 단추만 거듭 누름. 8~10세 52판도 장마다 세 번씩 헛누름).
+            // 예상 답 둘을 진행 줄 위로 올리고 답 단추를 잠깐 깜빡인다. 모든 나이, 새 문구 없음.
+            const guessBox=prediction.querySelector('.palace-options');
+            guessBox.querySelector('.palace-option').focus({preventScroll:true});
+            const view=section.getBoundingClientRect(), ceil=view.top+8, floor=Math.min(view.bottom,footer.getBoundingClientRect().top)-12;
+            const ask=prediction.querySelector('.palace-question').getBoundingClientRect(), box=guessBox.getBoundingClientRect();
+            let shift=0;
+            if(box.bottom>floor)shift=box.bottom-floor;
+            else if(ask.top<ceil)shift=ask.top-ceil;
+            // 질문과 답이 함께 들어가면 질문부터 보이게 한다. 들어가지 않으면 답 단추를 먼저 보인다.
+            if(shift>0 && ask.top-shift<ceil && box.bottom-ask.top<=floor-ceil)shift=ask.top-ceil;
+            section.scrollTop+=shift;
+            guessBox.querySelectorAll('.palace-option').forEach(b=>{b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');});
+            return;
           }
           play();
         }}},  beat.film ? watchLabel : '이 답의 장면 다시 보기');
