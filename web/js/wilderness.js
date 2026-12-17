@@ -151,6 +151,9 @@
         }
         mark.hidden=!i;
         mark.disabled=p.grainMarked===true;
+        // 아이 흉내 28판 (12-17): 8~10세 관찰경(.wf-young)은 지금 할 일 하나만 금빛이다 (wilderness.css).
+        // 비교선을 밀기 전에는 비교선, 알갱이가 드러나면 동그라미. 표식을 남기면 금빛을 거둔다.
+        box.dataset.grain=p.grainMarked===true?'done':i?'mark':'slide';
         tip.textContent=p.grainMarked?'알갱이 위치를 수첩에 표시했어요.':
           i?'알갱이가 보이면 동그라미에 표식을 남겨 보세요.':'비교선을 오른쪽으로 밀어 같은 자리의 땅을 살펴보세요.';
         describe(i,feedback);

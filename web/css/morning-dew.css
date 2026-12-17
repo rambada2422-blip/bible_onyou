@@ -29,6 +29,8 @@
 }
 :is(.wf-dialog,.mr-dialog) .dew-view .dew-exit { color:#fff; border-color:#92b5a9; background:#244d49; flex-shrink:0; }
 :is(.wf-dialog,.mr-dialog) .dew-view .dew-toggle { color:#fff; background:#205650; border-color:#19453e; }
+/* 아이 흉내 28판 (12-17), 8~10세 광야 관찰경에서 연 창: 그릇 무늬를 찾으면 금빛은 '돌아가기' 하나. */
+:is(.wf-dialog,.mr-dialog) .dew-view[data-young][data-found] .dew-exit { color:#26383c; background:#f4c56f; border-color:#f5d491; font-weight:bold; }
 :is(.wf-dialog,.mr-dialog) .dew-view :focus-visible { outline:3px solid #db8227; outline-offset:2px; }
 .dew-view .dew-film { background:#2f281d; overflow:hidden; display:flex; justify-content:center; align-items:center; }
 .dew-view video { width:100%; aspect-ratio:16 / 9; display:block; max-height:44dvh; object-fit:contain; }
