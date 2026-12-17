@@ -995,3 +995,13 @@ body.on-road {
 #village-shell[data-state='ready'] #leave-village,
 #village-shell[data-state='closing'] #leave-village { display: none; }
 @media (prefers-reduced-motion: reduce) { .vs-wipe { transition: none; } }
+
+/* Keep the existing controls reachable on short screens, including after the third hint. */
+@media (max-width:359px) {
+  .rd-top nav { gap:2px; }
+  .rd-top button { padding-inline:5px; }
+  .rd-word { gap:4px; font-size:16px; }
+}
+@media (min-width:900px) and (min-height:501px) and (max-height:820px) {
+  .rd-main:has(.rd-hint:not([hidden])) .rd-frame canvas { height:clamp(280px,50dvh,550px); }
+}

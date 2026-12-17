@@ -20,13 +20,13 @@
   const root = document.getElementById('road');
   root.hidden = false;
   document.body.classList.add('on-road');
-  root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
+  root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-help">조작과 단서</button><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
     <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p><button id="rd-village" class="rd-village" type="button" hidden>3D 마을 보기</button></div><div class="rd-marker" id="rd-progress"></div></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
     <button hidden id="rd-find">✧ 반짝임 살피기</button><button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
     <div class="rd-dashboard"><div class="rd-objective"><span id="rd-objective-label">지금 할 일</span><p id="rd-task"></p><div id="rd-inventory"></div></div>
     <div class="rd-controls"><div class="rd-pad" aria-label="걸을 방향"><button data-go="n" aria-label="북쪽으로 한 걸음">↗︎</button><button data-go="w" aria-label="서쪽으로 한 걸음">↖︎</button><button data-go="e" aria-label="동쪽으로 한 걸음">↘︎</button><button data-go="s" aria-label="남쪽으로 한 걸음">↙︎</button></div><div class="rd-actions"><button id="rd-act"></button><button id="rd-undo" aria-label="한 수 되돌리기">↶ 되돌리기</button></div></div></div>
-    <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span><button id="rd-help">조작과 단서</button></footer></main>
+    <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span></footer></main>
     <dialog id="rd-dialog"><div id="rd-dialog-body"></div></dialog></div>`;
   const $ = (id) => document.getElementById(id);
   root.querySelector('.rd-dashboard').after($('rd-toast'));

@@ -221,6 +221,19 @@ async function matrix(p){
   const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('onyou.exodus.road.v1')).s);
   const prior=await read();await p.reload();await p.locator('#rd-hint').waitFor();
   assert.deepEqual(await read(),prior);log.reopen='same puzzle state';
+  if (mode === 'matrix-still') {
+    for (const [scene, buttons] of [['village',['#gs-stick','#gs-action','#gs-sound','.gs-back','#gs-help']],
+        ['model',['#rd-act','#rd-hint','#rd-undo','#rd-help']]]) {
+      for (const [size, sample] of Object.entries(log[scene])) {
+        assert.equal(sample.overflow,0,scene+' '+size);
+        for (const selector of buttons) {
+          const control = sample.controls[selector], [x,y,w,h] = control.rect;
+          assert(control.hit && x >= -.5 && y >= -.5 && x+w <= sample.viewport[0]+.5 &&
+            y+h <= sample.viewport[1]+.5, scene+' '+size+' '+selector+' '+control.rect);
+        }
+      }
+    }
+  }
 }
 async function fallback(p){
   const cdp=await p.context().newCDPSession(p);
@@ -326,7 +339,8 @@ module.exports={observe,timedWalk,pressClay,deliver};
 if(require.main===module) (async()=>{
   const browser=await chromium.launch({args:mode==='fallback'?['--disable-webgl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   try{
-    const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+    const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,
+      reducedMotion:mode==='matrix-still'?'reduce':'no-preference'});
     await ctx.addInitScript(observe);const p=await ctx.newPage();p.setDefaultTimeout(45000);
     log.errors=[];log.http=[];ctx.on('weberror',e=>log.errors.push(e.error().message));
     p.on('response',r=>{if(r.status()>=400)log.http.push([r.status(),new URL(r.url()).pathname]);});
@@ -467,7 +481,7 @@ if(require.main===module) (async()=>{
       await timedWalk(p,true);
     }
     else if(mode==='timing'||mode==='journal')await timedWalk(p);
-    else if(mode==='matrix')await matrix(p);
+    else if(mode==='matrix'||mode==='matrix-still')await matrix(p);
     else if(mode==='fallback')await fallback(p);
     else throw Error('Unknown mode '+mode);
     assert.deepEqual(log.errors,[]);assert.deepEqual(log.http,[]);log.passed=true;
