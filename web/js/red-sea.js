@@ -269,6 +269,10 @@
     function draw(focus) {
       quiet();stopAction=()=>{};
       const chapter=s.chapter, actor=friends[Math.min(chapter,2)];
+      // 아이 흉내 37판 (12-17), 8~10세: 지금 할 일 단추 하나에만 금빛 표시 (red-sea.css). 영상 단추는 금빛 글자를 거둔다.
+      // 고치기 전에는 바닷가와 마른 길에 금빛 할 일이 없어, 금빛 글자의 '홍해 횡단 영상 보기'와 본편만 오갔다.
+      const young=app.state.tier==='t1';
+      const todo=(control,on)=>control.toggleAttribute('data-rs-todo',young&&on);
       const heading=el('h1',{tabindex:'-1'},titles[chapter]);
       const stage=el('canvas',{class:'rs-picture',role:'img'});
       const picture=el('div',{class:'rs-frame'},stage);
@@ -328,11 +332,14 @@
         function coast(){
           const r=coastView(picture,stage,music,s.view);
           story.replaceChildren(note(r));
+          const unseen=choices.findIndex(([, ,bit])=>!(s.seen&bit));
           knobs.forEach((b,i)=>{
             const [view,label,bit]=choices[i];
             b.setAttribute('aria-pressed',String(s.view===view));b.setAttribute('aria-label',label);
             b.textContent=label+((s.seen&bit)?' ✓':'');
+            todo(b,!revisit&&i===unseen);
           });
+          todo(moses,!revisit&&s.seen===3&&s.view!=='moses');
           status.textContent=s.view==='moses'?'':s.seen===3?'두 방향을 살폈어요.':s.seen===1?'먼지를 따라 뒤쪽 길도 살펴요.':s.seen===2?'앞쪽은 어디까지 갈 수 있을까요?':'그림을 옆으로 밀거나 양쪽을 짚어 봐요.';
           moses.hidden=s.seen!==3 || s.view==='moses';next.hidden=!revisit && s.view!=='moses';
         }
@@ -467,6 +474,7 @@
           slider.value=String(s.distance); slider.setAttribute('aria-valuetext',s.distance===100?'건너편 도착':s.distance+'퍼센트 건넘');
           distanceLabel.textContent=s.distance===100?'건너편 도착':'건넌 길 '+s.distance+'%';
           back.control.disabled=s.distance===0;forward.control.disabled=s.distance===100;
+          todo(forward.control,s.distance<100&&!s.returned);
           controls.hidden=s.returned;reverse.hidden=s.distance!==100||s.returned;next.hidden=!s.returned;
         }
         function move(value){
@@ -549,7 +557,7 @@
       }
       footer.append(filmEntry);
       if(sideTrip)footer.append(button('보던 탐험으로 돌아가기',()=>exit(app.openRedSea)));
-      app.show(el('main',{class:'screen rs-screen',on:{click:music.gesture,keydown:music.gesture,pointerup:music.gesture}},el('nav',{class:'rs-nav'},button(tour?'원정 화면':'탐험 입구',()=>exit(leave),'rs-link'),music.button,el('span',{},tag)),
+      app.show(el('main',{class:'screen rs-screen','data-young':young?'':null,on:{click:music.gesture,keydown:music.gesture,pointerup:music.gesture}},el('nav',{class:'rs-nav'},button(tour?'원정 화면':'탐험 입구',()=>exit(leave),'rs-link'),music.button,el('span',{},tag)),
         el('div',{class:chapter===0?'rs-scroll rs-coast':'rs-scroll rs-journey'},el('header',{class:'rs-heading'},el('p',{},['출애굽기 14:1–14','출애굽기 14:15–31','출애굽기 15:1–21','출애굽기 14–15장'][chapter]),heading),
           picture,companion,controls,status,story,footer)));
       if(focus) heading.focus({preventScroll:true});
