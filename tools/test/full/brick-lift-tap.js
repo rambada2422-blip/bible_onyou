@@ -3,11 +3,13 @@
 // '함께 들기'를 눌러도 '짐이 기울었어요'가 뜨지 않았다 (오류 사진: 막대 0칸, 처음 안내 글 그대로 = 누름이 단추에 닿지 않음).
 // 브라우저는 드래그 바로 뒤의 탭에서 click을 생략할 수 있다. 같은 놀이의 바구니·고르기 칸은 그래서 app.tapAfterDrag로
 // 손가락을 뗀 그 자리에서 click을 직접 부르는데, 드래그 뒤에 새로 그려지는 '함께 들기'만 빠져 있었다 (고침 55).
+// 다 놓은 바로 뒤에 누를 수 있는 '다시 만들기'·휴의 관찰지 두 칸·'부르짖음의 기록으로'도 같은 까닭으로 감쌌다 (고침 56).
 // 이 시험은 브라우저가 click을 만들지 않는 합성 터치(touchstart·touchend)로 누른다. 고치기 전 코드는 여기서 실패한다.
 // 1) 8~10세 390×844: 짐 다섯 개를 탭으로 옮김 → 6 / 6 '함께 들기' → 합성 터치 한 번 → '짐이 기울었어요' (막대에 초점)
 //    → 손가락이 10px 넘게 미끄러진 합성 터치는 누름이 아님 (글 그대로) → 막대 두 칸 → '두 손이 나란해요'
 //    → 실제 터치(CDP) 탭 한 번 → 함께 들어 '벽돌 짐 잡기'가 나옴 (두 번 눌린 것처럼 넘어가지 않음) → 말림터에 놓아 '함께 완성'.
-// 2) 같은 판에서 마우스로 누르는 길도 그대로 (기울었어요 → 나란해요 → 함께 들기).
+//    → 다 놓은 바로 뒤 (고침 56): 합성 터치로 '다시 만들기' → 1 / 6, 관찰지 두 칸 → 둘 다 기록함, '부르짖음의 기록으로' → 다음 장면.
+// 2) 같은 판에서 마우스로 누르는 길도 그대로 (기울었어요 → 나란해요 → 함께 들기 → 함께 완성 → 다시 만들기 → 관찰지 두 칸 → 다음 장면).
 // 페이지 오류 0. 새 문구 없음 (단추·글은 원래 그대로).
 'use strict';
 const assert = require('node:assert/strict');
@@ -18,10 +20,12 @@ const {gameOrigin, proxy} = require('../game-server');
 
 const out = path.resolve(process.argv[2] || 'dist/check/brick-lift-tap');
 
-// 브라우저가 click을 만들지 않는 합성 터치. moved는 손가락이 뗄 때까지 미끄러진 거리(px).
-async function synthTap(page, name, moved = 0) {
-  return page.evaluate(([name, moved]) => {
-    const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === name && x.getClientRects().length);
+// 브라우저가 click을 만들지 않는 합성 터치. target은 단추 글 또는 {css, nth}. moved는 손가락이 뗄 때까지 미끄러진 거리(px).
+async function synthTap(page, target, moved = 0) {
+  return page.evaluate(([target, moved]) => {
+    const b = typeof target === 'string'
+      ? [...document.querySelectorAll('button')].find(x => x.textContent.trim() === target && x.getClientRects().length)
+      : document.querySelectorAll(target.css)[target.nth];
     if (!b) return 'no button';
     b.scrollIntoView({block: 'center'});
     const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
@@ -30,7 +34,7 @@ async function synthTap(page, name, moved = 0) {
     b.dispatchEvent(new TouchEvent('touchstart', {touches: [down], targetTouches: [down], changedTouches: [down], bubbles: true, cancelable: true}));
     b.dispatchEvent(new TouchEvent('touchend', {touches: [], targetTouches: [], changedTouches: [up], bubbles: true, cancelable: true}));
     return 'ok';
-  }, [name, moved]);
+  }, [target, moved]);
 }
 
 async function toLift(page, origin, mouse) {
@@ -102,8 +106,28 @@ async function play(browser, origin, mouse) {
     else { await source.tap(); await dest.tap(); }
     await page.waitForFunction(() => document.querySelector('.by-work-head b')?.textContent === '함께 완성');
     await page.screenshot({path: path.join(out, tag + '-3-완성.png')});
+    // 고침 56: 다 놓은 바로 뒤에 누르는 단추들도 click 없는 한 번의 탭을 받는다.
+    const hit = async (target, label) => {
+      if (mouse) return typeof target === 'string' ? find(target).click() : page.locator(target.css).nth(target.nth).click();
+      assert.equal(await synthTap(page, target), 'ok', label);
+    };
+    await hit('다시 만들기', '다시 만들기 단추');
+    await page.waitForFunction(() => document.querySelector('.by-work-head b')?.textContent === '1 / 6', null, {timeout: 3000});
+    const prints = page.locator('.by-print');
+    assert.equal(await prints.count(), 2, '관찰지 두 칸');
+    for (let k = 0; k < 2; k++) {
+      assert.equal(await prints.nth(k).getAttribute('aria-pressed'), 'false', '관찰지 ' + (k + 1) + ' 처음에는 기록 전');
+      await hit({css: '.by-print', nth: k}, '관찰지 ' + (k + 1));
+      await page.waitForFunction(k => document.querySelectorAll('.by-print')[k]?.getAttribute('aria-pressed') === 'true', k, {timeout: 3000});
+    }
+    const advance = find('부르짖음의 기록으로');
+    assert.equal(await advance.isEnabled(), true, '두 칸을 기록하면 다음 단추가 열림');
+    await page.screenshot({path: path.join(out, tag + '-4-관찰지.png')});
+    await hit('부르짖음의 기록으로', '다음 단추');
+    await page.waitForFunction(() => ![...document.querySelectorAll('button')].some(b => b.textContent.trim() === '부르짖음의 기록으로'), null, {timeout: 5000});
+    await page.screenshot({path: path.join(out, tag + '-5-다음장면.png')});
     assert.deepEqual(errors, []);
-    return tag + ' 기울었어요 → 나란해요 → 함께 완성';
+    return tag + ' 기울었어요 → 나란해요 → 함께 완성 → 다시 만들기 → 관찰지 두 칸 → 다음 장면';
   } catch (e) {
     await page.screenshot({path: path.join(out, tag + '-오류.png')}).catch(() => {});
     throw e;
@@ -124,5 +148,5 @@ async function play(browser, origin, mouse) {
     await browser.close();
   }
   console.log(lines.join(' · '));
-  console.log("벽돌 일터 '함께 들기' 드래그 뒤 한 번의 탭 · 2건 · no errors");
+  console.log("벽돌 일터 '함께 들기'·'다시 만들기'·관찰지 두 칸·'부르짖음의 기록으로' 드래그 뒤 한 번의 탭 · 2건 · no errors");
 })().catch(e => { console.error(e); process.exitCode = 1; });
