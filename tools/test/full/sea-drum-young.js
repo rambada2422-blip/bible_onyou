@@ -4,7 +4,8 @@
 // 1) 8~10세 탐험 입구: 처음엔 '가운데'만 금빛이고 일지 단추는 금빛이 아니다. 친 자리마다 다음 칠 곳으로 금빛이 옮겨 가고,
 //    잘못 쳐도 남은 자리가 금빛이다 (다시 칠 곳의 고리도 그대로). 새로 고쳐도 같다. 세 박을 다 치면 표시가 사라지고 일지 단추가
 //    원래 금빛이다. 메아리 장단(외워 치는 놀이)에는 표시가 없다. 수첩의 미리암 소고에도 표시가 없다.
-//    칠 곳이 움직이지 않도록 화면을 저절로 내리지 않는다 (3차 shore-duet의 '타점 고정'). 여기서는 칠 곳 위치가 그대로인지도 본다.
+//    치는 동안 칠 곳이 움직이지 않도록 화면을 저절로 내리지 않는다 (3차 shore-duet의 '타점 고정'). 여기서는 칠 곳 위치가 그대로인지도 본다.
+//    (고침 43, 아이 흉내 44판: 다 친 뒤 손을 멈추면 일지 단추를 화면 안으로 올린다. 그것은 sea-drum-reveal-young.js가 본다.)
 // 2) 8~10세 원정: 일지 단추는 한 번 친 뒤에 나타나되 (원래 규칙) 장단을 다 칠 때까지 금빛이 아니다. 다 치면 금빛, 누르면 여정 기록.
 // 3) 11~13세: 표시 없음, 일지 단추는 처음부터 원래 금빛.
 'use strict';
@@ -111,7 +112,7 @@ async function play(browser, origin, plan) {
   await only(null, '세 박 뒤');
   await book(true, '세 박 뒤');
   assert.equal(await paint(btn('메아리 장단 도전')), PLAIN, name + ' 세 박 뒤: 메아리 장단 도전 색');
-  assert.deepEqual(await pads(), at, name + ': 칠 곳 위치 그대로 (화면을 저절로 내리지 않음)');
+  assert.deepEqual(await pads(), at, name + ': 칠 곳 위치 그대로 (다 친 그때 화면을 저절로 내리지 않음)');
   const below = await journal.evaluate(b => Math.round(b.getBoundingClientRect().top - innerHeight));
   console.log(name + ' 세 박 뒤 일지 단추 위끝 - 화면 아래끝 = ' + below + 'px');
   await shot('3-세박뒤.jpg');

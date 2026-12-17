@@ -423,10 +423,19 @@
       if(cue)for(const kind in pads)pads[kind].toggleAttribute('data-rs-todo',!advanced()&&count()<sequence.length&&sequence[count()]===kind);
       status.textContent=message;
     }
+    // 아이 흉내 44판 (12-17), 8~10세(cue): 장단을 다 친 뒤 손을 멈추면 금빛 일지 단추를 화면 안으로 올린다
+    // (44판은 일지 단추가 이야기 카드 아래 화면 밖이라 메아리 장단만 거듭 눌렀다). 치는 동안은 칠 곳을 움직이지 않는다
+    // (3차 '타점 고정'). 칠 곳이나 다른 단추를 누르면(stop) 올리지 않고, 다 친 뒤 칠 곳을 더 두드리면 손을 멈춘 뒤에 올린다.
+    function reveal(){
+      if(!cue||done.hidden||!done.isConnected||document.querySelector('dialog[open]'))return;
+      const box=done.getBoundingClientRect();
+      if(box.top>=0&&box.bottom<=innerHeight-1)return;
+      done.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    }
     function tap(kind){
       stop();
       const i=count();flash(kind,i);
-      if(i===sequence.length)return;
+      if(i===sequence.length){if(cue)timers.push(setTimeout(reveal,1300));return;}
       if(kind!==sequence[i]){
         // 작은 화면에서는 긴 피드백이 악기 아래로 밀려도 손 옆에 한 줄이 남는다.
         label.textContent=advanced()?(i+1)+'번째 박 · 다시 듣기':(i?'다음은 ':'처음은 ')+names[sequence[i]];
@@ -442,7 +451,7 @@
       save();
       const complete=count()===sequence.length;
       render(complete?'장단이 이어졌어! 최온과 휴가 내 장단에 답해 줘.':'다음 박자를 두드려 봐.');
-      if(complete)timers.push(setTimeout(()=>play(430,true),420));
+      if(complete)timers.push(setTimeout(()=>{play(430,true);if(cue)timers.push(setTimeout(reveal,900));},420));
     }
     for(const kind of ['center','rim']){
       const pad=el('button',{type:'button',class:'rs-pad rs-'+kind,'aria-label':names[kind]+' 치기',on:{click:()=>tap(kind)}},names[kind]);
