@@ -39,7 +39,7 @@
 .tent-match p {flex:1 1 7rem;line-height:1.45;margin:0}
 .tent-match .xt-action {color:#fff6df;padding:5px 8px}
 .tent-album .tent-sample span {display:block;padding:.25rem 0;line-height:1.45}
-/* 아이 흉내 47판 (12-17), 8~10세 성막의 마지막 장: 지금 할 일 하나만 금빛 (tabernacle-record.js cue).
+/* 아이 흉내 33판 (12-17), 8~10세 성막의 마지막 장: 지금 할 일 하나만 금빛 (tabernacle-record.js cue).
    보이는 ＋를 아직 안 찍었으면 ＋, 아니면 안 찍은 때의 단추, 두 표식 뒤에는 타임머신 준비 단추가 금빛이다.
    그동안 선택 활동 머리, 눌린 때 단추, 수첩으로 나가는 단추는 금빛을 거둔다. 색만 바꾼다 (단추 크기 그대로). */
 .tent-page[data-todo] .tent-observe .tent-packing summary {background:#e5dbc0}
