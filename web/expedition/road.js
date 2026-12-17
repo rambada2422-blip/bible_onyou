@@ -1528,7 +1528,8 @@
   }
   function prepareBrick() {
     let start = 0,
-      timer = 0;
+      timer = 0,
+      misses = 0;
     panel(
       '흙 작업대',
       '틀에서 놓을 순간',
@@ -1560,6 +1561,13 @@
             press.textContent = '다지기 시작';
             label.textContent =
               amount < 0.47 ? '흙이 틀 모서리까지 차지 않았다.' : '가장자리가 갈라졌다. 다시 이길 수 있다.';
+            // 아이 흉내 50판 (12-17), 8~10세: 3D 고센 마을에서 모형을 펴면 처음 만나는 놀이인데, 시간 맞추기를 거듭 놓치면
+            // 시간 맞추기 없는 '손으로 고르게 누르기'가 어두운 보조 단추라 눈에 띄지 않는다. 두 번 놓치면 금빛을 그 단추로 옮긴다.
+            // 새 문구 없음. 다지기는 그대로 누를 수 있고, 11~13세·14~19세는 예전 그대로다.
+            if (++misses >= 2 && window.OnyouCampaign?.tier?.() === 0) {
+              press.classList.add('minor');
+              slow.classList.remove('minor');
+            }
           }
         };
         const begin = () => {
