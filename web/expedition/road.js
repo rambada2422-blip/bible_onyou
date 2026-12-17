@@ -1737,7 +1737,7 @@
             const mold = newEl('div', undefined, 'rd-clay-mold');
             mold.setAttribute('role', 'group');
             mold.setAttribute('aria-label', '나무틀 속 흙');
-            box.querySelector('h2').textContent = '나무틀에 흙을 고르게';
+            box.querySelector('h2').textContent = '나무틀 속 흙';
             box.querySelector('h2 + p').textContent = '볼록한 흙 세 곳을 손으로 눌러 보자.';
             track.replaceWith(mold);
             const cells = ['왼쪽', '가운데', '오른쪽'].map((side, index) => {
