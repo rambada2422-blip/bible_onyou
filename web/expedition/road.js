@@ -961,6 +961,12 @@
     planButton.hidden = !enabled;
     planButton.textContent = plan ? '살피기 닫기' : busy ? '걷기 멈춤' : enabled && restSpot(s) ? '함께 쉬기' : '길 살피기';
     planButton.setAttribute('aria-pressed', String(!!plan));
+    // 아이 흉내 44·45판 (12-17), 원정 광야 8~10세: 금빛 '그늘 살피기'는 알림만 띄워 아이가 이 단추만 거듭 눌렀다.
+    // 그럴 때는 금빛을 '길 살피기'로 옮긴다 (길 살피기 → 금빛 '이어 걷기' → 금빛 '물가에 닿기'). 차양·물가에서는 동작 단추가 그대로 금빛,
+    // 걷는 동안에는 둘 다 보통 색이다. 색만 바꾸고 글과 동작, 11~13세·14~19세와 '구름을 따라' 길은 그대로 둔다.
+    const lead = enabled && tourTier === 0 && !plan && active() === '그늘 살피기';
+    $('rd-act').toggleAttribute('data-plain', lead);
+    planButton.toggleAttribute('data-todo', lead && !busy);
     planBoard.hidden = !plan;
     mapKey.hidden = !plan && !busy;
     root.classList.toggle('rd-planning',!!plan);
