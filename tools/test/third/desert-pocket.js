@@ -134,7 +134,12 @@ const {gameOrigin}=require('../game-server');
         if(keyboard)for(let i=0;i<5;i++)await hit('한 굽이 잇기');else await draw(trace.slice().reverse());
         await hit('흐름 다시 보기');assert.match(await bar.innerText(),/물길 2\/2/);await shot('16-정방향');
         await act(bar);await shot('17-두방향');
-        await act(bar);await act(q('.wf-map-stop [data-game="rock"]'));
+        // 띠를 닫은 'toggle' 알림이 작은 조작판을 비운 것을 본 뒤 띠를 다시 열고, 다시 연 알림이 조작판을 채운 뒤에 큰 창을 연다.
+        // 다른 시험과 함께 돌아 알림이 큰 창보다 늦으면 작은 조작판이 큰 창 뒤에서 다시 채워져 '휴의 집음기 열기'가 두 개 잡혔다
+        // (12-17 Claude, 3차 128개에서 세 번째 같은 실패. 게임은 그대로 두고 시험이 알림을 기다린다).
+        await q('.wf-live-panel .wf-listener-toggle').waitFor({state:'detached'});
+        await act(bar);await q('.wf-live-panel .wf-listener-toggle').waitFor();
+        await act(q('.wf-map-stop [data-game="rock"]'));
         await hit('휴의 집음기 열기','수첩의 물소리 듣기');await shot('18-지도집음기');
         const caption=await q('.wf-dialog .wf-game-message').innerText();
         assert.match(caption,/반석에서 물이 솟아/);
