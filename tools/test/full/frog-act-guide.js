@@ -195,5 +195,5 @@ async function play(browser, age, viewport) {
   } finally {
     await browser.close();
   }
-  console.log('frog act guide ok');
+  console.log('개구리 현장 길 화살표 · 세 나이 · no errors');
 })().catch(error => { console.error(error); process.exit(1); });
