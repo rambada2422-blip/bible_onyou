@@ -34,6 +34,14 @@
 .palace-screen[data-young] [data-hail-todo]:has(.hail-glass.found) + .pf-tools-slot .hail-take{background:#205045;color:#fffbdf;border-color:#1a4d44;}
 .palace-screen[data-young]:has([data-hail-todo]) .palace-cinema-foot .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
 .palace-screen[data-young] [data-hail-todo] + .pf-tools-slot .hw-open{background:#fff9e8;color:#294b43;border-color:#9a927a;}
+/* 우박 밭 (11세 이상 원정, 12-18 고침 70): 처음 모양은 그대로 두고, 할 일 전에 '다음'을 눌러 알림만 뜨면 그때부터 할 일 단추를 진하게,
+   '두 창 견주기'와 아래 '다음'은 옅게 (8~10세의 위 규칙과 같은 색). 고센만 찍고 우박 맞은 밭이 남았으면 그 칸 단추를 진하게.
+   12-18 아이 흉내 71판 (11~13세): 진한 '고센 밭으로'·'두 창 견주기'만 거듭 누르고 '흔적 찍기'는 누르지 않았다. */
+.palace-screen:not([data-young]) [data-hail-nudge=take]:not(:has(.hail-glass.found)) + .pf-tools-slot .hail-hint,
+.palace-screen:not([data-young]) [data-hail-nudge=take]:has(.hail-glass.found) + .pf-tools-slot .hail-take,
+.palace-screen:not([data-young]) [data-hail-nudge=field] + .pf-tools-slot [data-hail-place=field]{background:#205045;color:#fffbdf;border-color:#1a4d44;}
+.palace-screen:not([data-young]):has([data-hail-nudge]) .palace-foot .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
+.palace-screen:not([data-young]) [data-hail-nudge] + .pf-tools-slot .hw-open{background:#fff9e8;color:#294b43;border-color:#9a927a;}
 /* 메뚜기 (8~10세): 바람 방향이나 지나간 밭을 기록하기 전에는 아래 '다음'을 옅게 (우박·흑암과 같은 규칙).
    지나간 밭에서는 사진의 두 원(줄기·바구니)을 금빛으로. 12-17 아이 흉내 13판: 진한 '다음'만 거듭 눌렀다.
    흑암도 찍을 사람을 아직 짚지 않았으면 사진의 원을 금빛으로 (아이 흉내 14판). */
