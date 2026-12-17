@@ -8,6 +8,8 @@
 //    한 칸을 고르면 그 자리에 들어갈 필름이 금빛 (고른 칸은 흰 테), 새로 고쳐도 같다. 이미 맞는 칸을 고르면 그 칸이 금빛
 //    (다시 눌러 내려놓기). 다 맞으면 '필름 고정하고 온우 부르기'만 금빛이고, 누르면 셋째 현장으로 간다.
 // 3) 11~13세: 금빛 표시 없음. 고정 단추는 늘 금빛. 3단계 도움 원은 고른 필름이 아니라 그 자리에 들어갈 필름을 가리킨다.
+// 4) 셋째 현장 '장절에 현장 기록 끼우기' (고침 41): 8~10세는 출 32:3 칸에 들어갈 '백성이 가져온 금고리' 사진 하나만 금빛, 11~13세는 표시 없음.
+//    칸마다 옮겨 가는 금빛과 다 끼운 뒤의 '현장 수첩에 보관'은 calf-verse-young.js가 본다.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -148,7 +150,10 @@ async function play(browser, origin, plan) {
     await btn('필름 고정하고 온우 부르기').tap();
     await p.locator('.sf-scene-title strong', {hasText:'다시 나아가는 모세'}).waitFor();
     assert.equal((await stop()).phase, 2, name + ' 셋째 현장');
-    assert.equal(await p.locator('.cf-game[data-todo]').count(), 0, name + ' 장절에 끼우기에는 할 일 표시 없음');
+    const verse = await p.evaluate(() => ({todo:document.querySelector('.cf-game').dataset.todo || null,
+      gold:Array.from(document.querySelectorAll('.cf-card[data-todo]'), b => b.textContent.trim())}));
+    assert.deepEqual(verse, young ? {todo:'card', gold:['백성이 가져온 금고리']} : {todo:null, gold:[]},
+      name + ' 장절에 끼우기: 8~10세는 첫 칸(출 32:3) 사진 하나만 금빛, 11~13세는 표시 없음 ' + JSON.stringify(verse));
     assert.deepEqual(errors, [], name + ' 오류');
     console.log(name, '돋보기 원 → 관찰지 세 칸 → 필름 두 번 바꾸기, 금빛 한 곳씩');
   } finally {

@@ -84,6 +84,8 @@
 .cf-game[data-todo=film] .cf-bar .sf-shutter { background:#263a36; color:#e8eddd; box-shadow:inset 0 0 0 1px #61756a; }
 .cf-game[data-todo=rub] .cf-paper[data-todo],
 .cf-game[data-todo=film] .cf-strip[data-todo] { border-color:#ffcf5c; box-shadow:inset 0 0 0 4px #ffcf5c,inset 0 0 18px 6px #ffcf5c99; }
+/* 8~10세 장절 칸 (40판, 고침 41): 지금 칸에 끼울 사진 하나만 금빛 (색만 바꾼다. 크기·테 굵기·글자 그대로). */
+.cf-game[data-todo=card] .cf-card[data-todo] { background:#f6bd5b; color:#412e19; border-color:#af742a; }
 .cf-game[data-todo=film] .cf-strip[aria-pressed="true"] { outline-color:#fff8e6; }
 @media(prefers-reduced-motion:no-preference){
   .cf-game[data-todo] [data-todo] { animation:cf-next 1.1s ease-in-out infinite alternate; }

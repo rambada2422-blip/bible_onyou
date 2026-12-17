@@ -216,10 +216,18 @@
         ref.textContent=all?'다시 읽기 · 출 32:30':'이 칸의 말씀 · 출 '+views[p.mapped].verse;
         choices.forEach((tile,k)=>{tile.disabled=[2,0,1][k]<p.mapped;});
         finish.hidden=!all;hintTarget=all?finish:choices[[2,0,1].indexOf(p.mapped)];
+        // 8~10세: 지금 칸에 끼울 사진 하나만 금빛, 셋을 다 끼우면 '현장 수첩에 보관'(원래 금빛). 아이 흉내 36~40판은 필름을 고정한 뒤
+        // 금빛이 없어 진한 장면 탭('진영에서'·'산기슭에서'·'다음 날')만 오가며 약 33초를 보냈다 (사진 카드는 크림색).
+        if(young){
+          root.dataset.todo=all?'keep':'card';
+          choices.forEach(b=>b.toggleAttribute('data-todo',b===hintTarget));
+        }
       }
       function attach(i){
         if(i!==p.mapped){feedback.textContent='이 풍경의 말씀은 출 '+views[i].verse+'에 있어요. 지금 열려 있는 칸의 말씀을 살펴보세요.';play('tap');return;}
         p.mapped++;save();feedback.textContent=views[i].title+' 기록을 끼웠어요.';play('found');sync();progress();
+        // 8~10세: 셋째 사진을 끼운 그때 금빛 '현장 수첩에 보관'이 화면 안에 오게 한다 (끼운 사진들 아래 화면 밖이었다).
+        if(young&&p.mapped===3)finish.scrollIntoView({block:'nearest'});
       }
       bar.append(line,BO.app2d.tapAfterDrag(ref),rail,feedback,photos,BO.app2d.tapAfterDrag(finish));sync();
     }else{
