@@ -507,6 +507,34 @@
     if (!p) return false;
     return [view.block, view.stand].some((c) => c && c.x === p.x && c.y === p.y);
   }
+  // 아이 흉내 50판 (12-17), 고센 수레 퍼즐 8~10세: 도움을 따라 한 번 민 뒤에도 '수레 밀기'가 늘 금빛이라 아이(봇)는 같은 쪽으로 거듭 밀어
+  // 수레를 판 끝까지 보냈다. 빛나는 되돌리기 → 도움 → 반대쪽 끝을 오가며 280초 동안 21번 맴돌았다.
+  // 8~10세는 지금 미는 수가 가장 짧은 풀이 위에 있을 때만 '수레 밀기'를 금빛으로 둔다. 아니면 (막힌 밀기·멀어지는 밀기·알림만 띄우는
+  // '주변 살피기') 동작 단추를 보통 색으로 두고 금빛을 '도움'으로 옮긴다. 도움 3단계로 설 자리 고리가 보이면 도움도 보통 색이고,
+  // 못 푸는 자리에서는 민트로 빛나는 되돌리기만 남긴다. 색만 바꾸고 글·동작·판정, 11~13세·14~19세는 그대로다.
+  const kilnAheadMemo = new Map();
+  function kilnPushAhead() {
+    if (!kilnSolver || !s.cart || dist(s, s.cart) !== 1) return false;
+    const k = [s.x, s.y, s.cart.x, s.cart.y, s.loaded ? 1 : 0].join(',');
+    if (kilnAheadMemo.has(k)) return kilnAheadMemo.get(k);
+    const dx = s.cart.x - s.x,
+      dy = s.cart.y - s.y,
+      to = { x: s.cart.x + dx, y: s.cart.y + dy };
+    let ahead = false;
+    if (charCan(to.x, to.y)) {
+      const now = kilnSolver.solve({ x: s.x, y: s.y, cart: { ...s.cart }, loaded: !!s.loaded }),
+        next = kilnSolver.solve({ x: s.cart.x, y: s.cart.y, cart: to, loaded: !!s.loaded });
+      ahead = !!now && !!next && next.length + 1 === now.length;
+    }
+    if (kilnAheadMemo.size > 400) kilnAheadMemo.clear();
+    kilnAheadMemo.set(k, ahead);
+    return ahead;
+  }
+  function kilnYoungLead() {
+    if (map.id !== 'kiln' || hintButton.hidden || game.finished || s.delivered || !s.cart || window.OnyouCampaign?.tier?.() !== 0) return false;
+    const label = active();
+    return label === '수레 밀기' ? !kilnPushAhead() : label === '주변 살피기';
+  }
   function findable() {
     if (s.sketch || game.finished || s.wrap !== undefined || game.practice || s.water < 0) return false;
     return dist(s, map.sketch) <= (game.entries[game.i - 1]?.sketch ? 2 : 1);
@@ -965,8 +993,11 @@
     // 그럴 때는 금빛을 '길 살피기'로 옮긴다 (길 살피기 → 금빛 '이어 걷기' → 금빛 '물가에 닿기'). 차양·물가에서는 동작 단추가 그대로 금빛,
     // 걷는 동안에는 둘 다 보통 색이다. 색만 바꾸고 글과 동작, 11~13세·14~19세와 '구름을 따라' 길은 그대로 둔다.
     const lead = enabled && tourTier === 0 && !plan && active() === '그늘 살피기';
-    $('rd-act').toggleAttribute('data-plain', lead);
+    // 고센 수레 퍼즐 8~10세 (아이 흉내 50판): 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 (kilnYoungLead 참고).
+    const kilnLead = kilnYoungLead();
+    $('rd-act').toggleAttribute('data-plain', lead || kilnLead);
     planButton.toggleAttribute('data-todo', lead && !busy);
+    hintButton.toggleAttribute('data-todo', kilnLead && !kilnStuck && (!kilnHelp || kilnHelp.level < 3));
     planBoard.hidden = !plan;
     mapKey.hidden = !plan && !busy;
     root.classList.toggle('rd-planning',!!plan);
