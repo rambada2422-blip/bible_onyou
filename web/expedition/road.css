@@ -303,6 +303,28 @@ body.on-road {
   position: relative;
   margin: 18px 3px;
 }
+/* A shared wooden mold with three thumb-sized patches in the untimed puzzle. */
+.rd-clay-mold {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:4px;
+  width:min(100%,18rem); margin:.7rem auto; padding:5px;
+  border:3px solid #946c45; border-radius:8px; background:#523727;
+  box-shadow:inset 0 0 0 1px #d9b17a; box-sizing:border-box;
+}
+.rd-shell .rd-clay-mold button {
+  position:relative; min-height:48px; min-width:0; border:0; border-radius:5px;
+  background:#845c42; box-shadow:inset 0 2px 4px #48352b;
+}
+.rd-clay-mold button::before {
+  content:""; position:absolute; inset:5px 7%; border-radius:44% 54% 35% 31%;
+  background:radial-gradient(ellipse at 30% 22%,#e2ac79,#bd8058 59%,#945c3f);
+  box-shadow:0 3px 1px #603f30;
+}
+.rd-clay-mold button:nth-child(2)::before { border-radius:50% 32% 48% 35%; }
+.rd-shell .rd-clay-mold button:disabled { opacity:1; }
+.rd-clay-mold button:disabled::before {
+  inset:3px; border-radius:3px; box-shadow:inset 0 1px 2px #744934;
+  background:radial-gradient(ellipse at 44% 56%,#986144 13%,#cb916b 25%,#ce9368 52%,#b67f59);
+}
 .rd-gauge i {
   position: absolute;
   top: -4px;

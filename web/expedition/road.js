@@ -1734,24 +1734,43 @@
           () => {
             clearInterval(timer);
             start = 0;
-            let depth = 0;
-            ops.replaceChildren(
-              btn('흙을 한 겹 누르기', () => {
-                depth++;
-                needle.style.left = depth * 20 + '%';
-                label.textContent = depth < 3 ? '틀이 차오른다.' : '모서리까지 흙이 찼다.';
-                if (depth === 3) {
-                  snapshot();
-                  s.loaded = true;
-                  glowLoad();
-                  spendTurn();
-                  close();
-                  save();
-                  refresh();
-                  say('세 겹을 눌러 벽돌을 실었다.');
-                }
-              })
-            );
+            const mold = newEl('div', undefined, 'rd-clay-mold');
+            mold.setAttribute('role', 'group');
+            mold.setAttribute('aria-label', '나무틀 속 흙');
+            box.querySelector('h2').textContent = '나무틀에 흙을 고르게';
+            box.querySelector('h2 + p').textContent = '볼록한 흙 세 곳을 손으로 눌러 보자.';
+            track.replaceWith(mold);
+            const cells = ['왼쪽', '가운데', '오른쪽'].map((side, index) => {
+              const cell = btn('', () => flatten(index));
+              cell.type = 'button';
+              cell.setAttribute('aria-label', side + ' 흙 누르기');
+              mold.append(cell);
+              return cell;
+            });
+            label.setAttribute('role', 'status');
+            label.textContent = '';
+            function flatten(index) {
+              const cell = cells[index];
+              if (!cell || cell.disabled || !dialog.open) return;
+              const moveFocus = document.activeElement === cell;
+              cell.disabled = true;
+              const next = cells.findIndex(part => !part.disabled);
+              if (next >= 0) {
+                label.textContent = cells.filter(part => part.disabled).length + ' / 3 · 눌린 흙이 평평해졌다.';
+                if (moveFocus) cells[next].focus({preventScroll:true});
+                return;
+              }
+              snapshot();
+              s.loaded = true;
+              glowLoad();
+              spendTurn();
+              close();
+              save();
+              refresh();
+              say('세 겹을 눌러 벽돌을 실었다.');
+            }
+            ops.replaceChildren(btn('흙을 한 겹 누르기', () => flatten(cells.findIndex(cell => !cell.disabled))));
+            cells[0].focus({preventScroll:true});
           },
           'minor'
         );
