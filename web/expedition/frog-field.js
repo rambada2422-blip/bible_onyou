@@ -467,7 +467,10 @@
     closeLens();go('empty');
   }
   function secret(title,text){
-    write();chirp(true);dialog('숨은 길',title,[text],[next('현장으로',dismiss)],dismiss);
+    // 숨은 길 창을 닫은 뒤에도 그릇 쪽 길을 잠깐 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다).
+    // 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않아, 갈대 덧신 곁 '제작'만 거듭 누르게 되었다
+    // (12-18 아이 흉내 62·63판, 고침 64).
+    hintTime=clock+6;write();chirp(true);dialog('숨은 길',title,[text],[next('현장으로',dismiss)],dismiss);
   }
   // 알림만 띄우는 동작 단추도 장면을 짚을 때처럼 그릇 쪽 길을 잠깐 다시 보여 준다.
   // 11세 이상은 길 화살표가 단서를 본 뒤 잠깐만 떠서, 빵 굽는 사람 곁의 '살피기'만 거듭 누르면

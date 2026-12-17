@@ -1,4 +1,4 @@
-/* 크리스마스 최종판 (12-18, 고침 63) · 둘째 재앙 '개구리가 들어온 집' 현장: 알림만 띄우는 동작 단추도 그릇 쪽 길을 다시 보여 준다.
+/* 크리스마스 최종판 (12-18, 고침 63·64) · 둘째 재앙 '개구리가 들어온 집' 현장: 알림만 띄우는 동작 단추도 그릇 쪽 길을 다시 보여 준다.
  * 아이 흉내 61판 (11~13세)에서 찾음: 11세 이상은 그릇 쪽 길 화살표('→　◒')가 단서를 본 뒤 몇 초만 뜬다.
  * 그 사이 빵 굽는 사람 곁에 서면 금빛 동작 단추가 '살피기'가 되는데, 누르면 할 일 글만 다시 뜨고 화살표는 켜지지 않아
  * 봇이 '살피기'만 일곱 번 누르다 '같은 화면 10번'으로 멈췄다. 장면의 빵 굽는 사람을 직접 짚으면 이미
@@ -8,7 +8,11 @@
  * (390 폭에서 '그릇 쪽으로 가요.'의 '요.'만 다음 줄로 떨어지던 것).
  *   1. 11~13세 390×844 3D: 처음에는 화살표 없음 → '관찰' → 화살표와 할 일 글 → 화살표가 사라진 뒤 빵 굽는 사람 곁으로
  *      → '살피기' → 화살표('→　◒')와 '그릇 쪽으로 가요' → 그대로 그릇까지 걸어 '들여다보기' → 관측틀이 열림.
- *   2. 14~19세 360×740 3D: 화덕 곁에서 화살표가 사라진 뒤 '관찰' (그릇을 찍기 전) → 화살표('↑　◒')와 할 일 글,
+ *   2. 14~19세 360×740 3D: 갈대 덧신 곁에서 화살표가 없을 때 '제작' → '숨은 길' 창 → '현장으로' → 화살표('→　◒')가
+ *      다시 뜬다 (고침 64). 두 번째 '제작'도 같다. 덧신 기록(shoes)은 true.
+ *      아이 흉내 62판 (14~19세)·63판 (11~13세)에서 찾음: 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않아,
+ *      봇이 갈대 덧신 곁 '제작'만 아홉 번씩 눌렀다. 숨은 길 창은 운하 전망도 같은 함수를 쓴다.
+ *      이어서 화덕 곁에서 화살표가 사라진 뒤 '관찰' (그릇을 찍기 전) → 화살표('↑　◒')와 할 일 글,
  *      창은 열리지 않고 화덕 기록(oven)은 그대로 false.
  *   3. 8~10세 390×844 3D: 화살표는 처음부터 늘 떠 있고, '살피기'를 눌러도 그대로 떠 있다 (글만 '그릇 쪽으로 가요').
  *   모든 경우: 정답 문구 (출 8:3 등)는 그릇을 찍기 전에는 나오지 않는다. 페이지 오류 0.
@@ -21,7 +25,7 @@ const { chromium } = require('playwright');
 
 const out = path.resolve(process.argv[2] || 'dist/check/frog-act-guide');
 const file = path.resolve(process.argv[3] || 'dist/river-quay.html');
-const places = { bowl: [5.4, -1.5], house: [1.4, 1.5], oven: [6.8, 1.7] };
+const places = { bowl: [5.4, -1.5], house: [1.4, 1.5], oven: [6.8, 1.7], wick: [-2.6, 3.4] };
 const SEARCH = '빵 굽는 마당에서 반죽 그릇 들여다보기';
 const HOUSE = '빵 굽는 사람이 있는 마당이에요. 그릇 쪽으로 가요.';
 
@@ -142,6 +146,25 @@ async function play(browser, age, viewport) {
       await stage('photo');
       assert(await page.locator('#frogShutter').isVisible(), '그릇 관측틀이 열림');
     } else {
+      // 갈대 덧신: 숨은 길 창을 닫으면 그릇 쪽 화살표가 다시 뜬다 (고침 64). 두 번 눌러도 같다.
+      await walk(page, cdp, 'wick');
+      for (const round of [1, 2]) {
+        await hintGone();
+        assert.equal(await near(), 'wick');
+        assert.equal(await act.innerText(), '제작');
+        if (round === 1) await shot('2-14-19세-갈대-덧신-제작-전');
+        await act.tap();
+        await panel.waitFor({ state: 'visible' });
+        assert.match(await panel.innerText(), /숨은 길[\s\S]*갈대 덧신[\s\S]*젖은 나무 발판에서도 미끄러지지 않아요/);
+        await panel.getByRole('button', { name: '현장으로' }).tap();
+        await panel.waitFor({ state: 'hidden' });
+        const arrow = await hintShown(label + " 갈대 덧신 '제작' 창을 닫은 뒤 (" + round + '번째)');
+        assert.match(arrow, /^→　◒$/, '갈대 덧신 곁에서 그릇은 오른쪽');
+        await stage('search');
+        assert.equal((await saved())?.shoes, true, '덧신 기록');
+        await noAnswer();
+        if (round === 1) await shot('2-14-19세-갈대-덧신-창-닫은-뒤');
+      }
       await walk(page, cdp, 'oven');
       await hintGone();
       assert.equal(await near(), 'oven');
