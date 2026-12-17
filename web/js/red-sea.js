@@ -565,6 +565,16 @@
         el('div',{class:chapter===0?'rs-scroll rs-coast':'rs-scroll rs-journey'},el('header',{class:'rs-heading'},el('p',{},['출애굽기 14:1–14','출애굽기 14:15–31','출애굽기 15:1–21','출애굽기 14–15장'][chapter]),heading),
           picture,companion,controls,status,story,footer)));
       if(focus) heading.focus({preventScroll:true});
+      // 아이 흉내 27·44·46판 (12-17), 8~10세: 소고를 마치고 일지를 연 그때 금빛 나가는 단추('수르 광야로 떠나기'·'마라로 떠나기')가
+      // 이야기 카드 아래 화면 밖이라, 봇은 보이는 '홍해 다시 목격하기'를 눌러 바다를 다시 건넜다 (46판 약 26초 되돌아감).
+      // 그때만 금빛 단추를 화면 안으로 올린다 (아래 여백 14px, red-sea.css). 다시 켜서 연 일지와 11~13세·14~19세는 맨 위 그대로다.
+      if(focus&&young&&chapter===3){
+        const go=footer.querySelector('.rs-primary');
+        requestAnimationFrame(()=>{
+          if(go?.isConnected&&!document.querySelector('dialog[open]'))
+            go.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+        });
+      }
     }
     window.addEventListener('pagehide',quiet);
     window.addEventListener('blur',quiet);
