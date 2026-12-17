@@ -170,6 +170,28 @@ for (const key of ['arrival','witness']) {
 }
 // 유월절 방 '떠날 차림' 세로 그림 (GPT 시안 2026-12-06, 대표 승인 2026-12-08). 관찰경에서 아이가 그림을 직접 짚는다.
 const passoverAttire = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(web, 'assets/passover/attire.jpg')).toString('base64');
+// Keep large pictures and soundtracks out of the executable JavaScript source.
+// Each ordinary BO property acquires its original value on first use, including offline.
+const mediaTables = {palaceAudio, palaceWatchImages: watchImages, redSeaImages, bondageImages,
+  horebImages, calfImages, rephidimImages, sinaiImages, sceneAudio};
+function mediaBlock(table, key, value) {
+  if (!/^[\w-]+$/.test(key)) throw new Error('미디어 키 오류 ' + key);
+  return '<script type="application/octet-stream" data-bo-table="' + table + '" data-bo-key="' + key + '">' + value + '</script>';
+}
+function installMedia() {
+  const bo = window.BO = window.BO || {};
+  for (const block of document.querySelectorAll('script[data-bo-table]')) {
+    const {boTable, boKey} = block.dataset;
+    const target = boTable ? (bo[boTable] || (bo[boTable] = {})) : bo;
+    function store(value) {
+      Object.defineProperty(target, boKey, {enumerable: true, configurable: true, writable: true, value});
+      block.remove();
+      return value;
+    }
+    Object.defineProperty(target, boKey, {enumerable: true, configurable: true,
+      get() { return store(block.textContent); }, set: store});
+  }
+}
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
@@ -179,7 +201,9 @@ const page = [
   '<style>\n' + read('css/app.css') + '\n' + read('css/nile.css') + '\n' + read('css/palace-watch.css') + '\n' + read('css/palace-kiln.css') + '\n' + read('css/palace-survey.css') + '\n' + read('css/locust-notebook.css') + '\n' + read('css/darkness-notebook.css') + '\n' + read('css/passover-observe.css') + '\n' + read('css/passover-story.css') + '\n' + read('css/exodus-trail.css') + '\n' + read('css/red-sea.css') + '\n' + read('css/sea-family.css') + '\n' + read('css/manna-table.css') + '\n' + read('css/wilderness.css') + '\n' + read('css/morning-dew.css') + '\n' + read('css/pillar-trail.css') + '\n' + read('css/water-study.css') + '\n' + read('css/elim-lens.css') + '\n' + read('css/sinai.css') + '\n' + read('css/weave-study.css') + '\n' + read('css/lab-story.css') + '\n' + read('css/sinai-story.css') + '\n' + read('css/return-photo.css') + '\n' + read('css/tabernacle-observe.css') + '\n' + read('css/cloud-lift.css') + '\n' + read('css/rephidim.css') + '\n' + read('css/calf.css') + '\n' + read('css/bondage.css') + '\n' + read('css/brickyard-story.css') + '\n</style>',
   '</head><body>',
   '<div id="app" class="app"></div>',
-  '<script>window.BO = window.BO || {}; BO.palaceAudio = ' + JSON.stringify(palaceAudio) + '; BO.palaceWatchImages = ' + JSON.stringify(watchImages) + '; BO.redSeaImages = ' + JSON.stringify(redSeaImages) + '; BO.bondageImages = ' + JSON.stringify(bondageImages) + '; BO.horebImages = ' + JSON.stringify(horebImages) + '; BO.calfImages = ' + JSON.stringify(calfImages) + '; BO.rephidimImages = ' + JSON.stringify(rephidimImages) + '; BO.sinaiImages = ' + JSON.stringify(sinaiImages) + '; BO.sceneAudio = ' + JSON.stringify(sceneAudio) + '; BO.passoverAttire = ' + JSON.stringify(passoverAttire) + ';</script>',
+  ...Object.entries(mediaTables).flatMap(([name, table]) => Object.entries(table).map(([key, value]) => mediaBlock(name, key, value))),
+  mediaBlock('', 'passoverAttire', passoverAttire),
+  '<script>(' + installMedia.toString() + ')();</script>',
   ...scripts.map((p) => '<script>\n' + esc(read(p)) + '\n</script>'),
   '<style>\n' + fontCss() + '\n</style>',
   '</body></html>'
