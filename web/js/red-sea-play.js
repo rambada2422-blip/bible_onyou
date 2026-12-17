@@ -632,9 +632,10 @@
         finished();
       }
       // 아이 흉내 22판 (12-17), 8~10세: 행렬에서 할 일(아이·소·양 찾기와 한 가족 사진)을 다 마친 뒤에는 금빛을 나가는 단추 하나에만 둔다
-      // (행렬 → 홍해 영상 → 홍해 본편). 다 마친 가족 사진 단추와 '처음부터 다시 보기'의 금빛을 거둔다. 11세 이상과 다 마치기 전은 그대로.
+      // (행렬 → 홍해 영상 → 홍해 본편). 다 마친 가족 사진 단추와 '처음부터 다시 보기'의 금빛을 거둔다. 다 마치기 전은 그대로.
+      // 고침 75 (12-18, 아이 흉내 79·80판): 11세 이상도 다 마친 뒤에는 같다 (다 마친 가족 사진 단추가 금빛으로 남아 거듭 열었다).
       function finished(){
-        screen.toggleAttribute('data-finished',app.state.tier==='t1'&&collected()===(1<<subjects.length)-1&&BO.familyFilm.done());
+        screen.toggleAttribute('data-finished',collected()===(1<<subjects.length)-1&&BO.familyFilm.done());
       }
       markPhotos();
       function look(index){

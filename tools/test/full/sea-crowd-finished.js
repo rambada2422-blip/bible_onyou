@@ -5,7 +5,9 @@
 // 1) 8~10세: 찾기 셋은 마침, 가족 사진은 두 장 모아 한 장만 이음 → 다 마치기 전은 원래 색 → 사진판에서 마저 이어 닫으면
 //    행렬의 '홍해 영상으로 돌아가기'만 금빛 → 누르면 영상 화면의 '홍해 본편으로 돌아가기'만 금빛 → 누르면 홍해 본편.
 // 2) 8~10세: 가족 사진은 마침, 찾기는 둘만 → '양 찾기'로 마지막을 찾아 돌아오면 금빛이 나가는 단추로. 새로 고쳐 다시 들어와도 같다.
-// 3) 11~13세: 다 마쳐도 원래 색 그대로.
+// 3) 11~13세 (고침 75, 12-18): 가족 사진 세 장 중 두 장만 이은 기록 → 다 마치기 전은 원래 색 → 사진판에서 마저 이어 닫으면
+//    1)과 같이 나가는 단추만 금빛 (아이 흉내 79·80판은 다 마친 뒤에도 금빛으로 남은 가족 사진 단추를 거듭 열었다).
+// 4) 14~19세 (고침 75): 네 장 중 세 장만 이은 기록으로 3)과 같은 길.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -17,7 +19,7 @@ const out = path.resolve(process.argv[2] || 'dist/check/sea-crowd-finished');
 const GOLD = 'rgb(244, 197, 111)', FAMILY_GOLD = 'rgb(247, 218, 153)', PLAIN = 'rgb(32, 69, 78)';
 const REPLAY_GOLD = 'rgb(255, 218, 136)';
 // 나이별 가족 사진 (영상 프레임 번호): 8~10세 두 장, 11~13세 세 장
-const FAMILY = {0:{photos:[10, null, null, 240], n:2}, 1:{photos:[10, 90, null, 240], n:3}};
+const FAMILY = {0:{photos:[10, null, null, 240], n:2}, 1:{photos:[10, 90, null, 240], n:3}, 2:{photos:[10, 90, 150, 240], n:4}};
 
 async function play(browser, origin, {tier, finds, linked, name}) {
   const p = await browser.newPage({viewport:{width:360, height:740}, isMobile:true, hasTouch:true, deviceScaleFactor:1, locale:'ko-KR'});
@@ -27,7 +29,7 @@ async function play(browser, origin, {tier, finds, linked, name}) {
   const loc = s => p.locator(s);
   const btn = label => p.getByRole('button', {name:label, exact:true});
   const paint = (x, prop = 'backgroundColor') => x.evaluate((e, prop) => getComputedStyle(e)[prop], prop);
-  const shot = async file => { if (tier === 0) await p.screenshot({path:path.join(out, file), quality:86}); };
+  const shot = async file => { await p.screenshot({path:path.join(out, (tier ? 't' + tier + '-' : '') + file), quality:86}); };
   const film = loc('.rs-film-screen.sea-screen'), crowd = loc('.rs-film-screen.crowd-screen');
   const filmReady = () => p.waitForFunction(() => document.querySelector('.sea-film')?.readyState >= 1);
   // 영상 화면: 나가는 단추·'건너는 행렬 자세히 보기'·'처음부터 다시 보기' 글자
@@ -70,9 +72,9 @@ async function play(browser, origin, {tier, finds, linked, name}) {
   await p.goto('about:blank'); await p.goto(origin + '/index.html#redsea-drum');
   await enterFilm();
   const all = finds === 7 && linked === FAMILY[tier].n;
-  await filmColors('영상 화면 처음', tier === 0 && all);
+  await filmColors('영상 화면 처음', all);
   await btn('건너는 행렬 자세히 보기').tap(); await crowd.waitFor();
-  await crowdColors('행렬 처음', tier === 0 && all);
+  await crowdColors('행렬 처음', all);
 
   if (name.endsWith('가족 사진으로 마침')) {
     await shot('1-행렬-마치기전.jpg');
@@ -117,11 +119,12 @@ async function play(browser, origin, {tier, finds, linked, name}) {
     for (const c of [
       {tier:0, finds:7, linked:1, name:'8~10세 가족 사진으로 마침'},
       {tier:0, finds:3, linked:2, name:'8~10세 찾기로 마침'},
-      {tier:1, finds:7, linked:3, name:'11~13세 다 마쳐도 그대로'},
+      {tier:1, finds:7, linked:2, name:'11~13세 가족 사진으로 마침'},
+      {tier:2, finds:7, linked:3, name:'14~19세 가족 사진으로 마침'},
     ]) lines.push(await play(browser, origin, c));
   } finally {
     await browser.close();
   }
   console.log(lines.join(' · '));
-  console.log('홍해 대행렬과 영상 화면 8~10세 다 마친 뒤 나가는 단추만 금빛 · 3건 · no errors');
+  console.log('홍해 대행렬과 영상 화면 다 마친 뒤 나가는 단추만 금빛 (8~10세, 고침 75로 11세 이상도) · 4건 · no errors');
 })().catch(e => { console.error(e); process.exitCode = 1; });
