@@ -139,6 +139,8 @@
     const comparing=phase===2&&!!point(p.crowdPhoto,null);
     const key=phase<2||phase===2&&p.backLook&&!comparing||complete&&p.reviewEarly?'arrival':'witness', scene=views[key];
     const crew=BO.wildField.crew, lead=crew[Math.min(phase,2)];
+    // 8~10세 이야기(나이를 고른 게임): 관측 단계는 지금 할 일 하나만 금빛이다 (guide, sinai.css).
+    const eye=s.mode===0&&!!app.state.tier;
     const task=complete?'시내산 관찰 기록':comparing?'말씀 곁에 사진 붙이기':
       ['백성이 처음 장막을 친 곳','끊어진 산 능선 잇기','백성이 멈춰 선 자리'][phase];
     const instruction=comparing?'출애굽기 20장 18절을 읽고, 두 사진 중 그 순간을 찍은 사진을 골라 보세요.':
@@ -223,7 +225,8 @@
       const aligned=()=>Math.abs(offset)<=2;
       // 수첩의 상세 설명은 한 번만 읽어 준다. 사진 곁에는 지금 손으로 할 일을 남긴다.
       const instructionBar=el('span',{class:'sf-camera-tip'});
-      let triedFilm=false;
+      // 헛찍은 풍경은 수첩의 '내가 고른 풍경'(p.personalPhoto)으로 남는다. 같은 풍경을 이미 헛찍었으면 새로 고쳐도 짚을 그림이 금빛이다.
+      let triedFilm=false,fired=!repair&&p.personalPhoto?.scene===key;
       function advice(ready,missed){
         if(phase===2&&p.backLook){
           return missed?'아래 ‘구름이 덮인 때’를 눌러요.':'장막을 친 때예요. 구름 낀 때와 견줘 봐요.';
@@ -245,6 +248,10 @@
           instructionBar.dataset.state=ready?'ready':triedFilm||missed?'retry':'aim';
         }
         board.classList.toggle('sf-ready',ready);
+        // 아이 흉내 29판 (12-17): 처음 한 번은 '사진 찍기'(풍경 한 장은 마음대로 찍는다). 헛찍은 뒤에는 짚을 그림
+        // (필름은 밀어야 할 쪽 화살표), 초점이 맞으면 다시 '사진 찍기'. 앞 장면을 보는 동안은 '구름이 덮인 때'.
+        // 고치기 전에는 헛찍어도 '사진 찍기'만 금빛이라 봇이 풍경만 거듭 찍다가 106초에 멈췄다.
+        if(eye)root.dataset.todo=phase===2&&p.backLook?'back':ready||!fired?'shoot':repair?(offset>0?'left':'right'):'aim';
       }
       const announce=()=>{status.textContent=repair?(aligned()?'능선이 이어졌어요. 관측창을 고정해 보세요.':'그림의 위아래 경계에서 능선이 어긋난 만큼 움직이세요.'):
         targeted()?'관찰 대상이 렌즈 안에 들어왔어요.':'지금 렌즈에 담긴 풍경이에요.';};
@@ -257,7 +264,7 @@
       function record(){
         if(repair){
           if(!aligned()){
-            triedFilm=true;guide();
+            triedFilm=true;fired=true;guide();
             status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';
             play('tap');return;
           }
@@ -267,7 +274,7 @@
         play('shutter');
         if(!targeted()){
           p.personalPhoto={scene:key,xy:xy.slice()};save();showPersonal();
-          guide(true);
+          fired=true;guide(true);
           status.textContent=phase===0?'이 풍경을 수첩에 담았어요. 큰 장막도 찾아볼까요?':'이 풍경을 수첩에 담았어요. 이번엔 멀리 선 백성을 찾아보세요.';
           return;
         }
