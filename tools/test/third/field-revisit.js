@@ -57,7 +57,16 @@ async function test(browser,origin,tier){
   assert.match(await img.locator('[role=status]').innerText(),/다른 곳/);
   assert.equal((await saved()).signal.step,'question');
   await snap('4-오답');
-  await field.tap({position:{x:rect.width*.50,y:rect.height*.50}});
+  // 다시 찍은 사진에서 양 떼는 움직이고 모세가 가운데를 가릴 때가 있다 (12-17 진단: 가운데는 빈 곳, 옆 35%는 양).
+  // 아이처럼 가운데부터 둘레로 짚는다. 빈 곳을 짚으면 '다른 곳' 안내만 하고 물음 단계는 그대로여야 한다.
+  const spots=[[.5,.5],[.35,.5],[.65,.5],[.5,.35],[.5,.65],[.35,.35],[.65,.35],[.35,.65],[.65,.65],[.2,.5],[.8,.5],[.5,.2],[.5,.8]];
+  let aimed=null;
+  for(const [x,y] of spots){
+    await field.tap({position:{x:rect.width*x,y:rect.height*y}});await p.waitForTimeout(400);
+    if(!await img.count()||!/다른 곳/.test(await img.locator('[role=status]').innerText())){aimed=[x,y];break;}
+    assert.equal((await saved()).signal.step,'question');
+  }
+  assert.ok(aimed,'사진 속 양을 짚지 못함');console.log(tier,'양을 짚은 자리',aimed.join(','));
   if(tier>0){
     const found=await img.locator('[role=status]').innerText();
     assert.match(found,/동물 무리를 찾았어요/);assert.doesNotMatch(found,/양 떼|이드로/);
