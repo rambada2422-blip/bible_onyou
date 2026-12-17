@@ -137,7 +137,7 @@
     hb.add(new T.CircleGeometry(1, 6, PI, PI), '#B8574B', ON(0, -0.47, 0.012, hx * (girl ? 0.115 : 0.095), hy * (girl ? 0.09 : 0.06), 1));
     var hairCol = function (x, y) { return mix(d.hair, d.hairHi, smooth(headY + hy * 0.1, headY + hy * 1.15, y) * 0.85); };
     if (girl) {
-      hb.add(hairCap(hx, hy, hz, { s: 1.17, sEdge: 1.22, front: 69, side: 150, back: 146, d1: 24, d2: 44, hang: 1, flare: -0.1, nu: 14, nv: 6, pow: 0.92, tuck: 0.8 }), hairCol, HM(0, 0, 0));
+      hb.add(hairCap(hx, hy, hz, { s: 1.17, sEdge: 1.22, front: 69, side: 150, back: 146, d1: village ? 40 : 24, d2: village ? 62 : 44, hang: village ? .76 : 1, flare: -0.1, nu: 14, nv: 6, pow: 0.92, tuck: 0.8 }), hairCol, HM(0, 0, 0));
       // 머리핀
       hb.add(sbox(hx * 0.2, hy * 0.045, hz * 0.06, 0.6, 4, 2), '#EE7B62', ON(-44, 0.42, 0.2, 1, 1, 1).multiply(TR(0, 0, 0, 0, 0, 0.5)));
       hb.add(sbox(hx * 0.2, hy * 0.045, hz * 0.06, 0.6, 4, 2), '#F7A48E', ON(-47, 0.28, 0.2, 1, 1, 1).multiply(TR(0, 0, 0, 0, 0, 0.5)));

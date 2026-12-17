@@ -509,8 +509,8 @@
       // 다시 놓일 때는 화면 안쪽(카메라 반대쪽)으로 두 친구를 세운다. 막혔으면 옆, 그것도 막혔으면 같은 자리.
       trail.length=0;
       const directions = [[-downX,-downZ],[-rightX,-rightZ],[rightX,rightZ],[downX,downZ]];
-      // 입구에서는 골목으로 들어온 방향을 따라 세워 세 친구의 얼굴이 겹치지 않게 한다.
-      if (Math.hypot(p.x-origin.x, p.z-origin.z) < .05) directions.unshift([-Math.sin(field.start.turn), -Math.cos(field.start.turn)]);
+      // 입구의 열린 북쪽 골목에 동료를 세워 가족의 집 지붕과 앞사람을 피한다.
+      if (Math.hypot(p.x-origin.x, p.z-origin.z) < .05) directions.unshift([0,-1]);
       for(const [ax,az] of directions){
         const far={x:p.x+ax*spacing[2],z:p.z+az*spacing[2]},mid={x:p.x+ax*spacing[1],z:p.z+az*spacing[1]};
         if(terrainAllows(mid.x,mid.z)&&terrainAllows(far.x,far.z)){trail.push(mid,far);return;}
