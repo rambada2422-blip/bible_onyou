@@ -395,7 +395,9 @@
       let mountainHeading,last;
       if (count() === 12) {
         if (s.restored) list.append(el('p', {class:'xt-restored'}, '열두 기록을 시간 순서로 복원했어요.'));
-        const progress=Number.isInteger(s.reviewBookmark)&&s.reviewBookmark>0&&s.reviewBookmark<12?s.reviewBookmark:0;
+        // 아이 흉내 52판 (12-17): 복원하다가 위 '홍해 본편'으로 나가 '시내산 수첩으로' 돌아오면 하던 자리(s.review)가 남아 있어도
+        // 단추가 '열두 기록 복원하기'라 누르면 처음부터 다시 꽂았다. 책갈피가 없으면 하던 자리에서 잇는다.
+        const progress=[s.reviewBookmark,s.review].find(n=>Number.isInteger(n)&&n>0&&n<12)||0;
         list.append(btn(progress?'복원 이어 하기 · '+progress+' / 12':s.restored ? '열두 기록 다시 섞기' : '열두 기록 복원하기', () => {
           s.review = progress;delete s.reviewBookmark;restore(true);
         }, 'xt-primary'));
