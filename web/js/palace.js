@@ -725,6 +725,17 @@
           }
         });
       }
+      // 아이 흉내 51판 (12-17, 고침 57): 왕궁 대화를 따로 읽을 때 '단서 맞추기'에 막 오면, 개구리 장(390×844)은 답 단추 둘이
+      // 하단 진행 줄 밑에 가려져 잠긴 '다음'만 보였다. 원정의 '떠나라고 한 밤'도 320×568에서 같았다.
+      // 8~10세는 맞는 답을 아직 고르지 않았으면 답 단추가 진행 줄 위에 보이게 읽는 칸을 민다. 이미 보이면 그대로, 11세 이상도 그대로다.
+      if (focus && beat.options && s.choice!==beat.answer && app.state.tier==='t1') {
+        const choices=panel.querySelector('.palace-options');
+        if (choices) queueMicrotask(()=>{
+          if (!choices.isConnected || startFilm) return;
+          const hidden=choices.getBoundingClientRect().bottom-footer.getBoundingClientRect().top;
+          if (hidden>0) section.scrollTop+=hidden+12;
+        });
+      }
       watch.resume();
       if (startFilm) playFilm?.();
     }
