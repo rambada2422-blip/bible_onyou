@@ -590,10 +590,13 @@
             content.append(more);
           }
           // 건네기 직후 같은 자리에 겹쳐 누른 탭은 무시한다.
-          content.append(button(bookLabel,event=>{
+          const book=button(bookLabel,event=>{
             if (event.detail>1 && performance.now()-handedAt<900) return;
             toBook=true;dialog.close();
-          },'rv-primary'));
+          },'rv-primary');
+          // 8~10세는 건넨 뒤 이 단추 하나만 금빛. 39판은 건넨 뒤 금빛이 없어 '사진 건넨 순간' 영상 창에서 맴돌다 막혔다.
+          book.toggleAttribute('data-todo',app.state.tier==='t1');
+          content.append(book);
           const album=albumButton(photo,app.state.roadTier||app.state.tier);
           if (album) content.append(album);
         }
@@ -601,6 +604,8 @@
           const give=button('최현 박사에게 사진 건네기',()=>{
             if (trip.delivered) return;
             trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
+            // 8~10세: 건넨 그때 금빛 수첩 단추가 화면 안에 오게 한다 (연구실 그림 아래 화면 밖이었다).
+            if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
           },'rv-primary');
           // 8~10세는 칸을 찾은 뒤 건네기 단추 하나만 금빛.
           give.toggleAttribute('data-todo',app.state.tier==='t1');

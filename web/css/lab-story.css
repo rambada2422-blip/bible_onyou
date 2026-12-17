@@ -35,6 +35,9 @@
 .n7-view :is(button,input):focus-visible {outline:3px solid #feb956; outline-offset:1px;}
 .n7-view button:active {background:#3a5853}
 .n7-view .n7-toggle {background:#fce2a5; color:#29373a; border-color:#f3c56e}
+/* 8~10세 (39판, 고침 39): 영상을 끝까지 본 뒤 나가는 '연구실로' 하나만 금빛, '다시 보기'는 보통 단추 색. 색만 바꾼다. */
+.n7-view[data-todo] .n7-exit[data-todo] {background:#f6bd5b; color:#412e19; border-color:#af742a}
+.n7-view[data-todo] .n7-toggle {background:#263e40; color:#fffae3; border-color:#75877b}
 .n7-frame {overflow:hidden; background:#101c1e; display:grid; place-items:center; min-width:0}
 .n7-picture {width:100%;height:auto;aspect-ratio:4/3;display:block;}
 .n7-controls {display:grid;align-content:center;gap:.44rem;padding:.75rem .9rem .96rem;min-width:0}
