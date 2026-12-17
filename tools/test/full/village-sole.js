@@ -52,3 +52,4 @@ for (const name of ['hyu','choeon','onwoo']) for (const fps of [30,60]) for (con
   console.log(JSON.stringify({name, fps, speed, original, village}));
   assert(village.drift_m_s < .015 && village.gap_m < .005, 'straight-line planted sole');
 }
+console.log('세 친구의 마을 보행 · 두 속도와 30/60fps · no errors');
