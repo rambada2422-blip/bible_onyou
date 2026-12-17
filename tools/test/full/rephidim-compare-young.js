@@ -7,6 +7,8 @@
 //      물 카드(마라·엘림·반석)와 양식 카드(만나·안식일) 모두 맞는 쪽이 금빛이고, 금빛 칸은 화면 안이다 (390×844, 320×568).
 //   3) 맞는 칸을 누르면 다음 카드는 다시 금빛 없이 시작하고, 다섯 장을 다 놓으면 여정 기록 줄과 '시내산으로 떠나기'가 나온다.
 //   4) 11~13세·14~19세 ('광야 기록 견주기')는 예전 그대로: 틀려도 금빛이 없고, 그 카드의 두 줄이 펼쳐진다.
+//   5) 고침 51 (아이 흉내 49판): 8~10세는 다섯 장을 다 놓으면 '시내산으로 떠나기' 하나만 금빛이고 화면 안이다 (예전에는 창 안에 금빛이 없어
+//      봇이 창을 닫고 르비딤 화면을 약 26초 돌았다). 11~13세·14~19세는 다섯 장을 다 놓아도 예전처럼 금빛이 없다.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -62,6 +64,16 @@ async function play(browser, origin, plan) {
       assert.deepEqual(await sorted(), {}, name + ': 기록 그대로');
       await shot(name + '-틀림.jpg');
       result.wrong = '금빛 없음, 두 줄 펼침';
+      // 다섯 장을 다 맞게 놓아도 금빛은 없다 (고침 51은 8~10세만)
+      for (const id of ['marah', 'elim', 'manna', 'sabbath', 'rock']) {
+        await choice(id, KIND[id]).tap();
+        await p.waitForTimeout(150);
+      }
+      await dialog.locator('#road-reward').waitFor();
+      assert.deepEqual(await sorted(), KIND, name + ': 다섯 장 모두 맞게 놓음');
+      assert.equal(await dialog.getByRole('button', {name:'시내산으로 떠나기', exact:true}).isVisible(), true);
+      assert.deepEqual(await golds(), [], name + ': 다 놓은 뒤에도 금빛 없음 (예전 그대로)');
+      result.wrong += ' · 다 놓은 뒤 금빛 없음';
     } else {
       const order = ['marah', 'elim', 'manna', 'sabbath', 'rock'];
       // 카드마다: 마라·만나·반석은 틀린 칸부터 (물·양식·물), 엘림·안식일은 바로 맞는 칸
@@ -97,6 +109,9 @@ async function play(browser, origin, plan) {
       await dialog.locator('#road-reward').waitFor();
       assert.equal(await dialog.getByRole('button', {name:'시내산으로 떠나기', exact:true}).isVisible(), true);
       assert.deepEqual(await sorted(), KIND, name + ': 다섯 장 모두 맞게 놓음');
+      // 고침 51: 다 놓으면 나가는 단추 하나만 금빛, 화면 안
+      assert.deepEqual(await golds(), ['시내산으로 떠나기'], name + ': 다 놓은 뒤 나가는 단추만 금빛');
+      assert.equal(await inView(dialog.getByRole('button', {name:'시내산으로 떠나기', exact:true})), true, name + ': 나가는 단추가 화면 안');
       await shot(name + '-3-다놓음.jpg');
     }
     assert.deepEqual(errors, [], name + ': page errors');

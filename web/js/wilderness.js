@@ -784,7 +784,10 @@
             el('p',{},'만나를 거둔 날과 쉰 날 · '+food.map(e=>e[0]+'(출 '+e[1]+')').join(' → ')),
             el('p',{class:'wf-effort',id:'road-reward','data-first':String(first)},
               (first?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()),
-            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},'wf-primary'));
+            // 아이 흉내 49판 (12-17), 8~10세: 다섯 장을 다 놓은 뒤 창 안에 금빛 단추가 하나도 없었다. 봇은 창을 닫고 르비딤 화면을
+            // 약 26초 돌다 '원정 화면'으로 나갔다. 다른 장면의 '다 마친 뒤 나가는 단추만 금빛'처럼 '시내산으로 떠나기'를 금빛으로 한다.
+            // 색만 바꾸고 새 문구 없음. 11~13세·14~19세는 그대로다.
+            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},one?'wf-primary wf-right':'wf-primary'));
         }
         const intro='『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.';
         if(one)box.append(el('p',{},'『탐험대 이야기』 카드를 물 기록과 양식 기록으로 한 장씩 놓아 보자.'),count,list,status,done,readAloud(intro.replace('『탐험대 이야기』','탐험대 이야기.')));

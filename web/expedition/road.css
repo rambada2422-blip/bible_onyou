@@ -286,6 +286,13 @@ body.on-road {
   color: #f3e8ce;
   border: 1px solid #65736b;
 }
+/* 아이 흉내 50판 측정 (12-17), '세 기록 재구성' 8~10세: 한 번 틀린 뒤 다음 칸에 맞지 않는 조각은 보통 색 (road.js reconstruct).
+   크기가 바뀌지 않게 테 대신 안쪽 그림자로 테두리를 그린다. */
+.rd-opts button.rd-dim {
+  background: #334344;
+  color: #f3e8ce;
+  box-shadow: inset 0 0 0 1px #65736b;
+}
 .rd-shell button:focus-visible {
   outline: 3px solid #ffda83;
   outline-offset: 2px;
@@ -719,6 +726,10 @@ body.on-road {
 /* 아이 흉내 50판 (12-17), 고센 수레 퍼즐 8~10세: 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 옮긴다 (road.js kilnYoungLead).
    크기가 바뀌지 않게 테 굵기·글자 크기는 그대로 두고 색만 바꾼다. */
 .rd-actions button.rd-hint[data-todo] {background:#ecc783;border-color:#ecc783;color:#222e2c}
+/* 아이 흉내 50판 (12-17), 원정 일곱 현장 8~10세: 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (road.js youngStep). 화살표는 진하게. */
+/* 홍해 발자국 안내(.rd-guide-next)보다 앞서도록 .rd-shell을 붙인다. */
+.rd-shell .rd-pad button[data-todo] {background:#ecc783;border-color:#ecc783}
+.rd-shell .rd-pad button[data-todo] i {background:#222e2c}
 .rd-plan button:focus-visible,.rd-break button:focus-visible,.rd-plan-button:focus-visible {outline:3px solid #a5edff;outline-offset:1px}
 .rd-plan-info {width:1px;height:1px;position:absolute;clip-path:inset(50%);overflow:hidden}
 .rd-planning #rd-task {color:#b3ede3}

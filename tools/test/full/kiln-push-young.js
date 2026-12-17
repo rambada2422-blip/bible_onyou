@@ -8,6 +8,8 @@
 //      되돌린 뒤 같은 밀기 (방금 되돌린 수)는 금빛이 아니다.
 //   5) 보통 색이어도 누르면 예전처럼 민다 (동작·판정은 그대로). 금빛을 따라가면 말림터에 닿는다.
 //   6) 11~13세·14~19세·나이를 고르지 않았을 때는 예전 그대로다 ('수레 밀기'·'주변 살피기' 늘 금빛, 도움은 민트 테).
+//   7) (고침 49) 8~10세 도움 3단계로 고리가 떨어져 있으면 고리 쪽 방향 단추 하나만 금빛 (수레 칸은 피해서). 고리 칸에 서면 방향 금빛은 없다.
+//      다른 때와 다른 나이는 방향 단추가 금빛이 아니다.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -36,13 +38,14 @@ async function play(browser, origin, plan) {
         w:Math.round(r.width), h:Math.round(r.height), inView:!b.hidden && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + .5};
     };
     const h = document.getElementById('rd-hint'), u = document.getElementById('rd-undo');
-    return {act:one('rd-act'), help:one('rd-hint'), hidden:h.hidden, level:+h.dataset.level || 0,
+    const pads = [...document.querySelectorAll('[data-go]')].map(b => ({go:b.dataset.go, todo:b.hasAttribute('data-todo'), bg:getComputedStyle(b).backgroundColor}));
+    return {act:one('rd-act'), help:one('rd-hint'), pads, hidden:h.hidden, level:+h.dataset.level || 0,
       view:h.dataset.view ? JSON.parse(h.dataset.view) : null, rewind:u.classList.contains('rd-hint-undo')};
   });
   const sizes = [];
   const seen = [];
   // ahead: 지금 밀기가 앞으로 나아가는 수인가 (8~10세에서 금빛이 '수레 밀기'에 남는가)
-  async function expect(when, {label, ahead, helpGold = !ahead, stuck = false}) {
+  async function expect(when, {label, ahead, helpGold = !ahead, stuck = false, go = null}) {
     const v = await look();
     seen.push({when, act:v.act.text, actGold:v.act.bg === GOLD, helpGold:v.help.bg === GOLD, level:v.level, rewind:v.rewind});
     sizes.push([when, v.act.w, v.act.h, v.help.w, v.help.h]);
@@ -62,6 +65,10 @@ async function play(browser, origin, plan) {
       assert.equal(v.help.todo, false, name + ' ' + when);
     }
     assert(v.act.inView, name + ' ' + when + ': 동작 단추가 화면 안 ' + JSON.stringify(v));
+    // 고침 49: 걸어갈 쪽 방향 단추 (8~10세 도움 3단계에서 고리가 떨어져 있을 때만)
+    const padGold = v.pads.filter(b => b.todo || b.bg === GOLD).map(b => b.go);
+    assert.deepEqual(padGold, young && go ? [go] : [], name + ' ' + when + ': 방향 단추 금빛 ' + JSON.stringify(v.pads));
+    if (young && go) assert.equal(v.pads.find(b => b.go === go).bg, GOLD, name + ' ' + when);
     return v;
   }
   async function step(key, check) {
@@ -118,11 +125,11 @@ async function play(browser, origin, plan) {
     await help(2);
     await expect('도움 2단계', {label:'수레 밀기', ahead:false});
     await help(3);
-    const v3 = await expect('도움 3단계', {label:'수레 밀기', ahead:false, helpGold:false});
+    const v3 = await expect('도움 3단계', {label:'수레 밀기', ahead:false, helpGold:false, go:'s'});
     assert.deepEqual({x:v3.view.stand.x, y:v3.view.stand.y, dx:v3.view.stand.dx, dy:v3.view.stand.dy}, {x:5, y:5, dx:0, dy:-1}, name + ': 고리 칸은 수레 아래');
     if (plan.shot3) await p.screenshot({path:path.join(out, plan.shot3), quality:86});
     await step('ArrowDown', {x:4, y:5, cart:{x:5, y:4}});
-    await expect('고리 쪽으로 걷는 중', {label:'주변 살피기', ahead:false, helpGold:false});
+    await expect('고리 쪽으로 걷는 중', {label:'주변 살피기', ahead:false, helpGold:false, go:'e'});
     await step('ArrowRight', {x:5, y:5, cart:{x:5, y:4}});
     await expect('고리 칸', {label:'수레 밀기', ahead:true});
     await step('ArrowUp', {x:5, y:4, cart:{x:5, y:3}});
