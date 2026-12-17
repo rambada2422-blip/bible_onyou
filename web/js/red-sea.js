@@ -269,7 +269,7 @@
     function draw(focus) {
       quiet();stopAction=()=>{};
       const chapter=s.chapter, actor=friends[Math.min(chapter,2)];
-      // 아이 흉내 37판 (12-17), 8~10세: 지금 할 일 단추 하나에만 금빛 표시 (red-sea.css). 영상 단추는 금빛 글자를 거둔다.
+      // 아이 흉내 23판 (12-17), 8~10세: 지금 할 일 단추 하나에만 금빛 표시 (red-sea.css). 영상 단추는 금빛 글자를 거둔다.
       // 고치기 전에는 바닷가와 마른 길에 금빛 할 일이 없어, 금빛 글자의 '홍해 횡단 영상 보기'와 본편만 오갔다.
       const young=app.state.tier==='t1';
       const todo=(control,on)=>control.toggleAttribute('data-rs-todo',young&&on);
@@ -501,9 +501,13 @@
         story.append(note(songView(picture,stage,music)));
         const done=button('홍해 탐험 일지 열기',()=>turn(3),'rs-primary');
         // 원정의 첫 방문에서는 소고를 한 번이라도 두드린 뒤에 일지가 열린다. 장단을 다 맞추지 않아도 된다.
-        const beatSave=()=>{saveProgress();if(tour)done.hidden=s.beat===0 && !s.finished;};
-        stopAction=BO.redSeaPlay.drumGame({state:s,save:beatSave,sound,controls,status,footer,done});
-        if(tour)done.hidden=s.beat===0 && !s.finished;
+        // 아이 흉내 25판 (12-17), 8~10세: 세 박 장단이 남은 동안 금빛은 다음에 칠 곳 하나 (red-sea-play.js)이고 일지 단추는 금빛을 거둔다.
+        // 다 치면 일지 단추가 다시 금빛이다. 치는 동안 칠 곳이 움직이지 않도록(3차 시험 '타점 고정') 화면을 저절로 내리지 않는다.
+        // 고치기 전에는 봇이 금빛 없이 '장단 들어 보기'·'느리게 듣기'와 두 칠 곳만 거듭 누르다 소고에서 멈췄다.
+        const mark=()=>{if(tour)done.hidden=s.beat===0 && !s.finished;done.toggleAttribute('data-rs-later',young&&s.beat<3&&!s.finished);};
+        const beatSave=()=>{saveProgress();mark();};
+        stopAction=BO.redSeaPlay.drumGame({state:s,save:beatSave,sound,controls,status,footer,done,cue:young});
+        mark();
       }else{
         illustrate('song','song');
         if(tour && tourFirst===undefined)tourFirst=tour.finish();

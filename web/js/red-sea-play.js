@@ -353,7 +353,7 @@
       last?'위는 친구, 아래는 내 박자예요. 첫 소리부터 다시 쳐 봐요.':'첫 소리를 치면 빛이 출발해요.';
     entry.after(dialog);paint(last||[]);dialog.showModal();pads[sequence[0]==='rim'?1:0].focus({preventScroll:true});
   }
-  function drumGame({state,save,sound,controls,status,footer,done}){
+  function drumGame({state,save,sound,controls,status,footer,done,cue=false}){
     const drum=el('div',{class:'rs-drum',role:'group','aria-label':'탐험대의 소고'});
     const skin=el('img',{class:'rs-drumskin',alt:'',width:440,height:440,src:BO.redSeaImages?.drum || 'assets/red-sea/drum.webp'});
     skin.addEventListener('error',()=>skin.remove(),{once:true});drum.append(skin);
@@ -418,6 +418,9 @@
       challenge.hidden=state.beat!==basic.length;
       personal.entry.hidden=challenge.hidden&&!personal.has();
       challenge.textContent=advanced()?'메아리 다시 듣고 도전하기':'메아리 장단 도전';
+      // 아이 흉내 25판 (12-17), 홍해 본편 8~10세(cue): 세 박 장단이 남은 동안 다음에 칠 곳 하나만 금빛 (red-sea.css).
+      // 메아리 장단은 외워서 치는 놀이라 표시하지 않는다.
+      if(cue)for(const kind in pads)pads[kind].toggleAttribute('data-rs-todo',!advanced()&&count()<sequence.length&&sequence[count()]===kind);
       status.textContent=message;
     }
     function tap(kind){
