@@ -181,12 +181,14 @@
       const partner=tier==='t1'?2:swap?1:3;
       const range=el('input',{type:'range',min:0,max:4,step:1,value:0,'aria-label':'내 손 높이'});
       const load=el('div',{class:'by-lift'},prop('loaded'));
-      const tryLift=button('함께 들기',()=>{
+      // 마지막 짐을 끌어 놓은 바로 뒤에 나타나는 단추다. 브라우저가 드래그 직후의 click을 생략해도
+      // 한 번의 탭을 받게 다른 단추(바구니·고르기 칸)처럼 tapAfterDrag로 감싼다 (3차 field.js, 기계가 바쁠 때 첫 탭이 사라짐).
+      const tryLift=app.tapAfterDrag(button('함께 들기',()=>{
         if(Number(range.value)!==partner){
           play('wood');show(true);range.focus({preventScroll:true});return;
         }
         balance=partner;store();play('cup');draw(true);again();
-      });
+      }));
       const control=el('div',{class:'by-lift-control'},el('b',{},'내 손'),range,tryLift);
       const stand=el('div',{class:'by-stand'},el('span',{},'나'),load,el('span',{},name));
       table.replaceChildren(el('div',{class:'by-balance'},stand,control));
