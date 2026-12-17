@@ -47,6 +47,8 @@
     let described=false,shown=-1,skipBack=record.at,watched=-1,waitForPicture=0;
     const btn=(text,fn,cls)=>app.tapAfterDrag(el('button',{type:'button',class:'sf-'+cls,on:{click:fn}},text));
     const root=el('dialog',{class:'sf-dialog','aria-labelledby':'sf-title'});
+    // 아이 흉내 21판 (12-17), 8~10세: 지금 할 일 하나만 금빛 (찍기 → 사진을 다 모으면 '이어 보기' → 다 이으면 '닫기').
+    if(k===0)root.dataset.young='';
     const back=btn('닫기',()=>root.close(),'back');
     const frame=el('video',{class:'sf-view',playsinline:true,preload:'auto',muted:true,'aria-label':'홍해의 마른 길을 걷는 가족 모형'});
     frame.muted=frame.defaultMuted=true;
@@ -68,6 +70,7 @@
       el('h2',{id:'sf-title'},'물벽 사이의 한 가족')),back);
     root.append(head,preview,gallery,el('section',{},el('div',{class:'sf-track'},rail,collected,linked),status,tools));
     const savedCount=()=>targets.filter(i=>record.photos[i]!==null).length;
+    const mark=()=>{root.dataset.step=record.index===n?'done':savedCount()===n?'link':'shoot';};
     const position=()=>Math.max(0,Math.min(287,Math.floor((frame.currentTime||0)*24+.0001)));
     const name=i=>moments[i][0];
     const clock=f=>Math.floor(f/24)+'초';
@@ -92,6 +95,7 @@
       if(!frame.paused||seeking)described=false;
       menu.disabled=failed||!savedCount()||!ready;
       menu.textContent=record.index===n?'내 사진 ✓':savedCount()===n?'이어 보기':'내 사진';
+      mark();
       count.textContent=savedCount()+' / '+n;
       if(!ready)return;
       const f=position(),i=shot(f);
@@ -119,6 +123,7 @@
       if(!viewing&&!settling){prompt();display();}
     }
     function toggle(){
+      misses=0;
       if(failed){load();return;}
       if(!frame.paused){frame.pause();return;}
       if(frame.ended||position()>=287)frame.currentTime=0;
@@ -131,6 +136,16 @@
       canvas.getContext('2d').drawImage(frame,0,0,352,198);
       album.set(i,canvas);
     }
+    // 아이 흉내 21판 (12-17): 글을 읽지 않는 아이는 영상을 옮기지 않고 금빛 '찍기'만 거듭 눌러 같은 사진만 바꿔 찍었다.
+    // 남은 장면이 있는데 8~10세 세 번, 11세 이상 다섯 번 헛찍으면 (다른 장면이나 찍은 장면을 다시) 영상을 남은 장면 한가운데로 옮긴다.
+    // 재생·막대를 쓰면 처음부터 다시 센다. 영상은 옮기기만 하고 저절로 찍지 않는다.
+    let misses=0;
+    const middle=[30,90,156,240];
+    function missed(){
+      const goal=targets.find(j=>record.photos[j]===null);
+      if(goal===undefined||++misses<(k===0?3:5))return;
+      misses=0;seek(middle[goal]);
+    }
     function capture(){
       if(frame.seeking||frame.readyState<2||viewing||settling)return;
       frame.pause();
@@ -139,6 +154,7 @@
       if(!targets.includes(i)){
         const goal=targets.find(j=>record.photos[j]===null)??targets[0];
         status.textContent=name(i)+' · '+(goal<i?'막대를 왼쪽으로 옮겨요.':'막대를 오른쪽으로 옮겨요.');
+        missed();
         return;
       }
       const again=record.photos[i]!==null;
@@ -147,6 +163,7 @@
         preview.animate([{opacity:.6},{opacity:1}],{duration:220});
       prompt();
       status.textContent=(again?'바꿔 찍었어요. ':'찍었어요. ')+status.textContent;
+      if(again)missed();
     }
     // 새로 연 사진판에서는 같은 영상에서 보관한 프레임만 다시 그린다.
     function develop(){
@@ -168,6 +185,7 @@
       seek(record.photos[next]);
     }
     function showGrid(){
+      mark();
       const done=record.index===n;
       const full=savedCount()===n;
       count.textContent=savedCount()+' / '+n;
@@ -237,7 +255,7 @@
       frame.src='./assets/red-sea/family.mp4';
       display();
     }
-    rail.addEventListener('input',()=>{seek(+rail.value);});
+    rail.addEventListener('input',()=>{misses=0;seek(+rail.value);});
     rail.addEventListener('change',()=>{record.at=+rail.value;store();});
     frame.addEventListener('loadedmetadata',()=>{
       if(closing)return;
