@@ -219,6 +219,8 @@
         }
       }
       function showPhoto(view) {
+        // 열째 재앙의 현장은 원정에서만 짚을 곳을 다 짚어야 넘어간다 (tourNeed). 8~10세 표시가 원정에서만 붙게 알린다.
+        if(theme==='midnight')hero.dataset.midnightTour=String(tour);
         cue=photoChapter.field(hero,fieldSlot,view,s,openBook,showPhoto,()=>{
           // 셔터 소리는 유월절 방처럼 음악 단추를 따른다. 음악을 끈 아이(원정에서 소리를 끈 아이 포함)에게는 울리지 않는다.
           if (!narration && !bookOpen && !watchDialog.open && score?.button.dataset.muted!=='true') camera.play('shutter');
@@ -602,7 +604,21 @@
         const playButton = el('button', {class:'palace-film-play', on:{click:()=>{
           if(beat.film && !chapter.beats[s.beat-1]?.options && ![0,1].includes(s.filmGuesses?.[s.chapter])){
             if(photoChapter){prediction.hidden=false;invitation.hidden=false;}
-            panel.querySelector('.palace-option').focus();return;
+            // 고침 60 (12-18): 예상을 고르기 전에 이 단추를 누르면 첫 답에 초점만 옮겨 화면이 그대로였고, 둘째 답은 진행 줄 밑에
+            // 가려지곤 했다 (아이 흉내 57판 11~13세가 메뚜기 장에서 이 단추만 거듭 누름. 8~10세 52판도 장마다 세 번씩 헛누름).
+            // 예상 답 둘을 진행 줄 위로 올리고 답 단추를 잠깐 깜빡인다. 모든 나이, 새 문구 없음.
+            const guessBox=prediction.querySelector('.palace-options');
+            guessBox.querySelector('.palace-option').focus({preventScroll:true});
+            const view=section.getBoundingClientRect(), ceil=view.top+8, floor=Math.min(view.bottom,footer.getBoundingClientRect().top)-12;
+            const ask=prediction.querySelector('.palace-question').getBoundingClientRect(), box=guessBox.getBoundingClientRect();
+            let shift=0;
+            if(box.bottom>floor)shift=box.bottom-floor;
+            else if(ask.top<ceil)shift=ask.top-ceil;
+            // 질문과 답이 함께 들어가면 질문부터 보이게 한다. 들어가지 않으면 답 단추를 먼저 보인다.
+            if(shift>0 && ask.top-shift<ceil && box.bottom-ask.top<=floor-ceil)shift=ask.top-ceil;
+            section.scrollTop+=shift;
+            guessBox.querySelectorAll('.palace-option').forEach(b=>{b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');});
+            return;
           }
           play();
         }}},  beat.film ? watchLabel : '이 답의 장면 다시 보기');
@@ -688,6 +704,20 @@
           detach(); app.openNile();
         }}}, '나일강 물길 탐험'));
       const screen=el('div', {class:'screen palace-screen'}, nav, section, footer, watch.dialog);
+      // 아이 흉내 12~17판 (12-17): 할 일을 마친 뒤에도 아래 안내 글이 옛 할 일을 말하고 있었다 (흑암 어두운 방 사진 등).
+      // 누르고 나면 보이는 안내 글만 지금 남은 할 일로 고치거나 숨긴다. 숨은 글은 지금처럼 '다음'을 누를 때만 나온다.
+      // 사진 창 가운데 body에 붙는 것이 있어 문서 전체에서 듣고, 이 화면이 사라지면 스스로 뗀다.
+      // 누름(click), 합성 click이 빠진 짧은 터치(pointerup, 떠나라고 한 밤 행렬), 손잡이를 자판으로 옮김(keyup, 메뚜기 바람).
+      if (tour) {
+        const noteEvents=['click','pointerup','keyup'];
+        const refreshNote=()=>setTimeout(()=>{
+          if(!tourNote.isConnected){for(const type of noteEvents)document.removeEventListener(type,refreshNote,true);return;}
+          if(tourNote.hidden)return;
+          const need=tourNeed();
+          tourNote.hidden=!need;tourNote.textContent=need?'『탐험대 이야기』 '+need:'';
+        },0);
+        for(const type of noteEvents)document.addEventListener(type,refreshNote,true);
+      }
       if(tourPicker)screen.classList.add('palace-tour-turns');
       if(fieldChapter){
         score.button.classList.add('pf-music');
@@ -707,6 +737,19 @@
             rest.focus({preventScroll:true});
             rest.scrollIntoView({block:'nearest',inline:'nearest'});
           }
+        });
+      }
+      // 아이 흉내 51판 (12-17, 고침 57): 왕궁 대화를 따로 읽을 때 '단서 맞추기'에 막 오면, 개구리 장(390×844)은 답 단추 둘이
+      // 하단 진행 줄 밑에 가려져 잠긴 '다음'만 보였다. 원정의 '떠나라고 한 밤'도 320×568에서 같았다.
+      // 맞는 답을 아직 고르지 않았으면 답 단추가 진행 줄 위에 보이게 읽는 칸을 민다. 이미 보이면 그대로다.
+      // 고침 59 (12-18): 처음에는 8~10세만 밀었다. 아이 흉내 55·56판(11~13세·14~19세)도 같은 자리에서 답 단추를 못 찾고
+      // 고른 탭만 거듭 누르다 선택 놀이로 빠져, 모든 나이로 넓혔다.
+      if (focus && beat.options && s.choice!==beat.answer) {
+        const choices=panel.querySelector('.palace-options');
+        if (choices) queueMicrotask(()=>{
+          if (!choices.isConnected || startFilm) return;
+          const hidden=choices.getBoundingClientRect().bottom-footer.getBoundingClientRect().top;
+          if (hidden>0) section.scrollTop+=hidden+12;
         });
       }
       watch.resume();

@@ -398,6 +398,17 @@
         });
         content.append(log);
       }
+      // 8~10세는 지금 할 일 하나만 금빛: 고른 부품이 없으면 아직 끼우지 않은 첫 부품, 고르면 같은 모양의 홈.
+      // 36판은 금빛이 없어 부품만 거듭 눌렀다 (홈의 금빛 그림자는 금빛 기계 위라 잘 보이지 않는다).
+      const slots={},items={};
+      function todo() {
+        if (app.state.tier!=='t1') return;
+        const pick=selected?null:parts.find(q=>!trip.fitted.includes(q.id))?.id;
+        for (const q of parts) {
+          slots[q.id].toggleAttribute('data-todo',q.id===selected);
+          items[q.id].toggleAttribute('data-todo',q.id===pick);
+        }
+      }
       for (const p of parts) {
         const fitted=trip.fitted.includes(p.id);
         const slot=button(p.symbol,()=>{
@@ -419,6 +430,7 @@
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
           feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
           machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',app.state.tier==='t1'&&b===slot));
+          todo();
           focusPart(machine.querySelector('button:not(:disabled)'));
         },'rv-part');
         item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
@@ -426,7 +438,9 @@
         if(showPieces)item.append(ribbon(p));
         if(!fitted)draggable(item,p,machine);
         tray.append(app.tapAfterDrag(item));
+        slots[p.id]=slot; items[p.id]=item;
       }
+      todo();
     }
     function camera() {
       const own=tour?ownPhotos():[];
@@ -450,7 +464,11 @@
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
         mark();
-        content.append(list,button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary'));
+        // 8~10세는 지금 할 일 하나만 금빛: 사진은 처음부터 한 장이 골라져 있으니 들고 돌아가는 단추다.
+        // 37판은 금빛이 없어 사진 카드만 거듭 눌렀다 (고른 사진의 주황 테가 누를 곳처럼 보인다).
+        const carry=button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary');
+        carry.toggleAttribute('data-todo',young);
+        content.append(list,carry);
         return;
       }
       head('가져갈 사진 한 장','풍경에서 담고 싶은 자리를 짚고 셔터를 눌러요.','wild-clockwork');
@@ -476,7 +494,10 @@
         aim(target);
       }
       for(const k of ['camp','road'])switches.append(button(views[k],()=>compose(k),'rv-choice'));
-      content.append(switches,frame,sample,button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
+      // 8~10세: 담을 자리가 처음부터 하나 골라져 있으니 셔터 단추 하나만 금빛 (시내산 사진을 들고 가는 카드는 그대로).
+      const shoot=button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary');
+      shoot.toggleAttribute('data-todo',young);
+      content.append(switches,frame,sample,shoot);
       if (previous) {
         const use=button('',()=>keep(previous),'rv-use');
         use.append(photoCard(previous,young?'시내산에서 찍은 내 사진을 들고 연구실로 돌아가기':'시내산에서 찍은 내 사진으로 귀환하기'));content.append(use);
@@ -534,6 +555,8 @@
           fx('tap');return;
         }
         trip.filed=true; fx('found'); next(lab);
+        // 8~10세: 칸을 찾은 그때 금빛 건네기 단추가 보이게 한다 (작은 화면에서는 연구실 그림 아래 화면 밖이었다).
+        if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
       });
       if (trip.filed) {
         const cells=board.querySelectorAll('button');
@@ -567,17 +590,27 @@
             content.append(more);
           }
           // 건네기 직후 같은 자리에 겹쳐 누른 탭은 무시한다.
-          content.append(button(bookLabel,event=>{
+          const book=button(bookLabel,event=>{
             if (event.detail>1 && performance.now()-handedAt<900) return;
             toBook=true;dialog.close();
-          },'rv-primary'));
+          },'rv-primary');
+          // 8~10세는 건넨 뒤 이 단추 하나만 금빛. 39판은 건넨 뒤 금빛이 없어 '사진 건넨 순간' 영상 창에서 맴돌다 막혔다.
+          book.toggleAttribute('data-todo',app.state.tier==='t1');
+          content.append(book);
           const album=albumButton(photo,app.state.roadTier||app.state.tier);
           if (album) content.append(album);
         }
-        else content.append(button('최현 박사에게 사진 건네기',()=>{
-          if (trip.delivered) return;
-          trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
-        },'rv-primary'));
+        else {
+          const give=button('최현 박사에게 사진 건네기',()=>{
+            if (trip.delivered) return;
+            trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
+            // 8~10세: 건넨 그때 금빛 수첩 단추가 화면 안에 오게 한다 (연구실 그림 아래 화면 밖이었다).
+            if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
+          },'rv-primary');
+          // 8~10세는 칸을 찾은 뒤 건네기 단추 하나만 금빛.
+          give.toggleAttribute('data-todo',app.state.tier==='t1');
+          content.append(give);
+        }
       }
     }
     dialog.addEventListener('close',()=>{

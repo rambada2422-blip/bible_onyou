@@ -18,6 +18,12 @@
     }
     return inside;
   }
+  // 사진 속 구덩이 테두리의 가운데 (두 번 빗나간 아이에게 짚을 자리를 보여 줄 때 쓴다).
+  function middleOf(polygon) {
+    if(!Array.isArray(polygon)||!polygon.length)return null;
+    const at=[polygon.reduce((sum,p)=>sum+p[0],0)/polygon.length,polygon.reduce((sum,p)=>sum+p[1],0)/polygon.length];
+    return matchesGround(polygon,at[0],at[1])?at:null;
+  }
   function touchesFish(shot,x,y,bounds,young){
     // 작은 꼬리 끝을 누른 손가락은 받아 주되, 무리 사이 물이나 모래를 통째로 인정하지 않는다.
     const pad=young?15:11;
@@ -69,6 +75,16 @@
     let info=null, panel='', hidden=false, idle=performance.now(), lastSave=0;
     let feedback='', until=0, lastHud='', grace=0, checkpoint={...RiverScenery.start};
     let hideGlowUntil=0, nextNudge=0, goalKey='', spottedAt=0;
+    // 첫걸음 안내 (12-17). 원정의 금빛 단추로 들어오는 첫 3D 현장이라 고센 마을(GPT 최종 품질 P1-5)과 같은 '누른 채 밀기'를 조이스틱 위에 띄운다.
+    // 실제로 한 몸길이를 걸어야 거두고 기록에 남긴다 (탭만으로는 걷지 않음). 그림 현장(WebGL 없음)은 조이스틱이 없어 띄우지 않는다.
+    const BODY=1.7;
+    let walked=true, travelled=0, from=null;
+    function hasWalked(record) {
+      if(photos||!record)return true;
+      const before=[record,...Object.values(record.otherTiers||{})].some(r=>r&&(r.walked===true||(Array.isArray(r.seen)&&r.seen.length>0)));
+      const at=record.pos||RiverScenery.start;
+      return before||record.phase!=='field'||record.translated===true||Math.hypot(at.x-RiverScenery.start.x,at.z-RiverScenery.start.z)>BODY;
+    }
     function save() {
       if (!saved || conflict || disposed) return false;
       try {
@@ -108,6 +124,7 @@
     function menu() {
       const choices=Object.entries(tiers).map(([tier,label])=>choose(label,()=>{
         saved=fresh(tier);world.setTier(tier);world.restore(saved.pos);grace=performance.now()+1300;
+        walked=hasWalked(saved);travelled=0;from=null;
         window.OnyouCampaign?.enter('blood',{tier,sound:!sound.muted});
         if(save())back();
       }));
@@ -177,13 +194,14 @@
       // ‘어디로?’가 한 곳을 짚는 동안 다른 목적지의 화살표가 반대 방향을 가리키지 않게 한다.
       const edges=info?.pointing?[]:list.map(g=>world.project(g.x,g.z)).filter(v=>v.x<.05||v.x>.95||v.y<.14||v.y>.86).map(v=>({x:+v.x.toFixed(2),y:+v.y.toFixed(2)}));
       const patch={visible:true,edges,tier:saved.tier,actor:'휴 · 항아리 골목',objective:objective(),action:label||(list.length?'어디로?':'가까이 가기'),
-        actionDisabled:!label&&!list.length,near:!!label,hidden,hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
+        actionDisabled:!label&&!list.length,near:!!label&&!settled(info?.near),hidden,coach:walked?'':'누른 채 밀기',hideGlow:now<hideGlowUntil,muted:sound.muted,bagGlow:now-idle>={young:20000,middle:25000,older:30000}[saved.tier],
         feedback:full?'이 기기의 저장 공간이 부족해요. 열린 탐사는 계속할 수 있어요.':now<until?feedback:'',timing:null};
       const signature=JSON.stringify(patch);
       if(signature!==lastHud){ui.hud(patch);lastHud=signature;}
     }
     function notePlace(place) {
-      if(!saved.seen.includes(place))saved.seen.push(place);
+      const fresh=!saved.seen.includes(place);
+      if(fresh)saved.seen.push(place);
       sound.effect('find');
       checkpoint={...saved.pos};saved.checkpoint=checkpoint;
       if(!save())return;
@@ -192,7 +210,22 @@
       const body=[river?'최온이 물 위에 떠 있는 물고기를 봤어요.':'휴는 애굽 사람들이 마실 물을 찾으려고 강가를 두루 파 놓은 자리를 보았어요.',focusLine(place)].filter(Boolean);
       const listen=saved.seen.length===2 && saved.tier==='young' ? [choose('출 7:19–24 쉬운 풀이 듣기',()=>sound.voice.say(reading))] : [];
       show('observe',{eyebrow:'『탐험대 이야기』 · 현장 기록 '+saved.seen.length+'/2',title:river?'피로 변한 나일강':'물을 구하는 강기슭',body,
-        choices:[choose(again,back),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,back)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:back});
+        choices:[choose(again,onward),choose('온우의 말씀 · 출 '+ref,()=>scroll(ref,onward)),...listen,...(saved.pouch?[choose('주머니의 쪽지 대조',journal)]:[])],onClose:onward});
+      // 처음 기록한 장소의 창을 닫으면 다음에 갈 곳을 2초 화살표로 짚는다 (12-17 아이 흉내 점검: 글을 읽지 않는 아이는
+      // 기록을 마친 뒤에도 같은 자리에서 단추만 다시 눌렀다). 다음 할 일이 같은 자리(강기슭 사진)면 짚지 않는다.
+      function onward(){
+        back();
+        if(!fresh||photos)return;
+        const next=closestGoal();
+        if(next&&next!==RiverScenery.goalSpots[place])showWay(2.2);
+      }
+    }
+    // 이미 기록을 마쳤고 지금 갈 곳이 아닌 장소: 단추 이름은 남겨 다시 읽을 수 있게 하되 빛내지는 않는다 (12-17).
+    // 다시 짚어 보기(revisit)나 강기슭 사진처럼 그 장소가 지금 갈 곳이면 그대로 빛난다.
+    function settled(place) {
+      if(!saved||!place)return false;
+      const done=place==='potter'?saved.translated===true:(place==='river'||place==='bank')&&saved.seen.includes(place);
+      return done&&!goals().includes(RiverScenery.goalSpots[place]);
     }
     // 2차-01: 관측틀 기록. 움직이는 금빛 원이 흰 원과 겹칠 때 '기록하기'를 누른다 (나일강 부두의 기록 놀이와 같은 꼴).
     const focusWindow={young:1.5,middle:.9,older:.6};
@@ -426,16 +459,15 @@
     }
     function askPhoto() {
       const young=saved.tier==='young';
-      const choices=[choose(photos?'그림으로 돌아가기':'현장에서 다시 찍기',()=>{saved.phase='field';if(save())back();})];
-      if(!young){
-        for(const ref of ['7:17','7:21','7:24']){
-          choices.push(choose('출 '+ref+' 읽기',()=>compare(ref)));
-        }
-      }
+      // 고침 61 (12-18): 11세 이상은 사진에 말씀 절을 잇는 것이 할 일이다. '다시 찍기'가 첫 단추이면 글을 건너뛰는 아이가
+      // 그것만 눌러 들판과 이 창을 맴돌았다 (아이 흉내 57판 11~13세, 세 번 다시 찍음). 말씀 단추를 앞에, 다시 찍기를 맨 뒤에 둔다.
+      // 단추 모양·문구는 그대로다.
+      const choices=young?[]:['7:17','7:21','7:24'].map(ref=>choose('출 '+ref+' 읽기',()=>compare(ref)));
+      choices.push(choose(photos?'그림으로 돌아가기':'현장에서 다시 찍기',()=>{saved.phase='field';if(save())back();}));
       show('photo',{eyebrow:'휴가 찍은 강기슭',title:young?'사진에서 파낸 땅을 짚어 봐요':saved.tier==='middle'?'사람들은 왜 강 옆을 파서 물을 구했을까?':'표징의 목적을 알려 주는 말씀은?',
         body:young?'사진 안에서 구덩이를 눌러요.':saved.tier==='middle'?'토기장이의 손짓을 따라 찍은 사진에, 마실 물을 구한 까닭이 담긴 두 절을 이어요.':'내 사진에 바로가 알아야 했던 일을 밝히는 말씀을 연결해요.',
         source:saved.tier==='middle' && saved.photo.refs.length ? '연결한 말씀 '+saved.photo.refs.map(ref=>'출 '+ref).join(', ')+' · 두 절 중 한 절을 연결했어요.' : '',
-        photo:young?null:saved.photo.image,pickPhoto:young?{src:saved.photo.image,test:(x,y)=>{
+        photo:young?null:saved.photo.image,pickPhoto:young?{src:saved.photo.image,spot:middleOf(saved.photo.outline),test:(x,y)=>{
           if(!matchesGround(saved.photo.outline,x,y))return false;
           complete();return true;
         }}:null,choices});
@@ -462,7 +494,8 @@
     }
     function family() {
       const young=saved.tier==='young';
-      const choices=[choose('출 7:24 말씀 인장',()=>scroll('7:24',family)),choose('그 뒤 바로의 반응',ending)];
+      // 앞으로 가는 단추(이야기의 다음)만 진하게 한다. 같은 모양 단추가 넷이면 글을 건너뛰는 아이는 갈 곳을 못 고른다 (12-17 아이 흉내 점검).
+      const choices=[choose('출 7:24 말씀 인장',()=>scroll('7:24',family)),{...choose('그 뒤 바로의 반응',ending),primary:true}];
       if(young)choices.push(choose('쉬운 풀이 듣기',()=>sound.voice.say(reading)));
       // 그림 현장(사진 출처 'picture')의 사진은 이 상세 그림 그 자체라 단추를 두지 않는다 (별도 검증 꼭 고침 3, 12-16).
       if(saved.photo.source!=='picture')choices.push(choose('구덩이 상세 사진 보기',()=>{
@@ -480,11 +513,11 @@
     function ending() {
       show('end',{eyebrow:'왕궁의 바로 · 출 7:22–23',title:'왕궁으로 돌아간 바로',body:result,
         // 2차-02: 강기슭 다음은 첫째 재앙의 두 번째 장소인 나일강 부두다. 부두가 남았으면 그 이름으로 부른다.
-        choices:[choose(window.OnyouCampaign?.quay?.pending(saved.tier)?'나일강 부두로':'둘째 재앙으로',()=>{
+        choices:[{...choose(window.OnyouCampaign?.quay?.pending(saved.tier)?'나일강 부두로':'둘째 재앙으로',()=>{
           if(window.OnyouCampaign?.go('frogs',{tier:saved.tier,sound:!sound.muted}))return;
           const next=(window.GoshenPacked?'./':'../')+'river-quay.html';
           location.assign(next+'?tier='+saved.tier+'&sound='+(sound.muted?'off':'on')+'#frogs');
-        }),choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose(photos?'두 장소 다시 보기':'두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
+        }),primary:true},choose('첫째 재앙 왕궁 기록',()=>location.assign(page('#palace-first'))),choose('내 가족 카드',family),choose(photos?'두 장소 다시 보기':'두 장소 다시 걷기',()=>{saved.phase='revisit';if(save())back();})],onClose:family});
     }
     function act() {
       if(!saved || !info || panel)return;
@@ -554,6 +587,12 @@
       info=next;if(!saved || panel || document.hidden || disposed)return;
       sound.frame(next);
       if(next.moving){if(invitation)foldInvitation();idle=performance.now();saved.pos={x:next.x,z:next.z};}
+      if(!walked){
+        // 실제로 움직인 프레임의 거리만 더한다 (한 프레임 최대 0.5: 들켜서 제자리로 돌아가는 것은 걸음이 아니다).
+        if(from&&next.moving)travelled+=Math.min(.5,Math.hypot(next.x-from.x,next.z-from.z));
+        from={x:next.x,z:next.z};
+        if(travelled>=BODY){walked=true;saved.walked=true;save();}
+      }
       // 걸리기 직전: 시야에 들어서면 0.55초 동안 부채꼴이 붉게 빛난다. 그 사이에 숨거나 벗어나면 걸리지 않는다.
       if(!next.seenByGuard || performance.now()<=grace)spottedAt=0;
       else if(!spottedAt){spottedAt=performance.now();world.alarm(.6);}
@@ -578,6 +617,7 @@
     window.addEventListener('storage',e=>{if(e.key===key && saved)save();},options);
     if(saved) {
       checkpoint=saved.checkpoint||{...RiverScenery.start};world.setTier(saved.tier);world.restore(saved.pos);
+      walked=hasWalked(saved);
       if(entering&&save()&&!full){
         url.searchParams.delete('tier');url.searchParams.delete('sound');
         try{history.replaceState(history.state,'',url.href);}catch(_){}

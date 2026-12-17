@@ -7,6 +7,8 @@
     witness:{name:'멀리 선 백성',verse:'20:18',aim:[84,69],radius:[14,17],alt:'시내산 위에 빽빽한 구름과 연기가 있고, 백성이 산에서 떨어져 모여 선 모습'}
   };
   function source(key){return BO.sinaiImages?.[key]||'assets/sinai/'+key+'.webp';}
+  // 맞는 사진을 붙여 관찰 기록을 마친 그 다음 그리기에서만 참이다 (저장하지 않는다). 다시 열거나 새로 고치면 화면은 맨 위에서 시작한다.
+  let landed=false;
   function button(words,click,css='sf-button'){
     return el('button',{type:'button',class:css,on:{click}},words);
   }
@@ -139,6 +141,8 @@
     const comparing=phase===2&&!!point(p.crowdPhoto,null);
     const key=phase<2||phase===2&&p.backLook&&!comparing||complete&&p.reviewEarly?'arrival':'witness', scene=views[key];
     const crew=BO.wildField.crew, lead=crew[Math.min(phase,2)];
+    // 8~10세 이야기(나이를 고른 게임): 관측 단계는 지금 할 일 하나만 금빛이다 (guide, sinai.css).
+    const eye=s.mode===0&&!!app.state.tier;
     const task=complete?'시내산 관찰 기록':comparing?'말씀 곁에 사진 붙이기':
       ['백성이 처음 장막을 친 곳','끊어진 산 능선 잇기','백성이 멈춰 선 자리'][phase];
     const instruction=comparing?'출애굽기 20장 18절을 읽고, 두 사진 중 그 순간을 찍은 사진을 골라 보세요.':
@@ -197,7 +201,7 @@
       e.target.scrollIntoView({block:e.target===head?'start':'nearest',inline:'nearest'});
     });
     const tools=el('div',{class:'sf-tools'});
-    let hintTarget;
+    let hintTarget,leave=null;
     if(!complete&&!comparing){
       if(keyboard)photo.insertBefore(head,board);
       board.tabIndex=0;board.setAttribute('role','group');
@@ -223,7 +227,8 @@
       const aligned=()=>Math.abs(offset)<=2;
       // 수첩의 상세 설명은 한 번만 읽어 준다. 사진 곁에는 지금 손으로 할 일을 남긴다.
       const instructionBar=el('span',{class:'sf-camera-tip'});
-      let triedFilm=false;
+      // 헛찍은 풍경은 수첩의 '내가 고른 풍경'(p.personalPhoto)으로 남는다. 같은 풍경을 이미 헛찍었으면 새로 고쳐도 짚을 그림이 금빛이다.
+      let triedFilm=false,fired=!repair&&p.personalPhoto?.scene===key;
       function advice(ready,missed){
         if(phase===2&&p.backLook){
           return missed?'아래 ‘구름이 덮인 때’를 눌러요.':'장막을 친 때예요. 구름 낀 때와 견줘 봐요.';
@@ -245,6 +250,10 @@
           instructionBar.dataset.state=ready?'ready':triedFilm||missed?'retry':'aim';
         }
         board.classList.toggle('sf-ready',ready);
+        // 아이 흉내 29판 (12-17): 처음 한 번은 '사진 찍기'(풍경 한 장은 마음대로 찍는다). 헛찍은 뒤에는 짚을 그림
+        // (필름은 밀어야 할 쪽 화살표), 초점이 맞으면 다시 '사진 찍기'. 앞 장면을 보는 동안은 '구름이 덮인 때'.
+        // 고치기 전에는 헛찍어도 '사진 찍기'만 금빛이라 봇이 풍경만 거듭 찍다가 106초에 멈췄다.
+        if(eye)root.dataset.todo=phase===2&&p.backLook?'back':ready||!fired?'shoot':repair?(offset>0?'left':'right'):'aim';
       }
       const announce=()=>{status.textContent=repair?(aligned()?'능선이 이어졌어요. 관측창을 고정해 보세요.':'그림의 위아래 경계에서 능선이 어긋난 만큼 움직이세요.'):
         targeted()?'관찰 대상이 렌즈 안에 들어왔어요.':'지금 렌즈에 담긴 풍경이에요.';};
@@ -257,7 +266,7 @@
       function record(){
         if(repair){
           if(!aligned()){
-            triedFilm=true;guide();
+            triedFilm=true;fired=true;guide();
             status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';
             play('tap');return;
           }
@@ -267,7 +276,7 @@
         play('shutter');
         if(!targeted()){
           p.personalPhoto={scene:key,xy:xy.slice()};save();showPersonal();
-          guide(true);
+          fired=true;guide(true);
           status.textContent=phase===0?'이 풍경을 수첩에 담았어요. 큰 장막도 찾아볼까요?':'이 풍경을 수첩에 담았어요. 이번엔 멀리 선 백성을 찾아보세요.';
           return;
         }
@@ -319,14 +328,14 @@
       photo.append(el('div',{class:'sf-caption'},'탐험대가 촬영한 두 기록'));
       const select=k=>{
         if(k==='arrival'){status.textContent='이 사진은 진영에 도착했을 때 찍었어요. 출 19:2에 보관했어요.';play('tap');return;}
-        delete p.backLook;advance();
+        delete p.backLook;landed=true;advance();
       };
       panel.append(reading('20:18'),el('div',{class:'sf-prints'},card('arrival',select),card('witness',select)),status);
     }else{
       panel.append(el('div',{class:'sf-prints'},card('arrival'),card('witness')),
         el('p',{class:'sf-saved'},stage.card+' 관찰 카드 · '+stage.pin),
         button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
-        button('금송아지 사건으로',next,'sf-shutter'),
+        leave=button('금송아지 사건으로',next,'sf-shutter'),
         button('이 장소 다시 답사',restart,'sf-hint'));
       const review=el('div',{class:'sf-review'},['arrival','witness'].map(k=>{
         const b=button(views[k].name,()=>{p.reviewEarly=k==='arrival';save();redraw();});
@@ -354,6 +363,9 @@
       if(i<phase)li.classList.add('sf-done');progress.append(li);
     });
     root.append(photo,progress,el('div',{class:'sf-desk'},panel,note));
+    // 8~10세: '말씀 곁에 사진 붙이기'에서 맞는 사진을 붙여 관찰 기록을 마친 그때 금빛 '금송아지 사건으로'가 보이게 한다.
+    // 아이 흉내 36~40판은 다시 그린 화면의 맨 위만 보며 선택 영상과 사진 탭을 16초씩 오갔다 (단추는 관찰 기록 아래 화면 밖).
+    if(landed){landed=false;if(complete&&eye)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
     return {root,head,onMode(){caption.textContent=stage.beats[recordIndex].notes[s.mode];},hint(level){
       if(level<1||complete||comparing)return;
       status.textContent=repair?'휴 · 경계선에서 산의 비탈이 이어지는 곳을 찾아봐.':phase===0?'최온 · 천 지붕 아래 어두운 입구가 보여.':'온우 · 산에서 떨어져 선 사람들을 찾아보자.';

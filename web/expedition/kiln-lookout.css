@@ -71,6 +71,9 @@ button:disabled { opacity: .55; cursor: default; }
 #kilnChoices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: .8rem; }
 #kilnChoices button { border-color: #20392d; }
 #kilnChoices button:first-child, #kilnChoices .primary { background: #ffda93; color: #2f3428; border-color: #bf914c; }
+/* 화덕 곁 살펴보기와 사진 고르기: 단서 단추가 관측틀·사진보다 눈에 띄지 않게 (12-17 아이 흉내 9판: 금빛 '샤론의 단서'만 거듭 누름) */
+#kilnPanel[data-view=lens] #kilnChoices button:first-child:not(.primary),
+#kilnPanel[data-view=photos] #kilnChoices button:first-child:not(.primary) { background: #203c35ed; color: var(--paper); border-color: #20392d; }
 #kilnBody video { display: block; width: 100%; height: min(39dvh, 260px); background: #152520; object-fit: contain; border-radius: 8px; }
 .kiln-photos { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-block: .65rem; }
 .kiln-photos button { padding: 4px; overflow: hidden; border-color: #998b69; background: #fff9e9; color: var(--ink); font-size: .88rem; }

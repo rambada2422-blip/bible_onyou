@@ -240,7 +240,7 @@
         const marker=document.createElement('i'); marker.hidden=true; marker.setAttribute('aria-hidden','true');
         // 힌트 자리(두 줄)를 처음부터 잡아 둔다. 힌트가 떠도 사진이 움직이지 않아 방금 본 자리를 그대로 다시 짚는다.
         const message=document.createElement('p'); message.className='gs-pick-hint'; message.setAttribute('role','status');
-        let x=.5,y=.5;
+        let x=.5,y=.5,misses=0,guide=null;
         function mark(){
           marker.hidden=false;marker.style.left=(100*x)+'%';marker.style.top=(100*y)+'%';
         }
@@ -264,6 +264,13 @@
           if(pick.test(x,y,image.getBoundingClientRect()))return;
           if(touched)ripple();
           message.textContent=pick.miss||'다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
+          // 두 번 빗나가면 짚을 자리에 금빛 원을 띄운다 (글을 건너뛰는 아이, 12-17). 손가락은 그대로 사진이 받는다.
+          misses++;
+          if(misses>=2&&!guide&&Array.isArray(pick.spot)&&pick.spot.length===2&&pick.spot.every(n=>Number.isFinite(n)&&n>=0&&n<=1)){
+            guide=document.createElement('span');guide.className='gs-pick-guide';guide.setAttribute('aria-hidden','true');
+            guide.style.left=(100*pick.spot[0])+'%';guide.style.top=(100*pick.spot[1])+'%';
+            aim.append(guide);
+          }
         });
         aim.append(image,marker);content.append(aim,message);
       }
@@ -324,7 +331,8 @@
         button.type='button';
         button.textContent=choice.label;
         button.disabled=!!choice.disabled;
-        if (choice.primary || (!hasPreferred && index===0 && items.length<3)) button.className='primary';
+        // 사진을 짚는 창은 사진이 할 일이다. 하나뿐인 '다시 찍기·돌아가기'를 진한 단추로 만들지 않는다 (12-17 아이 흉내 점검).
+        if (choice.primary || (!hasPreferred && !data.pickPhoto && index===0 && items.length<3)) button.className='primary';
         button.addEventListener('click',()=>{if(!button.disabled) choice.run?.();});
         choices.append(button);
       });

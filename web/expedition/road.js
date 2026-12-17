@@ -138,6 +138,8 @@
     walking = null,
     manual = false,
     frogClock = 0,
+    // 개구리 현장에서 셔터 박자를 놓친 횟수 (8~10세 '한 동작' 안내, frogFrameLead 참고). 저장하지 않는다.
+    frogMisses = 0,
     prevTime = null,
     modalClose = null,
     musicKey = '',
@@ -264,7 +266,7 @@
       heading.tabIndex = -1;
       heading.focus({preventScroll:true});
       dialog.scrollTop = 0;
-    } else (ops.querySelector('button') || dialogBody).focus();
+    } else (ops.querySelector('button:not(.rd-dim)') || dialogBody).focus();
   }
   dialog.addEventListener('close', () => {
     if (modalClose) modalClose();
@@ -506,6 +508,96 @@
       p = view && !view.stuck && cartPreview();
     if (!p) return false;
     return [view.block, view.stand].some((c) => c && c.x === p.x && c.y === p.y);
+  }
+  // 아이 흉내 50판 (12-17), 고센 수레 퍼즐 8~10세: 도움을 따라 한 번 민 뒤에도 '수레 밀기'가 늘 금빛이라 아이(봇)는 같은 쪽으로 거듭 밀어
+  // 수레를 판 끝까지 보냈다. 빛나는 되돌리기 → 도움 → 반대쪽 끝을 오가며 280초 동안 21번 맴돌았다.
+  // 8~10세는 지금 미는 수가 가장 짧은 풀이 위에 있을 때만 '수레 밀기'를 금빛으로 둔다. 아니면 (막힌 밀기·멀어지는 밀기·알림만 띄우는
+  // '주변 살피기') 동작 단추를 보통 색으로 두고 금빛을 '도움'으로 옮긴다. 도움 3단계로 설 자리 고리가 보이면 도움도 보통 색이고,
+  // 못 푸는 자리에서는 민트로 빛나는 되돌리기만 남긴다. 색만 바꾸고 글·동작·판정, 11~13세·14~19세는 그대로다.
+  const kilnAheadMemo = new Map();
+  function kilnPushAhead() {
+    if (!kilnSolver || !s.cart || dist(s, s.cart) !== 1) return false;
+    const k = [s.x, s.y, s.cart.x, s.cart.y, s.loaded ? 1 : 0].join(',');
+    if (kilnAheadMemo.has(k)) return kilnAheadMemo.get(k);
+    const dx = s.cart.x - s.x,
+      dy = s.cart.y - s.y,
+      to = { x: s.cart.x + dx, y: s.cart.y + dy };
+    let ahead = false;
+    if (charCan(to.x, to.y)) {
+      const now = kilnSolver.solve({ x: s.x, y: s.y, cart: { ...s.cart }, loaded: !!s.loaded }),
+        next = kilnSolver.solve({ x: s.cart.x, y: s.cart.y, cart: to, loaded: !!s.loaded });
+      ahead = !!now && !!next && next.length + 1 === now.length;
+    }
+    if (kilnAheadMemo.size > 400) kilnAheadMemo.clear();
+    kilnAheadMemo.set(k, ahead);
+    return ahead;
+  }
+  function kilnYoungLead() {
+    if (map.id !== 'kiln' || hintButton.hidden || game.finished || s.delivered || !s.cart || window.OnyouCampaign?.tier?.() !== 0) return false;
+    const label = active();
+    return label === '수레 밀기' ? !kilnPushAhead() : label === '주변 살피기';
+  }
+  // 아이 흉내 50판 (12-17), 원정 일곱 현장 8~10세: 수레 퍼즐 다음 현장 '누이가 보던 강둑'에서 금빛 '시야 살피기'는 알림만 띄워
+  // 아이(봇)가 이 단추만 거듭 누르다 77초에 멈췄다. 수레 퍼즐 도움 3단계의 설 자리 고리도 판 위에만 있어 어느 쪽 단추로 걸을지 몰랐다.
+  // 8~10세에서 지금 할 일이 '걸어가기'일 때만 (강둑·고갯마루에서 아직 기록하지 않은 자리가 손에 닿지 않을 때, 수레 퍼즐 도움 3단계 고리가
+  // 떨어져 있을 때) 동작 단추를 보통 색으로 두고, 그 자리로 가는 가장 짧은 길의 첫 방향 단추 하나만 금빛으로 둔다.
+  // 색만 바꾸고 글·동작·판정, 11~13세·14~19세는 그대로다. 걷는 길은 수레 칸을 피한다 (밟으면 수레를 민다).
+  function youngGoals(kilnLead) {
+    if (game.finished || s.wrap !== undefined || s.water < 0 || window.OnyouCampaign?.tier?.() !== 0) return [];
+    if (map.id === 'kiln') {
+      const stand = kilnLead && !kilnStuck && kilnHelp && kilnHelp.level >= 3 ? kilnHelp.advice.stand : null;
+      return stand && dist(s, stand) > 0 ? [stand] : [];
+    }
+    // 홍해에서 '발자국 살피기'로 찍힌 자국이 남아 있으면 다음 자국 쪽 (밟을 자국이 없으면 다시 '발자국 살피기'가 금빛).
+    if (map.id === 'sea') {
+      const prints = active() === '발자국 살피기' ? RoadTraces.follow(s, pathTo, sites) : [];
+      return prints.length ? [prints[0]] : [];
+    }
+    // 아직 기록하지 않은 자리와 기록할 수 있는 거리: 강둑은 1칸 (관찰 렌즈가 있으면 2칸), 금고리·산 위는 1칸, 고갯마루는 그 칸 위.
+    // 개구리는 강가·부엌 곁을 오가므로 뛰는 내내 셔터 거리 안에 들고, 이미 찍은 곳의 개구리는 거리 밖인 칸까지 (frogPositions·takePhoto와 같은 값).
+    // 행군 지도는 첫 야영지 → 둘째 야영지 → 경계 차례로 하나씩 (야영지 곁 1칸).
+    const ids = { reeds: 'JS', ridge: s.notes.length < 3 ? 'RTV' : '', frogs: 'FK', years: !s.flags.X ? 'X' : !s.flags.Y ? 'Y' : 'E' }[map.id] || '',
+      range = game.gear === 'lens' ? 3.2 : 2.15,
+      frogGap = (c, id, far) => {
+        const a = sites[id].x,
+          b = a + 0.82,
+          x = far ? (Math.abs(c.x - a) > Math.abs(c.x - b) ? a : b) : Math.max(a, Math.min(b, c.x));
+        return Math.hypot(x - c.x, sites[id].y + 0.15 - c.y);
+      },
+      reach = (c, id) =>
+        map.id === 'frogs'
+          ? frogGap(c, id, true) <= range && [...ids].every((k) => !s.flags[k] || frogGap(c, k, false) > range)
+          : dist(c, sites[id]) <= (map.id === 'reeds' ? (game.gear === 'lens' ? 2 : 1) : id === 'V' ? 0 : 1),
+      todo = [...ids].filter((id) => sites[id] && !s.flags[id]);
+    if (!todo.length || todo.some((id) => reach(s, id))) return [];
+    const goals = [];
+    map.rows.forEach((row, y) =>
+      [...row].forEach((_, x) => {
+        if (charCan(x, y) && todo.some((id) => reach({ x, y }, id))) goals.push({ x, y });
+      })
+    );
+    return goals;
+  }
+  // 개구리 현장 8~10세 (아이 흉내 50판, 12-17): 금빛 '셔터'를 개구리가 뛰는 박자와 같은 간격으로 누르면 거듭 놓친다
+  // (봇은 세 번 놓친 뒤 되돌리기와 '한 동작'을 오가다 멈췄다). 틀 놀이(고침 47)처럼 두 번 놓친 뒤에는 박자 없이 찍는 길을 금빛으로 보인다:
+  // 찍을 개구리가 렌즈 안에 있으면 먼저 '한 동작'(개구리를 멈춰 한 동작씩 보기)이 금빛이고, 멈춘 뒤에는 개구리가 공중에 뜬 동작에서만
+  // '셔터'가 금빛이다 (takePhoto와 같은 기준). 색만 바꾸고 글·동작·판정은 그대로, 11~13세·14~19세도 그대로다.
+  function frogFrameLead() {
+    if (map.id !== 'frogs' || game.finished || s.wrap !== undefined || frogMisses < 2 || window.OnyouCampaign?.tier?.() !== 0) return false;
+    const range = game.gear === 'lens' ? 3.2 : 2.15;
+    const frog = frogPositions()
+      .filter((f) => Math.hypot(f.x - s.x, f.y - s.y) <= range)
+      .sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+    return !!frog && !s.flags[frog.id] && (!manual || frog.h < 0.48);
+  }
+  function youngStep(kilnLead) {
+    let best = null;
+    for (const goal of youngGoals(kilnLead)) {
+      const path = pathTo(goal);
+      if (path.length && (!best || path.length < best.length)) best = path;
+    }
+    if (!best) return '';
+    return Object.keys(dirs).find((d) => s.x + dirs[d][0] === best[0].x && s.y + dirs[d][1] === best[0].y) || '';
   }
   function findable() {
     if (s.sketch || game.finished || s.wrap !== undefined || game.practice || s.water < 0) return false;
@@ -961,6 +1053,23 @@
     planButton.hidden = !enabled;
     planButton.textContent = plan ? '살피기 닫기' : busy ? '걷기 멈춤' : enabled && restSpot(s) ? '함께 쉬기' : '길 살피기';
     planButton.setAttribute('aria-pressed', String(!!plan));
+    // 아이 흉내 44·45판 (12-17), 원정 광야 8~10세: 금빛 '그늘 살피기'는 알림만 띄워 아이가 이 단추만 거듭 눌렀다.
+    // 그럴 때는 금빛을 '길 살피기'로 옮긴다 (길 살피기 → 금빛 '이어 걷기' → 금빛 '물가에 닿기'). 차양·물가에서는 동작 단추가 그대로 금빛,
+    // 걷는 동안에는 둘 다 보통 색이다. 색만 바꾸고 글과 동작, 11~13세·14~19세와 '구름을 따라' 길은 그대로 둔다.
+    // 일곱 현장 길의 광야 (원정이 아닌 #road)도 8~10세면 같게 한다 (아이 흉내 50판 측정, 12-17).
+    const youngTier = tour ? tourTier : window.OnyouCampaign?.tier?.();
+    const lead = enabled && youngTier === 0 && !plan && active() === '그늘 살피기';
+    // 고센 수레 퍼즐 8~10세 (아이 흉내 50판): 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 (kilnYoungLead 참고).
+    const kilnLead = kilnYoungLead();
+    // 일곱 현장 8~10세 (아이 흉내 50판): 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (youngStep 참고).
+    const step = youngStep(kilnLead);
+    // 개구리 현장 8~10세 (아이 흉내 50판): 셔터를 두 번 놓친 뒤에는 '한 동작'으로 멈춰 보며 찍게 한다 (frogFrameLead 참고).
+    const frame = !step && frogFrameLead();
+    $('rd-act').toggleAttribute('data-plain', lead || kilnLead || !!step || frame);
+    frameButton.toggleAttribute('data-todo', frame);
+    root.querySelectorAll('[data-go]').forEach((b) => b.toggleAttribute('data-todo', b.dataset.go === step));
+    planButton.toggleAttribute('data-todo', lead && !busy);
+    hintButton.toggleAttribute('data-todo', kilnLead && !kilnStuck && (!kilnHelp || kilnHelp.level < 3));
     planBoard.hidden = !plan;
     mapKey.hidden = !plan && !busy;
     root.classList.toggle('rd-planning',!!plan);
@@ -1522,7 +1631,8 @@
   }
   function prepareBrick() {
     let start = 0,
-      timer = 0;
+      timer = 0,
+      misses = 0;
     panel(
       '흙 작업대',
       '틀에서 놓을 순간',
@@ -1554,6 +1664,13 @@
             press.textContent = '다지기 시작';
             label.textContent =
               amount < 0.47 ? '흙이 틀 모서리까지 차지 않았다.' : '가장자리가 갈라졌다. 다시 이길 수 있다.';
+            // 아이 흉내 50판 (12-17), 8~10세: 3D 고센 마을에서 모형을 펴면 처음 만나는 놀이인데, 시간 맞추기를 거듭 놓치면
+            // 시간 맞추기 없는 '손으로 고르게 누르기'가 어두운 보조 단추라 눈에 띄지 않는다. 두 번 놓치면 금빛을 그 단추로 옮긴다.
+            // 새 문구 없음. 다지기는 그대로 누를 수 있고, 11~13세·14~19세는 예전 그대로다.
+            if (++misses >= 2 && window.OnyouCampaign?.tier?.() === 0) {
+              press.classList.add('minor');
+              slow.classList.remove('minor');
+            }
           }
         };
         const begin = () => {
@@ -1778,6 +1895,8 @@
       dirty = true;
       say(frog.late ? '조금 늦었다. 물방울만 튀었다. 다음 도약을 한 동작씩 살펴보자.' :
         '조금 이르다. 뒷다리가 아직 접혀 있다. 한 동작씩 보면 다리가 펴진다.');
+      frogMisses++;
+      showDesertPlan();
       return;
     }
     if (s.flags[frog.id]) {
@@ -1815,6 +1934,12 @@
     const fixed = new Set(s.fixed || []);
     const free = () => events.findIndex((_,i)=>!seq[i]);
     const undoIndex = () => events.findLastIndex((_,i)=>seq[i] && !fixed.has(i));
+    // 아이 흉내 50판 측정 (12-17), 8~10세: 조각 단추 셋이 모두 같은 금빛이라 첫 단추만 차례로 누르면 세 칸이 다 틀려 지워지고
+    // 같은 순서를 되풀이했다. 한 번 틀린 뒤에는 (맞은 칸이 남아 있어도) 다음 빈칸에 맞는 조각만 금빛으로 두고 나머지 조각은 보통 색으로 한다.
+    // 처음 고를 때는 그대로 둔다 (먼저 생각해 고르게). 새 문구 없음. 11~13세·14~19세는 그대로다.
+    // 초점도 금빛 조각에 둔다 (보통 색 조각에 노란 초점 테가 붙지 않게. 창을 닫았다 다시 열 때는 panel()이 같게 한다).
+    const young = window.OnyouCampaign?.tier?.() === 0;
+    let missed = fixed.size > 0;
     panel(
       '출 32:11–19·30–32',
       '진영에 도착하기 전과 후',
@@ -1839,17 +1964,20 @@
             slots.append(li);
           });
           display.textContent = message || (free()<0 ? '세 자리를 모두 채웠다.' : (free()+1)+'번째 자리에 놓을 기록을 고르자.');
+          const want = young && missed && free() >= 0 ? events[free()][1] : null;
+          const dim = want && !seq.includes(want);
           for (const [label,id] of [events[2],events[0],events[1]]) {
             if (!seq.includes(id)) ops.append(btn(label,()=>{
               seq[free()] = id;
               update();
-            }));
+            }, dim && id !== want ? 'rd-dim' : undefined));
           }
           if (free()<0) ops.append(btn('기록 대조',()=>{
             if(seq.join('')==='TVN') {
               finish('세 증언의 조사 순서 · '+s.notes.map(k=>map.signs[k]).join(' → '));
               return;
             }
+            missed = true;
             events.forEach(([,id],i)=>{
               if(seq[i]===id)fixed.add(i);
               else seq[i]=null;
@@ -1866,7 +1994,7 @@
           s.fixed = Array.from(fixed);
           save();
           paint(message);
-          ops.querySelector('button')?.focus({preventScroll:true});
+          ops.querySelector('button:not(.rd-dim)')?.focus({preventScroll:true});
         }
         paint();
       }
@@ -2297,12 +2425,21 @@
     });
     if (studying) dialogBody.querySelector('.rd-spots button').focus();
   }
+  // 탐험 입구(시간표 첫 화면)로 나간다. 원정 메뉴와 8~10세 '길 끝의 기록'이 함께 쓴다.
+  function toEntrance() {
+    save();
+    location.assign(window.OnyouCampaign.home('home'));
+  }
   function journal() {
+    // 아이 흉내 50판 (run71, 12-17), 8~10세: 일곱 현장을 다 마친 '길 끝의 기록'에는 '지도 돌아가기'만 있어,
+    // 지도의 금빛 '여정 기록 열기'와 이 창 사이를 맴돌았다 (나가는 길은 ☰ 메뉴 안의 '탐험 입구'뿐이었다).
+    // 8~10세에는 메뉴의 '탐험 입구'를 이 창에 금빛으로 꺼내 두고 '지도 돌아가기'는 보통 색으로 둔다. 새 문구 없음, 11세 이상은 그대로.
+    const exit = game.finished && !tour && window.OnyouCampaign?.tier?.() === 0;
     panel(
       '출애굽기 원정',
       game.finished ? '길 끝의 기록' : '길에서 남긴 기록',
       game.entries.length ? '' : '아직 첫 현장을 걷고 있다.',
-      [['지도 돌아가기', close]],
+      exit ? [['탐험 입구', toEntrance], ['지도 돌아가기', close, 'minor']] : [['지도 돌아가기', close]],
       (box, ops) => {
         const found = game.entries.filter(e => e.sketch).length + Number(!game.finished && !!s.sketch);
         box.insertBefore(newEl('p','탐험대 비밀 그림 ' + found + ' / 7' + (!game.finished && s.sketch ? ' · ' + map.sketch.name : ''),'rd-discovery'), ops);
@@ -2351,7 +2488,7 @@
     }
     panel('출애굽기', '원정 메뉴', '이 기기에 자동 저장된다.', [
       ['지도 돌아가기', close],
-      ['탐험 입구', () => { save(); location.assign(window.OnyouCampaign.home('home')); }, 'minor'],
+      ['탐험 입구', toEntrance, 'minor'],
       ['나일강 부두 탐험', () => { close(); document.getElementById('cx-quay').click(); }],
       ['물벽 사이로', () => { location.hash = map.id === 'sea' ? 'crossing-journey' : 'crossing'; }],
       [

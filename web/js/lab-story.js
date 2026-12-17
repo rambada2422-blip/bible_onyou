@@ -366,6 +366,10 @@
       const motion=matchMedia('(prefers-reduced-motion: reduce)');
       const view=el('dialog',{class:'n7-view','aria-labelledby':'n7-head'});
       const exit=button('연구실로','exit',()=>view.close());
+      // 8~10세: 끝까지 본 뒤에는 나가는 '연구실로' 하나만 금빛이고 '다시 보기'는 보통 색이다 (색만 바꾼다).
+      // 39판은 끝난 뒤 '다시 보기'·'멈추기'·'이어 보기'만 거듭 누르다 막혔다.
+      const young=BO.app2d.state.tier==='t1';
+      const todo=end=>{for(const node of [view,exit])node.toggleAttribute('data-todo',young&&end);};
       const bar=el('header',{},el('div',{},el('small',{},'탐험대 이야기'),el('h2',{id:'n7-head'},'사진 건넨 순간')),exit);
       const picture=el('canvas',{class:'n7-picture',role:'img','aria-label':'최현 박사가 바라본 '+title+' 사진과 시간 나침반','aria-describedby':'n7-action'});
       const stage=el('div',{class:'n7-frame'},picture);
@@ -409,6 +413,7 @@
       function pause(){
         playing=false;cancelAnimationFrame(raf);
         toggle.textContent=time===duration?'다시 보기':time?'이어 보기':'재생';
+        todo(time===duration);
       }
       function seek(t){
         paint(t);pause();
@@ -423,7 +428,7 @@
       function start(){
         if(!draw||closed)return;
         cancelAnimationFrame(raf);
-        playing=true;toggle.textContent='멈추기';
+        playing=true;toggle.textContent='멈추기';todo(false);
         paint(time>=duration?0:time);epoch=performance.now()-time*1000;
         raf=requestAnimationFrame(tick);
       }
@@ -443,6 +448,8 @@
         view.remove();draw=null;
         if(!trigger.isConnected||!parent.open)return;
         trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest',inline:'nearest'});
+        // 8~10세: 연구실의 금빛 할 일 단추(수첩으로 가는 단추)가 화면 안에 오게 한다.
+        if(young)parent.querySelector('button[data-todo]')?.scrollIntoView({block:'nearest'});
       }
       const observer=new ResizeObserver(size);
       const watch=new MutationObserver(()=>{if(!view.isConnected||!parent.open)cleanup();});

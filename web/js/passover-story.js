@@ -592,6 +592,8 @@
       let running=false,frame=0,from,base,selected=KEYS.includes(state.focus)?state.focus:null;
       let lastSaved=-1,closed=false;
       const dialog=el('dialog',{class:'po-night','aria-labelledby':'night-title'});
+      // 8~10세: 이야기가 끝나면(멈춘 그림 포함) 앞으로 가는 '방으로'를 진하게, '다시 보기'는 옅게 한다 (passover-story.css, 아이 흉내 15판에서 찾음).
+      if(app.state.tier==='t1')dialog.toggleAttribute('data-young',true);
       const close=button('건너뛰기',()=>dialog.close(),'night-close');
       const title=el('h2',{id:'night-title'},'가족이 기다리는 밤');
       const header=el('header',{},el('div',{},el('small',{},'『탐험대 이야기』 · 무음'),title),close);
@@ -638,6 +640,7 @@
         toggle.textContent=running?'잠깐 멈춤':time>=10?'다시 보기':time>0?'이어 보기':'재생';
         toggle.disabled=!draw;
         dialog.dataset.playing=String(running);
+        dialog.toggleAttribute('data-ended',!running&&time>=10);
         close.textContent=running?'건너뛰기':'닫기';
         if(selected)tip.textContent=LINES[KEYS.indexOf(selected)];
         else if(reduced.matches&&!running)tip.textContent='멈춘 그림이에요. 보고 싶은 장면을 골라요.';

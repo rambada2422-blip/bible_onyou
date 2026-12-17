@@ -153,6 +153,22 @@
 .rs-print {width:calc((100% - 12px)/3);background:#fffaf0;padding:5px;border-radius:5px;box-sizing:border-box;font-size:.89rem;}
 .rs-print-view {display:block;width:100%;background-size:333.333% auto;margin-bottom:4px;border-radius:3px;}
 .rs-footer .rs-film-entry {flex-basis:100%;color:#ffdc96;border-color:#c8af73;}
+/* 아이 흉내 22판 (12-17), 8~10세: 행렬에서 할 일을 다 마치면 금빛은 나가는 단추 하나만 (행렬 → 홍해 영상 → 홍해 본편). */
+.rs-film-screen[data-finished] .rs-film-back {background:#f4c56f;border:1px solid #f5d491;border-radius:8px;color:#26383c;font-weight:bold;padding:4px 11px;}
+.rs-film-screen[data-finished] .rs-replay {color:inherit;font-weight:normal;}
+.rs-film-screen[data-finished] :is(.rs-primary,.sf-enter) {background:#20454e;border-color:#88a7a6;color:#fff4db;}
+/* 아이 흉내 23판 (12-17), 8~10세: 홍해 본편에서 지금 할 일 단추 하나만 금빛 (살필 방향 → 모세가 전한 말, 마른 길은 앞으로 걷기). 영상 단추의 금빛 글자는 거둔다. */
+.rs-screen[data-young] .rs-control[data-rs-todo] {background:#f4c56f;border-color:#f5d491;color:#26383c;font-weight:bold;}
+.rs-screen[data-young] .rs-footer .rs-film-entry {color:inherit;border-color:#88a7a6;}
+/* 아이 흉내 25판 (12-17), 8~10세: 미리암의 소고에서 세 박 장단이 남은 동안 다음에 칠 곳 하나만 금빛, 아래 일지 단추는 금빛을 거둔다.
+   두드리는 순간의 빛(.hit)은 그대로 보인다. 다 치면 일지 단추가 원래 금빛으로 돌아온다. */
+.rs-screen[data-young] .rs-pad[data-rs-todo]:not(.hit) {background:#f4c56f;border-color:#f5d491;color:#26383c;}
+.rs-screen[data-young] .rs-pad[data-rs-todo]:not(.hit,.rs-again) {box-shadow:0 0 0 3px #16423c;}
+.rs-screen[data-young] .rs-footer .rs-primary[data-rs-later] {background:#20454e;border-color:#88a7a6;color:#fff4db;font-weight:normal;}
+/* 아이 흉내 44판 (12-17), 8~10세: 장단 뒤 '내 장단 만들기'(고를 수 있는 놀이)는 보통 단추 색. 금빛은 앞으로 가는 일지 단추 하나. 크기·굵기는 그대로. */
+.rs-screen[data-young] .rs-control.rs-make-song {background:#20454e;border-color:#88a7a6;color:#fff4db;}
+/* 장단을 다 치고 손을 멈추면 일지 단추를 화면 안으로 올린다 (red-sea-play.js). 화면 아래 끝에 붙지 않게 조금 띄운다. */
+.rs-screen[data-young] .rs-footer .rs-primary {scroll-margin-bottom:14px;}
 .rs-photos:not(:empty){margin-top:9px;}
 .rs-photos b {display:block;margin-bottom:6px;}
 @media (max-width:739px) and (orientation:landscape) {

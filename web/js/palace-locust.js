@@ -104,7 +104,10 @@
     const young=app.palaceWatch.young(7);
     // 영상 뒤 처음 열리는 칸은 동풍부터 (아직 아무것도 기록하지 않았을 때만).
     if(young&&view==='field'&&!marks.east&&!marks.twig&&!marks.basket)view='east';
-    hero.dataset.locustView=view;
+    hero.dataset.locustView=view;delete hero.dataset.locustTodo;
+    // 8~10세: 이 칸에서 기록할 것이 남은 동안 표시한다. 그동안 아래 '다음'은 옅고, 밭 사진의 두 원은 금빛이다 (우박·흑암과 같은 규칙).
+    // (12-17 아이 흉내 13판: 진한 '지나간 밭으로'·'서풍 기록으로'만 거듭 눌렀고 사진의 원은 누르지 않았다.)
+    function markTodo(pending){if(young)hero.toggleAttribute('data-locust-todo',pending);}
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);slot.replaceChildren(tools);
     function mark(key){marks[key]=true;app.save();}
@@ -154,7 +157,7 @@
       for(const [key,spot] of [['twig',twig],['basket',basket]]){
         const ring=pin(spot.name,spot.x,spot.y,()=>{
           if(!marks[key]){mark(key);shutter();}
-          ring.setAttribute('aria-pressed','true');
+          ring.setAttribute('aria-pressed','true');markTodo(false);
           inset.replaceChildren(photo(spot.detailPhoto,spot.name+' 확대'));
           inset.setAttribute('aria-label',spot.name+' 크게 보기');
           inset.hidden=false;
@@ -173,7 +176,7 @@
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
-      status.textContent=guidance();
+      status.textContent=guidance();markTodo(!count());
       tools.append(status);
       if(young)status.dataset.youngTask='';
       else{
@@ -220,7 +223,7 @@
         compare.hidden=!(marks.east&&marks.west);
         map.classList.remove('retrace');
         vane.style.left=(16+value*17)+'%';
-        clue.hidden=!(young&&east||value===end);
+        clue.hidden=!(young&&east||value===end);markTodo(!marks[side]);
         status.textContent=value===end?(young?'방향을 기록했어요.':wind+' · '+instruction+' 기록했어요.'):
           young?'깃발을 보고 방향을 골라요.':app.state.tier==='t3'?'바람의 이름은 어디에서 따왔을까요? 떼가 갈 쪽을 골라요.':'깃발을 보고 떼가 갈 쪽을 고르거나 손잡이를 끌어요.';
       }

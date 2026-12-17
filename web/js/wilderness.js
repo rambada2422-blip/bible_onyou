@@ -151,6 +151,9 @@
         }
         mark.hidden=!i;
         mark.disabled=p.grainMarked===true;
+        // 아이 흉내 28판 (12-17): 8~10세 관찰경(.wf-young)은 지금 할 일 하나만 금빛이다 (wilderness.css).
+        // 비교선을 밀기 전에는 비교선, 알갱이가 드러나면 동그라미. 표식을 남기면 금빛을 거둔다.
+        box.dataset.grain=p.grainMarked===true?'done':i?'mark':'slide';
         tip.textContent=p.grainMarked?'알갱이 위치를 수첩에 표시했어요.':
           i?'알갱이가 보이면 동그라미에 표식을 남겨 보세요.':'비교선을 오른쪽으로 밀어 같은 자리의 땅을 살펴보세요.';
         describe(i,feedback);
@@ -738,6 +741,10 @@
             status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';
             // 새로 그리면 지금 떠올릴 단서까지 닫힌다. 틀린 카드만 펼치고 다른 카드와 선택을 보존한다.
             const row=Array.from(list.children).find(card=>card.dataset.card===st.id);
+            // 아이 흉내 46·47판 (12-17), 8~10세: 틀린 칸을 눌러도 화면이 그대로라 봇은 더 큰 틀린 칸만 거듭 누르다 창을 닫고
+            // 비교 없이 시내산으로 갔다 (약 40초, 이 구간 여정 기록을 못 받음). 고를 칸이 둘이라, 틀린 그 카드에서만 맞는 칸 하나를 금빛으로 한다.
+            // 새 문구 없음. 처음과 다음 카드는 금빛이 없고, 11~13세·14~19세는 그대로다.
+            if(one)row?.querySelector('[data-kind="'+waterCards[st.id]+'"]')?.classList.add('wf-right');
             const details=row?.querySelector('details');
             if(details){
               details.open=true;
@@ -761,7 +768,10 @@
             const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
               s.mode===0||sorted?lines:el('details',{},el('summary',{},'기록 펼쳐 보기'),lines));
             if(sorted)row.append(el('span',{class:'wf-compare-stamp'},name(waterCards[st.id])));
-            else row.append(el('div',{class:'wf-row'},button('물을 본 기록',()=>pick(st,'water')),button('백성이 양식을 거둔 기록',()=>pick(st,'food'))));
+            else{
+              const choice=(label,kind)=>{const b=button(label,()=>pick(st,kind));b.dataset.kind=kind;return b;};
+              row.append(el('div',{class:'wf-row'},choice('물을 본 기록','water'),choice('백성이 양식을 거둔 기록','food')));
+            }
             return row;
           }));
           done.replaceChildren();
@@ -774,7 +784,10 @@
             el('p',{},'만나를 거둔 날과 쉰 날 · '+food.map(e=>e[0]+'(출 '+e[1]+')').join(' → ')),
             el('p',{class:'wf-effort',id:'road-reward','data-first':String(first)},
               (first?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()),
-            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},'wf-primary'));
+            // 아이 흉내 49판 (12-17), 8~10세: 다섯 장을 다 놓은 뒤 창 안에 금빛 단추가 하나도 없었다. 봇은 창을 닫고 르비딤 화면을
+            // 약 26초 돌다 '원정 화면'으로 나갔다. 다른 장면의 '다 마친 뒤 나가는 단추만 금빛'처럼 '시내산으로 떠나기'를 금빛으로 한다.
+            // 색만 바꾸고 새 문구 없음. 11~13세·14~19세는 그대로다.
+            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},one?'wf-primary wf-right':'wf-primary'));
         }
         const intro='『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.';
         if(one)box.append(el('p',{},'『탐험대 이야기』 카드를 물 기록과 양식 기록으로 한 장씩 놓아 보자.'),count,list,status,done,readAloud(intro.replace('『탐험대 이야기』','탐험대 이야기.')));

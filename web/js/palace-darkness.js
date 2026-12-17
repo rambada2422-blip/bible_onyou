@@ -327,7 +327,7 @@
     const marks=app.state.palace.darknessMarks ||= {};
     // 2차-04: 8~10세는 한 화면에 한 가지만 한다 (칸 단추·사진첩·말씀 단추는 접고, 할 일 하나에 표시).
     const young=app.palaceWatch.young(8), older=app.state.tier==='t3';
-    hero.dataset.darknessView=view;
+    hero.dataset.darknessView=view;delete hero.dataset.darknessTodo;delete hero.dataset.darknessPick;
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
     slot.replaceChildren(tools);
@@ -416,6 +416,12 @@
           t.classList.toggle('darkness-taken',saved.includes(i));
         });
         if(youngLight)youngLight();
+        if(young){
+          // 8~10세: 이 칸의 할 일(어두운 방은 사진 한 장, 빛이 있는 거처는 사진과 표식)이 남은 동안 '다음'은 옅고 '사진 남기기'만 진하다.
+          // 찍을 사람을 아직 짚지 않았으면 사진의 원을 금빛으로 (12-17 아이 흉내 14판: 흰 원은 누르지 않고 옅은 '다음'만 눌렀다).
+          hero.toggleAttribute('data-darkness-todo',view==='room'?!saved.length:!saved.length||marks.brightHomeMarked!==true);
+          hero.toggleAttribute('data-darkness-pick',aim===null&&!saved.length);
+        }
         if(aim===null){status.textContent=young?'찍을 사람을 짚어요.':'사진에 담을 사람을 짚어 보세요.';return;}
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';

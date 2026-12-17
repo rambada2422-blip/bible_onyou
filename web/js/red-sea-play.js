@@ -353,7 +353,7 @@
       last?'위는 친구, 아래는 내 박자예요. 첫 소리부터 다시 쳐 봐요.':'첫 소리를 치면 빛이 출발해요.';
     entry.after(dialog);paint(last||[]);dialog.showModal();pads[sequence[0]==='rim'?1:0].focus({preventScroll:true});
   }
-  function drumGame({state,save,sound,controls,status,footer,done}){
+  function drumGame({state,save,sound,controls,status,footer,done,cue=false}){
     const drum=el('div',{class:'rs-drum',role:'group','aria-label':'탐험대의 소고'});
     const skin=el('img',{class:'rs-drumskin',alt:'',width:440,height:440,src:BO.redSeaImages?.drum || 'assets/red-sea/drum.webp'});
     skin.addEventListener('error',()=>skin.remove(),{once:true});drum.append(skin);
@@ -418,12 +418,24 @@
       challenge.hidden=state.beat!==basic.length;
       personal.entry.hidden=challenge.hidden&&!personal.has();
       challenge.textContent=advanced()?'메아리 다시 듣고 도전하기':'메아리 장단 도전';
+      // 아이 흉내 25판 (12-17), 홍해 본편 8~10세(cue): 세 박 장단이 남은 동안 다음에 칠 곳 하나만 금빛 (red-sea.css).
+      // 메아리 장단은 외워서 치는 놀이라 표시하지 않는다.
+      if(cue)for(const kind in pads)pads[kind].toggleAttribute('data-rs-todo',!advanced()&&count()<sequence.length&&sequence[count()]===kind);
       status.textContent=message;
+    }
+    // 아이 흉내 44판 (12-17), 8~10세(cue): 장단을 다 친 뒤 손을 멈추면 금빛 일지 단추를 화면 안으로 올린다
+    // (44판은 일지 단추가 이야기 카드 아래 화면 밖이라 메아리 장단만 거듭 눌렀다). 치는 동안은 칠 곳을 움직이지 않는다
+    // (3차 '타점 고정'). 칠 곳이나 다른 단추를 누르면(stop) 올리지 않고, 다 친 뒤 칠 곳을 더 두드리면 손을 멈춘 뒤에 올린다.
+    function reveal(){
+      if(!cue||done.hidden||!done.isConnected||document.querySelector('dialog[open]'))return;
+      const box=done.getBoundingClientRect();
+      if(box.top>=0&&box.bottom<=innerHeight-1)return;
+      done.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
     function tap(kind){
       stop();
       const i=count();flash(kind,i);
-      if(i===sequence.length)return;
+      if(i===sequence.length){if(cue)timers.push(setTimeout(reveal,1300));return;}
       if(kind!==sequence[i]){
         // 작은 화면에서는 긴 피드백이 악기 아래로 밀려도 손 옆에 한 줄이 남는다.
         label.textContent=advanced()?(i+1)+'번째 박 · 다시 듣기':(i?'다음은 ':'처음은 ')+names[sequence[i]];
@@ -439,7 +451,7 @@
       save();
       const complete=count()===sequence.length;
       render(complete?'장단이 이어졌어! 최온과 휴가 내 장단에 답해 줘.':'다음 박자를 두드려 봐.');
-      if(complete)timers.push(setTimeout(()=>play(430,true),420));
+      if(complete)timers.push(setTimeout(()=>{play(430,true);if(cue)timers.push(setTimeout(reveal,900));},420));
     }
     for(const kind of ['center','rim']){
       const pad=el('button',{type:'button',class:'rs-pad rs-'+kind,'aria-label':names[kind]+' 치기',on:{click:()=>tap(kind)}},names[kind]);
@@ -608,6 +620,7 @@
           const playing=!video.paused;
           video.pause();
           return {muted:video.muted||video.volume===0,leave(){
+            finished();
             if(!playing||closed||!video.isConnected)return;
             play();return playPause;
           }};
@@ -616,6 +629,12 @@
       }else sheet.append(el('div',{class:'rs-film-row'},prev,next),el('h3',{},'장면 고르기'),pick);
       function markPhotos(){
         targets.forEach((b,i)=>{b.textContent=subjects[i].name+' 찾기'+(collected()&(1<<i)?' ✓':'');});
+        finished();
+      }
+      // 아이 흉내 22판 (12-17), 8~10세: 행렬에서 할 일(아이·소·양 찾기와 한 가족 사진)을 다 마친 뒤에는 금빛을 나가는 단추 하나에만 둔다
+      // (행렬 → 홍해 영상 → 홍해 본편). 다 마친 가족 사진 단추와 '처음부터 다시 보기'의 금빛을 거둔다. 11세 이상과 다 마치기 전은 그대로.
+      function finished(){
+        screen.toggleAttribute('data-finished',app.state.tier==='t1'&&collected()===(1<<subjects.length)-1&&BO.familyFilm.done());
       }
       markPhotos();
       function look(index){
@@ -666,7 +685,7 @@
         const playing=!video.paused,position=video.currentTime;
         video.pause();remember();
         show(true,()=>{
-          app.show(screen);
+          app.show(screen);finished();
           applySound();
           if(video.currentTime!==position&&video.readyState>=1)video.currentTime=position;
           sync();crowdButton.focus({preventScroll:true});
