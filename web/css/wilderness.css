@@ -153,6 +153,8 @@
 .wf-compare-card[data-sorted=true]{box-shadow:inset 0 0 0 2px #7fb69a}
 .wf-compare-stamp{display:inline-block;padding:3px 10px;border-radius:999px;background:#2f6b57;color:#fff;font-weight:700;font-size:.9rem}
 .wf-compare-done p{margin:6px 0;line-height:1.55}
+/* 아이 흉내 46·47판 (12-17), 8~10세: 틀린 칸을 누른 그 카드에서만 맞는 칸 하나를 금빛으로 (wilderness.js pick). 다른 금빛 단추(.rs-primary)와 같은 색 */
+.wf-dialog .wf-compare-card button.wf-right{background:#f4c56f;border-color:#b8862c;color:#26383c;font-weight:bold}
 /* 2차-06: 광야 답사 8~10세 — 한 역할만 직접, 나머지 친구의 기록은 차례로 열린다 */
 .wf-optics.wf-young .wf-view-tabs{display:none}
 .wf-relay{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.3rem}

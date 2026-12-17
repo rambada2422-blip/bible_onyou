@@ -741,6 +741,10 @@
             status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';
             // 새로 그리면 지금 떠올릴 단서까지 닫힌다. 틀린 카드만 펼치고 다른 카드와 선택을 보존한다.
             const row=Array.from(list.children).find(card=>card.dataset.card===st.id);
+            // 아이 흉내 46·47판 (12-17), 8~10세: 틀린 칸을 눌러도 화면이 그대로라 봇은 더 큰 틀린 칸만 거듭 누르다 창을 닫고
+            // 비교 없이 시내산으로 갔다 (약 40초, 이 구간 여정 기록을 못 받음). 고를 칸이 둘이라, 틀린 그 카드에서만 맞는 칸 하나를 금빛으로 한다.
+            // 새 문구 없음. 처음과 다음 카드는 금빛이 없고, 11~13세·14~19세는 그대로다.
+            if(one)row?.querySelector('[data-kind="'+waterCards[st.id]+'"]')?.classList.add('wf-right');
             const details=row?.querySelector('details');
             if(details){
               details.open=true;
@@ -764,7 +768,10 @@
             const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
               s.mode===0||sorted?lines:el('details',{},el('summary',{},'기록 펼쳐 보기'),lines));
             if(sorted)row.append(el('span',{class:'wf-compare-stamp'},name(waterCards[st.id])));
-            else row.append(el('div',{class:'wf-row'},button('물을 본 기록',()=>pick(st,'water')),button('백성이 양식을 거둔 기록',()=>pick(st,'food'))));
+            else{
+              const choice=(label,kind)=>{const b=button(label,()=>pick(st,kind));b.dataset.kind=kind;return b;};
+              row.append(el('div',{class:'wf-row'},choice('물을 본 기록','water'),choice('백성이 양식을 거둔 기록','food')));
+            }
             return row;
           }));
           done.replaceChildren();
