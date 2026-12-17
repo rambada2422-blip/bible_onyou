@@ -109,8 +109,23 @@
     g.fillStyle = 'rgba(174,96,69,.20)'; g.beginPath(); g.ellipse(px(X(7) + .4), py(Z(3) - .3), 1.6 * s, 1.3 * s, 0, 0, tau); g.fill();
     g.fillStyle = 'rgba(174,96,69,.14)'; g.fillRect(px(8.3), py(-6.2), 4.4 * s, 6.8 * s);
     // 짐을 진 사람이 다닌 길: 밟혀 다져진 밝은 띠
-    g.strokeStyle = 'rgba(250,235,200,.55)'; g.lineWidth = .9 * s; g.lineJoin = 'round'; g.lineCap = 'round';
-    g.beginPath(); route.forEach(([x, z], i) => i ? g.lineTo(px(x), py(z)) : g.moveTo(px(x), py(z))); g.stroke();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath();
+    route.forEach(([x, z], i) => i ? g.lineTo(px(x), py(z)) : g.moveTo(px(x), py(z)));
+    for (const [width, tone] of [[1.3, 'rgba(158,111,69,.24)'], [1.10, '#d6b482'], [.80, '#e2c397']]) {
+      g.lineWidth = width * s; g.strokeStyle = tone; g.stroke();
+    }
+    // Small alternating impressions continue round the house where the worker turns.
+    for (let k = 1; k < route.length; k++) {
+      const [x, z] = route[k - 1], dx = route[k][0] - x, dz = route[k][1] - z;
+      const length = Math.hypot(dx, dz), angle = Math.atan2(dz, dx);
+      for (let n = 0, t = .22; t < length - .1; n++, t += .39) {
+        const side = n % 2 ? .12 : -.12;
+        const u = px(x + (dx*t - dz*side)/length), v = py(z + (dz*t + dx*side)/length);
+        g.fillStyle = 'rgba(128,90,57,.42)'; g.beginPath();
+        g.ellipse(u, v, .105*s, .044*s, angle, 0, tau); g.fill();
+      }
+    }
     // 흙 결과 성긴 금 (걷는 길을 가리지 않게 옅게)
     for (let i = 0; i < 9000; i++) {
       const x = rnd() * c.width, y = rnd() * c.height;
@@ -173,9 +188,31 @@
         box(b, '#e0c69c', wdw.at, wdw.y - .22, z1 + .06, .52, .06, .1);
       }
     }
+    // Shallow timber lintels and reed screens belong to the wall mesh, so they fade with it.
+    for (const win of extra?.windows || []) {
+      const east = win.face === 'e';
+      for (let i = -1; i <= 1; i++) {
+        box(b, '#92704f', east ? x1+.035 : win.at+i*.10, win.y+.015,
+          east ? win.at+i*.10 : z1+.035, east ? .025 : .021, .29, east ? .021 : .025);
+      }
+    }
+    if (door && seed % 3 !== 1) {
+      const east = door.face === 'e', width = dw + .30;
+      for (let i = 0; i < 6; i++) {
+        const side = (i - 2.5) * width / 6;
+        box(b, i % 2 ? '#b89b66' : '#ceb780', east ? x1+.24 : door.at+side, dh+.19,
+          east ? door.at+side : z1+.24, east ? .50 : width/6, .047, east ? width/6 : .50,
+          east ? 0 : .13, 0, east ? -.13 : 0);
+      }
+    }
     // 지붕 위 생활 흔적: 말리는 거적과 항아리
     if (extra?.roof) {
-      box(b, '#b9a06e', cx - w * .15, height + .16, cz, w * .4, .03, d * .45, 0, .2);
+      const mx = cx - w * .15;
+      box(b, '#b79966', mx, height + .155, cz, w * .40, .035, d * .48);
+      for (let i = -2; i <= 2; i++)
+        box(b, '#dcc698', mx + i*w*.075, height+.177, cz, .028, .012, d*.47);
+      for (const side of [-1, 1])
+        box(b, '#886c48', mx, height+.185, cz+side*d*.17, w*.40, .013, .025);
       pot(b, x0 + .35, z0 + .4, .5, '#a96c4d');
     }
     const mesh = b.mesh(new T.MeshLambertMaterial({vertexColors: true}));
@@ -258,6 +295,9 @@
     for (let i = 0; i < 6; i++) orb(b, ['#c9b58a', '#b9a27a', '#a98c62'][i % 3], X(3) - .55 + (i % 3) * .3, .2 + Math.floor(i / 3) * .25, Z(7) + .62 + (i % 2) * .12, .22, .2, .19);
     // 벽돌 자리 (7,3): 낮게 쌓은 벽돌과 내려놓은 짐 (말리거나 굽는 방식은 정하지 않는다 · GPT A)
     const brick = (x, y, z, ry) => { box(b, '#ae6045', x, y, z, .42, .13, .2, 0, ry); box(b, '#7f4632', x, y - .075, z, .4, .02, .18, 0, ry); };
+    const matX = X(7)+.9, matZ = Z(3)-.50;
+    box(b, '#bd9e66', matX,.021,matZ,1.95,.035,.76);
+    for (const side of [-1,1]) box(b, '#698b7e',matX+side*.84,.045,matZ,.10,.012,.76);
     for (let k = 0; k < 3; k++) for (let i = 0; i < 4 - k; i++) for (let j = 0; j < 2; j++) brick(X(7) + .25 + i * .44 + k * .22, .08 + k * .15, Z(3) - .62 + j * .24, 0);
     for (let i = 0; i < 4; i++) orb(b, ['#c9b58a', '#b9a27a'][i % 2], X(7) + .5 + i * .3, .18, Z(3) - 1.0 - (i % 2) * .08, .2, .18, .17);
     // 마을 동쪽 밖: 줄지어 놓인 벽돌 (가까운 쪽이라 낮게만)
@@ -468,7 +508,7 @@
           if (f.wave && !reduced) {
             // 아이가 몸을 돌려 탐험대 쪽으로 손짓하듯 흔든다. 일어난 사건을 바꾸지 않는 인사만.
             m.group.rotation.y = f.turn + .22 * Math.sin(t * 2.4);
-            m.group.position.y = .025 * Math.max(0, Math.sin(t * 4.8));
+            m.group.rotation.z = .022 * Math.sin(t * 2.4);
           }
         }
         for (const w of crew) updateCrew(w, live);
@@ -481,7 +521,7 @@
   function follow(x, z) { leader.x = x; leader.z = z; }
 
   const camera = {
-    offset: [8.2, 8.2, 8.2], span: [9.0, 7.2], follow: 5.5, lead: .75,
+    offset: [8.2, 8.2, 8.2], span: [8.55, 7.2], follow: 5.5, lead: .75,
     limits: {minX: X(0) - .2, maxX: X(9) + .4, minZ: Z(0) + .2, maxZ: Z(7)}
   };
   const motion = {speed: 2.7, accel: .2, decel: .14};

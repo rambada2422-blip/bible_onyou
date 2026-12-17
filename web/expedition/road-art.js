@@ -690,6 +690,13 @@ function makeRoadArt(canvas, redraw) {
       oval(0, -3, 8, 3.5, '#a76644');
       box(-4, -7, 5, 4, 2, sunBrick);
     } else if (ch === 'D') {
+      if (map.id === 'kiln') {
+        poly([[-16,-5],[-1,-12],[17,-4],[2,3]], '#d9be89', '#987749');
+        for (const offset of [-10, 0, 10]) {
+          const x = -5 + offset, y = -9 + (offset + 10) * .45;
+          line([[x, y], [x - 9, y + 4]], offset === 0 ? '#b69868' : '#507e72', 1.6);
+        }
+      }
       for (let j = 0; j < 6; j++)
         box(((j % 3) - Math.floor(j / 3)) * 4, -7 + ((j % 3) + Math.floor(j / 3)) * 2, 4, 3, 2.5, sunBrick);
     } else if (ch === 'J') {

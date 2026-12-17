@@ -360,7 +360,7 @@
     }
     for(const [x,z,w,d] of field?.shadows || [[-4.8,-2.5,5,3],[-6.8,-2.4,3,2],[-2,-4.1,3,2],[1.1,-3.6,2,1.7],[7.4,-2.9,2.2,1.9],[2.3,-2.1,.9,.6],[0,1.6,1.35,.69],[-6.1,2.55,1.5,.8]])shadow(x,z,w,d);
     const party=['hyu','choeon','onwoo'].map(name=>{
-      const kid=window.BO3D.models.kid(name);
+      const kid=window.BO3D.models.kid(name, {village: Boolean(field?.motion)});
       kid.group.traverse(part=>{if(part.isMesh){part.castShadow=false;part.receiveShadow=true;}});
       scene.add(kid.group);kid.shadow=shadow(0,0,1.02,.61);return kid;
     });
@@ -508,7 +508,10 @@
     function seedTrail(){
       // 다시 놓일 때는 화면 안쪽(카메라 반대쪽)으로 두 친구를 세운다. 막혔으면 옆, 그것도 막혔으면 같은 자리.
       trail.length=0;
-      for(const [ax,az] of [[-downX,-downZ],[-rightX,-rightZ],[rightX,rightZ],[downX,downZ]]){
+      const directions = [[-downX,-downZ],[-rightX,-rightZ],[rightX,rightZ],[downX,downZ]];
+      // 입구에서는 골목으로 들어온 방향을 따라 세워 세 친구의 얼굴이 겹치지 않게 한다.
+      if (Math.hypot(p.x-origin.x, p.z-origin.z) < .05) directions.unshift([-Math.sin(field.start.turn), -Math.cos(field.start.turn)]);
+      for(const [ax,az] of directions){
         const far={x:p.x+ax*spacing[2],z:p.z+az*spacing[2]},mid={x:p.x+ax*spacing[1],z:p.z+az*spacing[1]};
         if(terrainAllows(mid.x,mid.z)&&terrainAllows(far.x,far.z)){trail.push(mid,far);return;}
       }
@@ -531,7 +534,7 @@
         }
         member.group.rotation.x=0;
         member.shadow.position.x=pos.x;member.shadow.position.z=pos.z;
-        member.update(dt,pace);
+        member.update(dt, instant || dt <= 0 ? 0 : moved / (dt * member.group.scale.z));
       });
     }
     function terrainAllows(x,z) {
@@ -542,12 +545,13 @@
       if(x>.04 && x<.61 && (z>2.68 || z< -2.26))return false;
       return true;
     }
+    const ahead = {x:0,z:0};
     function lookTarget(){
       if(!view)return point(p.x+(field ? 0 : 1.05+1.58*clamp(-p.x/4,0,1)),.77,p.z-.55);
       // 가는 쪽으로 앞 여백(최고 속도에서 view.lead). 돌아서도 카메라 방위는 돌지 않는다.
       // 가장자리에서는 시야 중심만 view.limits 안에 둔다 (추적 보간이 부드럽게 만든다).
       const lead=(view.lead||0)/Math.max(.001,motion?.speed||2.7),lim=view.limits;
-      let x=p.x+vel.x*lead,z=p.z+vel.z*lead;
+      let x=p.x+ahead.x*lead,z=p.z+ahead.z*lead;
       if(lim){x=clamp(x,lim.minX,lim.maxX);z=clamp(z,lim.minZ,lim.maxZ);}
       return point(x,.77,z);
     }
@@ -720,6 +724,11 @@
       if(insideBowl){
         angleOffset=clamp(angleOffset+input.x*dt*1.1,-1.05,1.05);frameBowl();
       }else{
+        if (motion) {
+          const ease = 1 - Math.exp(-dt * 7);
+          ahead.x += ((reduced ? 0 : vel.x) - ahead.x) * ease;
+          ahead.z += ((reduced ? 0 : vel.z) - ahead.z) * ease;
+        }
         look.lerp(lookTarget(),1-Math.exp(-dt*(view?.follow||4.5)));
         camera.position.copy(look).add(camOffset);camera.lookAt(look);
       }
@@ -768,7 +777,7 @@
       if(!terrainAllows(p.x,p.z)){p.x=origin.x;p.z=origin.z;}
       input.x=0;input.y=0;step=0;vel.x=vel.z=want.x=want.z=0;
       for(const t of tracks)t.m.visible=false;
-      if(motion){seedTrail();placeTrail(true,0);}
+      if(motion){ahead.x=ahead.z=0;seedTrail();placeTrail(true,0);}
       else placeParty(true,0,false,0,0);
       look.copy(lookTarget());
       // 마을: 복원 직후 기록 창이 열려 화면이 멈춰도 새 자리가 보이게 카메라와 한 장면을 바로 맞춘다.
