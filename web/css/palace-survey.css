@@ -71,6 +71,13 @@
 .palace-screen:not([data-young]) [data-darkness-nudge=room] + .pf-tools-slot [data-darkness-place=room]{background:#205045;color:#fffbdf;border-color:#1a4d44;}
 .palace-screen:not([data-young]) :is([data-locust-nudge=east],[data-locust-nudge=field],[data-darkness-nudge=room],[data-hail-nudge=field]) + .pf-tools-slot :is([data-locust-tab],[data-darkness-place],[data-hail-place])[aria-pressed=true]{background:#fff9e8;color:#294b43;border-color:#9a927a;}
 .palace-screen:not([data-young]):has(:is([data-locust-nudge],[data-darkness-nudge])) :is(.palace-foot,.palace-cinema-foot) .onpaper{background:#f1e7d3;color:#273b39;border:1px solid #92876c;}
+/* 12-18 고침 73: 흑암에서 표시가 붙은 동안에는 선택 놀이 단추 (사진 위 '사진 맞추기'·'견주기', 14~19세 '시선 수첩')를 옅게 둔다.
+   아이 흉내 76판 (14~19세 390×844): 두 거처를 다 찍은 뒤 진한 선택 놀이 단추만 보이고 '밝은 집에 표식 놓기'는 아래 띠에 가려,
+   '사진 맞추기'·'견주기' 창에서 멈췄다 (표식 단추를 보이게 올리는 것은 palace-darkness.js). 우박 밭의 '두 창 견주기'와 같다. */
+.palace-screen:not([data-young]) [data-darkness-nudge] :is(.darkness-find,.darkness-compare-open),
+.palace-screen:not([data-young]) [data-darkness-nudge] + .pf-tools-slot .dn-trigger{background:#fff9e8;color:#294b43;border-color:#9a927a;}
+.palace-screen:not([data-young]) [data-darkness-nudge] .darkness-find.recorded::before,
+.palace-screen:not([data-young]) [data-darkness-nudge] + .pf-tools-slot .dn-trigger:not([data-kept="0"])::before{color:#7a5a14;}
 /* 무음 안내가 낭독 단추 옆에서 본문 너비를 가져가지 않도록 별도 줄에 둔다. */
 .palace-panel .young-bar{flex-wrap:wrap;}
 .palace-panel .young-bar .young-line{flex:1 1 9em;}

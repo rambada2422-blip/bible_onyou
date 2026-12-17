@@ -89,8 +89,9 @@
       }
       const recorded=kitParts.filter(p=>notes.has(p.key)).map(p=>p.name);
       progress.textContent=recorded.length?'휴의 수첩에 남은 그림 · '+recorded.join(' · '):'';
-      // 8~10세: 세 그림을 다 맞추면 나가는 '관찰경으로'를 진하게 한다 (passover-observe.css).
-      dialog.toggleAttribute('data-done',t1&&notes.size===kitParts.length);
+      // 세 그림을 다 맞추면 나가는 '관찰경으로'를 진하게 한다 (passover-observe.css. 8~10세는 12-17,
+      // 11세 이상은 12-18 고침 72부터 같다).
+      dialog.toggleAttribute('data-done',notes.size===kitParts.length);
     }
     function choose(item){
       picked=item;update();
@@ -192,12 +193,15 @@
     // 남은 단서를 놓치고 수첩만 되풀이하지 않게 한다 (아이 흉내 15판에서 찾음, 12-17).
     const young=app.state.tier==='t1';
     if(young)dialog.toggleAttribute('data-young',true);
+    // 12-18 고침 72: 11세 이상도 세 단서를 다 찾았다는 표시(data-done)만 붙인다. 처음 모양과 금빛 테는 그대로 없고,
+    // 다 찾은 뒤에만 나가는 '방 전체 보기'가 진하고 수첩 단추는 옅다 (passover-observe.css).
+    // 아이 흉내 75판 (11~13세): 세 단서를 찾은 뒤 진한 '휴와 차림 맞춰 보기'만 따라 수첩에서 약 110초 맴돌았다.
     function todo(){
-      if(!young||!known)return;
+      if(!known)return;
       let left=0;
-      Array.from(choices.children).forEach((b,i)=>{const open=!known(i);b.toggleAttribute('data-todo',open);if(open)left++;});
+      Array.from(choices.children).forEach((b,i)=>{const open=!known(i);if(young)b.toggleAttribute('data-todo',open);if(open)left++;});
       dialog.toggleAttribute('data-done',left===0);
-      dialog.toggleAttribute('data-busy',index>=0&&!known(index));
+      if(young)dialog.toggleAttribute('data-busy',index>=0&&!known(index));
     }
     let index=start;
     const book=control('',()=>openBook(clues[index].ref));

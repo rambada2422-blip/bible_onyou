@@ -431,6 +431,12 @@
           if(here)hero.dataset.darknessNudge=!saved.length?'photo':'mark';
           else if(view==='light'&&!marks.room?.length)hero.dataset.darknessNudge='room';
           else{delete hero.dataset.darknessNudge;delete hero.dataset.tourNudge;}
+          // 12-18 고침 73: 표시한 단추가 화면 아래 안내 띠에 가려 있으면 보이게 올린다. 14~19세는 '시선 수첩' 줄만큼 더 내려가,
+          // 아이 흉내 76판 (390×844)에서는 '밝은 집에 표식 놓기'가 띠 밑에 숨고 진한 선택 놀이 단추만 보였다.
+          // 사진을 남기면 사진첩과 수첩 단추가 새로 그려지므로, 다 그린 뒤(다음 그림 때) 맞춘다.
+          const nudge=hero.dataset.darknessNudge;
+          const shown=nudge==='mark'?markBtn:nudge==='room'?tabs.querySelector('[data-darkness-place=room]'):nudge==='photo'&&aim!==null?take:null;
+          if(shown)requestAnimationFrame(()=>{if(shown.isConnected)shown.scrollIntoView({block:'nearest',inline:'nearest'});});
         }
         if(aim===null){status.textContent=young?'찍을 사람을 짚어요.':'사진에 담을 사람을 짚어 보세요.';return;}
         const spot=place.spots[aim];
