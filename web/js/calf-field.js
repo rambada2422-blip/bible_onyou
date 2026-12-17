@@ -58,6 +58,9 @@
   function mount({p,s,stage,advance,book,play,save,redraw,ask,progress,restart,journal,recordExit,exitLabel='답사 마치기'}){
     const phase=p.phase, done=phase===3, current=view(p), index=views.indexOf(current);
     const lead=BO.wildField.crew[maxView(p)];
+    // 8~10세 이야기(나이를 고른 게임): 지금 누를 것 하나만 금빛이다 (calf.css). 아이 흉내 30판은 필름이 어긋난 채
+    // 늘 금빛인 '필름 고정하고 온우 부르기'만 거듭 눌러 210초에 막혔고, 첫 화면에는 금빛이 없어 돋보기 원을 24초 만에 찾았다.
+    const young=s.mode===0&&!!BO.app2d.state.tier;
     const root=el('div',{class:'sf-game cf-game'}), head=el('h2',{class:'sf-task-title',tabindex:'-1'},done?'모은 세 장의 기록':actions[phase]);
     const board=el('div',{class:'cf-board'},el('img',{src:source(current),alt:current.alt,draggable:'false'}));
     const bar=el('div',{class:'cf-bar'});
@@ -123,6 +126,10 @@
         }
         leadIn.textContent=!p.lensOpen?'그림에서 천 위에 모인 금고리를 찾으세요.':mask!==7?'확대 관찰지를 손가락으로 쓸거나 세 칸을 누르세요.':'세 창에 금고리 자국이 남았어요.';
         hintTarget=!p.lensOpen?target:mask!==7?cells.find((_,i)=>!(mask&(1<<i))):record;
+        if(young){
+          root.dataset.todo=!p.lensOpen?'pin':mask!==7?'rub':'record';
+          cells.forEach(b=>b.toggleAttribute('data-todo',b===hintTarget));
+        }
       }
       function openLens(){
         p.lensOpen=true;save();play('found');sync();progress();cells[0].focus({preventScroll:true});
@@ -162,7 +169,14 @@
           b.style.backgroundImage='url("'+source(current)+'")';b.style.backgroundPosition=(frame*50)+'% center';
           b.setAttribute('aria-pressed',String(selected===i));b.setAttribute('aria-label',(i+1)+'번째 필름 · '+['왼쪽 풍경','가운데 풍경','오른쪽 풍경'][frame]);
         }
-        hintTarget=order.every((n,i)=>n===i)?lock:pieces[order.findIndex((n,i)=>n!==i)];
+        // 다음에 누를 곳: 다 맞으면 고정 단추, 고른 필름이 없으면 어긋난 첫 칸, 골랐으면 그 자리에 들어갈 필름
+        // (이미 맞는 칸을 골랐으면 그 칸이라 다시 눌러 내려놓는다). 전에는 고른 칸을 다시 가리켜, 도움 원을 따라 누르면 고르기가 풀렸다.
+        const wrong=order.findIndex((n,i)=>n!==i);
+        hintTarget=wrong<0?lock:pieces[selected<0?wrong:order.indexOf(selected)];
+        if(young){
+          root.dataset.todo=wrong<0?'lock':'film';
+          pieces.forEach(b=>b.toggleAttribute('data-todo',b===hintTarget));
+        }
       }
       function choose(i){
         if(selected<0){selected=i;tip.textContent='이 필름과 자리를 바꿀 칸을 고르세요.';}

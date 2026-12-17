@@ -76,3 +76,16 @@
 .cf-bridge {border-top:1px solid #d3b37d;padding-top:.5rem}
 .cf-pocket .cf-sort-label {font-size:.94rem}
 .cf-pocket summary:focus-visible,.cf-pocket button:focus-visible {outline:3px solid #336558;outline-offset:2px}
+/* 아이 흉내 30판 (12-17), 8~10세 금송아지 현장: 지금 누를 것 하나만 금빛 (calf-field.js young).
+   첫 화면은 돋보기 원, 관찰지는 아직 안 문지른 첫 칸, 필름은 지금 누를 칸이 금빛이고, 그동안 아래 단추는 보통 단추 색이다.
+   고른 필름은 흰 테로 보여 금빛 칸과 헷갈리지 않게 한다. */
+.cf-game[data-todo=pin] .cf-pin { background:#f4cb86; color:#27342d; }
+.cf-game[data-todo=rub] .cf-bar .sf-shutter,
+.cf-game[data-todo=film] .cf-bar .sf-shutter { background:#263a36; color:#e8eddd; border:1px solid #61756a; font-weight:600; }
+.cf-game[data-todo=rub] .cf-paper[data-todo],
+.cf-game[data-todo=film] .cf-strip[data-todo] { border-color:#ffcf5c; box-shadow:inset 0 0 0 4px #ffcf5c,inset 0 0 18px 6px #ffcf5c99; }
+.cf-game[data-todo=film] .cf-strip[aria-pressed="true"] { outline-color:#fff8e6; }
+@media(prefers-reduced-motion:no-preference){
+  .cf-game[data-todo] [data-todo] { animation:cf-next 1.1s ease-in-out infinite alternate; }
+  @keyframes cf-next { to { box-shadow:inset 0 0 0 4px #ffcf5c,inset 0 0 26px 10px #ffcf5ccc; } }
+}
