@@ -433,6 +433,11 @@
         if (need && theme==='hail' && !app.palaceWatch.young(s.chapter) && hero.dataset.hailView) {
           hero.dataset.hailNudge = hero.dataset.hailView==='goshen' && app.state.palace.hailMarks?.crop ? 'field' : 'take';
         }
+        // 12-18 고침 71: 여덟째~열째 재앙 (메뚜기·흑암·한밤)도 같은 규칙이다. 11세 이상 원정에서 할 일 전에 '다음'을 눌러 알림만 뜨면
+        // 표시를 붙이고, 그 현장이 8~10세와 같은 표시 (금빛 원, 할 일 단추, 옅은 '다음')를 맞춘다 (hero.tourNudge). 할 일을 마치면 현장이 거둔다.
+        if (need && ['locust','darkness','midnight'].includes(theme) && !app.palaceWatch.young(s.chapter)) {
+          hero.dataset.tourNudge = theme; hero.tourNudge?.();
+        }
         if (need) { fieldSlot.scrollIntoView({block:'nearest'}); return; }
         // 재앙 장면은 현장을 건너뛰지 않는다. 영상이나 사진으로 그 자리를 본 뒤에 이어 간다.
         if (tour && beat.film && photoChapter && !s[theme+'AfterFilm'] && openAfterField) { openAfterField(); return; }

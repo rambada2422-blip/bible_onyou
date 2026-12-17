@@ -16,6 +16,10 @@ const S = require('../campaign/scenes');
 
 const out = path.resolve(process.argv[2] || 'dist/check/palace-hail-nudge');
 const DARK = 'rgb(32, 80, 69)', PAPER = 'rgb(241, 231, 211)', NAVY = 'rgb(24, 37, 65)';
+const lum = color => {
+  const [r, g, b] = (color.match(/\d+/g) || [255, 255, 255]).map(Number);
+  return (.2126 * r + .7152 * g + .0722 * b) / 255;
+};
 
 async function seed(p, origin, age) {
   await p.goto(origin + '/index.html');
@@ -128,6 +132,9 @@ async function play(browser, origin, age) {
   assert.match(await note(), /‘우박 맞은 밭’ 칸으로 가서 그 밭도 살펴봐요/);
   await nudged("고센만 찍고 '" + goshenNext + "' 뒤", '우박 맞은 밭');
   assert.equal(await bg(fieldTab), DARK, what + " 고센만 찍고 '다음' 뒤: '우박 맞은 밭' 칸 단추가 진하지 않음");
+  // 고침 71: 진한 칸 단추가 둘이 되지 않게, 지금 보고 있는 '고센 밭' 칸 단추는 옅다.
+  assert.notEqual(await bg(goshenTab), DARK, what + " 고센만 찍고 '다음' 뒤: 지금 칸 '고센 밭' 단추도 진함");
+  assert.ok(lum(await bg(goshenTab)) > .4, what + " 고센만 찍고 '다음' 뒤: 지금 칸 '고센 밭' 단추가 어두움 " + await bg(goshenTab));
   await shot('고센먼저-다음뒤');
   await fieldTab.tap();
   await p.locator('[data-hail-view=field]').waitFor(); await settle();
