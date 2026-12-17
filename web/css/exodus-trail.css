@@ -364,6 +364,8 @@
 .xt-weave .xt-grid {background-image:repeating-linear-gradient(90deg,#435778 0 5px,#916954 5px 9px,#9c8058 9px 18px,#584452 18px 24px)}
 .xt-grid.xt-draw,.xt-draw .xt-cell {touch-action:none}
 .xt-grid.xt-draw .xt-cell {cursor:crosshair}
+/* 8~10세 (고침 42): 지금 돌릴 조각 하나만 금빛 테 (도움 테와 같은 굵기·자리, 색만 금빛). 잘못 민 표시가 뒤에 와서 이긴다. */
+.xt-grid .xt-cell[data-todo] {outline:3px solid #f6bd5b;outline-offset:-4px;z-index:1}
 .xt-grid .xt-cell.xt-wrong {outline:3px dashed #ffb083;outline-offset:-4px}
 .xt-actions .xt-trace[aria-pressed=true] {background:#eed297;color:#223536}
 .xt-grid .xt-cell:focus-visible {z-index:2;outline:3px solid #fff5c9;outline-offset:1px}

@@ -660,6 +660,9 @@
           node.classList.toggle('joined', i < joined);
           signs[i].hidden=i!==joined||(!tracing&&!hinted&&app.state.tier==='t3');
           node.classList.toggle('xt-hint',tracing&&i===joined);
+          // 8~10세: 지금 돌릴 조각(발자국 표시가 있는 다음 조각) 하나만 금빛 테. 아이 흉내 32·40·41판은 원정을 마친 뒤 금빛
+          // '출애굽기 수첩 열기'로 들어온 이 판에서 금빛이 없어 (다음 조각에는 작은 발자국 표시뿐) 모드 단추만 오갔다. 이으면 다음 조각으로, 다 이으면 거둔다.
+          node.toggleAttribute('data-todo',small&&!finished&&i===joined);
           const inlet=sides[(t.inlet+r)%4], outlet=sides[(t.outlet+r)%4];
           node.setAttribute('aria-label', (Math.floor(t.cell / 4) + 1) + '행 ' + (t.cell % 4 + 1) + '열, ' +
             inlet + (inlet.endsWith('쪽') ? '과 ' : '와 ') + outlet + ' 연결' +
