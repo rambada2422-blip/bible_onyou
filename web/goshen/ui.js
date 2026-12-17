@@ -326,13 +326,17 @@
       if (data.question) add('p',data.question,'gs-question');
       const items=data.choices||[];
       const hasPreferred=items.some(choice=>choice.primary);
+      // 고침 62 (12-18): 할 일 밖의 되돌아가기 단추(quiet, 강기슭 사진 창의 '현장에서 다시 찍기')는 밑줄 글로 작게 둔다.
+      // 이때 나머지 단추는 글 길이와 상관없이 같은 반 폭이다 (글이 긴 다시 찍기가 가장 넓어 눈에 띄던 것을 막는다).
+      choices.classList.toggle('with-quiet',items.some(choice=>choice.quiet));
       items.forEach((choice,index)=>{
         const button=document.createElement('button');
         button.type='button';
         button.textContent=choice.label;
         button.disabled=!!choice.disabled;
         // 사진을 짚는 창은 사진이 할 일이다. 하나뿐인 '다시 찍기·돌아가기'를 진한 단추로 만들지 않는다 (12-17 아이 흉내 점검).
-        if (choice.primary || (!hasPreferred && !data.pickPhoto && index===0 && items.length<3)) button.className='primary';
+        if (choice.primary || (!hasPreferred && !data.pickPhoto && index===0 && items.length<3 && !choice.quiet)) button.className='primary';
+        else if (choice.quiet) button.className='quiet';
         button.addEventListener('click',()=>{if(!button.disabled) choice.run?.();});
         choices.append(button);
       });
