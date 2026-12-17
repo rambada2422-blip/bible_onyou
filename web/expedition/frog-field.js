@@ -467,14 +467,21 @@
     closeLens();go('empty');
   }
   function secret(title,text){
-    write();chirp(true);dialog('숨은 길',title,[text],[next('현장으로',dismiss)],dismiss);
+    // 숨은 길 창을 닫은 뒤에도 그릇 쪽 길을 잠깐 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다).
+    // 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않아, 갈대 덧신 곁 '제작'만 거듭 누르게 되었다
+    // (12-18 아이 흉내 62·63판, 고침 64).
+    hintTime=clock+6;write();chirp(true);dialog('숨은 길',title,[text],[next('현장으로',dismiss)],dismiss);
   }
+  // 알림만 띄우는 동작 단추도 장면을 짚을 때처럼 그릇 쪽 길을 잠깐 다시 보여 준다.
+  // 11세 이상은 길 화살표가 단서를 본 뒤 잠깐만 떠서, 빵 굽는 사람 곁의 '살피기'만 거듭 누르면
+  // 할 일 글만 되풀이되었다 (12-18 아이 흉내 61판, 고침 63). 8~10세는 화살표가 늘 떠 있다.
+  function remind(text,seconds=6){hintTime=clock+seconds;notice(text);}
   function action(){
     if(!active||panel.open||focus)return;
     pointed='';
     switch(nearby){
       case 'canal':
-        if(state.step==='search')lens('canal');else notice('운하');break;
+        if(state.step==='search')lens('canal');else remind('운하');break;
       case 'bowl':
         if(state.step==='search')lens('bowl');
         else if(state.step==='quiet')inspectEmpty();
@@ -486,12 +493,12 @@
         state.overlook=true;secret('운하 전망',copy.overlook);break;
       case 'oven':
         if(state.photos.bowl&&!aftermath()){state.oven=true;secret('화덕 곁 · 출 8:3, 8:6',copy.oven);}
-        else notice(aftermath()?goals.quiet:goals.search);break;
+        else remind(aftermath()?goals.quiet:goals.search);break;
       case 'house':
-        notice(aftermath()?goals.quiet:goals.search);break;
+        remind(aftermath()?goals.quiet:'빵 굽는 사람이 있는 마당이에요. 그릇 쪽으로 가요.',9);break;
       default:
         if(state.completed)go('family');else if(state.step==='photoResult')showStep();
-        else notice(aftermath()?goals.quiet:goals.search);
+        else remind(aftermath()?goals.quiet:goals.search);
     }
   }
   function backHome(){
