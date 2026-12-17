@@ -93,13 +93,16 @@
         });
         // 8~10세 이야기(나이를 고른 게임): 지금 할 일 하나만 금빛이다 (cloud-lift.css). 아이 흉내 33판은 첫 사진 뒤에도
         // 늘 금빛인 '지금 찍기'를 구름이 뜨기 전에 거듭 눌러 (누를 때마다 영상이 멈춘다) 두 번째 사진까지 96초를 맴돌았다.
-        // 남은 사진의 때가 화면에 있으면 '지금 찍기', 뒤에 있으면 '재생' (흐르는 동안은 기다림), 앞에 있으면 '1초 전'.
+        // 남은 사진의 때가 화면에 있으면 '지금 찍기', 뒤에 있으면 '1초 뒤', 앞에 있으면 '1초 전'. 아이가 '재생'을 누르면 흐르는 동안 기다린다.
+        // 34판은 금빛 '재생'을 누른 뒤 구름이 뜨기(3초) 전 금빛이 없는 동안 찍은 사진 칸을 눌러 처음으로 되감기를 되풀이했다.
+        // '1초 뒤'는 누를 때마다 멈춰서 바로 다음 할 일을 보여 준다 (세 번이면 구름이 뜬다).
         if(young){
           const want=count()===2?-1:times[0]===null?0:1,here=phase(displayed===null?t:Math.min(6,displayed));
-          const todo=failed?'play':!ready?'wait':want<0||here===want?'snap':want===0?'back':video.paused?'play':'wait';
+          const todo=failed?'play':!ready?'wait':want<0||here===want?'snap':want===0?'back':video.paused?'later':'wait';
           d.dataset.todo=todo;
           play.toggleAttribute('data-todo',todo==='play');
           earlier.toggleAttribute('data-todo',todo==='back');
+          later.toggleAttribute('data-todo',todo==='later');
         }
       }
       function print(i){
