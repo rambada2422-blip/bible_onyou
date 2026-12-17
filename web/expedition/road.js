@@ -138,6 +138,8 @@
     walking = null,
     manual = false,
     frogClock = 0,
+    // 개구리 현장에서 셔터 박자를 놓친 횟수 (8~10세 '한 동작' 안내, frogFrameLead 참고). 저장하지 않는다.
+    frogMisses = 0,
     prevTime = null,
     modalClose = null,
     musicKey = '',
@@ -575,6 +577,18 @@
       })
     );
     return goals;
+  }
+  // 개구리 현장 8~10세 (아이 흉내 50판, 12-17): 금빛 '셔터'를 개구리가 뛰는 박자와 같은 간격으로 누르면 거듭 놓친다
+  // (봇은 세 번 놓친 뒤 되돌리기와 '한 동작'을 오가다 멈췄다). 틀 놀이(고침 47)처럼 두 번 놓친 뒤에는 박자 없이 찍는 길을 금빛으로 보인다:
+  // 찍을 개구리가 렌즈 안에 있으면 먼저 '한 동작'(개구리를 멈춰 한 동작씩 보기)이 금빛이고, 멈춘 뒤에는 개구리가 공중에 뜬 동작에서만
+  // '셔터'가 금빛이다 (takePhoto와 같은 기준). 색만 바꾸고 글·동작·판정은 그대로, 11~13세·14~19세도 그대로다.
+  function frogFrameLead() {
+    if (map.id !== 'frogs' || game.finished || s.wrap !== undefined || frogMisses < 2 || window.OnyouCampaign?.tier?.() !== 0) return false;
+    const range = game.gear === 'lens' ? 3.2 : 2.15;
+    const frog = frogPositions()
+      .filter((f) => Math.hypot(f.x - s.x, f.y - s.y) <= range)
+      .sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+    return !!frog && !s.flags[frog.id] && (!manual || frog.h < 0.48);
   }
   function youngStep(kilnLead) {
     let best = null;
@@ -1049,7 +1063,10 @@
     const kilnLead = kilnYoungLead();
     // 일곱 현장 8~10세 (아이 흉내 50판): 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (youngStep 참고).
     const step = youngStep(kilnLead);
-    $('rd-act').toggleAttribute('data-plain', lead || kilnLead || !!step);
+    // 개구리 현장 8~10세 (아이 흉내 50판): 셔터를 두 번 놓친 뒤에는 '한 동작'으로 멈춰 보며 찍게 한다 (frogFrameLead 참고).
+    const frame = !step && frogFrameLead();
+    $('rd-act').toggleAttribute('data-plain', lead || kilnLead || !!step || frame);
+    frameButton.toggleAttribute('data-todo', frame);
     root.querySelectorAll('[data-go]').forEach((b) => b.toggleAttribute('data-todo', b.dataset.go === step));
     planButton.toggleAttribute('data-todo', lead && !busy);
     hintButton.toggleAttribute('data-todo', kilnLead && !kilnStuck && (!kilnHelp || kilnHelp.level < 3));
@@ -1878,6 +1895,8 @@
       dirty = true;
       say(frog.late ? '조금 늦었다. 물방울만 튀었다. 다음 도약을 한 동작씩 살펴보자.' :
         '조금 이르다. 뒷다리가 아직 접혀 있다. 한 동작씩 보면 다리가 펴진다.');
+      frogMisses++;
+      showDesertPlan();
       return;
     }
     if (s.flags[frog.id]) {
@@ -2406,12 +2425,21 @@
     });
     if (studying) dialogBody.querySelector('.rd-spots button').focus();
   }
+  // 탐험 입구(시간표 첫 화면)로 나간다. 원정 메뉴와 8~10세 '길 끝의 기록'이 함께 쓴다.
+  function toEntrance() {
+    save();
+    location.assign(window.OnyouCampaign.home('home'));
+  }
   function journal() {
+    // 아이 흉내 50판 (run71, 12-17), 8~10세: 일곱 현장을 다 마친 '길 끝의 기록'에는 '지도 돌아가기'만 있어,
+    // 지도의 금빛 '여정 기록 열기'와 이 창 사이를 맴돌았다 (나가는 길은 ☰ 메뉴 안의 '탐험 입구'뿐이었다).
+    // 8~10세에는 메뉴의 '탐험 입구'를 이 창에 금빛으로 꺼내 두고 '지도 돌아가기'는 보통 색으로 둔다. 새 문구 없음, 11세 이상은 그대로.
+    const exit = game.finished && !tour && window.OnyouCampaign?.tier?.() === 0;
     panel(
       '출애굽기 원정',
       game.finished ? '길 끝의 기록' : '길에서 남긴 기록',
       game.entries.length ? '' : '아직 첫 현장을 걷고 있다.',
-      [['지도 돌아가기', close]],
+      exit ? [['탐험 입구', toEntrance], ['지도 돌아가기', close, 'minor']] : [['지도 돌아가기', close]],
       (box, ops) => {
         const found = game.entries.filter(e => e.sketch).length + Number(!game.finished && !!s.sketch);
         box.insertBefore(newEl('p','탐험대 비밀 그림 ' + found + ' / 7' + (!game.finished && s.sketch ? ' · ' + map.sketch.name : ''),'rd-discovery'), ops);
@@ -2460,7 +2488,7 @@
     }
     panel('출애굽기', '원정 메뉴', '이 기기에 자동 저장된다.', [
       ['지도 돌아가기', close],
-      ['탐험 입구', () => { save(); location.assign(window.OnyouCampaign.home('home')); }, 'minor'],
+      ['탐험 입구', toEntrance, 'minor'],
       ['나일강 부두 탐험', () => { close(); document.getElementById('cx-quay').click(); }],
       ['물벽 사이로', () => { location.hash = map.id === 'sea' ? 'crossing-journey' : 'crossing'; }],
       [

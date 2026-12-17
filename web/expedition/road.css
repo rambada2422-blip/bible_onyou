@@ -726,6 +726,8 @@ body.on-road {
 /* 아이 흉내 50판 (12-17), 고센 수레 퍼즐 8~10세: 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 옮긴다 (road.js kilnYoungLead).
    크기가 바뀌지 않게 테 굵기·글자 크기는 그대로 두고 색만 바꾼다. */
 .rd-actions button.rd-hint[data-todo] {background:#ecc783;border-color:#ecc783;color:#222e2c}
+/* 아이 흉내 50판 (12-17), 개구리 현장 8~10세: 셔터를 두 번 놓친 뒤 '한 동작' 금빛 (road.js frogFrameLead). 크기 그대로. */
+.rd-actions button.rd-freeze[data-todo] {background:#ecc783;border-color:#ecc783;color:#222e2c}
 /* 아이 흉내 50판 (12-17), 원정 일곱 현장 8~10세: 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (road.js youngStep). 화살표는 진하게. */
 /* 홍해 발자국 안내(.rd-guide-next)보다 앞서도록 .rd-shell을 붙인다. */
 .rd-shell .rd-pad button[data-todo] {background:#ecc783;border-color:#ecc783}

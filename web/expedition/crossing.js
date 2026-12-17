@@ -733,7 +733,22 @@
       echo(s.song);
       by('detail').textContent =
         '『탐험대 이야기』 내 가락이 메아리로 돌아온다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
+      songLead(false);
     }
+  }
+  // 아이 흉내 50판 (run70, 12-17), 8~10세: '건너편의 노래'에서 소고 장단(세 번)을 친 뒤에도 '소고 두드리기'만 진한 단추라,
+  // 봇은 다른 단추를 찾다 '다른 길로 건너기'를 골라 바다를 처음부터 다시 건넜다. 장단을 마친 뒤에는 진한 단추를
+  // '원정에서 계속'(원정에서 오지 않았으면 '일곱 현장 원정')으로 옮긴다. 다른 장면의 '다 마친 뒤 나가는 단추만 진하게'와 같다.
+  // 단추 글·차례·동작은 그대로이고 소고는 계속 칠 수 있다. 초점은 장단을 치는 중에는 옮기지 않고, 창을 다시 열 때만 그 단추에 둔다.
+  // 11~13세·14~19세와 후반 원정(#crossing-campaign)은 그대로다.
+  function songLead(focus) {
+    if (tour || mode !== 'end' || settings.tier() !== 0 || s.song?.length !== 3) return;
+    const list = by('choices'),
+      next = [...list.children].find((b) => b.textContent === (fromJourney ? '원정에서 계속' : '일곱 현장 원정'));
+    if (!next || next.classList.contains('cx-primary')) return;
+    list.querySelector('.cx-primary')?.classList.remove('cx-primary');
+    next.classList.add('cx-primary');
+    if (focus) next.focus({ preventScroll: true });
   }
   function ending() {
     s.z = limit;
@@ -787,6 +802,7 @@
         ]
       ]
     );
+    songLead(true);
   }
   function actDown() {
     if (mode !== 'walk' || heldAction) return;
