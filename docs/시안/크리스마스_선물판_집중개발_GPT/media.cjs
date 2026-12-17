@@ -37,6 +37,8 @@ const tables = ['palaceAudio','palaceWatchImages','redSeaImages','bondageImages'
     await p.goto(pathToFileURL(path.resolve(sian)).href);
     await p.locator('#sian-start button[data-mode="new"]').first().click();
     assert.equal(await p.locator('#sian-start').isVisible(),false);
+    const counts=await p.evaluate(names=>names.map(name=>Object.keys(BO[name]).length),tables);
+    assert.deepEqual(counts,[0,3,0,0,0,0,0,0,4]);
     const sample=await p.evaluate(()=>[BO.passoverAttire,BO.palaceWatchImages.road,BO.sceneAudio['passover-ready']].map(v=>v.slice(0,11)));
     assert.deepEqual(sample,['data:image/','data:image/','data:audio/']);
     assert.deepEqual(errors,[]);

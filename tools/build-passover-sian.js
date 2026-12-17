@@ -24,11 +24,17 @@ if (!sourceText.includes('data-bo-table=')) {
   sourceText = fs.readFileSync(source, 'utf8');
 }
 const wanted = new Set(Object.entries(keep).flatMap(([name, keys]) => keys.map(key => name + '/' + key)));
+const tables = {};
 const lines = sourceText.split('\n').filter(line => {
   const match = block.exec(line);
+  if (match && match[1]) tables[match[1]] = {};
   return !match || wanted.delete(match[1] + '/' + match[2]);
 });
 if (wanted.size) throw new Error('유월절 자료 누락 ' + [...wanted].join(', '));
+
+// 빈 표도 유지해야 시안이 제외한 소리를 외부 파일에서 다시 찾지 않는다.
+const firstMedia = lines.findIndex(line => block.test(line));
+lines.splice(firstMedia, 0, '<script>window.BO = window.BO || {}; Object.assign(BO, ' + JSON.stringify(tables) + ');</script>');
 
 // 시작 화면: 무음/소리, 처음부터/이어서, 예전 방식, 예전 저장을 고른다. 방에서 '← 시안 메뉴'로 돌아온다.
 const launcher = `
