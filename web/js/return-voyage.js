@@ -464,7 +464,11 @@
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
         mark();
-        content.append(list,button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary'));
+        // 8~10세는 지금 할 일 하나만 금빛: 사진은 처음부터 한 장이 골라져 있으니 들고 돌아가는 단추다.
+        // 37판은 금빛이 없어 사진 카드만 거듭 눌렀다 (고른 사진의 주황 테가 누를 곳처럼 보인다).
+        const carry=button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary');
+        carry.toggleAttribute('data-todo',young);
+        content.append(list,carry);
         return;
       }
       head('가져갈 사진 한 장','풍경에서 담고 싶은 자리를 짚고 셔터를 눌러요.','wild-clockwork');
@@ -490,7 +494,10 @@
         aim(target);
       }
       for(const k of ['camp','road'])switches.append(button(views[k],()=>compose(k),'rv-choice'));
-      content.append(switches,frame,sample,button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
+      // 8~10세: 담을 자리가 처음부터 하나 골라져 있으니 셔터 단추 하나만 금빛 (시내산 사진을 들고 가는 카드는 그대로).
+      const shoot=button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary');
+      shoot.toggleAttribute('data-todo',young);
+      content.append(switches,frame,sample,shoot);
       if (previous) {
         const use=button('',()=>keep(previous),'rv-use');
         use.append(photoCard(previous,young?'시내산에서 찍은 내 사진을 들고 연구실로 돌아가기':'시내산에서 찍은 내 사진으로 귀환하기'));content.append(use);
@@ -548,6 +555,8 @@
           fx('tap');return;
         }
         trip.filed=true; fx('found'); next(lab);
+        // 8~10세: 칸을 찾은 그때 금빛 건네기 단추가 보이게 한다 (작은 화면에서는 연구실 그림 아래 화면 밖이었다).
+        if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
       });
       if (trip.filed) {
         const cells=board.querySelectorAll('button');
@@ -588,10 +597,15 @@
           const album=albumButton(photo,app.state.roadTier||app.state.tier);
           if (album) content.append(album);
         }
-        else content.append(button('최현 박사에게 사진 건네기',()=>{
-          if (trip.delivered) return;
-          trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
-        },'rv-primary'));
+        else {
+          const give=button('최현 박사에게 사진 건네기',()=>{
+            if (trip.delivered) return;
+            trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
+          },'rv-primary');
+          // 8~10세는 칸을 찾은 뒤 건네기 단추 하나만 금빛.
+          give.toggleAttribute('data-todo',app.state.tier==='t1');
+          content.append(give);
+        }
       }
     }
     dialog.addEventListener('close',()=>{

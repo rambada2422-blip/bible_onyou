@@ -279,6 +279,8 @@
 .rv-tray .rv-part[data-todo],.rv-machine .rv-socket[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
 /* 홈은 금빛 기계 몸통 위에 있어 테를 짙게 하고 둘레에 짙은 고리를 두른다 (그림자라 자리는 그대로). */
 .rv-machine .rv-socket[data-todo] {border-color:#412e19;box-shadow:0 0 0 3px #412e19,0 0 0 8px #ffdc74cc}
+/* 8~10세 돌아가는 길 (37판, 고침 37): 사진을 들고 돌아가기 · 사진 찍고 돌아가기 · 최현 박사에게 건네기 가운데 지금 누를 단추 하나만 금빛. 색만 바꾼다. */
+.rv-dialog .rv-primary[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
 .rv-switches {display:flex;gap:.45rem;margin-bottom:.6rem}
 .rv-frame {position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;aspect-ratio:2.05;min-height:142px;overflow:hidden;background:#334849;border-radius:6px}
 .rv-frame>img,.rv-frame>canvas {position:absolute;width:100%;height:100%;inset:0;pointer-events:none}

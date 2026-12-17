@@ -3,7 +3,8 @@
 // 부품을 고르면 같은 모양의 홈에 금빛 그림자가 생기지만, 홈이 금빛 기계 몸통 위라 잘 보이지 않는다.
 // 1) 8~10세 (탐험 입구의 #tabernacle): 고른 부품이 없으면 아직 끼우지 않은 첫 부품만 금빛 (톱니바퀴 → 나침반 바늘 → 등불 유리).
 //    부품을 고르면 같은 모양의 홈만 금빛 (금빛이 아닌 부품을 골라도 그 부품의 홈). 고르기 전에 홈을 누르거나 다른 모양의 홈을
-//    눌러도 그대로다. 하나를 끼우면 다음 부품, 새로 고쳐도 같다. 셋을 다 끼우면 '가져갈 사진 한 장'으로 넘어가고 표시가 없다.
+//    눌러도 그대로다. 하나를 끼우면 다음 부품, 새로 고쳐도 같다. 셋을 다 끼우면 '가져갈 사진 한 장'으로 넘어가고 조립 표시가 없다
+//    (그 창에서는 셔터 단추만 금빛, 고침 37).
 // 2) 8~10세 원정 (#road-tent): 같은 차례.
 // 3) 11~13세 (입구와 원정): 금빛 표시 없음 (원래 색). 부품과 홈은 색만 바뀐다 (나이와 상관없이 같은 단추는 같은 크기·테·굵기).
 'use strict';
@@ -145,10 +146,10 @@ async function play(browser, origin, plan) {
   await part(2).tap();
   await check(['fit', 2], '등불 유리를 고른 뒤', [0, 1], 2);
   await socket(2).tap();
-  // 셋을 다 끼우면 다음 장면. 조립 창의 표시는 남지 않는다.
+  // 셋을 다 끼우면 다음 장면. 조립 창의 표시는 남지 않는다 (8~10세는 다음 장면의 셔터 단추만 금빛, 고침 37 · carry-photo-young.js).
   await heading.filter({hasText:'가져갈 사진 한 장'}).waitFor();
   const after = await look();
-  assert.deepEqual([after.parts.length, after.sockets.length, after.marked], [0, 0, []], name + ' 다 끼운 뒤 표시 없음');
+  assert.deepEqual([after.parts.length, after.sockets.length, after.marked], [0, 0, young ? ['사진 찍고 연구실로 돌아가기'] : []], name + ' 다 끼운 뒤 조립 표시 없음');
   const saved = await p.evaluate(() => JSON.parse(localStorage.bo_demo_v1));
   const trips = JSON.stringify(saved).match(/"fitted":\[[^\]]*\]/g) || [];
   assert(trips.some(t => ['gear', 'needle', 'lens'].every(id => t.includes(id))), name + ' 세 부품 저장 ' + trips.join(' '));
