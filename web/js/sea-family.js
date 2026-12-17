@@ -305,5 +305,6 @@
     },{once:true});
     document.body.append(root);root.showModal();load();back.focus({preventScroll:true});
   }
-  BO.familyFilm={entry};
+  // 행렬 화면이 '다 마침'을 알 수 있게 (아이 흉내 22판): 이 나이의 사진을 영상 순서대로 다 이었는가.
+  BO.familyFilm={entry,done:()=>{const k=tier();return read(k).index===ranges[k].length;}};
 })();

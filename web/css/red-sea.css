@@ -153,6 +153,10 @@
 .rs-print {width:calc((100% - 12px)/3);background:#fffaf0;padding:5px;border-radius:5px;box-sizing:border-box;font-size:.89rem;}
 .rs-print-view {display:block;width:100%;background-size:333.333% auto;margin-bottom:4px;border-radius:3px;}
 .rs-footer .rs-film-entry {flex-basis:100%;color:#ffdc96;border-color:#c8af73;}
+/* 아이 흉내 22판 (12-17), 8~10세: 행렬에서 할 일을 다 마치면 금빛은 나가는 단추 하나만 (행렬 → 홍해 영상 → 홍해 본편). */
+.rs-film-screen[data-finished] .rs-film-back {background:#f4c56f;border:1px solid #f5d491;border-radius:8px;color:#26383c;font-weight:bold;padding:4px 11px;}
+.rs-film-screen[data-finished] .rs-replay {color:inherit;font-weight:normal;}
+.rs-film-screen[data-finished] :is(.rs-primary,.sf-enter) {background:#20454e;border-color:#88a7a6;color:#fff4db;}
 .rs-photos:not(:empty){margin-top:9px;}
 .rs-photos b {display:block;margin-bottom:6px;}
 @media (max-width:739px) and (orientation:landscape) {

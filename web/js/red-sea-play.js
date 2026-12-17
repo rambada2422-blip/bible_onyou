@@ -608,6 +608,7 @@
           const playing=!video.paused;
           video.pause();
           return {muted:video.muted||video.volume===0,leave(){
+            finished();
             if(!playing||closed||!video.isConnected)return;
             play();return playPause;
           }};
@@ -616,6 +617,12 @@
       }else sheet.append(el('div',{class:'rs-film-row'},prev,next),el('h3',{},'장면 고르기'),pick);
       function markPhotos(){
         targets.forEach((b,i)=>{b.textContent=subjects[i].name+' 찾기'+(collected()&(1<<i)?' ✓':'');});
+        finished();
+      }
+      // 아이 흉내 22판 (12-17), 8~10세: 행렬에서 할 일(아이·소·양 찾기와 한 가족 사진)을 다 마친 뒤에는 금빛을 나가는 단추 하나에만 둔다
+      // (행렬 → 홍해 영상 → 홍해 본편). 다 마친 가족 사진 단추와 '처음부터 다시 보기'의 금빛을 거둔다. 11세 이상과 다 마치기 전은 그대로.
+      function finished(){
+        screen.toggleAttribute('data-finished',app.state.tier==='t1'&&collected()===(1<<subjects.length)-1&&BO.familyFilm.done());
       }
       markPhotos();
       function look(index){
@@ -666,7 +673,7 @@
         const playing=!video.paused,position=video.currentTime;
         video.pause();remember();
         show(true,()=>{
-          app.show(screen);
+          app.show(screen);finished();
           applySound();
           if(video.currentTime!==position&&video.readyState>=1)video.currentTime=position;
           sync();crowdButton.focus({preventScroll:true});
