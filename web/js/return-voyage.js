@@ -398,6 +398,17 @@
         });
         content.append(log);
       }
+      // 8~10세는 지금 할 일 하나만 금빛: 고른 부품이 없으면 아직 끼우지 않은 첫 부품, 고르면 같은 모양의 홈.
+      // 36판은 금빛이 없어 부품만 거듭 눌렀다 (홈의 금빛 그림자는 금빛 기계 위라 잘 보이지 않는다).
+      const slots={},items={};
+      function todo() {
+        if (app.state.tier!=='t1') return;
+        const pick=selected?null:parts.find(q=>!trip.fitted.includes(q.id))?.id;
+        for (const q of parts) {
+          slots[q.id].toggleAttribute('data-todo',q.id===selected);
+          items[q.id].toggleAttribute('data-todo',q.id===pick);
+        }
+      }
       for (const p of parts) {
         const fitted=trip.fitted.includes(p.id);
         const slot=button(p.symbol,()=>{
@@ -419,6 +430,7 @@
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
           feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
           machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',app.state.tier==='t1'&&b===slot));
+          todo();
           focusPart(machine.querySelector('button:not(:disabled)'));
         },'rv-part');
         item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
@@ -426,7 +438,9 @@
         if(showPieces)item.append(ribbon(p));
         if(!fitted)draggable(item,p,machine);
         tray.append(app.tapAfterDrag(item));
+        slots[p.id]=slot; items[p.id]=item;
       }
+      todo();
     }
     function camera() {
       const own=tour?ownPhotos():[];
