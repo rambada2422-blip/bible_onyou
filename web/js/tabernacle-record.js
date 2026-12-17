@@ -417,7 +417,23 @@
       voyage.hidden=!saved.campMark || !saved.roadMark;
       voyage.textContent=saved.trip?.arrived?voyageAgain:voyageReady;
       stamps.hidden=!saved.campMark && !saved.roadMark;
-      tourMarks();
+      tourMarks();cue();
+    }
+    // 8~10세는 지금 할 일 하나만 금빛이다 (tabernacle-observe.css). 아이 흉내 47판은 금빛 머리의 '선택 · 돗자리 말고 펴기'와
+    // 선택 장면부터 열었고, 꼭 찍을 두 표식의 ＋는 어두운 단추라 성막에 들어온 지 4분이 지나도 찍지 않았다.
+    // 보이는 ＋를 아직 안 찍었으면 ＋, 아니면 안 찍은 때의 단추 ('머문 때'·'떠난 때'), 두 표식 뒤에는 타임머신 준비 단추.
+    // 연구실에 다녀온 뒤에는 표시를 거둔다 (원래 색).
+    let page=null;
+    function cue() {
+      if (!young || !page) return;
+      const camp=split<=20, road=split>=80;
+      const todo=saved.trip?.arrived ? '' : camp&&!saved.campMark || road&&!saved.roadMark ? 'pin'
+        : !saved.campMark ? 'camp' : !saved.roadMark ? 'road' : 'voyage';
+      if (todo) page.dataset.todo=todo; else delete page.dataset.todo;
+      mapPin.toggleAttribute('data-todo',todo==='pin');
+      still.toggleAttribute('data-todo',todo==='camp');
+      move.toggleAttribute('data-todo',todo==='road');
+      voyage.toggleAttribute('data-todo',todo==='voyage');
     }
     function read(ref,key) {
       const trigger=key==='camp' && saved.campMark ? campPrint : key==='road' && saved.roadMark ? roadPrint : seal;
@@ -456,6 +472,7 @@
         previous=index;
       }
       score.setCue(value<50?'wild-tents':'wild-road',.16);
+      cue();
     }
     slider.addEventListener('input',()=>set(Number(slider.value)));
     let pointer=null;
@@ -472,7 +489,7 @@
     const leave=callback=>()=>{listeners.abort();effects.stop();score.close();callback();};
     const screen=el('main',{class:'screen xt-screen xt-weave tent-ending'},
       el('nav',{class:'xt-nav'},select(tour?'원정 화면':'탐험 입구',leave(home),'xt-link'),score.button),
-      el('div',{class:'xt-scroll'},el('article',{class:'tent-page'},
+      el('div',{class:'xt-scroll'},page=el('article',{class:'tent-page'},
         el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
         el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
         packing.block,BO.cloudLift.entry(saved,fx),detours,el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
