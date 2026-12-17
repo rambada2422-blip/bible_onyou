@@ -174,6 +174,8 @@
   function quest(){
     if(state.completed){go('family');return;}
     if(state.step==='quiet'){notice(goals.quiet);return;}
+    // 수첩을 덮으면 그릇 쪽 길을 6초 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다). 흙마당 수첩과 같다 (12-18 아이 흉내 63~65판, 고침 65).
+    hintTime=Math.max(hintTime,clock+6);
     const notes=discoveries();
     dialog('휴의 수첩',goals.search,[node('p','◒','trail-icon'),age===0?copy.arrival:copy.arrivalOlder,...(notes?['『탐험대 이야기』 '+notes]:[])],
       [next('현장으로',dismiss)],dismiss);

@@ -112,7 +112,7 @@
     const events=new AbortController();
     let sound=options.sound!==false,running=true,stage,raf=0,prev=0,t=0,lastSave=0;
     let dx=0,dz=0,id=null,heading=.45,crouch=false,near='',idle=0,hintIndex=0,hinted=false;
-    let afterTime=0,noticeTime=0,slow=0,shook=false,highView=false,voice=null,cancel=null,clip=null;
+    let afterTime=0,noticeTime=0,slow=0,shook=false,highView=false,voice=null,cancel=null,clip=null,pointUntil=0;
     let aim={x:.08,y:.82},panning=null,framed=false,missedShots=0,aimGlide=0;
     let persistence=true;
     section.hidden=false;section.classList.add('kiln-field');
@@ -185,6 +185,10 @@
     panel.addEventListener('cancel',e=>{e.preventDefault();(cancel||pause)();},{signal:events.signal});
     panel.addEventListener('close',()=>{if(!panel.open)delete section.dataset.panel;},{signal:events.signal});
     function feedback(line){note.textContent=line;noticeTime=t+4;}
+    // 고침 67 (12-18): 알림만 띄우는 '살피기'를 누르거나 수첩·샤론 창을 닫으면 11세 이상도 갈 곳 쪽 화살표를 6초 보여 준다
+    // (창이 열린 동안은 t가 멈춘다). 창을 닫으면 기다린 시간이 0으로 돌아가, 14~19세 봇은 '살피기'와 수첩만 거듭 열고
+    // 화살표를 끝내 보지 못했다 (12-18 아이 흉내 66판, 경계 쪽 거점 앞 같은 화면 10번). 개구리 현장·흙마당과 같은 방식.
+    function aside(){pointUntil=Math.max(pointUntil,t+6);}
     function go(step){
       if(step==='reward')s.completed=true;
       if(step==='family')s.retake=false;
@@ -385,6 +389,7 @@
       resetIdle();
     }
     function hints(){
+      aside();
       if(['worker','yard','yardPhoto'].includes(s.step)){
         const message=s.step==='yardPhoto'?'붕대 감은 팔과 짐승을 관측틀에 함께 담아요.':'작업자가 손으로 가리킨 쪽을 살펴봐요.';
         dialog('『탐험대 이야기』 가방 속 샤론','현장 단서',[message],[next('현장으로',dismiss)],dismiss,'hints');return;
@@ -393,6 +398,7 @@
         [button('','다음 단서',()=>hintTo(line)),next('현장으로',dismiss)],dismiss,'hints');hintTo(line);
     }
     function journal(){
+      aside();
       const content=[s.step==='camp'?(age===0?manuscript.arrive:manuscript.older):goal.textContent];
       if(s.photo)content.push(picture(s,age===1));
       if(s.strapped)content.push(manuscript.strap);if(s.high)content.push(manuscript.high);
@@ -453,7 +459,7 @@
         if(afterTime>=3)go('yard');return;
       }
       if(s.step==='yard'){
-        if(near==='yard')go('yardPhoto');else feedback('작업자가 가리킨 뜰로');return;
+        if(near==='yard')go('yardPhoto');else{feedback('작업자가 가리킨 뜰로');aside();}return;
       }
       if(s.step==='after'){
         if(afterTime<1.4)return;
@@ -478,7 +484,7 @@
         if(near==='lookout'){go('film');return;}
         if(near==='camp'){journal();return;}
       }
-      feedback(s.step==='camp'?'경계 쪽 거점으로':'좁은 길을 지나 작업장 바깥 전망으로');
+      feedback(s.step==='camp'?'경계 쪽 거점으로':'좁은 길을 지나 작업장 바깥 전망으로');aside();
     }
     function steer(e){
       const b=stick.getBoundingClientRect(),r=Math.max(1,b.width*.38);
@@ -598,7 +604,7 @@
         // (12-17 아이 흉내 9판: 거점을 기록한 뒤에도 커진 '거점 살피기'로 수첩만 거듭 열었다.)
         act.classList.toggle('young',age===0&&Boolean(near)&&!(near==='camp'&&s.step!=='camp'));
         const target=guide(),gx=target.x-s.x,gz=target.z-s.z;
-        hint.hidden=!(age===0||hinted||s.step==='lookout');
+        hint.hidden=!(age===0||hinted||s.step==='lookout'||t<pointUntil);
         if(!hint.hidden){
           const direction=Math.round(Math.atan2(gz,gx)*4/Math.PI+8)%8;
           const label=age===0&&s.step==='camp'&&near==='camp'?'거점 살피기를 눌러요':

@@ -390,7 +390,7 @@
     function locate(retry) {
       show('locate',{eyebrow:'휴의 사진 · 현장 위치 확인',title:'사진에 장소 붙이기',mount:pairOf(run.album),
         body:retry?'주민이 가리킨 담 너머 밭과 사진을 다시 살펴보세요.':'말씀의 ‘고센 땅’은 어느 사진일까요? 주민이 가리킨 곳과 말씀의 지명을 대조해요.',
-        verse:content.verse,source:content.credit,
+        verse:content.verse,source:content.credit,answers:true,
         choices:[choice('애굽 집 앞 사진',()=>locate(true)),choice('고센 밭길 사진',()=>finish(false))]});
     }
     function activePage() {

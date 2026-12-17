@@ -151,7 +151,12 @@
   function discoveries(){
     return s.overlook?[el('p','『탐험대 이야기』 우리 곁 전망 · 목자와 염소',s.step==='family'?'family-sighting':'')]:[];
   }
+  // 수첩·작업대·전망·등불 창을 닫으면 지금 갈 곳 쪽 길을 6초 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다).
+  // 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않아, 11세 이상은 작업대 곁 '살피기'·'조립'과 수첩만
+  // 거듭 열었다 (12-18 아이 흉내 65판, 개구리 현장 고침 64와 같은 방식, 고침 65).
+  function aside(){pointed='';hintUntil=Math.max(hintUntil,time+6);}
   function nightBook(){
+    aside();
     // The lamp illuminates only the travellers' own notebook.
     const page=el('section','','dust-lamp-page');
     page.append(el('p',c.lamp),...(s.photo?[photograph()]:[el('p',c.question)]),...discoveries());
@@ -354,6 +359,7 @@
   }
   function leaveEra(){if(s.lamp||s.wick)returnKit(leave);else leave();}
   function bench(){
+    aside();
     if(s.lamp){
       dialog('『탐험대 이야기』','작업대',[c.lamp],[
         next('현장으로',dismiss),btn('등불로 수첩 읽기',nightBook),btn('작업대에 돌려놓기',()=>returnKit(dismiss))
@@ -371,7 +377,7 @@
     pointed='';
     if(near==='bench'){bench();return;}
     if(near==='pen'){
-      s.overlook=true;save();dialog('숨은 길','우리 곁 전망',[c.view],[next('현장으로',dismiss)],dismiss);return;
+      aside();s.overlook=true;save();dialog('숨은 길','우리 곁 전망',[c.view],[next('현장으로',dismiss)],dismiss);return;
     }
     if(near==='soil'&&s.step==='search'){
       go('lens');if(byKey)by('dustCue').textContent=keyCue;return;
@@ -391,6 +397,7 @@
   function quest(){
     if(s.completed){go('family');return;}
     if(s.step==='witness'||s.step==='lens')return;
+    aside();
     const intro=s.step==='search';
     const body=intro?[el('p','⚲','trail-icon'),c.question]:[s.step==='stairs'?c.gesture:c.compare];
     dialog('휴의 수첩',stepGoal(),[...body,...discoveries()],

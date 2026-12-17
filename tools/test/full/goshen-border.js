@@ -281,9 +281,15 @@ async function run(browser, origin, tier, name, muted) {
       assert.match(await panel.innerText(),/대한성서공회.*1961/);
     }
     if(tier==='middle') {
+      // 고침 66 (12-18): 답 두 단추는 같은 보통 색이다. 진한 단추가 없는 두 단추 줄은 첫 단추가 저절로 진해져,
+      // 틀린 답 '애굽 집 앞 사진'이 진한 단추였다 (아이 흉내 65판에서 11~13세 봇이 네 번 누름).
+      const darkAnswers=()=>panel.locator('.gs-choices button.primary').allInnerTexts();
       await button(page,'사진에 장소 붙이기').tap();
+      await button(page,'애굽 집 앞 사진').waitFor();
+      assert.deepEqual(await darkAnswers(),[],'사진에 장소 붙이기: 답 단추를 진하게 칠하지 않음');
       await button(page,'애굽 집 앞 사진').tap();
       await panel.getByText('주민이 가리킨 담 너머 밭과 사진을 다시 살펴보세요.').waitFor();
+      assert.deepEqual(await darkAnswers(),[],'다시 고를 때도 답 단추를 진하게 칠하지 않음');
       await button(page,'고센 밭길 사진').tap();
     }
     if(tier==='older') {
