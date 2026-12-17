@@ -91,6 +91,16 @@
           button.dataset.photo=String(filled);
           note.textContent=phases[i]+(filled?' · '+times[i].toFixed(1)+'초':'');
         });
+        // 8~10세 이야기(나이를 고른 게임): 지금 할 일 하나만 금빛이다 (cloud-lift.css). 아이 흉내 47판은 첫 사진 뒤에도
+        // 늘 금빛인 '지금 찍기'를 구름이 뜨기 전에 거듭 눌러 (누를 때마다 영상이 멈춘다) 두 번째 사진까지 96초를 맴돌았다.
+        // 남은 사진의 때가 화면에 있으면 '지금 찍기', 뒤에 있으면 '재생' (흐르는 동안은 기다림), 앞에 있으면 '1초 전'.
+        if(young){
+          const want=count()===2?-1:times[0]===null?0:1,here=phase(displayed===null?t:Math.min(6,displayed));
+          const todo=failed?'play':!ready?'wait':want<0||here===want?'snap':want===0?'back':video.paused?'play':'wait';
+          d.dataset.todo=todo;
+          play.toggleAttribute('data-todo',todo==='play');
+          earlier.toggleAttribute('data-todo',todo==='back');
+        }
       }
       function print(i){
         const canvas=cells[i].canvas;

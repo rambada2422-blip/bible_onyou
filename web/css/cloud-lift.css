@@ -73,3 +73,10 @@
   .cl-cuts {margin-top:5px}
   .cl-print canvas {max-height:58px}
 }
+/* 아이 흉내 47판 (12-17), 8~10세 성막 구름 관찰경: 지금 할 일 하나만 금빛 (cloud-lift.js young).
+   찍을 때가 아니면 '지금 찍기'는 보통 단추 색이다. 남은 사진의 때가 뒤에 있으면 '재생', 앞에 있으면 '1초 전'이 금빛이고,
+   영상이 흐르는 동안에는 구름이 뜰 때까지 기다린다. 색만 바꾼다 (단추 크기 그대로). */
+.cl-view[data-todo=play] .cl-side .cl-snap,
+.cl-view[data-todo=back] .cl-side .cl-snap,
+.cl-view[data-todo=wait] .cl-side .cl-snap {background:#e5dbc0;color:#233d37;border-color:#9d885d}
+.cl-view[data-todo] .cl-control button[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
