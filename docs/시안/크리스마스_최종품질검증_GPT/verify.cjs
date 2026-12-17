@@ -7,7 +7,7 @@ const base = process.argv[2] || 'http://127.0.0.1:3722';
 const out = path.resolve(process.argv[3] || 'dist/final-quality');
 const mode = process.argv[4] || 'walk';
 fs.mkdirSync(out, {recursive:true});
-const sizes = [[320,568],[360,800],[390,844],[412,915],[844,390],[768,1024],[1280,800]];
+const sizes = [[320,568],[360,800],[390,844],[412,915],[844,390],[768,1024],[1024,768],[1280,800],[1366,768]];
 const log = {};
 const save = () => fs.writeFileSync(path.join(out, mode + '.json'),JSON.stringify(log,null,2));
 async function shot(p,id) {
@@ -281,7 +281,14 @@ async function timedWalk(p,alreadyEntered=false){
     assert.ok(await guide.isVisible(), 'one tap keeps the instruction on screen');
     await shot(p, 'guide');
   }
-  await stick.walk(-5.65,.25);await f.locator('#gs-action').click();await button(f,'골목으로 걷기').click();mark('family');
+  // 가족의 관찰 반경 안에서 입구로부터 한 몸길이(1.7)보다 멀리 걷는다.
+  await stick.walk(-4.82,.30);await f.locator('#gs-action').click();
+  if (await f.locator('.gs-field-photo').count()) {
+    const image = f.locator('.gs-field-photo img');
+    assert.deepEqual(await image.evaluate(async el => { await el.decode(); return [el.naturalWidth, el.naturalHeight]; }), [320,240]);
+    await shot(p,'family-receipt');
+  }
+  await button(f,'골목으로 걷기').click();mark('family');
   if (hasJournal) assert.equal(await guide.isVisible(), false, 'instruction clears after walking');
   await stick.walk(-1.8,0);await stick.walk(0,0);await f.locator('#gs-action').click();await button(f,'계속 걷기').click();mark('corner');
   await stick.walk(0,-1.8);await stick.walk(3.30,-1.50);
