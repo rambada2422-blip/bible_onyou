@@ -121,7 +121,12 @@ fs.mkdirSync(out, { recursive: true });
     const lineCount = sight.reduce((n, [, list]) => n + list.length, 0);
     assert(lineCount >= 2, '모퉁이에서는 집이 실제로 앞사람 시선을 가로지른다 ' + JSON.stringify(sight));
     await p.evaluate(() => stepFrames(1, 16));
-    await p.screenshot({ path: path.join(out, '01-모퉁이-두집옅게.jpg'), quality: 84 });
+    // 수동 RAF에서 다음 프레임을 기다리지 않고, 방금 판정한 합성 화면을 그대로 찍는다.
+    const capture = await context.newCDPSession(p);
+    try {
+      const {data} = await capture.send('Page.captureScreenshot', {format:'jpeg',quality:84,fromSurface:true});
+      fs.writeFileSync(path.join(out,'01-모퉁이-두집옅게.jpg'), Buffer.from(data,'base64'));
+    } finally { await capture.detach(); }
     results.push('모퉁이 (0.61, 0.04): 청록 천 집 ' + corner.alphas['house-cloth'] + ' · 남동 집 ' + corner.alphas['house-se'] + ' · 다리~몸통 시선 ' + lineCount + '곳 모두 옅음');
 
     /* 4b. 모퉁이에서 바로 돌아서기: 두 집이 다시 밝아지지 않는다 */
