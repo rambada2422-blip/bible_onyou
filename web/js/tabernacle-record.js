@@ -450,6 +450,9 @@
       if (!saved[key]) fx('found');
       saved[key]=true; set(split); showStamps(); app.save();
       (key==='campMark'?campPrint:roadPrint).focus();
+      // 8~10세: 두 표식을 다 찍은 그때 금빛 타임머신 준비 단추가 보이게 한다. 아이 흉내 34판은 두 번째 ＋를 찍은 뒤
+      // 그 단추가 도장 사진 아래 화면 밖이라 보이는 도장 사진(말씀 두루마리)과 구름 관찰경으로 갔다. 도장 사진은 그대로 보인다.
+      if (young && page?.dataset.todo==='voyage') voyage.scrollIntoView({block:'nearest'});
     }
     const keys=['갈 길을 기다리는 진영','두 기록 비교','구름이 떠오른 뒤의 행렬'];
     let previous=-1;

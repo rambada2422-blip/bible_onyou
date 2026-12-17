@@ -5,6 +5,9 @@
 //    '떠난 때'를 먼저 눌러도 그 자리의 ＋가 금빛 (어느 표식부터 찍어도 된다). 머문 진영을 찍으면 '떠난 때'가 금빛 (새로 고쳐도 같음),
 //    길 위의 행렬까지 찍으면 '타임머신 타고 돌아갈 준비'만 금빛. 그동안 선택 활동 머리, 눌린 때 단추, '수첩 열기'는 금빛이 아니다.
 //    연구실에 다녀온 뒤 (trip.arrived)에는 표시를 거두고 원래 색. 단추는 색만 바뀐다 (크기·테·굵기 그대로).
+//    34판에서 찾음 (고침 34): 두 번째 ＋를 찍은 뒤 금빛 타임머신 준비 단추가 도장 사진 아래 화면 밖이라 봇이 찾지 못했다.
+//    8~10세는 두 표식을 다 찍은 그때 그 단추가 화면 안에 들어오고, 방금 찍은 도장 사진도 보인다
+//    (34판처럼 ＋가 화면 가운데쯤일 때 찍는다. 그대로 두면 단추가 화면 아래 밖이다).
 // 2) 8~10세 원정 (#road-tent): 같은 차례. 원정 화면으로 나가는 단추는 원래부터 어두운 단추다.
 // 3) 11~13세: 금빛 표시 없음 (원래 색: 선택 활동 머리 금빛, 눌린 때 단추 옅은 금빛, ＋ 어두운 색).
 'use strict';
@@ -140,8 +143,22 @@ async function play(browser, origin, plan) {
   await only('road', '새로 고친 뒤', 'camp');
   await btn('떠난 때').tap();
   await only('pin', '길 위의 행렬', 'road');
+  // 34판처럼 그림의 ＋가 화면 가운데쯤일 때 찍는다 (첫 도장 사진은 화면 아래쪽에 보이고, 그 아래는 화면 밖).
+  await pin().evaluate(e => e.scrollIntoView({block:'center'}));
   await pin().tap();
   assert.equal((await saved()).roadMark, true, name + ' 길 위의 행렬 표식');
+  // 두 표식을 다 찍은 그때 (8~10세): 금빛 타임머신 준비 단추가 스크롤 화면 안에 다 보이고, 방금 찍은 도장 사진도 보인다.
+  const view = await p.evaluate(() => {
+    const box = e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+    const page = document.querySelector('.tent-page'), voyage = page.querySelector('.tent-links .xt-primary');
+    const print = Array.from(page.querySelectorAll('.tent-print')).find(b => b.textContent.includes('떠난 행렬'));
+    return {screen:box(voyage.closest('.xt-scroll')), voyage:box(voyage), print:box(print)};
+  });
+  if (young) {
+    const [top, bottom] = view.screen;
+    assert.ok(view.voyage[0] >= top && view.voyage[1] <= bottom, name + ' 두 표식 뒤 타임머신 단추가 화면 안 ' + JSON.stringify(view));
+    assert.ok(view.print[1] > top && view.print[0] < bottom, name + ' 두 표식 뒤 방금 찍은 도장 사진이 보임 ' + JSON.stringify(view));
+  }
   const both = await only('voyage', '두 표식 뒤', 'road');
   await btn(both.voyage.text).scrollIntoViewIfNeeded();
   await shot('3-돌아갈-준비.jpg');
