@@ -12,6 +12,8 @@
   const source=v=>BO.calfImages?.[v.key]||'assets/calf/'+v.key+'.webp';
   const button=(words,click,cls='sf-button')=>el('button',{type:'button',class:cls,on:{click}},words);
   const maxView=p=>Math.min(p.phase,2);
+  // 기록 하나를 마친 그 다음 그리기에서만 참이다 (저장하지 않는다). 다시 열거나 새로 고치면 화면은 맨 위에서 시작한다.
+  let landed=false;
   function view(p){
     if(Number.isInteger(p.calfView)&&p.calfView>=0&&p.calfView<=maxView(p))return views[p.calfView];
     return views[p.phase===3&&p.reviewEarly?0:maxView(p)];
@@ -83,13 +85,14 @@
       detail.append(crop);scene.insertBefore(detail,bar);
       detail.addEventListener('toggle',()=>{if(detail.open)play('found');});
     }
-    let hintTarget=null;
+    let hintTarget=null,leave=null;
     function turn(i){
       if(i===index)return;
       p.calfView=i;save();play('tap');redraw();
     }
     function finishStep(){
       delete p.calfView;delete p.reviewEarly;
+      landed=true;
       s.actor=Math.min(2,phase+1);advance();
     }
     function addReading(ref){
@@ -223,7 +226,7 @@
       bar.append(el('strong',{},'현장 수첩 · 관찰 기록 세 장'));
       panel.append(el('strong',{},stage.card+' 관찰 카드'),button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
         ...(recordExit?[]:[el('p',{class:'sf-saved'},'고정 선반 · '+stage.pin)]),
-        recordExit?button(exitLabel,recordExit,'sf-shutter'):button('시내산 수첩으로',journal,'sf-shutter'),button('이 장소 다시 답사',restart));
+        leave=recordExit?button(exitLabel,recordExit,'sf-shutter'):button('시내산 수첩으로',journal,'sf-shutter'),button('이 장소 다시 답사',restart));
     }
     if(done){
       // 수첩의 목격·소리 기록만 구분한다. 사진 세 장의 진도와 본문은 그대로 둔다.
@@ -310,6 +313,9 @@
       story.textContent=first?notes.slice(first).trim():'';
     }
     updateStory();root.append(scene,el('div',{class:'sf-desk'},panel,account));
+    // 8~10세: '현장 수첩에 보관'으로 세 기록을 다 마친 그때 금빛 나가는 단추('성막으로 떠나기' 또는 '시내산 수첩으로')가 보이게 한다.
+    // 아이 흉내 32·36~39판은 다시 그린 화면의 맨 위(장면 탭·두루마리)만 보며 20~33초를 헤맸다 (단추는 현장 그림 아래 화면 밖).
+    if(landed){landed=false;if(done&&young)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
     return {root,head,onMode(){updateStory();this.hint(0);},hint(level){
       prompt.hidden=!level;
       const line=phase===0&&p.lensOpen?'세 관찰창을 손가락으로 쓸어 보세요.':hintLines[phase];
