@@ -54,13 +54,15 @@
     // 빈칸의 ＋만 거듭 눌렀다 (사진을 먼저 골라야 붙는다). 세 사진을 잇기까지 170초를 맴돌다 멈췄다.
     // 렌즈가 아직 안 찍은 단서에 있으면 '수첩에 찍기', 아니면 다음에 찾을 곳 (말풍선의 '다음에 찾을 곳'과 같은 곳),
     // 세 장을 다 찍으면 '온우의 빈칸'. 빈칸 창은 sheetCue가 맡는다.
+    // 34판은 세 칸을 다 채운 뒤 금빛이 없어 사진 칸과 '백성의 눈길 따라가기'만 거듭 누르다 멈췄다. 다 마치면 나가는 단추가 금빛이다.
     const young=app.state.tier==='t1';
     function cue(){
       if(!young)return;
       const remaining=clues.find(c=>!marks.has(c.id));
-      const todo=active&&!marks.has(active.id)?'capture':remaining?'find':fields.size<3?'write':'';
+      const todo=active&&!marks.has(active.id)?'capture':remaining?'find':fields.size<3?'write':'leave';
       if(todo)dialog.dataset.todo=todo;else delete dialog.dataset.todo;
       controls.forEach((b,i)=>b.toggleAttribute('data-todo',todo==='find'&&clues[i]===remaining));
+      close.toggleAttribute('data-todo',todo==='leave');
     }
     function photoHint(){
       if(fields.size===3)return '세 장을 이었어요. 말씀에서 다시 확인해요.';
@@ -117,14 +119,16 @@
         sheetCue();
       }
       // 8~10세 빈칸 창: 고를 사진 (없으면 맨 앞의 '찍으러 가기'), 사진을 고르면 그 사진의 빈칸이 금빛이다.
+      // 세 칸을 다 채우면 '관찰경으로' (34판은 '같은 사진 다시 잇기'로 다 붙인 사진을 세 번 떼어 냈다).
       function sheetCue(){
         if(!young)return;
         const pieces=Array.from(bank.children),own=pieces.find(b=>!b.disabled&&marks.has(b.dataset.clue));
         const go=pieces.find(b=>!marks.has(b.dataset.clue));
-        const todo=fields.size===3?'':selected>=0?'place':own?'pick':go?'go':'';
+        const todo=fields.size===3?'back':selected>=0?'place':own?'pick':go?'go':'';
         if(todo)page.dataset.todo=todo;else delete page.dataset.todo;
         for(const b of pieces)b.toggleAttribute('data-todo',todo==='pick'?b===own:todo==='go'&&b===go);
         Array.from(places.children).forEach((b,i)=>b.toggleAttribute('data-todo',todo==='place'&&i===selected));
+        back.toggleAttribute('data-todo',todo==='back');
       }
       function commit(){
         saved.fields=Array.from(fields);writeLabel();app.save();

@@ -403,10 +403,13 @@
 .ts-drag {pointer-events:none;position:fixed;z-index:3;transform:translate(-50%,-50%) rotate(-4deg);width:68px;border:2px solid #ffecbd;border-radius:5px;box-shadow:0 2px 4px #29170185}
 /* 아이 흉내 33판 (12-17), 8~10세 두 돌판 관찰경: 지금 할 일 하나만 금빛 (tablet-study.js cue·sheetCue).
    렌즈가 아직 안 찍은 단서에 있으면 '수첩에 찍기', 아니면 다음에 찾을 곳, 세 장을 다 찍으면 '온우의 빈칸'.
-   빈칸 창에서는 고를 사진 (없으면 '찍으러 가기'), 사진을 고르면 그 사진의 빈칸. 색만 바꾼다 (단추 크기 그대로). */
+   빈칸 창에서는 고를 사진 (없으면 '찍으러 가기'), 사진을 고르면 그 사진의 빈칸. 색만 바꾼다 (단추 크기 그대로).
+   34판 (고침 35): 세 칸을 다 채우면 빈칸 창의 '관찰경으로', 관찰경으로 돌아오면 나가는 단추 ('구름 기록으로' 등). */
 .ts-dialog[data-todo]:not([data-todo=write])>.ts-page .ts-write {background:#fffcf5;border-color:#879896}
 .ts-dialog[data-todo]>.ts-page .ts-location[data-todo],
 .ts-dialog[data-todo=write]>.ts-page .ts-write,
+.ts-dialog[data-todo=leave]>.ts-page .ts-nav .ts-back[data-todo],
+.ts-sheet[data-todo=back] header .ts-back[data-todo],
 .ts-sheet[data-todo] .ts-bank .ts-piece[data-todo],
 .ts-sheet[data-todo] .ts-blanks .ts-blank[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
 @media(max-height:610px){.ts-result{font-size:.9rem}.ts-blank canvas,.ts-blank>span:first-child{width:45px;height:39px}.ts-sheet footer button{padding-block:3px}.ts-bank,.ts-blanks{padding-block:.35rem}}

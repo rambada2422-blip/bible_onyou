@@ -5,7 +5,10 @@
 // 1) 8~10세 본 화면: 렌즈가 단서 밖이면 다음에 찾을 곳 단추 (말풍선의 '다음에 찾을 곳'과 같은 곳), 렌즈가 아직 안 찍은 단서에
 //    있으면 '… 수첩에 찍기', 세 장을 다 찍으면 '온우의 빈칸'. 그동안 '온우의 빈칸'은 흰 단추다.
 // 2) 8~10세 빈칸 창: 사진이 없으면 맨 앞의 '… 찍으러 가기' (누르면 그곳으로 렌즈가 간다), 사진이 있으면 고를 사진,
-//    사진을 고르면 그 사진의 빈칸 (다른 칸을 눌러도 그대로). 세 칸을 다 채우면 표시를 거두고 원래 색. 새로 고쳐도 같다.
+//    사진을 고르면 그 사진의 빈칸 (다른 칸을 눌러도 그대로). 새로 고쳐도 같다.
+// 34판에서 찾음 (고침 35): 세 칸을 다 채운 뒤 금빛이 없어 사진 칸과 '백성의 눈길 따라가기'만 거듭 누르다 509초에 멈췄다.
+//    8~10세는 세 칸을 다 채우면 빈칸 창의 '관찰경으로'만 금빛, 관찰경으로 돌아오면 나가는 단추 ('구름 기록으로')만 금빛
+//    ('온우의 빈칸 · 3 / 3'은 흰 단추). 새로 고쳐도 같고, 그 단추로 성막 화면에 돌아간다.
 // 3) 11~13세: 금빛 표시 없음 (원래 색). 단추는 색만 바뀐다 (나이와 상관없이 같은 단추는 같은 크기·테·굵기).
 'use strict';
 const assert = require('node:assert/strict');
@@ -56,7 +59,7 @@ async function play(browser, origin, plan) {
       .filter(b => GOLDS.includes(getComputedStyle(b).backgroundColor)).map(b => (b.getAttribute('aria-label') || b.textContent).trim());
     const pageOnly = d.querySelector('.ts-page');
     return {
-      todo: d.dataset.todo || null,
+      todo: d.dataset.todo || null, exit: part(d.querySelector('.ts-nav .ts-back')),
       locations: Array.from(d.querySelectorAll('.ts-location'), part),
       capture: part(d.querySelector('.ts-capture')), write: part(d.querySelector('.ts-write')),
       marked: Array.from(pageOnly.querySelectorAll('[data-todo]'), e => (e.getAttribute('aria-label') || e.textContent).trim()),
@@ -64,6 +67,7 @@ async function play(browser, origin, plan) {
       sheet: s && {
         todo: s.dataset.todo || null,
         pieces: Array.from(s.querySelectorAll('.ts-piece'), part), blanks: Array.from(s.querySelectorAll('.ts-blank'), part),
+        back: part(s.querySelector('header .ts-back')),
         marked: Array.from(s.querySelectorAll('[data-todo]'), e => (e.getAttribute('aria-label') || e.textContent).trim()),
         golds: golds(s), result: s.querySelector('.ts-result').textContent
       }
@@ -77,7 +81,7 @@ async function play(browser, origin, plan) {
       else assert.equal(now, sizes.get(e.text), tag + e.text + ' 단추 크기·테·굵기 그대로');
     }
   };
-  // 본 화면. want: 'find'(찾을 곳 단추 at), 'capture'(찍기), 'write'(온우의 빈칸), ''(다 마침).
+  // 본 화면. want: 'find'(찾을 곳 단추 at), 'capture'(찍기), 'write'(온우의 빈칸), 'leave'(다 마침: 나가는 단추).
   async function view(want, where, at = -1) {
     const v = await look(), tag = name + ' ' + where + ': ', cue = young && want ? want : null;
     assert.equal(v.sheet, null, tag + '빈칸 창이 닫혀 있다');
@@ -89,15 +93,16 @@ async function play(browser, origin, plan) {
     const ready = !!want && want === 'capture' || !young && want === 'capture';
     assert.equal(v.capture.color, ready ? CAPTURE : GREY, tag + v.capture.text + ' 색');
     assert.equal(v.write.color, cue === 'write' ? GOLD : cue ? WHITE : WRITE, tag + v.write.text + ' 색');
+    assert.equal(v.exit.color, cue === 'leave' ? GOLD : WHITE, tag + v.exit.text + ' 색');
     if (cue) {
-      const label = cue === 'find' ? v.locations[at].text : cue === 'capture' ? v.capture.text : v.write.text;
+      const label = {find:v.locations[at]?.text, capture:v.capture.text, write:v.write.text, leave:v.exit.text}[cue];
       assert.deepEqual(v.golds, [label], tag + '금빛은 하나 ' + JSON.stringify(v.golds));
-      assert.deepEqual(v.marked, cue === 'find' ? [label] : [], tag + '금빛 표시');
+      assert.deepEqual(v.marked, cue === 'find' || cue === 'leave' ? [label] : [], tag + '금빛 표시');
     } else assert.deepEqual(v.marked, [], tag + '금빛 표시 없음');
-    keep([...v.locations, v.write], tag);
+    keep([...v.locations, v.write, v.exit], tag);
     return v;
   }
-  // 빈칸 창. want: 'go'(찍으러 가기 at), 'pick'(사진 at), 'place'(빈칸 at), ''(다 채움).
+  // 빈칸 창. want: 'go'(찍으러 가기 at), 'pick'(사진 at), 'place'(빈칸 at), 'back'(다 채움: 관찰경으로).
   async function page(want, where, at = -1) {
     const v = await look(), s = v.sheet, tag = name + ' 빈칸 창 ' + where + ': ', cue = young && want ? want : null;
     assert(s, tag + '빈칸 창이 열려 있다');
@@ -107,12 +112,13 @@ async function play(browser, origin, plan) {
       const filled = b.text.endsWith(CLUES[i]);
       assert.equal(b.color, cue === 'place' && i === at ? GOLD : filled ? FILLED : BLANK, tag + b.text + ' 색');
     });
+    assert.equal(s.back.color, cue === 'back' ? GOLD : WHITE, tag + s.back.text + ' 색');
     if (cue) {
-      const label = (cue === 'place' ? s.blanks : s.pieces)[at].text;
+      const label = cue === 'back' ? s.back.text : (cue === 'place' ? s.blanks : s.pieces)[at].text;
       assert.deepEqual(s.golds, [label], tag + '금빛은 하나 ' + JSON.stringify(s.golds));
       assert.deepEqual(s.marked, [label], tag + '금빛 표시');
     } else assert.deepEqual(s.marked, [], tag + '금빛 표시 없음');
-    keep([...s.pieces, ...s.blanks], tag);
+    keep([...s.pieces, ...s.blanks, s.back], tag);
     return s;
   }
   const location = i => main.locator('.ts-location').nth(i);
@@ -169,12 +175,22 @@ async function play(browser, origin, plan) {
     }
     await blank(i).tap();
   }
-  await page('', '세 칸을 다 채운 뒤');
+  await page('back', '세 칸을 다 채운 뒤');
+  await shot('6-다-채움-관찰경으로.jpg', sheet);
   await btn('관찰경으로').tap();
   await sheet.waitFor({state:'detached'});
-  await view('', '다 마친 뒤');
+  await view('leave', '다 마친 뒤');
   const saved = await p.evaluate(() => JSON.parse(localStorage.bo_demo_v1).exodusTrail.tabletNotes);
   assert.deepEqual([saved.marks.length, saved.fields.length], [3, 3], name + ' 세 사진과 세 칸 저장');
+  // 새로 고쳐도 같고, 그 단추로 성막 화면에 돌아간다.
+  await p.reload();
+  await p.getByRole('heading', {name:'두 돌판을 들고 내려오는 모세', level:1}).waitFor();
+  const done = await view('leave', '다 마친 뒤 새로 고친 뒤');
+  await shot('7-다-마침-나가기.jpg');
+  assert.equal(done.exit.text, '구름 기록으로', name + ' 나가는 단추');
+  await main.locator('.ts-nav .ts-back').tap();
+  await main.waitFor({state:'detached'});
+  await p.getByRole('heading', {name:'구름이 떠오르면', level:1}).waitFor();
   assert.deepEqual(errors, [], name + ' 페이지 오류');
   await p.close();
   console.log(name + ' 통과');
