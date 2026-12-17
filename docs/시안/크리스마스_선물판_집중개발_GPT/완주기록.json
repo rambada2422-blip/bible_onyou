@@ -264,5 +264,42 @@
     },
     "resume": "same cart, no new village traversal",
     "passed": true
+  },
+  "1280 PC 두 나이 같은 친구 재접속": [
+    {
+      "format": "site",
+      "selected": "열 재앙 원정\n8~10세 · 휴",
+      "commit_ms": 28,
+      "continue_visible_ms": 385,
+      "load_observed_ms": 389
+    },
+    {
+      "format": "site",
+      "selected": "열 재앙 원정\n11~13세 · 온우",
+      "commit_ms": 15,
+      "continue_visible_ms": 248,
+      "load_observed_ms": 250
+    },
+    {
+      "format": "standalone",
+      "selected": "열 재앙 원정\n8~10세 · 휴",
+      "commit_ms": 48,
+      "continue_visible_ms": 974,
+      "load_observed_ms": 980
+    },
+    {
+      "format": "standalone",
+      "selected": "열 재앙 원정\n11~13세 · 온우",
+      "commit_ms": 29,
+      "continue_visible_ms": 1006,
+      "load_observed_ms": 1009
+    }
+  ],
+  "마을 소리 끄기와 다시 켜기": {
+    "before": "소리 끄기",
+    "after": "소리 켜기",
+    "firstPeak": 0,
+    "restored": "소리 끄기",
+    "secondPeak": 0.04544834420084953
   }
 }
