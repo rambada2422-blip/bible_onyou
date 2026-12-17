@@ -178,5 +178,91 @@
     "4 goshen.html 바로 열기 2.7초, 오류 0",
     "5 모든 단계에서 묶음 밖으로 나가는 요청 0",
     "전달 후보 사이트 묶음 확인 · site-96845c4ea2a2ac78 · 11건 · no errors"
-  ]
+  ],
+  "모의 4G와 CPU 4배": {
+    "rate": 4,
+    "network": "4G 흉내 (왕복 60ms, 10Mbps)",
+    "site": "site-96845c4ea2a2ac78",
+    "runs": [
+      {
+        "name": "본편 2D",
+        "times": {
+          "첫 화면 단추 보임": 3149,
+          "첫 그림(FCP)": 1256,
+          "탐험 시작 → 나이 화면": 1407,
+          "출발 준비 완료 → 시간표": 655
+        },
+        "errors": []
+      },
+      {
+        "name": "원정과 3D 고센 마을",
+        "times": {
+          "표지 단추 보임": 629,
+          "첫 그림(FCP)": 392,
+          "단추 → 마을 첫 장면": 6144,
+          "조이스틱 → 몸이 움직임": 255,
+          "원정 주소 → 첫 걸음": 14009
+        },
+        "fps": 14,
+        "errors": []
+      }
+    ]
+  },
+  "320 CPU 4배 걷기 재시험": {
+    "errors": [],
+    "http": [],
+    "graphics": {
+      "width": 320,
+      "height": 568,
+      "available": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "times": {
+      "ready": 1.57,
+      "family": 10.86,
+      "corner": 18.28,
+      "model": 26.34,
+      "delivered": 30.38,
+      "river": 72.87
+    },
+    "passed": true
+  },
+  "WebGL 문맥 손실 후 복귀": {
+    "errors": [],
+    "http": [],
+    "autoClosed": false,
+    "controls": true,
+    "reenter": "3D rendered again",
+    "passed": true
+  },
+  "320 실제 버튼 좌표와 저장": {
+    "errors": [],
+    "http": [],
+    "hub": {
+      "top": 256,
+      "bottom": 308,
+      "width": 288,
+      "height": 52,
+      "scrollY": 0,
+      "hit": true
+    },
+    "undo": {
+      "top": 500.25,
+      "bottom": 544.25,
+      "width": 180,
+      "height": 44,
+      "scrollY": 0,
+      "hit": true
+    },
+    "before": {
+      "x": 5,
+      "y": 4
+    },
+    "after": {
+      "x": 4,
+      "y": 4
+    },
+    "resume": "same cart, no new village traversal",
+    "passed": true
+  }
 }

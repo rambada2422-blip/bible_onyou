@@ -117,14 +117,14 @@ async function controls(p,f) {
   const rect=await f.locator('#gs-stick').boundingBox();
   const mid={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
   let pressed=false;
-  async function steer(dx,dz){
+  async function steer(dx,dz,strength=1){
     if(!pressed){
       await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[mid]});
       pressed=true;
     }
     const norm=Math.hypot(dx,dz)*Math.SQRT2;
     await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
-      x:mid.x+(dx-dz)/norm*rect.width*.43,y:mid.y+(dx+dz)/norm*rect.height*.43
+      x:mid.x+(dx-dz)/norm*rect.width*.43*strength,y:mid.y+(dx+dz)/norm*rect.height*.43*strength
     }]});
   }
   async function release(){
@@ -135,10 +135,18 @@ async function controls(p,f) {
     const until=Date.now()+25000;
     while(Date.now()<until){
       const at=await f.evaluate(()=>window.qaFrames.at(-1));
-      if(Math.hypot(x-at.x,z-at.z)<.32){await release();await delay(220);return;}
-      await steer(x-at.x,z-at.z);await delay(70);
+      const remaining=Math.hypot(x-at.x,z-at.z);
+      if(remaining<.32){
+        await release();
+        await f.waitForFunction(()=>window.qaFrames.at(-1).speed<.05,null,{timeout:5000});
+        return;
+      }
+      // Slow the thumb as the target approaches so a delayed input does not run past a doorway.
+      await steer(x-at.x,z-at.z,Math.min(1,Math.max(.45,remaining)));
+      await delay(70);
     }
-    throw Error('Joystick did not reach '+[x,z]);
+    const last=await f.evaluate(()=>window.qaFrames.at(-1));
+    throw Error('Joystick did not reach '+[x,z]+'; last '+JSON.stringify(last));
   }
   return {steer,release,walk};
 }
@@ -295,7 +303,10 @@ async function timedWalk(p,alreadyEntered=false){
     await shot(p, 'guide');
   }
   // 가족의 관찰 반경 안에서 입구로부터 한 몸길이(1.7)보다 멀리 걷는다.
-  await stick.walk(-4.82,.30);await f.locator('#gs-action').click();
+  await stick.walk(-5.09,.90);
+  const label=await f.locator('#gs-action').innerText();
+  assert(label.includes('문 앞 가족 보기'),'Expected family action at rest, saw '+label+' '+JSON.stringify(await f.evaluate(()=>qaFrames.at(-1))));
+  await f.locator('#gs-action').click();
   if (await f.locator('.gs-field-photo').count()) {
     const image = f.locator('.gs-field-photo img');
     assert.deepEqual(await image.evaluate(async el => { await el.decode(); return [el.naturalWidth, el.naturalHeight]; }), [320,240]);
