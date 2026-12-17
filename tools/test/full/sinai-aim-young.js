@@ -29,15 +29,19 @@ async function play(browser, origin, plan) {
   const btn = label => p.getByRole('button', {name:label, exact:true});
   const shot = async file => { if (plan.shots) await p.screenshot({path:path.join(out, file), quality:86}); };
   const stop = () => p.evaluate(() => { const w = BO.app2d.state.wilderness; return w.stops[w.index]; });
-  const board = p.locator('.sf-board');
+  const board = p.locator('.sf-board'), sizes = new Map();
   // 지금 무엇이 금빛인가: 할 일 표시, '사진 찍기'(또는 '관측창 고정'), 그림 둘레, 화살표, '장막을 친 때'·'구름이 덮인 때'.
-  const look = () => p.evaluate(() => {
+  const look = () => p.evaluate(async () => {
+    await document.fonts.ready;
     const game = document.querySelector('.sf-game'), shutter = document.querySelector('.sf-action-bar .sf-shutter');
     const ring = getComputedStyle(document.querySelector('.sf-board'), '::after');
     const colors = sel => Object.fromEntries(Array.from(document.querySelectorAll(sel), b => [b.getAttribute('aria-label') || b.textContent.trim(), getComputedStyle(b).backgroundColor]));
     return {
       todo: game.dataset.todo || null,
       shutter: shutter && getComputedStyle(shutter).backgroundColor,
+      label: shutter && shutter.textContent.trim(),
+      size: shutter && ['width', 'height'].map(k => Math.round(shutter.getBoundingClientRect()[k])),
+      box: shutter && ['borderTopWidth', 'borderLeftWidth', 'paddingLeft', 'fontWeight'].map(k => getComputedStyle(shutter)[k]).join(' '),
       ring: ring.content === 'none' ? null : ring.borderTopColor,
       arrows: colors('.sf-arrows button'),
       review: colors('.sf-review button')
@@ -49,6 +53,10 @@ async function play(browser, origin, plan) {
     assert.equal(v.todo, young ? want : null, tag + '할 일 표시 ' + v.todo);
     const shutterGold = young ? want === 'shoot' : true;
     assert.equal(v.shutter, shutterGold ? GOLD : PLAIN, tag + '셔터 색');
+    // 색만 바뀌고 단추 크기는 그대로다 (고침 29: 보통 단추 색에 테두리를 더해 2px 넓어지면 3차 sinai-feedback이 멈췄다).
+    if (!sizes.has(v.label)) sizes.set(v.label, v.size);
+    else assert.deepEqual(v.size, sizes.get(v.label), tag + v.label + ' 단추 크기 그대로');
+    assert.equal(v.box, '0px 0px 14px 750', tag + '셔터 테·여백·굵기 그대로');
     assert.equal(v.ring, young && want === 'aim' ? RING : null, tag + '그림 둘레');
     for (const [label, color] of Object.entries(v.arrows)) {
       const gold = young && (want === 'left' && label.endsWith('왼쪽') || want === 'right' && label.endsWith('오른쪽'));

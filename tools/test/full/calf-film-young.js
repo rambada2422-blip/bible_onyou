@@ -33,9 +33,10 @@ async function play(browser, origin, plan) {
   };
   const stop = () => p.evaluate(() => { const w = BO.app2d.state.wilderness; return w.stops[w.index]; });
   const title = () => p.locator('.sf-scene-title strong').innerText();
-  const strip = i => p.locator('.cf-strip').nth(i);
+  const strip = i => p.locator('.cf-strip').nth(i), sizes = new Map();
   // 지금 무엇이 금빛인가: 할 일 표시, 돋보기 원, 아래 단추('기록하고 휴 부르기'·'필름 고정하고 온우 부르기'), 관찰지 칸, 필름 칸.
-  const look = () => p.evaluate(() => {
+  const look = () => p.evaluate(async () => {
+    await document.fonts.ready;
     const game = document.querySelector('.cf-game');
     const shutter = Array.from(document.querySelectorAll('.cf-bar .sf-shutter')).find(b => !b.hidden) || null;
     const pin = document.querySelector('.cf-pin');
@@ -47,7 +48,9 @@ async function play(browser, origin, plan) {
     return {
       todo: game.dataset.todo || null,
       pin: pin && !pin.hidden ? getComputedStyle(pin).backgroundColor : null,
-      shutter: shutter && {text:shutter.textContent, color:getComputedStyle(shutter).backgroundColor, disabled:shutter.disabled},
+      shutter: shutter && {text:shutter.textContent, color:getComputedStyle(shutter).backgroundColor, disabled:shutter.disabled,
+        size:['width', 'height'].map(k => Math.round(shutter.getBoundingClientRect()[k])),
+        box:['borderTopWidth', 'borderLeftWidth', 'paddingLeft', 'fontWeight'].map(k => getComputedStyle(shutter)[k]).join(' ')},
       cells: marks('.cf-paper'),
       strips: marks('.cf-strip')
     };
@@ -62,6 +65,10 @@ async function play(browser, origin, plan) {
     } else {
       assert.equal(v.pin, null, tag + '돋보기 원은 숨김');
       assert.equal(v.shutter.color, young && (kind === 'rub' || kind === 'film') ? PLAIN : GOLD, tag + v.shutter.text + ' 색');
+      // 색만 바뀌고 단추 크기는 그대로다 (고침 29: 보통 단추 색에 테두리를 더하면 단추가 2px 넓어졌다).
+      if (!sizes.has(v.shutter.text)) sizes.set(v.shutter.text, v.shutter.size);
+      else assert.deepEqual(v.shutter.size, sizes.get(v.shutter.text), tag + v.shutter.text + ' 단추 크기 그대로');
+      assert.equal(v.shutter.box, '0px 0px 14px 750', tag + v.shutter.text + ' 테·여백·굵기 그대로');
     }
     for (const [list, sort] of [[v.cells, 'rub'], [v.strips, 'film']]) {
       list.forEach((c, i) => {

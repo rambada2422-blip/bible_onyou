@@ -81,7 +81,7 @@
    고른 필름은 흰 테로 보여 금빛 칸과 헷갈리지 않게 한다. */
 .cf-game[data-todo=pin] .cf-pin { background:#f4cb86; color:#27342d; }
 .cf-game[data-todo=rub] .cf-bar .sf-shutter,
-.cf-game[data-todo=film] .cf-bar .sf-shutter { background:#263a36; color:#e8eddd; border:1px solid #61756a; font-weight:600; }
+.cf-game[data-todo=film] .cf-bar .sf-shutter { background:#263a36; color:#e8eddd; box-shadow:inset 0 0 0 1px #61756a; }
 .cf-game[data-todo=rub] .cf-paper[data-todo],
 .cf-game[data-todo=film] .cf-strip[data-todo] { border-color:#ffcf5c; box-shadow:inset 0 0 0 4px #ffcf5c,inset 0 0 18px 6px #ffcf5c99; }
 .cf-game[data-todo=film] .cf-strip[aria-pressed="true"] { outline-color:#fff8e6; }
