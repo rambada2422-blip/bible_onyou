@@ -461,9 +461,10 @@
       const young=saved.tier==='young';
       // 고침 61 (12-18): 11세 이상은 사진에 말씀 절을 잇는 것이 할 일이다. '다시 찍기'가 첫 단추이면 글을 건너뛰는 아이가
       // 그것만 눌러 들판과 이 창을 맴돌았다 (아이 흉내 57판 11~13세, 세 번 다시 찍음). 말씀 단추를 앞에, 다시 찍기를 맨 뒤에 둔다.
-      // 단추 모양·문구는 그대로다.
+      // 고침 62 (12-18): 그래도 글이 가장 긴 다시 찍기가 가장 넓은 단추라 58판 봇 (11~13세, 가장 큰 단추를 누름)이 또 세 번 눌렀다.
+      // 다시 찍기는 밑줄 글 단추(quiet)로 작게 두고, 말씀 단추 셋은 같은 폭이다. 문구는 그대로다.
       const choices=young?[]:['7:17','7:21','7:24'].map(ref=>choose('출 '+ref+' 읽기',()=>compare(ref)));
-      choices.push(choose(photos?'그림으로 돌아가기':'현장에서 다시 찍기',()=>{saved.phase='field';if(save())back();}));
+      choices.push({...choose(photos?'그림으로 돌아가기':'현장에서 다시 찍기',()=>{saved.phase='field';if(save())back();}),quiet:true});
       show('photo',{eyebrow:'휴가 찍은 강기슭',title:young?'사진에서 파낸 땅을 짚어 봐요':saved.tier==='middle'?'사람들은 왜 강 옆을 파서 물을 구했을까?':'표징의 목적을 알려 주는 말씀은?',
         body:young?'사진 안에서 구덩이를 눌러요.':saved.tier==='middle'?'토기장이의 손짓을 따라 찍은 사진에, 마실 물을 구한 까닭이 담긴 두 절을 이어요.':'내 사진에 바로가 알아야 했던 일을 밝히는 말씀을 연결해요.',
         source:saved.tier==='middle' && saved.photo.refs.length ? '연결한 말씀 '+saved.photo.refs.map(ref=>'출 '+ref).join(', ')+' · 두 절 중 한 절을 연결했어요.' : '',

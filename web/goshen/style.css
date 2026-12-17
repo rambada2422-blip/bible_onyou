@@ -96,6 +96,9 @@ button:disabled {cursor:default}
 .gs-choices button {min-height:44px;max-width:100%;flex:1 1 auto;border:1px solid #9ba698;color:#223c31;background:#fbf6e9;border-radius:10px;font-weight:650;padding:.52rem .75rem;overflow-wrap:anywhere;touch-action:manipulation}
 .gs-choices button.primary {color:#fff9e6;border-color:#254c3d;background:#2c5847}
 .gs-choices button:disabled {background:#ece7da;color:#62665e;border-color:#c4c6b8}
+/* 고침 62 (12-18): 되돌아가기 단추(quiet)가 있는 창은 할 일 단추를 같은 반 폭으로, 되돌아가기는 밑줄 글로 작게. */
+.gs-choices.with-quiet button {flex:0 1 calc(50% - .19rem)}
+.gs-choices.with-quiet button.quiet {flex:0 1 auto;max-width:calc(50% - .19rem);border-color:transparent;background:transparent;color:#244739;font-size:.85rem;text-decoration:underline;text-underline-offset:3px;padding-inline:.25rem}
 .gs-exit {min-height:44px;display:inline-flex;align-items:center;color:#4a5e52;text-decoration:underline;text-underline-offset:3px;font-size:.8rem;padding:.3rem .12rem}
 @media (max-height:660px) {
   #gs-panel {max-height:min(92dvh,46rem)}
