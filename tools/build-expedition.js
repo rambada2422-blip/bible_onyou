@@ -11,6 +11,9 @@ function embedded(file) {
   return 'data:' + mime + ';base64,' + fs.readFileSync(path.join(web, file)).toString('base64');
 }
 function build() {
+  const characters = require('./character-art');
+  const walkers = Object.fromEntries(characters.ids.map(id => [id, 'data:image/webp;base64,' +
+    fs.readFileSync(path.join(web,'assets/char/nile-1213',id+'-walk.webp')).toString('base64')]));
   const quay = require('./build-nile-quay')();
   const village = require('./build-goshen').villageCopy();
   const html = read('expedition.html')
@@ -29,7 +32,7 @@ function build() {
     })
     .replace('</body>', () => '<script type="application/json" id="packed-quay">'+JSON.stringify(quay).replace(/</g,'\\u003c')+'</script></body>')
     .replace('</body>', () => '<script type="application/json" id="packed-village">'+JSON.stringify(village).replace(/</g,'\\u003c')+'</script></body>')
-    .replace('</head>', () => '<script>' + require('./build-goshen').friendFaces() + '</script><!-- ' + read('assets/fonts/OFL.txt') + ' -->\n</head>');
+    .replace('</head>', () => '<script>' + require('./build-goshen').friendFaces() + '\nwindow.RoadFriendSteps=' + JSON.stringify(walkers) + ';</script><!-- ' + read('assets/fonts/OFL.txt') + ' -->\n</head>');
   fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist/expedition.html'), html);
 }

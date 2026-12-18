@@ -24,7 +24,7 @@ async function actual(img) {
 (async()=>{
   await fs.mkdir(out,{recursive:true});
   const expected={};
-  for(const id of ids)for(const kind of ['avatar','full']){
+  for(const id of ids)for(const kind of ['avatar','full','walk']){
     const bytes=await fs.readFile(path.join(root,'web/assets/char/nile-1213',id+'-'+kind+'.webp'));
     expected[id+'-'+kind]=createHash('sha256').update(bytes).digest('hex');
   }
@@ -35,6 +35,17 @@ async function actual(img) {
       const context=await browser.newContext({viewport:{width:[320,390,412][i],height:[568,844,915][i]},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
       try{
         const p=await context.newPage(),button=name=>p.getByRole('button',{name,exact:true});
+        // Inspect the sprite actually painted into the board, including the WebGL-off route.
+        await p.addInitScript(()=>{
+          const draw=CanvasRenderingContext2D.prototype.drawImage;
+          CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+            const result=draw.call(this,source,...args);
+            if(this.canvas.id==='rd-world' && source instanceof HTMLImageElement &&
+               source.naturalWidth===480 && source.naturalHeight===384 && args.length===8)
+              window.boardActor={src:source.currentSrc,col:args[0]/96,row:args[1]/96};
+            return result;
+          };
+        });
         await p.goto(url+'/index.html');
         const title=button(names[i]+' 선택 화면 열기');
         assert.equal(await actual(title.locator('img')),expected[id+'-full']);
@@ -60,9 +71,15 @@ async function actual(img) {
         await p.locator('#hub-goshen').tap();await p.locator('#village-shell').waitFor({state:'hidden'});
         const face=p.locator('.rd-friend-face');await face.waitFor();
         assert.equal(await actual(face),expected[id+'-avatar']);
+        await p.waitForFunction(()=>window.boardActor);
+        const spriteHash=await p.evaluate(async()=>{
+          const response=await fetch(window.boardActor.src);
+          return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+        });
+        assert.equal(spriteHash,expected[id+'-walk']);
         await p.screenshot({path:path.join(out,id+'-map.jpg'),quality:83});
         await p.reload();await face.waitFor();assert.equal(await actual(face),expected[id+'-avatar']);
-        rows.push({id,width:p.viewportSize().width,title:expected[id+'-full'],companion:expected[id+'-avatar'],firstSpeaker:'choeon',restored:true});
+        rows.push({id,width:p.viewportSize().width,title:expected[id+'-full'],companion:expected[id+'-avatar'],firstSpeaker:'choeon',walk:spriteHash,restored:true});
       }finally{await context.close();}
     }
     await fs.writeFile(path.join(out,'identities.json'),JSON.stringify(rows,null,2));

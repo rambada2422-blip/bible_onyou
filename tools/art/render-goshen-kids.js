@@ -39,6 +39,26 @@ if (!out) throw new Error('출력 폴더를 지정하세요.');
         }
         const result={full:frame(450,780,total*1.12,(bounds.min.y+bounds.max.y)/2),
           avatar:frame(384,384,.56,eye.y-.075)};
+        // First column at rest, then four phases of the real walking rig in each board direction.
+        const tile=96,sheet=document.createElement('canvas');
+        sheet.width=tile*5; sheet.height=tile*4;
+        const ink=sheet.getContext('2d'),directions=[Math.PI/4,-Math.PI/4,-3*Math.PI/4,3*Math.PI/4];
+        const span=total*1.18;
+        const cam=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,12);
+        cam.position.set(0,total*.52+1.1,3);cam.lookAt(0,total*.52,0);
+        renderer.setSize(tile,tile);
+        for(const [row,yaw] of directions.entries()){
+          const walker=BO3D.models.goshenKid(id,false);
+          scene.remove(model.group);scene.add(walker.group);
+          walker.group.rotation.y=yaw;
+          for(let col=0;col<5;col++){
+            if(col)for(let tick=0;tick<8;tick++)walker.update(1/60,2);
+            renderer.render(scene,cam);
+            ink.drawImage(renderer.domElement,col*tile,row*tile);
+          }
+          scene.remove(walker.group);
+        }
+        result.walk=sheet.toDataURL('image/png').split(',')[1];
         renderer.dispose();renderer.forceContextLoss();return result;
       },id);
       for (const [kind,bytes] of Object.entries(pictures))

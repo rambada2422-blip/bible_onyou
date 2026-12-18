@@ -1,5 +1,11 @@
 // 원근을 공유하는 타일, 소품, 인물. 화면의 같은 변환을 터치 좌표에도 쓴다.
-function makeRoadArt(canvas, redraw) {
+function makeRoadArt(canvas, redraw, companionId) {
+  let steps = null;
+  if (companionId) {
+    const sprite = new Image();
+    sprite.onload = () => {steps = sprite; redraw();};
+    sprite.src = window.RoadFriendSteps?.[companionId] || 'assets/char/nile-1213/' + companionId + '-walk.webp';
+  }
   const ctx = canvas.getContext('2d');
   const climates = {
     amber: ['#41333e', '#ab6847', '#e2ad73', '#b68e62', '#c7a875', '#986549', '#704e42'],
@@ -1081,7 +1087,14 @@ function makeRoadArt(canvas, redraw) {
         ctx.beginPath();
         ctx.ellipse(0, 1, 8, 3.4, 0, 0, Math.PI * 2);
         ctx.stroke();
-        person(0, 0, '#29778b', s.face || 1, time, f < 1, true);
+        if (map.id === 'kiln' && steps) {
+          const previous = s.trail?.at(-2);
+          const dx = s.x - (previous?.[0] ?? s.x - 1), dy = s.y - (previous?.[1] ?? s.y);
+          const row = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3;
+          const column = f < 1 ? 1 + Math.min(3,Math.floor(f*4)) : 0;
+          shadow(0,0,7);
+          ctx.drawImage(steps,column*96,row*96,96,96,-17,-31,34,34);
+        } else person(0, 0, '#29778b', s.face || 1, time, f < 1, true);
       }
     });
     actors.sort((a, b) => a.depth - b.depth);

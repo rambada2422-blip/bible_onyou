@@ -39,7 +39,7 @@
   }
   root.querySelector('.rd-dashboard').after($('rd-toast'));
   const canvas = $('rd-world'),
-    art = makeRoadArt(canvas, () => { dirty = true; }),
+    art = makeRoadArt(canvas, () => { dirty = true; }, companion?.id),
     dialog = $('rd-dialog'),
     dialogBody = $('rd-dialog-body');
   const tourTier = tour ? tour.tier() : null;
