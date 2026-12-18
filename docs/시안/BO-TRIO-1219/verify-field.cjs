@@ -48,8 +48,17 @@ function inspectPose({id, kind, yaw}) {
   const bounds = new T.Box3().setFromObject(actor);
   const height = bounds.max.y-bounds.min.y;
   const face = kind === 'face';
-  const span = height*(face ? .42 : 1.14);
-  const point = new T.Vector3(0,bounds.min.y+height*(face ? .826 : .50),0);
+  // The authored head mesh, including the expression texture, identifies the
+  // connected #7 actor and gives a consistent face scale across different ages.
+  let faceMesh;
+  actor.traverse(mesh => {
+    if (mesh.isMesh && mesh.material?.name?.startsWith('trio-face-'+id+'-')) faceMesh = mesh;
+  });
+  if (!faceMesh) throw Error(id+' 공식 3D 얼굴 재질이 실제 마을 모델에 없습니다.');
+  const features = new T.Box3().setFromObject(faceMesh);
+  const headHeight = features.max.y-features.min.y;
+  const span = face ? headHeight*1.60 : height*1.14;
+  const point = face ? features.getCenter(new T.Vector3()) : bounds.getCenter(new T.Vector3());
   const cam = new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,24);
   cam.position.copy(point).add(new T.Vector3(4*Math.sin(yaw),.035,4*Math.cos(yaw)));
   cam.lookAt(point);
@@ -59,7 +68,7 @@ function inspectPose({id, kind, yaw}) {
   if (T.sRGBEncoding) renderer.outputEncoding = T.sRGBEncoding;
   renderer.render(studio,cam);
   return {png:renderer.domElement.toDataURL('image/png').split(',')[1], name:group.name,
-    design:group.userData.design, speed, height, worldPosition:group.position.toArray()};
+    design:group.userData.design, material:faceMesh.material.name, speed, height, headHeight, worldPosition:group.position.toArray()};
 }
 
 async function run() {
@@ -108,4 +117,5 @@ async function run() {
     console.log('실제 3D 마을의 세 동행과 조이스틱 이동 자세 수집 · no errors');
   } finally { await browser.close(); }
 }
-run().catch(err => { console.error(err); process.exitCode=1; });
+module.exports = {observeActors};
+if (require.main === module) run().catch(err => { console.error(err); process.exitCode=1; });

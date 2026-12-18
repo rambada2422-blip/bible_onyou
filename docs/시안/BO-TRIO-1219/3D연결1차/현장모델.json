@@ -1,0 +1,83 @@
+[
+  {
+    "id": "choeon",
+    "front": {
+      "name": "trio-choeon",
+      "material": "trio-face-choeon-base",
+      "speed": 0,
+      "height": 1.7017346254322687,
+      "headHeight": 0.30529087549759626,
+      "worldPosition": [
+        -6.95,
+        0,
+        -1.02
+      ]
+    },
+    "walking": {
+      "name": "trio-choeon",
+      "material": "trio-face-choeon-base",
+      "speed": 2.290178571428567,
+      "height": 1.530493165615824,
+      "headHeight": 0.29731150679516505,
+      "worldPosition": [
+        -6.95,
+        0,
+        -0.5704500000000001
+      ]
+    }
+  },
+  {
+    "id": "hyu",
+    "front": {
+      "name": "trio-hyu",
+      "material": "trio-face-hyu-base",
+      "speed": 0,
+      "height": 1.832148225008763,
+      "headHeight": 0.3008973179727441,
+      "worldPosition": [
+        -6.95,
+        0,
+        -0.2
+      ]
+    },
+    "walking": {
+      "name": "trio-hyu",
+      "material": "trio-face-hyu-base",
+      "speed": 2.2497991071428545,
+      "height": 1.6842560171797447,
+      "headHeight": 0.2995693116088938,
+      "worldPosition": [
+        -7.379501757499995,
+        0,
+        -0.20000006908390575
+      ]
+    }
+  },
+  {
+    "id": "onwoo",
+    "front": {
+      "name": "trio-onwoo",
+      "material": "trio-face-onwoo-base",
+      "speed": 0,
+      "height": 1.9273402146791208,
+      "headHeight": 0.2625124833936563,
+      "worldPosition": [
+        -6.95,
+        0,
+        -1.78
+      ]
+    },
+    "walking": {
+      "name": "trio-onwoo",
+      "material": "trio-face-onwoo-base",
+      "speed": 2.210022321428573,
+      "height": 1.817361571657649,
+      "headHeight": 0.27057131936733003,
+      "worldPosition": [
+        -6.95,
+        0,
+        -1.3696547424999987
+      ]
+    }
+  }
+]
