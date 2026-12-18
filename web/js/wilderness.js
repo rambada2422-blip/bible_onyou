@@ -477,8 +477,14 @@
       // (최온은 '접사 렌즈로 살펴보기', 휴는 밀대 → 기준 눈금에 맞으면 '장비 고정', 온우는 찾을 표시 → 이름표).
       // 장비 창이 닫혀 있을 때와 8~10세는 전과 같다.
       const working=!young()&&!ui.panel.hidden,task=working?panelTask():null;
-      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase&&!working));
-      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden&&!working);
+      // 고침 80 (12-18, 아이 흉내 93판): 11세 이상이 맡은 친구를 이미 불렀는데 자리에서 떨어져 있으면, 2단계 금빛은 이미 누른 친구 단추 대신
+      // 자리 쪽 방향 단추 하나에 둔다 (전에는 누른 친구 단추에 금빛이 남아 봇이 그 단추만 거듭 눌렀다). 3단계 테는 전처럼 자리 표시에 (누르면 그 자리로 걷는다).
+      // 맡은 친구가 아직 아니면 금빛은 전처럼 부를 친구 단추. 이미 선 자리의 표시는 눌러도 아무 일이 없으므로 그 자리에 선 동안은 테를 두르지 않는다.
+      // 8~10세와 마라 그늘막에서 쉬어 가야 하는 동안은 전과 같다.
+      const away=!young()&&!resting()&&s.actor===p.phase&&p.pos!==target(),way=away?(p.pos<target()?ui.right:ui.left):null;
+      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase&&!working&&!away));
+      for(const b of [ui.left,ui.right])if(b)b.classList.toggle('wf-glow',hint>=2&&b===way);
+      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden&&!working&&(young()||resting()||p.pos!==target()));
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
       if(ui.frames&&p.phase===2){
         const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
