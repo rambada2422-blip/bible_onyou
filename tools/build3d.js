@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-const clean = (s) => s.replace(/<\?xml[^>]*\?>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\n\s*/g, '\n').trim();
 
 const av = {};
-for (const k of ['choeon', 'hyu', 'onwoo']) av[k] = clean(read(`web/assets/char/${k}-avatar.svg`));
+const characters = require('./character-art');
+for (const id of characters.ids) av[id] = characters.picture(id,'avatar');
 fs.writeFileSync(path.join(root, 'web3d/js/avatars.js'),
   '/* tools/build3d.js가 만든 파일. 직접 고치지 말 것. */\nwindow.BO3D = window.BO3D || {};\nBO3D.avatars = ' + JSON.stringify(av) + ';\n');
 

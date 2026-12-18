@@ -29,6 +29,14 @@
     <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span></footer></main>
     <dialog id="rd-dialog"><div id="rd-dialog-body"></div></dialog></div>`;
   const $ = (id) => document.getElementById(id);
+  const companion = villageRoad && window.OnyouCampaign?.selectedFriend();
+  if (companion) {
+    const label = root.querySelector('.rd-word');
+    const face = document.createElement('img');
+    face.alt = ''; face.className = 'rd-friend-face'; face.dataset.friend = companion.id;
+    face.src = window.GoshenFriendFaces?.[companion.id] || 'assets/char/nile-1213/' + companion.id + '-avatar.webp';
+    label.replaceChildren(face, document.createTextNode(companion.name + '의 수첩'));
+  }
   root.querySelector('.rd-dashboard').after($('rd-toast'));
   const canvas = $('rd-world'),
     art = makeRoadArt(canvas, () => { dirty = true; }),

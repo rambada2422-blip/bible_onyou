@@ -169,6 +169,8 @@
       if ('me' in patch) {
         const face=byId('gs-me');
         if (face) {
+          face.parentElement.hidden = !patch.me?.src;
+          text(byId('gs-friend-name'),patch.me?.name || '');
           if (patch.me&&patch.me.src) {
             if (face.getAttribute('src')!==patch.me.src) face.setAttribute('src',patch.me.src);
             face.dataset.friend=patch.me.id; face.hidden=false;

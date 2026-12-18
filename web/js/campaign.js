@@ -333,6 +333,13 @@
     ages: AGES, tierLabels:TIER_LABELS, tierFromAge:tierFromAge,
     packed: packed,
     tier: function () { return load().tier; },
+    selectedFriend: function () {
+      var demo = stored('bo_demo_v1'), tier = load().tier;
+      var names = {choeon:'최온', hyu:'휴', onwoo:'온우'};
+      if (!demo || !Object.hasOwn(names,demo.char)) return null;
+      if (tier !== null && ['t1','t2','t3'][tier] !== demo.tier) return null;
+      return {id:demo.char, name:names[demo.char]};
+    },
     tierName: function () { var t = load().tier; return t === null ? null : TIERS[t]; },
     sound: function () { return load().sound; },
     palaceHistory: function (tier) { return palaceHistory(tierIndex(tier)); },

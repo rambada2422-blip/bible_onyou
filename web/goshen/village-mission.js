@@ -27,20 +27,10 @@
   }
   // 아이가 '누가 되어 탐험할까요?'에서 고른 친구 (GPT 최종 품질 검증 P2-1). 같은 기기의 2D 기록을 읽기만 한다.
   // 원정 나이와 2D 나이가 다르면 그 나이에 고른 친구를 모르므로 두지 않는다 (원정 화면 머리글과 같은 규칙).
-  const friendNames = {choeon: '최온', hyu: '휴', onwoo: '온우'};
-  function chosenFriend() {
-    try {
-      const s = JSON.parse(localStorage.getItem('bo_demo_v1'));
-      if (!s || typeof s !== 'object' || !Object.hasOwn(friendNames, s.char)) return null;
-      const tier = window.OnyouCampaign?.tier?.();
-      if (Number.isInteger(tier) && ['t1', 't2', 't3'][tier] !== s.tier) return null;
-      return s.char;
-    } catch (_) { return null; }
-  }
   // 초상은 2D 처음 화면과 같은 그림. 묶은 판은 data 주소, 원본 폴더에서는 그림 파일을 쓴다.
   function faceOf(id) {
     const packed = window.GoshenFriendFaces?.[id];
-    return packed || (window.GoshenPacked ? '' : '../assets/char/' + id + '-avatar.svg');
+    return packed || (window.GoshenPacked ? '' : '../assets/char/nile-1213/' + id + '-avatar.webp');
   }
   function start({world, ui, sound, embedded, post}) {
     let raw = null, saved = null, conflict = false, full = false, disposed = false, unread = null;
@@ -53,9 +43,9 @@
     world.setTier(band);
     // 들판에서는 휴가 앞장선다 (원정 화면의 '휴가 앞장서요'와 같은 설정). 고른 친구의 초상을 안내 상자에 두고, 처음 걸을 때 한 번 알린다.
     // ('내가 고른 휴가'는 쉬는 '휴가'로 읽히므로 휴를 고른 아이에게는 붙이지 않는다. 별도 검증 12-17.)
-    const me = chosenFriend(), meFace = me ? faceOf(me) : '';
-    const portrait = meFace ? {id: me, src: meFace} : null;
-    const lead = !me ? '' : me === 'hyu' ? '휴가 앞장서요. 최온과 온우가 뒤따라요.' : '휴가 앞장서요. 내가 고른 ' + friendNames[me] + '도 함께 걸어요.';
+    const friend = window.OnyouCampaign?.selectedFriend(), me = friend?.id, meFace = me ? faceOf(me) : '';
+    const portrait = meFace ? {id: me, name: friend.name, src: meFace} : null;
+    const lead = !me ? '' : me === 'hyu' ? '휴가 앞장서요. 최온과 온우가 뒤따라요.' : '휴가 앞장서요. 내가 고른 ' + friend.name + '도 함께 걸어요.';
     let leadShown = false;
     // 처음 마을에서만 (아직 아무 곳도 보지 않음). 새 게임은 '누른 채 밀기' 안내와 겹치지 않게 실제로 첫걸음을 뗀 순간에 띄운다.
     function showLead() {

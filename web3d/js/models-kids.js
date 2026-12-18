@@ -37,6 +37,7 @@
   function makeKid(key, options) {
     var village = Boolean(options && options.village);
     if (!KIDS[key]) key = 'choeon';
+    if (options?.goshen) return window.BO3D.models.goshenKid(key);
     var d = KIDS[key], girl = key === 'choeon';
     var H = d.H, sw = d.sw;
     var hy = H / d.ratio / 2, hx = hy * 0.95, hz = hy * 0.96;

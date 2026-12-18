@@ -20,7 +20,8 @@ function pack(environment) {
 // 원정 지도를 #road-goshen으로 바로 열면 마을 창이 묶음 사본보다 먼저 옆의 goshen.html을 연다.
 function friendFaces() {
   const faces = {};
-  for (const id of ['choeon', 'hyu', 'onwoo']) faces[id] = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'web/assets/char', id + '-avatar.svg')).toString('base64');
+  const characters = require('./character-art');
+  for (const id of characters.ids) faces[id] = 'data:image/svg+xml;base64,' + Buffer.from(characters.picture(id,'avatar')).toString('base64');
   return 'window.GoshenFriendFaces = ' + JSON.stringify(faces) + ';';
 }
 function villageCopy() {
@@ -51,5 +52,6 @@ function buildGoshen() {
   fs.writeFileSync(path.join(dist, 'goshen.html'), html);
 }
 buildGoshen.villageCopy = villageCopy;
+buildGoshen.friendFaces = friendFaces;
 module.exports = buildGoshen;
 if (require.main === module) buildGoshen();

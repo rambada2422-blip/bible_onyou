@@ -522,7 +522,7 @@ function makeRoadArt(canvas, redraw) {
   // 바퀴에 어두운 테를 두르고, 실은 벽돌은 윗면을 한 단계 밝게 하고 네 장 사이를 띄운다.
   // glow(1→0): 실은 직후 0.18초 한 번만 두르는 금빛 고리 (동작 줄이기에서는 0).
   const loadBrick = ['#ecb07c', '#b8724b', '#87492f'];
-  function cart(loaded, glow = 0) {
+  function cart(loaded, glow = 0, angle = 0) {
     shadow(0, 1);
     if (glow > 0) {
       ctx.save();
@@ -538,6 +538,12 @@ function makeRoadArt(canvas, redraw) {
     oval(8, 2, 3.8, 4.8, '#241c14');
     oval(-8, 3, 3, 4, '#4c4334');
     oval(8, 2, 3, 4, '#4c4334');
+    for (const [x,y] of [[-8,3],[8,2]]) {
+      for (let spoke=0; spoke<3; spoke++) {
+        const a=angle+spoke*Math.PI/3, dx=2.4*Math.cos(a), dy=3.3*Math.sin(a);
+        line([[x-dx,y-dy],[x+dx,y+dy]],'#bd9265',.8);
+      }
+    }
     box(0, -8, 13, 13, 5, timber);
     line(
       [
@@ -697,6 +703,8 @@ function makeRoadArt(canvas, redraw) {
           line([[x, y], [x - 9, y + 4]], offset === 0 ? '#b69868' : '#507e72', 1.6);
         }
       }
+      if (map.id === 'kiln' && state.delivered)
+        for (let j = 0; j < 4; j++) box(-12+j*4,-6+j*1.7,4,3,2.5,loadBrick);
       for (let j = 0; j < 6; j++)
         box(((j % 3) - Math.floor(j / 3)) * 4, -7 + ((j % 3) + Math.floor(j / 3)) * 2, 4, 3, 2.5, sunBrick);
     } else if (ch === 'J') {
@@ -1008,7 +1016,7 @@ function makeRoadArt(canvas, redraw) {
       }
       actors.push({ x: c.x, y: c.y, depth: c.x + c.y + 0.22, paint: () => {
         const glow = ui.loadGlow && now < ui.loadGlow.until ? (ui.loadGlow.until - now) / 180 : 0;
-        cart(s.loaded, glow);
+        cart(s.loaded, glow, (c.x - c.y) * 5);
         // 시험이 화면에서 수레를 찾게: 앞 벽돌 윗면 자리(수레 좌표 0.45, -11)의 캔버스 화소 좌표와 지금 모양.
         if (!ui.lens) {
           const m = ctx.getTransform(), top = m.transformPoint(new DOMPoint(0.45, -11)), rim = m.transformPoint(new DOMPoint(-8, 7.3));

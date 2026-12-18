@@ -96,6 +96,10 @@ for (const f of list('char', '.svg')) {
   art[k] = handSvg[k] = clean(fs.readFileSync(path.join(web, 'assets/char', f), 'utf8'));
 }
 
+const characters = require('./character-art');
+for (const id of characters.ids)
+  for (const kind of ['avatar','full']) art[id+'-'+kind] = characters.picture(id,kind);
+
 /* 끼워 넣기 규칙 점검: 손으로 쓴 SVG 파일에 금지 요소가 있으면 멈춘다 */
 const bad = [];
 for (const [k, s] of Object.entries(handSvg)) {

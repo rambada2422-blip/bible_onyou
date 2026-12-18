@@ -38,7 +38,8 @@ button:disabled {cursor:default}
 #gs-task-box {display:flex;align-items:baseline;gap:.4rem;width:fit-content;background:#fff9e9f3;color:#233c33;border:1px solid #3653484a;border-left:4px solid #b27b3f;border-radius:4px 12px 12px 4px;padding:.38rem .65rem;box-shadow:0 2px 7px #28392e33}
 #gs-actor {flex:none;color:#365d4f;font-size:.78rem;font-weight:750}
 #gs-me {flex:none;align-self:center;width:1.6rem;height:1.6rem;border-radius:50%;border:1.5px solid #365d4f;background:#f6ead0}
-#gs-me[hidden] {display:none}
+.gs-friend {display:grid;justify-items:center;align-self:center;flex:none;line-height:1.12;color:#365d4f;font-size:.72rem;font-weight:750}
+.gs-friend[hidden],#gs-me[hidden] {display:none}
 #gs-task {font-size:.9rem;font-weight:700;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance}
 #gs-feedback {width:fit-content;max-width:100%;margin:.3rem 0 0;padding:.25rem .55rem;border-radius:7px;background:#1d382fed;color:#fff7dd;font-size:.85rem;overflow-wrap:anywhere}
 .gs-controls {position:absolute;bottom:max(var(--screen-pad),env(safe-area-inset-bottom));left:max(var(--screen-pad),env(safe-area-inset-left));right:max(var(--screen-pad),env(safe-area-inset-right));display:flex;align-items:flex-end;justify-content:space-between;column-gap:.55rem}

@@ -1,7 +1,7 @@
 /* 고센 마을 창 (최종판 P5, 12-16). 원정 지도(#road-goshen) 위에 3D 고센 마을을 한 겹 띄운다.
    마을은 web/goshen의 같은 3D 현장(world.js)을 쓴다. 묶음판은 #packed-village 사본을, 원본은 goshen/index.html을 연다.
    마을이 보내는 말: ready(그려짐) · puzzle(수첩 모형 펴기) · gear(다음 현장 준비) · close(지도로) · nogl(3D를 못 그림).
-   창을 닫을 때는 종이 넘김(0.22초)을 보이고, 닫힌 뒤 0.25초 안의 손가락·키 입력은 지도에 넘기지 않는다 (GPT C 움직임표). */
+   창을 닫을 때는 종이 넘김(0.22초)을 보이고, 닫은 손가락의 남은 이벤트만 거르고 지도를 새로 누르면 바로 받는다 (GPT C 움직임표). */
 (function () {
   'use strict';
   const key = 'onyou.goshen-village.v1';
@@ -14,11 +14,24 @@
     } catch (_) { return null; }
   }
   function swallow() {
-    // 마을 창의 마지막 손가락이 지도 칸이나 단추를 누르지 않게 한다.
-    const until = performance.now() + 250, types = ['pointerdown', 'pointerup', 'click', 'touchstart', 'keydown'];
-    const stop = event => { if (performance.now() < until) { event.stopPropagation(); event.preventDefault(); } };
-    for (const type of types) document.addEventListener(type, stop, {capture: true});
-    setTimeout(() => { for (const type of types) document.removeEventListener(type, stop, {capture: true}); }, 320);
+    // The iframe's final release can arrive on the newly exposed map.
+    // A press that began on the map is already a separate action.
+    const fingers = new Set(), controller = new AbortController();
+    const listen = (type, fn) => document.addEventListener(type, fn, {capture:true,signal:controller.signal});
+    const block = e => {e.preventDefault();e.stopImmediatePropagation();};
+    let releasedOn = null;
+    listen('pointerdown', e => {fingers.add(e.pointerId);releasedOn=null;});
+    listen('pointercancel', e => fingers.delete(e.pointerId));
+    listen('pointerup', e => {
+      if (fingers.delete(e.pointerId)) releasedOn=e.target;
+      else block(e);
+    });
+    listen('click', e => {
+      if (e.detail && !releasedOn?.contains(e.target) && !e.target.contains(releasedOn)) block(e);
+      releasedOn=null;
+    });
+    listen('keydown', e => {if (e.repeat) block(e);});
+    setTimeout(() => controller.abort(), 250);
   }
   function reveal() {
     clearTimeout(readyTimer);

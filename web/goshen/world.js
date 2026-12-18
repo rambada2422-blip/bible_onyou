@@ -360,7 +360,7 @@
     }
     for(const [x,z,w,d] of field?.shadows || [[-4.8,-2.5,5,3],[-6.8,-2.4,3,2],[-2,-4.1,3,2],[1.1,-3.6,2,1.7],[7.4,-2.9,2.2,1.9],[2.3,-2.1,.9,.6],[0,1.6,1.35,.69],[-6.1,2.55,1.5,.8]])shadow(x,z,w,d);
     const party=['hyu','choeon','onwoo'].map(name=>{
-      const kid=window.BO3D.models.kid(name, {village: Boolean(field?.motion)});
+      const kid=window.BO3D.models.kid(name,{goshen:true});
       kid.group.traverse(part=>{if(part.isMesh){part.castShadow=false;part.receiveShadow=true;}});
       scene.add(kid.group);kid.shadow=shadow(0,0,1.02,.61);return kid;
     });
@@ -527,10 +527,10 @@
         const pace=instant||dt<=0?0:Math.min(3.4,moved/dt);
         if(!instant&&pace>.03){
           const turn=Math.atan2(mx,mz),diff=Math.atan2(Math.sin(turn-member.group.rotation.y),Math.cos(turn-member.group.rotation.y));
-          member.group.rotation.y+=diff*(1-Math.exp(-dt*14));
+          member.group.rotation.y+=clamp(diff*(1-Math.exp(-dt*14)), -8*dt, 8*dt);
         }else if(!instant&&pointing()){
           const turn=Math.atan2(pointerTarget.x-pos.x,pointerTarget.z-pos.z),diff=Math.atan2(Math.sin(turn-member.group.rotation.y),Math.cos(turn-member.group.rotation.y));
-          member.group.rotation.y+=diff*(1-Math.exp(-dt*10));
+          member.group.rotation.y+=clamp(diff*(1-Math.exp(-dt*10)), -8*dt, 8*dt);
         }
         member.group.rotation.x=0;
         member.shadow.position.x=pos.x;member.shadow.position.z=pos.z;
