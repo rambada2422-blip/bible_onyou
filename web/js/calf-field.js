@@ -187,15 +187,20 @@
         }
       }
       function choose(i){
+        let landed=false;
         if(selected<0){selected=i;tip.textContent='이 필름과 자리를 바꿀 칸을 고르세요.';}
         else if(selected===i){selected=-1;tip.textContent='자리를 바꿀 두 필름을 고르세요.';}
         else{
           [order[selected],order[i]]=[order[i],order[selected]];selected=-1;
-          const aligned=order.every((n,k)=>n===k);
+          const aligned=order.every((n,k)=>n===k);landed=aligned;
           tip.textContent=aligned?'사진의 능선이 온전히 이어졌어요.':'두 필름의 자리를 바꿨어요.';
           feedback.textContent='';play(aligned?'found':'wood');
         }
         p.filmOrder=order.slice();p.filmPick=selected;save();sync();progress();
+        // 고침 92 (12-18, 아이 흉내 117판 8~10세 360×740): 필름이 다 이어진 그때 금빛 '필름 고정하고 온우 부르기'가 세 필름 아래
+        // 화면 밖이라 (위 756 / 화면 740) 진한 장면 탭('진영에서')과 원정 화면을 오가며 약 140초를 헤맸다. 그 단추를 화면 안으로 올린다.
+        // 나이마다 같다 (11세 이상도 고정 단추가 금빛). 키보드로 이은 때는 화면을 움직이지 않는다 (고른 칸이 위로 가려지지 않게, 고침 90과 같다).
+        if(landed&&!pieces[i].matches(':focus-visible'))lock.scrollIntoView({block:'nearest'});
       }
       bar.append(tip,strips,lock);sync();
     }else if(phase===1){
