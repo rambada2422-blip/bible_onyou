@@ -536,10 +536,7 @@
       play(surface[1]);
       ui.sprite.classList.remove('wf-walk');void ui.sprite.offsetWidth;ui.sprite.classList.add('wf-walk');
       ui.status.textContent=surface[0]+' · '+(p.pos===target()?spotName()+'에 도착했어요.':'한 걸음 옮겼어요.');
-      if(!young()&&p.pos===target()&&!resting()&&s.actor!==p.phase){
-        ui.status.textContent+=' '+crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
-        ui.roles[p.phase].classList.add('wf-called');
-      }
+      callNext();
       position();
     }
     function saveDayPhoto(){
@@ -611,6 +608,14 @@
       ui.updatePhotos?.();
       showHint();
     }
+    // 11세 이상: 지금 차례 친구의 자리에 섰는데 그 친구를 아직 부르지 않았으면 '…를 불러 봐요.'와 부를 친구 단추의 테.
+    function callNext(){
+      if(young()||p.phase===3||p.pos!==target()||resting()||s.actor===p.phase)return false;
+      const line=crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
+      ui.status.textContent=ui.status.textContent?ui.status.textContent+' '+line:line;
+      ui.roles[p.phase].classList.add('wf-called');
+      return true;
+    }
     function advance(){
       // 휴가 실제로 물소리를 찾은 경우만 수첩에 남긴다. 다른 친구의 자동 진행은 제외한다.
       if(rock()&&p.phase===1)(s.sketches.rock||={}).heard=true;
@@ -620,6 +625,10 @@
       if(p.phase===3){delete p.reviewEarly;s.earned[s.index]=true;baseCount();play('clear');}
       else play('found');
       app.save();draw(true);
+      // 고침 79 (12-18, 아이 흉내 91·93판): 11세 이상, 앞 친구의 일을 마친 자리가 다음 친구의 자리이기도 하면 (최온 → 휴)
+      // 걸어서 닿았을 때처럼 부를 친구를 알린다. 전에는 알림이 없어 봇이 이미 선 자리 표시를 거듭 누르거나 옆 칸으로 걸어 나갔다가
+      // 돌아와서야 휴를 불렀다 (마라·엘림·만나에서 저마다 약 10초).
+      if(callNext())reveal(ui.roles[p.phase]);
     }
     function call(i){
       s.actor=i;app.save();play('talk');
