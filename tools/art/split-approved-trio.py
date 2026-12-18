@@ -114,7 +114,7 @@ def main():
         keep = labels == (1 + np.bincount(labels.ravel())[1:].argmax())
         avatar.putalpha(Image.fromarray(np.where(ndi.binary_dilation(keep,iterations=2),face_alpha,0)))
         for kind, image in (("avatar",avatar),("full",full),("walk",walk_sheet(full))):
-            image.save(OUTPUT / f"{person}-{kind}.webp", quality={"full":88, "avatar":88, "walk":84}[kind], method=5, alpha_quality=100)
+            image.save(OUTPUT / f"{person}-{kind}.webp", quality={"full":78, "avatar":82, "walk":73}[kind], method=6, alpha_quality=84)
 
 
 if __name__ == "__main__":
