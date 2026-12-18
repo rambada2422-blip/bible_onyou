@@ -1,0 +1,16 @@
+[
+  {
+    "version": "before",
+    "delayMs": 190,
+    "trusted": true,
+    "target": "rd-menu",
+    "menuOpened": false
+  },
+  {
+    "version": "after",
+    "delayMs": 205.69999999552965,
+    "trusted": true,
+    "target": "rd-menu",
+    "menuOpened": true
+  }
+]
