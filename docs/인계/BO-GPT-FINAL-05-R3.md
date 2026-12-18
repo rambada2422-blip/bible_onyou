@@ -1,5 +1,10 @@
 # BO-GPT-FINAL-05-R3 · 세 친구의 확정 원화 적용과 독립 검수
 
+## 3D를 포함한 대표 검수 화면
+
+이 브랜치는 확정 원화를 나눈 2D 게임 자산과 재현 도구를 보관한다. Claude #7의 두 번째 모델까지 합쳐 실제로 조작한 코드는 별도 브랜치 `gpt/bo-trio-review-1219`에 있다. 세 인물 모두 선택·대화·이동·재접속에서 확인했다. 최온의 단발 끝과 웃는 눈, 휴의 앞머리와 입, 온우의 45도 얼굴 음영이 대표가 판단할 차이다. [세 친구 원화·실제 2D와 3D](https://github.com/rambada2422-blip/bible_onyou/blob/99765c1d84c7a9583c68f77b4889efd0cee55617/docs/시안/BO-TRIO-1219/3D연결2차/원화-실제2D-3D.jpg) · [통합 검증과 전달 압축본 기록](https://github.com/rambada2422-blip/bible_onyou/blob/gpt/bo-trio-review-1219/docs/인계/BO-GPT-FINAL-05-R3.md) · [총괄 이슈](https://github.com/rambada2422-blip/bible_onyou/issues/6#issuecomment-7846717165)
+
+
 2026년 12월 19일 첫 2D 검증 후보는 `gpt/bo-trio-2d-1219`의 `e2c89bbcee2bfbc44ba57ba8391bc3a8af50a235`다. 최온·휴·온우를 표지에서 골라 고센에 들어가면 수첩까지 같은 그림이 이어진다. 호렙에서는 실제로 말하는 친구의 얼굴이 나온다. [인물별 원화·선택창·대화 확대](../시안/BO-TRIO-1219/원화-선택-대화.jpg) · [교체 전후의 선택창과 수첩](../시안/BO-TRIO-1219/선택과수첩-전후.jpg)
 
 ## 2D 전달본과 로딩 개선
