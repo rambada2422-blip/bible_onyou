@@ -622,7 +622,7 @@
     if (id !== 'choeon') {   // 허리띠 고리 자리
       pelvis.loft([[waistY - 0.016 * H, B.waistW * 1.06, B.depth * 0.96], [waistY - 0.002 * H, B.waistW * 1.07, B.depth * 0.97]], nn(16), id === 'hyu' ? '#6E5634' : '#5A3E2A', { e: 2.3 });
     }
-    rig.add(pelvis.mesh(MAT('body')));
+    var pelvisMesh = pelvis.mesh(MAT('body')); rig.add(pelvisMesh);
 
     /* ---- 윗몸 ---- */
     var chest = new T.Group(); chest.position.set(0, pivotY, 0); rig.add(chest);
@@ -1132,11 +1132,13 @@
       var breath = Math.sin(st.t * 1.7);
       var lean = (0.04 + 0.12 * r) * clamp(st.spd / 1.2, 0, 1);
       var turnLean = clamp(-st.yawRate * st.spd * 0.035, -0.12, 0.12);
-      rig.rotation.set(0, -0.08 * zn * w, turnLean);
+      // 골반 비틀림은 골반 겉모습에만 준다. rig를 돌리면 엉덩이 관절이 움직여 디딘 발이 끌린다.
+      rig.rotation.set(0, 0, 0);
+      pelvisMesh.rotation.set(0, -0.08 * zn * w, 0);
       // 몸짓 진행
       var act = 0;
       if (st.act) { st.actT += dt; var ta = st.actT / st.actLen; act = ta < 0.3 ? sstep(0, 0.3, ta) : 1 - sstep(0.65, 1, ta); if (ta >= 1) st.act = null; }
-      chest.rotation.set(lean + 0.012 * breath * (1 - w) + (st.act === 'press' || st.act === 'push' ? 0.3 : 0.1) * act, 0.16 * zn * w, -turnLean * 0.5);
+      chest.rotation.set(lean + 0.012 * breath * (1 - w) + (st.act === 'press' || st.act === 'push' ? 0.3 : 0.1) * act, 0.08 * zn * w, turnLean * 0.5);
       // 머리: 돌아서는 쪽을 먼저 본다, 쉬면 살짝 둘러본다
       var idleLook = (1 - w) * (0.08 * Math.sin(st.t * 0.43) + 0.04 * Math.sin(st.t * 1.13));
       var lookUp = { choeon: 0.12, hyu: 0.1, onwoo: 0.04 }[id] * (1 - w);
