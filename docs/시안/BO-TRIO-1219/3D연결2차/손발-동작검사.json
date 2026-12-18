@@ -1,0 +1,434 @@
+{
+ "choeon@30": {
+  "대기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "걷기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "달리기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "멈춤": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "제자리 돌기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0.479
+  },
+  "굽은 길": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 뻗기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "누르기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "밀기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 흔들기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  }
+ },
+ "choeon@60": {
+  "대기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "걷기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "달리기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "멈춤": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "제자리 돌기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0.48
+  },
+  "굽은 길": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 뻗기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "누르기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "밀기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 흔들기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  }
+ },
+ "hyu@30": {
+  "대기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "걷기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "달리기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "멈춤": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "제자리 돌기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0.559
+  },
+  "굽은 길": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 뻗기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "누르기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "밀기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 흔들기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  }
+ },
+ "hyu@60": {
+  "대기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "걷기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "달리기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "멈춤": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "제자리 돌기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0.56
+  },
+  "굽은 길": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 뻗기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "누르기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "밀기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 흔들기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  }
+ },
+ "onwoo@30": {
+  "대기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "걷기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "달리기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "멈춤": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "제자리 돌기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0.578
+  },
+  "굽은 길": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 뻗기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "누르기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "밀기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 흔들기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  }
+ },
+ "onwoo@60": {
+  "대기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "걷기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "달리기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "멈춤": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "제자리 돌기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0.58
+  },
+  "굽은 길": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 뻗기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "누르기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "밀기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  },
+  "손 흔들기": {
+   "torso": 0,
+   "head": 0,
+   "leg": 0,
+   "below_m": 0,
+   "pivot_m_s": 0
+  }
+ }
+}
