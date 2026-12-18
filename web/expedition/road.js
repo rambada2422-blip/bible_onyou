@@ -664,7 +664,8 @@
     }
   }
   function frame(now) {
-    if (!document.hidden) {
+    // 3D 마을이 지도를 덮는 동안에는 가려진 2D 원정을 매 프레임 다시 그리지 않는다.
+    if (!document.hidden && !window.VillageShell?.isOpen) {
       const animated = !dialog.open && (!reduced.matches || (map.id === 'frogs' && !manual));
       if (bump && now >= bump.until) { bump = null; dirty = true; }
       if (loadGlow && now >= loadGlow.until) { loadGlow = null; dirty = true; }
