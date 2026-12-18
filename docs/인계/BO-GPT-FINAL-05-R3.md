@@ -1,5 +1,9 @@
 # BO-GPT-FINAL-05-R3 · 세 친구의 확정 원화 적용과 독립 검수
 
+## 통합본 전체 검사 결과
+
+독립 통합 브랜치의 게임 코드 `72975abc61af77bcc08c1074d383796531fec107`와 Claude 최종 제출 `fd107692342c683d56f5c9321b92788b5c4ed8f1`의 게임·도구 내용은 같다. 전체 검사 168개 중 167개 통과, 기존 성경 설명 변경 확인 1건, 종료 코드 0이었다. 자동 조작 163개는 재시도 없이 모두 통과했다. WebGL 없는 네 현장의 그림 연결, 대표의 3D 외형 승인, 실제 휴대폰·아동 첫 플레이는 별도 남은 항목이다. [전체 결과와 선물 후보](https://github.com/rambada2422-blip/bible_onyou/blob/c9e876e01a617f0d5222a9ac9e8bcf04bc1227a0/docs/인계/BO-GPT-FINAL-05-R3.md) · [이슈 #6 최종 검증 결과](https://github.com/rambada2422-blip/bible_onyou/issues/6#issuecomment-7850357961)
+
 ## 3D를 포함한 대표 검수 화면
 
 이 브랜치는 확정 원화를 나눈 2D 게임 자산과 재현 도구를 보관한다. Claude #7의 두 번째 모델까지 합쳐 실제로 조작한 코드는 별도 브랜치 `gpt/bo-trio-review-1219`에 있다. 세 인물 모두 선택·대화·이동·재접속에서 확인했다. 최온의 단발 끝과 웃는 눈, 휴의 앞머리와 입, 온우의 45도 얼굴 음영이 대표가 판단할 차이다. [세 친구 원화·실제 2D와 3D](https://github.com/rambada2422-blip/bible_onyou/blob/99765c1d84c7a9583c68f77b4889efd0cee55617/docs/시안/BO-TRIO-1219/3D연결2차/원화-실제2D-3D.jpg) · [통합 검증과 전달 압축본 기록](https://github.com/rambada2422-blip/bible_onyou/blob/gpt/bo-trio-review-1219/docs/인계/BO-GPT-FINAL-05-R3.md) · [총괄 이슈](https://github.com/rambada2422-blip/bible_onyou/issues/6#issuecomment-7846717165)
