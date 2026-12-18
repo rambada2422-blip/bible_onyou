@@ -179,7 +179,7 @@
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
     // 고침 77: 11세 이상이 기준 눈금과 다른 눈금으로 '장비 고정'을 누르면 밀대에 테를 두른다. 밀대를 움직이면 거둔다. 저장하지 않는다.
-    let dialMissed=false,shownHint=0;
+    let dialMissed=false,shownHint=0,litShown=null;
     // 고침 78: 11세 이상이 이미 선 자리의 표시를 눌러 할 일을 못 찾았음을 보이면, 다음 걸음까지 창 속 할 일에 테를 두른다. 저장하지 않는다.
     let taskMissed=false;
     const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
@@ -198,7 +198,7 @@
       startTime=performance.now();
       timer=setTimeout(()=>{pause();hint++;showHint();schedule();},Math.max(0,levels[hint]*1000-elapsed));
     }
-    function resetHints(){pause();elapsed=0;hint=0;taskMissed=false;}
+    function resetHints(){pause();elapsed=0;hint=0;taskMissed=false;litShown=null;}
     function visibility(){
       if(document.hidden){pause();sound.stop();}else schedule();
     }
@@ -504,6 +504,16 @@
       for(const b of [ui.adjust,ui.tags])if(b)b.classList.toggle('wf-ring',b===task&&(hint>=3||taskMissed||(b===ui.adjust&&dialMissed)));
       // 새로 3단계가 된 그때 할 일이 화면 밖에 있으면 보이게 올린다.
       if(task&&hint>=3&&shownHint<3)reveal(task);
+      // 고침 93 (12-18, 아이 흉내 119판 11~13세 375×667 · 121판 14~19세 360×740): 그림 위 진한 장면 이름표를 누르면 장면 안내가 보이게 내려가,
+      // 작은 화면에서는 방향 단추·부를 친구 단추가 스크롤 상자 위(위 띠 아래)로 가려진다. 11~13세는 30초 뒤 2단계 금빛이 그 가려진 단추에만 켜졌고,
+      // 14~19세는 자동 도움이 25초 혼잣말 하나뿐이라 보이는 변화가 없었다. 두 봇 모두 친구 단추·말씀 단추·'앞 대목/뒤 대목' 사이를 맴돌다 원정 화면으로 나갔다.
+      // 그래서 나이마다 가장 센 자동 도움(11~13세는 2단계, 14~19세는 1단계)이 뜰 때, 지금 할 일 단추(자리에서 떨어져 있으면 자리 쪽 방향 단추,
+      // 아니면 부를 친구 단추 — 2단계 금빛이 켜지는 바로 그 단추)가 상자 밖이면 한 번 보이게 올린다. 이미 보이면 움직이지 않고, 색과 글은 그대로다.
+      // 장비 창이 열린 동안(창 속 할 일은 위 3단계 reveal)과 그림 표시를 눌러 걷는 8~10세 화면은 전과 같다.
+      if(!young()&&!working){
+        const need=hint>=Math.min(2,hintModes[s.mode].seconds.length)?(away?way:ui.roles[p.phase]):null;
+        if(need&&need!==litShown){litShown=need;revealInBox(need);}
+      }
       shownHint=hint;
       ui.thought.hidden=!hint;
       ui.thought.textContent=a.name+' · '+['여길 볼까?','눈금을 보자!','기록을 펴 볼까?'][p.phase];
@@ -519,6 +529,12 @@
       if(!node||node.hidden||!node.isConnected)return;
       const r=node.getBoundingClientRect();
       if(r.top<0||r.bottom>innerHeight)node.scrollIntoView({block:'nearest'});
+    }
+    // 고침 93: 위 띠 아래 스크롤 상자(.wf-scroll)에서 가려진 부분까지 본다 (위 띠에 가린 단추는 화면 안이어도 보이지 않는다).
+    function revealInBox(node){
+      if(!node||node.hidden||!node.isConnected)return;
+      const r=node.getBoundingClientRect(),box=node.closest('.wf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+      if(r.top<box.top||r.bottom>box.bottom)node.scrollIntoView({block:'nearest'});
     }
     // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
     function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
