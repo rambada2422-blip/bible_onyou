@@ -67,11 +67,11 @@
     },
     "restored": true,
     "frozenSaveUnchanged": true,
-    "back": "http://127.0.0.1:3853/preview.html",
+    "back": "http://127.0.0.1:3854/preview.html",
     "original": "소리 끄기",
     "muted": "소리 켜기",
     "mutedState": "suspended",
-    "audiblePeak": 0.12504637241363525,
+    "audiblePeak": 0.05641292780637741,
     "errors": []
   },
   {
@@ -142,11 +142,11 @@
     },
     "restored": true,
     "frozenSaveUnchanged": true,
-    "back": "http://127.0.0.1:3853/preview.html",
+    "back": "http://127.0.0.1:3854/preview.html",
     "original": "소리 끄기",
     "muted": "소리 켜기",
     "mutedState": "suspended",
-    "audiblePeak": 0.07224028557538986,
+    "audiblePeak": 0.1448395550251007,
     "errors": []
   },
   {
@@ -217,11 +217,11 @@
     },
     "restored": true,
     "frozenSaveUnchanged": true,
-    "back": "http://127.0.0.1:3853/preview.html",
+    "back": "http://127.0.0.1:3854/preview.html",
     "original": "소리 끄기",
     "muted": "소리 켜기",
     "mutedState": "suspended",
-    "audiblePeak": 0.13064299523830414,
+    "audiblePeak": 0.08473934978246689,
     "errors": []
   }
 ]
