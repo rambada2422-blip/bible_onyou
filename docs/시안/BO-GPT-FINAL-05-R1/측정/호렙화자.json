@@ -18,6 +18,18 @@
     "role": "find-ask"
   },
   {
+    "id": "choeon",
+    "name": "최온",
+    "match": true,
+    "role": "say fadein"
+  },
+  {
+    "id": "onwoo",
+    "name": "온우",
+    "match": true,
+    "role": "find-ask"
+  },
+  {
     "id": "onwoo",
     "name": "온우",
     "match": true,

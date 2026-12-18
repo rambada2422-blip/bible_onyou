@@ -4,17 +4,17 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 2769,
-        "hubJSHeapBytes": 5979500,
-        "decoded": 46454712,
-        "encoded": 31995679
+        "visibleMs": 3766,
+        "hubJSHeapBytes": 5987808,
+        "decoded": 46455030,
+        "encoded": 31995790
       },
       {
         "resume": true,
-        "visibleMs": 915,
-        "hubJSHeapBytes": 5803956,
-        "decoded": 46454712,
-        "encoded": 31995679
+        "visibleMs": 1717,
+        "hubJSHeapBytes": 5780260,
+        "decoded": 46455030,
+        "encoded": 31995790
       }
     ]
   },
@@ -23,17 +23,17 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 337,
-        "hubJSHeapBytes": 3455748,
-        "decoded": 2642226,
-        "encoded": 770426
+        "visibleMs": 488,
+        "hubJSHeapBytes": 3530036,
+        "decoded": 2642544,
+        "encoded": 770577
       },
       {
         "resume": true,
-        "visibleMs": 281,
-        "hubJSHeapBytes": 3621504,
-        "decoded": 2642226,
-        "encoded": 770426
+        "visibleMs": 427,
+        "hubJSHeapBytes": 3622836,
+        "decoded": 2642544,
+        "encoded": 770577
       }
     ]
   },
@@ -42,17 +42,17 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 241,
-        "hubJSHeapBytes": 3810848,
-        "decoded": 2642226,
-        "encoded": 770426
+        "visibleMs": 468,
+        "hubJSHeapBytes": 3527072,
+        "decoded": 2642544,
+        "encoded": 770577
       },
       {
         "resume": true,
-        "visibleMs": 261,
-        "hubJSHeapBytes": 3616216,
-        "decoded": 2642226,
-        "encoded": 770426
+        "visibleMs": 462,
+        "hubJSHeapBytes": 3570140,
+        "decoded": 2642544,
+        "encoded": 770577
       }
     ]
   },
@@ -61,17 +61,17 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 927,
-        "hubJSHeapBytes": 5936184,
-        "decoded": 46454712,
-        "encoded": 31995679
+        "visibleMs": 1505,
+        "hubJSHeapBytes": 5952312,
+        "decoded": 46455030,
+        "encoded": 31995790
       },
       {
         "resume": true,
-        "visibleMs": 1064,
-        "hubJSHeapBytes": 5781304,
-        "decoded": 46454712,
-        "encoded": 31995679
+        "visibleMs": 1367,
+        "hubJSHeapBytes": 5984480,
+        "decoded": 46455030,
+        "encoded": 31995790
       }
     ]
   },
@@ -80,17 +80,17 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 939,
-        "hubJSHeapBytes": 5971740,
-        "decoded": 46454712,
-        "encoded": 31995679
+        "visibleMs": 1360,
+        "hubJSHeapBytes": 5963304,
+        "decoded": 46455030,
+        "encoded": 31995790
       },
       {
         "resume": true,
-        "visibleMs": 925,
-        "hubJSHeapBytes": 5801480,
-        "decoded": 46454712,
-        "encoded": 31995679
+        "visibleMs": 1384,
+        "hubJSHeapBytes": 5762808,
+        "decoded": 46455030,
+        "encoded": 31995790
       }
     ]
   },
@@ -99,17 +99,17 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 245,
-        "hubJSHeapBytes": 3788784,
-        "decoded": 2642226,
-        "encoded": 770426
+        "visibleMs": 333,
+        "hubJSHeapBytes": 3505188,
+        "decoded": 2642544,
+        "encoded": 770577
       },
       {
         "resume": true,
-        "visibleMs": 212,
-        "hubJSHeapBytes": 3476412,
-        "decoded": 2642226,
-        "encoded": 770426
+        "visibleMs": 449,
+        "hubJSHeapBytes": 3627636,
+        "decoded": 2642544,
+        "encoded": 770577
       }
     ]
   }

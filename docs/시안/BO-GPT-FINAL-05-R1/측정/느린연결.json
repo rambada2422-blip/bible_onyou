@@ -1,59 +1,59 @@
 {
   "before": [
     {
-      "titleMs": 4653,
-      "hubToVillageMs": 9116,
+      "titleMs": 4514,
+      "hubToVillageMs": 9873,
       "entryDocs": [
         "/bible_onyou/"
       ],
-      "fieldURL": "http://127.0.0.1:46807/bible_onyou/goshen.html?mission=village",
+      "fieldURL": "http://127.0.0.1:33133/bible_onyou/goshen.html?mission=village",
       "errors": []
     },
     {
-      "titleMs": 4391,
-      "hubToVillageMs": 9845,
+      "titleMs": 4288,
+      "hubToVillageMs": 9667,
       "entryDocs": [
         "/bible_onyou/"
       ],
-      "fieldURL": "http://127.0.0.1:46807/bible_onyou/goshen.html?mission=village",
+      "fieldURL": "http://127.0.0.1:33133/bible_onyou/goshen.html?mission=village",
       "errors": []
     },
     {
-      "titleMs": 4410,
-      "hubToVillageMs": 9939,
+      "titleMs": 4295,
+      "hubToVillageMs": 10172,
       "entryDocs": [
         "/bible_onyou/"
       ],
-      "fieldURL": "http://127.0.0.1:46807/bible_onyou/goshen.html?mission=village",
+      "fieldURL": "http://127.0.0.1:33133/bible_onyou/goshen.html?mission=village",
       "errors": []
     }
   ],
   "after": [
     {
-      "titleMs": 4347,
-      "hubToVillageMs": 10942,
+      "titleMs": 4348,
+      "hubToVillageMs": 10354,
       "entryDocs": [
         "/bible_onyou/"
       ],
-      "fieldURL": "http://127.0.0.1:38365/bible_onyou/goshen.html?mission=village",
+      "fieldURL": "http://127.0.0.1:34631/bible_onyou/goshen.html?mission=village",
       "errors": []
     },
     {
-      "titleMs": 4576,
-      "hubToVillageMs": 10378,
+      "titleMs": 4397,
+      "hubToVillageMs": 10708,
       "entryDocs": [
         "/bible_onyou/"
       ],
-      "fieldURL": "http://127.0.0.1:38365/bible_onyou/goshen.html?mission=village",
+      "fieldURL": "http://127.0.0.1:34631/bible_onyou/goshen.html?mission=village",
       "errors": []
     },
     {
-      "titleMs": 4457,
-      "hubToVillageMs": 11237,
+      "titleMs": 4194,
+      "hubToVillageMs": 11145,
       "entryDocs": [
         "/bible_onyou/"
       ],
-      "fieldURL": "http://127.0.0.1:38365/bible_onyou/goshen.html?mission=village",
+      "fieldURL": "http://127.0.0.1:34631/bible_onyou/goshen.html?mission=village",
       "errors": []
     }
   ]
