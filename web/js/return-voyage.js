@@ -568,6 +568,9 @@
         trip.filed=true; fx('found'); next(lab);
         // 8~10세: 칸을 찾은 그때 금빛 건네기 단추가 보이게 한다 (작은 화면에서는 연구실 그림 아래 화면 밖이었다).
         if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
+        // 고침 95: 11세 이상도 같은 때 건네기 단추(금빛 없는 원래 색)가 보이게 한다. 아이 흉내 125판 (11~13세 375×667)은 자리를 맞힌 뒤
+        // 건네기 단추가 화면 아래 밖이라 보이는 위 띠의 '성막으로'를 눌러 나갔고, 다시 연 연구실에서도 같은 일을 되풀이했다.
+        else content.querySelector('.rv-primary')?.scrollIntoView({block:'nearest'});
       });
       if (trip.filed) {
         const cells=board.querySelectorAll('button');
