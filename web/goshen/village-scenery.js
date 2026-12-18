@@ -70,6 +70,48 @@
     for (const b of blockers) if (Math.hypot(x - b.x, z - b.z) < b.r + RADIUS) return false;
     return true;
   }
+  // Find a walkable heading to the yard, including from a child's saved position.
+  // Cell centres form a small fixed map. Test each shortcut with the same clearance as walking.
+  const yardPaths = new Map();
+  function clearWalk(x, z, target) {
+    const dx = target.x - x, dz = target.z - z;
+    const steps = Math.ceil(Math.hypot(dx, dz) / (RADIUS / 2));
+    for (let i = 1; i <= steps; i++)
+      if (!allows(x + dx * i / steps, z + dz * i / steps)) return false;
+    return true;
+  }
+  function pathToYard(x, z) {
+    const cols = rows[0].length;
+    if (!yardPaths.size) {
+      const queue = [{c: 7, r: 3, x: goalSpots.yard.x, z: goalSpots.yard.z, next: null}];
+      yardPaths.set(3 * cols + 7, queue[0]);
+      for (let i = 0; i < queue.length; i++) {
+        const next = queue[i];
+        for (const [dc, dr] of [[0,-1],[-1,0],[1,0],[0,1]]) {
+          const c = next.c + dc, r = next.r + dr, id = r * cols + c;
+          if (!cellAt(c,r) || blockedCell(c,r) || yardPaths.has(id)) continue;
+          const node = {c, r, x: X(c), z: Z(r), next};
+          if (!allows(node.x,node.z) || !clearWalk(node.x,node.z,next)) continue;
+          yardPaths.set(id,node); queue.push(node);
+        }
+      }
+    }
+    const c = Math.round(x / CELL + 5), r = Math.round(z / CELL + 4);
+    const node = yardPaths.get(r * cols + c);
+    let visible = null;
+    for (let step = node; step; step = step.next)
+      if (clearWalk(x,z,step)) visible = step;
+    if (!visible) {
+      // Some open cells have a family member or an oven at their centre.
+      // Join the nearest visible alley instead of losing the mark beside that prop.
+      let best = Infinity;
+      for (const step of yardPaths.values()) {
+        const d = Math.hypot(step.x - x, step.z - z);
+        if (d < best && clearWalk(x,z,step)) { best = d; visible = step; }
+      }
+    }
+    return visible;
+  }
   function region(x, z) {
     if (x > X(6) + .9 && z < Z(3) + .9) return 'yard';
     if (x < X(2) + .9) return 'entry';
@@ -529,7 +571,7 @@
   // 집 그림자를 길게 눕힌다. 빛은 금빛, 하늘빛 채움은 줄여 밝은 모래 위에서 금빛 표식이 더 또렷하게 보이게 한다.
   const light = {background: '#e2b98a', fog: ['#d9b07e', .012], sky: [0xffd79a, 0x7a6050, .62], sun: [0xffb870, 1.15, [-10, 9.6, -5]]};
   window.VillageScenery = {
-    build, terrain, animate, places, goalSpots, start, allows, region, shadows, landmarks, occluders,
+    build, terrain, animate, places, goalSpots, start, allows, pathToYard, region, shadows, landmarks, occluders,
     bounds, camera, motion, light, guard: false, follow, cell: {X, Z, rows, size: CELL}, route
   };
 })();

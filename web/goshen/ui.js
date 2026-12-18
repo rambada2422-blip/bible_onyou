@@ -149,6 +149,10 @@
     function hud(patch) {
       if (!patch) return;
       if ('edges' in patch) edges(patch.edges);
+      if ('way' in patch) {
+        stick.toggleAttribute('data-way', Number.isFinite(patch.way));
+        if (Number.isFinite(patch.way)) stick.style.setProperty('--way-angle', patch.way + 'deg');
+      }
       if ('visible' in patch) {
         if (!patch.visible && !field.hidden && field.contains(document.activeElement)) {
           lastFocus=document.activeElement;

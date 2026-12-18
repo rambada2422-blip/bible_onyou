@@ -73,10 +73,15 @@
         }
         // 읽지 못한 예전 기록은 따로 남긴 뒤에만 새로 쓴다 (P2와 같은 방식).
         if (unread !== null && !window.OnyouCampaign?.keepUnreadable(key, unread, 3)) throw Error('읽지 못한 기록 보존');
-        saved.at = Date.now();
-        const next = JSON.stringify(saved);
-        if (raw !== next) localStorage.setItem(key, next);
-        raw = next; full = false;
+        // Idle frames, opening a second tab, and closing a stationary village all
+        // leave the original timestamp alone. Only real changes own a new revision.
+        if (JSON.stringify(saved) !== raw) {
+          saved.at = Date.now();
+          const next = JSON.stringify(saved);
+          localStorage.setItem(key, next);
+          raw = next;
+        }
+        full = false;
         if (unread !== null) { unread = null; window.OnyouCampaign?.warnStorage('damaged'); }
       } catch (_) { full = true; }
       lastSave = performance.now();
@@ -115,8 +120,17 @@
       const spot = V().goalSpots;
       return [spot.yard];
     }
+    let guide = null, guideX = Infinity, guideZ = Infinity;
+    function nextTurn() {
+      if (!info || band !== 'young') return goals()[0];
+      if (Math.hypot(info.x-guideX, info.z-guideZ) >= .12) {
+        guideX=info.x; guideZ=info.z;
+        guide=V().pathToYard(guideX, guideZ);
+      }
+      return guide;
+    }
     function showWay(seconds) {
-      const goal = goals()[0];
+      const goal = nextTurn();
       if (!goal) return false;
       world.pointTo(goal, seconds); nextNudge = performance.now() + 9000;
       return true;
@@ -136,9 +150,11 @@
       const now = performance.now(), label = action();
       const list = goals(), sig = JSON.stringify(list);
       if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
-      const edges = info?.pointing ? [] : list.map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
+      const turn = band === 'young' && saved.step === 'explore' && info?.near !== 'yard' && info ? nextTurn() : null;
+      const edges = info?.pointing ? [] : (turn ? [turn] : list).map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
       const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(),
         coach: walked || saved.step !== 'explore' ? '' : words.coach,
+        way: turn ? Math.round(world.stickAngle(turn) / 3) * 3 : null,
         action: label || '어디로?', actionDisabled: false, near: !!label, muted: sound.muted,
         bagGlow: now - idle >= {young: 20000, middle: 25000, older: 30000}[band],
         feedback: full ? '이 기기의 저장 공간이 부족해요. 지금 탐험은 계속할 수 있어요.' : now < until ? feedback : '', timing: null};
@@ -306,7 +322,7 @@
       if (info.near === hit.id) return act();
       if (['hyu', 'choeon', 'onwoo'].includes(hit.id)) { showWay(3); say(objective()); return; }
       const spot = V().goalSpots[hit.id];
-      if (spot) { world.pointTo(spot, 3); nextNudge = performance.now() + 9000; say({family: '문 앞 가족', cloth: '청록 천이 걸린 집', yard: '벽돌 마당'}[hit.id] + ' 쪽으로 걸어가서 다시 눌러 봐요.'); }
+      if (spot) { world.pointTo(hit.id === 'yard' ? nextTurn() : spot, 3); nextNudge = performance.now() + 9000; say({family: '문 앞 가족', cloth: '청록 천이 걸린 집', yard: '벽돌 마당'}[hit.id] + ' 쪽으로 걸어가서 다시 눌러 봐요.'); }
     }
     function frame(next) {
       info = next; V().follow(next.x, next.z);

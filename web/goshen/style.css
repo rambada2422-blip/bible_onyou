@@ -44,6 +44,10 @@ button:disabled {cursor:default}
 .gs-controls {position:absolute;bottom:max(var(--screen-pad),env(safe-area-inset-bottom));left:max(var(--screen-pad),env(safe-area-inset-left));right:max(var(--screen-pad),env(safe-area-inset-right));display:flex;align-items:flex-end;justify-content:space-between;column-gap:.55rem}
 #gs-stick {width:clamp(78px,17vmin,118px);aspect-ratio:1;flex:none;position:relative;display:grid;place-items:center;touch-action:none;pointer-events:auto;border:2px solid #fff6dfeb;border-radius:50%;background:radial-gradient(circle at 47% 42%,#3c605b99 0 45%,#27483fb5 80%);box-shadow:inset 0 0 0 1px #31483e,0 2px 5px #1d342d66;cursor:grab}
 #gs-stick[data-moving="true"] {cursor:grabbing}
+/* A stationary gold arrow at the rim leaves the thumb pad and touch target free. */
+#gs-stick[data-way]::after {content:"";position:absolute;inset:-3px;pointer-events:none;
+  background:linear-gradient(90deg,#fff0a6,#efac31);clip-path:polygon(84% 40%,99% 50%,84% 60%,88% 50%);
+  transform:rotate(var(--way-angle));filter:drop-shadow(0 1px 1px #573819)}
 .gs-knob {width:43%;aspect-ratio:1;border:2px solid #fcf6dc;border-radius:50%;background:#cad2bb;box-shadow:inset 0 -4px 3px #93a596,0 2px 5px #173a35a0;pointer-events:none;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
 .gs-dir {position:absolute;width:8px;height:8px;border-top:2px solid #fff9e8;border-left:2px solid #fff9e8}
 .gs-dir.up {top:10%;transform:rotate(45deg)}

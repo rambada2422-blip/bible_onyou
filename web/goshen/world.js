@@ -552,6 +552,12 @@
       // 가장자리에서는 시야 중심만 view.limits 안에 둔다 (추적 보간이 부드럽게 만든다).
       const lead=(view.lead||0)/Math.max(.001,motion?.speed||2.7),lim=view.limits;
       let x=p.x+ahead.x*lead,z=p.z+ahead.z*lead;
+      // While the child asks for a direction, reveal a little of the next stretch of alley.
+      if (!reduced && motion && pointing()) {
+        const dx = pointerTarget.x - p.x, dz = pointerTarget.z - p.z;
+        const scale = Math.min(.32, .65 / (Math.hypot(dx,dz) || 1));
+        x += dx * scale; z += dz * scale;
+      }
       if(lim){x=clamp(x,lim.minX,lim.maxX);z=clamp(z,lim.minZ,lim.maxZ);}
       return point(x,.77,z);
     }
@@ -669,9 +675,11 @@
       step+=travelled;
       if(step>.39){
         const track=tracks[trailIndex++%tracks.length],side=trailIndex%2===0?-.09:.09;
-        const len=Math.max(.01,Math.hypot(dx,dz));
-        track.m.position.set(p.x+side*dz/len,.025,p.z-side*dx/len);
-        track.m.rotation.z=-Math.atan2(dx,dz);track.born=time;track.m.visible=true;step=0;
+        // A step can slide along a wall even while the stick points into it.
+        const stepX=motion?p.x-oldX:dx,stepZ=motion?p.z-oldZ:dz;
+        const len=Math.hypot(stepX,stepZ)||1;
+        track.m.position.set(p.x+side*stepZ/len,.025,p.z-side*stepX/len);
+        track.m.rotation.z=-Math.atan2(stepX,stepZ);track.born=time;track.m.visible=true;step=0;
       }
       for(const t of tracks)if(t.m.visible){const age=time-t.born;t.m.material.opacity=.48*Math.max(0,1-age/2.4);if(age>=2.4)t.m.visible=false;}
       const patrol=tier==='young'?.54:tier==='middle'?.70:.84;
@@ -808,6 +816,10 @@
       gesture(){gestureUntil=time+2.4;},
       // 2차-01: 강 현장의 길잡이. 고센 현장(field 없음)에서는 아무 일도 하지 않는다.
       setGoals(list){goals=field&&Array.isArray(list)?list.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).slice(0,goalRings.length):[];},
+      stickAngle(target) {
+        const dx = target.x - p.x, dz = target.z - p.z;
+        return Math.atan2(dx * downX + dz * downZ, dx * rightX + dz * rightZ) * 180 / Math.PI;
+      },
       pointTo(target,seconds=2){
         if(!target)return;
         pointerTarget={x:target.x,z:target.z};pointerDuration=seconds*1000;pointerUntil=Infinity;
