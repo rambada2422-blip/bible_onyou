@@ -298,6 +298,14 @@
         if(repair&&dy)continue;
         const b=button(symbol,()=>nudge(dx,dy));b.setAttribute('aria-label',(repair?'필름 ':'렌즈 ')+label);arrows.append(b);
       }
+      // 고침 91 (12-18): 작은 휴대폰 (360×740·375×667 세로)과 가로 화면에서는 헛고정 뒤 금빛 '◀'·'▶' (수첩 아래)가 화면 밖이다
+      // (아이 흉내 115판: '관측창 고정'만 거듭 누름). 밀어야 할 쪽을 필름 위에도 같은 금빛 단추로 보인다 (할 일 표시가 left/right일 때만, CSS).
+      // 누르면 아래 단추와 같이 한 칸 옮기고 판 끌기는 시작하지 않는다. 화면 읽기와 Tab에는 넣지 않는다 (판의 방향키와 아래 단추가 같은 일).
+      if(repair)for(const [symbol,dir,dx] of [['◀','left',-1],['▶','right',1]]){
+        const b=el('button',{type:'button',class:'sf-film-nudge','data-dir':dir,tabindex:'-1','aria-hidden':'true',
+          on:{pointerdown:e=>e.stopPropagation(),click:()=>nudge(dx,0)}},symbol);
+        board.append(b);
+      }
       let drag=null;
       function aim(event){
         const r=board.getBoundingClientRect();

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "choeon",
+    "expected": "4bf505c7c0faff03b862edda1962c7b67e60f3c56721ffdb3d93e65d44619229",
+    "actual": null,
+    "match": false
+  },
+  {
+    "id": "hyu",
+    "expected": "ffa890d1da50150382189bf15d0e31bca59a473f1649e5f5dabfcd1fbac150b0",
+    "actual": null,
+    "match": false
+  },
+  {
+    "id": "onwoo",
+    "expected": "8f1f581d2e5d572d445b7d19dcf8146063d56712bcf48b09ff6eb515717d5b05",
+    "actual": null,
+    "match": false
+  }
+]
