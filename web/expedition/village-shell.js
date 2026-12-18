@@ -34,12 +34,10 @@
     shell.setAttribute('aria-label', '고센 마을 탐험');
     const leave = document.createElement('button');
     leave.type = 'button'; leave.id = 'leave-village'; leave.textContent = '원정 지도로';
-    frame = document.createElement('iframe');
-    frame.id = 'village-frame'; frame.title = '고센 마을';
     wipe = document.createElement('div');
     wipe.className = 'vs-wipe'; wipe.setAttribute('aria-hidden', 'true');
     wipe.innerHTML = '<span>고센 마을</span>';
-    shell.append(leave, frame, wipe);
+    shell.append(leave, wipe);
     document.body.append(shell);
     leave.addEventListener('click', () => close('close'));
     shell.addEventListener('cancel', event => { event.preventDefault(); close('close'); });
@@ -74,6 +72,9 @@
     if (shell.open) return true;
     handler = onClose;
     shell.dataset.state = 'loading';
+    frame = document.createElement('iframe');
+    frame.id = 'village-frame'; frame.title = '고센 마을';
+    shell.insertBefore(frame,wipe);
     load();
     shell.showModal();
     // 그림이 늦게 와도 2.5초 뒤에는 종이를 걷는다 (마을이 'ready'를 못 보낸 경우). 나가는 단추는 마을이 'ready'를 보낼 때까지 둔다.
@@ -87,8 +88,9 @@
     shell.dataset.state = 'closing';
     setTimeout(() => {
       shell.close();
-      frame.removeAttribute('srcdoc');
-      frame.src = 'about:blank';
+      // Removing this browsing context avoids a blank iframe entry in the Back history.
+      frame.remove();
+      frame = null;
       closing = false;
       // 3D를 못 그려 창이 스스로 닫힐 때(nogl)는 닫은 손가락이 없으니 입력을 버리지 않는다.
       if (reason !== 'nogl') swallow();
