@@ -140,6 +140,8 @@
     frogClock = 0,
     // 개구리 현장에서 셔터 박자를 놓친 횟수 (8~10세 '한 동작' 안내, frogFrameLead 참고). 저장하지 않는다.
     frogMisses = 0,
+    // 고침 76 (12-18, 아이 흉내 83판): 광야에서 알림만 띄우는 '그늘 살피기'를 이 현장에서 누른 적이 있는지 (11세 이상 금빛 안내, showDesertPlan 참고). 저장하지 않는다.
+    shadeAsked = false,
     prevTime = null,
     modalClose = null,
     musicKey = '',
@@ -180,6 +182,7 @@
     kilnHelp = null;
     footprints = [];
     frogClock = 0;
+    shadeAsked = false;
     prevTime = null;
   }
   bind();
@@ -1056,10 +1059,12 @@
     planButton.setAttribute('aria-pressed', String(!!plan));
     // 아이 흉내 44·45판 (12-17), 원정 광야 8~10세: 금빛 '그늘 살피기'는 알림만 띄워 아이가 이 단추만 거듭 눌렀다.
     // 그럴 때는 금빛을 '길 살피기'로 옮긴다 (길 살피기 → 금빛 '이어 걷기' → 금빛 '물가에 닿기'). 차양·물가에서는 동작 단추가 그대로 금빛,
-    // 걷는 동안에는 둘 다 보통 색이다. 색만 바꾸고 글과 동작, 11~13세·14~19세와 '구름을 따라' 길은 그대로 둔다.
+    // 걷는 동안에는 둘 다 보통 색이다. 색만 바꾸고 글과 동작, '구름을 따라' 길은 그대로 둔다. 11~13세·14~19세는 처음에는 그대로 둔다 (고침 76).
     // 일곱 현장 길의 광야 (원정이 아닌 #road)도 8~10세면 같게 한다 (아이 흉내 50판 측정, 12-17).
     const youngTier = tour ? tourTier : window.OnyouCampaign?.tier?.();
-    const lead = enabled && youngTier === 0 && !plan && active() === '그늘 살피기';
+    // 고침 76 (12-18, 아이 흉내 83판): 11~13세·14~19세는 처음 모양 그대로 ('그늘 살피기' 금빛). 알림만 띄우는 그 단추를 이 현장에서 한 번 누른 뒤에는
+    // 8~10세처럼 금빛을 '길 살피기'로 옮긴다 (83판은 금빛 '그늘 살피기'와 '그늘 기다리기'·'되돌리기'만 약 3분 반 오갔다).
+    const lead = enabled && (youngTier === 0 || shadeAsked) && !plan && active() === '그늘 살피기';
     // 고센 수레 퍼즐 8~10세 (아이 흉내 50판): 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 (kilnYoungLead 참고).
     const kilnLead = kilnYoungLead();
     // 일곱 현장 8~10세 (아이 흉내 50판): 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (youngStep 참고).
@@ -2104,7 +2109,9 @@
           }
           fillFlask(false);
           say(tour ? '차양 그늘에서 쉬며 짐 속의 물로 물통을 채웠다.' : '쉬면서 물을 보충했다.');
-        } else
+        } else {
+          // 고침 76: 알림만 띄우는 '그늘 살피기'를 눌렀다. 11세 이상도 이제부터 금빛을 '길 살피기'로 옮긴다 (showDesertPlan).
+          if (!shadeAsked) { shadeAsked = true; refresh(); }
           say(
             cellShade(s.x, s.y)
               ? '지금 그늘에 서 있다. 해가 움직이기 전에 다음 길을 고르자.'
@@ -2112,6 +2119,7 @@
                 ? '현재 볕이 든 자리다. 그늘을 기다리거나 차양 아래에서 쉬어 갈 수 있다.'
                 : '현재 볕이 든 자리다. 차양 아래에서 물을 채울 수 있다.'
           );
+        }
         break;
       case 'ridge': {
         if (s.notes.length === 3) {

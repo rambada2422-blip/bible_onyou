@@ -1,10 +1,11 @@
 // 크리스마스 최종판 (12-17) · 출 19–20 시내산 '말씀 곁에 사진 붙이기'에서 맞는 사진을 붙여 관찰 기록을 마친 그때:
-// 8~10세는 금빛 '금송아지 사건으로'가 화면 안에 들어온다. 새 문구 없음.
+// 8~10세는 금빛 '금송아지 사건으로'가 화면 안에 들어온다 (고침 81부터 11세 이상도). 새 문구 없음.
 // 아이 흉내 36~40판에서 찾음: 맞는 사진('멀리 선 백성')을 붙이면 화면을 다시 그려 맨 위(그림·사진 탭·선택 영상)부터 보여 주고,
 // 금빛 '금송아지 사건으로'는 '시내산 관찰 기록' 아래 화면 밖이라 봇은 선택 영상과 사진 탭을 오가며 16초씩 헤맸다 (다섯 판 모두).
 // 1) 8~10세 원정 (390×844, 360×740)과 탐험 입구 (#sinai): 틀린 사진을 붙이면 마치지 않고, 맞는 사진을 붙인 그때 금빛 단추가 화면 안
 //    (금빛 그대로). 사진 탭을 눌러 다시 그리거나 새로 고치면 화면은 맨 위에서 시작한다. 단추를 누르면 금송아지 사건으로 간다.
-// 2) 11~13세 (원정과 입구): 화면을 옮기지 않는다 (원래대로 맨 위).
+// 2) 11~13세 (원정과 입구): 고침 81 (12-18)부터 같은 식으로 마친 그때 단추가 화면 안 (화면이 단추까지 내려감).
+//    고침 81 전에는 '화면을 옮기지 않는다'를 확인했다. 아이 흉내 95판 (11~13세)이 광야에서 화면 밖 다음 단추를 못 찾아 바꿈.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -18,7 +19,6 @@ const TEN = ['blood', 'frogs', 'gnats', 'flies', 'livestock', 'boils', 'hail', '
 
 async function play(browser, origin, plan) {
   const {name, age, tour, size} = plan;
-  const young = age === 0;
   const context = await browser.newContext({viewport:size, isMobile:true, hasTouch:true, deviceScaleFactor:1, locale:'ko-KR'});
   const p = await context.newPage();
   const errors = [];
@@ -101,10 +101,9 @@ async function play(browser, origin, plan) {
   assert.equal((await stop()).phase, 3, name + ' 관찰 기록을 마침');
   v = await look();
   assert.equal(v.color, GOLD, name + ' ' + EXIT + ' 금빛 그대로');
-  if (young) {
-    assert.equal(v.seen, true, name + ' 마친 그때 ' + EXIT + ' 단추가 화면 안 ' + JSON.stringify(v));
-    assert(v.scroll > 0, name + ' 화면이 단추까지 내려감 ' + JSON.stringify(v));
-  } else assert.equal(v.scroll, 0, name + ' 화면을 옮기지 않는다 ' + JSON.stringify(v));
+  // 고침 81 (12-18)부터 11~13세도 같다. 전에는 11~13세는 화면을 옮기지 않는지(scroll 0) 확인했다.
+  assert.equal(v.seen, true, name + ' 마친 그때 ' + EXIT + ' 단추가 화면 안 ' + JSON.stringify(v));
+  assert(v.scroll > 0, name + ' 화면이 단추까지 내려감 ' + JSON.stringify(v));
   if (plan.shots) await p.screenshot({path:path.join(out, '1-마친-그때.jpg'), quality:86});
   // 사진 탭을 눌러 다시 그려도 화면을 옮기지 않는다.
   await btn('산 앞에 친 장막').tap();
@@ -134,7 +133,7 @@ async function play(browser, origin, plan) {
     await play(browser, origin, {name:'8~10세 입구', age:0, tour:false, size:phone});
     await play(browser, origin, {name:'11~13세 원정', age:1, tour:true, size:phone});
     await play(browser, origin, {name:'11~13세 입구', age:1, tour:false, size:phone});
-    console.log('시내산 관찰 기록을 마친 그때 8~10세 금빛 금송아지 사건으로가 화면 안 · 5건 · no errors');
+    console.log('시내산 관찰 기록을 마친 그때 8~10세·11~13세 금빛 금송아지 사건으로가 화면 안 · 5건 · no errors');
   } finally {
     await browser.close();
   }

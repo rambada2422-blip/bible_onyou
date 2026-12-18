@@ -1,4 +1,5 @@
-/* 크리스마스 최종판 (12-18, 고침 63·64) · 둘째 재앙 '개구리가 들어온 집' 현장: 알림만 띄우는 동작 단추도 그릇 쪽 길을 다시 보여 준다.
+/* 크리스마스 최종판 (12-18, 고침 63·64·65) · 둘째 재앙 '개구리가 들어온 집' 현장: 알림만 띄우는 동작 단추도 그릇 쪽 길을 다시 보여 준다.
+ * 고침 65: 휴의 수첩 창을 덮어도 그릇 쪽 화살표가 6초 뜬다 (아이 흉내 63·64판에서 봇이 수첩만 세 번 열고 샤론을 기다림).
  * 아이 흉내 61판 (11~13세)에서 찾음: 11세 이상은 그릇 쪽 길 화살표('→　◒')가 단서를 본 뒤 몇 초만 뜬다.
  * 그 사이 빵 굽는 사람 곁에 서면 금빛 동작 단추가 '살피기'가 되는데, 누르면 할 일 글만 다시 뜨고 화살표는 켜지지 않아
  * 봇이 '살피기'만 일곱 번 누르다 '같은 화면 10번'으로 멈췄다. 장면의 빵 굽는 사람을 직접 짚으면 이미
@@ -120,6 +121,15 @@ async function play(browser, age, viewport) {
       await shot('3-8-10세-살피기-뒤');
     } else if (age === 1) {
       assert(await hint.isHidden(), '11세 이상은 처음에 화살표가 없음');
+      // 휴의 수첩을 덮으면 그릇 쪽 화살표가 6초 뜬다 (고침 65, 흙마당 수첩과 같다).
+      await page.locator('#frogQuest').tap();
+      await panel.waitFor({ state: 'visible' });
+      assert.match(await panel.innerText(), /휴의 수첩[\s\S]*빵 굽는 마당에서 반죽 그릇 들여다보기/);
+      await panel.getByRole('button', { name: '현장으로' }).tap();
+      await panel.waitFor({ state: 'hidden' });
+      assert.match(await hintShown(label + ' 휴의 수첩을 덮은 뒤'), /^→　◒$/, '처음 자리에서 그릇은 오른쪽');
+      await noAnswer();
+      await hintGone();
       assert.equal(await near(), '');
       assert.equal(await act.innerText(), '관찰');
       await act.tap();
@@ -195,5 +205,6 @@ async function play(browser, age, viewport) {
   } finally {
     await browser.close();
   }
-  console.log('개구리 현장 길 화살표 · 세 나이 · no errors');
+  // 전체 점검은 끝 표식 'no errors'가 있어야 합격으로 센다 (12-18 faaa7fa3 전체 점검에서 이 줄이 없어 ❌로 셈). 페이지 오류는 경우마다 위에서 확인한다.
+  console.log('frog act guide ok · 세 나이 · no errors');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -178,6 +178,10 @@
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
+    // 고침 77: 11세 이상이 기준 눈금과 다른 눈금으로 '장비 고정'을 누르면 밀대에 테를 두른다. 밀대를 움직이면 거둔다. 저장하지 않는다.
+    let dialMissed=false,shownHint=0;
+    // 고침 78: 11세 이상이 이미 선 자리의 표시를 눌러 할 일을 못 찾았음을 보이면, 다음 걸음까지 창 속 할 일에 테를 두른다. 저장하지 않는다.
+    let taskMissed=false;
     const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
     const play=key=>{if(s.sound&&!muted()&&!document.hidden)sound.play(key,stage.id);};
     function soundChanged(event){if(!event.detail)sound.stop();}
@@ -194,7 +198,7 @@
       startTime=performance.now();
       timer=setTimeout(()=>{pause();hint++;showHint();schedule();},Math.max(0,levels[hint]*1000-elapsed));
     }
-    function resetHints(){pause();elapsed=0;hint=0;}
+    function resetHints(){pause();elapsed=0;hint=0;taskMissed=false;}
     function visibility(){
       if(document.hidden){pause();sound.stop();}else schedule();
     }
@@ -468,18 +472,45 @@
       const a=crew[p.phase];
       // 맡은 친구의 대사는 이미 보인다. 같은 대사를 한 번 더 붙이면 손 아래의 눈금이 밀린다.
       ui.aside.textContent=hint&&s.actor!==p.phase?a.name+' · '+a.lines[s.mode]:'';
-      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase));
-      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden);
+      // 고침 77 (12-18, 아이 흉내 88판): 11세 이상이 제자리에서 맡은 친구를 불러 장비 창이 열린 뒤에는,
+      // 2단계 금빛과 3단계 테가 이미 누른 친구 단추와 이미 선 자리 표시 대신 창 속 할 일을 가리킨다
+      // (최온은 '접사 렌즈로 살펴보기', 휴는 밀대 → 기준 눈금에 맞으면 '장비 고정', 온우는 찾을 표시 → 이름표).
+      // 장비 창이 닫혀 있을 때와 8~10세는 전과 같다.
+      const working=!young()&&!ui.panel.hidden,task=working?panelTask():null;
+      // 고침 80 (12-18, 아이 흉내 93판): 11세 이상이 맡은 친구를 이미 불렀는데 자리에서 떨어져 있으면, 2단계 금빛은 이미 누른 친구 단추 대신
+      // 자리 쪽 방향 단추 하나에 둔다 (전에는 누른 친구 단추에 금빛이 남아 봇이 그 단추만 거듭 눌렀다). 3단계 테는 전처럼 자리 표시에 (누르면 그 자리로 걷는다).
+      // 맡은 친구가 아직 아니면 금빛은 전처럼 부를 친구 단추. 이미 선 자리의 표시는 눌러도 아무 일이 없으므로 그 자리에 선 동안은 테를 두르지 않는다.
+      // 8~10세와 마라 그늘막에서 쉬어 가야 하는 동안은 전과 같다.
+      const away=!young()&&!resting()&&s.actor===p.phase&&p.pos!==target(),way=away?(p.pos<target()?ui.right:ui.left):null;
+      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase&&!working&&!away));
+      for(const b of [ui.left,ui.right])if(b)b.classList.toggle('wf-glow',hint>=2&&b===way);
+      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden&&!working&&(young()||resting()||p.pos!==target()));
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
       if(ui.frames&&p.phase===2){
         const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
         ui.frames.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&i!==p.frame));
         ui.landmarks.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&!b.hidden));
       }
-      if(ui.primary)ui.primary.classList.toggle('wf-ring',hint>=3&&ui.pin.hidden);
+      if(ui.primary)ui.primary.classList.toggle('wf-ring',(hint>=3||taskMissed&&working)&&(working?task===ui.primary:ui.pin.hidden));
+      for(const b of [ui.primary,ui.adjust,ui.tags])if(b)b.classList.toggle('wf-glow',hint>=2&&b===task);
+      for(const b of [ui.adjust,ui.tags])if(b)b.classList.toggle('wf-ring',b===task&&(hint>=3||taskMissed||(b===ui.adjust&&dialMissed)));
+      // 새로 3단계가 된 그때 할 일이 화면 밖에 있으면 보이게 올린다.
+      if(task&&hint>=3&&shownHint<3)reveal(task);
+      shownHint=hint;
       ui.thought.hidden=!hint;
       ui.thought.textContent=a.name+' · '+['여길 볼까?','눈금을 보자!','기록을 펴 볼까?'][p.phase];
       ui.thought.style.left=x(crewPlace(p.phase));
+    }
+    // 고침 77: 장비 창 속 지금 할 일. 온우가 풍경에서 표시를 찾는 동안은 찾을 표시의 테(3단계)를 그대로 쓴다.
+    function panelTask(){
+      if(p.phase===0)return ui.primary||null;
+      if(p.phase===1)return p.dial===stage.aim?ui.primary:ui.adjust||null;
+      return ui.tags&&!ui.tags.hidden?ui.tags:null;
+    }
+    function reveal(node){
+      if(!node||node.hidden||!node.isConnected)return;
+      const r=node.getBoundingClientRect();
+      if(r.top<0||r.bottom>innerHeight)node.scrollIntoView({block:'nearest'});
     }
     // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
     function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
@@ -511,10 +542,7 @@
       play(surface[1]);
       ui.sprite.classList.remove('wf-walk');void ui.sprite.offsetWidth;ui.sprite.classList.add('wf-walk');
       ui.status.textContent=surface[0]+' · '+(p.pos===target()?spotName()+'에 도착했어요.':'한 걸음 옮겼어요.');
-      if(!young()&&p.pos===target()&&!resting()&&s.actor!==p.phase){
-        ui.status.textContent+=' '+crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
-        ui.roles[p.phase].classList.add('wf-called');
-      }
+      callNext();
       position();
     }
     function saveDayPhoto(){
@@ -586,6 +614,14 @@
       ui.updatePhotos?.();
       showHint();
     }
+    // 11세 이상: 지금 차례 친구의 자리에 섰는데 그 친구를 아직 부르지 않았으면 '…를 불러 봐요.'와 부를 친구 단추의 테.
+    function callNext(){
+      if(young()||p.phase===3||p.pos!==target()||resting()||s.actor===p.phase)return false;
+      const line=crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
+      ui.status.textContent=ui.status.textContent?ui.status.textContent+' '+line:line;
+      ui.roles[p.phase].classList.add('wf-called');
+      return true;
+    }
     function advance(){
       // 휴가 실제로 물소리를 찾은 경우만 수첩에 남긴다. 다른 친구의 자동 진행은 제외한다.
       if(rock()&&p.phase===1)(s.sketches.rock||={}).heard=true;
@@ -595,6 +631,14 @@
       if(p.phase===3){delete p.reviewEarly;s.earned[s.index]=true;baseCount();play('clear');}
       else play('found');
       app.save();draw(true);
+      // 고침 79 (12-18, 아이 흉내 91·93판): 11세 이상, 앞 친구의 일을 마친 자리가 다음 친구의 자리이기도 하면 (최온 → 휴)
+      // 걸어서 닿았을 때처럼 부를 친구를 알린다. 전에는 알림이 없어 봇이 이미 선 자리 표시를 거듭 누르거나 옆 칸으로 걸어 나갔다가
+      // 돌아와서야 휴를 불렀다 (마라·엘림·만나에서 저마다 약 10초).
+      if(callNext())reveal(ui.roles[p.phase]);
+      // 고침 81 (12-18, 아이 흉내 92·95판): 11세 이상, 답사를 마친 그때 다음 장소 단추(반석은 나가는 단추)가 화면 아래에 가려져 있으면
+      // 보이게 올린다. 95판은 '여섯째 날과 일곱째 날'을 마친 뒤 '반석에서 흐른 물 답사하기'를 못 보고 선택 놀이와 기록 다시 보기만 오가다
+      // 원정 화면으로 나갔다. 안식일·반석은 모든 화면 크기에서, 마라·엘림·만나는 360×740과 가로 화면에서 가려졌다. 8~10세는 전과 같다.
+      if(p.phase===3&&!young())reveal(ui.next);
     }
     function call(i){
       s.actor=i;app.save();play('talk');
@@ -643,14 +687,19 @@
           const w=137/scale,h=66/scale;g.clearRect(0,0,130,60);const k=ui.canvas.width/800;g.drawImage(ui.canvas,(px-w/2+(p.dial-stage.aim)*14)*k,(py-h/2)*k,w*k,h*k,0,0,130,60);
           g.strokeStyle='#fceaac';g.beginPath();g.moveTo(56,30);g.lineTo(74,30);g.moveTo(65,22);g.lineTo(65,38);g.stroke();
         };
-        ui.syncDial=sync;
-        dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');});
-        ui.panel.append(el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
+        ui.syncDial=sync;dialMissed=false;
+        dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');
+          if(!young()){dialMissed=false;showHint();}});
+        // 고침 77: 11세 이상은 밀대를 기준 눈금에 맞추고 손을 뗀 그때 '장비 고정'이 화면 아래에 가려져 있으면 보이게 올린다.
+        dial.addEventListener('change',()=>{if(!young()&&p.dial===stage.aim)reveal(ui.primary);});
+        ui.panel.append(ui.adjust=el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
           ui.primary=button('장비 고정',()=>{
             if(p.dial===stage.aim){advance();return;}
             const unit=stage.units[stage.aim];
             ui.status.textContent='기준 눈금은 '+unit+(unit.endsWith('쪽')?'이에요.':'예요.')+' 다시 맞춰 보세요.';
             play('tap');
+            // 고침 77: 11세 이상은 이 안내 글이 화면 밖이면 보이게 올리고, 맞출 밀대에 테를 두른다.
+            if(!young()){dialMissed=true;showHint();reveal(ui.status);}
           },'wf-primary'));sync();
       }else{
         ui.prompt=el('strong',{'aria-live':'polite'});
@@ -1050,6 +1099,7 @@
         else if(p.phase===3){
           const action=button(gameLabel('rock'),()=>studio('rock'),'sf-button');
           action.dataset.game='rock';ui.camp.root.querySelector('.sf-panel').append(action);
+          ui.next=ui.camp.root.querySelector('.sf-desk .sf-shutter');
         }
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
@@ -1094,7 +1144,12 @@
       const content=el('div',{class:'wf-body'});
       if(!complete){
         ui.thought=el('span',{class:'wf-thought','aria-hidden':'true'});ui.field.append(ui.thought);
-        ui.pin=button(spotName(),()=>walk(target()),'wf-pin');ui.field.append(ui.pin);
+        // 고침 78 (12-18, 아이 흉내 90판): 이미 선 자리의 표시를 누르면 전에는 아무 일도 없었다 (walk가 곧바로 돌아온다).
+        // 11세 이상이 장비 창이 열린 채 누르면 할 일을 못 찾은 누름으로 보고, 창 속 할 일에 테를 두르고 화면 안으로 올린다.
+        ui.pin=button(spotName(),()=>{
+          if(!young()&&p.pos===target()&&!ui.panel.hidden&&panelTask()){taskMissed=true;showHint();reveal(panelTask());return;}
+          walk(target());
+        },'wf-pin');ui.field.append(ui.pin);
         ui.landmarks=stage.trail.map(([name,cx,cy],i)=>{
           const mark=button('⌖',()=>{
             if(stage.frames){
@@ -1106,7 +1161,11 @@
             }
             p.mapped++;app.save();updateScore();play('found');resetHints();position();schedule();
             ui.status.textContent=name+' 위치를 수첩에 표시했어요.';
-            if(p.mapped===stage.trail.length)ui.tags.querySelector('button').focus({preventScroll:true});
+            if(p.mapped===stage.trail.length){
+              ui.tags.querySelector('button').focus({preventScroll:true});
+              // 고침 78: 11세 이상은 두 곳을 다 찾은 그때 고를 이름표가 화면 아래에 가려져 있으면 보이게 올린다 (8~10세는 전과 같다).
+              if(!young())reveal(ui.tags);
+            }
           },'wf-landmark');
           mark.setAttribute('aria-label',name+' 관찰');mark.style.left=cx+'%';mark.style.top=cy+'%';
           ui.field.append(mark);return mark;
@@ -1191,6 +1250,7 @@
           if(s.index===end){route(mountain?trail:app.openSinai);return;}
           sound.stop();s.index++;resetHints();draw(true);app.save();
         },'wf-primary');
+        ui.next=next;
         if(tour&&tour.effort&&stage.id==='marah'&&Number.isInteger(p.steps)){
           const steps=tour.mark('marahSteps',p.steps);
           reward.append(el('p',{class:'wf-effort',id:'road-marah-steps','data-steps':String(steps)},'『탐험대 이야기』 '+

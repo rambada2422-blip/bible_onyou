@@ -6,7 +6,10 @@
 //    다 모은 뒤 다시 찍어도 옮기지 않음 (오류 없음). 금빛이 '이어 보기'로 → 사진판 → 다 이으면 '닫기'가 금빛 → 영상으로 돌아가도 '닫기'만 금빛.
 // 2) 8~10세 360×740: '모래를 딛는 발'(이 나이에는 찍을 장면 아님)에서 두 번 → 막대를 옮기면 다시 셈 → 두 번 → 재생·멈춤도 다시 셈 → 두 번 그대로
 //    → 세 번째에 '꾸러미를 안은 손'으로 옮김 → 찍은 뒤 한 번 다시 찍어도 그대로 (옮긴 뒤 처음부터 다시 셈).
-// 3) 11~13세 360×740: 0:00에서 찍음 → 네 번 다시 찍어도 그대로 → 다섯 번째에 '모래를 딛는 발'로 옮김. 금빛은 원래대로 '찍기'에 남음.
+// 3) 11~13세 360×740: 0:00에서 찍음 → 네 번 다시 찍어도 그대로 → 다섯 번째에 '모래를 딛는 발'로 옮김. 처음과 모으는 동안 금빛은 원래대로 '찍기'.
+//    고침 74 (12-18, 아이 흉내 79·80판은 다 모은 뒤에도 금빛 '찍기'만 거듭 누름): 다 모은 뒤에만 '이어 보기' 금빛·'찍기' 보통 색
+//    → 사진판 (금빛 없음, 순서가 틀리면 '이 장면보다 앞선 모습을 살펴봐요.') → 다 이으면 '닫기'만 금빛 → 영상으로 돌아가도 '닫기'만 금빛.
+// 4) 14~19세 360×740 (고침 74): 막대를 옮겨 네 장 → 셋째까지 금빛 '찍기' → 다 모으면 '이어 보기' → 순서가 틀리면 그대로 → 다 이으면 '닫기'.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -33,7 +36,7 @@ async function play(browser, origin, {tier, name}) {
   const ready = () => loc('.sf-dialog .sf-snap:enabled').waitFor();
   const paint = x => x.evaluate(e => getComputedStyle(e).backgroundColor);
   const saved = () => p.evaluate(k => JSON.parse(localStorage.bo_demo_v1).seaSnapshots?.[k] || null, tier === 0 ? 0 : 1);
-  const shot = async file => { if (tier === 0) await p.screenshot({path:path.join(out, file), quality:86}); };
+  const shot = async file => { await p.screenshot({path:path.join(out, (tier ? 't' + tier + '-' : '') + file), quality:86}); };
   // 금빛은 지금 할 일 하나: [찍기, 이어 보기(내 사진), 닫기]
   async function gold(where, want) {
     const got = [await paint(snap), await paint(menu), await paint(back)];
@@ -140,15 +143,43 @@ async function play(browser, origin, {tier, name}) {
     assert.equal(await tip(), '바꿔 찍었어요. 긴 줄에 합류한 가족을 찍어요.');
     await gold('한 장 남음', [1, 0, 0]);
   } else {
-    await press('첫 찍기'); assert.equal(await count(), '1 / 3');
-    for (let i = 1; i <= 4; i++) { await press('다시 찍기 ' + i); await stays('다시 찍기 ' + i, 0); }
-    await press('다시 찍기 5'); await moved('다시 찍기 5', 1);
-    assert.equal(await count(), '1 / 3', name + ': 옮기기만 하고 찍지 않음');
-    await press('옮긴 뒤 찍기'); assert.equal(await count(), '2 / 3');
+    const n = tier === 1 ? 3 : 4;
+    await gold('처음 (원래대로)', [1, 0, 0]);
+    await press('첫 찍기'); assert.equal(await count(), '1 / ' + n);
+    await gold('한 장 모음 (원래대로)', [1, 0, 0]);
+    if (tier === 1) {
+      for (let i = 1; i <= 4; i++) { await press('다시 찍기 ' + i); await stays('다시 찍기 ' + i, 0); }
+      await press('다시 찍기 5'); await moved('다시 찍기 5', 1);
+      assert.equal(await count(), '1 / 3', name + ': 옮기기만 하고 찍지 않음');
+      await press('옮긴 뒤 찍기'); assert.equal(await count(), '2 / 3');
+    } else {
+      await slide(90); await press('둘째 찍기'); assert.equal(await count(), '2 / 4');
+      await slide(156); await press('셋째 찍기'); assert.equal(await count(), '3 / 4');
+    }
+    await gold('한 장 남음 (원래대로)', [1, 0, 0]);
+    await shot('3-한장남음.jpg');
     await slide(240);
-    await press('셋째 찍기'); assert.equal(await count(), '3 / 3');
-    await gold('다 모음 (원래대로)', [1, 0, 0]);
+    await press('마지막 찍기'); assert.equal(await count(), n + ' / ' + n);
+    // 고침 74: 다 모은 뒤에만 금빛이 '이어 보기'로
+    await gold('다 모음 (고침 74)', [0, 1, 0]);
     assert.equal(await menu.innerText(), '이어 보기');
+    await shot('3-다모음.jpg');
+    await menu.tap(); await p.waitForFunction(n => document.querySelectorAll('.sf-dialog .sf-photo').length === n, n);
+    assert.deepEqual([await paint(menu), await paint(back)], [PLAIN, PLAIN], name + ' 사진판: 영상으로·닫기는 금빛 아님');
+    // 순서가 틀리면 이어지지 않는다 (11세 이상은 고르는 일 그대로)
+    await loc('.sf-photo[data-shot="3"]').tap();
+    assert.equal(await tip(), tier === 1 ? '이 장면보다 앞선 모습을 살펴봐요.' : '가까운 곳에서 시작해 멀리서 본 길로 이어요.');
+    assert.equal(await loc('.sf-photo[data-shot="3"]').evaluate(e => e.classList.contains('sf-missed')), true, name + ': 틀린 사진 표시');
+    assert.equal(await loc('.sf-dialog .sf-linked').innerText(), '이은 순서 0 / ' + n);
+    for (const i of tier === 1 ? [0, 1, 3] : [0, 1, 2, 3]) await loc('.sf-photo[data-shot="' + i + '"]').tap();
+    assert.match(await tip(), /^출 14:22/);
+    assert.deepEqual([await paint(menu), await paint(back)], [PLAIN, GOLD], name + ' 다 이음: 닫기만 금빛');
+    await shot('3-다이음.jpg');
+    await menu.tap(); await ready();
+    await gold('다 이은 뒤 영상', [0, 0, 1]);
+    assert.equal(await menu.innerText(), '내 사진 ✓');
+    await back.tap(); await loc('.sf-dialog').waitFor({state:'detached'});
+    assert.match(await loc('.sf-enter').innerText(), /✓$/);
   }
   assert.deepEqual(errors, [], name + ': 페이지 오류');
   await p.close();
@@ -165,10 +196,11 @@ async function play(browser, origin, {tier, name}) {
       {tier:0, name:'8~10세 다시 찍기'},
       {tier:0, name:'8~10세 다른 장면'},
       {tier:1, name:'11~13세 다시 찍기 다섯 번'},
+      {tier:2, name:'14~19세 네 장'},
     ]) lines.push(await play(browser, origin, c));
   } finally {
     await browser.close();
   }
   console.log(lines.join(' · '));
-  console.log('홍해 한 가족 사진 창 헛찍기 뒤 남은 장면으로 옮기기와 8~10세 금빛 한 단계 · 3건 · no errors');
+  console.log('홍해 한 가족 사진 창 헛찍기 뒤 남은 장면으로 옮기기, 8~10세 금빛 한 단계, 11세 이상은 다 모은 뒤 이어 보기·닫기 금빛 · 4건 · no errors');
 })().catch(e => { console.error(e); process.exitCode = 1; });

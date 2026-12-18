@@ -427,6 +427,17 @@
           if (pack) { pack.click(); return; }
         }
         tourNote.hidden = !need; tourNote.textContent = need ? '『탐험대 이야기』 ' + need : '';
+        // 12-18 고침 70: 11세 이상 원정 우박 밭은 처음 모양 그대로 두고, 할 일 전에 '다음'을 눌러 알림만 뜨면 그때부터
+        // 할 일 단추를 진하게 표시한다 (palace-hail.js가 칸을 옮기거나 찍을 때 다시 맞춘다. 8~10세는 처음부터 data-hail-todo).
+        // 아이 흉내 71판 (11~13세): 진한 '고센 밭으로'·'두 창 견주기'만 거듭 누르고 '흔적 찍기'는 누르지 않았다.
+        if (need && theme==='hail' && !app.palaceWatch.young(s.chapter) && hero.dataset.hailView) {
+          hero.dataset.hailNudge = hero.dataset.hailView==='goshen' && app.state.palace.hailMarks?.crop ? 'field' : 'take';
+        }
+        // 12-18 고침 71: 여덟째~열째 재앙 (메뚜기·흑암·한밤)도 같은 규칙이다. 11세 이상 원정에서 할 일 전에 '다음'을 눌러 알림만 뜨면
+        // 표시를 붙이고, 그 현장이 8~10세와 같은 표시 (금빛 원, 할 일 단추, 옅은 '다음')를 맞춘다 (hero.tourNudge). 할 일을 마치면 현장이 거둔다.
+        if (need && ['locust','darkness','midnight'].includes(theme) && !app.palaceWatch.young(s.chapter)) {
+          hero.dataset.tourNudge = theme; hero.tourNudge?.();
+        }
         if (need) { fieldSlot.scrollIntoView({block:'nearest'}); return; }
         // 재앙 장면은 현장을 건너뛰지 않는다. 영상이나 사진으로 그 자리를 본 뒤에 이어 간다.
         if (tour && beat.film && photoChapter && !s[theme+'AfterFilm'] && openAfterField) { openAfterField(); return; }

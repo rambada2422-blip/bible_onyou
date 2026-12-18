@@ -10,7 +10,12 @@
 //    '방 전체 보기' 진함.
 //    방으로 돌아오면 '그 밤의 기록으로'를 누를 수 있다.
 // 2) 8~10세 320×568 동작 줄이기: 이야기는 멈춘 그림으로 열리고 '방으로'가 진하다. 관찰경의 남은 단서는 금빛이되 깜빡이지 않는다.
-// 3) 11~13세 360×740: 바뀌지 않는다 (표시 없음, 수첩 단추 진함, 다 찾아도 '방 전체 보기' 옅음, 이야기 끝에도 '다시 보기' 진함).
+// 3) 11~13세 360×740: 처음 모양은 그대로다 (금빛 테 없음, 수첩 단추 진함, '방 전체 보기' 옅음, 이야기 끝에도 '다시 보기' 진함).
+//    12-18 고침 72: 세 단서를 다 찾은 뒤에만 '방 전체 보기'가 진하고 수첩 단추는 옅다 (금빛 테는 끝까지 없음).
+//    수첩의 세 그림을 다 맞추면 '관찰경으로'가 진하고, 돌아온 뒤 '휴의 차림 수첩 다시 보기'도 옅다.
+//    아이 흉내 75판 (11~13세)이 세 단서를 찾은 뒤 진한 수첩 단추만 따라 수첩에서 약 110초 맴돌았다.
+//    (12-17에는 '다 찾아도 바뀌지 않는다'를 보았다. 고침 72로 끝 모양만 새 설계에 맞게 바꾸고, 처음 모양은 그대로 본다.)
+// 4) 14~19세 390×844: 3)과 같다.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -76,6 +81,7 @@ async function play(browser, origin, {age, width, height, reduced, name}) {
   }
   await seed(p, origin, age);
   const shot = async file => { if (young && !reduced) await p.screenshot({path:path.join(out, file), quality:86}); };
+  const older = async file => p.screenshot({path:path.join(out, (age === 1 ? '11-13세-' : '14-19세-') + file), quality:86});
 
   // 가족이 기다리는 밤 (선택 이야기)
   await p.locator('.po-night-open').tap();
@@ -111,14 +117,52 @@ async function play(browser, origin, {age, width, height, reduced, name}) {
     await tabs([], what + ' 관찰경');
     await find(2, what + ' 떠날 차림');
     assert.equal(await bg(kit), DARK, what + ": '휴와 차림 맞춰 보기'가 바뀜");
-    for (const i of [0, 1]) { await tab(['문', '식탁'][i]).tap(); await settle(); await find(i, what + ' ' + ['문', '식탁'][i]); }
-    assert.equal(await lens.evaluate(d => d.hasAttribute('data-done')), false, what + ': 다 찾음 표시가 붙음');
-    assert.equal(await bg(exit), PAPER, what + ": 다 찾은 뒤 '방 전체 보기'가 바뀜");
+    assert.equal(await bg(exit), PAPER, what + ": 단서가 남았는데 '방 전체 보기'가 바뀜");
+    await older('1-신을짚은뒤.jpg');
+    await tab('문').tap(); await settle(); await find(0, what + ' 문');
+    assert.equal(await lens.evaluate(d => d.hasAttribute('data-done')), false, what + ': 식탁이 남았는데 다 찾음 표시가 붙음');
+    assert.equal(await bg(exit), PAPER, what + ": 식탁이 남았는데 '방 전체 보기'가 진함");
+    await tabs([], what + ' 문 자국을 짚은 뒤');
+    await tab('식탁').tap(); await settle(); await find(1, what + ' 식탁');
+    // 12-18 고침 72: 세 단서를 다 찾으면 '방 전체 보기'가 진하고 수첩 단추는 옅다. 금빛 테는 끝까지 붙이지 않는다.
+    assert.equal(await lens.evaluate(d => d.hasAttribute('data-done')), true, what + ': 세 단서를 다 찾았는데 다 찾음 표시가 없음');
+    assert.equal(await lens.locator('[data-todo]').count(), 0, what + ' 세 단서를 다 찾은 뒤: 금빛 테 표시가 붙음');
+    await tabs([], what + ' 세 단서를 다 찾은 뒤');
+    assert.equal(await bg(exit), DARK, what + ": 세 단서를 다 찾은 뒤 '방 전체 보기'가 진하지 않음");
+    await tab('떠날 차림').tap(); await settle();
+    assert.equal(await kit.isVisible(), true, what + " 다 찾은 뒤 '떠날 차림': 수첩 단추가 없음");
+    assert.equal(await bg(kit), PAPER, what + " 세 단서를 다 찾은 뒤: '휴와 차림 맞춰 보기'가 옅지 않음");
+    assert.equal(await bg(exit), DARK, what + " 다 찾은 뒤 '떠날 차림': '방 전체 보기'가 진하지 않음");
+    await older('2-세단서-다찾음.jpg');
+    if (!reduced) {
+      // 차림 수첩: 다 맞추기 전에는 '관찰경으로' 옅음, 세 그림을 다 맞추면 진함.
+      await kit.tap();
+      const book = p.locator('dialog.po-kit[open]');
+      await book.waitFor();
+      const back = book.getByRole('button', {name:'관찰경으로', exact:true});
+      assert.equal(await book.evaluate(d => d.hasAttribute('data-young')), false, what + ' 차림 수첩: 8~10세 표시가 붙음');
+      assert.equal(await book.locator('.kit-help').count(), 0, what + ' 차림 수첩: 맞출 자리를 밝혀 줌');
+      assert.equal(await bg(back), PAPER, what + " 차림 수첩: 맞추기 전 '관찰경으로'가 진함");
+      for (const [card, spot] of [['신', '발에 놓기'], ['지팡이', '손에 놓기'], ['띠', '허리에 놓기']]) {
+        assert.equal(await bg(back), PAPER, what + " 차림 수첩: '" + card + "' 전에 '관찰경으로'가 진함");
+        await book.getByRole('button', {name:card, exact:true}).tap();
+        await book.getByRole('button', {name:spot, exact:true}).tap();
+        await settle();
+      }
+      assert.equal(await book.evaluate(d => d.hasAttribute('data-done')), true, what + ' 차림 수첩: 세 그림을 맞췄는데 표시가 없음');
+      assert.equal(await bg(back), DARK, what + " 차림 수첩: 세 그림을 맞춘 뒤 '관찰경으로'가 진하지 않음");
+      await older('3-차림수첩-다맞춤.jpg');
+      await back.tap();
+      await book.waitFor({state:'detached'});
+      assert.equal((await kit.innerText()).trim(), '휴의 차림 수첩 다시 보기');
+      assert.equal(await bg(kit), PAPER, what + " 수첩에서 돌아온 뒤: '휴의 차림 수첩 다시 보기'가 진함");
+      assert.equal(await bg(exit), DARK, what + " 수첩에서 돌아온 뒤: '방 전체 보기'가 진하지 않음");
+    }
     await exit.tap(); await lens.waitFor({state:'detached'});
     assert.equal(await p.getByRole('button', {name:'그 밤의 기록으로', exact:true}).isEnabled(), true);
     assert.deepEqual(errors, []);
     await p.close();
-    return what + ' 그대로';
+    return what + " 처음 그대로 (금빛 테 없음·수첩 단추 진함) → 세 단서를 다 찾으면 '방 전체 보기' 진함·수첩 단추 옅음 → 수첩 다 맞추면 '관찰경으로' 진함";
   }
   await tabs([], what + ' 관찰경 처음 (짚기 전)');
   assert.equal(await lens.locator('[data-todo]').count(), 3, what + ' 관찰경 처음: 남은 단서 표시가 셋이 아님');
@@ -191,10 +235,11 @@ async function play(browser, origin, {age, width, height, reduced, name}) {
       {age:0, width:360, height:740, reduced:false, name:'8~10세 360'},
       {age:0, width:320, height:568, reduced:true, name:'8~10세 320 동작 줄이기'},
       {age:1, width:360, height:740, reduced:false, name:'11~13세 360'},
+      {age:2, width:390, height:844, reduced:false, name:'14~19세 390'},
     ]) lines.push(await play(browser, origin, c));
   } finally {
     await browser.close();
   }
   console.log(lines.join(' · '));
-  console.log('열째 재앙 유월절 방 8~10세 남은 단서 금빛·선택 놀이 옅게·끝나면 나가는 단추 진하게 · 3건 · no errors');
+  console.log('열째 재앙 유월절 방 8~10세 남은 단서 금빛·선택 놀이 옅게·끝나면 나가는 단추 진하게, 11세 이상은 다 찾은 뒤에만 나가는 단추 진하게 · 4건 · no errors');
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -335,7 +335,9 @@
         button.textContent=choice.label;
         button.disabled=!!choice.disabled;
         // 사진을 짚는 창은 사진이 할 일이다. 하나뿐인 '다시 찍기·돌아가기'를 진한 단추로 만들지 않는다 (12-17 아이 흉내 점검).
-        if (choice.primary || (!hasPreferred && !data.pickPhoto && index===0 && items.length<3 && !choice.quiet)) button.className='primary';
+        // 고침 66 (12-18): 답을 고르는 창(answers)도 첫 답을 진하게 칠하지 않는다. 넷째 재앙 '사진에 장소 붙이기'에서
+        // 틀린 답 '애굽 집 앞 사진'이 진한 단추라 11~13세 봇이 네 번 눌렀다 (아이 흉내 65판).
+        if (choice.primary || (!hasPreferred && !data.pickPhoto && !data.answers && index===0 && items.length<3 && !choice.quiet)) button.className='primary';
         else if (choice.quiet) button.className='quiet';
         button.addEventListener('click',()=>{if(!button.disabled) choice.run?.();});
         choices.append(button);

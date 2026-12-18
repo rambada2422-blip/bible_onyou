@@ -86,7 +86,7 @@
     }
     // 8~10세 원정: 아직 짚지 않은 원이 화면 밖에 있으면 그쪽으로 미는 단추를 진하게 한다 (palace-survey.css).
     function nudge(){
-      if(!todo)return;
+      if(!todo?.on())return;
       let goLeft=false,goRight=false;
       roadClues.forEach((spot,i)=>{
         if(marks[labels[i]])return;
@@ -121,7 +121,7 @@
     viewport.addEventListener('keydown',e=>{
       if(e.key==='ArrowRight' || e.key==='ArrowLeft'){e.preventDefault();pan(position+(e.key==='ArrowRight'?25:-25));}
     });
-    pan(position,false);
+    pan(position,false);hero.tourNudge=nudge;
     status.textContent='행렬을 좌우로 살펴 아이와 가축을 짚어 보세요. · '+count()+'/2';
     tools.append(el('div',{class:'midnight-panning'},left,right),status,
       button('아이들과 가축의 기록 · 출 12:37–38',()=>read('roadVerse','12:37')));
@@ -304,7 +304,15 @@
     const small=young();
     // 8~10세 원정: 문의 세 표식, 행렬의 아이들과 가축을 다 짚기 전에는 표시한다. 남은 원은 금빛으로 빛나고 아래 '다음'은
     // 옅다 (palace-survey.css). 원정의 '다음'은 그때까지 글 안내만 띄우고 머문다 (palace.js tourNeed). 아이 흉내 16판에서 찾음.
-    const todo=small&&hero.dataset.midnightTour==='true'?pending=>hero.toggleAttribute('data-midnight-todo',pending):null;
+    // 12-18 고침 71: 11세 이상은 원정에서 할 일 전에 '다음'을 눌러 알림만 뜬 뒤에만 (palace.js가 data-tour-nudge를 붙임) 같은 표시를 하고,
+    // 다 짚으면 거둔다.
+    hero.tourNudge=null;
+    const todo=hero.dataset.midnightTour==='true'?pending=>{
+      if(!small&&hero.dataset.tourNudge!=='midnight')return;
+      hero.toggleAttribute('data-midnight-todo',pending);
+      if(!small&&!pending)delete hero.dataset.tourNudge;
+    }:null;
+    if(todo)todo.on=()=>small||hero.dataset.tourNudge==='midnight';
     const title=el('b',{class:'pf-place'}),tools=el('div',{class:'pf-tools'},title);
     slot.replaceChildren(tools);
     function read(key,ref){marks[key]=true;app.save();openBook(ref);}
@@ -321,7 +329,7 @@
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
-      todo?.(count()<3);
+      todo?.(count()<3);hero.tourNudge=()=>todo?.(count()<3);
       status.textContent='『탐험대 이야기』 문 양옆과 위를 짚어 보세요. · '+count()+'/3';
       tools.append(status,button('표식이 있는 자리 · 출 12:7',()=>read('doorVerse','12:7')));
       return 'palace-midnight-house';

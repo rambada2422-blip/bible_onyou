@@ -171,7 +171,16 @@
       function saveAim(){s[key]={x,y};app.save();}
       // 8~10세: 이 밭에서 찍을 흔적이 남은 동안 표시해 두면, 그동안 할 일 단추 하나만 진하고 아래 '다음'은 옅다 (흑암과 같은 규칙).
       // 확대경이 흔적 위에 없으면 '찾아 줘', 흔적 위에 있으면 '흔적 찍기'. (12-17 아이 흉내 11판: 진한 '고센 밭으로'만 거듭 누름)
-      function markTodo(){if(young)hero.toggleAttribute('data-hail-todo',view==='field'?!(marks.barley||marks.ice):!marks.crop);}
+      function markTodo(){
+        const left=view==='field'?!(marks.barley||marks.ice):!marks.crop;
+        if(young){hero.toggleAttribute('data-hail-todo',left);return;}
+        // 12-18 고침 70: 11세 이상은 원정에서 할 일 전에 '다음'을 누른 뒤에만 표시가 붙는다 (palace.js).
+        // 이 칸의 흔적이 남았으면 '단서 따라가기'·'흔적 찍기', 고센만 찍고 우박 맞은 밭이 남았으면 그 칸 단추, 다 찍으면 거둔다.
+        if(!hero.dataset.hailNudge)return;
+        if(left)hero.dataset.hailNudge='take';
+        else if(view==='goshen'&&!(marks.barley||marks.ice))hero.dataset.hailNudge='field';
+        else delete hero.dataset.hailNudge;
+      }
       function take(){
         const hit=match();
         if(!hit){feedback.textContent=young?'다른 곳을 짚어 보세요.':view==='field'?'다른 곳을 짚어 보세요. 흙에 남은 흰 알이 보이나요?':'다른 곳을 짚어 보세요. 이삭이 달린 줄기를 찾아봐요.';return;}
