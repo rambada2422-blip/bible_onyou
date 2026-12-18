@@ -370,8 +370,8 @@
     const picture=el('div',{class:'tent-map'},left,right,seam,mapPin);
     const slider=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'두 기록을 겹쳐 보기'});
     const caption=el('p',{class:'tent-caption',role:'status'});
-    const still=select('머문 때',()=>{set(0);packing.check('camp');},'xt-action');
-    const move=select('떠난 때',()=>{set(100);packing.check('road');},'xt-action');
+    const still=select('머문 때',()=>{miss('camp');set(0);packing.check('camp');},'xt-action');
+    const move=select('떠난 때',()=>{miss('road');set(100);packing.check('road');},'xt-action');
     const seal=select('말씀 두루마리 열기',()=>read(split>=50?'40:36':'40:37','overview'),'xt-action');
     const stamps=el('div',{class:'tent-stamps','aria-label':'내 수첩에 찍은 표식'});
     function record(label,ref,source,x,y,key) {
@@ -423,9 +423,22 @@
     // 선택 장면부터 열었고, 꼭 찍을 두 표식의 ＋는 어두운 단추라 성막에 들어온 지 4분이 지나도 찍지 않았다.
     // 보이는 ＋를 아직 안 찍었으면 ＋, 아니면 안 찍은 때의 단추 ('머문 때'·'떠난 때'), 두 표식 뒤에는 타임머신 준비 단추.
     // 연구실에 다녀온 뒤에는 표시를 거둔다 (원래 색).
-    let page=null;
+    // 고침 87 (12-18, 아이 흉내 99판): 11세 이상은 처음에는 원래 색이고, 구름 관찰경의 '지도에서 두 때 찾기'로 지도에 오거나
+    // 지금 보이는 때의 단추를 그 때의 ＋를 찍기 전에 누르면 (그림이 그대로라 헛누름) 8~10세와 같은 표시를 켠다. 99판 (14~19세)은 성막에 들어온 뒤
+    // 약 8분 동안 선택 장면 (두 돌판 약 6분)과 '머문 때'·'떠난 때'만 오가고 꼭 찍을 두 표식 중 하나만 찍은 채 멈췄다.
+    let page=null, aware=false;
+    function miss(key) {
+      // 돗자리 짝 찾기의 답으로 누른 것은 세지 않는다 (그 창이 열려 있을 때).
+      if (young || aware || saved.trip?.arrived || !packing.match.hidden) return;
+      if (key==='camp' ? split<=20 && !saved.campMark : split>=80 && !saved.roadMark) aware=true;
+    }
+    function toMap() {
+      aware=true; cue();
+      const target={pin:mapPin,camp:still,road:move,voyage}[page?.dataset.todo]||picture;
+      target.focus({preventScroll:true}); target.scrollIntoView({block:'center'});
+    }
     function cue() {
-      if (!young || !page) return;
+      if (!page || !young && !aware) return;
       const camp=split<=20, road=split>=80;
       const todo=saved.trip?.arrived ? '' : camp&&!saved.campMark || road&&!saved.roadMark ? 'pin'
         : !saved.campMark ? 'camp' : !saved.roadMark ? 'road' : 'voyage';
@@ -452,7 +465,8 @@
       (key==='campMark'?campPrint:roadPrint).focus();
       // 8~10세: 두 표식을 다 찍은 그때 금빛 타임머신 준비 단추가 보이게 한다. 아이 흉내 34판은 두 번째 ＋를 찍은 뒤
       // 그 단추가 도장 사진 아래 화면 밖이라 보이는 도장 사진(말씀 두루마리)과 구름 관찰경으로 갔다. 도장 사진은 그대로 보인다.
-      if (young && page?.dataset.todo==='voyage') voyage.scrollIntoView({block:'nearest'});
+      // 고침 87: 모든 나이에 같다 (11세 이상도 그 단추가 화면 아래 밖이었다).
+      if (saved.campMark && saved.roadMark && !saved.trip?.arrived) voyage.scrollIntoView({block:'nearest'});
     }
     const keys=['갈 길을 기다리는 진영','두 기록 비교','구름이 떠오른 뒤의 행렬'];
     let previous=-1;
@@ -495,7 +509,7 @@
       el('div',{class:'xt-scroll'},page=el('article',{class:'tent-page'},
         el('header',{class:'xt-head'},el('p',{},'『탐험대 이야기』 · 성막의 마지막 장'),heading),
         el('p',{class:'tent-context'},'구름이 성막을 덮고 여호와의 영광이 가득했다.'),
-        packing.block,BO.cloudLift.entry(saved,fx),detours,el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
+        packing.block,BO.cloudLift.entry(saved,fx,toMap),detours,el('p',{class:'tent-lead'},'최온 · 그림을 옆으로 밀어 봐. 사람들이 언제 길을 떠났을까?'),
         el('figure',{}, picture,el('figcaption',{},'탐험대가 그린 위치 그림 · 가운데 큰 장막은 성막이에요. ＋를 눌러 표식을 찍어요.')),
         slider,packing.match,el('div',{class:'tent-stops'},still,move),caption,stamps,tourLine,
         el('div',{class:'tent-links'},voyage,seal,select(bookLabel,leave(finish),tour?'xt-action':'xt-primary')))));

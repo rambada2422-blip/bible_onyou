@@ -355,7 +355,9 @@
   }
   const {el}=BO.app2d;
   const button=(name,cls,fn)=>el('button',{class:'n7-'+cls,type:'button',on:{click:fn}},name);
-  function mount(print,photo,helper,friend,title){
+  function mount(print,photo,helper,friend,title,cue){
+    // 고침 89: 11세 이상이 이 연구실에서 할 일 표시를 켰는지. 연구실을 떠날 때까지 두고 저장하지 않는다 (새로 고치면 처음 모습).
+    let aware=false;
     const trigger=button('','enter',open);
     trigger.setAttribute('aria-haspopup','dialog');
     trigger.append(el('span',{'aria-hidden':'true'}),el('strong',{},'사진 건넨 순간'),el('small',{},'보기 · 10초'));
@@ -369,7 +371,12 @@
       // 8~10세: 끝까지 본 뒤에는 나가는 '연구실로' 하나만 금빛이고 '다시 보기'는 보통 색이다 (색만 바꾼다).
       // 39판은 끝난 뒤 '다시 보기'·'멈추기'·'이어 보기'만 거듭 누르다 막혔다.
       const young=BO.app2d.state.tier==='t1';
-      const todo=end=>{for(const node of [view,exit])node.toggleAttribute('data-todo',young&&end);};
+      // 고침 89 (12-18, 아이 흉내 103판): 11세 이상은 처음에는 원래 색이다. 영상을 끝까지 본 뒤 재생 단추 ('재생'·'처음부터'·멈춰서 살펴보기)만
+      // 세 번 누르면 8~10세와 같은 표시를 켠다 (끝에 오면 '연구실로' 금빛, 닫으면 연구실의 수첩 단추 금빛). 창을 닫으면 처음부터 센다.
+      // 103판 (11~13세)은 끝까지 본 뒤 '다시 보기'·'멈추기'·'이어 보기'만 거듭 누르다 같은 화면 10번으로 멈췄다.
+      let ended=false,presses=0;
+      const press=()=>{if(!young&&!aware&&ended&&++presses>=3){aware=true;cue?.();}};
+      const todo=end=>{for(const node of [view,exit])node.toggleAttribute('data-todo',(young||aware)&&end);};
       const bar=el('header',{},el('div',{},el('small',{},'탐험대 이야기'),el('h2',{id:'n7-head'},'사진 건넨 순간')),exit);
       const picture=el('canvas',{class:'n7-picture',role:'img','aria-label':'최현 박사가 바라본 '+title+' 사진과 시간 나침반','aria-describedby':'n7-action'});
       const stage=el('div',{class:'n7-frame'},picture);
@@ -377,8 +384,8 @@
       const slider=el('input',{type:'range',min:'0',max:'10',step:'0.1',value:'0','aria-label':'사진 건넨 순간 재생 위치'});
       const counter=el('span',{class:'n7-time','aria-hidden':'true'});
       const controls=el('div',{class:'n7-controls'});
-      const toggle=button('재생','toggle',()=>playing?pause():start());
-      const replay=button('처음부터','replay',()=>{time=0;start();});
+      const toggle=button('재생','toggle',()=>{press();playing?pause():start();});
+      const replay=button('처음부터','replay',()=>{press();time=0;start();});
       const chapters=el('div',{class:'n7-marks',role:'group','aria-label':'멈춰서 살펴보기'});
       const notes=[
         '톱니바퀴와 바늘이 돌고 등불 유리가 빛나요.',
@@ -386,7 +393,7 @@
         '박사의 시선이 내 사진에 머물러요. '+title
       ];
       const jumps=[['세 부품',2.6],['건넨 순간',6.3],['내 사진',9.8]].map(([name,at])=>
-        button(name,'mark',()=>seek(at)));
+        button(name,'mark',()=>{press();seek(at);}));
       chapters.append(...jumps);
       controls.append(info,el('div',{class:'n7-line'},slider,counter),
         el('div',{class:'n7-buttons'},toggle,replay),chapters);
@@ -413,6 +420,7 @@
       function pause(){
         playing=false;cancelAnimationFrame(raf);
         toggle.textContent=time===duration?'다시 보기':time?'이어 보기':'재생';
+        if(time===duration)ended=true;
         todo(time===duration);
       }
       function seek(t){
@@ -448,8 +456,8 @@
         view.remove();draw=null;
         if(!trigger.isConnected||!parent.open)return;
         trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest',inline:'nearest'});
-        // 8~10세: 연구실의 금빛 할 일 단추(수첩으로 가는 단추)가 화면 안에 오게 한다.
-        if(young)parent.querySelector('button[data-todo]')?.scrollIntoView({block:'nearest'});
+        // 8~10세 (고침 89: 표시를 켠 11세 이상도): 연구실의 금빛 할 일 단추(수첩으로 가는 단추)가 화면 안에 오게 한다.
+        if(young||aware)parent.querySelector('button[data-todo]')?.scrollIntoView({block:'nearest'});
       }
       const observer=new ResizeObserver(size);
       const watch=new MutationObserver(()=>{if(!view.isConnected||!parent.open)cleanup();});

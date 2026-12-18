@@ -154,6 +154,11 @@
       let order=Array.isArray(p.filmOrder)&&p.filmOrder.slice().sort().join(',')==='0,1,2'?p.filmOrder.slice():
         (p.dial===stage.aim?[0,1,2]:[1,2,0]);
       let selected=Number.isInteger(p.filmPick)&&order[p.filmPick]!==undefined?p.filmPick:-1;
+      // 고침 85 (12-18, 아이 흉내 97판): 11세 이상은 처음 모습 그대로다 (고정 단추 금빛, 필름 표시 없음). 필름이 어긋난 채
+      // '필름 고정하고 온우 부르기'를 누른 뒤에는 8~10세와 같은 표시를 쓴다 (지금 누를 필름 한 칸 금빛, 고정 단추는 보통 색).
+      // 97판 (14~19세)은 늘 금빛인 고정 단추를 세 번 헛누르고 필름을 골랐다 풀었다 하다 약 50초 뒤 원정 화면으로 나갔다.
+      // 헛누름은 저장하지 않는다 (새로 고치면 처음 모습). 안내 글은 나이마다 그대로다.
+      let cue=young;
       const strips=el('div',{class:'cf-strips',role:'group','aria-label':'휴의 세 조각 기록 필름'});
       const pieces=order.map((_,i)=>{
         const b=button('',()=>choose(i),'cf-strip');strips.append(b);return b;
@@ -162,7 +167,7 @@
       const lock=button('필름 고정하고 온우 부르기',()=>{
         if(order.some((n,i)=>n!==i)){
           feedback.textContent='바위와 산 능선이 경계에서 끊겨 있어요. 위 풍경을 보며 필름을 이어 보세요.';play('tap');
-          tip.textContent='위 그림과 같은 풍경이 되도록 두 칸을 바꿔 보세요.';return;
+          tip.textContent='위 그림과 같은 풍경이 되도록 두 칸을 바꿔 보세요.';cue=true;sync();return;
         }
         finishStep();
       },'sf-shutter');
@@ -176,7 +181,7 @@
         // (이미 맞는 칸을 골랐으면 그 칸이라 다시 눌러 내려놓는다). 전에는 고른 칸을 다시 가리켜, 도움 원을 따라 누르면 고르기가 풀렸다.
         const wrong=order.findIndex((n,i)=>n!==i);
         hintTarget=wrong<0?lock:pieces[selected<0?wrong:order.indexOf(selected)];
-        if(young){
+        if(cue){
           root.dataset.todo=wrong<0?'lock':'film';
           pieces.forEach(b=>b.toggleAttribute('data-todo',b===hintTarget));
         }
