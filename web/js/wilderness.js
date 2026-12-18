@@ -178,6 +178,8 @@
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
+    // 고침 77: 11세 이상이 기준 눈금과 다른 눈금으로 '장비 고정'을 누르면 밀대에 테를 두른다. 밀대를 움직이면 거둔다. 저장하지 않는다.
+    let dialMissed=false,shownHint=0;
     const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
     const play=key=>{if(s.sound&&!muted()&&!document.hidden)sound.play(key,stage.id);};
     function soundChanged(event){if(!event.detail)sound.stop();}
@@ -468,18 +470,39 @@
       const a=crew[p.phase];
       // 맡은 친구의 대사는 이미 보인다. 같은 대사를 한 번 더 붙이면 손 아래의 눈금이 밀린다.
       ui.aside.textContent=hint&&s.actor!==p.phase?a.name+' · '+a.lines[s.mode]:'';
-      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase));
-      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden);
+      // 고침 77 (12-18, 아이 흉내 88판): 11세 이상이 제자리에서 맡은 친구를 불러 장비 창이 열린 뒤에는,
+      // 2단계 금빛과 3단계 테가 이미 누른 친구 단추와 이미 선 자리 표시 대신 창 속 할 일을 가리킨다
+      // (최온은 '접사 렌즈로 살펴보기', 휴는 밀대 → 기준 눈금에 맞으면 '장비 고정', 온우는 찾을 표시 → 이름표).
+      // 장비 창이 닫혀 있을 때와 8~10세는 전과 같다.
+      const working=!young()&&!ui.panel.hidden,task=working?panelTask():null;
+      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase&&!working));
+      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden&&!working);
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
       if(ui.frames&&p.phase===2){
         const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
         ui.frames.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&i!==p.frame));
         ui.landmarks.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&!b.hidden));
       }
-      if(ui.primary)ui.primary.classList.toggle('wf-ring',hint>=3&&ui.pin.hidden);
+      if(ui.primary)ui.primary.classList.toggle('wf-ring',hint>=3&&(working?task===ui.primary:ui.pin.hidden));
+      for(const b of [ui.primary,ui.adjust,ui.tags])if(b)b.classList.toggle('wf-glow',hint>=2&&b===task);
+      for(const b of [ui.adjust,ui.tags])if(b)b.classList.toggle('wf-ring',b===task&&(hint>=3||(b===ui.adjust&&dialMissed)));
+      // 새로 3단계가 된 그때 할 일이 화면 밖에 있으면 보이게 올린다.
+      if(task&&hint>=3&&shownHint<3)reveal(task);
+      shownHint=hint;
       ui.thought.hidden=!hint;
       ui.thought.textContent=a.name+' · '+['여길 볼까?','눈금을 보자!','기록을 펴 볼까?'][p.phase];
       ui.thought.style.left=x(crewPlace(p.phase));
+    }
+    // 고침 77: 장비 창 속 지금 할 일. 온우가 풍경에서 표시를 찾는 동안은 찾을 표시의 테(3단계)를 그대로 쓴다.
+    function panelTask(){
+      if(p.phase===0)return ui.primary||null;
+      if(p.phase===1)return p.dial===stage.aim?ui.primary:ui.adjust||null;
+      return ui.tags&&!ui.tags.hidden?ui.tags:null;
+    }
+    function reveal(node){
+      if(!node||node.hidden||!node.isConnected)return;
+      const r=node.getBoundingClientRect();
+      if(r.top<0||r.bottom>innerHeight)node.scrollIntoView({block:'nearest'});
     }
     // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
     function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
@@ -643,14 +666,19 @@
           const w=137/scale,h=66/scale;g.clearRect(0,0,130,60);const k=ui.canvas.width/800;g.drawImage(ui.canvas,(px-w/2+(p.dial-stage.aim)*14)*k,(py-h/2)*k,w*k,h*k,0,0,130,60);
           g.strokeStyle='#fceaac';g.beginPath();g.moveTo(56,30);g.lineTo(74,30);g.moveTo(65,22);g.lineTo(65,38);g.stroke();
         };
-        ui.syncDial=sync;
-        dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');});
-        ui.panel.append(el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
+        ui.syncDial=sync;dialMissed=false;
+        dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');
+          if(!young()){dialMissed=false;showHint();}});
+        // 고침 77: 11세 이상은 밀대를 기준 눈금에 맞추고 손을 뗀 그때 '장비 고정'이 화면 아래에 가려져 있으면 보이게 올린다.
+        dial.addEventListener('change',()=>{if(!young()&&p.dial===stage.aim)reveal(ui.primary);});
+        ui.panel.append(ui.adjust=el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
           ui.primary=button('장비 고정',()=>{
             if(p.dial===stage.aim){advance();return;}
             const unit=stage.units[stage.aim];
             ui.status.textContent='기준 눈금은 '+unit+(unit.endsWith('쪽')?'이에요.':'예요.')+' 다시 맞춰 보세요.';
             play('tap');
+            // 고침 77: 11세 이상은 이 안내 글이 화면 밖이면 보이게 올리고, 맞출 밀대에 테를 두른다.
+            if(!young()){dialMissed=true;showHint();reveal(ui.status);}
           },'wf-primary'));sync();
       }else{
         ui.prompt=el('strong',{'aria-live':'polite'});
