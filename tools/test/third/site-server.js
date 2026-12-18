@@ -2,7 +2,7 @@
 // 동일한 /bible_onyou/ 경로와 압축 방식으로 제공하는 로컬 검증 서버.
 const fs=require('node:fs'), path=require('node:path'), http=require('node:http'), zlib=require('node:zlib');
 const {once}=require('node:events');
-const types={html:'text/html; charset=utf-8', mp4:'video/mp4', mp3:'audio/mpeg', webp:'image/webp', jpg:'image/jpeg', png:'image/png', woff2:'font/woff2', txt:'text/plain', json:'application/json'};
+const types={js:'text/javascript; charset=utf-8',html:'text/html; charset=utf-8', mp4:'video/mp4', mp3:'audio/mpeg', webp:'image/webp', jpg:'image/jpeg', png:'image/png', woff2:'font/woff2', txt:'text/plain', json:'application/json'};
 async function serve(dir, port=0) {
   const root=fs.realpathSync(dir), zipped=new Map(), prefix='/bible_onyou/';
   const server=http.createServer((req,res)=>{
@@ -21,7 +21,7 @@ async function serve(dir, port=0) {
     if(!f.startsWith(root+path.sep)||!st.isFile())return fail(404);
     res.setHeader('Content-Type',types[ext]);
     res.setHeader('Cache-Control','no-store');
-    if(ext==='html' && /\bgzip\b/.test(req.headers['accept-encoding']||'')){
+    if((ext==='html'||ext==='js') && /\bgzip\b/.test(req.headers['accept-encoding']||'')){
       // 같은 경로로 다시 빌드해도 직전 HTML의 압축본을 내보내지 않는다.
       const revision=[st.ino,st.ctimeMs,st.mtimeMs,st.size].join('/');
       if(zipped.get(f)?.revision!==revision){
