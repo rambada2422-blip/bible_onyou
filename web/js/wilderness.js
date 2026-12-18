@@ -180,6 +180,8 @@
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
     // 고침 77: 11세 이상이 기준 눈금과 다른 눈금으로 '장비 고정'을 누르면 밀대에 테를 두른다. 밀대를 움직이면 거둔다. 저장하지 않는다.
     let dialMissed=false,shownHint=0;
+    // 고침 78: 11세 이상이 이미 선 자리의 표시를 눌러 할 일을 못 찾았음을 보이면, 다음 걸음까지 창 속 할 일에 테를 두른다. 저장하지 않는다.
+    let taskMissed=false;
     const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
     const play=key=>{if(s.sound&&!muted()&&!document.hidden)sound.play(key,stage.id);};
     function soundChanged(event){if(!event.detail)sound.stop();}
@@ -196,7 +198,7 @@
       startTime=performance.now();
       timer=setTimeout(()=>{pause();hint++;showHint();schedule();},Math.max(0,levels[hint]*1000-elapsed));
     }
-    function resetHints(){pause();elapsed=0;hint=0;}
+    function resetHints(){pause();elapsed=0;hint=0;taskMissed=false;}
     function visibility(){
       if(document.hidden){pause();sound.stop();}else schedule();
     }
@@ -483,9 +485,9 @@
         ui.frames.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&i!==p.frame));
         ui.landmarks.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&!b.hidden));
       }
-      if(ui.primary)ui.primary.classList.toggle('wf-ring',hint>=3&&(working?task===ui.primary:ui.pin.hidden));
+      if(ui.primary)ui.primary.classList.toggle('wf-ring',(hint>=3||taskMissed&&working)&&(working?task===ui.primary:ui.pin.hidden));
       for(const b of [ui.primary,ui.adjust,ui.tags])if(b)b.classList.toggle('wf-glow',hint>=2&&b===task);
-      for(const b of [ui.adjust,ui.tags])if(b)b.classList.toggle('wf-ring',b===task&&(hint>=3||(b===ui.adjust&&dialMissed)));
+      for(const b of [ui.adjust,ui.tags])if(b)b.classList.toggle('wf-ring',b===task&&(hint>=3||taskMissed||(b===ui.adjust&&dialMissed)));
       // 새로 3단계가 된 그때 할 일이 화면 밖에 있으면 보이게 올린다.
       if(task&&hint>=3&&shownHint<3)reveal(task);
       shownHint=hint;
@@ -1122,7 +1124,12 @@
       const content=el('div',{class:'wf-body'});
       if(!complete){
         ui.thought=el('span',{class:'wf-thought','aria-hidden':'true'});ui.field.append(ui.thought);
-        ui.pin=button(spotName(),()=>walk(target()),'wf-pin');ui.field.append(ui.pin);
+        // 고침 78 (12-18, 아이 흉내 90판): 이미 선 자리의 표시를 누르면 전에는 아무 일도 없었다 (walk가 곧바로 돌아온다).
+        // 11세 이상이 장비 창이 열린 채 누르면 할 일을 못 찾은 누름으로 보고, 창 속 할 일에 테를 두르고 화면 안으로 올린다.
+        ui.pin=button(spotName(),()=>{
+          if(!young()&&p.pos===target()&&!ui.panel.hidden&&panelTask()){taskMissed=true;showHint();reveal(panelTask());return;}
+          walk(target());
+        },'wf-pin');ui.field.append(ui.pin);
         ui.landmarks=stage.trail.map(([name,cx,cy],i)=>{
           const mark=button('⌖',()=>{
             if(stage.frames){
@@ -1134,7 +1141,11 @@
             }
             p.mapped++;app.save();updateScore();play('found');resetHints();position();schedule();
             ui.status.textContent=name+' 위치를 수첩에 표시했어요.';
-            if(p.mapped===stage.trail.length)ui.tags.querySelector('button').focus({preventScroll:true});
+            if(p.mapped===stage.trail.length){
+              ui.tags.querySelector('button').focus({preventScroll:true});
+              // 고침 78: 11세 이상은 두 곳을 다 찾은 그때 고를 이름표가 화면 아래에 가려져 있으면 보이게 올린다 (8~10세는 전과 같다).
+              if(!young())reveal(ui.tags);
+            }
           },'wf-landmark');
           mark.setAttribute('aria-label',name+' 관찰');mark.style.left=cx+'%';mark.style.top=cy+'%';
           ui.field.append(mark);return mark;
