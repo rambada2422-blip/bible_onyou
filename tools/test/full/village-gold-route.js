@@ -4,9 +4,10 @@ const assert = require('node:assert/strict');
 global.window = {};
 require('../../../web/goshen/village-scenery');
 const village = window.VillageScenery, yard = village.goalSpots.yard;
+const spacing = 1 / 16;
 let starts = 0;
-for (let initialZ = village.bounds.minZ; initialZ <= village.bounds.maxZ; initialZ += .5) {
-  for (let initialX = village.bounds.minX; initialX <= village.bounds.maxX; initialX += .5) {
+for (let initialZ = village.bounds.minZ; initialZ <= village.bounds.maxZ; initialZ += spacing) {
+  for (let initialX = village.bounds.minX; initialX <= village.bounds.maxX; initialX += spacing) {
     if (!village.allows(initialX, initialZ)) continue;
     starts++;
     const guide = village.yardGuide();
@@ -25,5 +26,5 @@ for (let initialZ = village.bounds.minZ; initialZ <= village.bounds.maxZ; initia
     assert(Math.hypot(x-yard.x,z-yard.z)<1.3,'시작 '+[initialX,initialZ]+'에서 마당까지 못 감 · 마지막 '+[x,z]);
   }
 }
-assert(starts>600);
+assert(starts >= 42000, '조밀한 격자로 마을 전체를 확인한다');
 console.log('열린 자리 '+starts+'곳에서 보이는 조이스틱 방향으로 마당에 도착 · no errors');

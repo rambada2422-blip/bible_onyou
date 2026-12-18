@@ -28,6 +28,12 @@ async function run() {
     await page.locator('#title-main').tap(); marks.title=Date.now()-start;
     await page.locator('.tier').first().tap(); await page.locator('.char').first().tap();
     await page.getByRole('button',{name:'출발 준비 완료'}).tap();
+    if (mode === 'saved-post') {
+      // A synthetic active checkpoint beside the clothesline, with no completed objectives.
+      await page.evaluate(() => localStorage.setItem('onyou.goshen-village.v1', JSON.stringify({
+        v: 1, step: 'explore', pos: {x: 5.15, z: 5.575}, seen: [], walked: true, at: Date.now()
+      })));
+    }
     await page.locator('#hub-goshen').tap();
     await page.locator('#village-shell[data-state="ready"]').waitFor({timeout:60000});
     const f=await (await page.locator('#village-frame').elementHandle()).contentFrame();

@@ -88,15 +88,19 @@ const summary = [];
       summary.push(`1 첫 주소 → '탐험 시작' 보임 ${(first / 1000).toFixed(1)}초 → 나이·친구(휴) → 시간표`);
     }
     {
+      // Check the browser’s own finished load for both documents. The initial blank iframe
+      // can attach before the village URL, which can invalidate Playwright’s frame lifecycle flag.
+      const fullyLoaded = () => document.readyState === 'complete' && performance.getEntriesByType('navigation')[0]?.loadEventEnd > 0;
       const t0 = Date.now();
       // Listen before the tap so a cached child document can finish loading immediately.
       await Promise.all([
-        p.waitForURL(/\/bible_onyou\/expedition\.html#road-goshen$/),
+        p.waitForURL(/\/bible_onyou\/expedition\.html#road-goshen$/, {waitUntil:'commit'}),
         p.locator('#hub-goshen').tap()
       ]);
       await p.locator('#village-shell[open][data-state="ready"]').waitFor({ timeout: 90000 });
-      const drawn = Date.now() - t0;
       const frame = await (await p.locator('#village-frame').elementHandle()).contentFrame();
+      await Promise.all([p.waitForFunction(fullyLoaded), frame.waitForFunction(fullyLoaded)]);
+      const drawn = Date.now() - t0;
       await frame.locator('#gs-field:not([hidden])').waitFor();
       const me = await frame.locator('#gs-me').evaluate((img) => ({ shown: !img.hidden && img.getBoundingClientRect().width > 0, w: img.naturalWidth,
         hyu: img.getAttribute('src') === (window.GoshenFriendFaces || {}).hyu }));

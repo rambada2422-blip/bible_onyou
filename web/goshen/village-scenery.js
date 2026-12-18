@@ -75,6 +75,12 @@
   const yardPaths = new Map();
   function clearWalk(x, z, target) {
     const dx = target.x - x, dz = target.z - z;
+    // A rounded touch heading needs clearance on both sides of the clothesline posts.
+    const lengthSquared = dx * dx + dz * dz;
+    for (const prop of blockers) {
+      const t = Math.min(1, ((prop.x - x) * dx + (prop.z - z) * dz) / (lengthSquared || 1));
+      if (t > 0 && Math.hypot(x + t * dx - prop.x, z + t * dz - prop.z) < prop.r + RADIUS + .10) return false;
+    }
     const steps = Math.ceil(Math.hypot(dx, dz) / (RADIUS / 2));
     for (let i = 1; i <= steps; i++)
       if (!allows(x + dx * i / steps, z + dz * i / steps)) return false;
