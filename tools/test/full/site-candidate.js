@@ -68,6 +68,7 @@ const summary = [];
     /* 1~3. 한 아이의 기기 (같은 기록으로 닫았다 다시 연다) */
     const context = await browser.newContext(mobile);
     let { p, errors } = await page(context);
+    let selectedAvatar;
     {
       const t0 = Date.now();
       await p.goto(server.url, { waitUntil: 'commit' });
@@ -84,6 +85,7 @@ const summary = [];
       await p.locator('#hub-goshen').waitFor({ state: 'visible' });
       const kit = JSON.parse(await p.evaluate(() => localStorage.getItem('bo_demo_v1')));
       assert.equal(kit.char, 'hyu', '고른 친구는 휴');
+      selectedAvatar = await p.locator('.hub-head img.avatar').evaluate(img => img.currentSrc || img.src);
       await p.screenshot({ path: path.join(out, '2-시간표.jpg'), quality: 80 });
       summary.push(`1 첫 주소 → '탐험 시작' 보임 ${(first / 1000).toFixed(1)}초 → 나이·친구(휴) → 시간표`);
     }
@@ -103,9 +105,10 @@ const summary = [];
       const drawn = Date.now() - t0;
       await frame.locator('#gs-field:not([hidden])').waitFor();
       const me = await frame.locator('#gs-me').evaluate((img) => ({ shown: !img.hidden && img.getBoundingClientRect().width > 0, w: img.naturalWidth,
-        hyu: img.getAttribute('src') === (window.GoshenFriendFaces || {}).hyu }));
+        src: img.currentSrc, hyu: img.getAttribute('src') === (window.GoshenFriendFaces || {}).hyu }));
       assert(me.shown && me.w > 0, '고른 친구 초상이 실제로 읽힘 ' + JSON.stringify(me));
-      assert(me.hyu, '초상은 2D에서 고른 휴의 그림 (작은 SVG라 묶음에서도 문서 안에 둔다)');
+      assert(me.hyu, '초상은 2D에서 고른 휴의 그림');
+      assert.equal(me.src, selectedAvatar, '마을과 시간표가 같은 초상 파일을 사용한다');
       const stick = frame.locator('#gs-stick');
       await stick.waitFor({ state: 'visible' });
       await p.screenshot({ path: path.join(out, '3-고센마을.jpg'), quality: 80 });
