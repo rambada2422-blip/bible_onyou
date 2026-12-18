@@ -4,7 +4,9 @@
 // ('진영에서'·'산기슭에서'·'다음 날')만 오가며 약 33초를 보냈다 (다섯 판 모두). 셋을 다 끼운 뒤 '현장 수첩에 보관'은 끼운 사진들 아래 화면 밖이었다.
 // 1) 8~10세 (입구 390×844·360×740, 원정 390×844): 출 32:3 → 32:19 → 32:30 칸마다 들어갈 사진 하나만 금빛 (색만 바꾼다. 크기 그대로).
 //    틀린 사진을 짚으면 끼우지 않고 금빛도 그대로다. 새로 고쳐도 같다. 셋을 다 끼운 그때 금빛 '현장 수첩에 보관'이 화면 안.
-// 2) 11~13세: 금빛 표시 없음, 셋을 다 끼워도 화면을 옮기지 않는다 (원래대로). 카드 크기는 나이와 상관없이 같다.
+// 2) 11~13세: 금빛 표시 없음. 셋을 다 끼운 그때 금빛 '현장 수첩에 보관'이 화면 안 (고침 96). 카드 크기는 나이와 상관없이 같다.
+//    고침 96 전에는 여기서 '11세 이상은 셋을 다 끼워도 화면을 옮기지 않는다'를 확인했는데, 그 자리에서 보관 단추는 390×844에서도
+//    화면 아래 밖 (862~906)이었다. 작은 화면 셋과 14~19세는 calf-keep-older.js (4-92).
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -132,7 +134,7 @@ async function play(browser, origin, plan) {
   await btn(ORDER[1]).tap();
   await expect(2, '둘째 칸 뒤');
   if (plan.shots) await p.screenshot({path:path.join(out, '2-셋째-칸.jpg'), quality:86});
-  // 셋째 사진을 끼우는 그때: 8~10세는 금빛 '현장 수첩에 보관'이 화면 안, 11세 이상은 화면을 옮기지 않는다.
+  // 셋째 사진을 끼우는 그때: 나이와 상관없이 금빛 '현장 수첩에 보관'이 화면 안 (11세 이상은 고침 96).
   const third = btn(ORDER[2]);
   await third.scrollIntoViewIfNeeded();
   const before = (await look()).scroll;
@@ -143,8 +145,8 @@ async function play(browser, origin, plan) {
   assert.deepEqual(gold(v), [], name + ' 다 끼운 뒤 금빛 사진 없음');
   assert(v.keep, name + ' 보관 단추가 나타남');
   assert.equal(v.keep.color, KEEP, name + ' 보관 단추 금빛 그대로');
-  if (young) assert.equal(v.keep.seen, true, name + ' 다 끼운 그때 보관 단추가 화면 안 ' + JSON.stringify(v.keep));
-  else assert.equal(v.scroll, before, name + ' 화면을 옮기지 않는다 ' + JSON.stringify({before, after:v.scroll}));
+  assert.equal(v.keep.seen, true, name + ' 다 끼운 그때 보관 단추가 화면 안' + (young ? '' : ' (고침 96)') + ' ' + JSON.stringify({keep:v.keep, before, after:v.scroll}));
+  console.log(name, '셋째 사진을 끼운 그때 화면', JSON.stringify({before, after:v.scroll}));
   if (plan.shots) await p.screenshot({path:path.join(out, '3-다-끼운-그때.jpg'), quality:86});
   await btn('현장 수첩에 보관').tap();
   await p.locator('.sf-task-title', {hasText:'모은 세 장의 기록'}).waitFor();
@@ -166,7 +168,7 @@ async function play(browser, origin, plan) {
     await play(browser, origin, {name:'11~13세 입구', age:1, tour:false, size:phone});
     // 색만 바꾼다: 같은 화면 크기에서 카드의 크기·테 굵기·글자 굵기는 나이와 상관없이 같다.
     assert.deepEqual(sizes['8~10세 입구'], sizes['11~13세 입구'], '카드 크기는 나이와 상관없이 같다');
-    console.log('금송아지 장절 칸 8~10세 지금 끼울 사진 하나만 금빛 · 4건 · no errors');
+    console.log('금송아지 장절 칸 8~10세 지금 끼울 사진 하나만 금빛 · 셋을 다 끼운 그때 보관 단추는 나이와 상관없이 화면 안 (고침 96) · 4건 · no errors');
   } finally {
     await browser.close();
   }

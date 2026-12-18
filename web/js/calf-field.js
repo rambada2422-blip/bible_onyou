@@ -236,8 +236,11 @@
       function attach(i){
         if(i!==p.mapped){feedback.textContent='이 풍경의 말씀은 출 '+views[i].verse+'에 있어요. 지금 열려 있는 칸의 말씀을 살펴보세요.';play('tap');return;}
         p.mapped++;save();feedback.textContent=views[i].title+' 기록을 끼웠어요.';play('found');sync();progress();
-        // 8~10세: 셋째 사진을 끼운 그때 금빛 '현장 수첩에 보관'이 화면 안에 오게 한다 (끼운 사진들 아래 화면 밖이었다).
-        if(young&&p.mapped===3)finish.scrollIntoView({block:'nearest'});
+        // 셋째 사진을 끼운 그때 금빛 '현장 수첩에 보관'이 화면 안에 오게 한다 (끼운 사진들 아래 화면 밖이었다).
+        // 고침 96: 11세 이상도 같다 (처음에는 8~10세만). 아이 흉내 127판 (14~19세 360×740)이 이 칸에서 화면을 아래로 민 뒤에야 지나가
+        // 재 보니, 11세 이상은 셋째 사진을 끼운 그때 보관 단추가 375×667·360×740·390×844·568×320 모두 화면 아래 밖이었다.
+        // 보관한 뒤의 나가는 단추는 고침 81이 다뤘다.
+        if(p.mapped===3)finish.scrollIntoView({block:'nearest'});
       }
       bar.append(line,BO.app2d.tapAfterDrag(ref),rail,feedback,photos,BO.app2d.tapAfterDrag(finish));sync();
     }else{
