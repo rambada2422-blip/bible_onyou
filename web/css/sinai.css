@@ -34,6 +34,13 @@
 .sf-game[data-todo=left] .sf-arrows button[aria-label$="왼쪽"],
 .sf-game[data-todo=right] .sf-arrows button[aria-label$="오른쪽"],
 .sf-game[data-todo=back] .sf-review button[aria-pressed=false] { background:#f4cb86; color:#27342d; border-color:#f6dca9; font-weight:750; }
+/* 고침 91 (12-18): 필름 위의 밀 쪽 단추 (sinai-field.js). 할 일 표시가 left/right일 때만 보이고 아래 화살표와 같은 금빛이다.
+   판 안에 겹쳐 놓아 자리를 차지하지 않는다 (3차 sinai-feedback: 판·도움 글·고정 단추가 한 화면, 도움 뒤에도 고정 단추 자리 그대로). 움직이지 않는다. */
+.sf-film-nudge { display:none; position:absolute; z-index:2; top:calc(67.5% - 23px); width:46px; height:46px; padding:0; place-items:center; border:2px solid #f6dca9; border-radius:50%; background:#f4cb86; color:#27342d; font:800 1.1rem/1 system-ui,sans-serif; box-shadow:0 0 0 3px #1a2a2799,0 0 14px 3px #ffcf5cb3; cursor:pointer; }
+.sf-film-nudge[data-dir=left] { left:8px; }
+.sf-film-nudge[data-dir=right] { right:8px; }
+.sf-game[data-todo=left] .sf-film-nudge[data-dir=left],
+.sf-game[data-todo=right] .sf-film-nudge[data-dir=right] { display:grid; }
 .sf-caption { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; padding:7px 12px; color:#d5dcd2; background:#112022; font-size:.86rem; }
 .sf-progress { list-style:none; padding:0; margin:12px 0 16px; display:flex; gap:8px; }
 .sf-progress li { flex:1; padding:6px 2px; color:#a1b3a7; border-top:2px solid #43564f; font-size:.88rem; }

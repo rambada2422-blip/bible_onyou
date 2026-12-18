@@ -6,7 +6,10 @@
 //    칸을 찾으면 '최현 박사에게 사진 건네기'만 금빛이고, 그때 그 단추가 화면 안에 들어온다 (작은 화면에서는 연구실 그림 아래 화면 밖이었다).
 //    건넨 뒤에는 '수첩에 남은 사진 보기'만 금빛이고 그 단추가 화면 안에 들어온다 (고침 39, lab-handed-young.js).
 // 2) 8~10세 원정 (시내산 사진 없이 성막부터): 셔터 단추 '사진 찍고 연구실로 돌아가기'만 금빛. 풍경을 바꾸거나 자리를 짚어도 같다.
-// 3) 11~13세 (같은 두 길): 금빛 표시 없음 (원래 색). 칸을 찾은 뒤에도 창은 맨 위 그대로다.
+// 3) 11~13세 (같은 두 길): 금빛 표시 없음 (원래 색). 칸을 찾은 그때 원래 색 건네기 단추가 화면 안에 들어온다 (고침 95).
+//    고침 95 전에는 여기서 '칸을 찾은 뒤에도 창은 맨 위 그대로 (scrollTop 0)'를 확인했다. 그 자리에서 360×740·375×667은
+//    건네기 단추가 화면 밖이라, 아이 흉내 125판 (11~13세)·127판 (14~19세)이 위의 '성막으로'를 눌러 나가 맴돌았다.
+//    연구실은 어느 나이든 맨 위에서 시작한다 (칸을 찾기 전에는 창을 옮기지 않는다).
 //    같은 단추는 나이와 상관없이 같은 크기·테·굵기 (색만 바뀐다).
 'use strict';
 const assert = require('node:assert/strict');
@@ -132,11 +135,14 @@ async function play(browser, origin, plan) {
   }
   await lab.waitFor();
   // 연구실: 칸을 찾기 전에는 금빛이 없다. 다른 칸을 짚어도 그대로.
-  await check(null, '연구실 처음');
+  const first = await check(null, '연구실 처음');
+  assert.equal(first.scroll, 0, name + ' 연구실은 맨 위에서 시작 (칸을 찾기 전에는 창을 옮기지 않는다)');
   const give = '최현 박사에게 사진 건네기';
   await R.labCell(p, {slip:true});
   const v = await check(give, '칸을 찾은 뒤');
-  if (!young) assert.equal(v.scroll, 0, name + ' 칸을 찾은 뒤 창은 맨 위 그대로');
+  // 고침 95: 11세 이상도 칸을 찾은 그때 건네기 단추가 화면 안 (금빛·할 일 표시 없이 원래 색인 것은 위 check가 본다).
+  if (!young) assert(v.primary.find(b => b.text === give).seen, name + ' 칸을 찾은 그때 건네기 단추가 화면 안 (원래 색, 고침 95) · 창 스크롤 ' + v.scroll);
+  console.log(name + ' 칸을 찾은 뒤 창 스크롤 ' + v.scroll);
   if (own) await shot('2-칸을-찾은-뒤.jpg');
   // 새로 고쳐도 같다 (단추를 화면 안으로 옮기는 것은 칸을 찾은 그때뿐).
   await p.reload();
@@ -160,7 +166,7 @@ async function play(browser, origin, plan) {
     await play(browser, origin, {name:'8~10세 원정 사진 없이', age:0, own:false});
     await play(browser, origin, {name:'11~13세 원정', age:1, own:true});
     await play(browser, origin, {name:'11~13세 원정 사진 없이', age:1, own:false});
-    console.log('가져갈 사진과 연구실 8~10세 지금 누를 단추 하나만 금빛 · 4건 · no errors');
+    console.log('가져갈 사진과 연구실 8~10세 지금 누를 단추 하나만 금빛 · 11세 이상도 칸을 찾은 그때 건네기 단추가 화면 안 (고침 95) · 4건 · no errors');
   } finally {
     await browser.close();
   }
