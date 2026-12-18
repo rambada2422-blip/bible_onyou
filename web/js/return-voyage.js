@@ -593,7 +593,8 @@
             el('span',{},'사진 전달 완료'),
             el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+photoName:photoName));
           content.append(signatures);
-          BO.labStory.mount(print,photo,trip.helper,parts[trip.helper]?.who,photoName);
+          // 고침 89: 11세 이상이 영상 창에서 할 일 표시를 켜면 아래 수첩 단추도 8~10세처럼 금빛 (사진첩 단추는 보통 색).
+          BO.labStory.mount(print,photo,trip.helper,parts[trip.helper]?.who,photoName,()=>book.toggleAttribute('data-todo',true));
           const recalled=ownPhotos().filter(other=>other.scene!==photo.scene||other.xy.some((v,i)=>v!==photo.xy[i]));
           if(recalled.length){
             const more=el('details',{class:'rv-sources'},el('summary',{},'수첩의 다른 사진 '+recalled.length+'장 다시 보기'));
