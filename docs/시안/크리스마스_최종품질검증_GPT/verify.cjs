@@ -35,6 +35,7 @@ function observe() {
         if (to===ctx.destination) native.call(this,meter);
         return native.call(this,to,...rest);
       };
+      window.qaAudioState=()=>ctx.state;
       window.sampleAudio=()=>{const a=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(a);return Math.max(...a.map(Math.abs));};
     }
   };

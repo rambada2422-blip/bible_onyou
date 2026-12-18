@@ -38,10 +38,14 @@ async function run(){
       assert.equal(last.x,first.x);assert.equal(last.z,first.z);
       const sound=frame.locator('#gs-sound'),original=await sound.getAttribute('aria-label');
       await sound.tap();const muted=await sound.getAttribute('aria-label');assert.notEqual(muted,original);
+      assert.equal(muted,'소리 켜기');
+      await frame.waitForFunction(()=>window.qaAudioState?.()==='suspended');
+      const mutedState=await frame.evaluate(()=>window.qaAudioState());
       const peak=async()=>{let value=0;for(let i=0;i<16;i++){value=Math.max(value,await frame.evaluate(()=>window.sampleAudio?.()||0));await page.waitForTimeout(70);}return value;};
-      await page.waitForTimeout(300);const firstPeak=await peak();
+
       await sound.tap();assert.equal(await sound.getAttribute('aria-label'),original);
-      await page.waitForTimeout(350);const secondPeak=await peak();
+      await frame.waitForFunction(()=>window.qaAudioState?.()==='running');
+      await page.waitForTimeout(350);const audiblePeak=await peak();assert(audiblePeak>0);
       const client=await ctx.newCDPSession(page);
       const before=await page.evaluate(()=>localStorage.getItem('onyou.goshen-village.v1'));
       await client.send('Page.setWebLifecycleState',{state:'frozen'});await new Promise(r=>setTimeout(r,400));
@@ -52,8 +56,8 @@ async function run(){
       await frame.locator('.gs-back').tap();await page.locator('#village-shell').waitFor({state:'hidden'});
       await page.goBack({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#title-main')||document.querySelector('.hub #hub-goshen'));
       assert(!page.url().includes('expedition.html'));assert.deepEqual(errors,[]);
-      rows.push({width,portrait,landscape,restored:true,frozenSaveUnchanged:true,back:page.url(),original,muted,firstPeak,secondPeak,errors});
-      await write('devices',rows);console.log(width,height,original,muted,firstPeak,secondPeak,page.url());await ctx.close();
+      rows.push({width,portrait,landscape,restored:true,frozenSaveUnchanged:true,back:page.url(),original,muted,mutedState,audiblePeak,errors});
+      await write('devices',rows);console.log(width,height,mutedState,audiblePeak,page.url());await ctx.close();
     }
     // Two isolated synthetic browser profiles; a real active older save is restored after a completed observation.
     const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
