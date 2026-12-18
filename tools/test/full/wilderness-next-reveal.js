@@ -11,6 +11,11 @@
 // 5) 11~13세 시내산 360×740: 구름이 덮인 때의 사진을 붙인 뒤 '금송아지 사건으로'가 화면 안.
 // 6) 14~19세 금송아지 412×915: '현장 수첩에 보관' 뒤 '시내산 수첩으로'가 화면 안.
 // 7) 8~10세 시내산 390×844: 전과 같다 (고침 40, '금송아지 사건으로'가 화면 안).
+// 고침 82 (12-18): 8~10세도 같게 했다. 고치기 전 측정 (고침 81 판): 8~10세는 세로 세 크기에서 이미 화면 안이었고, 가로 844×390에서
+// 마라·엘림·만나·안식일의 다음 장소 단추 (위 끝 409~475px)와 반석 '시내산 본편으로' (380px)가 화면 밖이었다.
+// 8) 8~10세 마라 가로 844×390: '엘림의 샘 답사하기'가 화면 안, 상 기록 제목도 화면 안.
+// 9) 8~10세 반석 가로 844×390: '시내산 본편으로'가 화면 안.
+// 10) 8~10세 안식일 390×844: 이미 화면 안이므로 화면을 옮기지 않는다 (전과 같음).
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -63,11 +68,15 @@ async function play(browser, origin, plan) {
   const v = await p.evaluate(({exit, generic}) => {
     const box = e => { if (!e) return null; const r = e.getBoundingClientRect(); return {top:Math.round(r.top), bottom:Math.round(r.bottom)}; };
     const inView = e => { const r = e.getBoundingClientRect(); return r.top >= -0.5 && r.bottom <= innerHeight + 0.5; };
+    // 위 메뉴 띠 같은 다른 것에 가리지 않고 실제로 보이는지 (제목의 왼쪽 위 글자 자리를 누르면 그 제목이 잡히는지)
+    const shown = e => { if (!e || !inView(e)) return false; const r = e.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + Math.min(8, r.width / 2), r.top + Math.min(6, r.height / 2)); return !!hit && e.contains(hit); };
     const target = generic ? [...document.querySelectorAll('button.wf-primary')].find(b => b.textContent.trim() === exit)
       : document.querySelector('.sf-desk button.sf-shutter');
     const prize = document.querySelector('.wf-prize h2');
     return {label: target && target.textContent.trim(), box: box(target), inView: !!target && inView(target),
-      prize: prize && prize.textContent.trim(), prizeInView: !!prize && inView(prize), h: innerHeight};
+      prize: prize && prize.textContent.trim(), prizeInView: shown(prize), prizeBox: box(prize), h: innerHeight,
+      scrolled: [...document.querySelectorAll('*')].some(e => e.scrollTop > 0) || scrollY > 0};
   }, {exit, generic: !['rock', 'sinai', 'calf'].includes(stage)});
   if (plan.shots) await p.screenshot({path:path.join(out, 'wild-next-' + plan.key + '.jpg'), quality:86});
   assert.equal(v.label, exit, name + ': 마친 뒤 나가는 단추 ' + JSON.stringify(v));
@@ -76,6 +85,8 @@ async function play(browser, origin, plan) {
     assert.equal(v.prize, plan.prize, name + ': 보관 완료 제목');
     assert.equal(v.prizeInView, true, name + ': \'' + plan.prize + '\' 제목도 화면 안');
   }
+  if (plan.prizeSeen) assert.equal(v.prizeInView, true, name + ': 상 기록 제목 \'' + v.prize + '\'도 화면 안');
+  if (plan.still) assert.equal(v.scrolled, false, name + ': 이미 화면 안이라 화면을 옮기지 않음');
   assert.deepEqual(errors, [], name + ': 페이지 오류');
   await ctx.close(); console.log(name + ' 통과 · ' + exit + ' ' + JSON.stringify(v.box));
 }
@@ -92,8 +103,11 @@ async function play(browser, origin, plan) {
       {name:'14~19세 반석 390', key:'t2-rock-390', tier:2, size:{width:390, height:844}, stage:'rock', exit:'시내산 본편으로', shots:true},
       {name:'11~13세 시내산 360', key:'t1-sinai-360', tier:1, size:{width:360, height:740}, stage:'sinai', exit:'금송아지 사건으로'},
       {name:'14~19세 금송아지 412', key:'t2-calf-412', tier:2, size:{width:412, height:915}, stage:'calf', exit:'시내산 수첩으로'},
-      {name:'8~10세 시내산 390', key:'t0-sinai-390', tier:0, size:{width:390, height:844}, stage:'sinai', exit:'금송아지 사건으로'}
+      {name:'8~10세 시내산 390', key:'t0-sinai-390', tier:0, size:{width:390, height:844}, stage:'sinai', exit:'금송아지 사건으로'},
+      {name:'8~10세 마라 가로 844', key:'t0-marah-844', tier:0, size:{width:844, height:390}, stage:'marah', exit:'엘림의 샘 답사하기', prizeSeen:true, shots:true},
+      {name:'8~10세 반석 가로 844', key:'t0-rock-844', tier:0, size:{width:844, height:390}, stage:'rock', exit:'시내산 본편으로'},
+      {name:'8~10세 안식일 390', key:'t0-sabbath-390', tier:0, size:{width:390, height:844}, stage:'sabbath', exit:'반석에서 흐른 물 답사하기', prizeSeen:true, still:true}
     ]) await play(browser, origin, plan);
   } finally { await browser.close(); }
-  console.log('광야 일곱 곳 11세 이상 답사를 마친 그때 다음 장소·나가는 단추가 화면 안 (고침 81) · 7건 · no errors');
+  console.log('광야 일곱 곳 답사를 마친 그때 다음 장소·나가는 단추가 화면 안 (고침 81 11세 이상 · 고침 82 8~10세 가로 화면) · 10건 · no errors');
 })().catch(e => { console.error(e); process.exit(1); });

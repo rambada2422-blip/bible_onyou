@@ -142,7 +142,11 @@
     const key=phase<2||phase===2&&p.backLook&&!comparing||complete&&p.reviewEarly?'arrival':'witness', scene=views[key];
     const crew=BO.wildField.crew, lead=crew[Math.min(phase,2)];
     // 8~10세 이야기(나이를 고른 게임): 관측 단계는 지금 할 일 하나만 금빛이다 (guide, sinai.css).
-    const eye=s.mode===0&&!!app.state.tier;
+    // 고침 84 (12-18, 아이 흉내 96판): 11세 이상도 같은 표시를 쓴다. 처음 모습은 같고 ('사진 찍기'·'관측창 고정'이 원래 금빛),
+    // 헛찍은 뒤에는 짚을 그림 둘레, 헛고정 뒤에는 밀어야 할 쪽 화살표, 앞 장면을 보는 동안은 '구름이 덮인 때'가 금빛이고 셔터는 보통 색이다.
+    // 96판 (11~13세)은 헛찍어도 금빛 그대로인 '사진 찍기'·'관측창 고정'만 거듭 눌러, 첫 두 단계에 약 1분씩 쓰고 셋째 단계는
+    // 9분 넘게 맴돌다 끝내지 못했다 (시내산 본편을 끝낸 8~10세 봇 판 16개는 금빛 그림 둘레·화살표를 따라 45~91초에 지났다). 안내 글은 나이마다 그대로다.
+    const eye=!!app.state.tier;
     const task=complete?'시내산 관찰 기록':comparing?'말씀 곁에 사진 붙이기':
       ['백성이 처음 장막을 친 곳','끊어진 산 능선 잇기','백성이 멈춰 선 자리'][phase];
     const instruction=comparing?'출애굽기 20장 18절을 읽고, 두 사진 중 그 순간을 찍은 사진을 골라 보세요.':
