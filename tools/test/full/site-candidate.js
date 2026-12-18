@@ -89,8 +89,11 @@ const summary = [];
     }
     {
       const t0 = Date.now();
-      await p.locator('#hub-goshen').tap();
-      await p.waitForURL(/\/bible_onyou\/expedition\.html#road-goshen$/);
+      // Listen before the tap so a cached child document can finish loading immediately.
+      await Promise.all([
+        p.waitForURL(/\/bible_onyou\/expedition\.html#road-goshen$/),
+        p.locator('#hub-goshen').tap()
+      ]);
       await p.locator('#village-shell[open][data-state="ready"]').waitFor({ timeout: 90000 });
       const drawn = Date.now() - t0;
       const frame = await (await p.locator('#village-frame').elementHandle()).contentFrame();
