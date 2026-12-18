@@ -323,7 +323,8 @@
     updateStory();root.append(scene,el('div',{class:'sf-desk'},panel,account));
     // 8~10세: '현장 수첩에 보관'으로 세 기록을 다 마친 그때 금빛 나가는 단추('성막으로 떠나기' 또는 '시내산 수첩으로')가 보이게 한다.
     // 아이 흉내 32·36~39판은 다시 그린 화면의 맨 위(장면 탭·두루마리)만 보며 20~33초를 헤맸다 (단추는 현장 그림 아래 화면 밖).
-    if(landed){landed=false;if(done&&young)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
+    // 고침 81 (12-18): 11세 이상도 세 기록을 마친 그때 나가는 단추가 보이게 한다 (모든 화면 크기에서 현장 그림 아래 화면 밖이었다).
+    if(landed){landed=false;if(done)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
     return {root,head,onMode(){updateStory();this.hint(0);},hint(level){
       prompt.hidden=!level;
       const line=phase===0&&p.lensOpen?'세 관찰창을 손가락으로 쓸어 보세요.':hintLines[phase];

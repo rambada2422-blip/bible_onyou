@@ -1,10 +1,11 @@
-// 크리스마스 최종판 (12-17) · 출 32 금송아지 사건의 세 현장을 다 마친 그때: 8~10세는 금빛 나가는 단추가 화면 안에 들어온다. 새 문구 없음.
+// 크리스마스 최종판 (12-17) · 출 32 금송아지 사건의 세 현장을 다 마친 그때: 8~10세는 금빛 나가는 단추가 화면 안에 들어온다 (고침 81부터 11세 이상도). 새 문구 없음.
 // 아이 흉내 32·36~39판에서 찾음: '현장 수첩에 보관'을 누르면 화면을 다시 그려 맨 위(장면 탭·두루마리)부터 보여 주고,
 // 금빛 '성막으로 떠나기'(원정) 또는 '시내산 수첩으로'(탐험 입구)는 현장 그림 아래 화면 밖이라 봇은 장면 탭과 두루마리를 오가며 20~33초를 헤맸다.
 // 1) 8~10세 원정 (390×844, 360×740): 세 기록을 다 마친 그때 '성막으로 떠나기'가 화면 안 (금빛 그대로). 새로 고치면 화면은 맨 위에서 시작한다.
 //    장면 탭을 눌러 다시 그려도 화면을 옮기지 않는다. 단추를 누르면 원정의 시내산 사진 카드로 간다.
 // 2) 8~10세 탐험 입구 (#calf): '시내산 수첩으로'가 같은 식으로 화면 안.
-// 3) 11~13세 (원정과 입구): 화면을 옮기지 않는다 (원래대로 맨 위).
+// 3) 11~13세 (원정과 입구): 고침 81 (12-18)부터 같은 식으로 화면 안 (화면이 단추까지 내려감).
+//    고침 81 전에는 '화면을 옮기지 않는다'를 확인했다. 아이 흉내 95판 (11~13세)이 광야에서 화면 밖 다음 단추를 못 찾아 바꿈.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -19,7 +20,7 @@ const TEN = ['blood', 'frogs', 'gnats', 'flies', 'livestock', 'boils', 'hail', '
 
 async function play(browser, origin, plan) {
   const {name, age, tour, size} = plan;
-  const young = age === 0, exit = tour ? '성막으로 떠나기' : '시내산 수첩으로';
+  const exit = tour ? '성막으로 떠나기' : '시내산 수첩으로';
   const context = await browser.newContext({viewport:size, isMobile:true, hasTouch:true, deviceScaleFactor:1, locale:'ko-KR'});
   const p = await context.newPage();
   const errors = [];
@@ -95,8 +96,9 @@ async function play(browser, origin, plan) {
   await p.locator('.sf-task-title', {hasText:'모은 세 장의 기록'}).waitFor();
   v = await look();
   assert.equal(v.color, GOLD, name + ' ' + exit + ' 금빛 그대로');
-  if (young) assert.equal(v.seen, true, name + ' 세 기록을 다 마친 그때 ' + exit + ' 단추가 화면 안 ' + JSON.stringify(v));
-  else assert.equal(v.scroll, 0, name + ' 화면을 옮기지 않는다 ' + JSON.stringify(v));
+  // 고침 81 (12-18)부터 11~13세도 같다. 전에는 11~13세는 화면을 옮기지 않는지(scroll 0) 확인했다.
+  assert.equal(v.seen, true, name + ' 세 기록을 다 마친 그때 ' + exit + ' 단추가 화면 안 ' + JSON.stringify(v));
+  assert(v.scroll > 0, name + ' 화면이 단추까지 내려감 ' + JSON.stringify(v));
   if (plan.shots) await p.screenshot({path:path.join(out, '1-다-마친-그때.jpg'), quality:86});
   // 장면 탭을 눌러 다시 그려도 화면을 옮기지 않는다.
   await btn('진영에서').tap();
@@ -127,7 +129,7 @@ async function play(browser, origin, plan) {
     await play(browser, origin, {name:'8~10세 입구', age:0, tour:false, size:phone});
     await play(browser, origin, {name:'11~13세 원정', age:1, tour:true, size:phone});
     await play(browser, origin, {name:'11~13세 입구', age:1, tour:false, size:phone});
-    console.log('금송아지 세 기록을 마친 그때 8~10세 나가는 단추가 화면 안 · 5건 · no errors');
+    console.log('금송아지 세 기록을 마친 그때 8~10세·11~13세 나가는 단추가 화면 안 · 5건 · no errors');
   } finally {
     await browser.close();
   }

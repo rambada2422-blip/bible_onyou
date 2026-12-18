@@ -635,6 +635,10 @@
       // 걸어서 닿았을 때처럼 부를 친구를 알린다. 전에는 알림이 없어 봇이 이미 선 자리 표시를 거듭 누르거나 옆 칸으로 걸어 나갔다가
       // 돌아와서야 휴를 불렀다 (마라·엘림·만나에서 저마다 약 10초).
       if(callNext())reveal(ui.roles[p.phase]);
+      // 고침 81 (12-18, 아이 흉내 92·95판): 11세 이상, 답사를 마친 그때 다음 장소 단추(반석은 나가는 단추)가 화면 아래에 가려져 있으면
+      // 보이게 올린다. 95판은 '여섯째 날과 일곱째 날'을 마친 뒤 '반석에서 흐른 물 답사하기'를 못 보고 선택 놀이와 기록 다시 보기만 오가다
+      // 원정 화면으로 나갔다. 안식일·반석은 모든 화면 크기에서, 마라·엘림·만나는 360×740과 가로 화면에서 가려졌다. 8~10세는 전과 같다.
+      if(p.phase===3&&!young())reveal(ui.next);
     }
     function call(i){
       s.actor=i;app.save();play('talk');
@@ -1095,6 +1099,7 @@
         else if(p.phase===3){
           const action=button(gameLabel('rock'),()=>studio('rock'),'sf-button');
           action.dataset.game='rock';ui.camp.root.querySelector('.sf-panel').append(action);
+          ui.next=ui.camp.root.querySelector('.sf-desk .sf-shutter');
         }
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
@@ -1245,6 +1250,7 @@
           if(s.index===end){route(mountain?trail:app.openSinai);return;}
           sound.stop();s.index++;resetHints();draw(true);app.save();
         },'wf-primary');
+        ui.next=next;
         if(tour&&tour.effort&&stage.id==='marah'&&Number.isInteger(p.steps)){
           const steps=tour.mark('marahSteps',p.steps);
           reward.append(el('p',{class:'wf-effort',id:'road-marah-steps','data-steps':String(steps)},'『탐험대 이야기』 '+
