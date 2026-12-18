@@ -31,7 +31,6 @@ function build() {
   }
   // 이전 주소를 그대로 쓴다. 저작권 표기와 글꼴 이용 조건도 포함한다.
   write('.nojekyll', '');
-  write('index.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>바이블 온유</title><script>location.replace("./preview.html"+location.search+location.hash)</script><a href="./preview.html">본편 열기</a></html>');
   write('assets/fonts/OFL.txt', fs.readFileSync(path.join(root,'web/assets/fonts/OFL.txt')));
   write('assets/three.LICENSE.txt', fs.readFileSync(path.join(root,'web3d/vendor/three.LICENSE')));
   const fixed = [
@@ -59,16 +58,23 @@ function build() {
     write(target,bytes);
     return target;
   }
+  const three = fs.readFileSync(path.join(root,'web3d/vendor/three.min.js'),'utf8').trim();
+  const threeURL = 'assets/three-' + sha(three).slice(0,16) + '.js';
+  write(threeURL,three);
   for (const name of ['preview','preview3d','nile','expedition','river-quay','kiln-lookout','goshen']) {
     const file = name+'.html';
     let html = fs.readFileSync(path.join(dist,file),'utf8');
     if (name === 'expedition') {
-      // The existing iframe falls back to river-quay.html when no offline copy is embedded.
-      const start = html.indexOf('<script type="application/json" id="packed-quay">');
-      const end = html.indexOf('</script>', start);
-      if (start < 0 || end < 0) throw Error('부두 사본의 경계를 찾을 수 없습니다.');
-      html = html.slice(0,start) + html.slice(end+9);
+      // Both frames already have same-origin site entries. The standalone HTML keeps its embedded copies.
+      for (const id of ['packed-quay','packed-village']) {
+        const start = html.indexOf('<script type="application/json" id="'+id+'">');
+        const end = html.indexOf('</script>', start);
+        if (start < 0 || end < 0) throw Error('현장 사본 경계를 찾을 수 없습니다: '+id);
+        html = html.slice(0,start) + html.slice(end+9);
+      }
     }
+    html = html.replace(/<script>([\s\S]*?)<\/script>/g, (tag,source) =>
+      source.trim() === three ? '<script src="'+threeURL+'"></script>' : tag);
     html = html.replace(uri,external);
     if (name === 'preview') {
       // An SVG embedded via a data URL cannot load nested images. Expose direct
@@ -82,6 +88,10 @@ function build() {
       }
       if (!urls.alt02 || !urls['plague-water']) throw Error('사진형 배경 URL 누락');
       html = html.replace(art[0],()=> 'BO.rasterURLs = '+JSON.stringify(urls)+';\n'+art[0]);
+      // Serve the first playable document in one navigation. Keep the old address,
+      // query and fragment for history, saved links, and relative media URLs.
+      const canonical = '<script>try{history.replaceState(history.state,"","./preview.html"+location.search+location.hash)}catch(e){}</script>';
+      write('index.html',html.replace('<head>','<head>'+canonical));
     }
     write(file,html);
   }
