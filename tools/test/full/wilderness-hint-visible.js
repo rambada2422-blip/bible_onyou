@@ -14,6 +14,8 @@
 // 4) 14~19세 360×740 (121판의 화면): 1)과 같은 차례. 25초 1단계에는 금빛·테가 없고, '오른쪽 한 칸'이 상자 안에 보인다. 눌러 걸으면 장비 창이 열린다.
 // 5) 14~19세 360×740: 2)와 같은 차례. 25초 뒤 '최온' 단추가 상자 안에 보이고 (금빛 없음), 누르면 장비 창이 열린다.
 // 6) 8~10세 360×740: 전과 같다 (장면 이름표는 단추가 아니고, 도움 단계가 화면을 움직이지 않는다).
+// 고침 94 (12-18 밤, wilderness-frame-task.js)부터 장면 이름표는 할 일 단추를 상자 안에 남긴다. 그래서 1)·2)·4)·5)의 가려진 화면은
+// 아이가 손으로 장면 안내 머리까지 내린 화면으로 만든다 (방향·친구 단추가 위 띠 밑으로 가려진 같은 화면). 3)은 전처럼 이름표를 누른다. 단언은 그대로다.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -87,15 +89,17 @@ async function play(browser, origin, plan) {
     return;
   }
 
-  // 119판·121판의 봇과 같은 손: 진한 '사진 찍기 · 거두는 사람들'로 여섯째 날 사진을 먼저 붙이고, 그림 위 진한 장면 이름표를 누른다.
+  // 119판·121판의 봇과 같은 손: 진한 '사진 찍기 · 거두는 사람들'로 여섯째 날 사진을 먼저 붙인다. 봇은 그다음 장면 이름표를 눌러 장면 안내로 내려갔다.
+  // 고침 94부터 이름표는 할 일 단추를 남기므로, 가려진 화면은 손으로 장면 안내 머리까지 내려 만든다. 큰 화면(3)은 전처럼 이름표를 누른다.
   await btn('사진 찍기 · 거두는 사람들').tap();
   await p.waitForTimeout(150);
-  await p.locator('.wf-read-frame').tap();
+  if (plan.shown) await p.locator('.wf-read-frame').tap();
+  else await p.evaluate(() => document.querySelector('.wf-record').scrollIntoView({block:'start'}));
   await p.waitForTimeout(250);
   v = await look();
   const before = v.top;
-  if (plan.hidden === 'right') assert.equal(v.rightInBox, false, name + ': 장면 이름표를 누르면 \'오른쪽 한 칸\'이 상자 위로 가려짐 (봇이 본 화면) ' + JSON.stringify(v));
-  if (plan.hidden === 'role') assert.equal(v.roleInBox, false, name + ': 장면 이름표를 누르면 \'최온\' 단추가 위 띠 아래로 가려짐 (봇이 본 화면) ' + JSON.stringify(v));
+  if (plan.hidden === 'right') assert.equal(v.rightInBox, false, name + ': 장면 안내까지 내리면 \'오른쪽 한 칸\'이 상자 위로 가려짐 (봇이 본 화면과 같음) ' + JSON.stringify(v));
+  if (plan.hidden === 'role') assert.equal(v.roleInBox, false, name + ': 장면 안내까지 내리면 \'최온\' 단추가 위 띠 아래로 가려짐 (봇이 본 화면과 같음) ' + JSON.stringify(v));
   if (plan.shown) assert.equal(v.rightInBox, true, name + ': 큰 화면에서는 장면 이름표를 누른 뒤에도 방향 단추가 보임');
   await shot('wild-hint-' + plan.key + '-1-read.jpg');
 

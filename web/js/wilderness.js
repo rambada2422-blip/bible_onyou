@@ -509,10 +509,14 @@
       // 14~19세는 자동 도움이 25초 혼잣말 하나뿐이라 보이는 변화가 없었다. 두 봇 모두 친구 단추·말씀 단추·'앞 대목/뒤 대목' 사이를 맴돌다 원정 화면으로 나갔다.
       // 그래서 나이마다 가장 센 자동 도움(11~13세는 2단계, 14~19세는 1단계)이 뜰 때, 지금 할 일 단추(자리에서 떨어져 있으면 자리 쪽 방향 단추,
       // 아니면 부를 친구 단추 — 2단계 금빛이 켜지는 바로 그 단추)가 상자 밖이면 한 번 보이게 올린다. 이미 보이면 움직이지 않고, 색과 글은 그대로다.
-      // 장비 창이 열린 동안(창 속 할 일은 위 3단계 reveal)과 그림 표시를 눌러 걷는 8~10세 화면은 전과 같다.
-      if(!young()&&!working){
-        const need=hint>=Math.min(2,hintModes[s.mode].seconds.length)?(away?way:ui.roles[p.phase]):null;
-        if(need&&need!==litShown){litShown=need;revealInBox(need);}
+      // 그림 표시를 눌러 걷는 8~10세 화면은 전과 같다.
+      // 고침 94부터 장면 이름표는 할 일 단추를 상자 안에 남긴다. 그래도 손으로 장면 안내까지 내리거나, 찍을 날 단추처럼 장면 안내에서
+      // 멀리 떨어진 할 일은 가려질 수 있어 이 올림을 그대로 둔다.
+      // 고침 94: 장비 창이 열린 동안에도 같은 때 창 속 할 일(2단계 금빛이 켜지는 단추)을 올린다. 전에는 3단계(11~13세 45초)에만 올렸고,
+      // 자동 도움이 1단계뿐인 14~19세는 가려진 밀대가 끝내 올라오지 않았다 (124판).
+      if(!young()){
+        const need=hint>=Math.min(2,hintModes[s.mode].seconds.length)?nowTask():null;
+        if(need&&need!==litShown){litShown=need;reveal(need);}
       }
       shownHint=hint;
       ui.thought.hidden=!hint;
@@ -525,16 +529,48 @@
       if(p.phase===1)return p.dial===stage.aim?ui.primary:ui.adjust||null;
       return ui.tags&&!ui.tags.hidden?ui.tags:null;
     }
+    // 고침 93·94: 위 띠 아래 스크롤 상자(.wf-scroll)에서 가려진 부분까지 본다. 위 띠에 가린 단추는 화면 안이어도 보이지 않으므로,
+    // 전처럼 화면(0~화면 높이)만 보면 위 띠 밑에 걸친 단추를 보인다고 여겨 올리지 않았다 (고침 77~83의 올림도 같은 틈이 있었다).
     function reveal(node){
-      if(!node||node.hidden||!node.isConnected)return;
-      const r=node.getBoundingClientRect();
-      if(r.top<0||r.bottom>innerHeight)node.scrollIntoView({block:'nearest'});
-    }
-    // 고침 93: 위 띠 아래 스크롤 상자(.wf-scroll)에서 가려진 부분까지 본다 (위 띠에 가린 단추는 화면 안이어도 보이지 않는다).
-    function revealInBox(node){
       if(!node||node.hidden||!node.isConnected)return;
       const r=node.getBoundingClientRect(),box=node.closest('.wf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
       if(r.top<box.top||r.bottom>box.bottom)node.scrollIntoView({block:'nearest'});
+    }
+    // 고침 94: 지금 할 일 단추 — 11세 이상 화면에서 2단계 금빛이 켜지는 바로 그 단추. 장비 창이 열렸으면 창 속 할 일(고침 77;
+    // 안식일 셋째 일에 찍을 날이 지금 보는 날과 다르면 그 날의 관찰창 단추, 고침 83), 맡은 친구를 불렀는데 자리에서 떨어져 있으면
+    // 자리 쪽 방향 단추(고침 80), 아니면 부를 친구 단추. 그림 표시를 눌러 걷는 8~10세 화면과 다 마친 뒤에는 없다.
+    function nowTask(){
+      if(!ui||!ui.panel||!ui.roles||young()||p.phase===3)return null;
+      if(!ui.panel.hidden){
+        if(ui.frames&&p.phase===2){
+          const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
+          if(need>=0&&need!==p.frame)return ui.frames[need];
+        }
+        return panelTask();
+      }
+      if(!resting()&&s.actor===p.phase&&p.pos!==target())return p.pos<target()?ui.right:ui.left;
+      return ui.roles[p.phase];
+    }
+    // 고침 94 (12-18, 아이 흉내 123판 11~13세 375×667 · 124판 14~19세 360×740, 고침 93 판): 그림 위 진한 장면 이름표를 누르면
+    // 장면 안내가 화면 가운데로 내려와, 작은 화면에서는 지금 할 일 단추(방향·부를 친구·장비 창의 밀대)가 위 띠 밑으로 밀려났다.
+    // 123판은 고침 93의 금빛을 따라 첫째 일을 마친 뒤 이름표를 다시 눌러 같은 맴돌기에 빠졌고, 124판은 가려진 밀대를 끌지 못했다('못 맞춤').
+    // 그래서 이름표를 눌러 장면 안내로 내려갈 때, 지금 할 일 단추가 상자 위로 밀려나면 그 단추가 상자 위 끝에 남을 만큼만 덜 내려간다.
+    // 장면 안내는 그 아래에 보인다. 그렇게 하면 장면 안내의 머리와 두어 줄(120px)도 상자에 남지 않는 화면(가로로 눕힌 작은 휴대폰)은 전처럼 장면 안내를 보인다.
+    // 126판 (14~19세 360×740, 고침 94 첫 판)은 부를 친구 단추만 남긴 화면에서 온우를 불렀는데, 바로 다음 할 일인 방향 단추가 그 위 줄이라
+    // 위 띠 밑에 가려졌다 ('먼저 두 날을 보는 언덕에 가 보세요.'). 그래서 할 일이 방향·부를 친구 단추이면 두 줄(방향 줄부터)을 함께 남긴다.
+    // 두 줄을 남기면 장면 안내가 120px도 안 남는 화면은 할 일 단추 한 줄만 남긴다.
+    function readFrame(){
+      if(ui.library)ui.library.open=true;
+      ui.record.focus();
+      const need=nowTask(),box=ui.record.closest('.wf-scroll');
+      if(!need||!box||need.hidden||!need.isConnected)return;
+      const rows=need===ui.left||need===ui.right||ui.roles.includes(need)?[ui.right.parentElement,need]:[need];
+      for(const keep of rows){
+        const b=box.getBoundingClientRect(),gap=b.top-keep.getBoundingClientRect().top;
+        if(gap<=0)return;
+        if(b.bottom-(ui.record.getBoundingClientRect().top+gap)<120)continue;
+        box.scrollTop-=gap;return;
+      }
     }
     // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
     function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
@@ -675,6 +711,9 @@
       ui.status.textContent=!near?'먼저 '+spotName()+'에 가 보세요.':right?'도구를 쓸 준비가 됐어요.':crew[p.phase].name+'의 '+label(p.phase)+'가 필요해요.';
       position();
       if(right&&near&&ui.frames&&p.phase===2)ui.frames[p.frame].focus();
+      // 고침 94 (126판): 11세 이상이 맡은 친구를 불렀는데 자리에서 떨어져 있으면 ('먼저 …에 가 보세요.'), 자리 쪽 방향 단추가
+      // 위 띠 밑이나 화면 밖에 가려져 있을 때 보이게 올린다 (방향 단추 줄은 친구 단추 줄 바로 위다). 8~10세와 마라 그늘막에서 쉬어 가야 하는 동안은 전과 같다.
+      if(right&&!near&&!young()&&!resting())reveal(p.pos<target()?ui.right:ui.left);
     }
     function showFace(i,expression){
       // 다른 도구를 든 친구도 지금 필요한 관찰을 알려 준다.
@@ -1170,7 +1209,7 @@
       const fieldEvidence=stage.groundPoint&&p.phase===1?stage.observations[1].caption:stage.evidence[later?1:0][0];
       const frameLabel=(stage.frames?stage.frames[Number(later)]:later?'나중 기록':'처음 기록')+' · '+fieldEvidence;
       const small=young();
-      ui.field.append(stage.beats&&!small ? button(frameLabel,()=>{if(ui.library)ui.library.open=true;ui.record.focus();},'wf-frame-label wf-read-frame') :
+      ui.field.append(stage.beats&&!small ? button(frameLabel,readFrame,'wf-frame-label wf-read-frame') :
         el('span',{class:'wf-frame-label'},frameLabel));
       const content=el('div',{class:'wf-body'});
       if(!complete){
