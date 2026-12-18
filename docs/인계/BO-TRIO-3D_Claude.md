@@ -18,6 +18,10 @@
    - 싣는 곳: `web3d/index.html`(호렙·요단 3D), `web/goshen/index.html`(반려 모델 대신), `web/river-quay.html`(나일 부두), `web/kiln-lookout.html`, `tools/build3d.js`.
 3. **#7 P1 (GPT 재현)**: `web/expedition/road-art.js`에서 고른 동행의 걷기 그림을 가마 지도뿐 아니라 모든 수첩 지도에서 쓴다. GPT의 재현 스크립트(`docs/시안/BO-TRIO-1219/verify-reeds.cjs`)로 고센 → 강둑 재접속 후 세 명 모두 그림 지문이 일치한다.
 4. **2D 연결**: GPT가 자산을 같은 경로(`web/assets/char/nile-1213/{id}-{full,avatar,walk}.webp`)에서 바꿨으므로 선택창·대화·수첩 코드는 고칠 것이 없었다. GPT 자산은 하나도 덮어쓰지 않았다.
+5. **#7 새 P1 (GPT 통합 검증 `c9e876e`에서 찾음)**: WebGL이 없는 기기의 부두·개구리집·흙마당·가축 현장 지도가 세 친구를 예전 손그림(`child(i,gesture)`)으로 그리던 것을 승인 원화로 바꿨다 (`web/expedition/river-map.js`).
+   - 지도 위 세 친구(0 휴, 1 최온, 2 온우)는 `{id}-full.webp` 전신 그림, '동료 고르기' 창은 `{id}-avatar.webp` 둥근 얼굴. 그림 속 실제 키(690·640·727px)로 맞춰 발끝을 예전 발밑 좌표에 둔다.
+   - 그대로 둔 것: 경비병·뱃사공·주민 그림, 누르는 영역(크기·위치 같음), 손 흔들기(얼굴 옆 물결)·냄새 맡기(갈색 물결)·숨기(몸을 낮춤)·걷기 기울기, 길 찾기·수첩 보기·곁 살피기 동작, 휴 카드의 손목띠·등불 표시. 모양은 GPT 시안 `quay-art-preview.cjs`를 따랐다.
+   - 빌드: `tools/build-nile-quay.js`가 이 여섯 그림을 단독 파일(`dist/river-quay.html`, `dist/expedition.html` 안의 부두 사본)에는 데이터로 넣고, 사이트 빌드는 원본과 같은 해시의 `media/*.webp`로 내보낸다.
 
 ## 시험과 수치
 
@@ -30,6 +34,8 @@
 | 나일 부두 세 연령 / 가마 전망대 세 연령 / 3D 걷기 방향 / 호렙 첫 탐사 | 통과 | `nile-quay.js` · `kiln-lookout.js` · `walk-straight3d.js` · `horeb-prologue.js` |
 | R1 판(321683a)에서 만든 저장을 새 빌드에서 불러오기 | 휴·8~10세·적재 수레·장비·기록·되돌리기 일치, 되돌리기 실제 동작 | GPT의 `docs/시안/BO-GPT-FINAL-05/upgrade.cjs`, 320×568 |
 | 고센 → 강둑 재접속 지도 말 | 세 명 일치 | GPT의 `verify-reeds.cjs`, 390×844 |
+| WebGL 없는 부두 지도·동료 고르기에 실제로 그린 그림 | 사이트 빌드·단독 파일 둘 다 세 명 전신·얼굴 원본 해시 일치, 화면 오류 0 | GPT의 `verify-quay-map.cjs` (미리보기 인자 없이), 390×844 |
+| WebGL 없는 네 현장 세 연령 (인물 눌러 고르기 좌표 포함) | 통과 | `tools/test/third/river-map.js` |
 
 **무게 (모바일 성능)** — 인물 하나당
 
@@ -49,13 +55,14 @@
 - `영상-choeon.mp4`, `영상-hyu.mp4`, `영상-onwoo.mp4`: 정면 대기 → 한 바퀴(정면·사선·옆·뒤) → 걷기(옆·사선·뒤) → 달리기 → 멈춤 → 제자리 돌기 → 손 뻗기·누르기·손 흔들기 (각 약 28초, 25cm 바닥 격자)
 - `게임연결-5화면.jpg`: 호렙 3D, 고센 마을 3D, 고센 → 수첩 2D 전환, 수첩 → 마을, 나일 부두 3D (모두 실제 게임 화면)
 - `강둑-P1-수정후-390x844.jpg`, `강둑-P1-수정후.json`, `구판저장-R1에서-새빌드로-320x568.jpg`
+- `부두지도-WebGL없음-원화연결.jpg`: 윗줄 부두 지도 · 동료 고르기 · 개구리집 · 흙마당 동료 고르기(등불) · 가축 현장, 아랫줄 확대(서 있기 · 숨기 · 최온 손 흔들기)
 
 다시 찍기: `node tools/art/render-trio-kids.js <폴더> all`, `node tools/art/record-trio-kids.js <폴더>`
 
 ## 바뀐 파일 (공통 기준 `3c4ca27` 대비)
 
 - 새 파일: `web3d/js/trio-kids.js`, `tools/test/full/trio-motion.js`, `tools/check.d/Claude_세친구동작.json`, `tools/art/render-trio-kids.js`, `tools/art/record-trio-kids.js`, 이 인계 파일, 사진 폴더
-- 고친 파일: `web3d/js/models-kids.js`, `web3d/index.html`, `web/goshen/index.html`, `web/river-quay.html`, `web/kiln-lookout.html`, `tools/build3d.js`, `tools/test/full/village-sole.js`, `web/expedition/road-art.js`
+- 고친 파일: `web3d/js/models-kids.js`, `web3d/index.html`, `web/goshen/index.html`, `web/river-quay.html`, `web/kiln-lookout.html`, `tools/build3d.js`, `tools/test/full/village-sole.js`, `web/expedition/road-art.js`, `web/expedition/river-map.js`, `tools/build-nile-quay.js`
 - 내용 파일(대본·퀴즈·말씀)은 고치지 않았다. 점검의 '내용 파일이 바뀜 · web3d/js/content3d.js' 경고는 main 대비 R1 이전부터 있던 차이이고, 이 작업과 GPT R3는 그 파일을 바꾸지 않았다 (`git diff 321683a HEAD -- web3d/js/content3d.js` 빈 결과).
 
 ## 점검 결과 마지막 두 줄
@@ -77,6 +84,7 @@
 | 휴 | 머리 부피가 원화보다 작고 앞머리가 덜 뻗친다. 벌린 입이 원화보다 작다 |
 | 온우 | 앞머리 흐름은 원화 방향으로 고쳤지만 결이 덩어리져 보인다. 45도에서 귀가 납작하다 |
 | 공통 | 손가락이 단순한 상자 모양이고 옷 주름이 없다. 제자리 돌기(8rad/s) 때 디딘 발이 몸 중심을 따라 작은 원(반지름 약 6~7cm)을 그린다. 발바닥이 한자리에 박힌 채 도는 것은 아니다 |
+| WebGL 없는 지도 | 지도 캔버스가 원래 화면 점 1배로 그려져(`quay.js` 등의 `resize`, 저사양 기기용) 선명한 휴대폰 화면에서는 원화 인물이 조금 흐리다. 이 카드 밖 파일이라 고치지 않았다 ⚠️ |
 
 ## 다음 할 일
 
