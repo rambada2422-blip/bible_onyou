@@ -111,7 +111,9 @@ async function photograph(page) {
   assert(await focus.isHidden(), '두 원을 겹쳐 찍은 관측을 기록해야 함');
 }
 
-(async () => {
+module.exports = { where, stick, walk, approach, photograph };
+
+if (require.main === module) (async () => {
   await fs.mkdir(output, { recursive: true });
   const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, offline: true });
