@@ -1087,7 +1087,8 @@ function makeRoadArt(canvas, redraw, companionId) {
         ctx.beginPath();
         ctx.ellipse(0, 1, 8, 3.4, 0, 0, Math.PI * 2);
         ctx.stroke();
-        if (map.id === 'kiln' && steps) {
+        // 고른 동행은 모든 수첩 지도에서 같은 ID의 걷기 그림으로 움직인다 (#7 P1: 강둑에서 구형 사람으로 돌아가던 문제).
+        if (steps) {
           const previous = s.trail?.at(-2);
           const dx = s.x - (previous?.[0] ?? s.x - 1), dy = s.y - (previous?.[1] ?? s.y);
           const row = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3;
@@ -1120,7 +1121,8 @@ function makeRoadArt(canvas, redraw, companionId) {
     if (ui.cartPreview) {
       const { x, y, blocked } = ui.cartPreview;
       if (blocked && ui.bump && now < ui.bump.until) place(hero.x,hero.y,() => {
-        person(-14, 0, '#29778b', -1, time, false, false);
+        if (steps) {shadow(-14,0,7);ctx.drawImage(steps,0,2*96,96,96,-31,-31,34,34);}
+        else person(-14, 0, '#29778b', -1, time, false, false);
         line([[-16,-12],[-19,-11],[-24,-15]],'#e4aa77',2);
         oval(-24,-15,1.7,1.7,'#e4aa77');
       });

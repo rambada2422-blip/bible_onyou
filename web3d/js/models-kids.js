@@ -37,7 +37,10 @@
   function makeKid(key, options) {
     var village = Boolean(options && options.village);
     if (!KIDS[key]) key = 'choeon';
-    if (options?.goshen) return window.BO3D.models.goshenKid(key);
+    // 대표 확정 원화(BO-TRIO-1219)로 다시 만든 세 친구 (trio-kids.js). 세 명이 한 화면에 작게 서는 고센 마을은 가벼운 판을 쓴다.
+    // 아래 예전 모델은 trio-kids.js를 싣지 않은 화면의 대체용으로만 남긴다. 인물 ID와 { group, update(dt, speed) } 약속은 같다.
+    if (window.BO3D.models.trioKid && !(options && options.legacy)) return window.BO3D.models.trioKid(key, { lite: Boolean(options && (options.goshen || options.lite)) });
+    if (options?.goshen && window.BO3D.models.goshenKid) return window.BO3D.models.goshenKid(key);
     var d = KIDS[key], girl = key === 'choeon';
     var H = d.H, sw = d.sw;
     var hy = H / d.ratio / 2, hx = hy * 0.95, hz = hy * 0.96;
