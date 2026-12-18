@@ -9,6 +9,9 @@
 //   4) 11~13세·14~19세 ('광야 기록 견주기')는 예전 그대로: 틀려도 금빛이 없고, 그 카드의 두 줄이 펼쳐진다.
 //   5) 고침 51 (아이 흉내 49판): 8~10세는 다섯 장을 다 놓으면 '시내산으로 떠나기' 하나만 금빛이고 화면 안이다 (예전에는 창 안에 금빛이 없어
 //      봇이 창을 닫고 르비딤 화면을 약 26초 돌았다). 11~13세·14~19세는 다섯 장을 다 놓아도 예전처럼 금빛이 없다.
+//   6) 고침 86 (12-18, 아이 흉내 97판): 11~13세·14~19세는 다섯 장을 다 놓은 그때 '시내산으로 떠나기'가 펼친 카드 아래 창 밖에 있었다
+//      (창은 화면 높이의 85%까지이고 안에서 넘긴다). 봇은 '닫기'뿐인 창을 닫고, 다시 연 창도 닫은 뒤 반석을 두 번 다시 답사하다
+//      약 51초 만에 원정 화면을 거쳐 시내산으로 갔다. 이제 다 놓은 그때와 다 놓은 창을 다시 열 때 나가는 단추가 창 안에 보인다 (모든 나이).
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -37,6 +40,12 @@ async function play(browser, origin, plan) {
     .filter(b => b.getClientRects().length && getComputedStyle(b).backgroundColor === gold).map(b => b.textContent.trim()), GOLD);
   const sorted = () => p.evaluate(() => ({...(BO.app2d.state.wilderness.sorted || {})}));
   const inView = x => x.evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + .5 && r.height > 0; });
+  // 창 안에서 보이는 자리인가: 창 밖으로 잘린 곳은 화면 안이어도 보이지 않는다 (고침 86)
+  const inDialog = x => x.evaluate(e => {
+    const d = e.closest('dialog').getBoundingClientRect(), r = e.getBoundingClientRect();
+    return r.height > 0 && r.top >= d.top - .5 && r.bottom <= d.bottom + .5 && r.bottom <= innerHeight + .5;
+  });
+  const leave = dialog.getByRole('button', {name:'시내산으로 떠나기', exact:true});
   try {
     await p.goto(origin + '/index.html');
     await p.waitForFunction(() => window.BO?.app2d && BO.wildField?.stages && BO.app2d.wilderness);
@@ -74,6 +83,9 @@ async function play(browser, origin, plan) {
       assert.equal(await dialog.getByRole('button', {name:'시내산으로 떠나기', exact:true}).isVisible(), true);
       assert.deepEqual(await golds(), [], name + ': 다 놓은 뒤에도 금빛 없음 (예전 그대로)');
       result.wrong += ' · 다 놓은 뒤 금빛 없음';
+      await p.waitForTimeout(200);
+      assert.equal(await inDialog(leave), true, name + ': 다 놓은 그때 시내산으로 떠나기가 창 안에 보임 (고침 86)');
+      await shot(name + '-다놓음.jpg');
     } else {
       const order = ['marah', 'elim', 'manna', 'sabbath', 'rock'];
       // 카드마다: 마라·만나·반석은 틀린 칸부터 (물·양식·물), 엘림·안식일은 바로 맞는 칸
@@ -112,8 +124,20 @@ async function play(browser, origin, plan) {
       // 고침 51: 다 놓으면 나가는 단추 하나만 금빛, 화면 안
       assert.deepEqual(await golds(), ['시내산으로 떠나기'], name + ': 다 놓은 뒤 나가는 단추만 금빛');
       assert.equal(await inView(dialog.getByRole('button', {name:'시내산으로 떠나기', exact:true})), true, name + ': 나가는 단추가 화면 안');
+      assert.equal(await inDialog(leave), true, name + ': 나가는 단추가 창 안에 보임');
       await shot(name + '-3-다놓음.jpg');
     }
+    // 고침 86: 다 놓은 창을 닫았다 다시 열어도 나가는 단추가 창 안에 보인다 (금빛은 8~10세만, 그대로)
+    await dialog.getByRole('button', {name:'닫기', exact:true}).tap();
+    await dialog.waitFor({state:'detached'});
+    await p.getByRole('button', {name:age ? '광야 기록 견주기' : '광야 기록 비교하기', exact:true}).tap();
+    await dialog.waitFor();
+    await leave.waitFor();
+    await p.waitForTimeout(200);
+    assert.equal(await inDialog(leave), true, name + ': 다시 연 창에서도 시내산으로 떠나기가 보임 (고침 86)');
+    assert.deepEqual(await golds(), age ? [] : ['시내산으로 떠나기'], name + ': 다시 연 창의 금빛');
+    if (plan.shots) await shot(name + '-4-다시열기.jpg');
+    result.reopen = '다시 연 창에서 나가는 단추 보임';
     assert.deepEqual(errors, [], name + ': page errors');
     return result;
   } catch (e) {
@@ -137,8 +161,8 @@ async function play(browser, origin, plan) {
     ];
     const results = [];
     for (const plan of plans) results.push(await play(browser, origin, plan));
-    for (const r of results) console.log(r.name + ': ' + (r.cards ? r.cards.join(' → ') : r.wrong));
-    console.log('르비딤 광야 기록 비교하기 8~10세 틀린 뒤 맞는 칸만 금빛 · ' + results.length + '건 · no errors');
+    for (const r of results) console.log(r.name + ': ' + (r.cards ? r.cards.join(' → ') : r.wrong) + ' · ' + r.reopen);
+    console.log('르비딤 광야 기록 비교하기 8~10세 틀린 뒤 맞는 칸만 금빛, 다 놓은 그때·다시 연 창에서 시내산으로 떠나기가 보임 (고침 86) · ' + results.length + '건 · no errors');
   } finally {
     await browser.close();
   }

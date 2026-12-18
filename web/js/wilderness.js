@@ -847,6 +847,11 @@
             // 약 26초 돌다 '원정 화면'으로 나갔다. 다른 장면의 '다 마친 뒤 나가는 단추만 금빛'처럼 '시내산으로 떠나기'를 금빛으로 한다.
             // 색만 바꾸고 새 문구 없음. 11~13세·14~19세는 그대로다.
             button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},one?'wf-primary wf-right':'wf-primary'));
+          // 고침 86 (12-18, 아이 흉내 97판): 11세 이상은 카드를 펼친 채 쌓여 다섯 장을 다 놓은 그때 '시내산으로 떠나기'가 창 밖 (아래)이었다.
+          // 봇은 '닫기'만 보이는 창을 닫고, 다시 연 창도 닫은 뒤 반석을 두 번 다시 답사하다 약 51초 만에 원정 화면을 거쳐 시내산으로 갔다.
+          // 다 놓은 그때와 다 놓은 창을 다시 열 때 나가는 단추를 창 안으로 올린다 (8~10세는 카드를 접어 이미 보인다). 색과 글은 그대로다.
+          const leave=done.lastElementChild;
+          requestAnimationFrame(()=>{if(leave.isConnected)leave.scrollIntoView({block:'nearest'});});
         }
         const intro='『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.';
         if(one)box.append(el('p',{},'『탐험대 이야기』 카드를 물 기록과 양식 기록으로 한 장씩 놓아 보자.'),count,list,status,done,readAloud(intro.replace('『탐험대 이야기』','탐험대 이야기.')));
