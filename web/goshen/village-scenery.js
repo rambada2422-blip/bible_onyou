@@ -112,6 +112,21 @@
     }
     return visible;
   }
+  function yardGuide() {
+    let target = null, startX = 0, startZ = 0;
+    return (x, z) => {
+      if (target && Math.hypot(x-target.x,z-target.z) >= .23) {
+        // Keep the promised turn while walking its segment. Changing cell at a doorway
+        // can otherwise alternate the mark between the old alley and the new one.
+        const dx = target.x-startX, dz = target.z-startZ;
+        const t = Math.max(0,Math.min(1,((x-startX)*dx+(z-startZ)*dz)/(dx*dx+dz*dz || 1)));
+        if (Math.hypot(x-startX-t*dx,z-startZ-t*dz) <= .45) return target;
+      }
+      startX=x; startZ=z;
+      target=pathToYard(x,z);
+      return target;
+    };
+  }
   function region(x, z) {
     if (x > X(6) + .9 && z < Z(3) + .9) return 'yard';
     if (x < X(2) + .9) return 'entry';
@@ -571,7 +586,7 @@
   // 집 그림자를 길게 눕힌다. 빛은 금빛, 하늘빛 채움은 줄여 밝은 모래 위에서 금빛 표식이 더 또렷하게 보이게 한다.
   const light = {background: '#e2b98a', fog: ['#d9b07e', .012], sky: [0xffd79a, 0x7a6050, .62], sun: [0xffb870, 1.15, [-10, 9.6, -5]]};
   window.VillageScenery = {
-    build, terrain, animate, places, goalSpots, start, allows, pathToYard, region, shadows, landmarks, occluders,
+    build, terrain, animate, places, goalSpots, start, allows, yardGuide, region, shadows, landmarks, occluders,
     bounds, camera, motion, light, guard: false, follow, cell: {X, Z, rows, size: CELL}, route
   };
 })();

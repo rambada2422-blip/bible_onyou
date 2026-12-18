@@ -120,14 +120,9 @@
       const spot = V().goalSpots;
       return [spot.yard];
     }
-    let guide = null, guideX = Infinity, guideZ = Infinity;
+    const guide = V().yardGuide();
     function nextTurn() {
-      if (!info || band !== 'young') return goals()[0];
-      if (Math.hypot(info.x-guideX, info.z-guideZ) >= .12) {
-        guideX=info.x; guideZ=info.z;
-        guide=V().pathToYard(guideX, guideZ);
-      }
-      return guide;
+      return info && band === 'young' ? guide(info.x,info.z) : goals()[0];
     }
     function showWay(seconds) {
       const goal = nextTurn();
