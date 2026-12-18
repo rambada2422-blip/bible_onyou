@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const [url, out] = process.argv.slice(2);
+const [url, out, mode] = process.argv.slice(2);
 const ids = ['hyu','choeon','onwoo'];
 
 function recordSources() {
@@ -31,6 +31,7 @@ async function run() {
   const browser=await chromium.launch({args:['--disable-webgl']});
   try {
     const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    if(mode==='art-preview') await require('./quay-art-preview.cjs').previewQuay(p,url);
     await p.addInitScript(recordSources);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
@@ -67,7 +68,18 @@ async function run() {
       })));
       return {field,picks};
     },assets);
-    await fs.writeFile(path.join(out,'동료검사.json'),JSON.stringify({...checks,errors},null,2));
+    // Use each real card. Onwoo opens the journal, Choeon guides and Hyu observes the pier.
+    const menu=p.locator('#panel');
+    await menu.locator('[data-friend="2"]').tap();
+    await menu.getByRole('heading',{name:'부두에서 끊긴 물길'}).waitFor();
+    await menu.getByRole('button',{name:'현장으로',exact:true}).tap();
+    for(const index of [1,0]){
+      await p.locator('#bag').tap();
+      await menu.getByRole('button',{name:'동료 고르기'}).tap();
+      await menu.locator('[data-friend="'+index+'"]').tap();
+      await p.locator('.map-friends:visible').waitFor({state:'hidden'});
+    }
+    await fs.writeFile(path.join(out,'동료검사.json'),JSON.stringify({...checks,cardActions:['수첩 보기','길 찾기','곁 살피기'],errors},null,2));
     assert.deepEqual(errors,[]);
     assert.deepEqual(checks.picks.map(r=>r.name),['휴','최온','온우']);
     assert(checks.picks.every((r,i)=>r.assets.some(a=>a.id===ids[i])),'부두 동료 선택에 원화에서 분리한 친구 세 명이 모두 보여야 합니다.');
