@@ -490,8 +490,8 @@
         var side = lon > 0 ? 1 : -1, lift = 0.17 + rnd() * 0.11;
         var r0 = lon > -0.2 && lon < 1.6 ? [part + 0.1 * side, 74 * D] : [lerp(lon * 0.4, PI * side, back * 0.6), 82 * D];
         var keys = [[r0[0], r0[1], 0.04], [lerp(r0[0], lon, 0.6), 50 * D, lift * 0.75], [lon, 12 * D, lift], [lon + J(0.04), -8 * D, lift * 1.15]];
-        var yEnd = -R * (0.98 + 0.14 * back) + J(0.07 * R);
-        clump(acc, head, keys, { n: 8, w: R * (0.3 + rnd() * 0.08), th: R * 0.07, drop: { y: yEnd, n: lite ? 3 : 5, flare: R * (0.2 + rnd() * 0.12), wave: R * 0.06, curl: R * (0.04 + rnd() * 0.05), up: 0.5 } }, cols, rnd);
+        var yEnd = -R * (0.84 + 0.12 * back) + J(0.06 * R);
+        clump(acc, head, keys, { n: 8, w: R * (0.32 + rnd() * 0.08), th: R * 0.075, drop: { y: yEnd, n: lite ? 3 : 5, flare: R * (0.26 + rnd() * 0.14), wave: R * 0.09, curl: R * (0.05 + rnd() * 0.04), up: 0.8 }, taper: 2.4 }, cols, rnd);
       }
       n = cnt(16);
       for (i = 0; i < n; i++) {       // 얼굴 옆을 감싸는 앞쪽 옆머리 (귀 앞으로 턱까지)
@@ -501,8 +501,8 @@
       }
       n = cnt(24);
       for (i = 0; i < n; i++) {       // 앞머리: 가르마에서 이마로, 오른쪽(-x)으로 쓸려 눈썹 바로 위에서 끝난다
-        var u = (i + 0.5) / n, l3 = lerp(-0.7, 0.85, u), toLeft = l3 > part, tipLat = lerp(14, 22, rnd()) * D + 16 * D * sstep(0.45, 1, Math.abs(l3 - 0.1) / 0.8);
-        var sw3 = toLeft ? 0.12 : -0.2 - 0.1 * rnd();
+        var u = (i + 0.5) / n, l3 = lerp(-0.7, 0.85, u), toLeft = l3 > part, tipLat = lerp(13, 27, rnd()) * D + 16 * D * sstep(0.45, 1, Math.abs(l3 - 0.1) / 0.8);
+        var sw3 = toLeft ? 0.1 : -0.34 - 0.16 * rnd();
         var keys3 = [[part + J(0.06), lerp(74, 80, rnd()) * D, 0.05], [lerp(part, l3, 0.5), 62 * D, 0.12], [l3 + sw3 * 0.4, 42 * D, 0.1], [l3 + sw3, tipLat, 0.06]];
         clump(acc, head, keys3, { n: 8, w: R * (0.17 + rnd() * 0.05), th: R * 0.045, flick: [-R * 0.05, R * 0.01, R * 0.05] }, cols, rnd);
       }
@@ -540,16 +540,25 @@
     } else {
       // 이마에서 위로 세워 오른쪽(-x)으로 넘긴 검은 머리. 옆과 뒤는 짧다.
       scalp(acc, head, function (lon) { var a = Math.abs(lon); return lerp(40, 2, sstep(0.3, 1.45, a)) * D - sstep(1.9, PI, a) * 42 * D; }, cols, lite, 0.04);
-      n = cnt(26);
-      for (i = 0; i < n; i++) {       // 앞머리 덩어리: 이마 위로 솟았다가 오른쪽으로 넘어간다
-        var uq = (i + 0.5) / n, lq = lerp(-0.9, 1.0, uq), vol = 0.15 + 0.14 * Math.sin(PI * clamp(uq * 1.05, 0, 1)) + rnd() * 0.05;
-        var keysQ = [[lq, 36 * D + J(3 * D), 0.04], [lq - 0.12, 50 * D, vol], [lq - 0.5, 60 * D, vol * 0.95], [lq - 1.05 - 0.2 * rnd(), 42 * D, vol * 0.7], [lq - 1.45 - 0.2 * rnd(), 18 * D, 0.16]];
-        clump(acc, head, keysQ, { n: 10, w: R * (0.22 + rnd() * 0.07), th: R * 0.06, flick: [-R * 0.06, -R * 0.04, 0] }, cols, rnd);
+      // 가르마는 인물 왼쪽(+x) 위. 거기서 머리가 부풀어 올랐다가 이마를 가로질러 오른쪽(-x) 눈썹 쪽으로 흘러내린다.
+      var partO = 0.55;
+      n = cnt(24);
+      for (i = 0; i < n; i++) {       // 앞머리: 가르마 → 정수리 앞에서 부풀고 → 이마 왼쪽 위로 비스듬히
+        var uq = (i + 0.5) / n, vol = 0.2 + 0.1 * Math.sin(PI * uq) + rnd() * 0.05;
+        var keysQ = [[partO + J(0.05), lerp(82, 64, uq) * D, 0.05], [lerp(0.32, -0.45, uq), lerp(70, 54, uq) * D, vol],
+          [lerp(0.05, -0.9, uq) + J(0.06), lerp(44, 32, uq) * D, vol * 0.7], [lerp(-0.12, -1.22, uq) + J(0.08), lerp(22, 6, uq) * D + J(4 * D), 0.09]];
+        clump(acc, head, keysQ, { n: 10, w: R * (0.24 + rnd() * 0.07), th: R * 0.065, flick: [-R * 0.05, -R * 0.03, R * 0.015] }, cols, rnd);
       }
       n = cnt(5);
-      for (i = 0; i < n; i++) {       // 이마로 흘러내린 몇 가닥 (오른쪽)
-        var lr = lerp(-0.55, 0.05, (i + rnd()) / n);
-        clump(acc, head, [[lr + 0.15, 46 * D, 0.06], [lr, 52 * D, 0.2], [lr - 0.15, 36 * D, 0.12], [lr - 0.3, 22 * D + J(4 * D), 0.06]], { n: 8, w: R * 0.12, th: R * 0.035 }, cols, rnd);
+      for (i = 0; i < n; i++) {       // 이마로 흘러내린 가는 가닥
+        var lr = lerp(-0.45, 0.0, (i + rnd()) / n);
+        clump(acc, head, [[lr + 0.35, 58 * D, 0.1], [lr + 0.1, 44 * D, 0.16], [lr - 0.08, 28 * D, 0.1], [lr - 0.2, 14 * D + J(4 * D), 0.06]], { n: 8, w: R * 0.11, th: R * 0.03 }, cols, rnd);
+      }
+      n = cnt(10);
+      for (i = 0; i < n; i++) {       // 가르마 왼쪽: 짧게 옆으로 눕고 이마 왼쪽은 드러난다
+        var ul = (i + 0.5) / n;
+        clump(acc, head, [[partO + 0.05 + J(0.03), lerp(80, 66, ul) * D, 0.05], [lerp(0.8, 1.2, ul), lerp(58, 44, ul) * D, 0.15], [lerp(1.05, 1.45, ul) + J(0.05), lerp(30, 10, ul) * D, 0.1]],
+          { n: 8, w: R * (0.22 + rnd() * 0.05), th: R * 0.055, flick: [R * 0.02, -R * 0.02, 0] }, cols, rnd);
       }
       n = cnt(40);
       for (i = 0; i < n; i++) {       // 정수리·옆·뒤: 짧게 뒤와 아래로 눕는다
@@ -978,7 +987,7 @@
       knee.add(sn.mesh(MAT('body'))); hip.add(th.mesh(MAT('body'))); foot.add(ft.mesh(MAT('body')));
       knee.add(foot); hip.add(knee); rig.add(hip);
       parts.feet.push(foot);
-      return { hip: hip, knee: knee, foot: foot, side: s, z: 0, y: 0, lift: 0, liftZ: 0, phaseOff: s > 0 ? 0 : 0.5 };
+      return { hip: hip, knee: knee, foot: foot, side: s, z: 0, y: 0, lift: 0, liftZ: 0, phaseOff: s > 0 ? 0 : 0.5, toeZ: heel + len * 1.03, heelZ: heel - len * 0.03 };
     }
     var legL = makeLeg(1), legR = makeLeg(-1);
 
@@ -1121,9 +1130,13 @@
       if (!any) hipH = st.hipH + dt * 0.0;     // 달리기 공중: 그대로
       st.hipH = hipH;
       rig.position.y = hipH - hipY;
-      ik(legL, legL.z, ank + legL.lift, hipH); ik(legR, legR.z, ank + legR.lift, hipH);
       [legL, legR].forEach(function (leg) {
-        var pitch = leg.swing ? 0.25 * Math.sin(PI * clamp((footPhase(leg) - beta) / (1 - beta) * 1.3 - 0.15, 0, 1)) * w - 0.1 * w * sstep(0.85, 1, (footPhase(leg) - beta) / (1 - beta)) : 0;
+        // 발 기울기: 뗄 때 뒤꿈치가 들리고(+) 내디딜 때 앞코가 들린다(-). 앞코·뒤꿈치가 땅 밑으로 가지 않게 발목을 그만큼 올린다.
+        var sw = (footPhase(leg) - beta) / (1 - beta);
+        var pitch = leg.swing ? 0.25 * Math.sin(PI * clamp(sw * 1.3 - 0.15, 0, 1)) * w - 0.1 * w * sstep(0.85, 1, sw) : 0;
+        var lever = pitch > 0 ? leg.toeZ : -leg.heelZ, a = Math.abs(pitch);
+        var clear = ank * (Math.cos(a) - 1) + lever * Math.sin(a);
+        ik(leg, leg.z, ank + Math.max(leg.lift, clear + 0.001), hipH);
         leg.foot.rotation.x = -(leg.hip.rotation.x + leg.knee.rotation.x) + pitch;
         leg.hip.rotation.z = 0; leg.hip.rotation.y = 0;
       });
@@ -1164,11 +1177,16 @@
     st.shown = 'base';
     update(0, 0);
     parts.head = headG; parts.chest = chest; parts.rig = rig; parts.arms = [armL, armR]; parts.legs = [legL, legR];
+    // 관통 검사용 속심(몸 겉면보다 조금 안쪽의 타원체). torso는 chest 기준, head는 headOff 기준 좌표.
+    parts.core = {
+      torso: { frame: chest, c: [0, (waistY + shY) / 2 - pivotY, 0], r: [B.chestW * 0.85, (shY - waistY) / 2 * 0.9, B.depth * 0.85] },
+      head: { frame: headOff, c: [0, 0, 0], r: [head.hw * 0.95, R * 0.95, head.hd * 0.95], low: S.shape.low, front: S.shape.front },
+      limb: B.leg * 0.8
+    };
     return { id: id, group: group, update: update, act: act, express: express, parts: parts,
       size: { height: H, headHeight: head.R * (1 + S.shape.low), age: S.age } };
   }
 
   BO3D.models.trioKid = makeTrioKid;
   BO3D.models.trioSpec = SPEC;
-  BO3D.models._trioDebug = { drawFace: drawFace };
 })();
