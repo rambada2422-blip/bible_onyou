@@ -1,0 +1,63 @@
+{
+  "before": [
+    {
+      "titleMs": 4800,
+      "hubToVillageMs": 11762,
+      "entryDocs": [
+        "/bible_onyou/",
+        "/bible_onyou/preview.html"
+      ],
+      "fieldURL": "about:srcdoc",
+      "errors": []
+    },
+    {
+      "titleMs": 4462,
+      "hubToVillageMs": 11710,
+      "entryDocs": [
+        "/bible_onyou/",
+        "/bible_onyou/preview.html"
+      ],
+      "fieldURL": "about:srcdoc",
+      "errors": []
+    },
+    {
+      "titleMs": 4340,
+      "hubToVillageMs": 11976,
+      "entryDocs": [
+        "/bible_onyou/",
+        "/bible_onyou/preview.html"
+      ],
+      "fieldURL": "about:srcdoc",
+      "errors": []
+    }
+  ],
+  "after": [
+    {
+      "titleMs": 4267,
+      "hubToVillageMs": 8986,
+      "entryDocs": [
+        "/bible_onyou/"
+      ],
+      "fieldURL": "http://127.0.0.1:43931/bible_onyou/goshen.html?mission=village",
+      "errors": []
+    },
+    {
+      "titleMs": 4218,
+      "hubToVillageMs": 9562,
+      "entryDocs": [
+        "/bible_onyou/"
+      ],
+      "fieldURL": "http://127.0.0.1:43931/bible_onyou/goshen.html?mission=village",
+      "errors": []
+    },
+    {
+      "titleMs": 4224,
+      "hubToVillageMs": 9936,
+      "entryDocs": [
+        "/bible_onyou/"
+      ],
+      "fieldURL": "http://127.0.0.1:43931/bible_onyou/goshen.html?mission=village",
+      "errors": []
+    }
+  ]
+}

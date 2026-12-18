@@ -1,0 +1,36 @@
+3835 hub 1 [ 'about:blank', 'http://127.0.0.1:3835/preview.html' ] [ 'http://127.0.0.1:3835/preview.html', 2, undefined ]
+3835 open 2 [
+  'about:blank',
+  'http://127.0.0.1:3835/preview.html',
+  'http://127.0.0.1:3835/expedition.html#road-goshen'
+] [ 'http://127.0.0.1:3835/expedition.html#road-goshen', 3, true ]
+3835 closed 3 [
+  'about:blank',
+  'http://127.0.0.1:3835/preview.html',
+  'http://127.0.0.1:3835/expedition.html#road-goshen',
+  'http://127.0.0.1:3835/expedition.html#road-goshen'
+] [ 'http://127.0.0.1:3835/expedition.html#road-goshen', 4, false ]
+3835 back 2 [
+  'about:blank',
+  'http://127.0.0.1:3835/preview.html',
+  'http://127.0.0.1:3835/expedition.html#road-goshen',
+  'http://127.0.0.1:3835/expedition.html#road-goshen'
+] [ 'http://127.0.0.1:3835/expedition.html#road-goshen', 4, false ]
+3838 hub 1 [ 'about:blank', 'http://127.0.0.1:3838/preview.html' ] [ 'http://127.0.0.1:3838/preview.html', 2, undefined ]
+3838 open 2 [
+  'about:blank',
+  'http://127.0.0.1:3838/preview.html',
+  'http://127.0.0.1:3838/expedition.html#road-goshen'
+] [ 'http://127.0.0.1:3838/expedition.html#road-goshen', 3, true ]
+3838 closed 3 [
+  'about:blank',
+  'http://127.0.0.1:3838/preview.html',
+  'http://127.0.0.1:3838/expedition.html#road-goshen',
+  'http://127.0.0.1:3838/expedition.html#road-goshen'
+] [ 'http://127.0.0.1:3838/expedition.html#road-goshen', 4, false ]
+3838 back 2 [
+  'about:blank',
+  'http://127.0.0.1:3838/preview.html',
+  'http://127.0.0.1:3838/expedition.html#road-goshen',
+  'http://127.0.0.1:3838/expedition.html#road-goshen'
+] [ 'http://127.0.0.1:3838/expedition.html#road-goshen', 4, false ]
