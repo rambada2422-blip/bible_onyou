@@ -370,7 +370,9 @@
     // 8~10세: '말씀 곁에 사진 붙이기'에서 맞는 사진을 붙여 관찰 기록을 마친 그때 금빛 '금송아지 사건으로'가 보이게 한다.
     // 아이 흉내 36~40판은 다시 그린 화면의 맨 위만 보며 선택 영상과 사진 탭을 16초씩 오갔다 (단추는 관찰 기록 아래 화면 밖).
     // 고침 81 (12-18): 11세 이상도 마친 그때 '금송아지 사건으로'가 보이게 한다 (모든 화면 크기에서 관찰 기록 아래 화면 밖이었다).
-    if(landed){landed=false;if(complete)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
+    // 고침 90 (12-18): 키보드(Tab·Enter)로 사진을 붙여 마친 때는 화면을 내리지 않는다. 초점이 간 새 제목이 위로 밀려
+    // 가로 568×320에서 가려졌다 (3차 ridge-keys). 키보드로는 Tab으로 단추에 가면 그때 단추가 화면 안으로 들어온다.
+    if(landed){landed=false;if(complete&&!keyboard)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
     return {root,head,onMode(){caption.textContent=stage.beats[recordIndex].notes[s.mode];},hint(level){
       if(level<1||complete||comparing)return;
       status.textContent=repair?'휴 · 경계선에서 산의 비탈이 이어지는 곳을 찾아봐.':phase===0?'최온 · 천 지붕 아래 어두운 입구가 보여.':'온우 · 산에서 떨어져 선 사람들을 찾아보자.';
