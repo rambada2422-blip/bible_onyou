@@ -488,7 +488,15 @@
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
       if(ui.frames&&p.phase===2){
         const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
-        ui.frames.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&i!==p.frame));
+        // 고침 83 (12-18, 아이 흉내 92·94·95·96판): 11세 이상, 온우가 언덕에서 장비 창을 연 뒤 찍을 날이 지금 보는 날과 다르면
+        // 그 날의 관찰창 단추에 2단계 금빛을 둔다 (전에는 3단계 테뿐이라 11~13세는 45초 동안 아무 표시가 없었다). 이미 찍은 날의 표시를
+        // 누르면 곧바로 그 단추에 테를 두른다. 네 판 모두 여섯째 날 사진을 첫째 일 때 찍어 두어, 셋째 일에는 '일곱째 날'만 남았는데
+        // 봇은 온우를 부른 뒤 장면 안내·말씀 단추·걷기 사이를 59~91초 맴돌았다. 8~10세는 전과 같다.
+        const other=working&&need>=0&&need!==p.frame;
+        ui.frames.forEach((b,i)=>{
+          b.classList.toggle('wf-ring',(hint>=3||taskMissed&&other)&&i===need&&i!==p.frame);
+          b.classList.toggle('wf-glow',hint>=2&&other&&i===need);
+        });
         ui.landmarks.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&!b.hidden));
       }
       if(ui.primary)ui.primary.classList.toggle('wf-ring',(hint>=3||taskMissed&&working)&&(working?task===ui.primary:ui.pin.hidden));
@@ -1155,6 +1163,12 @@
         ui.landmarks=stage.trail.map(([name,cx,cy],i)=>{
           const mark=button('⌖',()=>{
             if(stage.frames){
+              // 고침 83: 11세 이상이 장비 창을 연 채 이미 찍은 날의 표시를 누르면 (전에는 아무 일도 없었다) 찍을 날의 관찰창 단추를 가리킨다.
+              if(i===p.frame&&(p.observed&(1<<i))&&!young()&&p.phase===2&&!ui.panel.hidden){
+                const need=stage.trail.findIndex((_,k)=>!(p.observed&(1<<k)));
+                if(need>=0){taskMissed=true;play('tap');showHint();reveal(ui.frames[need]);}
+                return;
+              }
               if(i===p.frame)saveDayPhoto();
               return;
             }else if(i!==p.mapped){
