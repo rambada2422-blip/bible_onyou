@@ -56,7 +56,8 @@ async function previewQuay(page, origin) {
     if(html.split(match).length!==2) throw Error('시제품과 현재 부두 코드의 검사 지점이 다릅니다.');
     return html.replace(match,()=>replacement);
   }
-  await page.route('**/river-quay.html',async route=>{
+  const target=new URL(origin+'/river-quay.html');
+  await page.route(url=>url.origin===target.origin && url.pathname===target.pathname,async route=>{
     const res=await route.fetch();
     let html=await res.text();
     html=change(html,'  function actor(g,x,y,i,h,gesture){',source+'\n  function actor(g,x,y,i,h,gesture){');
