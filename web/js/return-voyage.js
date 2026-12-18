@@ -299,6 +299,8 @@
       el('div',{class:'rv-page'},el('header',{},el('small',{},'『탐험대 이야기』'),title),instruction,content,feedback));
     host.append(dialog);
     let toBook=false, selected=null, handed=false, handedAt=-1e9;
+    // 고침 88: 조립 창에서 홈을 짚지 않고 부품만 누른 수와, 11세 이상에게 할 일 표시를 켰는지. 저장하지 않는다.
+    let presses=0, aware=false;
     function drawPhoto(photo) {
       if (Object.hasOwn(field.views,photo.scene)) return field.crop(photo.scene,photo.xy);
       const source=maps[photo.scene], crop=el('canvas',{'aria-label':views[photo.scene]+' 사진',role:'img'});
@@ -400,9 +402,12 @@
       }
       // 8~10세는 지금 할 일 하나만 금빛: 고른 부품이 없으면 아직 끼우지 않은 첫 부품, 고르면 같은 모양의 홈.
       // 36판은 금빛이 없어 부품만 거듭 눌렀다 (홈의 금빛 그림자는 금빛 기계 위라 잘 보이지 않는다).
+      // 고침 88 (12-18, 아이 흉내 101판): 11세 이상은 처음에는 원래 색이다. 홈을 짚지 않고 부품만 세 번 이어 누르면
+      // (같은 부품이든 다른 부품이든, 끌어서 홈 밖에 놓은 것도) 8~10세와 같은 표시를 켜고 창을 닫을 때까지 둔다. 홈을 짚으면 처음부터 센다.
+      // 101판 (11~13세)은 큰 부품 단추만 거듭 누르고 (나침반 바늘 네 번, 톱니바퀴·등불 유리와 번갈아) 기계 위 작은 홈은 한 번도 누르지 않아 멈췄다.
       const slots={},items={};
       function todo() {
-        if (app.state.tier!=='t1') return;
+        if (app.state.tier!=='t1'&&!aware) return;
         const pick=selected?null:parts.find(q=>!trip.fitted.includes(q.id))?.id;
         for (const q of parts) {
           slots[q.id].toggleAttribute('data-todo',q.id===selected);
@@ -412,6 +417,7 @@
       for (const p of parts) {
         const fitted=trip.fitted.includes(p.id);
         const slot=button(p.symbol,()=>{
+          presses=0;
           if (selected!==p.id) {
             if(selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches)slot.animate?.([
               {rotate:'0deg'},{rotate:'-12deg'},{rotate:'12deg'},{rotate:'0deg'}],{duration:300});
@@ -422,16 +428,21 @@
           if (trip.fitted.length===3) { next(camera); return; }
           workshop(); feedback.textContent=p.name+(p.id==='needle'?'을':'를')+' 끼웠어요.';
           focusPart(content.querySelector('.rv-part:not(:disabled)'));
+          // 고침 88: 가로 화면에서는 부품함과 기계가 한 화면에 들어오지 않는다. 표시가 켜져 있으면 다음 금빛 부품을 화면 안으로.
+          content.querySelector('.rv-part[data-todo]')?.scrollIntoView({block:'nearest'});
         },'rv-socket rv-'+p.id);
         slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈'));
         machine.append(app.tapAfterDrag(slot));
         const item=button('',()=>{
+          if(++presses>=3)aware=true;
           selected=p.id;
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
           feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
-          machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',app.state.tier==='t1'&&b===slot));
+          machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',(app.state.tier==='t1'||aware)&&b===slot));
           todo();
           focusPart(machine.querySelector('button:not(:disabled)'));
+          // 고침 88: 가로 화면 (844×390)에서는 부품을 고르면 기계가 화면 위로 밀려 금빛 홈이 보이지 않았다 (8~10세도). 금빛 홈을 화면 안으로.
+          if(slot.hasAttribute('data-todo'))slot.scrollIntoView({block:'nearest'});
         },'rv-part');
         item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
         item.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.symbol+' '+p.name),el('small',{},p.who+(fitted?' · 조립됨':'')));
