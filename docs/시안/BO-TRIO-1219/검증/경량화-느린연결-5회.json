@@ -1,0 +1,286 @@
+{
+  "before": [
+    {
+      "titleMs": 4138,
+      "villageMs": 9490,
+      "completedRequests": 11,
+      "wireBytes": 996368,
+      "largest": [
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181776
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172801
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        }
+      ]
+    },
+    {
+      "titleMs": 4071,
+      "villageMs": 9828,
+      "completedRequests": 11,
+      "wireBytes": 996368,
+      "largest": [
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181776
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172801
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        }
+      ]
+    },
+    {
+      "titleMs": 4014,
+      "villageMs": 9861,
+      "completedRequests": 11,
+      "wireBytes": 996368,
+      "largest": [
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181776
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172801
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        }
+      ]
+    },
+    {
+      "titleMs": 4662,
+      "villageMs": 9992,
+      "completedRequests": 12,
+      "wireBytes": 1892857,
+      "largest": [
+        {
+          "file": "75f1a7ce0c8c17d826860ab0.woff2",
+          "type": "Font",
+          "wireBytes": 491684
+        },
+        {
+          "file": "38eb5aca285410bd722b18b0.woff2",
+          "type": "Font",
+          "wireBytes": 446024
+        },
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181776
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172801
+        }
+      ]
+    },
+    {
+      "titleMs": 4124,
+      "villageMs": 10522,
+      "completedRequests": 13,
+      "wireBytes": 1934076,
+      "largest": [
+        {
+          "file": "75f1a7ce0c8c17d826860ab0.woff2",
+          "type": "Font",
+          "wireBytes": 491684
+        },
+        {
+          "file": "38eb5aca285410bd722b18b0.woff2",
+          "type": "Font",
+          "wireBytes": 446024
+        },
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181776
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172801
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "titleMs": 4109,
+      "villageMs": 8374,
+      "completedRequests": 10,
+      "wireBytes": 877731,
+      "largest": [
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181775
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172802
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        }
+      ]
+    },
+    {
+      "titleMs": 4099,
+      "villageMs": 9263,
+      "completedRequests": 12,
+      "wireBytes": 1356552,
+      "largest": [
+        {
+          "file": "38eb5aca285410bd722b18b0.woff2",
+          "type": "Font",
+          "wireBytes": 446024
+        },
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181775
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172802
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        }
+      ]
+    },
+    {
+      "titleMs": 4150,
+      "villageMs": 8308,
+      "completedRequests": 9,
+      "wireBytes": 844934,
+      "largest": [
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181775
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172802
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        },
+        {
+          "file": "three-e88777b710dc240d.js",
+          "type": "Script",
+          "wireBytes": 150233
+        }
+      ]
+    },
+    {
+      "titleMs": 4296,
+      "villageMs": 10454,
+      "completedRequests": 12,
+      "wireBytes": 1815439,
+      "largest": [
+        {
+          "file": "75f1a7ce0c8c17d826860ab0.woff2",
+          "type": "Font",
+          "wireBytes": 491684
+        },
+        {
+          "file": "38eb5aca285410bd722b18b0.woff2",
+          "type": "Font",
+          "wireBytes": 446024
+        },
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181775
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172802
+        }
+      ]
+    },
+    {
+      "titleMs": 4084,
+      "villageMs": 9718,
+      "completedRequests": 13,
+      "wireBytes": 1848236,
+      "largest": [
+        {
+          "file": "75f1a7ce0c8c17d826860ab0.woff2",
+          "type": "Font",
+          "wireBytes": 491684
+        },
+        {
+          "file": "38eb5aca285410bd722b18b0.woff2",
+          "type": "Font",
+          "wireBytes": 446024
+        },
+        {
+          "file": "expedition.html",
+          "type": "Document",
+          "wireBytes": 181775
+        },
+        {
+          "file": "goshen.html",
+          "type": "Document",
+          "wireBytes": 172802
+        }
+      ]
+    }
+  ]
+}
