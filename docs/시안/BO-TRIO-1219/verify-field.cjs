@@ -117,4 +117,5 @@ async function run() {
     console.log('실제 3D 마을의 세 동행과 조이스틱 이동 자세 수집 · no errors');
   } finally { await browser.close(); }
 }
-run().catch(err => { console.error(err); process.exitCode=1; });
+module.exports = {observeActors};
+if (require.main === module) run().catch(err => { console.error(err); process.exitCode=1; });

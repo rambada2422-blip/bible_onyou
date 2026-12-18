@@ -1,0 +1,31 @@
+{
+  "selected": "onwoo",
+  "saved": "onwoo",
+  "leader": "휴 · 항아리 골목",
+  "party": [
+    {
+      "id": "hyu",
+      "scene": true,
+      "visible": true,
+      "faces": [
+        "trio-face-hyu-base"
+      ]
+    },
+    {
+      "id": "choeon",
+      "scene": true,
+      "visible": true,
+      "faces": [
+        "trio-face-choeon-base"
+      ]
+    },
+    {
+      "id": "onwoo",
+      "scene": true,
+      "visible": true,
+      "faces": [
+        "trio-face-onwoo-base"
+      ]
+    }
+  ]
+}
