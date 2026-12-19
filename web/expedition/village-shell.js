@@ -50,7 +50,35 @@
     wipe = document.createElement('div');
     wipe.className = 'vs-wipe'; wipe.setAttribute('aria-hidden', 'true');
     wipe.innerHTML = '<span>고센 마을</span>';
-    shell.append(leave, wipe);
+    const choice = document.createElement('div');
+    choice.className = 'vs-choice';
+    const note = document.createElement('div');
+    note.className = 'vs-wait-note';
+    note.id = 'vs-wait-note';
+    note.setAttribute('role', 'status');
+    const face = document.querySelector('.rd-friend-face');
+    if (face) {
+      const portrait = document.createElement('img');
+      portrait.alt = '';
+      portrait.src = face.src;
+      note.append(portrait);
+    }
+    const words = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = '고센 마을을 여는 중…';
+    const detail = document.createElement('span');
+    detail.textContent = '기다리는 동안 수첩에서 수레를 밀 수 있어.';
+    words.append(title, detail);
+    note.append(words);
+    const paper = document.createElement('span');
+    paper.className = 'vs-paper-label';
+    paper.textContent = '수첩으로 먼저 놀기';
+    const map = document.createElement('span');
+    map.className = 'vs-map-label';
+    map.textContent = leave.textContent;
+    leave.replaceChildren(map, paper);
+    choice.append(note, leave);
+    shell.append(choice, wipe);
     document.body.append(shell);
     leave.addEventListener('click', () => close('close'));
     shell.addEventListener('cancel', event => { event.preventDefault(); close('close'); });

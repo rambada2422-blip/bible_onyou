@@ -992,6 +992,27 @@ body.on-road {
 }
 #village-shell[data-state='ready'] #leave-village,
 #village-shell[data-state='closing'] #leave-village { display: none; }
+/* While the iframe is late, let the child enter the existing notebook with the same exit button. */
+.vs-wait-note, .vs-paper-label { display: none; }
+#village-shell[data-state='shown'] .vs-choice {
+  position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  box-sizing: border-box; width: min(340px, calc(100% - 32px)); padding: 18px;
+  background: #fff7e5; color: #213b37; border: 1px solid #a17747; border-radius: 20px 20px 20px 6px;
+  box-shadow: 0 6px 20px #50381c2e; pointer-events: none;
+}
+#village-shell[data-state='shown'] .vs-wait-note { display: flex; align-items: center; gap: 12px; }
+.vs-wait-note img {
+  width: 56px; height: 56px; flex: none; border-radius: 50%; background: #f0dfb7; object-fit: cover;
+}
+.vs-wait-note strong, .vs-wait-note span { display: block; }
+.vs-wait-note strong { font: 700 19px/1.4 Gowun, serif; }
+.vs-wait-note span { margin-top: 3px; font: 400 14px/1.5 Dodum, sans-serif; word-break: keep-all; }
+#village-shell[data-state='shown'] #leave-village {
+  position: static; margin-top: 14px; width: 100%; min-height: 48px; background: #25554d;
+  border: 1px solid #174038; border-radius: 10px; font-size: 16px; pointer-events: auto;
+}
+#village-shell[data-state='shown'] .vs-map-label { display: none; }
+#village-shell[data-state='shown'] .vs-paper-label { display: inline; }
 @media (prefers-reduced-motion: reduce) { .vs-wipe { transition: none; } }
 
 /* Keep the existing controls reachable on short screens, including after the third hint. */
