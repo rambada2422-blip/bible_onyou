@@ -30,6 +30,9 @@
 }
 
 html, body { height: 100%; }
+/* 고침 105 (12-19): 맨 위에서 손가락을 아래로 끌어도 안드로이드 크롬·삼성 인터넷이 페이지를 '당겨서 새로 고침'으로 다시 열지 않게 한다.
+   브라우저는 뿌리 (html)에 둔 값만 읽는다 (body에 두면 듣지 않음). 화면 안 목록의 스크롤은 그대로 된다. */
+html { overscroll-behavior-y: none; }
 body {
   margin: 0;
   background: var(--ink-3);
