@@ -35,6 +35,15 @@
   const src=key=>BO.rephidimImages?.[key]||'assets/rephidim/'+key+'.webp';
   const button=(label,fn,css='sf-button')=>el('button',{type:'button',class:css,on:{click:fn}},label);
   const position=(node,pt)=>{node.style.left=pt.x+'%';node.style.top=pt.y+'%';};
+  // 고침 110 (아이 흉내 148판 셋째, 12-19): 가로 화면(높이 390 이하)에서는 그림이 화면보다 커서, 할 일을 마친 그때 켜지는
+  // 다음 단추가 그림 아래 화면 밖에 남았다 (844×340에서 '기록하고 휴 부르기' 427~471, 보이는 칸 45~340). 봇은 빈 항아리를 맞게
+  // 누르고도 단추를 못 보고 다른 두 곳을 눌러 단추를 다시 끈 뒤 '관측대'만 되풀이했다. 그 단추가 스크롤 상자 밖이면 보이게 올린다.
+  // 세로 화면에서는 이미 보여 그대로다 (wilderness.js의 reveal과 같은 셈).
+  function reveal(node){
+    if(!node||node.hidden||!node.isConnected)return;
+    const r=node.getBoundingClientRect(),box=node.closest('.wf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+    if(r.top<box.top||r.bottom>box.bottom)node.scrollIntoView({block:'nearest'});
+  }
   function mount({p,stage,s,advance,book,play,save,review,ask,progress,restart,next,journal,recordExit,exitLabel='답사 마치기'}){
     const phase=p.phase, early=phase===0||!!p.reviewEarly, complete=phase===3;
     const active=crew[Math.min(phase,2)], key=early?'camp':'stream';
@@ -96,6 +105,7 @@
         selected=i;p.campSpot=i;save();render();
         play(['cup','sand','dirt'][i]);
         status.textContent=['항아리 안쪽 바닥까지 보여요. 이 흔적을 수첩에 담으세요.','자갈과 모래가 드러나 있어요. 가까이 있는 그릇도 살펴보세요.','가족들이 진영에서 쉬고 있어요. 곁에 놓인 그릇을 살펴보세요.'][i];
+        if(i===0)reveal(record);
       }
       action.append(detail,record);render();hintTarget=pins[0];
     }else if(phase===1&&!early){
@@ -120,6 +130,8 @@
         Array.from(meter.children).forEach((bar,i)=>bar.classList.toggle('rp-loud',i<strength));
         position(cursor,{x:bearing,y:spring.y});cursor.classList.toggle('rp-in-tune',near());
         if(audible)play(near()?'brook':'stone');
+        // 고침 110: 손을 뗀 그때(밀대 change·그림 누름) 물소리 자리에 맞았으면 '녹음하고 온우 부르기'를 보이게. 끄는 동안은 굴리지 않는다.
+        if(audible&&near())reveal(accept);
       }
       function setBearing(value,audible){
         bearing=Math.min(100,Math.max(0,Math.round(value)));p.bearing=bearing;save();tune(audible);
@@ -159,7 +171,8 @@
           return;
         }
         p.mapped++;save();play(i===2?'found':'ripple');update();progress();
-        if(p.mapped===3)traceWater();else status.textContent=stream[i].label+'에 표식을 남겼어요.';
+        if(p.mapped===3){traceWater();requestAnimationFrame(()=>reveal(finish));}// 고침 110: 세 곳을 다 이은 그때 '물길을 수첩에 보관'을 보이게
+        else status.textContent=stream[i].label+'에 표식을 남겼어요.';
       }
       let tracing=null;
       function follow(e){
