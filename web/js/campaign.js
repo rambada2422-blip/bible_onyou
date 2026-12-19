@@ -5,6 +5,17 @@
  */
 (function () {
   'use strict';
+  // 고침 106 (12-19): 휴대폰에서 그림·영상을 길게 누르면 안드로이드 크롬·삼성 인터넷이 '이미지 다운로드·새 탭에서 열기' 같은
+  // 브라우저 메뉴를 띄운다. 아이가 그림을 누르고 있다가 그 메뉴로 게임 밖에 나가지 않게, 그림·영상·그림판 위의 메뉴만 막는다.
+  // 글자 칸 (장·절 적기)과 링크는 그대로 둔다. 아이폰 사파리는 스타일의 '-webkit-touch-callout: none'이 막는다.
+  if (!window.__onyouImageMenu) {
+    window.__onyouImageMenu = true;
+    document.addEventListener('contextmenu', function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest('img, video, canvas, svg') && !target.closest('a[href], input, textarea, [contenteditable]')) event.preventDefault();
+    });
+  }
   var KEY = 'onyou.campaign.v1';
   var script = document.currentScript;
   var packed = !(script && script.src);
