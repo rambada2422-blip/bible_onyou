@@ -44,7 +44,7 @@
     const panorama=el('div',{class:'midnight-road-strip'},photo('road','길을 따라 걷는 사람들과 가축의 행렬'));
     viewport.append(panorama);hero.replaceChildren(viewport);
     let position=Number.isFinite(state.midnightPan)?state.midnightPan:0;
-    const left=button('왼쪽 살피기',()=>pan(position-25)),right=button('오른쪽 살피기',()=>pan(position+25));
+    const left=button('왼쪽 살피기',()=>{pan(position-25);showNext();}),right=button('오른쪽 살피기',()=>{pan(position+25);showNext();});
     const count=()=>Number(!!marks.herd)+Number(!!marks.children);
     const labels=['herd','children'];
     const recordAt=[];
@@ -55,7 +55,7 @@
         const fresh=!marks[key];marks[key]=true;app.save();ring.setAttribute('aria-pressed','true');
         if(fresh)shutter();
         status.textContent=spot.note+' · '+count()+'/2';
-        nudge();
+        nudge();showNext();
       }
       const ring=pin(spot.name,spot.x,1.7*spot.y-45.5,record);
       recordAt.push(record);
@@ -96,6 +96,17 @@
       left.toggleAttribute('data-midnight-go',goLeft&&!left.disabled);
       right.toggleAttribute('data-midnight-go',goRight&&!right.disabled);
       todo(count()<2);
+    }
+    // 12-19 고침 108: 가로 화면 (844×340, 568×320)은 높이가 낮아 그림 속 원과 아래 '살피기' 단추가 한 화면에 다 들지 않는다.
+    // 표시하는 동안 (8~10세, 11세 이상은 할 일 전 '다음' 뒤) 원을 짚거나 단추로 민 다음에는 이어서 누를 것을 화면 안으로 옮긴다:
+    // 남은 원이 옆 밖에 있으면 진해진 '살피기' 단추를, 밀어서 들어왔으면 그 원을. 글 칸만 위아래로 움직이고 행렬은 옆으로 밀지 않는다.
+    function showNext(){
+      if(!todo?.on()||count()===2)return;
+      const target=[left,right].find(b=>b.hasAttribute('data-midnight-go'))||panorama.querySelector('.pf-pin:not([aria-pressed=true])');
+      const box=target?.closest('.palace-scroll');if(!box)return;
+      const view=box.getBoundingClientRect(),r=target.getBoundingClientRect(),gap=10;
+      if(r.top<view.top+gap)box.scrollTop-=view.top+gap-r.top;
+      else if(r.bottom>view.bottom-gap)box.scrollTop+=r.bottom-view.bottom+gap;
     }
     let drag=null;
     viewport.addEventListener('pointerdown',e=>{

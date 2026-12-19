@@ -418,6 +418,20 @@
         }
         return '';
       }
+      // 12-19 고침 108: 가로 화면 (높이 500px 이하)에서는 그림이 왼쪽 칸 위에, 할 일 칸이 그 아래에 있어서 할 일 칸만 맞추면
+      // 그림 속 금빛 원 (문의 세 표식, 행렬의 아이들과 가축, 메뚜기가 지나간 밭, 흑암에서 찍을 사람)이 화면 위로 밀려난다.
+      // 아이 흉내 146·147판 (844×390, 11~13·14~19세)은 유월절 문 앞에서 '그날 밤 현장으로'만 거듭 누르다 멈췄다.
+      // 아직 짚지 않은 금빛 원이 있으면 그 원들이 다 보이는 데까지만 화면을 되돌린다 (세로 화면은 이미 보여 그대로다).
+      function showPins() {
+        if (!hero.matches('[data-midnight-todo],[data-locust-todo],[data-locust-nudge=pins],[data-darkness-pick]')) return;
+        const box = hero.closest('.palace-scroll');
+        const spots = Array.from(hero.querySelectorAll('.pf-pin:not([aria-pressed=true])'), n => n.getBoundingClientRect()).filter(r => r.height > 0);
+        if (!box || !spots.length) return;
+        const view = box.getBoundingClientRect(), gap = 10;
+        const top = Math.min(...spots.map(r => r.top)), bottom = Math.max(...spots.map(r => r.bottom));
+        if (top < view.top + gap) box.scrollTop -= view.top + gap - top;
+        else if (bottom > view.bottom - gap) box.scrollTop += Math.min(bottom - view.bottom + gap, top - view.top - gap);
+      }
       const next = el('button', {class:'btn onpaper', on:{click:() => {
         const wind=hero.dataset.kilnView==='reel' && fieldSlot.querySelector('[data-wind-forward]:enabled');
         const need = tourNeed();
@@ -438,7 +452,7 @@
         if (need && ['locust','darkness','midnight'].includes(theme) && !app.palaceWatch.young(s.chapter)) {
           hero.dataset.tourNudge = theme; hero.tourNudge?.();
         }
-        if (need) { fieldSlot.scrollIntoView({block:'nearest'}); return; }
+        if (need) { fieldSlot.scrollIntoView({block:'nearest'}); showPins(); return; }
         // 재앙 장면은 현장을 건너뛰지 않는다. 영상이나 사진으로 그 자리를 본 뒤에 이어 간다.
         if (tour && beat.film && photoChapter && !s[theme+'AfterFilm'] && openAfterField) { openAfterField(); return; }
         if(hero.dataset.midnightView==='mourn'){
