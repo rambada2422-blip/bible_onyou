@@ -4,15 +4,15 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 5915,
-        "hubJSHeapBytes": 6536204,
+        "visibleMs": 2402,
+        "hubJSHeapBytes": 6505500,
         "decoded": 46572240,
         "encoded": 32079086
       },
       {
         "resume": true,
-        "visibleMs": 1878,
-        "hubJSHeapBytes": 6292600,
+        "visibleMs": 1018,
+        "hubJSHeapBytes": 6290840,
         "decoded": 46572240,
         "encoded": 32079086
       }
@@ -23,15 +23,15 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 579,
-        "hubJSHeapBytes": 3507516,
+        "visibleMs": 323,
+        "hubJSHeapBytes": 3809184,
         "decoded": 2655258,
         "encoded": 774571
       },
       {
         "resume": true,
-        "visibleMs": 399,
-        "hubJSHeapBytes": 3605912,
+        "visibleMs": 209,
+        "hubJSHeapBytes": 3484792,
         "decoded": 2655258,
         "encoded": 774571
       }
@@ -42,15 +42,15 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 477,
-        "hubJSHeapBytes": 3485288,
+        "visibleMs": 212,
+        "hubJSHeapBytes": 3459304,
         "decoded": 2655258,
         "encoded": 774571
       },
       {
         "resume": true,
-        "visibleMs": 471,
-        "hubJSHeapBytes": 3621184,
+        "visibleMs": 155,
+        "hubJSHeapBytes": 3563576,
         "decoded": 2655258,
         "encoded": 774571
       }
@@ -61,15 +61,15 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 1679,
-        "hubJSHeapBytes": 6469176,
+        "visibleMs": 1096,
+        "hubJSHeapBytes": 6584480,
         "decoded": 46572240,
         "encoded": 32079086
       },
       {
         "resume": true,
-        "visibleMs": 2022,
-        "hubJSHeapBytes": 6258296,
+        "visibleMs": 968,
+        "hubJSHeapBytes": 6258576,
         "decoded": 46572240,
         "encoded": 32079086
       }
@@ -80,15 +80,15 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 1781,
-        "hubJSHeapBytes": 6556684,
+        "visibleMs": 1015,
+        "hubJSHeapBytes": 6605588,
         "decoded": 46572240,
         "encoded": 32079086
       },
       {
         "resume": true,
-        "visibleMs": 1627,
-        "hubJSHeapBytes": 6185348,
+        "visibleMs": 1269,
+        "hubJSHeapBytes": 6258804,
         "decoded": 46572240,
         "encoded": 32079086
       }
@@ -99,15 +99,15 @@
     "timings": [
       {
         "resume": false,
-        "visibleMs": 455,
-        "hubJSHeapBytes": 3856512,
+        "visibleMs": 262,
+        "hubJSHeapBytes": 3477672,
         "decoded": 2655258,
         "encoded": 774571
       },
       {
         "resume": true,
-        "visibleMs": 406,
-        "hubJSHeapBytes": 3599704,
+        "visibleMs": 359,
+        "hubJSHeapBytes": 3606556,
         "decoded": 2655258,
         "encoded": 774571
       }

@@ -1,8 +1,8 @@
 {
   "before": [
     {
-      "titleMs": 4473,
-      "villageMs": 12259,
+      "titleMs": 4481,
+      "villageMs": 10665,
       "completedRequests": 9,
       "wireBytes": 1712347,
       "largest": [
@@ -29,8 +29,8 @@
       ]
     },
     {
-      "titleMs": 4590,
-      "villageMs": 13275,
+      "titleMs": 4066,
+      "villageMs": 10820,
       "completedRequests": 12,
       "wireBytes": 1830866,
       "largest": [
@@ -57,10 +57,10 @@
       ]
     },
     {
-      "titleMs": 4707,
-      "villageMs": 11712,
-      "completedRequests": 11,
-      "wireBytes": 1792897,
+      "titleMs": 4136,
+      "villageMs": 10288,
+      "completedRequests": 12,
+      "wireBytes": 1830866,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -85,10 +85,10 @@
       ]
     },
     {
-      "titleMs": 5590,
-      "villageMs": 12007,
-      "completedRequests": 9,
-      "wireBytes": 1712347,
+      "titleMs": 4168,
+      "villageMs": 10036,
+      "completedRequests": 12,
+      "wireBytes": 1830866,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -113,8 +113,8 @@
       ]
     },
     {
-      "titleMs": 4775,
-      "villageMs": 10487,
+      "titleMs": 4592,
+      "villageMs": 10270,
       "completedRequests": 12,
       "wireBytes": 1830866,
       "largest": [
@@ -143,10 +143,10 @@
   ],
   "after": [
     {
-      "titleMs": 4342,
-      "villageMs": 13545,
+      "titleMs": 4313,
+      "villageMs": 10370,
       "completedRequests": 12,
-      "wireBytes": 1831469,
+      "wireBytes": 1832122,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -166,15 +166,15 @@
         {
           "file": "expedition.html",
           "type": "Document",
-          "wireBytes": 182490
+          "wireBytes": 183143
         }
       ]
     },
     {
-      "titleMs": 4455,
-      "villageMs": 12449,
-      "completedRequests": 11,
-      "wireBytes": 1793500,
+      "titleMs": 4161,
+      "villageMs": 10339,
+      "completedRequests": 12,
+      "wireBytes": 1832122,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -194,15 +194,15 @@
         {
           "file": "expedition.html",
           "type": "Document",
-          "wireBytes": 182490
+          "wireBytes": 183143
         }
       ]
     },
     {
-      "titleMs": 4347,
-      "villageMs": 11534,
+      "titleMs": 4566,
+      "villageMs": 10440,
       "completedRequests": 12,
-      "wireBytes": 1831469,
+      "wireBytes": 1832122,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -222,15 +222,15 @@
         {
           "file": "expedition.html",
           "type": "Document",
-          "wireBytes": 182490
+          "wireBytes": 183143
         }
       ]
     },
     {
-      "titleMs": 4223,
-      "villageMs": 13032,
+      "titleMs": 4132,
+      "villageMs": 10001,
       "completedRequests": 12,
-      "wireBytes": 1831469,
+      "wireBytes": 1832122,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -250,15 +250,15 @@
         {
           "file": "expedition.html",
           "type": "Document",
-          "wireBytes": 182490
+          "wireBytes": 183143
         }
       ]
     },
     {
-      "titleMs": 4218,
-      "villageMs": 11204,
+      "titleMs": 4520,
+      "villageMs": 10019,
       "completedRequests": 12,
-      "wireBytes": 1831469,
+      "wireBytes": 1832122,
       "largest": [
         {
           "file": "75f1a7ce0c8c17d826860ab0.woff2",
@@ -278,7 +278,7 @@
         {
           "file": "expedition.html",
           "type": "Document",
-          "wireBytes": 182490
+          "wireBytes": 183143
         }
       ]
     }

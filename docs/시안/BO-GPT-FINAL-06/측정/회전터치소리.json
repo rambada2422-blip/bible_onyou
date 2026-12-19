@@ -67,11 +67,11 @@
     },
     "restored": true,
     "frozenSaveUnchanged": true,
-    "back": "http://127.0.0.1:3783/bible_onyou/preview.html",
+    "back": "http://127.0.0.1:3785/bible_onyou/preview.html",
     "original": "소리 끄기",
     "muted": "소리 켜기",
     "mutedState": "suspended",
-    "audiblePeak": 0.1311635673046112,
+    "audiblePeak": 0.08429428189992905,
     "errors": []
   },
   {
@@ -142,11 +142,11 @@
     },
     "restored": true,
     "frozenSaveUnchanged": true,
-    "back": "http://127.0.0.1:3783/bible_onyou/preview.html",
+    "back": "http://127.0.0.1:3785/bible_onyou/preview.html",
     "original": "소리 끄기",
     "muted": "소리 켜기",
     "mutedState": "suspended",
-    "audiblePeak": 0.14493361115455627,
+    "audiblePeak": 0.08770512789487839,
     "errors": []
   },
   {
@@ -217,11 +217,11 @@
     },
     "restored": true,
     "frozenSaveUnchanged": true,
-    "back": "http://127.0.0.1:3783/bible_onyou/preview.html",
+    "back": "http://127.0.0.1:3785/bible_onyou/preview.html",
     "original": "소리 끄기",
     "muted": "소리 켜기",
     "mutedState": "suspended",
-    "audiblePeak": 0.04926632344722748,
+    "audiblePeak": 0.07777296006679535,
     "errors": []
   }
 ]
