@@ -311,3 +311,20 @@ span.gs-stamp-photo {background:repeating-linear-gradient(-45deg,#f1e8cf 0 6px,#
   .gs-mount:has(> .ga-pair) .ga-pair:first-child {margin-top:0}
   .gs-mount:has(> .ga-pair) .ga-pair-label {text-wrap:balance}
 }
+/* 고침 118 (12-20 가로 봇 214판, 844×340): 강기슭 사진 창은 사진 아래에 글과 단추를 쌓아, 가로 화면에서는 창을 연 그때
+   11~13세의 둘째 정답 '출 7:24 읽기'가 창 아래에 가려졌다 (한 절을 이은 뒤에는 말씀 단추 셋 모두). 봇은 보이는 7:17·7:21만
+   1500초 넘게 눌렀다. 가족 카드의 '그 뒤 바로의 반응'과 마을 수첩 사진 창의 '수첩으로 돌아가기'도 가려졌다.
+   가로 화면에서만 사진과 '사진 전체 보기'를 왼쪽에 띄우고 글과 단추는 오른쪽에 흐르게 한다 (고침 100의 사진첩과 같은 모양).
+   왼쪽 사진은 자르지 않은 제 비율이다. '사진 전체 보기'를 누르면 사진이 창 너비로 커지고 '사진 접기'가 바로 아래에 보인다.
+   세로 화면과 사진첩(.gs-mount)이 든 창은 그대로다. */
+@media (orientation:landscape) and (max-height:540px) {
+  #gs-panel:has(.gs-sheet-content > :is(.gs-photo,.gs-photo-focus)):not(:has(.gs-mount)) {width:min(calc(100vw - 1.3rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),40rem)}
+  .gs-sheet-content:not(:has(> .gs-mount)) > :is(.gs-photo,.gs-photo-focus,.gs-photo-toggle) {float:left;clear:left;width:38%;margin:.1rem .9rem 0 0}
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo,
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo-focus > .gs-photo {height:auto;max-height:none;aspect-ratio:auto 155/100}
+  .gs-sheet-content:not(:has(> .gs-mount)) > :is(.gs-photo.expanded,.gs-photo-focus:has(> .expanded)),
+  .gs-sheet-content:not(:has(> .gs-mount)) > :is(.gs-photo.expanded,.gs-photo-focus:has(> .expanded)) + .gs-photo-toggle {float:none;width:100%;margin-right:0}
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo.expanded,
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo-focus > .gs-photo.expanded {height:calc(94dvh - 7.8rem);aspect-ratio:auto;object-fit:contain}
+  .gs-sheet-content:has(> :is(.gs-photo,.gs-photo-focus)):not(:has(> .gs-mount)) > blockquote {display:flow-root}
+}
