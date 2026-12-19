@@ -1,0 +1,11 @@
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: '구성 안내 (선생님·부모님용)', exact: true }) to be visible[22m
+
+    at titleStates (/workspace/worktrees/onyou-final-06/tools/test/full/title-two-gates.js:54:45)
+    at async /workspace/worktrees/onyou-final-06/tools/test/full/title-two-gates.js:190:5 {
+  log: [
+    "  - waiting for getByRole('button', { name: '구성 안내 (선생님·부모님용)', exact: true }) to be visible"
+  ],
+  name: 'TimeoutError'
+}

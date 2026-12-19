@@ -123,6 +123,16 @@ WebGL을 끄고 부두·개구리집·흙마당·가축 현장에 들어가 지�
 | P2-4 | 장비 선택의 복습 · 소 / 중 | 광야 진입 HUD. 앞서 고른 물병·렌즈의 효과를 기존 수량과 함께 한 번 표시하고 재진입 시 중복을 확인. |
 | P2-5 | 엔딩 도장 가독성 · 소 / 중 | `web/css/sinai.css`의 전달 기록. 320px와 가로에서 얼굴 크기를 비교하고 사진 제목과 다음 단추를 가리지 않는지 확인. |
 
+## 전체 자동 점검 결과
+
+선물 최종 판정은 보류한다. [전체 실행 기록](../시안/BO-GPT-FINAL-06/측정/전체자동점검.txt)
+
+- ❌ 자동 조작 2D 시간표 첫 단추 · 잠긴 칸 · 어린이 일지 빈 자리 (360·390) · 39초 · 39초 두 번 실패 · Call log: / [2m  - waiting for getByRole('button', { name: '구성 안내 (선생님·부모님용)', exact: true })[22m /     at /workspace/worktrees/onyou-final-06/tools/test/full/hub-timeline2d.js:140:40 · dist/check/hub-timeline2d-failure.log
+- ❌ 자동 조작 2차-02 처음 화면 큰 단추 하나 · 첫째 재앙 강기슭 → 부두 → 둘째 재앙 (세 나이 새 게임, 예전 저장) · 32초 · 32초 두 번 실패 ·   ], /   name: 'TimeoutError' / } · dist/check/title-two-gates-failure.log
+- ❌ 자동 조작 손질-04 EX-02·EX-03 잠긴 초안 · 감수용 미리보기 (세 나이, 아이 진행 그대로, 주소·한 파일 묶음) · 33초 · 33초 두 번 실패 ·   ], /   name: 'TimeoutError' / } · dist/check/locked-drafts2d-failure.log
+- 점검 종류: 전체 · 통과 164/168 · 확인 필요 1
+- 점검 결과: 불합격
+
 ## 총괄의 휴대폰 체험판 갱신 인계
 
 1. 이 브랜치에서 `node tools/build-site.js`, 이어서 `python3 tools/package-gift.py`를 실행한다. 이 문서 상단의 파일 이름·크기·SHA-256과 일치하는 ZIP을 사용한다. [압축 기록][zip]

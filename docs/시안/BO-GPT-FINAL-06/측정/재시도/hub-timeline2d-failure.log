@@ -1,0 +1,5 @@
+FAIL locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: '구성 안내 (선생님·부모님용)', exact: true })[22m
+
+    at /workspace/worktrees/onyou-final-06/tools/test/full/hub-timeline2d.js:140:40
