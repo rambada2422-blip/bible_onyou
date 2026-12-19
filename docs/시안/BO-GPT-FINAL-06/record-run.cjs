@@ -33,8 +33,29 @@ chromium.launch=async options=>{
       p.once('close',()=>clearInterval(timer));
       const getByRole=p.getByRole.bind(p);
       const screenshot=p.screenshot.bind(p);
+      const introduction=film && clips.length===1;
+      const dwellBeforeTap=(target,ms)=>{
+        const tap=target.tap.bind(target);
+        target.tap=async options=>{
+          await target.waitFor();
+          await p.evaluate(()=>Promise.all([...document.images].map(img=>img.decode().catch(()=>{}))));
+          await p.waitForTimeout(ms);
+          return tap(options);
+        };
+        return target;
+      };
+      if(introduction){
+        const locator=p.locator.bind(p);
+        p.locator=(selector,...options)=>{
+          const target=locator(selector,...options);
+          if(selector==='#title-main') return dwellBeforeTap(target,2300);
+          if(selector==='.hub #hub-goshen') return dwellBeforeTap(target,1500);
+          return target;
+        };
+      }
       p.getByRole=(role,opts)=>{
         const obj=getByRole(role,opts);
+        if(introduction && role==='button' && opts?.name==='출발 준비 완료') return dwellBeforeTap(obj,2200);
         if(role==='button' && opts?.name==='관찰 렌즈'){
           for(const action of ['click','tap']){
             const original=obj[action].bind(obj);

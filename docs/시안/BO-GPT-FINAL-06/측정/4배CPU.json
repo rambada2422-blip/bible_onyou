@@ -1,0 +1,19 @@
+{
+  "errors": [],
+  "http": [],
+  "graphics": {
+    "width": 320,
+    "height": 568,
+    "available": true,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "times": {
+    "ready": 0.47,
+    "family": 11.45,
+    "corner": 18.93,
+    "model": 26.53,
+    "delivered": 28.45,
+    "river": 60.24
+  },
+  "passed": true
+}

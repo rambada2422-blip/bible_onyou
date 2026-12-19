@@ -1,0 +1,263 @@
+{
+  "player": "휴 탐험대원\n8~10세 · 새싹 탐험대",
+  "old": {
+    "v": 1,
+    "i": 0,
+    "gear": null,
+    "entries": [],
+    "s": {
+      "x": 3,
+      "y": 4,
+      "turn": 2,
+      "cart": {
+        "x": 4,
+        "y": 4
+      },
+      "loaded": true,
+      "delivered": false,
+      "water": 3,
+      "heat": 0,
+      "flags": {},
+      "used": {},
+      "notes": [],
+      "shots": [],
+      "sequence": [],
+      "face": 1,
+      "steps": 1,
+      "trail": [
+        [
+          3,
+          4
+        ]
+      ],
+      "pushes": 1,
+      "wheels": [
+        [
+          3,
+          4,
+          1,
+          0
+        ]
+      ]
+    },
+    "finished": false,
+    "undo": [
+      {
+        "x": 2,
+        "y": 4,
+        "turn": 0,
+        "cart": {
+          "x": 3,
+          "y": 4
+        },
+        "loaded": false,
+        "delivered": false,
+        "water": 3,
+        "heat": 0,
+        "flags": {},
+        "used": {},
+        "notes": [],
+        "shots": [],
+        "sequence": []
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "turn": 1,
+        "cart": {
+          "x": 4,
+          "y": 4
+        },
+        "loaded": false,
+        "delivered": false,
+        "water": 3,
+        "heat": 0,
+        "flags": {},
+        "used": {},
+        "notes": [],
+        "shots": [],
+        "sequence": [],
+        "face": 1,
+        "steps": 1,
+        "trail": [
+          [
+            3,
+            4
+          ]
+        ],
+        "pushes": 1,
+        "wheels": [
+          [
+            3,
+            4,
+            1,
+            0
+          ]
+        ]
+      }
+    ],
+    "sound": false
+  },
+  "restored": {
+    "v": 1,
+    "i": 0,
+    "gear": null,
+    "entries": [],
+    "s": {
+      "x": 3,
+      "y": 4,
+      "turn": 2,
+      "cart": {
+        "x": 4,
+        "y": 4
+      },
+      "loaded": true,
+      "delivered": false,
+      "water": 3,
+      "heat": 0,
+      "flags": {},
+      "used": {},
+      "notes": [],
+      "shots": [],
+      "sequence": [],
+      "face": 1,
+      "steps": 1,
+      "trail": [
+        [
+          3,
+          4
+        ]
+      ],
+      "pushes": 1,
+      "wheels": [
+        [
+          3,
+          4,
+          1,
+          0
+        ]
+      ]
+    },
+    "finished": false,
+    "undo": [
+      {
+        "x": 2,
+        "y": 4,
+        "turn": 0,
+        "cart": {
+          "x": 3,
+          "y": 4
+        },
+        "loaded": false,
+        "delivered": false,
+        "water": 3,
+        "heat": 0,
+        "flags": {},
+        "used": {},
+        "notes": [],
+        "shots": [],
+        "sequence": []
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "turn": 1,
+        "cart": {
+          "x": 4,
+          "y": 4
+        },
+        "loaded": false,
+        "delivered": false,
+        "water": 3,
+        "heat": 0,
+        "flags": {},
+        "used": {},
+        "notes": [],
+        "shots": [],
+        "sequence": [],
+        "face": 1,
+        "steps": 1,
+        "trail": [
+          [
+            3,
+            4
+          ]
+        ],
+        "pushes": 1,
+        "wheels": [
+          [
+            3,
+            4,
+            1,
+            0
+          ]
+        ]
+      }
+    ],
+    "sound": false
+  },
+  "afterUndo": {
+    "v": 1,
+    "i": 0,
+    "gear": null,
+    "entries": [],
+    "s": {
+      "x": 3,
+      "y": 4,
+      "turn": 1,
+      "cart": {
+        "x": 4,
+        "y": 4
+      },
+      "loaded": false,
+      "delivered": false,
+      "water": 3,
+      "heat": 0,
+      "flags": {},
+      "used": {},
+      "notes": [],
+      "shots": [],
+      "sequence": [],
+      "face": 1,
+      "steps": 1,
+      "trail": [
+        [
+          3,
+          4
+        ]
+      ],
+      "pushes": 1,
+      "wheels": [
+        [
+          3,
+          4,
+          1,
+          0
+        ]
+      ]
+    },
+    "finished": false,
+    "undo": [
+      {
+        "x": 2,
+        "y": 4,
+        "turn": 0,
+        "cart": {
+          "x": 3,
+          "y": 4
+        },
+        "loaded": false,
+        "delivered": false,
+        "water": 3,
+        "heat": 0,
+        "flags": {},
+        "used": {},
+        "notes": [],
+        "shots": [],
+        "sequence": []
+      }
+    ],
+    "sound": false,
+    "rewinds": 1
+  }
+}
