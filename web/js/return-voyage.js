@@ -550,10 +550,15 @@
         }
         showHelper();
       }
+      // 고침 121 (12-20 가로 봇 211판, 8~10세 844×340): 아홉 칸에는 맞는 칸을 알려 주는 금빛이 없어, 봇은 글로 된 방향 도움을 읽지 못하고
+      // 보이는 '가운데 왼쪽'(13번)·'한가운데'·'위 왼쪽'·'가운데 오른쪽'(3번씩)만 22번 짚다 멈췄다 (사진을 찍은 칸은 아래 줄). 8~10세는 두 번 빗나가면
+      // 사진을 찍은 칸 하나를 금빛 테로 보인다 (르비딤 기록 비교·부두 물길 지도와 같은 도움). 칸의 자리와 크기는 그대로다.
+      let misses=0;
       const board=contactSheet(photo.scene,'촬영 위치 짚기',i=>{
         if(position!==i){
           const cells=board.querySelectorAll('button');
           cells.forEach((b,k)=>b.classList.toggle('rv-probe',k===i));
+          if(app.state.tier==='t1'&&++misses>=2)cells[position].toggleAttribute('data-todo',true);
           const shift=Math.floor(position/3)-Math.floor(i/3);
           const direction=shift===0?(i<position?'오른쪽':'왼쪽'):shift>0?'아래쪽':'위쪽';
           const closeView={scene:photo.scene,xy:[(i%3+.5)*100/3,(Math.floor(i/3)+.5)*100/3]};
