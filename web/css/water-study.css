@@ -14,7 +14,7 @@
 .water-study small {font-size:.85rem;color:#4f5b4d}
 .water-study p {margin:0;line-height:1.42;word-break:keep-all}
 .water-guide {font-size:1rem;font-weight:700}
-.water-board {position:relative;touch-action:none;user-select:none;border-radius:13px;overflow:hidden;background:#366965}
+.water-board {position:relative;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:13px;overflow:hidden;background:#366965}
 .water-board canvas {display:block;width:100%;height:auto}
 .water-note {background:#1d433d;color:#fff1d2;padding:9px;border-radius:8px;min-height:44px}
 .water-end,.water-lines {display:flex;flex-wrap:wrap;align-items:center;gap:6px}

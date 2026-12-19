@@ -36,7 +36,7 @@
 .wn-body {padding:8px 10px 10px;grid-template-columns:minmax(0,1fr)}
 .wn-view {gap:3px}
 .wn-board {position:relative;border:2px solid #866342;border-radius:11px;overflow:hidden;background:#9e855c;align-self:start}
-.wn-board canvas {width:100%;display:block;height:auto;aspect-ratio:1000/520;cursor:crosshair;touch-action:none;user-select:none}
+.wn-board canvas {width:100%;display:block;height:auto;aspect-ratio:1000/520;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
 .wn-board span {position:absolute;pointer-events:none;bottom:6px;min-width:26px;padding:3px;text-align:center;
   background:#201708cf;color:#fff4cc;border:1px solid #ffe5aa;border-radius:5px;font-size:.94rem;font-weight:700}
 .wn-board span:first-of-type {left:6px}

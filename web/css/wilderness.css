@@ -261,7 +261,7 @@
 .wf-near .wf-focused canvas {transform:scale(1.24)}
 /* 지도 놀이 · 손에 든 한 몫, 두 날의 장면, 직접 그리는 물길 */
 .wf-sketch {position:relative}
-.wf-sketch:not(.wf-packed) .wf-lift,.wf-river-map:not(.wf-water-done) {touch-action:none;cursor:grab;user-select:none}
+.wf-sketch:not(.wf-packed) .wf-lift,.wf-river-map:not(.wf-water-done) {touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .wf-sketch button.wf-aim {outline:3px solid #b25419;outline-offset:-3px}
 .wf-sketch .wf-carry-grain,.wf-sketch .wf-carry-photo {pointer-events:none;position:absolute;transform:translate(-50%,-92%);z-index:2;filter:drop-shadow(0 3px 3px #39260970)}
 .wf-carry-grain {width:48px;height:45px;background:radial-gradient(circle at 50% 20%,#fff4c8 0 7px,transparent 8px),radial-gradient(circle at 28% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 72% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 50% 78%,#ffe5ac 0 8px,transparent 9px)}

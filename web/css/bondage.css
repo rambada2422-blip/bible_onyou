@@ -73,7 +73,7 @@
 .by-table.by-reverse {flex-direction:row-reverse}
 .by-table button {min-height:46px;font:inherit;padding:4px 6px}
 .by-table .by-take,.by-table .by-put,.by-table .by-other {display:grid;justify-items:center;gap:2px;width:32%;max-width:155px;min-height:82px;line-height:1.2;color:#382514;border-radius:12px}
-.by-table .by-take {cursor:grab;touch-action:none;user-select:none;background:#fff2cf;border:2px solid #74482c;box-shadow:0 3px 0 #8a5837}
+.by-table .by-take {cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;background:#fff2cf;border:2px solid #74482c;box-shadow:0 3px 0 #8a5837}
 .by-table .by-put,.by-table .by-other {background:#f7d99ede;border:2px dashed #755032}
 .by-prop {display:block;width:clamp(54px,15vw,82px);max-width:100%;pointer-events:none}
 .by-prop svg {width:100%;display:block;height:auto;filter:drop-shadow(0 2px 1px #522e1e55)}
