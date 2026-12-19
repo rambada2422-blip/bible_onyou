@@ -1,0 +1,20 @@
+✅ 문법 (538개 파일) 
+✅ 묶기 tools/build.js 
+✅ 묶기 tools/build3d.js 
+✅ 바뀐 파일 858개 · docs/06_진행판.md, docs/11_샤론_설정.md, docs/시안/BO-GPT-FINAL-05-R1/reopen.cjs, docs/시안/BO-GPT-FINAL-05-R1/river.cjs, docs/시안/BO-GPT-FINAL-05-R1/sizes.cjs, docs/시안/BO-GPT-FINAL-05-R1/stage.cjs, docs/시안/BO-GPT-FINAL-05-R1/story.cjs, docs/시안/BO-GPT-FINAL-05-R1/tap.cjs, docs/시안/BO-GPT-FINAL-05-R1/turn.cjs, docs/시안/BO-GPT-FINAL-05-R1/고센입구-전후.jpg, docs/시안/BO-GPT-FINAL-05-R1/금빛안내-도착.jpg, docs/시안/BO-GPT-FINAL-05-R1/말림터-전후.jpg …
+⚠️ 내용 파일이 바뀜 · web3d/js/content3d.js → Claude가 쓰고 별도 검증을 거쳐야 한다 (AGENTS.md 업무 분담)
+✅ 자동 조작 2D 시범판 · 57초
+✅ 자동 조작 2D 처음부터 다시 확인창 · 6초
+✅ 자동 조작 2D 호렙 현장·말씀 인장 · 12초
+✅ 자동 조작 광야 낮과 밤의 관찰경 · 15초
+✅ 자동 조작 홍해 본편 · 36초
+✅ 자동 조작 광야·시내산 본편 · 111초
+   ↻ 떨어져서 한 번 더 돌림: 출애굽기 수첩 ·   expected: true, /   operator: '==' / } · dist\check\exodus-trail-failure-1.log
+❌ 자동 조작 출애굽기 수첩 · 27초 · 26초 두 번 실패 ·   expected: true, /   operator: '==' / } · dist\check\exodus-trail-failure.log
+✅ 자동 조작 사진형 배경 · 6초
+✅ 자동 조작 3D 호렙 산 · 279초
+✅ 자동 조작 3D 오답 뒤 보기 고정 · 18초
+✅ 자동 조작 3D 걷기 방향 유지 · 27초
+✅ 자동 조작 3D 요단 사진 단서 판정 · 15초
+✅ 자동 조작 3D 요단 강 · 105초
+✅ 자동 조작 호렙 첫 탐사·양 떼 사진과 가족 카드 · 54초

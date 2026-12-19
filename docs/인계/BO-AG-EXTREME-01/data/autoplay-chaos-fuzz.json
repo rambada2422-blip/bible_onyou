@@ -1,0 +1,447 @@
+{
+  "generatedAt": "2026-12-19T02:18:14.400Z",
+  "seed": 20261222,
+  "autoplay": [
+    {
+      "tierIndex": 0,
+      "char": "choeon",
+      "pass": true,
+      "durationMs": 38510,
+      "stepsDone": [
+        "title_start",
+        "tier_0",
+        "char_choeon",
+        "hub_reached",
+        "goshen_3d_walked",
+        "kiln_steps_0_delivered_false",
+        "resumed_true"
+      ],
+      "errors": []
+    },
+    {
+      "tierIndex": 1,
+      "char": "hyu",
+      "pass": true,
+      "durationMs": 38220,
+      "stepsDone": [
+        "title_start",
+        "tier_1",
+        "char_hyu",
+        "hub_reached",
+        "goshen_3d_walked",
+        "kiln_steps_0_delivered_false",
+        "resumed_true"
+      ],
+      "errors": []
+    },
+    {
+      "tierIndex": 2,
+      "char": "onwoo",
+      "pass": true,
+      "durationMs": 38147,
+      "stepsDone": [
+        "title_start",
+        "tier_2",
+        "char_onwoo",
+        "hub_reached",
+        "goshen_3d_walked",
+        "kiln_steps_0_delivered_false",
+        "resumed_true"
+      ],
+      "errors": []
+    }
+  ],
+  "chaos50": [
+    {
+      "id": "C01",
+      "name": "시작 버튼 연속 누르기 (10회 연타)",
+      "pass": true,
+      "durationMs": 5092,
+      "errors": []
+    },
+    {
+      "id": "C02",
+      "name": "캐릭터 빠르게 변경하기 (15회 번갈아 선택)",
+      "pass": true,
+      "durationMs": 1442,
+      "errors": []
+    },
+    {
+      "id": "C03",
+      "name": "대화 중 이동하기 (키보드·터치 입력)",
+      "pass": true,
+      "durationMs": 1767,
+      "errors": []
+    },
+    {
+      "id": "C04",
+      "name": "대화 버튼 연속 누르기 (12회 연타)",
+      "pass": true,
+      "durationMs": 1081,
+      "errors": []
+    },
+    {
+      "id": "C05",
+      "name": "퍼즐 도중 뒤로 가기 (브라우저 History Back)",
+      "pass": true,
+      "durationMs": 1584,
+      "errors": []
+    },
+    {
+      "id": "C06",
+      "name": "퍼즐 실패(막힘) 직후 다시 누르기",
+      "pass": true,
+      "durationMs": 828,
+      "errors": []
+    },
+    {
+      "id": "C07",
+      "name": "아이템/장비 여러 번 획득 시도",
+      "pass": true,
+      "durationMs": 329,
+      "errors": []
+    },
+    {
+      "id": "C08",
+      "name": "장면 전환(워프) 중 화면 터치 연타",
+      "pass": true,
+      "durationMs": 969,
+      "errors": []
+    },
+    {
+      "id": "C09",
+      "name": "목표와 반대 방향으로 계속 이동 (서쪽 벽 밀기)",
+      "pass": true,
+      "durationMs": 2437,
+      "errors": []
+    },
+    {
+      "id": "C10",
+      "name": "벽과 장애물 사이로 대각선 강제 이동",
+      "pass": true,
+      "durationMs": 2147,
+      "errors": []
+    },
+    {
+      "id": "C11",
+      "name": "두 손가락 동시 조작 (멀티터치 이벤트 디스패치)",
+      "pass": true,
+      "durationMs": 1197,
+      "errors": []
+    },
+    {
+      "id": "C12",
+      "name": "조이스틱과 상호작용 동시 입력",
+      "pass": true,
+      "durationMs": 1473,
+      "errors": []
+    },
+    {
+      "id": "C13",
+      "name": "화면 회전 반복 (390x844 <-> 844x390 6회)",
+      "pass": true,
+      "durationMs": 1685,
+      "errors": []
+    },
+    {
+      "id": "C14",
+      "name": "게임 도중 새로고침 (3회 연속)",
+      "pass": true,
+      "durationMs": 1974,
+      "errors": []
+    },
+    {
+      "id": "C15",
+      "name": "브라우저 뒤로/앞으로 가기 연타",
+      "pass": true,
+      "durationMs": 935,
+      "errors": []
+    },
+    {
+      "id": "C16",
+      "name": "절전 및 앱 전환 후 복귀 모의 (visibilitychange + blur/focus)",
+      "pass": true,
+      "durationMs": 1515,
+      "errors": []
+    },
+    {
+      "id": "C17",
+      "name": "네트워크 단절과 복구 모의 (offline -> online)",
+      "pass": true,
+      "durationMs": 1753,
+      "errors": []
+    },
+    {
+      "id": "C18",
+      "name": "로딩 중 화면 종료 및 재진입",
+      "pass": true,
+      "durationMs": 658,
+      "errors": []
+    },
+    {
+      "id": "C19",
+      "name": "캐릭터 변경 후 이어하기",
+      "pass": true,
+      "durationMs": 734,
+      "errors": []
+    },
+    {
+      "id": "C20",
+      "name": "동일 게임 여러 탭 열기 (3개 탭 동시)",
+      "pass": true,
+      "durationMs": 887,
+      "errors": []
+    },
+    {
+      "id": "C21",
+      "name": "보상 수령 직후 종료 후 재접속",
+      "pass": true,
+      "durationMs": 558,
+      "errors": []
+    },
+    {
+      "id": "C22",
+      "name": "엔딩 직전 종료 후 이어하기",
+      "pass": true,
+      "durationMs": 1666,
+      "errors": []
+    },
+    {
+      "id": "C23",
+      "name": "진행 중 연령 변경 (8~10 -> 14~19 -> 8~10)",
+      "pass": true,
+      "durationMs": 433,
+      "errors": []
+    },
+    {
+      "id": "C24",
+      "name": "음향 켜기와 끄기 20회 연속 반복",
+      "pass": true,
+      "durationMs": 396,
+      "errors": []
+    },
+    {
+      "id": "C25",
+      "name": "같은 퍼즐 5회 반복 진입",
+      "pass": true,
+      "durationMs": 1266,
+      "errors": []
+    },
+    {
+      "id": "C26",
+      "name": "[추가] 수레 퍼즐 Z(되돌리기) 40회 연타 (Undo 스택 상한 32 초과)",
+      "pass": true,
+      "durationMs": 714,
+      "errors": []
+    },
+    {
+      "id": "C27",
+      "name": "[추가] 수레 퍼즐 상하좌우 4키 동시 누름",
+      "pass": true,
+      "durationMs": 951,
+      "errors": []
+    },
+    {
+      "id": "C28",
+      "name": "[추가] 초소형 320x568 화면에서 세로/가로 전환",
+      "pass": true,
+      "durationMs": 936,
+      "errors": []
+    },
+    {
+      "id": "C29",
+      "name": "[추가] 초대형 태블릿 1024x1366 화면 진입",
+      "pass": true,
+      "durationMs": 1053,
+      "errors": []
+    },
+    {
+      "id": "C30",
+      "name": "[추가] 잘못된 URL 해시(#unknown-hash-xyz) 진입",
+      "pass": true,
+      "durationMs": 633,
+      "errors": []
+    },
+    {
+      "id": "C31",
+      "name": "[추가] 잘못된 URL 쿼리(?mission=invalid&tier=999) 고센 진입",
+      "pass": true,
+      "durationMs": 618,
+      "errors": []
+    },
+    {
+      "id": "C32",
+      "name": "[추가] 나일강 부두(river-quay.html) 잘못된 해시(#nope) 진입",
+      "pass": true,
+      "durationMs": 624,
+      "errors": []
+    },
+    {
+      "id": "C33",
+      "name": "[추가] 가마 전망대(kiln-lookout.html) 잘못된 해시(#age=99) 진입",
+      "pass": true,
+      "durationMs": 700,
+      "errors": []
+    },
+    {
+      "id": "C34",
+      "name": "[추가] WebGL contextlost 이벤트 강제 발생 (고센 3D)",
+      "pass": true,
+      "durationMs": 1700,
+      "errors": []
+    },
+    {
+      "id": "C35",
+      "name": "[추가] ESC 키 10회 연타 (모달/다이얼로그 닫기 스트레스)",
+      "pass": true,
+      "durationMs": 656,
+      "errors": []
+    },
+    {
+      "id": "C36",
+      "name": "[추가] 탭 키보드 포커스 순회 (Tab 25회)",
+      "pass": true,
+      "durationMs": 528,
+      "errors": []
+    },
+    {
+      "id": "C37",
+      "name": "[추가] 화면 밖 좌표 포인터 드래그 (캔버스 경계 이탈)",
+      "pass": true,
+      "durationMs": 1247,
+      "errors": []
+    },
+    {
+      "id": "C38",
+      "name": "[추가] 우클릭(contextmenu) 반복 호출",
+      "pass": true,
+      "durationMs": 1138,
+      "errors": []
+    },
+    {
+      "id": "C39",
+      "name": "[추가] localStorage 완전 차단(SecurityError) 환경 실행",
+      "pass": true,
+      "durationMs": 808,
+      "errors": []
+    },
+    {
+      "id": "C40",
+      "name": "[추가] 고센 마을 storage 이벤트 외부 변경 주입",
+      "pass": true,
+      "durationMs": 1222,
+      "errors": []
+    },
+    {
+      "id": "C41",
+      "name": "[추가] 2D 성경 메모에 XSS/특수문자(<script><img>이모지) 입력 후 저장",
+      "pass": true,
+      "durationMs": 795,
+      "errors": []
+    },
+    {
+      "id": "C42",
+      "name": "[추가] 초대형 문자열(50KB) 메모 저장 후 로드",
+      "pass": true,
+      "durationMs": 793,
+      "errors": []
+    },
+    {
+      "id": "C43",
+      "name": "[추가] prefers-reduced-motion: reduce 환경 진입",
+      "pass": true,
+      "durationMs": 635,
+      "errors": []
+    },
+    {
+      "id": "C44",
+      "name": "[추가] 3D 호렙(web3d/index.html)에서 빠른 키보드 회전+이동",
+      "pass": true,
+      "durationMs": 1240,
+      "errors": []
+    },
+    {
+      "id": "C45",
+      "name": "[추가] 1인칭 홍해(expedition.html#crossing) 빠른 좌우 전환",
+      "pass": true,
+      "durationMs": 758,
+      "errors": []
+    },
+    {
+      "id": "C46",
+      "name": "[추가] 수르 광야(#desert-campaign) 물 소진 후 복구 루프",
+      "pass": true,
+      "durationMs": 780,
+      "errors": []
+    },
+    {
+      "id": "C47",
+      "name": "[추가] 나일강 부두(river-quay.html) 항아리 정면 충돌 2초 밀기",
+      "pass": true,
+      "durationMs": 1883,
+      "errors": []
+    },
+    {
+      "id": "C48",
+      "name": "[추가] 개구리 마당(river-quay.html#frogs) 빠른 셔터/상호작용 연타",
+      "pass": true,
+      "durationMs": 881,
+      "errors": []
+    },
+    {
+      "id": "C49",
+      "name": "[추가] 흙마당(river-quay.html#dust8) 및 두 목장(#pasture9) 연속 전환",
+      "pass": true,
+      "durationMs": 1168,
+      "errors": []
+    },
+    {
+      "id": "C50",
+      "name": "[추가] 페이지 언로드(pagehide/beforeunload) 연속 발생 시 저장 손실 없음",
+      "pass": true,
+      "durationMs": 1148,
+      "errors": []
+    }
+  ],
+  "fuzzing": {
+    "seed": 20261222,
+    "targetInputs": 10000,
+    "totalValidInputs": 10500,
+    "failures": 0,
+    "scenes": [
+      {
+        "scene": "expedition_road_kiln",
+        "validInputs": 3500,
+        "exceptions": 0,
+        "runtimeErrors": [],
+        "durationMs": 687,
+        "survived": true
+      },
+      {
+        "scene": "goshen_village_3d",
+        "validInputs": 2500,
+        "exceptions": 0,
+        "runtimeErrors": [],
+        "durationMs": 611,
+        "survived": true
+      },
+      {
+        "scene": "nile_quay_3d",
+        "validInputs": 2500,
+        "exceptions": 0,
+        "runtimeErrors": [],
+        "durationMs": 915,
+        "survived": true
+      },
+      {
+        "scene": "demo_2d_hub",
+        "validInputs": 2000,
+        "exceptions": 0,
+        "runtimeErrors": [],
+        "durationMs": 4010,
+        "survived": true
+      }
+    ]
+  },
+  "defects": []
+}

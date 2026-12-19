@@ -1,0 +1,193 @@
+{
+  "generatedAt": "2026-12-19T02:20:16.164Z",
+  "total": 17,
+  "passed": 17,
+  "failed": 0,
+  "defects": [],
+  "results": [
+    {
+      "id": "S01",
+      "name": "이전 버전 저장 불러오기 (v1 2D/고센/수첩)",
+      "durationMs": 1234,
+      "errors": [],
+      "pass": true,
+      "note": "oldNotes preserved=true",
+      "before": {
+        "v": 1,
+        "tier": "t1",
+        "char": "choeon",
+        "done": {
+          "EX-00": true
+        },
+        "cards": [
+          {
+            "ref": "출 1:11",
+            "title": "국고성",
+            "scene": "EX-00",
+            "bonus": false
+          }
+        ],
+        "notes": {
+          "EX-00": "벽돌",
+          "LEGACY_REMOVED_SCENE": "옛날 메모"
+        },
+        "routed": false
+      },
+      "after": {
+        "v": 1,
+        "tier": "t1",
+        "char": "choeon",
+        "done": {
+          "EX-00": true
+        },
+        "cards": [
+          {
+            "ref": "출 1:11",
+            "title": "국고성",
+            "scene": "EX-00",
+            "bonus": false
+          }
+        ],
+        "notes": {
+          "EX-00": "벽돌"
+        },
+        "routed": false,
+        "oldNotes": {
+          "LEGACY_REMOVED_SCENE": "옛날 메모"
+        }
+      }
+    },
+    {
+      "id": "S02",
+      "name": "새 버전으로 이전 (구버전 장면 메모·frog-court v1->v2)",
+      "durationMs": 1982,
+      "errors": [],
+      "pass": true,
+      "note": "migrated oldNotes={\"OLD_SCENE_99\":\"소중한 기록\"}"
+    },
+    {
+      "id": "S03",
+      "name": "2D에서 3D 고센 진입 직후 강제 종료",
+      "durationMs": 3317,
+      "errors": [],
+      "pass": true,
+      "note": "2D save intact=true, goshenKey=present"
+    },
+    {
+      "id": "S04",
+      "name": "3D 고센에서 2D 수첩 복귀 직후 강제 종료",
+      "durationMs": 2417,
+      "errors": [],
+      "pass": true,
+      "note": "goshen step=puzzle, seen=[\"family\"]"
+    },
+    {
+      "id": "S05",
+      "name": "퍼즐 진행 중 종료 후 이어하기 (수레 중간 위치 보존)",
+      "durationMs": 2859,
+      "errors": [],
+      "pass": true,
+      "note": "midRoad len=455, preserved=true"
+    },
+    {
+      "id": "S06",
+      "name": "보상 획득 직후 종료 및 보상 무한 복제 방지",
+      "durationMs": 2636,
+      "errors": [],
+      "pass": true,
+      "note": "cardsBefore=1, cardsAfter=1"
+    },
+    {
+      "id": "S07",
+      "name": "저장 작업 도중 중단 (잘린 JSON 복구 및 백업)",
+      "durationMs": 1004,
+      "errors": [],
+      "pass": true,
+      "note": "backupPreserved=true, warningShown=true"
+    },
+    {
+      "id": "S08",
+      "name": "저장 공간 부족 (QuotaExceededError) 시 기존 저장 보호 및 경고",
+      "durationMs": 909,
+      "errors": [],
+      "pass": true,
+      "note": "saveReturned=false, existingIntact=true, warnShown=true"
+    },
+    {
+      "id": "S09",
+      "name": "잘못된 저장값 (null/배열/문자열/잘못된 타입) 처리",
+      "durationMs": 2193,
+      "errors": [],
+      "pass": true,
+      "note": "2D recovered=true, Goshen recovered=true"
+    },
+    {
+      "id": "S10",
+      "name": "일부 항목이 누락/손상된 저장값 (고센 pos 누락/NaN 및 2D 부분 누락)",
+      "durationMs": 4416,
+      "errors": [],
+      "pass": true,
+      "severity": "P1",
+      "reason": "",
+      "note": "afterMissingPos={\"v\":1,\"step\":\"explore\",\"seen\":[],\"pos\":{\"x\":-6.95,\"z\":-0.2},\"at\":1797646800957}, afterBadPos={\"v\":1,\"step\":\"explore\",\"pos\":{\"x\":-6.95,\"z\":-0.2},\"seen\":[\"family\"],\"at\":1797646802801}"
+    },
+    {
+      "id": "S11",
+      "name": "여러 탭에서 동시 저장 (오래된 탭 덮어쓰기 차단)",
+      "durationMs": 3135,
+      "errors": [],
+      "pass": true,
+      "note": "tab2Saved=true, tab1Blocked=true, finalNote=탭2 최신 기록"
+    },
+    {
+      "id": "S12",
+      "name": "같은 기기에서 다른 연령 선택 시 슬롯 독립성",
+      "durationMs": 750,
+      "errors": [],
+      "pass": true,
+      "note": "youngDone=true, middleDone=false"
+    },
+    {
+      "id": "S13",
+      "name": "다른 캐릭터로 재접속 시 캐릭터·진행도 정합성",
+      "durationMs": 1494,
+      "errors": [],
+      "pass": true,
+      "note": "char=onwoo, done={\"EX-00\":true}"
+    },
+    {
+      "id": "S14",
+      "name": "저장 형식 버전 변경 (v:2 상위 버전 데이터 보호)",
+      "durationMs": 825,
+      "errors": [],
+      "pass": true,
+      "note": "untouchedBeforeWrite=true, backedUpOnWrite=true"
+    },
+    {
+      "id": "S15",
+      "name": "엔딩 이후 재접속 시 완료 상태 및 보상 유지",
+      "durationMs": 925,
+      "errors": [],
+      "pass": true,
+      "note": "demoCards=1, campPassover=true, roadFinished=true"
+    },
+    {
+      "id": "S16",
+      "name": "수첩 원정 저장(road.v1) 범위 이탈 인덱스·좌표 복구",
+      "durationMs": 1372,
+      "errors": [],
+      "pass": true,
+      "severity": "P0",
+      "reason": "",
+      "note": "hasCanvas=true, bodyLen=211"
+    },
+    {
+      "id": "S17",
+      "name": "3D 호렙·요단(bo3d.save.v1) 손상 복구 및 백업",
+      "durationMs": 2663,
+      "errors": [],
+      "pass": true,
+      "note": "3D loaded safely without clobbering unreadable save before user action"
+    }
+  ]
+}

@@ -1,0 +1,1410 @@
+{
+  "scannedAt": "2026-12-19T02:11:06.942Z",
+  "totalCodeFiles": 166,
+  "storageKeyCandidates": {
+    "onyou.exodus.expedition.v1": [
+      "web/expedition/app.js"
+    ],
+    "bo-bright-case-style": [
+      "web/expedition/bright-case.js"
+    ],
+    "onyou.crossing.v1": [
+      "web/expedition/crossing.js",
+      "web/expedition/road.js"
+    ],
+    "onyou.exodus.road.v1": [
+      "web/expedition/crossing.js",
+      "web/expedition/road.js",
+      "web/goshen/village-mission.js",
+      "web/js/app.js"
+    ],
+    "bo-departure-pack-style": [
+      "web/expedition/departure-pack.js"
+    ],
+    "onyou.dust-yard.v1.": [
+      "web/expedition/dust-field.js",
+      "web/expedition/kiln-records.js",
+      "web/js/campaign.js",
+      "web/js/palace-darkness.js"
+    ],
+    "bo_riverbank_v1": [
+      "web/expedition/dust-field.js",
+      "web/expedition/quay.js",
+      "web/goshen/river-mission.js",
+      "web/js/campaign.js",
+      "web/js/palace-first.js"
+    ],
+    "onyou.frog-court.v2.": [
+      "web/expedition/dust-field.js",
+      "web/expedition/frog-field.js",
+      "web/js/campaign.js"
+    ],
+    "onyou.frog-court.v1.": [
+      "web/expedition/dust-field.js",
+      "web/expedition/frog-field.js",
+      "web/js/campaign.js"
+    ],
+    "goshenContinue": [
+      "web/expedition/dust-field.js"
+    ],
+    "onyou.frog-court-preview.v1": [
+      "web/expedition/frog-court-preview.html"
+    ],
+    "onyou.frog-notebook.v1.": [
+      "web/expedition/frog-field.js"
+    ],
+    "onyou.frog-landing-preview.v1": [
+      "web/expedition/frog-landing-preview.html"
+    ],
+    "kiln-lens": [
+      "web/expedition/kiln-lens.js"
+    ],
+    "kiln-lens-frame": [
+      "web/expedition/kiln-lens.js"
+    ],
+    "kiln-lens-glass": [
+      "web/expedition/kiln-lens.js"
+    ],
+    "kiln-lens-controls": [
+      "web/expedition/kiln-lens.js"
+    ],
+    "onyou.kiln-lookout.v1.": [
+      "web/expedition/kiln-lookout.js",
+      "web/js/campaign.js"
+    ],
+    "kiln-picture": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-record-seal": [
+      "web/expedition/kiln-lookout.js",
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-stamps": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-field": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnCanvas": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnHud": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-top": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnGoal": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-top-actions": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnBag": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnPause": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnStick": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-actions": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnHide": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnAct": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnHint": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnNote": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnYardLens": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnYardFrame": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-yard-controls": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnYardCenter": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnShutter": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnYardBack": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnYardFeedback": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnPanel": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnTag": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnTitle": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnBody": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnChoices": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-film-status": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnFilmToggle": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnFilmRestart": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-photos": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-answer": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-thumb": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-inline-hint": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kilnContinue": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-strap": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-buckle": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-strap-end": [
+      "web/expedition/kiln-lookout.js"
+    ],
+    "kiln-record-photo": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-scroll": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-board": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-photos": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-choices": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-instruction": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-target": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-target-name": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-drop": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-chip": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-ghost": [
+      "web/expedition/kiln-records.js"
+    ],
+    "kiln-record-linked": [
+      "web/expedition/kiln-records.js"
+    ],
+    "onyou.two-pastures.v1.": [
+      "web/expedition/pasture-field.js",
+      "web/js/campaign.js"
+    ],
+    "onyou.nile-quay.v1": [
+      "web/expedition/quay.js",
+      "web/js/campaign.js"
+    ],
+    "quay-notes": [
+      "web/expedition/quay.js"
+    ],
+    "quay-river-note": [
+      "web/expedition/quay.js"
+    ],
+    "quay-cover": [
+      "web/expedition/quay.js"
+    ],
+    "kilnOpen": [
+      "web/expedition/quay.js"
+    ],
+    "quay-ripple": [
+      "web/expedition/quay.js"
+    ],
+    "onyou.goshen-village.v1": [
+      "web/expedition/village-shell.js",
+      "web/goshen/village-mission.js",
+      "web/js/app.js"
+    ],
+    "onyou-village": [
+      "web/expedition/village-shell.js"
+    ],
+    "quay-shell": [
+      "web/expedition.html"
+    ],
+    "quay-frame": [
+      "web/expedition.html"
+    ],
+    "goshen-world": [
+      "web/goshen/index.html",
+      "web/goshen/ui.js"
+    ],
+    "bo_goshen_v1": [
+      "web/goshen/mission.js",
+      "web/js/campaign.js"
+    ],
+    "bo_demo_v1": [
+      "web/goshen/mission.js",
+      "web/goshen/river-mission.js",
+      "web/js/app-core.js",
+      "web/js/campaign.js",
+      "web3d/js/game-story.js"
+    ],
+    "bo3d.save.v1": [
+      "web/goshen/mission.js",
+      "web3d/js/game-save.js"
+    ],
+    "bo_goshen_sound_muted_v1": [
+      "web/goshen/river-sound.js",
+      "web/goshen/sound.js"
+    ],
+    "onyou.goshen-village.photos.v1": [
+      "web/goshen/village-mission.js"
+    ],
+    "goshen.html": [
+      "web/js/app.js",
+      "web/js/campaign.js"
+    ],
+    "onyou.campaign.v1": [
+      "web/js/campaign.js",
+      "web3d/js/game.js"
+    ],
+    "kiln-lookout.html": [
+      "web/js/campaign.js",
+      "web/js/palace.js",
+      "web/river-quay.html"
+    ],
+    "bo_scene_music_v1": [
+      "web/js/campaign.js",
+      "web/js/scene-music.js"
+    ],
+    "onyou-save-warning": [
+      "web/js/campaign.js",
+      "web3d/js/game-save.js"
+    ],
+    "onyou-muted-tip": [
+      "web/js/campaign.js"
+    ],
+    "onyou.crossing.campaign.v1.": [
+      "web/js/campaign.js"
+    ],
+    "onyou.desert.campaign.v1.": [
+      "web/js/campaign.js"
+    ],
+    "onyou.field-sketch.v1.": [
+      "web/js/field-observations.js"
+    ],
+    "kiln-counter": [
+      "web/js/palace-hail.js",
+      "web/js/palace-kiln.js"
+    ],
+    "goshenVerse": [
+      "web/js/palace-hail.js"
+    ],
+    "kiln-ash-pile": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-beast": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-pair": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-compare": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-reel": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-details": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-strip": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-mini": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-court": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-witness-photo": [
+      "web/js/palace-kiln.js"
+    ],
+    "kiln-ash": [
+      "web/js/palace-kiln.js"
+    ],
+    "kilnVisit": [
+      "web/js/palace.js"
+    ],
+    "kilnApp": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnCover": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnCoverTitle": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-brand": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-cover-copy": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-rubric": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-intro": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-ages": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-cover-actions": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnStart": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnSound": [
+      "web/kiln-lookout.html"
+    ],
+    "kiln-cover-foot": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnAdult": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnField": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnReport": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnReportTitle": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnReportClose": [
+      "web/kiln-lookout.html"
+    ],
+    "kilnReportBody": [
+      "web/kiln-lookout.html"
+    ],
+    "onyou-kiln-lookout-options": [
+      "web/kiln-lookout.html"
+    ],
+    "bo_horeb_prologue_v1": [
+      "web3d/js/game-prologue.js"
+    ],
+    "bo3d.repair.v1": [
+      "web3d/js/game-save.js"
+    ]
+  },
+  "storageUsageCount": 94,
+  "assetCount": 415,
+  "totalAssetBytes": 295653755,
+  "duplicateGroups": [
+    {
+      "sha256": "1496afa5edc7bd18",
+      "count": 2,
+      "sizeEach": 411207,
+      "wastedBytes": 411207,
+      "files": [
+        "web/assets/horeb/covered.jpg",
+        "web3d/assets/awe/bush_3.jpg"
+      ]
+    },
+    {
+      "sha256": "51df67f4fafe59db",
+      "count": 2,
+      "sizeEach": 409073,
+      "wastedBytes": 409073,
+      "files": [
+        "web/assets/horeb/standing.jpg",
+        "web3d/assets/awe/bush_2.jpg"
+      ]
+    }
+  ],
+  "unusedAssetCount": 210,
+  "unusedAssetBytes": 65052013,
+  "topUnusedAssets": [
+    {
+      "file": "videos/exodus-plagues/plague-all.mp4",
+      "size": 18492762,
+      "ext": ".mp4",
+      "sha256": "9d45add05adf3494",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-plagues/plague-04.mp4",
+      "size": 5434758,
+      "ext": ".mp4",
+      "sha256": "1e37e6dd1e75db81",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-plagues/plague-01.mp4",
+      "size": 4831996,
+      "ext": ".mp4",
+      "sha256": "431c9de161413e90",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-plagues/plague-07.mp4",
+      "size": 2612331,
+      "ext": ".mp4",
+      "sha256": "c8d1b5bbac6f19cf",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-plagues/plague-08.mp4",
+      "size": 1797591,
+      "ext": ".mp4",
+      "sha256": "256be925ba35d034",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-plagues/plague-10.mp4",
+      "size": 1224772,
+      "ext": ".mp4",
+      "sha256": "f2114291dfae6251",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/01.m4a",
+      "size": 733853,
+      "ext": ".m4a",
+      "sha256": "7298dad18f821c3b",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/02.m4a",
+      "size": 533565,
+      "ext": ".m4a",
+      "sha256": "cbd3bf55f076252f",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/09.m4a",
+      "size": 526586,
+      "ext": ".m4a",
+      "sha256": "a5ddda0c437d2640",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/07.m4a",
+      "size": 485212,
+      "ext": ".m4a",
+      "sha256": "db49d7d82bcaefd2",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/10.m4a",
+      "size": 434518,
+      "ext": ".m4a",
+      "sha256": "8b320d4d065daa72",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/wild-sinai-witness.mp3",
+      "size": 421388,
+      "ext": ".mp3",
+      "sha256": "c705a808e2699434",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/horeb/covered.jpg",
+      "size": 411207,
+      "ext": ".jpg",
+      "sha256": "1496afa5edc7bd18",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web3d/assets/awe/bush_3.jpg",
+      "size": 411207,
+      "ext": ".jpg",
+      "sha256": "1496afa5edc7bd18",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web3d/assets/awe/bush_2.jpg",
+      "size": 409073,
+      "ext": ".jpg",
+      "sha256": "51df67f4fafe59db",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/red-sea-coast.mp3",
+      "size": 408788,
+      "ext": ".mp3",
+      "sha256": "7cc4c77bcb9d0dfb",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/08.m4a",
+      "size": 404151,
+      "ext": ".m4a",
+      "sha256": "4b4c25e07fecc9b9",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/palace-hail-goshen.mp3",
+      "size": 377540,
+      "ext": ".mp3",
+      "sha256": "286df23efc1e1139",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/palace-flies-goshen.mp3",
+      "size": 361412,
+      "ext": ".mp3",
+      "sha256": "1645590e48b6a39c",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/05.m4a",
+      "size": 352495,
+      "ext": ".m4a",
+      "sha256": "1af8de1243374033",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/03.m4a",
+      "size": 351001,
+      "ext": ".m4a",
+      "sha256": "696ecb87f8e3146c",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/palace-frogs-yard.mp3",
+      "size": 337220,
+      "ext": ".mp3",
+      "sha256": "a3054ca15c058269",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/06.m4a",
+      "size": 327347,
+      "ext": ".m4a",
+      "sha256": "6254ea9ec44d4dc5",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/wild-tents.mp3",
+      "size": 321092,
+      "ext": ".mp3",
+      "sha256": "e3852c8232168218",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/palace-kiln-workshop.mp3",
+      "size": 320588,
+      "ext": ".mp3",
+      "sha256": "b1067c4249d0965f",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/palace-locust-west.mp3",
+      "size": 317060,
+      "ext": ".mp3",
+      "sha256": "50e194a0954527ed",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/palace-court.mp3",
+      "size": 316052,
+      "ext": ".mp3",
+      "sha256": "8c8eb37130a7ba3a",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/bondage-yard.mp3",
+      "size": 306980,
+      "ext": ".mp3",
+      "sha256": "9ad42dd7d7773811",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/red-sea/shore.webp",
+      "size": 303842,
+      "ext": ".webp",
+      "sha256": "a506b0a4ee066353",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/audio/score/wild-calf-return.mp3",
+      "size": 303452,
+      "ext": ".mp3",
+      "sha256": "933e8ca83cbe63a5",
+      "refCount": 0,
+      "sampleRefs": []
+    }
+  ],
+  "largestAssets": [
+    {
+      "file": "videos/exodus-palace/01.mp4",
+      "size": 24760157,
+      "ext": ".mp4",
+      "sha256": "670bacda73cdc6d9",
+      "refCount": 1,
+      "sampleRefs": [
+        "web/js/palace-story.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/07.mp4",
+      "size": 20406111,
+      "ext": ".mp4",
+      "sha256": "761972cc3e087a79",
+      "refCount": 2,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/test/full/palace-hail.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/02.mp4",
+      "size": 19121797,
+      "ext": ".mp4",
+      "sha256": "e9bf7eca2c6de70d",
+      "refCount": 4,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/build-nile-quay.js",
+        "tools/test/full/palace-frogs.js",
+        "tools/test/full/plague-evidence-film.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-all.mp4",
+      "size": 18492762,
+      "ext": ".mp4",
+      "sha256": "9d45add05adf3494",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/08.mp4",
+      "size": 18315029,
+      "ext": ".mp4",
+      "sha256": "e72db5280079c0cf",
+      "refCount": 2,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/test/full/palace-locust.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/05.mp4",
+      "size": 15427877,
+      "ext": ".mp4",
+      "sha256": "f5d9f45b1a3243bd",
+      "refCount": 3,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/test/full/palace-cattle.js",
+        "tools/test/full/quay-pastures.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/09.mp4",
+      "size": 13887291,
+      "ext": ".mp4",
+      "sha256": "5d54194e67e1342e",
+      "refCount": 2,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/test/full/palace-darkness.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/06.mp4",
+      "size": 12806278,
+      "ext": ".mp4",
+      "sha256": "ce20860ed3be3a7e",
+      "refCount": 3,
+      "sampleRefs": [
+        "web/expedition/kiln-lookout.js",
+        "web/js/palace-story.js",
+        "tools/test/full/palace-kiln.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/03.mp4",
+      "size": 12784172,
+      "ext": ".mp4",
+      "sha256": "f1551800aadb7d2e",
+      "refCount": 4,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/build-nile-quay.js",
+        "tools/test/full/palace-dust.js",
+        "tools/test/full/quay-dust.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/10.mp4",
+      "size": 12747082,
+      "ext": ".mp4",
+      "sha256": "3cf1b4b14a43a339",
+      "refCount": 2,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/test/full/palace-midnight.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/04.mp4",
+      "size": 12510062,
+      "ext": ".mp4",
+      "sha256": "744d101c5ca8c554",
+      "refCount": 2,
+      "sampleRefs": [
+        "web/js/palace-story.js",
+        "tools/test/full/palace-flies.js"
+      ]
+    },
+    {
+      "file": "web/assets/red-sea/red-sea.mp4",
+      "size": 9832294,
+      "ext": ".mp4",
+      "sha256": "55268136412a0aae",
+      "refCount": 3,
+      "sampleRefs": [
+        "web/js/red-sea-play.js",
+        "tools/build-site.js",
+        "tools/build.js"
+      ]
+    },
+    {
+      "file": "web/assets/red-sea/family.mp4",
+      "size": 9355602,
+      "ext": ".mp4",
+      "sha256": "dedf534ced06f9d6",
+      "refCount": 6,
+      "sampleRefs": [
+        "web/js/sea-family.js",
+        "tools/art/sea-family.js",
+        "tools/build-site.js",
+        "tools/build.js",
+        "tools/test/game-server.js"
+      ]
+    },
+    {
+      "file": "web/assets/red-sea/crossing-crowd.mp4",
+      "size": 9024950,
+      "ext": ".mp4",
+      "sha256": "37e2a8a5d30889bb",
+      "refCount": 3,
+      "sampleRefs": [
+        "web/js/red-sea-play.js",
+        "tools/build-site.js",
+        "tools/build.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-04.mp4",
+      "size": 5434758,
+      "ext": ".mp4",
+      "sha256": "1e37e6dd1e75db81",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web3d/assets/jordan-observation.mp4",
+      "size": 4932716,
+      "ext": ".mp4",
+      "sha256": "4ac97abddbc03287",
+      "refCount": 6,
+      "sampleRefs": [
+        "web3d/js/jordan-story.js",
+        "tools/art/jordan-observation.js",
+        "tools/build-site.js",
+        "tools/build3d.js",
+        "tools/test/game-server.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-01.mp4",
+      "size": 4831996,
+      "ext": ".mp4",
+      "sha256": "431c9de161413e90",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-plagues/plague-07.mp4",
+      "size": 2612331,
+      "ext": ".mp4",
+      "sha256": "c8d1b5bbac6f19cf",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/wilderness/morning-dew.mp4",
+      "size": 2397755,
+      "ext": ".mp4",
+      "sha256": "7ea595b47dc23bca",
+      "refCount": 5,
+      "sampleRefs": [
+        "web/js/morning-dew.js",
+        "tools/build-site.js",
+        "tools/build.js",
+        "tools/test/game-server.js",
+        "tools/test/third/morning-dew.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-03.mp4",
+      "size": 2010348,
+      "ext": ".mp4",
+      "sha256": "116b2a7dc648352c",
+      "refCount": 1,
+      "sampleRefs": [
+        "tools/test/full/quay-dust.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-08.mp4",
+      "size": 1797591,
+      "ext": ".mp4",
+      "sha256": "256be925ba35d034",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/wilderness/cloud-lift.mp4",
+      "size": 1577890,
+      "ext": ".mp4",
+      "sha256": "61da107396f14a49",
+      "refCount": 5,
+      "sampleRefs": [
+        "web/js/cloud-lift.js",
+        "tools/build-site.js",
+        "tools/build.js",
+        "tools/test/game-server.js",
+        "tools/test/third/cloud-lift.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-05.mp4",
+      "size": 1577653,
+      "ext": ".mp4",
+      "sha256": "457cc32f484ebeea",
+      "refCount": 1,
+      "sampleRefs": [
+        "tools/test/full/quay-pastures.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-02.mp4",
+      "size": 1497634,
+      "ext": ".mp4",
+      "sha256": "40744e6792a10cba",
+      "refCount": 1,
+      "sampleRefs": [
+        "tools/test/full/plague-evidence-film.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-06.mp4",
+      "size": 1385160,
+      "ext": ".mp4",
+      "sha256": "81bcf42c43625e34",
+      "refCount": 1,
+      "sampleRefs": [
+        "web/expedition/kiln-lookout.js"
+      ]
+    },
+    {
+      "file": "videos/exodus-plagues/plague-10.mp4",
+      "size": 1224772,
+      "ext": ".mp4",
+      "sha256": "f2114291dfae6251",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/01.m4a",
+      "size": 733853,
+      "ext": ".m4a",
+      "sha256": "7298dad18f821c3b",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "web/assets/fonts/GowunBatang-Regular.woff2",
+      "size": 536376,
+      "ext": ".woff2",
+      "sha256": "4b31b8a5ee1b3a88",
+      "refCount": 1,
+      "sampleRefs": [
+        "web/assets/fonts/fonts.css"
+      ]
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/02.m4a",
+      "size": 533565,
+      "ext": ".m4a",
+      "sha256": "cbd3bf55f076252f",
+      "refCount": 0,
+      "sampleRefs": []
+    },
+    {
+      "file": "videos/exodus-palace/endings/voice/09.m4a",
+      "size": 526586,
+      "ext": ".m4a",
+      "sha256": "a5ddda0c437d2640",
+      "refCount": 0,
+      "sampleRefs": []
+    }
+  ],
+  "potentialLeakSites": [
+    {
+      "file": "web/expedition/crossing.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/departure-pack.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/dust-field.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 5,
+      "remWinListeners": 0,
+      "addDocListeners": 2,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/frog-field.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 5,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/frog-landing-preview.html",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/kiln-lens.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 3,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/kiln-lookout.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 4,
+      "cancelRafs": 2,
+      "addWinListeners": 6,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/pasture-field.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 5,
+      "remWinListeners": 0,
+      "addDocListeners": 2,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/quay.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 0,
+      "addWinListeners": 7,
+      "remWinListeners": 0,
+      "addDocListeners": 5,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/expedition/road.js",
+      "setIntervals": 3,
+      "clearIntervals": 7,
+      "rafs": 2,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/goshen/mission.js",
+      "setIntervals": 1,
+      "clearIntervals": 1,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 2,
+      "remWinListeners": 2,
+      "addDocListeners": 1,
+      "remDocListeners": 1
+    },
+    {
+      "file": "web/goshen/river-mission.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 2,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/goshen/world.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/app-scene.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 2,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/brickyard-story.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 5,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 1
+    },
+    {
+      "file": "web/js/calf-field.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/field-observations.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/hail-window.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 3,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/kiln-window.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 1,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/palace-darkness.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/palace-flies.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/palace-kiln.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/passover-story.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 1,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/passover.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/pillar-field.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 1,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/red-sea-play.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 0,
+      "cancelRafs": 0,
+      "addWinListeners": 3,
+      "remWinListeners": 0,
+      "addDocListeners": 4,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/red-sea.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 2,
+      "remWinListeners": 2,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/sinai-field.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/sinai-story.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 5,
+      "cancelRafs": 1,
+      "addWinListeners": 1,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web/js/wilderness.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 5,
+      "remWinListeners": 4,
+      "addDocListeners": 1,
+      "remDocListeners": 1
+    },
+    {
+      "file": "web3d/js/game-awe.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 3,
+      "cancelRafs": 2,
+      "addWinListeners": 3,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web3d/js/game-controls.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 0,
+      "cancelRafs": 0,
+      "addWinListeners": 3,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web3d/js/game-loop.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 1,
+      "remWinListeners": 0,
+      "addDocListeners": 1,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web3d/js/game-ui.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 2,
+      "cancelRafs": 0,
+      "addWinListeners": 0,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    },
+    {
+      "file": "web3d/js/game.js",
+      "setIntervals": 0,
+      "clearIntervals": 0,
+      "rafs": 1,
+      "cancelRafs": 0,
+      "addWinListeners": 2,
+      "remWinListeners": 0,
+      "addDocListeners": 0,
+      "remDocListeners": 0
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-12-19T02:13:24.309Z",
+  "blockedTiles": "#^P~Br",
+  "undoCap": 32,
+  "puzzles": {
+    "kiln": {
+      "name": "고센 수레 퍼즐 (kiln)",
+      "solvable": true,
+      "shortestSteps": 10,
+      "shortestPushes": 5,
+      "shortestPath": [
+        "push(1,0)",
+        "load",
+        "push(1,0)",
+        "walk(0,1)",
+        "walk(1,0)",
+        "push(0,-1)",
+        "walk(-1,0)",
+        "walk(0,-1)",
+        "push(1,0)",
+        "push(1,0)"
+      ],
+      "totalReachableStates": 6507,
+      "solvableStates": 3409,
+      "deadEndStates": 3098,
+      "deadEndRatioPct": 47.61,
+      "distinctOptimalPaths": "3",
+      "gameSolverExhaustiveChecks": 6506,
+      "gameSolverMismatches": 0,
+      "hintPlanVerificationFailures": 0,
+      "randomWalkWinRatePct": 0.2,
+      "randomWalkStuckRatePct": 11.7,
+      "undoStackCap": 32
+    },
+    "desert": {
+      "name": "수르 광야 그늘·물 관리 퍼즐 (desert)",
+      "solvable": true,
+      "initWater": 5,
+      "maxWater": 5,
+      "tentCount": 4,
+      "shortestSteps": 13,
+      "waterRemainingOnShortest": 5,
+      "exploredStates": 51562,
+      "reachableGoalStates": 963
+    },
+    "reeds": {
+      "name": "누이가 보던 강둑 (reeds)",
+      "solvable": true,
+      "sites": [
+        "J",
+        "S"
+      ],
+      "distancesFromStart": {
+        "J": 4,
+        "S": 10
+      }
+    },
+    "frogs": {
+      "name": "처마 밑에서 뛴 것 (frogs)",
+      "solvable": true,
+      "sites": [
+        "F",
+        "K"
+      ],
+      "distancesFromStart": {
+        "F": 5,
+        "K": 9
+      }
+    },
+    "sea": {
+      "name": "뒤에 남은 발자국 (sea)",
+      "solvable": true,
+      "sites": [
+        "E",
+        "A",
+        "H"
+      ],
+      "distancesFromStart": {
+        "E": 13,
+        "A": 5,
+        "H": 7
+      }
+    },
+    "ridge": {
+      "name": "산 위에서 들은 것 (ridge)",
+      "solvable": true,
+      "sites": [
+        "T",
+        "R",
+        "V"
+      ],
+      "distancesFromStart": {
+        "T": 9,
+        "R": 3,
+        "V": 9
+      }
+    },
+    "years": {
+      "name": "구름 아래, 긴 행군 (years)",
+      "solvable": true,
+      "sites": [
+        "E",
+        "Y",
+        "X"
+      ],
+      "distancesFromStart": {
+        "E": 12,
+        "Y": 9,
+        "X": 2
+      }
+    },
+    "quiz_tiers": {
+      "name": "2D 본편 관문/관찰 질문 난이도 (t1/t2/t3)",
+      "tiers": {
+        "t1": {
+          "count": 6,
+          "avgOpts": 2.67,
+          "multiOk": 0,
+          "zeroOk": 0,
+          "avgRandomFirstTryPassPct": 38.9
+        },
+        "t2": {
+          "count": 5,
+          "avgOpts": 3.4,
+          "multiOk": 2,
+          "zeroOk": 0,
+          "avgRandomFirstTryPassPct": 50
+        },
+        "t3": {
+          "count": 1,
+          "avgOpts": 3,
+          "multiOk": 0,
+          "zeroOk": 0,
+          "avgRandomFirstTryPassPct": 33.3
+        }
+      }
+    }
+  },
+  "anomalies": []
+}

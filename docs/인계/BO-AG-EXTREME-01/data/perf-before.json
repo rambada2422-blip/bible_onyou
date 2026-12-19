@@ -1,0 +1,471 @@
+{
+  "generatedAt": "2026-12-19T02:20:41.108Z",
+  "environmentNote": "모의 환경 측정 (Windows Desktop Chromium Headless + SwiftShader/GPU, 실제 휴대폰 실측 아님)",
+  "profiles": [
+    {
+      "profile": "Desktop (1366x768, WebGL ON, Cold)",
+      "simulated": true,
+      "viewport": "1366x768",
+      "webgl": true,
+      "cpuThrottle": 1,
+      "slowNet": false,
+      "warmCache": false,
+      "initialDownloadKB": 4671,
+      "requestCount": 9,
+      "duplicateRequests": [],
+      "homeTtiMs": 211,
+      "homeLoadMs": 796,
+      "goshenLoadMs": 1035,
+      "fps": {
+        "frames": 46,
+        "avgFps": 22.7,
+        "low1PctFps": 15,
+        "avgFrameMs": 44,
+        "p99FrameMs": 66.7,
+        "maxFrameMs": 66.7,
+        "jankFrames": 8
+      },
+      "jsHeapMB": 16.17
+    },
+    {
+      "profile": "Mobile Sim (390x844, WebGL ON, Cold)",
+      "simulated": true,
+      "viewport": "390x844",
+      "webgl": true,
+      "cpuThrottle": 1,
+      "slowNet": false,
+      "warmCache": false,
+      "initialDownloadKB": 4671,
+      "requestCount": 9,
+      "duplicateRequests": [],
+      "homeTtiMs": 130,
+      "homeLoadMs": 662,
+      "goshenLoadMs": 596,
+      "fps": {
+        "frames": 90,
+        "avgFps": 44.8,
+        "low1PctFps": 20,
+        "avgFrameMs": 22.3,
+        "p99FrameMs": 50,
+        "maxFrameMs": 50,
+        "jankFrames": 0
+      },
+      "jsHeapMB": 16.21
+    },
+    {
+      "profile": "Mobile Sim (390x844, WebGL ON, Warm)",
+      "simulated": true,
+      "viewport": "390x844",
+      "webgl": true,
+      "cpuThrottle": 1,
+      "slowNet": false,
+      "warmCache": true,
+      "initialDownloadKB": 3875.9,
+      "requestCount": 9,
+      "duplicateRequests": [],
+      "homeTtiMs": 159,
+      "homeLoadMs": 637,
+      "goshenLoadMs": 588,
+      "fps": {
+        "frames": 90,
+        "avgFps": 44.9,
+        "low1PctFps": 20,
+        "avgFrameMs": 22.3,
+        "p99FrameMs": 50,
+        "maxFrameMs": 50,
+        "jankFrames": 0
+      },
+      "jsHeapMB": 16.24
+    },
+    {
+      "profile": "Mobile CPU 4x Throttle (390x844)",
+      "simulated": true,
+      "viewport": "390x844",
+      "webgl": true,
+      "cpuThrottle": 4,
+      "slowNet": false,
+      "warmCache": false,
+      "initialDownloadKB": 4671,
+      "requestCount": 9,
+      "duplicateRequests": [],
+      "homeTtiMs": 702,
+      "homeLoadMs": 1231,
+      "goshenLoadMs": 1284,
+      "fps": {
+        "frames": 58,
+        "avgFps": 28.6,
+        "low1PctFps": 12,
+        "avgFrameMs": 35,
+        "p99FrameMs": 83.2,
+        "maxFrameMs": 83.2,
+        "jankFrames": 3
+      },
+      "jsHeapMB": 16.22
+    },
+    {
+      "profile": "Mobile Slow Net 200KB/s 170ms (390x844)",
+      "simulated": true,
+      "viewport": "390x844",
+      "webgl": true,
+      "cpuThrottle": 1,
+      "slowNet": true,
+      "warmCache": false,
+      "initialDownloadKB": 4671,
+      "requestCount": 9,
+      "duplicateRequests": [],
+      "homeTtiMs": 13257,
+      "homeLoadMs": 18485,
+      "goshenLoadMs": 6474,
+      "fps": {
+        "frames": 65,
+        "avgFps": 32.3,
+        "low1PctFps": 20,
+        "avgFrameMs": 31,
+        "p99FrameMs": 50,
+        "maxFrameMs": 50,
+        "jankFrames": 0
+      },
+      "jsHeapMB": 16.22
+    },
+    {
+      "profile": "Mobile WebGL OFF (390x844)",
+      "simulated": true,
+      "viewport": "390x844",
+      "webgl": false,
+      "cpuThrottle": 1,
+      "slowNet": false,
+      "warmCache": false,
+      "initialDownloadKB": 4639.2,
+      "requestCount": 8,
+      "duplicateRequests": [],
+      "homeTtiMs": 198,
+      "homeLoadMs": 787,
+      "goshenLoadMs": 97,
+      "fps": {
+        "frames": 121,
+        "avgFps": 60.5,
+        "low1PctFps": 59.5,
+        "avgFrameMs": 16.5,
+        "p99FrameMs": 16.8,
+        "maxFrameMs": 16.8,
+        "jankFrames": 0
+      },
+      "jsHeapMB": 8.39
+    }
+  ],
+  "transitionLeak30x": {
+    "transitions": 30,
+    "first5AvgHeapMB": 8.46,
+    "last5AvgHeapMB": 11.28,
+    "heapGrowthMB": 2.81,
+    "leakSuspected": false,
+    "errors": [],
+    "samples": [
+      {
+        "step": 1,
+        "route": "/index.html",
+        "loadMs": 298,
+        "heapMB": 3.59,
+        "domNodes": 309
+      },
+      {
+        "step": 2,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 715,
+        "heapMB": 13.8,
+        "domNodes": 114
+      },
+      {
+        "step": 3,
+        "route": "/expedition.html#road",
+        "loadMs": 302,
+        "heapMB": 7.95,
+        "domNodes": 153
+      },
+      {
+        "step": 4,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 294,
+        "heapMB": 8.58,
+        "domNodes": 196
+      },
+      {
+        "step": 5,
+        "route": "/index.html",
+        "loadMs": 299,
+        "heapMB": 8.4,
+        "domNodes": 309
+      },
+      {
+        "step": 6,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 454,
+        "heapMB": 15.34,
+        "domNodes": 114
+      },
+      {
+        "step": 7,
+        "route": "/expedition.html#road",
+        "loadMs": 300,
+        "heapMB": 8.66,
+        "domNodes": 153
+      },
+      {
+        "step": 8,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 287,
+        "heapMB": 8.58,
+        "domNodes": 196
+      },
+      {
+        "step": 9,
+        "route": "/index.html",
+        "loadMs": 307,
+        "heapMB": 8.4,
+        "domNodes": 309
+      },
+      {
+        "step": 10,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 501,
+        "heapMB": 15.76,
+        "domNodes": 114
+      },
+      {
+        "step": 11,
+        "route": "/expedition.html#road",
+        "loadMs": 311,
+        "heapMB": 8.66,
+        "domNodes": 153
+      },
+      {
+        "step": 12,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 272,
+        "heapMB": 8.58,
+        "domNodes": 196
+      },
+      {
+        "step": 13,
+        "route": "/index.html",
+        "loadMs": 307,
+        "heapMB": 8.41,
+        "domNodes": 309
+      },
+      {
+        "step": 14,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 542,
+        "heapMB": 15.29,
+        "domNodes": 114
+      },
+      {
+        "step": 15,
+        "route": "/expedition.html#road",
+        "loadMs": 331,
+        "heapMB": 8.66,
+        "domNodes": 153
+      },
+      {
+        "step": 16,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 302,
+        "heapMB": 8.58,
+        "domNodes": 196
+      },
+      {
+        "step": 17,
+        "route": "/index.html",
+        "loadMs": 302,
+        "heapMB": 8.41,
+        "domNodes": 309
+      },
+      {
+        "step": 18,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 543,
+        "heapMB": 15.29,
+        "domNodes": 114
+      },
+      {
+        "step": 19,
+        "route": "/expedition.html#road",
+        "loadMs": 328,
+        "heapMB": 8.66,
+        "domNodes": 153
+      },
+      {
+        "step": 20,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 289,
+        "heapMB": 8.59,
+        "domNodes": 196
+      },
+      {
+        "step": 21,
+        "route": "/index.html",
+        "loadMs": 306,
+        "heapMB": 8.41,
+        "domNodes": 309
+      },
+      {
+        "step": 22,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 550,
+        "heapMB": 15.3,
+        "domNodes": 114
+      },
+      {
+        "step": 23,
+        "route": "/expedition.html#road",
+        "loadMs": 320,
+        "heapMB": 8.66,
+        "domNodes": 153
+      },
+      {
+        "step": 24,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 294,
+        "heapMB": 8.59,
+        "domNodes": 196
+      },
+      {
+        "step": 25,
+        "route": "/index.html",
+        "loadMs": 301,
+        "heapMB": 8.41,
+        "domNodes": 309
+      },
+      {
+        "step": 26,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 491,
+        "heapMB": 15.36,
+        "domNodes": 114
+      },
+      {
+        "step": 27,
+        "route": "/expedition.html#road",
+        "loadMs": 327,
+        "heapMB": 8.66,
+        "domNodes": 153
+      },
+      {
+        "step": 28,
+        "route": "/river-quay.html?tier=young&sound=off#quay",
+        "loadMs": 287,
+        "heapMB": 8.59,
+        "domNodes": 196
+      },
+      {
+        "step": 29,
+        "route": "/index.html",
+        "loadMs": 309,
+        "heapMB": 8.41,
+        "domNodes": 309
+      },
+      {
+        "step": 30,
+        "route": "/goshen.html?mission=village",
+        "loadMs": 484,
+        "heapMB": 15.36,
+        "domNodes": 114
+      }
+    ]
+  },
+  "soakStability": {
+    "realElapsedSec": 18.7,
+    "simulatedPlayMinutes": 60,
+    "note": "실제 경과 시간과 가속 모의 플레이(12사이클 = 60분 분량 장면 전환·이동·퍼즐·캐릭터/음향 전환)를 구분 기록",
+    "cyclesCompleted": 12,
+    "totalErrors": 0,
+    "errors": [],
+    "cycleLogs": [
+      {
+        "cycle": 1,
+        "simulatedMin": 5,
+        "char": "choeon",
+        "heapMB": 8.06,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 2,
+        "simulatedMin": 10,
+        "char": "hyu",
+        "heapMB": 8.1,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 3,
+        "simulatedMin": 15,
+        "char": "onwoo",
+        "heapMB": 8.08,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 4,
+        "simulatedMin": 20,
+        "char": "choeon",
+        "heapMB": 8.11,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 5,
+        "simulatedMin": 25,
+        "char": "hyu",
+        "heapMB": 8.11,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 6,
+        "simulatedMin": 30,
+        "char": "onwoo",
+        "heapMB": 8.11,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 7,
+        "simulatedMin": 35,
+        "char": "choeon",
+        "heapMB": 8.09,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 8,
+        "simulatedMin": 40,
+        "char": "hyu",
+        "heapMB": 8.13,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 9,
+        "simulatedMin": 45,
+        "char": "onwoo",
+        "heapMB": 8.11,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 10,
+        "simulatedMin": 50,
+        "char": "choeon",
+        "heapMB": 8.12,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 11,
+        "simulatedMin": 55,
+        "char": "hyu",
+        "heapMB": 8.11,
+        "errorsSoFar": 0
+      },
+      {
+        "cycle": 12,
+        "simulatedMin": 60,
+        "char": "onwoo",
+        "heapMB": 8.12,
+        "errorsSoFar": 0
+      }
+    ]
+  },
+  "defects": []
+}

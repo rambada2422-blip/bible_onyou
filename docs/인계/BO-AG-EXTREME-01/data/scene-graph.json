@@ -1,0 +1,629 @@
+{
+  "generatedAt": "2026-12-19T02:12:02.190Z",
+  "nodeCount": 43,
+  "edgeCount": 52,
+  "reachableCount": 43,
+  "unreachableCount": 0,
+  "deadEndCount": 0,
+  "totalQuestionsChecked": 24,
+  "endingPaths": {
+    "ending:campaign": [
+      "title",
+      "hub",
+      "camp:blood",
+      "camp:frogs",
+      "camp:gnats",
+      "camp:flies",
+      "camp:livestock",
+      "camp:boils",
+      "camp:hail",
+      "camp:locusts",
+      "camp:darkness",
+      "camp:passover",
+      "leg:sea",
+      "leg:desert",
+      "leg:sinai",
+      "leg:tent",
+      "leg:lab",
+      "ending:campaign"
+    ],
+    "ending:road": [
+      "title",
+      "hub",
+      "road:kiln",
+      "road:reeds",
+      "road:frogs",
+      "road:sea",
+      "road:desert",
+      "road:ridge",
+      "road:years",
+      "ending:road"
+    ],
+    "3d:end": [
+      "title",
+      "hub",
+      "3d:route",
+      "3d:horeb",
+      "3d:watch",
+      "3d:gates",
+      "3d:reward",
+      "3d:free",
+      "3d:end"
+    ]
+  },
+  "anomalies": [],
+  "nodes": [
+    {
+      "id": "title",
+      "group": "core",
+      "label": "표지 (Title)"
+    },
+    {
+      "id": "setup",
+      "group": "core",
+      "label": "연령·캐릭터 선택 (Setup)"
+    },
+    {
+      "id": "hub",
+      "group": "core",
+      "label": "시간표/허브 (Hub)"
+    },
+    {
+      "id": "2d:EX-00",
+      "group": "2d_scene",
+      "label": "EX-00: 애굽의 종살이와 부르짖음",
+      "ref": "출 1:8-14, 2:23-25",
+      "hasGates": true,
+      "hasSpot": false,
+      "hasBack": false,
+      "storyCount": 0
+    },
+    {
+      "id": "2d:EX-01",
+      "group": "2d_scene",
+      "label": "EX-01: 불붙은 떨기나무와 부르심",
+      "ref": "출 3:1-12",
+      "hasGates": true,
+      "hasSpot": false,
+      "hasBack": false,
+      "storyCount": 0
+    },
+    {
+      "id": "2d:EX-09",
+      "group": "2d_scene",
+      "label": "EX-09: 구름 기둥과 불 기둥",
+      "ref": "출 13:17-22",
+      "hasGates": true,
+      "hasSpot": false,
+      "hasBack": false,
+      "storyCount": 0
+    },
+    {
+      "id": "2d:ALT-02",
+      "group": "2d_scene",
+      "label": "ALT-02: 요단 강을 건너는 백성",
+      "ref": "수 3:1-17",
+      "hasGates": false,
+      "hasSpot": true,
+      "hasBack": true,
+      "storyCount": 0
+    },
+    {
+      "id": "2d:ALT-03",
+      "group": "2d_scene",
+      "label": "ALT-03: 요셉이 애굽을 다스리게 됨",
+      "ref": "창 41:37-46",
+      "hasGates": false,
+      "hasSpot": true,
+      "hasBack": true,
+      "storyCount": 0
+    },
+    {
+      "id": "3d:goshen",
+      "group": "3d_scene",
+      "label": "고센 마을 3D (web/goshen/index.html)"
+    },
+    {
+      "id": "road:kiln",
+      "group": "road_map",
+      "label": "수첩 1/7: 해 질 무렵의 일터 (고센)",
+      "ref": "출 1:8–14"
+    },
+    {
+      "id": "road:reeds",
+      "group": "road_map",
+      "label": "수첩 2/7: 누이가 보던 강둑 (나일강)",
+      "ref": "출 2:3–10"
+    },
+    {
+      "id": "road:frogs",
+      "group": "road_map",
+      "label": "수첩 3/7: 처마 밑에서 뛴 것 (애굽의 강가와 집)",
+      "ref": "출 8:1–15"
+    },
+    {
+      "id": "road:sea",
+      "group": "road_map",
+      "label": "수첩 4/7: 뒤에 남은 발자국 (홍해)",
+      "ref": "출 14:21–31, 15:20–21"
+    },
+    {
+      "id": "road:desert",
+      "group": "road_map",
+      "label": "수첩 5/7: 그늘이 사라지기 전에 (수르 광야)",
+      "ref": "출 15:22–27"
+    },
+    {
+      "id": "road:ridge",
+      "group": "road_map",
+      "label": "수첩 6/7: 산 위에서 들은 것 (시내산)",
+      "ref": "출 24:18, 32:1–19·30–35"
+    },
+    {
+      "id": "road:years",
+      "group": "road_map",
+      "label": "수첩 7/7: 구름 아래, 긴 행군 (광야의 후일담)",
+      "ref": "출 40:34–38, 16:35"
+    },
+    {
+      "id": "ending:road",
+      "group": "ending",
+      "label": "수첩 원정 엔딩 (7/7 완료)"
+    },
+    {
+      "id": "camp:blood",
+      "group": "plague_campaign",
+      "label": "1. 강기슭 + 나일강 부두",
+      "page": "goshen -> quay"
+    },
+    {
+      "id": "camp:frogs",
+      "group": "plague_campaign",
+      "label": "2. 개구리가 들어온 집",
+      "page": "quay#frogs"
+    },
+    {
+      "id": "camp:gnats",
+      "group": "plague_campaign",
+      "label": "3. 티끌과 술객의 증언",
+      "page": "quay#dust8"
+    },
+    {
+      "id": "camp:flies",
+      "group": "plague_campaign",
+      "label": "4. 고센의 담길",
+      "page": "goshen"
+    },
+    {
+      "id": "camp:livestock",
+      "group": "plague_campaign",
+      "label": "5. 두 목장의 기록",
+      "page": "quay#pasture9"
+    },
+    {
+      "id": "camp:boils",
+      "group": "plague_campaign",
+      "label": "6. 작업장 바깥 (가마 전망대)",
+      "page": "kiln"
+    },
+    {
+      "id": "camp:hail",
+      "group": "plague_campaign",
+      "label": "7. 우박과 두 밭",
+      "page": "home#palace-hail"
+    },
+    {
+      "id": "camp:locusts",
+      "group": "plague_campaign",
+      "label": "8. 동풍과 서풍",
+      "page": "home#palace-locust"
+    },
+    {
+      "id": "camp:darkness",
+      "group": "plague_campaign",
+      "label": "9. 흑암과 빛이 있는 거처",
+      "page": "home#palace-darkness"
+    },
+    {
+      "id": "camp:passover",
+      "group": "plague_campaign",
+      "label": "10. 유월절의 밤과 출발",
+      "page": "home#palace-midnight"
+    },
+    {
+      "id": "leg:sea",
+      "group": "post_exodus",
+      "label": "후반1. 홍해 (물벽 사이의 길)"
+    },
+    {
+      "id": "leg:desert",
+      "group": "post_exodus",
+      "label": "후반2. 광야 (물과 양식)"
+    },
+    {
+      "id": "leg:sinai",
+      "group": "post_exodus",
+      "label": "후반3. 시내산 (산 아래 진영)"
+    },
+    {
+      "id": "leg:tent",
+      "group": "post_exodus",
+      "label": "후반4. 성막 (구름이 머문 때)"
+    },
+    {
+      "id": "leg:lab",
+      "group": "post_exodus",
+      "label": "후반5. 귀환 (연구실 사진 전달)"
+    },
+    {
+      "id": "ending:campaign",
+      "group": "ending",
+      "label": "본편 최종 엔딩 (연구실 사진 전달)"
+    },
+    {
+      "id": "3d:route",
+      "group": "3d_horeb_jordan",
+      "label": "3D: route"
+    },
+    {
+      "id": "3d:horeb",
+      "group": "3d_horeb_jordan",
+      "label": "3D: horeb"
+    },
+    {
+      "id": "3d:watch",
+      "group": "3d_horeb_jordan",
+      "label": "3D: watch"
+    },
+    {
+      "id": "3d:gates",
+      "group": "3d_horeb_jordan",
+      "label": "3D: gates"
+    },
+    {
+      "id": "3d:reward",
+      "group": "3d_horeb_jordan",
+      "label": "3D: reward"
+    },
+    {
+      "id": "3d:free",
+      "group": "3d_horeb_jordan",
+      "label": "3D: free"
+    },
+    {
+      "id": "3d:end",
+      "group": "3d_horeb_jordan",
+      "label": "3D: end"
+    },
+    {
+      "id": "3d:jordan",
+      "group": "3d_horeb_jordan",
+      "label": "3D: jordan"
+    },
+    {
+      "id": "3d:deduce",
+      "group": "3d_horeb_jordan",
+      "label": "3D: deduce"
+    },
+    {
+      "id": "3d:return",
+      "group": "3d_horeb_jordan",
+      "label": "3D: return"
+    }
+  ],
+  "edges": [
+    {
+      "from": "title",
+      "to": "setup",
+      "label": "탐험 시작",
+      "condition": ""
+    },
+    {
+      "from": "title",
+      "to": "hub",
+      "label": "이어하기",
+      "condition": "hasSave"
+    },
+    {
+      "from": "setup",
+      "to": "hub",
+      "label": "출발 준비 완료",
+      "condition": "tier && char"
+    },
+    {
+      "from": "hub",
+      "to": "2d:EX-00",
+      "label": "장면 진입",
+      "condition": ""
+    },
+    {
+      "from": "2d:EX-00",
+      "to": "hub",
+      "label": "탐험 완료/복귀",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "2d:EX-01",
+      "label": "장면 진입",
+      "condition": ""
+    },
+    {
+      "from": "2d:EX-01",
+      "to": "hub",
+      "label": "탐험 완료/복귀",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "2d:EX-09",
+      "label": "장면 진입",
+      "condition": ""
+    },
+    {
+      "from": "2d:EX-09",
+      "to": "hub",
+      "label": "탐험 완료/복귀",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "2d:ALT-02",
+      "label": "장면 진입",
+      "condition": ""
+    },
+    {
+      "from": "2d:ALT-02",
+      "to": "hub",
+      "label": "탐험 완료/복귀",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "2d:ALT-03",
+      "label": "장면 진입",
+      "condition": ""
+    },
+    {
+      "from": "2d:ALT-03",
+      "to": "hub",
+      "label": "탐험 완료/복귀",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "3d:goshen",
+      "label": "고센 마을 진입",
+      "condition": ""
+    },
+    {
+      "from": "3d:goshen",
+      "to": "road:kiln",
+      "label": "벽돌 마당 -> 수첩 모형 펴기",
+      "condition": ""
+    },
+    {
+      "from": "road:kiln",
+      "to": "3d:goshen",
+      "label": "수레 배달 완료 -> 마을 복귀",
+      "condition": ""
+    },
+    {
+      "from": "road:kiln",
+      "to": "road:reeds",
+      "label": "다음 현장",
+      "condition": ""
+    },
+    {
+      "from": "road:reeds",
+      "to": "road:frogs",
+      "label": "다음 현장",
+      "condition": ""
+    },
+    {
+      "from": "road:frogs",
+      "to": "road:sea",
+      "label": "다음 현장",
+      "condition": ""
+    },
+    {
+      "from": "road:sea",
+      "to": "road:desert",
+      "label": "다음 현장",
+      "condition": ""
+    },
+    {
+      "from": "road:desert",
+      "to": "road:ridge",
+      "label": "다음 현장",
+      "condition": ""
+    },
+    {
+      "from": "road:ridge",
+      "to": "road:years",
+      "label": "다음 현장",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "road:kiln",
+      "label": "출애굽기 수첩/원정 바로가기",
+      "condition": ""
+    },
+    {
+      "from": "road:years",
+      "to": "ending:road",
+      "label": "여정 완료",
+      "condition": ""
+    },
+    {
+      "from": "3d:goshen",
+      "to": "camp:blood",
+      "label": "고센 완료 -> 첫째 재앙",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "camp:blood",
+      "label": "열 재앙 원정 시작",
+      "condition": ""
+    },
+    {
+      "from": "camp:blood",
+      "to": "camp:frogs",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:frogs",
+      "to": "camp:gnats",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:gnats",
+      "to": "camp:flies",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:flies",
+      "to": "camp:livestock",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:livestock",
+      "to": "camp:boils",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:boils",
+      "to": "camp:hail",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:hail",
+      "to": "camp:locusts",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:locusts",
+      "to": "camp:darkness",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:darkness",
+      "to": "camp:passover",
+      "label": "재앙 완료 -> 다음 재앙",
+      "condition": ""
+    },
+    {
+      "from": "camp:passover",
+      "to": "leg:sea",
+      "label": "유월절 출발 -> 홍해",
+      "condition": ""
+    },
+    {
+      "from": "leg:sea",
+      "to": "leg:desert",
+      "label": "구간 완료",
+      "condition": ""
+    },
+    {
+      "from": "leg:desert",
+      "to": "leg:sinai",
+      "label": "구간 완료",
+      "condition": ""
+    },
+    {
+      "from": "leg:sinai",
+      "to": "leg:tent",
+      "label": "구간 완료",
+      "condition": ""
+    },
+    {
+      "from": "leg:tent",
+      "to": "leg:lab",
+      "label": "구간 완료",
+      "condition": ""
+    },
+    {
+      "from": "leg:lab",
+      "to": "ending:campaign",
+      "label": "사진 전달 완료",
+      "condition": ""
+    },
+    {
+      "from": "hub",
+      "to": "3d:route",
+      "label": "3D 호렙/요단 진입",
+      "condition": ""
+    },
+    {
+      "from": "3d:route",
+      "to": "3d:horeb",
+      "label": "EX-01 호렙 선택",
+      "condition": ""
+    },
+    {
+      "from": "3d:route",
+      "to": "3d:jordan",
+      "label": "ALT-02 요단 선택",
+      "condition": ""
+    },
+    {
+      "from": "3d:horeb",
+      "to": "3d:watch",
+      "label": "부품 3개 수집 완료",
+      "condition": ""
+    },
+    {
+      "from": "3d:watch",
+      "to": "3d:gates",
+      "label": "떨기나무 관찰 완료",
+      "condition": ""
+    },
+    {
+      "from": "3d:gates",
+      "to": "3d:reward",
+      "label": "관문 질문 통과",
+      "condition": ""
+    },
+    {
+      "from": "3d:reward",
+      "to": "3d:free",
+      "label": "보상 수령",
+      "condition": ""
+    },
+    {
+      "from": "3d:free",
+      "to": "3d:end",
+      "label": "자유 탐험 종료",
+      "condition": ""
+    },
+    {
+      "from": "3d:jordan",
+      "to": "3d:deduce",
+      "label": "요단 단서 수집 완료",
+      "condition": ""
+    },
+    {
+      "from": "3d:deduce",
+      "to": "3d:return",
+      "label": "시대 추리 통과",
+      "condition": ""
+    },
+    {
+      "from": "3d:return",
+      "to": "3d:route",
+      "label": "복귀",
+      "condition": ""
+    }
+  ],
+  "mermaid": "flowchart TD\n  title[\"표지 (Title)\"]\n  setup[\"연령·캐릭터 선택 (Setup)\"]\n  hub[\"시간표/허브 (Hub)\"]\n  2d_EX_00[\"EX-00: 애굽의 종살이와 부르짖음\"]\n  2d_EX_01[\"EX-01: 불붙은 떨기나무와 부르심\"]\n  2d_EX_09[\"EX-09: 구름 기둥과 불 기둥\"]\n  2d_ALT_02[\"ALT-02: 요단 강을 건너는 백성\"]\n  2d_ALT_03[\"ALT-03: 요셉이 애굽을 다스리게 됨\"]\n  3d_goshen[\"고센 마을 3D (web/goshen/index.html)\"]\n  road_kiln[\"수첩 1/7: 해 질 무렵의 일터 (고센)\"]\n  road_reeds[\"수첩 2/7: 누이가 보던 강둑 (나일강)\"]\n  road_frogs[\"수첩 3/7: 처마 밑에서 뛴 것 (애굽의 강가와 집)\"]\n  road_sea[\"수첩 4/7: 뒤에 남은 발자국 (홍해)\"]\n  road_desert[\"수첩 5/7: 그늘이 사라지기 전에 (수르 광야)\"]\n  road_ridge[\"수첩 6/7: 산 위에서 들은 것 (시내산)\"]\n  road_years[\"수첩 7/7: 구름 아래, 긴 행군 (광야의 후일담)\"]\n  ending_road[\"수첩 원정 엔딩 (7/7 완료)\"]\n  camp_blood[\"1. 강기슭 + 나일강 부두\"]\n  camp_frogs[\"2. 개구리가 들어온 집\"]\n  camp_gnats[\"3. 티끌과 술객의 증언\"]\n  camp_flies[\"4. 고센의 담길\"]\n  camp_livestock[\"5. 두 목장의 기록\"]\n  camp_boils[\"6. 작업장 바깥 (가마 전망대)\"]\n  camp_hail[\"7. 우박과 두 밭\"]\n  camp_locusts[\"8. 동풍과 서풍\"]\n  camp_darkness[\"9. 흑암과 빛이 있는 거처\"]\n  camp_passover[\"10. 유월절의 밤과 출발\"]\n  leg_sea[\"후반1. 홍해 (물벽 사이의 길)\"]\n  leg_desert[\"후반2. 광야 (물과 양식)\"]\n  leg_sinai[\"후반3. 시내산 (산 아래 진영)\"]\n  leg_tent[\"후반4. 성막 (구름이 머문 때)\"]\n  leg_lab[\"후반5. 귀환 (연구실 사진 전달)\"]\n  ending_campaign[\"본편 최종 엔딩 (연구실 사진 전달)\"]\n  3d_route[\"3D: route\"]\n  3d_horeb[\"3D: horeb\"]\n  3d_watch[\"3D: watch\"]\n  3d_gates[\"3D: gates\"]\n  3d_reward[\"3D: reward\"]\n  3d_free[\"3D: free\"]\n  3d_end[\"3D: end\"]\n  3d_jordan[\"3D: jordan\"]\n  3d_deduce[\"3D: deduce\"]\n  3d_return[\"3D: return\"]\n  title -->|\"탐험 시작\"| setup\n  title -->|\"이어하기\"| hub\n  setup -->|\"출발 준비 완료\"| hub\n  hub -->|\"장면 진입\"| 2d_EX_00\n  2d_EX_00 -->|\"탐험 완료/복귀\"| hub\n  hub -->|\"장면 진입\"| 2d_EX_01\n  2d_EX_01 -->|\"탐험 완료/복귀\"| hub\n  hub -->|\"장면 진입\"| 2d_EX_09\n  2d_EX_09 -->|\"탐험 완료/복귀\"| hub\n  hub -->|\"장면 진입\"| 2d_ALT_02\n  2d_ALT_02 -->|\"탐험 완료/복귀\"| hub\n  hub -->|\"장면 진입\"| 2d_ALT_03\n  2d_ALT_03 -->|\"탐험 완료/복귀\"| hub\n  hub -->|\"고센 마을 진입\"| 3d_goshen\n  3d_goshen -->|\"벽돌 마당 -> 수첩 모형 펴기\"| road_kiln\n  road_kiln -->|\"수레 배달 완료 -> 마을 복귀\"| 3d_goshen\n  road_kiln -->|\"다음 현장\"| road_reeds\n  road_reeds -->|\"다음 현장\"| road_frogs\n  road_frogs -->|\"다음 현장\"| road_sea\n  road_sea -->|\"다음 현장\"| road_desert\n  road_desert -->|\"다음 현장\"| road_ridge\n  road_ridge -->|\"다음 현장\"| road_years\n  hub -->|\"출애굽기 수첩/원정 바로가기\"| road_kiln\n  road_years -->|\"여정 완료\"| ending_road\n  3d_goshen -->|\"고센 완료 -> 첫째 재앙\"| camp_blood\n  hub -->|\"열 재앙 원정 시작\"| camp_blood\n  camp_blood -->|\"재앙 완료 -> 다음 재앙\"| camp_frogs\n  camp_frogs -->|\"재앙 완료 -> 다음 재앙\"| camp_gnats\n  camp_gnats -->|\"재앙 완료 -> 다음 재앙\"| camp_flies\n  camp_flies -->|\"재앙 완료 -> 다음 재앙\"| camp_livestock\n  camp_livestock -->|\"재앙 완료 -> 다음 재앙\"| camp_boils\n  camp_boils -->|\"재앙 완료 -> 다음 재앙\"| camp_hail\n  camp_hail -->|\"재앙 완료 -> 다음 재앙\"| camp_locusts\n  camp_locusts -->|\"재앙 완료 -> 다음 재앙\"| camp_darkness\n  camp_darkness -->|\"재앙 완료 -> 다음 재앙\"| camp_passover\n  camp_passover -->|\"유월절 출발 -> 홍해\"| leg_sea\n  leg_sea -->|\"구간 완료\"| leg_desert\n  leg_desert -->|\"구간 완료\"| leg_sinai\n  leg_sinai -->|\"구간 완료\"| leg_tent\n  leg_tent -->|\"구간 완료\"| leg_lab\n  leg_lab -->|\"사진 전달 완료\"| ending_campaign\n  hub -->|\"3D 호렙/요단 진입\"| 3d_route\n  3d_route -->|\"EX-01 호렙 선택\"| 3d_horeb\n  3d_route -->|\"ALT-02 요단 선택\"| 3d_jordan\n  3d_horeb -->|\"부품 3개 수집 완료\"| 3d_watch\n  3d_watch -->|\"떨기나무 관찰 완료\"| 3d_gates\n  3d_gates -->|\"관문 질문 통과\"| 3d_reward\n  3d_reward -->|\"보상 수령\"| 3d_free\n  3d_free -->|\"자유 탐험 종료\"| 3d_end\n  3d_jordan -->|\"요단 단서 수집 완료\"| 3d_deduce\n  3d_deduce -->|\"시대 추리 통과\"| 3d_return\n  3d_return -->|\"복귀\"| 3d_route"
+}

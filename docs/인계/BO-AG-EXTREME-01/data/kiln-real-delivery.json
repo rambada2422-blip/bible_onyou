@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-12-19T02:24:20.172Z",
+  "results": [
+    {
+      "char": "choeon",
+      "tier": "t1",
+      "pass": true,
+      "undoWorked": true,
+      "loaded": true,
+      "delivered": true,
+      "steps": 9,
+      "pushes": 5,
+      "errors": []
+    },
+    {
+      "char": "hyu",
+      "tier": "t2",
+      "pass": true,
+      "undoWorked": true,
+      "loaded": true,
+      "delivered": true,
+      "steps": 9,
+      "pushes": 5,
+      "errors": []
+    },
+    {
+      "char": "onwoo",
+      "tier": "t3",
+      "pass": true,
+      "undoWorked": true,
+      "loaded": true,
+      "delivered": true,
+      "steps": 9,
+      "pushes": 5,
+      "errors": []
+    }
+  ]
+}
