@@ -8,7 +8,8 @@
 // 2) 8~10세 568×320 (시내산 사진 없이 성막부터): 홈을 먼저 짚은 그때 금빛 부품이 창 안. 담을 자리를 손가락으로 짚은 그때 금빛 셔터
 //    '사진 찍고 연구실로 돌아가기'가 창 안. 풍경을 바꾸는 단추와 키보드로 짚은 홈·자리는 창을 옮기지 않는다. 키보드로 짚은 그 홈·자리를
 //    다음에 손가락으로 짚으면 손가락으로 본다 (홈은 스크립트가 초점을 옮겨 :focus-visible로는 가릴 수 없다. 마지막 입력으로 가린다).
-// 3) 11~13세 844×340 (시내산 사진 있음): 금빛 부품이 없으니 홈을 먼저 짚어도 창은 그대로. 사진을 손가락으로 고른 그때 원래 색
+// 3) 11~13세 844×340 (시내산 사진 있음): 금빛 부품은 없다. 홈을 먼저 짚은 그때 첫 부품과 안내 글이 창 안 (고침 123. 고침 122 때는
+//    여기서 '창 그대로'를 확인했는데, 그것이 봇 222·223판이 막힌 자리라 고침 123이 바꾸었다). 사진을 손가락으로 고른 그때 원래 색
 //    '이 사진을 들고 귀환하기'가 창 안 (11세 이상도 같은 자리라 창 밖이었다). 키보드로 사진을 고르면 창은 그대로다.
 // 4) 옛 사파리 흉내 (Element.matches가 ':focus-visible'에서 오류, iOS 15.4 전): 8~10세 844×340 사진 없이 조립·사진·연구실까지
 //    페이지 오류 없이 가고, 홈을 먼저 짚은 그때·자리를 짚은 그때 금빛 단추가 창 안 (전에는 부품·홈을 누를 때마다 오류가 났다).
@@ -105,7 +106,8 @@ async function slotFirst(p, name, young) {
   else assert.equal(before, null, name + ': 11세 이상은 처음에 금빛 부품이 없다');
   const slot = p.locator('.rv-dialog .rv-socket').first();
   await slot.scrollIntoViewIfNeeded();
-  const scroll = await scrollOf(p);
+  // 고침 123의 전제: 홈을 짚기 전에는 부품함 (첫 부품)이 창 밖이다 (가로 화면).
+  if (!young) assert.equal((await inside(p, '.rv-part:not(:disabled)')).seen, false, name + ': 홈을 짚기 전 첫 부품은 창 밖 (이 시험의 전제)');
   await tapCenter(p, slot);
   await p.waitForTimeout(400);
   assert.match(await p.locator('.rv-feedback').innerText(), /부품함에서 먼저/, name + ': 홈을 먼저 짚은 안내 글 그대로');
@@ -115,7 +117,12 @@ async function slotFirst(p, name, young) {
     assert.equal(after.gold, true, name + ': 그 부품은 금빛');
   } else {
     assert.equal(after, null, name + ': 11세 이상은 금빛 부품 없음');
-    assert.equal(await scrollOf(p), scroll, name + ': 금빛 부품이 없으면 창은 그대로');
+    // 고침 123: 금빛이 없어도 손가락으로 홈을 먼저 짚은 그때 첫 부품 (부품함)과 안내 글이 창 안이다. 어느 부품인지는 알리지 않는다.
+    const first = await inside(p, '.rv-part:not(:disabled)'), note = await inside(p, '.rv-feedback');
+    assert(first.seen, name + ': 홈을 먼저 짚은 그때 첫 부품이 창 안 (고침 123) ' + JSON.stringify(first));
+    assert.equal(first.gold, false, name + ': 그 부품은 원래 색');
+    assert(note.seen, name + ': 안내 글이 창 안 (고침 123) ' + JSON.stringify(note));
+    return first;
   }
   return after;
 }
@@ -208,7 +215,7 @@ async function eightNone(browser, origin, lines, {size, key, oldSafari}) {
 async function elevenOwn(browser, origin, lines) {
   const name = '11~13세 844×340 시내산 사진 있음';
   const {context, p, errors} = await open(browser, origin, {age:1, size:{width:844, height:340}, own:true});
-  await slotFirst(p, name, false);
+  const first = await slotFirst(p, name, false);
   await R.assemble(p);
   await p.locator('#rv-title').filter({hasText:'가져갈 사진 한 장'}).waitFor();
   const carry = '.rv-primary';
@@ -236,7 +243,7 @@ async function elevenOwn(browser, origin, lines) {
   assert.equal(await scrollOf(p), 0, name + ': 연구실은 맨 위에서 시작');
   assert.deepEqual(errors, [], name + ': 페이지 오류');
   await context.close();
-  lines.push(name + ': 홈 먼저 → 창 그대로 (금빛 없음), 키보드로 고르면 창 그대로, 손가락으로 고른 뒤 원래 색 단추 창 안 (' + v.top + '~' + v.bottom + ')');
+  lines.push(name + ': 홈 먼저 → 금빛 없이 첫 부품·안내 글 창 안 (' + first.top + '~' + first.bottom + ' / 창 ' + first.window.join('~') + ', 고침 123), 키보드로 고르면 창 그대로, 손가락으로 고른 뒤 원래 색 단추 창 안 (' + v.top + '~' + v.bottom + ')');
 }
 
 (async () => {
