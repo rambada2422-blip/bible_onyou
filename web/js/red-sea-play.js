@@ -621,8 +621,11 @@
           video.pause();
           return {muted:video.muted||video.volume===0,leave(){
             finished();
-            if(!playing||closed||!video.isConnected)return;
-            play();return playPause;
+            if(closed||!video.isConnected)return;
+            if(playing)play();
+            // 고침 111: 가족 사진으로 행렬의 할 일을 다 마쳤으면 금빛 나가는 단추로 돌아간다 (맨 위라 창을 닫은 뒤 화면이 그 단추까지 올라간다).
+            if(screen.hasAttribute('data-finished'))return closeButton;
+            return playing?playPause:undefined;
           }};
         }));
         screen.append(lab);
@@ -645,7 +648,11 @@
         restoreView=()=>{
           restoreView=null;lab.hidden=true;lab.replaceChildren();markPhotos();
           nav.hidden=body.hidden=false;
-          targets[index].focus();
+          // 고침 111 (아이 흉내 157·158판 둘째, 12-19): 마지막 찾기를 마치고 돌아오면 전에는 그 찾기 단추로 내려가, 다 마친 뒤 하나 남은
+          // 금빛 나가는 단추('홍해 영상으로 돌아가기', 맨 위)가 화면 위로 밀려났다 (844×390·844×340·568×320·390×664, 세 나이 모두).
+          // 봇은 진한 장면 칩만 거듭 누르다 '같은 화면 10번'에 멈췄다. 다 마쳤으면 그 나가는 단추로 돌아간다. 다 마치기 전은 그대로다.
+          if(screen.hasAttribute('data-finished')){closeButton.focus({preventScroll:true});closeButton.scrollIntoView({block:'nearest'});}
+          else targets[index].focus();
           if(playing)play();
         };
         observe(lab,index,restoreView);
