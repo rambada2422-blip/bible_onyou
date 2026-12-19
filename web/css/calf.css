@@ -60,7 +60,7 @@
 .cf-attached {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .cf-attached figure {margin:0;font-size:.86rem}
 .cf-attached img {display:block;width:100%;border:1px solid #f2d299}
-.cf-lift {user-select:none;touch-action:none;cursor:grab}
+.cf-lift {user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
 .cf-lift img {pointer-events:none}
 .cf-bar .cf-lift.cf-lifted {position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-80%) rotate(-3deg);margin:0;opacity:.9;filter:drop-shadow(0 3px 4px #29201866)}
 .cf-bar .cf-aim {outline:3px solid #cf792e;outline-offset:-3px}

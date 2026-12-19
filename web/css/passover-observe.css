@@ -51,7 +51,7 @@
 .kit-picture .kit-known {background:#204840f0;border-style:solid}
 .kit-picture .kit-help,.kit-picture .kit-over {background:#fff4ca;color:#253e36;box-shadow:0 0 0 4px #ffdf9e6b}
 .kit-card.pf-action {display:grid;position:relative;justify-items:center;align-items:center;gap:2px;background:#fffaf1;
-  padding:4px;border:1px solid #b39a6f;touch-action:none;user-select:none}
+  padding:4px;border:1px solid #b39a6f;touch-action:none;user-select:none;-webkit-user-select:none}
 .kit-card.kit-known::before {content:'✓';position:absolute;top:0;left:0;padding:0 .35em;background:#225047;color:white;border-radius:.4em;z-index:1}
 .kit-card[aria-pressed=true] {border-color:#21493c;box-shadow:0 0 0 2px #21493c inset;background:#ffdfaa}
 .kit-crop {position:relative;overflow:hidden;width:min(100%,8dvh);aspect-ratio:1;border-radius:.33rem;pointer-events:none}

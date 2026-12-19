@@ -12,7 +12,7 @@ dialog.pt-dialog {width:min(94vw,580px);padding:12px;border:1px solid #9a875f;ma
 .pt-dialog small {font-size:.8rem;color:#f6d399}
 .pt-dialog section {min-width:0}
 .pt-dialog :focus-visible {outline:3px solid #ffdb7f;outline-offset:2px}
-.pt-dialog .pt-stage {position:relative;isolation:isolate;width:min(100%,55dvh);margin:auto;aspect-ratio:900/835;border-radius:9px;overflow:hidden;touch-action:none;cursor:ns-resize;user-select:none;background:#1c2541}
+.pt-dialog .pt-stage {position:relative;isolation:isolate;width:min(100%,55dvh);margin:auto;aspect-ratio:900/835;border-radius:9px;overflow:hidden;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;background:#1c2541}
 .pt-stage>img,.pt-cut img {display:block;pointer-events:none;position:absolute;width:100%;height:auto;max-width:none;inset:auto 0 calc(-21% - var(--rise,0%))}
 .pt-cut {position:absolute;inset:0;clip-path:inset(0 59% 0 0);background:#594637}
 .pt-cut img {bottom:calc(-21% - var(--lift))}
@@ -59,7 +59,7 @@ dialog.pt-dialog {width:min(94vw,580px);padding:12px;border:1px solid #9a875f;ma
 }
 
 /* EX-09 본문 그림. 글과 하단 진행 단추에는 자리를 더 요구하지 않는다. */
-.stage:has(.pr-panel) .art > svg {touch-action:pinch-zoom;user-select:none;cursor:crosshair}
+.stage:has(.pr-panel) .art > svg {touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;cursor:crosshair}
 .stage:has(.pr-panel) :is(.hud,.dots) {pointer-events:none}
 .stage:has(.pr-panel) .hud button {pointer-events:auto}
 .stage:has(.pr-panel) .dots {inset:auto auto 27px 12px;background:#19263ca6;border-radius:24px;padding:5px 8px}

@@ -11,7 +11,7 @@
 .sf-scene { position:relative; min-width:0; border:1px solid #c1a16d7d; border-radius:10px; overflow:hidden; background:#101c1e; box-shadow:0 12px 34px #07111166; align-self:start; }
 .sf-scene-title { background:#142324; color:#ffefd0; padding:6px 12px; display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; column-gap:12px; font-size:.9rem; }
 .sf-scene-title span { color:#dcc292; }
-.sf-board { position:relative; isolation:isolate; width:100%; aspect-ratio:1672/941; overflow:hidden; touch-action:none; user-select:none; background:#293c3b; cursor:crosshair; }
+.sf-board { position:relative; isolation:isolate; width:100%; aspect-ratio:1672/941; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; background:#293c3b; cursor:crosshair; }
 .sf-board[tabindex]:focus-visible { outline:3px solid #f8ce78; outline-offset:-4px; }
 .sf-world,.sf-film-strip img { width:100%; height:100%; display:block; object-fit:fill; pointer-events:none; }
 .sf-film-strip { position:absolute; inset:0; clip-path:inset(35% 0 0); background:#35423b; overflow:hidden; }
@@ -124,7 +124,7 @@
 
 /* 탐험대의 사진과 장비가 시내산에서 연구실까지 이어진다. */
 .sf-scene .sf-empty-print,.sf-note .sf-empty-print {border:2px dashed #c39b64;box-shadow:none;}
-.rv-dialog .rv-part {touch-action:none;user-select:none;}
+.rv-dialog .rv-part {touch-action:none;user-select:none;-webkit-user-select:none;}
 .rv-dialog .rv-part img {pointer-events:none;}
 .rv-drag {position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:4;display:grid;place-items:center;width:48px;height:48px;background:#ffe1a0cc;color:#254448;font-size:2rem;border:2px solid #725225;border-radius:50%;}
 .rv-socket.rv-hover,.rv-socket.rv-hint {box-shadow:0 0 0 5px #ffdc74aa;}

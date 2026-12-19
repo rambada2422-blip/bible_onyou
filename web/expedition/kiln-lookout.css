@@ -99,7 +99,7 @@ button:disabled { opacity: .55; cursor: default; }
 .kiln-photos .kiln-thumb { display: block; margin: 0; overflow: hidden; aspect-ratio: 5/4; border-radius: 4px; }
 .kiln-photos [data-kiln-photo="frog"] img { transform: scale(3); transform-origin: 32% 91%; }
 .kiln-lens-frame { display: block; position: relative; width: min(100%, 42dvh); max-width: 345px; aspect-ratio: 9/8; margin: .45rem auto .65rem; padding: 0; overflow: hidden; border: 0; border-radius: 8px; touch-action: none; cursor: crosshair; }
-.kiln-lens-frame > img { display: block; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+.kiln-lens-frame > img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .kiln-lens-glass { position: absolute; width: 32%; aspect-ratio: 1; overflow: hidden; transform: translate(-50%,-50%); border: 3px solid #fff1c7; border-radius: 100%; box-shadow: 0 0 0 2px #4e3f30, 0 4px 11px #29201788; pointer-events: none; }
 .kiln-lens-glass img { position: absolute; max-width: none; }
 .kiln-lens-glass::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid #fff1c7; border-radius: 50%; left: calc(50% - 3px); top: calc(50% - 3px); }

@@ -16,7 +16,7 @@
 .river-layout {display:grid; gap:clamp(10px,2vw,32px); align-items:center; max-width:520px;}
 .river-name {font:700 clamp(26px,4vw,44px)/1.14 var(--f-verse); letter-spacing:-.035em; margin:3px 0 12px; color:#fff4d6;}
 .river-map {position:relative; width:100%; aspect-ratio:var(--river-cols) / var(--river-rows); border:3px solid #ddbb82; border-radius:11px; overflow:hidden; box-shadow:0 0 0 2px #514833,0 9px 26px #04151966; background:#297773;}
-.river-canvas {display:block; width:100%; height:100%; touch-action:none; user-select:none;}
+.river-canvas {display:block; width:100%; height:100%; touch-action:none; user-select:none; -webkit-user-select:none;}
 .river-stats {display:flex; justify-content:space-between; padding:6px 2px 0; gap:6px; color:#c3dace; font-size:14px;}
 .river-stats .reed-found {color:#f0d48d;}
 .river-cockpit {text-align:center; min-width:0;}
@@ -156,7 +156,7 @@
 .river-replay .river-track-caption {margin:0;line-height:1.45;font-size:15px}
 .river-log-list li:has(.river-replay) {grid-template-columns:minmax(0,1fr) auto}
 .river-log-list .river-entry {min-width:0}
-.river-wheel {touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.river-wheel {touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .river-journal .river-find,.river-result .river-find {margin-block:8px 2px;font-size:15px;color:#ffdfa4}
 @media (max-width:390px),(max-height:450px){
   .river-stats {font-size:13px;gap:3px}

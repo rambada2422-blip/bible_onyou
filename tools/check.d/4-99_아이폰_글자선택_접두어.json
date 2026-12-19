@@ -1,0 +1,1 @@
+{"name": "크리스마스 최종판 고침 103 (12-19) · 아이폰·아이패드 사파리는 글자 선택 막기를 '-webkit-user-select'로만 앎 · 원본 스타일 (web·web3d)과 묶은 문서 일곱 개에서 'user-select: none'이 있는 규칙마다 접두어 판도 있음 (길게 누르는 홍해 '몸 낮추기'·'짐 함께 들기'·원정 행동 단추, 끌어 옮기는 조각·그림판), 홍해 건너기 단추에는 길게 누를 때 아이폰 메뉴를 막는 '-webkit-touch-callout: none'", "script": "tools/test/full/ios-user-select.js", "minutes": 2}

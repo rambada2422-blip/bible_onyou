@@ -265,7 +265,7 @@ button:disabled {cursor:default}
   background:linear-gradient(180deg,#30483f 0,#30483f calc(var(--gs-places-top,8.5rem) - .4rem),#d8c7a0 calc(var(--gs-places-top,8.5rem) - .4rem),#eadfc4)}
 .gs-places[data-count="3"] {grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto}
 .gs-place {display:flex;flex-direction:column;width:min(100%,32rem);min-height:0;overflow:hidden;padding:0;border:2px solid #8d7a57;border-radius:14px;background:#fffaf0;color:#2b3a31;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 8px #2a332a40}
-.gs-place img {flex:1 1 auto;min-height:0;width:100%;object-fit:cover;object-position:50% 55%;display:block;-webkit-user-drag:none;user-select:none}
+.gs-place img {flex:1 1 auto;min-height:0;width:100%;object-fit:cover;object-position:50% 55%;display:block;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .gs-place[data-place="bank"] img {object-position:50% 62%}
 .gs-place-words {flex:none;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem .8rem;min-height:44px}
 .gs-place-words strong {font-size:1rem;font-weight:800;overflow-wrap:anywhere;word-break:keep-all}

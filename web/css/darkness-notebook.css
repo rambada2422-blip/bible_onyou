@@ -26,7 +26,7 @@
 .dn-desk button:focus-visible {outline:3px solid #bd4414;outline-offset:-3px;box-shadow:inset 0 0 0 5px #fff}
 .dn-views {display:grid;gap:6px;align-content:center;justify-self:center;align-self:center;width:100%}
 .dn-views .dn-photo {display:block;width:100%;padding:0;border:0;position:relative;overflow:hidden;
-  border-radius:9px;aspect-ratio:16/9;touch-action:none;user-select:none;cursor:crosshair;background:#302e24}
+  border-radius:9px;aspect-ratio:16/9;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;background:#302e24}
 .dn-photo>img,.dn-originals img {display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .dn-photo>span:last-child,.dn-print>b {
   position:absolute;left:4px;bottom:4px;border:1px solid #ffe4a3;border-radius:6px;

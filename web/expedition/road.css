@@ -594,6 +594,7 @@ body.on-road {
   touch-action: manipulation;
   -webkit-touch-callout: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 .rd-actions #rd-act.rd-held { background: #b4e4d9; box-shadow: inset 0 0 0 3px #478074; }
 #rd-dialog .rd-secret {
@@ -776,7 +777,7 @@ body.on-road {
 #rd-dialog .rd-compare {color:#f6ce86}
 .rd-flask {position:relative;overflow:hidden;border-radius:8px;line-height:1;}
 .rd-flask svg {display:block;width:100%;height:auto}
-.rd-flask .rd-bottle {position:absolute;left:17%;top:10%;width:21%;padding:0;background:none;border:none;cursor:grab;touch-action:none;user-select:none}
+.rd-flask .rd-bottle {position:absolute;left:17%;top:10%;width:21%;padding:0;background:none;border:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .rd-flask .rd-cup {position:absolute;right:7%;top:7%;padding:4px 8px;background:#523a27;color:#fff0ce;border-radius:4px;font-size:14px}
 .rd-flask .rd-filled {opacity:0}
 .rd-flask.rd-given .rd-filled {opacity:1}
