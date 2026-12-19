@@ -33,6 +33,10 @@
 body {
   margin: 0;
 }
+/* 고침 105 (12-19): 맨 위에서 아래로 끌어도 '당겨서 새로 고침'으로 다시 열리지 않게 (뿌리 html에만 듣는다). */
+html {
+  overscroll-behavior-y: none;
+}
 button {
   font: inherit;
   color: inherit;
