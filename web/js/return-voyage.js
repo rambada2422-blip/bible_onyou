@@ -396,7 +396,10 @@
     function workshop() {
       head('시간 나침반 조립','부품을 같은 모양의 홈으로 끌거나, 부품과 홈을 차례로 짚어요.','wild-clockwork');
       tour?.note('시간 나침반 조립 · 끼운 부품 '+trip.fitted.length+'/3');
-      const machine=el('div',{class:'rv-machine'},app.pic('timemachine','','타임머신'));
+      // 고침 123: 부품을 끌기 시작한 그때 기계를 창 안으로 옮기면, 마우스를 누른 자리에 기계 그림이 와서 브라우저가 그 그림을 끌어 가고
+      // (dragstart) 부품 끌기가 취소되었다 (pointercancel). 다른 현장의 그림처럼 끌 수 없게 둔다.
+      const look=app.pic('timemachine','','타임머신'); look.setAttribute('draggable','false');
+      const machine=el('div',{class:'rv-machine'},look);
       const tray=el('div',{class:'rv-tray',role:'group','aria-label':'세 아이의 부품함'});
       const progress=el('p',{class:'rv-counter'},'끼운 부품 '+trip.fitted.length+' / 3');
       const showPieces=campaign&&campaign.missions.some(m=>collected[m.id]);
@@ -415,6 +418,12 @@
       // (같은 부품이든 다른 부품이든, 끌어서 홈 밖에 놓은 것도) 8~10세와 같은 표시를 켜고 창을 닫을 때까지 둔다. 홈을 짚으면 처음부터 센다.
       // 101판 (11~13세)은 큰 부품 단추만 거듭 누르고 (나침반 바늘 네 번, 톱니바퀴·등불 유리와 번갈아) 기계 위 작은 홈은 한 번도 누르지 않아 멈췄다.
       const slots={},items={};
+      // 고침 123: 안내 글을 화면 안으로 들이고, 부품함을 화면 안으로 (금빛 부품이 있으면 그 부품, 없으면 아직 끼우지 않은 첫 부품).
+      // 둘이 한 화면에 들어오지 않으면 부품이 먼저다. 어느 부품이 맞는지는 알려 주지 않는다.
+      function toTray() {
+        feedback.scrollIntoView({block:'nearest'});
+        (content.querySelector('.rv-part[data-todo]')||content.querySelector('.rv-part:not(:disabled)'))?.scrollIntoView({block:'nearest'});
+      }
       function todo() {
         if (app.state.tier!=='t1'&&!aware) return;
         const pick=selected?null:parts.find(q=>!trip.fitted.includes(q.id))?.id;
@@ -434,7 +443,10 @@
             // 고침 122 (12-20, 가로 봇 220판 8~10세 844×340): 부품을 고르지 않고 홈을 먼저 짚으면, 금빛 부품은 기계 아래 부품함에 있어
             // 가로 화면 다섯 크기에서 창 밖이었다. 봇은 보이는 홈 '⚙'만 열 번 넘게 눌렀다. 금빛 부품이 있으면 (8~10세, 또는 고침 88의 표시가
             // 켜진 11세 이상) 손가락으로 홈을 짚은 그때 그 부품을 화면 안으로 올린다. 키보드로 짚은 때는 그대로다.
-            if(!selected&&!viaKey)content.querySelector('.rv-part[data-todo]')?.scrollIntoView({block:'nearest'});
+            // 고침 123 (12-20, 가로 봇 222·223판 11~13·14~19세 844×390): 표시가 꺼진 11세 이상은 금빛 부품이 없어 고침 122로도 움직이지
+            // 않았다. 가로 화면 네 크기 모두 부품함과 이 안내 글이 창 밖이라, 봇은 보이는 홈만 열 번 누르고 '성막으로' 나갔다. 손가락으로 짚은
+            // 그때 안내 글과 부품함을 화면 안으로 (toTray. 금빛 부품이 있으면 고침 122처럼 그 부품이 보인다).
+            if(!selected&&!viaKey)toTray();
             return;
           }
           trip.fitted.push(p.id); selected=null; fx('found'); app.save();
@@ -442,7 +454,9 @@
           workshop(); feedback.textContent=p.name+(p.id==='needle'?'을':'를')+' 끼웠어요.';
           focusPart(content.querySelector('.rv-part:not(:disabled)'));
           // 고침 88: 가로 화면에서는 부품함과 기계가 한 화면에 들어오지 않는다. 표시가 켜져 있으면 다음 금빛 부품을 화면 안으로.
-          content.querySelector('.rv-part[data-todo]')?.scrollIntoView({block:'nearest'});
+          // 고침 123: 표시가 꺼진 11세 이상은 끼운 뒤에도 남은 부품이 창 밖이었다. 손가락으로 끼웠으면 안내 글과 남은 부품을 화면 안으로.
+          if(!viaKey)toTray();
+          else content.querySelector('.rv-part[data-todo]')?.scrollIntoView({block:'nearest'});
         },'rv-socket rv-'+p.id);
         slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈'));
         machine.append(app.tapAfterDrag(slot));
@@ -454,6 +468,10 @@
           machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',(app.state.tier==='t1'||aware)&&b===slot));
           todo();
           focusPart(machine.querySelector('button:not(:disabled)'));
+          // 고침 123: 표시가 꺼진 11세 이상은 금빛 홈이 없어 아래 고침 88로도 움직이지 않았다. 가로 화면에서 부품함을 보며 고르면 기계가
+          // 창 위에 있다. 손가락으로 고른 그때 기계 전체 (빈 홈 모두, 맞는 홈을 알려 주지 않고)를 화면 안으로. 키보드는 focusPart가 첫 홈을
+          // 보여 준다. 기계가 창보다 커도 금빛 홈은 바로 아래 고침 88 줄이 한 번 더 챙긴다.
+          if(!viaKey)machine.scrollIntoView({block:'nearest'});
           // 고침 88: 가로 화면 (844×390)에서는 부품을 고르면 기계가 화면 위로 밀려 금빛 홈이 보이지 않았다 (8~10세도). 금빛 홈을 화면 안으로.
           if(slot.hasAttribute('data-todo'))slot.scrollIntoView({block:'nearest'});
         },'rv-part');
