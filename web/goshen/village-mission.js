@@ -133,7 +133,8 @@
     function paint() {
       if (panel || conflict) return;
       const now = performance.now(), label = action();
-      const list = goals(), sig = JSON.stringify(list);
+      const list = goals();
+      const sig = list.length + ':' + (list[0] ? list[0].x + ',' + list[0].z : '');
       if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
       const turn = band === 'young' && saved.step === 'explore' && info?.near !== 'yard' && info ? nextTurn() : null;
       const edges = info?.pointing ? [] : (turn ? [turn] : list).map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));

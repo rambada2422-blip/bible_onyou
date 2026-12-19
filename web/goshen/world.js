@@ -395,8 +395,9 @@
     const outline=new T.Line(new T.BufferGeometry().setFromPoints(edgePoints),new T.LineBasicMaterial({color:'#764322'}));
     const vision=new T.Group();cone.rotation.x=-Math.PI/2;vision.add(cone,outline);scene.add(vision);
     const atmosphere=field ? field.animate(scene,helpers) : flies(scene);
+    const trackGeo=new T.CircleGeometry(.080,8);
     const tracks=Array.from({length:10},()=>{
-      const m=new T.Mesh(new T.CircleGeometry(.080,8),new T.MeshBasicMaterial({color:'#926f4b',transparent:true,depthWrite:false}));
+      const m=new T.Mesh(trackGeo,new T.MeshBasicMaterial({color:'#926f4b',transparent:true,depthWrite:false}));
       m.rotation.x=-Math.PI/2;m.scale.set(.67,1.4,1);m.visible=false;scene.add(m);
       return {m,born:-10};
     });
@@ -405,12 +406,16 @@
     edgeRing.rotation.x=-Math.PI/2;edgeRing.visible=false;scene.add(edgeRing);
     let edgeAt=-10,gestureUntil=-10;
     // 2차-01: 강 현장에서만 쓰는 길잡이. 다음 장소 바닥의 금빛 고리, 인물 앞 방향 화살표, 감시 시야 경고.
+    const goalRingGeo=field?new T.RingGeometry(.70,1,32):null;
+    const goalRimGeo=field?new T.RingGeometry(1,1.07,32):null;
+    const goalGlowGeo=field?new T.CircleGeometry(.70,32):null;
+    const goalBeamGeo=field?new T.CylinderGeometry(1,1,1.5,28,1,true):null;
     const goalRings=field ? Array.from({length:3},()=>{
-      const ring=new T.Mesh(new T.RingGeometry(.70,1,48),new T.MeshBasicMaterial({color:'#ffc933',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
-      const rim=new T.Mesh(new T.RingGeometry(1,1.07,48),new T.MeshBasicMaterial({color:'#6b3d0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
-      const glow=new T.Mesh(new T.CircleGeometry(.70,48),new T.MeshBasicMaterial({color:'#fff1b8',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const ring=new T.Mesh(goalRingGeo,new T.MeshBasicMaterial({color:'#ffc933',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const rim=new T.Mesh(goalRimGeo,new T.MeshBasicMaterial({color:'#6b3d0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const glow=new T.Mesh(goalGlowGeo,new T.MeshBasicMaterial({color:'#fff1b8',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
       // 멀리서도 보이게 고리 위로 옅은 빛기둥을 세운다.
-      const beam=new T.Mesh(new T.CylinderGeometry(1,1,1.5,40,1,true),new T.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const beam=new T.Mesh(goalBeamGeo,new T.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
       ring.rotation.x=rim.rotation.x=glow.rotation.x=-Math.PI/2;
       for(const m of [ring,rim,glow,beam]){m.visible=false;m.renderOrder=2;scene.add(m);}
       return {ring,rim,glow,beam};
