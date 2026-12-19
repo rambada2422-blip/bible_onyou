@@ -595,6 +595,12 @@
     }
     // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
     function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
+    // 고침 126 (12-20, 아이 흉내 228판 14~19세 280×520 원정 광야): 그늘막에 닿아 '그늘막에서 쉬어 가기'가 지금 할 일인가.
+    // 그 단추는 그림·관찰경·지친 이야기 글 아래라 좁은 세로 화면에서는 닿은 그때 보이는 칸 아래 밖이었다 (280×520에서 522~566px, 칸 88~520px).
+    // 228판은 '그늘막' 표시를 네 번 눌렀지만 (89.8~94.4초) 이미 선 자리라 아무 일이 없었고, 원정 화면으로 나갔다 들어와도 맨 위에서 열려 같았다.
+    // 그래서 닿은 그때, 표시나 친구를 다시 누른 그때, 다시 그린 화면에서 이 단추를 보이게 올린다 (8~10세는 고침 114가 이미 올린다).
+    // 금빛과 테는 고침 80대로 둔다 (쉬어 가야 하는 동안 금빛은 최온 단추, 테는 그늘막 표시). 글은 그대로다.
+    function restNow(){return resting()&&p.pos===0&&!!ui.rest&&!ui.rest.hidden;}
     function target(){return resting()?0:stage.spots[p.phase===2?1:0];}
     function spotName(){return resting()?'그늘막':stage.marks[p.phase===2?1:0];}
     function x(pos){return (8+pos*10.5)+'%';}
@@ -627,6 +633,8 @@
       position();
       // 고침 114: 8~10세가 표시를 눌러 자리에 닿은 그때 할 일 단추가 화면 밖이면 보이게 올린다 (누름이 끝난 click 안이라 다음 누름이 옮겨 가지 않는다).
       if(young()&&p.pos===target())reveal(youngTask());
+      // 고침 126: 11세 이상도 그늘막에 닿은 그때 '그늘막에서 쉬어 가기'를 보이게 올린다.
+      else if(restNow())reveal(ui.rest);
     }
     function saveDayPhoto(){
       const i=p.frame;
@@ -737,6 +745,8 @@
       // 고침 94 (126판): 11세 이상이 맡은 친구를 불렀는데 자리에서 떨어져 있으면 ('먼저 …에 가 보세요.'), 자리 쪽 방향 단추가
       // 위 띠 밑이나 화면 밖에 가려져 있을 때 보이게 올린다 (방향 단추 줄은 친구 단추 줄 바로 위다). 8~10세와 마라 그늘막에서 쉬어 가야 하는 동안은 전과 같다.
       if(right&&!near&&!young()&&!resting())reveal(p.pos<target()?ui.right:ui.left);
+      // 고침 126: 그늘막에 선 채 친구를 부르면 (쉬기 전이라 장비 창은 열리지 않는다) '그늘막에서 쉬어 가기'를 보이게 올린다.
+      if(restNow())reveal(ui.rest);
     }
     function showFace(i,expression){
       // 다른 도구를 든 친구도 지금 필요한 관찰을 알려 준다.
@@ -1241,6 +1251,8 @@
         // 11세 이상이 장비 창이 열린 채 누르면 할 일을 못 찾은 누름으로 보고, 창 속 할 일에 테를 두르고 화면 안으로 올린다.
         ui.pin=button(spotName(),()=>{
           if(!young()&&p.pos===target()&&!ui.panel.hidden&&panelTask()){taskMissed=true;showHint();reveal(panelTask());return;}
+          // 고침 126: 그늘막에 선 채 표시를 다시 누르면 (전에는 아무 일도 없었다) '그늘막에서 쉬어 가기'를 보이게 올린다.
+          if(restNow()){reveal(ui.rest);return;}
           walk(target());
         },'wf-pin');ui.field.append(ui.pin);
         ui.landmarks=stage.trail.map(([name,cx,cy],i)=>{
@@ -1395,6 +1407,8 @@
       app.show(ui.screen);if(focus)heading.focus({preventScroll:true});schedule();
       // 고침 114: 자리에 닿은 채 다시 그린 화면 (원정 화면에 나갔다가 이어 하기, 창을 닫은 뒤 등)도 맨 위에서 열리므로 같은 할 일 단추를 보이게 올린다.
       if(young()&&p.phase<3){const screen=ui.screen;requestAnimationFrame(()=>{if(screen.isConnected)reveal(youngTask());});}
+      // 고침 126: 11세 이상도 그늘막에 선 채 다시 그린 화면 (원정 화면에 나갔다가 이어 하기 등)에서 '그늘막에서 쉬어 가기'를 보이게 올린다.
+      else if(!complete&&restNow()){const rest=ui.rest;requestAnimationFrame(()=>reveal(rest));}
     }
     window.addEventListener('onyou-soundchange',soundChanged);
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pageHide);
