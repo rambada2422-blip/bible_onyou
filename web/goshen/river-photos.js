@@ -63,7 +63,7 @@
       for(const item of list){
         const entry=card(item.id);
         entry.label.textContent=item.label;
-        entry.status.textContent=item.goal?'살펴볼 곳':item.done?(item.id==='potter'?'물어봄':'기록함'):'';
+        entry.status.textContent=item.goal?'살펴볼 곳':item.done?(item.id==='potter'?'손짓 봄':'기록함'):'';
         entry.node.dataset.goal=String(!!item.goal);entry.node.dataset.done=String(!!item.done);
       }
     }

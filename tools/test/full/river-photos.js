@@ -152,15 +152,15 @@ async function middle(browser, origin, out) {
     await fits(page, '360×800');
     await observe(page, 'river', '피로 변한 나일강');
     await observe(page, 'bank', '물을 구하는 강기슭');
-    assert.equal(await task(page), '토기장이에게 사진 찍을 곳 묻기');
-    assert.equal(await card(page, 'bank').locator('strong').innerText(), '파낸 땅 살피기', '토기장이에게 묻기 전에는 사진을 찍지 않는다');
+    assert.equal(await task(page), '토기장이의 손짓을 보고 사진 찍을 곳 찾기');
+    assert.equal(await card(page, 'bank').locator('strong').innerText(), '파낸 땅 살피기', '토기장이의 손짓을 보기 전에는 사진을 찍지 않는다');
     assert.equal(await card(page, 'potter').getAttribute('data-goal'), 'true');
     await page.screenshot({ path: path.join(out, '5_토기장이_360.png') });
     await card(page, 'potter').tap();
     await page.getByRole('heading', { name: '토기장이가 가리키는 계단' }).waitFor();
     await button(page, '손짓을 따라가기').tap();
     await page.waitForFunction(() => document.querySelector('.gs-places [data-place="bank"]')?.dataset.point === 'true');
-    assert.equal(await card(page, 'potter').locator('small').innerText(), '물어봄', '토기장이 칸은 기록함이 아니라 물어봄 (앞에 ✓는 그림으로 붙인다)');
+    assert.equal(await card(page, 'potter').locator('small').innerText(), '손짓 봄', '토기장이 칸은 기록함이 아니라 손짓 봄 (앞에 ✓는 그림으로 붙인다)');
     assert.equal(await card(page, 'bank').locator('strong').innerText(), '강기슭 사진 찍기');
     await card(page, 'bank').tap();
     await attach(page, [['7:17', false], ['7:24', true], ['7:21', true]]);

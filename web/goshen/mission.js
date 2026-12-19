@@ -239,7 +239,7 @@
           const shots=run.album?.photos?.length||0;
           return shots<2?'휴의 카메라로 두 곳에서 한 장씩 · '+shots+'/2':'두 사진을 겹쳐 보고 도장 찍기';
         }
-        case 'read': return saved.tier==='middle'&&!run.translated?'담 끝의 주민에게 길 묻기':'온우와 기록 읽기';
+        case 'read': return saved.tier==='middle'&&!run.translated?'담 끝 주민의 손짓 보기':'온우와 기록 읽기';
         default: return '탐험 수첩';
       }
     }
@@ -256,13 +256,13 @@
       if(packLook()) return resting?'다시 들기':'가방 살피기';
       if(run.phase==='album') return '휴의 카메라';
       if(run.phase==='read') {
-        if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민에게 길 묻기':'';
+        if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민의 손짓 보기':'';
         return '온우의 말씀 펼치기';
       }
       // 이미 살핀 집이나 밭 곁에서는 단추가 '어디로?'로 돌아가 남은 곳을 가리킨다.
       // (12-17 아이 흉내 6판: 빛나는 '집 살펴보기'를 다시 눌러도 '이미 표시한 자리'만 나와 1분 넘게 멈췄다.)
       if((near==='house' || near==='field')&&!run.seen?.[near]) return near==='house'?'집 살펴보기':'밭 살펴보기';
-      if(near==='resident') return '주민에게 길 묻기';
+      if(near==='resident') return '주민의 손짓 보기';
       if(near==='pack' && saved.gear.material && !saved.gear.cloak) return '모래 망토 묶기';
       return '';
     }
@@ -369,7 +369,7 @@
       run.phase='read';travel('goshen');log('stamped',true);progress();store();
       if(conflict)return;
       if(saved.tier==='middle'&&!run.translated) {
-        message('온우의 말씀을 펼치기 전에 담 끝 주민에게 길을 물어요.',4200);back();return;
+        message('온우의 말씀을 펼치기 전에 담 끝 주민의 손짓을 봐요.',4200);back();return;
       }
       study();
     }
@@ -592,7 +592,7 @@
           sound.effect('pack');message('가방끈이 느슨해졌어요. 밝은 칸에서 다시 당겨요.');store();
         } else {
           run.phase='carry';tensionStart=null;progress();log('carrying');sound.effect('pack');
-          world.pointTo(waypoints.field,3);message('휴가 짐을 들었어요. 담 너머 밭에 내려놓아요.');store();
+          world.pointTo(waypoints.field,3);message('휴는 짐을 들었어요. 담 너머 밭에 내려놓아요.');store();
         }
       } else if(near==='material' && !saved.gear.material) {
         saved.gear.material=true;progress();log('material',true);sound.effect('find');message('모래 망토에 쓸 천을 찾았어요. 가방에서 묶을 수 있어요.');store();
