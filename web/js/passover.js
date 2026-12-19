@@ -174,6 +174,9 @@
       s.roomLens = true; app.save();
       field.lens(Number.isInteger(start) ? start : lensStart(), observe, openBook, function () {
         delete s.roomLens; app.save();
+        // 고침 125 (12-20 봇 227판 11~13세 280×520): 세 단서를 다 찾고 관찰경을 닫은 그때 '그 밤의 기록으로'가 창 아래 밖이었다
+        // (280×520에서 10px만 보임, 568×320에서 8px 잘림). 세 단서를 다 찾았으면 닫은 그때 그 단추를 창 안으로 올린다 (모든 나이).
+        if ((s.seen & 7) === 7 && next.isConnected) next.scrollIntoView({block:'nearest'});
       }, gesture, function (i) { return Boolean(s.seen & (1 << i)); }, attireOn ? {
         room: s, marks: s.attire,
         found: function (part, point, first) {
