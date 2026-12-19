@@ -127,3 +127,17 @@ dialog .map-friends button:focus-visible{outline:3px solid #ae4e1c;outline-offse
 @keyframes pin-hint{50%{box-shadow:0 0 0 6px #f6d77f,0 0 18px #f6d77fcc}}
 @media(prefers-reduced-motion:reduce){.field-map button.pin-hint{animation:none}}
 dialog button.quiet{background:transparent;color:#284742;border:1px solid #28474299}
+
+/* 고침 119 (12-20 가로 봇 215판, 14~19세 844×340): 수첩 물길 지도 창은 말씀·출처·지도·물음을 위에서 아래로 쌓아, 가로 화면에서는
+   지도 아래쪽이 아래에 붙은 '현장 다시 보기' 띠에 가려졌다. 첫 정답 '부두' 핀과 금빛 원은 윗부분만 보이고 핀 가운데를 누르면 띠가 받아,
+   봇은 금빛 원이 뜬 '부두' 핀을 1000번 넘게 눌렀다. 11세 이상은 가로 일곱 크기 모두 지도가 창 안에 다 보이지 않았다.
+   가로 화면에서만 지도를 왼쪽에 크게 두고 물음(빗나간 뒤 알림)과 말씀·출처는 오른쪽에 둔다 (넷째 재앙 사진첩·강기슭 사진 창과 같은 모양).
+   세로 화면은 그대로다. */
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px){
+  #panel:has(#content > .field-map){width:min(94vw,760px)}
+  #content:has(> .field-map){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}
+  #content:has(> .field-map) > *{grid-column:2;margin:0 0 6px;font-size:.95rem;line-height:1.38}
+  #content:has(> .field-map) > .credit{font-size:.77rem;line-height:1.3}
+  #content:has(> .field-map) > .field-map{grid-column:1;grid-row:1 / span 6;height:max(107px,min(210px,calc(95dvh - 176px)));margin:0}
+  #content:has(> .field-map) > .map-note{grid-row:1}
+}
