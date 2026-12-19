@@ -1,0 +1,227 @@
+[
+  {
+    "width": 320,
+    "portrait": {
+      "viewport": [
+        320,
+        568
+      ],
+      "measured": {
+        "gs-stick": [
+          8,
+          482,
+          78,
+          78
+        ],
+        "gs-action": [
+          210,
+          502,
+          102,
+          58
+        ],
+        "gs-sound": [
+          268,
+          8,
+          44,
+          44
+        ],
+        "gs-help": [
+          218,
+          8,
+          44,
+          44
+        ]
+      }
+    },
+    "landscape": {
+      "viewport": [
+        568,
+        320
+      ],
+      "measured": {
+        "gs-stick": [
+          8,
+          236,
+          76,
+          76
+        ],
+        "gs-action": [
+          447,
+          254,
+          113,
+          58
+        ],
+        "gs-sound": [
+          491,
+          8,
+          69,
+          44
+        ],
+        "gs-help": [
+          416,
+          8,
+          69,
+          44
+        ]
+      }
+    },
+    "restored": true,
+    "frozenSaveUnchanged": true,
+    "back": "http://127.0.0.1:3783/bible_onyou/preview.html",
+    "original": "소리 끄기",
+    "muted": "소리 켜기",
+    "mutedState": "suspended",
+    "audiblePeak": 0.1311635673046112,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "portrait": {
+      "viewport": [
+        390,
+        844
+      ],
+      "measured": {
+        "gs-stick": [
+          9,
+          757,
+          78,
+          78
+        ],
+        "gs-action": [
+          280,
+          777,
+          102,
+          58
+        ],
+        "gs-sound": [
+          316,
+          9,
+          65,
+          44
+        ],
+        "gs-help": [
+          245,
+          9,
+          65,
+          44
+        ]
+      }
+    },
+    "landscape": {
+      "viewport": [
+        844,
+        390
+      ],
+      "measured": {
+        "gs-stick": [
+          9,
+          292,
+          90,
+          90
+        ],
+        "gs-action": [
+          723,
+          323,
+          113,
+          58
+        ],
+        "gs-sound": [
+          766,
+          9,
+          69,
+          44
+        ],
+        "gs-help": [
+          691,
+          9,
+          69,
+          44
+        ]
+      }
+    },
+    "restored": true,
+    "frozenSaveUnchanged": true,
+    "back": "http://127.0.0.1:3783/bible_onyou/preview.html",
+    "original": "소리 끄기",
+    "muted": "소리 켜기",
+    "mutedState": "suspended",
+    "audiblePeak": 0.14493361115455627,
+    "errors": []
+  },
+  {
+    "width": 412,
+    "portrait": {
+      "viewport": [
+        412,
+        915
+      ],
+      "measured": {
+        "gs-stick": [
+          9,
+          828,
+          78,
+          78
+        ],
+        "gs-action": [
+          290,
+          848,
+          113,
+          58
+        ],
+        "gs-sound": [
+          334,
+          9,
+          69,
+          44
+        ],
+        "gs-help": [
+          259,
+          9,
+          69,
+          44
+        ]
+      }
+    },
+    "landscape": {
+      "viewport": [
+        915,
+        412
+      ],
+      "measured": {
+        "gs-stick": [
+          9,
+          308,
+          95,
+          95
+        ],
+        "gs-action": [
+          793,
+          345,
+          113,
+          58
+        ],
+        "gs-sound": [
+          837,
+          9,
+          69,
+          44
+        ],
+        "gs-help": [
+          762,
+          9,
+          69,
+          44
+        ]
+      }
+    },
+    "restored": true,
+    "frozenSaveUnchanged": true,
+    "back": "http://127.0.0.1:3783/bible_onyou/preview.html",
+    "original": "소리 끄기",
+    "muted": "소리 켜기",
+    "mutedState": "suspended",
+    "audiblePeak": 0.04926632344722748,
+    "errors": []
+  }
+]

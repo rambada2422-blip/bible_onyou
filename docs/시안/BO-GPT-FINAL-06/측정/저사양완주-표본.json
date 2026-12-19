@@ -1,0 +1,177 @@
+{
+  "seconds": 195.373,
+  "clips": [],
+  "metrics": [
+    {
+      "seconds": 5,
+      "url": "expedition.html#road-goshen",
+      "heapMiB": 6.07
+    },
+    {
+      "seconds": 17,
+      "url": "river-quay.html#quay",
+      "heapMiB": 7.29
+    },
+    {
+      "seconds": 22,
+      "url": "river-quay.html#quay",
+      "heapMiB": 5.4
+    },
+    {
+      "seconds": 27,
+      "url": "river-quay.html#quay",
+      "heapMiB": 5.82
+    },
+    {
+      "seconds": 32,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 6.29
+    },
+    {
+      "seconds": 37,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 5.77
+    },
+    {
+      "seconds": 42,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 8.73
+    },
+    {
+      "seconds": 48,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 5.19
+    },
+    {
+      "seconds": 53,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 4.86
+    },
+    {
+      "seconds": 58,
+      "url": "goshen.html",
+      "heapMiB": 10.89
+    },
+    {
+      "seconds": 63,
+      "url": "goshen.html",
+      "heapMiB": 13.44
+    },
+    {
+      "seconds": 68,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 16.94
+    },
+    {
+      "seconds": 73,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 12.33
+    },
+    {
+      "seconds": 78,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 9.8
+    },
+    {
+      "seconds": 83,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 19.99
+    },
+    {
+      "seconds": 88,
+      "url": "kiln-lookout.html",
+      "heapMiB": 13.36
+    },
+    {
+      "seconds": 93,
+      "url": "kiln-lookout.html",
+      "heapMiB": 15.16
+    },
+    {
+      "seconds": 98,
+      "url": "kiln-lookout.html",
+      "heapMiB": 17.68
+    },
+    {
+      "seconds": 103,
+      "url": "preview.html#palace-hail",
+      "heapMiB": 20.17
+    },
+    {
+      "seconds": 110,
+      "url": "preview.html#palace-darkness",
+      "heapMiB": 3.83
+    },
+    {
+      "seconds": 115,
+      "url": "preview.html#palace-midnight",
+      "heapMiB": 4.82
+    },
+    {
+      "seconds": 120,
+      "url": "preview.html#campaign",
+      "heapMiB": 5.24
+    },
+    {
+      "seconds": 129,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 7.27
+    },
+    {
+      "seconds": 134,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 5.22
+    },
+    {
+      "seconds": 139,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 7.74
+    },
+    {
+      "seconds": 144,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 5.9
+    },
+    {
+      "seconds": 152,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 6.28
+    },
+    {
+      "seconds": 157,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 7.31
+    },
+    {
+      "seconds": 162,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 6.13
+    },
+    {
+      "seconds": 167,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 6.32
+    },
+    {
+      "seconds": 172,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 5.28
+    },
+    {
+      "seconds": 177,
+      "url": "expedition.html#desert-campaign",
+      "heapMiB": 13.12
+    },
+    {
+      "seconds": 182,
+      "url": "preview.html#road-desert",
+      "heapMiB": 11.56
+    },
+    {
+      "seconds": 187,
+      "url": "preview.html#road-sinai",
+      "heapMiB": 15.32
+    }
+  ],
+  "errors": []
+}

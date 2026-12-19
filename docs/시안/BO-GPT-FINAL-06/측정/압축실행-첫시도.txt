@@ -1,0 +1,12 @@
+0 묶음 opened: 파일 338개 252MB, 해시 모두 같음, 목록 밖 파일 0
+1 첫 주소 → '탐험 시작' 보임 0.8초 → 나이·친구(휴) → 시간표
+FAIL locator.waitFor: Timeout 90000ms exceeded.
+Call log:
+[2m  - waiting for locator('#village-shell[open][data-state="ready"]') to be visible[22m
+
+    at /workspace/worktrees/onyou-final-06/tools/test/full/site-candidate.js:102:67 {
+  log: [
+    `  - waiting for locator('#village-shell[open][data-state="ready"]') to be visible`
+  ],
+  name: 'TimeoutError'
+}
