@@ -14,6 +14,26 @@
   const maxView=p=>Math.min(p.phase,2);
   // 기록 하나를 마친 그 다음 그리기에서만 참이다 (저장하지 않는다). 다시 열거나 새로 고치면 화면은 맨 위에서 시작한다.
   let landed=false;
+  // 고침 117: 그 기록을 키보드로 마쳤는가 (그때는 화면을 움직이지 않는다). landed와 함께만 쓴다.
+  let landedByKey=false;
+  // 키보드로 누른 단추인가. 옛 사파리(15.4 전)는 :focus-visible을 몰라 matches가 오류를 내므로 그때는 손가락으로 본다.
+  const byKey=n=>{try{return !!n&&n.matches(':focus-visible');}catch(e){return false;}};
+  // 고침 117: first부터 last까지를 보이는 칸(스크롤 칸과 화면이 겹친 곳) 안으로 올린다. 이미 다 보이면 그대로 두고,
+  // 한 화면에 다 들어가지 않으면 first(안내 글)를 맨 위에 둔다.
+  function reveal(first,last){
+    if(!first.isConnected||!last.isConnected)return;
+    let top=0,bottom=innerHeight;
+    for(let n=first.parentElement;n&&n!==document.documentElement;n=n.parentElement){
+      const o=getComputedStyle(n).overflowY;
+      if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight){
+        const r=n.getBoundingClientRect();top=Math.max(top,r.top);bottom=Math.min(bottom,r.bottom);break;
+      }
+    }
+    const a=first.getBoundingClientRect(),b=last.getBoundingClientRect();
+    if(a.top>=top-1&&b.bottom<=bottom+1)return;
+    if(b.bottom-a.top<=bottom-top&&a.top>=top-1)last.scrollIntoView({block:'nearest'});
+    else first.scrollIntoView({block:'start'});
+  }
   function view(p){
     if(Number.isInteger(p.calfView)&&p.calfView>=0&&p.calfView<=maxView(p))return views[p.calfView];
     return views[p.phase===3&&p.reviewEarly?0:maxView(p)];
@@ -85,14 +105,14 @@
       detail.append(crop);scene.insertBefore(detail,bar);
       detail.addEventListener('toggle',()=>{if(detail.open)play('found');});
     }
-    let hintTarget=null,leave=null;
+    let hintTarget=null,leave=null,task=null;
     function turn(i){
       if(i===index)return;
       p.calfView=i;save();play('tap');redraw();
     }
     function finishStep(){
       delete p.calfView;delete p.reviewEarly;
-      landed=true;
+      landed=true;landedByKey=byKey(document.activeElement);
       s.actor=Math.min(2,phase+1);advance();
     }
     function addReading(ref){
@@ -135,11 +155,17 @@
         }
       }
       function openLens(){
+        const key=byKey(target);
         p.lensOpen=true;save();play('found');sync();progress();cells[0].focus({preventScroll:true});
+        // 고침 117: 손가락으로 '⌕'를 누른 그때 펼친 관찰지(안내 글과 세 창)가 화면 안에 오게 한다. 가로 화면에서는 현장 그림 아래 화면 밖이라
+        // 누른 뒤 화면이 그대로였다 (아이 흉내 212·213판은 화면을 아래로 밀어 찾음). 키보드로 누른 때는 그대로다.
+        if(!key)reveal(leadIn,rub);
       }
       function expose(i){
         if(mask&(1<<i))return;
         mask|=1<<i;p.rubMask=mask;save();play(mask===7?'found':'sand');sync();progress();
+        // 고침 117: 셋째 창을 문지른 그때 금빛 '기록하고 휴 부르기'가 화면 안 (844×390 가로·375×553·280×520에서 세 창 아래 화면 밖이었다).
+        if(mask===7&&!byKey(cells[i]))record.scrollIntoView({block:'nearest'});
       }
       let rubbing=null;
       function sweep(event){
@@ -202,7 +228,7 @@
         // 나이마다 같다 (11세 이상도 고정 단추가 금빛). 키보드로 이은 때는 화면을 움직이지 않는다 (고른 칸이 위로 가려지지 않게, 고침 90과 같다).
         if(landed&&!pieces[i].matches(':focus-visible'))lock.scrollIntoView({block:'nearest'});
       }
-      bar.append(tip,strips,lock);sync();
+      bar.append(tip,strips,lock);sync();task=[tip,lock];
     }else if(phase===1){
       const back=button('필름 맞추기로 돌아가기',()=>turn(1),'sf-shutter');bar.append(back);hintTarget=back;
     }else if(phase===2){
@@ -242,7 +268,7 @@
         // 보관한 뒤의 나가는 단추는 고침 81이 다뤘다.
         if(p.mapped===3)finish.scrollIntoView({block:'nearest'});
       }
-      bar.append(line,BO.app2d.tapAfterDrag(ref),rail,feedback,photos,BO.app2d.tapAfterDrag(finish));sync();
+      bar.append(line,BO.app2d.tapAfterDrag(ref),rail,feedback,photos,BO.app2d.tapAfterDrag(finish));sync();task=[line,rail];
     }else{
       bar.append(el('strong',{},'현장 수첩 · 관찰 기록 세 장'));
       panel.append(el('strong',{},stage.card+' 관찰 카드'),button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
@@ -337,7 +363,16 @@
     // 8~10세: '현장 수첩에 보관'으로 세 기록을 다 마친 그때 금빛 나가는 단추('성막으로 떠나기' 또는 '시내산 수첩으로')가 보이게 한다.
     // 아이 흉내 32·36~39판은 다시 그린 화면의 맨 위(장면 탭·두루마리)만 보며 20~33초를 헤맸다 (단추는 현장 그림 아래 화면 밖).
     // 고침 81 (12-18): 11세 이상도 세 기록을 마친 그때 나가는 단추가 보이게 한다 (모든 화면 크기에서 현장 그림 아래 화면 밖이었다).
-    if(landed){landed=false;if(done)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
+    // 고침 117 (12-20, 가로 봇 212·213판 11~13세·14~19세 844×390): '기록하고 휴 부르기'로 첫 기록을 마치면 다시 그린 화면이 맨 위
+    // (장면 탭과 현장 그림)에서 시작해 둘째 기록의 필름 세 칸과 고정 단추가 그림 아래 화면 밖이었다 (가로 8크기 모두, 844×390에서 필름 위 820px).
+    // 봇은 보이는 진한 장면 탭('진영에서'·'산기슭에서')만 오가다 원정 화면으로 나갔다. 필름을 고정한 뒤 셋째 기록의 장절 칸과 사진도 같았다.
+    // 그래서 손가락으로 한 기록을 마친 그때만 다음 기록의 할 일(안내 글부터 고정 단추까지, 장절 칸부터 사진 띠까지)을 화면 안으로 올린다.
+    // 처음 들어선 때·다시 열거나 새로 고친 때·키보드로 마친 때는 그대로 맨 위다 (확인표 108번의 첫 할 일 '⌕'는 장면 제목과 그림을 먼저 보인다).
+    if(landed){
+      landed=false;
+      if(done)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));
+      else if(task&&!landedByKey)requestAnimationFrame(()=>reveal(...task));
+    }
     return {root,head,onMode(){updateStory();this.hint(0);},hint(level){
       prompt.hidden=!level;
       const line=phase===0&&p.lensOpen?'세 관찰창을 손가락으로 쓸어 보세요.':hintLines[phase];
