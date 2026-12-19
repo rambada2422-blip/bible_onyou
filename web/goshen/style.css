@@ -1,5 +1,7 @@
 :root {
+  /* 고침 104 (12-19): 강제 다크 모드가 밝은 수첩을 뒤집지 않게 'only light' (앞 줄은 모르는 브라우저용 대비) */
   color-scheme:light;
+  color-scheme:only light;
   --ink:#20372f;
   --deep:#213d33;
   --paper:#fff8e8;
