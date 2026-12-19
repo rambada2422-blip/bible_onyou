@@ -133,6 +133,11 @@
     active.addEventListener('toggle',()=>{p.pairedOpen=active.open;toggle();save();});
     if(active.open)toggle();
   }
+  // 보이는 칸 (화면 글 칸과 창이 겹친 곳) 안에 다 들었는가 (고침 116).
+  function shown(node){
+    const box=node.closest('.sf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight}, r=node.getBoundingClientRect();
+    return r.top>=Math.max(box.top,0)-1&&r.bottom<=Math.min(box.bottom,innerHeight)+1;
+  }
   function inFrame(key,xy){
     return inside(views[key],xy)||(key==='witness'&&inside(landmarks[0],xy));
   }
@@ -205,7 +210,7 @@
       e.target.scrollIntoView({block:e.target===head?'start':'nearest',inline:'nearest'});
     });
     const tools=el('div',{class:'sf-tools'});
-    let hintTarget,leave=null;
+    let hintTarget,leave=null,picks=null;
     if(!complete&&!comparing){
       if(keyboard)photo.insertBefore(head,board);
       board.tabIndex=0;board.setAttribute('role','group');
@@ -342,7 +347,8 @@
         if(k==='arrival'){status.textContent='이 사진은 진영에 도착했을 때 찍었어요. 출 19:2에 보관했어요.';play('tap');return;}
         delete p.backLook;landed=true;advance();
       };
-      panel.append(reading('20:18'),el('div',{class:'sf-prints'},card('arrival',select),card('witness',select)),status);
+      picks=el('div',{class:'sf-prints'},card('arrival',select),card('witness',select));
+      panel.append(reading('20:18'),picks,status);
     }else{
       panel.append(el('div',{class:'sf-prints'},card('arrival'),card('witness')),
         el('p',{class:'sf-saved'},stage.card+' 관찰 카드 · '+stage.pin),
@@ -381,6 +387,11 @@
     // 고침 90 (12-18): 키보드(Tab·Enter)로 사진을 붙여 마친 때는 화면을 내리지 않는다. 초점이 간 새 제목이 위로 밀려
     // 가로 568×320에서 가려졌다 (3차 ridge-keys). 키보드로는 Tab으로 단추에 가면 그때 단추가 화면 안으로 들어온다.
     if(landed){landed=false;if(complete&&!keyboard)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
+    // 고침 116 (12-19, 아이 흉내 148판 여섯째·157판 다섯째·158판 다섯째, 가로 844×340·844×390 원정 시내산): '말씀 곁에 사진 붙이기'는 그림과 진행 줄 아래 수첩에 있다.
+    // 무리를 찍은 그때 화면을 처음부터 다시 그리면 맨 위의 그림만 보여, 고를 사진 두 장이 잰 13가지 화면 크기 모두에서 다 보이지 않았다
+    // (844×390은 보이는 칸 45~390에 사진 1012~1264). 봇 셋은 위 메뉴 '원정 화면'과 '이어 하기'만 오갔다.
+    // 이 단계를 그린 때 (찍은 그때와 다시 들어온 때) 두 장이 다 보이지 않으면 보이게 민다. 키보드로 찍은 때는 고침 90처럼 밀지 않는다.
+    if(comparing&&!keyboard)requestAnimationFrame(()=>{if(picks.isConnected&&!shown(picks))picks.scrollIntoView({block:'nearest'});});
     return {root,head,onMode(){caption.textContent=stage.beats[recordIndex].notes[s.mode];},hint(level){
       if(level<1||complete||comparing)return;
       status.textContent=repair?'휴 · 경계선에서 산의 비탈이 이어지는 곳을 찾아봐.':phase===0?'최온 · 천 지붕 아래 어두운 입구가 보여.':'온우 · 산에서 떨어져 선 사람들을 찾아보자.';
