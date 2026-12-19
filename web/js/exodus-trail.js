@@ -695,12 +695,28 @@
             else { s.index++; board(true); }
           }, 'xt-primary');
           actions.append(next);
-          if (turned !== undefined) next.focus({preventScroll:true});
+          if (turned !== undefined) { next.focus({preventScroll:true}); afterTap(() => reveal(next)); }
         } else {
           undo.disabled=!validMove(page.lastTurn);
           actions.append(hints,undo,trace);
         }
         app.save();
+      }
+      // 고침 112 (12-19, 가로 봇 148판 넷째): 가로로 낮은 화면 (844×390·844×340·568×320 등)에서는 판을 열면 첫 줄만 보여
+      // 8~10세의 금빛 조각 (광야의 샘·성막의 마지막 장)이 화면 아래였고, 판을 다 이은 그때 금빛 '다음 장 펼치기'도 화면 아래였다
+      // (봇은 보이는 첫 줄 조각만 돌리거나 위 메뉴로 빠졌다). 보이는 칸 아래로 잘릴 때만 그만큼 밀어 올린다. 세로 화면은 그대로.
+      function reveal(node){
+        const box=node.closest('.xt-scroll');if(!box)return;
+        const v=box.getBoundingClientRect(),r=node.getBoundingClientRect(),bottom=Math.min(v.bottom,innerHeight);
+        if(r.bottom>bottom)box.scrollTop+=Math.min(r.bottom-bottom+8,r.top-v.top-4);
+      }
+      // 손가락으로 누른 조각은 손을 뗄 때 돌고, 브라우저의 click은 그 뒤에 같은 자리로 온다. 그 사이에 화면을 밀면
+      // click이 밀려온 '다음 장 펼치기'나 다른 조각에 떨어지므로, 그 click이 지나간 뒤에 민다 (click이 없으면 0.45초 뒤).
+      function afterTap(fn){
+        let done=false,timer=0;
+        const go=()=>{if(done)return;done=true;clearTimeout(timer);removeEventListener('click',late,true);requestAnimationFrame(fn);};
+        const late=()=>setTimeout(go,0);
+        addEventListener('click',late,true);timer=setTimeout(go,450);
       }
       const crew = el('div', {class:'xt-crew', 'aria-label':'함께하는 탐험대'}, friends.map(f =>
         el('span', {}, app.pic(f[0] + '-avatar', '', ''), f[1])));
@@ -712,6 +728,7 @@
       update();cells.closest('.xt-screen').addEventListener('xt-reprint',printPins);
       if(index===2)actions.parentElement.append(btn('시내산 본편 답사',app.openSinai,'xt-action'));
       if (focus) heading.focus({preventScroll:true});
+      reveal(actions.querySelector('.xt-primary')||cells);
     }
     if (directEnding || s.endingOpen) ending(directEnding ? undefined : s.endingOrigin);
     else if (showMountainNotes) notebook(false);
