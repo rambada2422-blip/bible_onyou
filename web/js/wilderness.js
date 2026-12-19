@@ -435,6 +435,15 @@
       });
       body.closest('dialog').classList.add('wf-optics');
       if(young())body.closest('dialog').classList.add('wf-young');
+      // 고침 109 (아이 흉내 148판, 12-19): 가로 화면(높이 390 이하)에서는 창이 낮아 만나 들판의 할 일인
+      // '두 기록 포개기' 비교선이 창 아래에 반쯤 가려진다 (844×340에서 44px 가운데 19px만 보임).
+      // 비교선이나 드러난 알갱이 동그라미가 지금 할 일이면 창만 조금 굴려 창 안에 보이게 한다. 세로 화면은 이미 보여 그대로다.
+      const grain=body.dataset.grain;
+      if(grain==='slide'||grain==='mark'){
+        const d=body.closest('dialog'),aim=body.querySelector(grain==='slide'?'.wf-ground-tools input':'.wf-grain-mark');
+        const top=d.querySelector('header').getBoundingClientRect().bottom,r=aim.getBoundingClientRect(),bottom=d.getBoundingClientRect().bottom;
+        if(r.bottom>bottom)d.scrollTop+=Math.min(r.bottom-bottom+8,r.top-top-4);
+      }
     }
     function baseCount(){
       const past=['EX-00','EX-01','EX-09'].filter(id=>app.state.done[id]).length+
