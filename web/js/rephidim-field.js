@@ -44,6 +44,23 @@
     const r=node.getBoundingClientRect(),box=node.closest('.wf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
     if(r.top<box.top||r.bottom>box.bottom)node.scrollIntoView({block:'nearest'});
   }
+  // 고침 113 (12-19, 아이 흉내 157·158판 넷째 11~13·14~19세 844×390 원정 광야): 가로 화면에서는 단계를 연 그때 그림의 위쪽만 보여, 그림 속 누를 곳이 화면 아래에 있었다
+  // (844×390에서 첫 단계 세 곳이 모두 밖, 봇은 아래 끝에 걸친 두 곳만 누르다 원정 화면으로 빠졌다). 여러 묶음 가운데 보이는 칸에
+  // 들어가는 첫 묶음이 다 보이도록 그만큼만 굴린다 (이미 보이면 그대로라 세로 화면은 굴리지 않는다).
+  function frame(bands){
+    const scroller=bands[0]?.[0]?.closest('.wf-scroll');if(!scroller)return;
+    const v=scroller.getBoundingClientRect(),top=v.top+4,bottom=Math.min(v.bottom,innerHeight)-4;
+    for(const nodes of bands){
+      const rs=nodes.filter(n=>n&&!n.hidden&&n.isConnected).map(n=>n.getBoundingClientRect());
+      if(!rs.length)continue;
+      const t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom));
+      if(b-t>bottom-top)continue;
+      // 굴린 뒤 브라우저의 스크롤 고정(overflow-anchor)이 몇 px 되돌려 맨 아래 표식이 다시 걸쳤다 (667×375에서 5px). 굴릴 때만 끈다.
+      if(b>bottom||t<top)scroller.style.overflowAnchor='none';
+      if(b>bottom)scroller.scrollTop+=b-bottom;else if(t<top)scroller.scrollTop-=top-t;
+      return;
+    }
+  }
   function mount({p,stage,s,advance,book,play,save,review,ask,progress,restart,next,journal,recordExit,exitLabel='답사 마치기'}){
     const phase=p.phase, early=phase===0||!!p.reviewEarly, complete=phase===3;
     const active=crew[Math.min(phase,2)], key=early?'camp':'stream';
@@ -65,7 +82,7 @@
       el('small',{},'말씀 기록 · '+scripture.edition+' · 출 '+ref),recordExit ? null : el('blockquote',{},scripture.verses[ref]),
       button('출 '+ref+' 두루마리 열기',()=>book(ref),'sf-verse'));
     const viewOnly=phase>0&&early;
-    let hintTarget=null, modeText;
+    let hintTarget=null, modeText, opening=null;
     function crop(point){
       const detail=el('div',{class:'rp-cut',role:'img','aria-label':point.label+' 확대'});
       detail.style.backgroundImage='url("'+src(key)+'")';
@@ -108,6 +125,7 @@
         if(i===0)reveal(record);
       }
       action.append(detail,record);render();hintTarget=pins[0];
+      opening=selected===0?[[...pins,record],[record]]:[pins];// 고침 113: 처음에는 세 곳, 항아리를 고른 채 다시 열면 '기록하고 휴 부르기'까지
     }else if(phase===1&&!early){
       const spring=stream[2];
       let bearing=Number.isFinite(p.bearing)?Math.max(0,Math.min(100,p.bearing)):[spring.x,76,96][p.dial];
@@ -172,9 +190,18 @@
         }
         p.mapped++;save();play(i===2?'found':'ripple');update();progress();
         if(p.mapped===3){traceWater();requestAnimationFrame(()=>reveal(finish));}// 고침 110: 세 곳을 다 이은 그때 '물길을 수첩에 보관'을 보이게
-        else status.textContent=stream[i].label+'에 표식을 남겼어요.';
+        else{status.textContent=stream[i].label+'에 표식을 남겼어요.';afterTap(()=>frame([[pins[p.mapped]]]));}// 고침 113: 다음 곳이 화면 밖이면 보이게
       }
       let tracing=null;
+      // 고침 113: 표식은 손가락이 닿은 그때(pointerdown) 이어지고, 브라우저의 click은 손을 뗀 뒤 같은 자리로 온다. 그 사이에 굴리면
+      // click이 밀려온 다음 표식에 떨어져 저절로 이어질 수 있다 (고침 112와 같은 까닭). 그래서 손을 떼고 그 click이 지나간 뒤
+      // (click이 없으면 0.45초 뒤)에 굴린다. 손가락으로 물길을 따라 긋는 동안에는 그림이 손 아래에서 움직이지 않게 기다린다.
+      function afterTap(fn){
+        let done=false,timer=0;
+        const go=()=>{if(done)return;if(tracing!==null){timer=setTimeout(go,120);return;}done=true;clearTimeout(timer);removeEventListener('click',late,true);requestAnimationFrame(fn);};
+        const late=()=>setTimeout(go,0);
+        addEventListener('click',late,true);timer=setTimeout(go,450);
+      }
       function follow(e){
         const r=board.getBoundingClientRect(),pt=stream[p.mapped];
         if(!pt)return;
@@ -189,6 +216,8 @@
       board.addEventListener('pointermove',e=>{if(e.pointerId===tracing)follow(e);});
       board.addEventListener('lostpointercapture',()=>{tracing=null;});
       action.append(counter,BO.app2d.tapAfterDrag(finish));update();
+      // 고침 113: 남은 곳 전부 → 지금 곳과 다음 곳 → 지금 곳 차례로 보이는 칸에 맞춘다 (세 곳을 다 이은 채 다시 열면 보관 단추)
+      opening=p.mapped>=3?[[finish]]:[pins.slice(p.mapped),pins.slice(p.mapped,p.mapped+2),[pins[p.mapped]]];
     }else if(viewOnly&&!complete){
       action.append(button('물길 답사 이어가기',()=>review(false),'sf-shutter'));
     }
@@ -218,6 +247,7 @@
     }
     card.append(reading(early?'17:1':phase===1?'17:5':'17:6'));
     root.append(card,el('div',{class:'sf-desk'},panel));
+    if(opening)requestAnimationFrame(()=>{if(board.isConnected)frame(opening);});
     return {root,head,onMode(){this.hint(0);if(modeText)modeText.textContent=stage.notes[s.mode];},hint(level){
       hintText.hidden=!level;
       hintText.textContent=level?active.name+' · '+(viewOnly?'호렙 물길을 다시 펼쳐 봐.':['항아리 안을 들여다볼까?','물줄기가 바위에서 나오는 곳을 찾아봐.','그림에서 물을 뜨는 자리부터 거꾸로 따라가 봐.'][phase]):'';
