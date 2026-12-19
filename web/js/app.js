@@ -618,11 +618,12 @@
   }
   // 제목의 탐험대와 타임머신도 누를 수 있다. 그림으로 친구를 먼저 고르면 나이를 골라도 유지한다.
   function launchArt(main) {
-    var trio = ['choeon', 'onwoo', 'hyu'].map(function (id) {
+    var trio = ['choeon', 'hyu', 'onwoo'].map(function (id) {
       return el('button', { 'aria-label': C.chars[id].name + ' 선택 화면 열기',
         on: { click: function () { renderSetup(id); } } }, pic(id + '-full', '', ''));
     });
     return el('div', { class: 'launch-art' },
+      pic('plague-goshen', 'launch-landscape', ''),
       el('button', { class: 'launch-clock', 'aria-label': '타임머신 타기', on: { click: function () { main.click(); } } },
         pic('timemachine', 'tm-hero', '')),
       el('div', { class: 'trio' }, trio));
@@ -656,7 +657,7 @@
         } } },
           el('summary', { class: 'title-more-head' }, '다른 탐험'),
           el('div', { class: 'title-more-list' }, more)),
-        el('button', { class: 'linkbtn title-guide', on: { click: renderGuide } }, '구성 안내 (선생님·부모님용)'))));
+        el('button', { class: 'linkbtn title-guide', on: { click: renderGuide } }, '보호자용 구성 안내'))));
   }
   // 처음 온 아이가 한 번에 찾도록, 지금 열려 있는 탐험 하나만 다른 단추보다 크게 보인다 (8~10세 놀이 검증 4번).
   function firstButton(button) {
@@ -690,8 +691,8 @@
     var ids = ['choeon', 'hyu', 'onwoo'];
     var charBtns = ids.map(function (id) {
       var c = C.chars[id];
-      return el('button', { class: 'char', 'aria-pressed': 'false', on: { click: function () { ch = id; picked = true; sync(); } } },
-        pic(id + '-full', '', ''), el('span', { class: 'nm', text: c.name }), el('span', { class: 'ag', text: c.age + '살' }));
+      return el('button', { class: 'char', 'data-friend': id, 'aria-pressed': 'false', on: { click: function () { ch = id; picked = true; sync(); } } },
+        el('span', { class: 'friend-portrait' }, pic(id + '-full', '', '')), el('span', { class: 'nm', text: c.name }), el('span', { class: 'ag', text: c.age + '살' }));
     });
     function sync() {
       var choice = C.tiers.find(function (t) { return t.id === tier; });

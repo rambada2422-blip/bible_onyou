@@ -1385,3 +1385,59 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
   .relay .kit-caption {line-height:1.2}
   .relay .entry-kit-reply {font-size:14px}
 }
+
+/* The field behind the party is the Goshen illustration also seen on the expedition. */
+.entry-title .launch-art {
+  height:clamp(170px,45vh,402px);
+  max-width:580px;
+  border-radius:48% 48% 18px 18px / 27% 27% 18px 18px;
+  overflow:hidden;
+  border:1px solid #c5a875;
+  box-shadow:0 10px 28px #111d2a66;
+  background:#735d3d;
+}
+.entry-title .launch-landscape {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:48% 58%;
+  pointer-events:none; z-index:-2;
+}
+.entry-title .launch-art::before {
+  inset:0; width:auto; aspect-ratio:auto; border:0; outline:0; border-radius:0;
+  background:linear-gradient(180deg,#19364a4d,transparent 53%,#382a204d 82%,#231e1bea);
+}
+.entry-title .launch-art::after {display:none}
+.entry-title .launch-clock {
+  position:absolute; right:7%; top:7%; width:clamp(64px,14vh,120px); height:clamp(64px,14vh,120px);
+}
+.app:not(.g3) .entry-title .launch-clock .tm-hero {
+  inset:0; margin:0; width:100%; height:100%; object-fit:contain;
+  filter:drop-shadow(0 2px 5px #1b211d99);
+}
+.app:not(.g3) .entry-title .trio {
+  width:96%; height:89%; margin:0; gap:0; align-self:end; justify-content:center;
+}
+.entry-title .trio button {flex:1 1 0; min-width:0; max-width:150px}
+.entry-title .trio img {width:100%; height:100%; object-fit:contain; object-position:center bottom}
+.entry-title .launch-art button:focus-visible {outline-offset:-4px}
+@media (orientation:landscape) and (max-height:540px) {
+  .entry-title .launch-art {height:min(69vh,305px)}
+}
+.entry-friend .char .friend-portrait {
+  display:block; overflow:hidden; position:relative; flex:none; width:100%; height:clamp(86px,17vh,155px);
+  border-radius:13px 13px 0 0; background:radial-gradient(ellipse at 40% 16%,#ffebbf,#bf825f);
+}
+.entry-friend .char[data-friend=hyu] .friend-portrait {background:radial-gradient(ellipse at 40% 16%,#ecedcf,#609c91)}
+.entry-friend .char[data-friend=onwoo] .friend-portrait {background:radial-gradient(ellipse at 40% 16%,#f3e3ca,#939ab0)}
+.entry-setup .char:has(.friend-portrait) {padding:0 0 7px; gap:2px}
+.entry-friend .char .friend-portrait img {
+  position:absolute; left:50%; top:-25%; width:163%; max-width:none; height:auto; margin:0;
+  transform:translateX(-50%); transition:none;
+}
+.entry-friend .char[data-friend=hyu] .friend-portrait img {top:-11%}
+.entry-friend .char[data-friend=onwoo] .friend-portrait img {top:-4%}
+.entry-friend .char .nm {margin-top:3px}
+@media (max-height:640px) {
+  .entry-friend .char .friend-portrait {height:clamp(58px,14vh,86px)}
+}
+@media (min-width:720px) {
+  .entry-friend .char .friend-portrait img {width:145%}
+}

@@ -1003,3 +1003,35 @@ body.on-road {
 @media (min-width:900px) and (min-height:501px) and (max-height:820px) {
   .rd-main:has(.rd-hint:not([hidden])) .rd-frame canvas { height:clamp(280px,50dvh,550px); }
 }
+
+/* The equipment choices share a field-card frame and keep their existing touch targets. */
+.rd-opts:has(.rd-gear-lens) {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.rd-opts:has(.rd-gear-lens)>:last-child {grid-column:1 / -1}
+.rd-opts :is(.rd-gear-lens,.rd-gear-flask) {
+  position:relative; box-sizing:border-box; min-height:76px; padding:42px 5px 6px;
+  color:#ffedcb; border:1px solid #c9ab76; border-radius:12px;
+  background:radial-gradient(ellipse at 42% 10%,#416c65,#244441 75%);
+}
+.rd-opts .rd-gear-flask {background:radial-gradient(ellipse at 42% 10%,#715844,#4a3833 75%)}
+.rd-gear-lens::before,.rd-gear-flask::before,.rd-gear-lens::after,.rd-gear-flask::after {
+  content:""; position:absolute; pointer-events:none; left:50%;
+}
+.rd-gear-lens::before {
+  width:8px; height:20px; top:25px; margin-left:5px; transform:rotate(-42deg);
+  background:linear-gradient(90deg,#a46338,#e8ad67,#9d623a); border-radius:2px 2px 5px 5px;
+}
+.rd-gear-lens::after {
+  top:7px; margin-left:-17px; width:22px; height:22px; border-radius:50%; border:3px solid #f2ce7d;
+  background:radial-gradient(circle at 32% 25%,#fff8d4 0 8%,transparent 12%),linear-gradient(136deg,#7bd8d2,#2d716f);
+  box-shadow:0 1px 0 2px #81552d;
+}
+.rd-gear-flask::before {
+  top:16px; margin-left:-12px; width:24px; height:24px; border-radius:37% 37% 47% 47%;
+  background:linear-gradient(12deg,transparent 45%,#e8bb7c 46% 54%,transparent 55%),radial-gradient(ellipse at 32% 23%,#ffe0a3,#bf7845 57%,#744732);
+  border:1px solid #e0b377;
+}
+.rd-gear-flask::after {
+  top:7px; margin-left:-5px; width:10px; height:11px; border-radius:2px;
+  background:linear-gradient(#70432d 0 29%,#ecd798 30% 52%,#a3683f 53% 100%);
+}
+@media(max-height:440px){.rd-opts :is(.rd-gear-lens,.rd-gear-flask){min-height:61px;padding-top:39px}}

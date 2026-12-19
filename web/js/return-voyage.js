@@ -595,6 +595,8 @@
           const signatures=el('div',{class:'rv-signed'},
             el('span',{},'사진 전달 완료'),
             el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+photoName:photoName));
+          signatures.append(el('div',{class:'rv-signers','aria-hidden':'true'},
+            parts.map(p=>app.pic(p.actor+'-avatar','',''))));
           content.append(signatures);
           // 고침 89: 11세 이상이 영상 창에서 할 일 표시를 켜면 아래 수첩 단추도 8~10세처럼 금빛 (사진첩 단추는 보통 색).
           BO.labStory.mount(print,photo,trip.helper,parts[trip.helper]?.who,photoName,()=>book.toggleAttribute('data-todo',true));
