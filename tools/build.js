@@ -115,6 +115,7 @@ fs.writeFileSync(path.join(web, 'js/wilderness-data.js'),
   '/* web/data/wilderness.json에서 tools/build.js로 생성 */\nBO.wildField = ' + JSON.stringify(field, null, 2) + ';\n');
 const fontCss = require('./font-css');
 const scripts = [
+  'js/cq-fallback.js',
   'js/content.js',
   'js/content-ex02-03.js',
   'js/content-ex04-05.js',

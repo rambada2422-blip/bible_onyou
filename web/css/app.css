@@ -192,14 +192,14 @@ h1, h2, h3 { text-wrap: balance; }
 /* 그림의 900×1200 기준점을 SVG의 xMidYMid slice 배율로 화면에 맞춘다. */
 .hot-layer { position: absolute; inset: 0; z-index: 4; container-type: size; pointer-events: none; }
 .hot {
-  --unit: max(0.111111cqw, 0.083333cqh);
+  --unit: max(calc(0.111111 * var(--cqw, 1cqw)), calc(0.083333 * var(--cqh, 1cqh)));
   position: absolute; pointer-events: auto; width: 44px; height: 44px; border-radius: 50%;
   left: clamp(22px, calc(50% + var(--dx) * var(--unit)), calc(100% - 22px));
   top: clamp(22px, calc(50% + var(--dy) * var(--unit)), calc(100% - 22px));
   transform: translate(-50%, -50%);
 }
 .look-target {
-  --unit: max(0.111111cqw, 0.083333cqh);
+  --unit: max(calc(0.111111 * var(--cqw, 1cqw)), calc(0.083333 * var(--cqh, 1cqh)));
   position: absolute; pointer-events: auto; cursor: zoom-in; background: transparent; border-radius: 12px;
   --center-x: calc(50% + var(--dx) * var(--unit));
   --center-y: calc(50% + var(--dy) * var(--unit));
