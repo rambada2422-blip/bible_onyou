@@ -138,7 +138,7 @@
       if(photos&&saved.seen.length===1)return saved.seen.includes('bank')?'강물 그림을 눌러 살펴봐요':'파낸 땅 그림을 눌러 살펴봐요';
       if(!saved.seen.length)return '물항아리와 돌계단 사이를 걸어 보세요';
       if(saved.seen.length===1)return saved.seen.includes('bank')?'왼쪽 물항아리 너머 강물 살피기':'오른쪽 돌계단 너머 강기슭 살피기';
-      if(saved.tier==='middle'&&!saved.translated)return photos?'토기장이에게 사진 찍을 곳 묻기':'골목의 토기장이에게 돌계단 위치 묻기';
+      if(saved.tier==='middle'&&!saved.translated)return photos?'토기장이의 손짓을 보고 사진 찍을 곳 찾기':'골목 토기장이의 손짓을 보고 돌계단 찾기';
       return photos?'강기슭 그림을 눌러 애굽 사람들이 판 땅을 찍어요':'오른쪽 강기슭에서 애굽 사람들이 판 땅 찍기';
     }
     // 2차-01: 지금 가야 할 곳. 바닥의 금빛 고리와 '어디로?' 화살표가 이 목록을 따른다.
