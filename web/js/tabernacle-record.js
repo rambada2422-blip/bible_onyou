@@ -370,8 +370,8 @@
     const picture=el('div',{class:'tent-map'},left,right,seam,mapPin);
     const slider=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'두 기록을 겹쳐 보기'});
     const caption=el('p',{class:'tent-caption',role:'status'});
-    const still=select('머문 때',()=>{miss('camp');set(0);packing.check('camp');},'xt-action');
-    const move=select('떠난 때',()=>{miss('road');set(100);packing.check('road');},'xt-action');
+    const still=select('머문 때',()=>{miss('camp');set(0);packing.check('camp');showTodo();},'xt-action');
+    const move=select('떠난 때',()=>{miss('road');set(100);packing.check('road');showTodo();},'xt-action');
     const seal=select('말씀 두루마리 열기',()=>read(split>=50?'40:36':'40:37','overview'),'xt-action');
     const stamps=el('div',{class:'tent-stamps','aria-label':'내 수첩에 찍은 표식'});
     function record(label,ref,source,x,y,key) {
@@ -448,6 +448,27 @@
       move.toggleAttribute('data-todo',todo==='road');
       voyage.toggleAttribute('data-todo',todo==='voyage');
     }
+    // 고침 115 (12-19, 아이 흉내 148판 여섯째 8~10세 가로 844×340 원정 성막): 가로 화면에서는 지도 (844×340에서 높이 약 378px)와
+    // 밀대·때 단추가 한 화면에 다 들지 않는다. 머문 진영 ＋를 찍은 그때 금빛 '떠난 때'가 보이는 칸 위 밖이었고, '떠난 때'를 누르거나
+    // 밀대를 끝까지 밀면 찍을 ＋가 금빛이 되지만 칸 위 밖 (844×340에서 −211~−167px, 칸 52~340)이라 봇은 보이는 도장 사진
+    // '머문 진영 · 출 40:37'을 눌러 말씀 두루마리 창만 7분 동안 열었다. 지금 할 일 (금빛 표시: ＋·'머문 때'·'떠난 때')이 보이는
+    // 칸 밖이면 보이게 올린다 (8~10세, 11세 이상은 고침 87의 표시가 켜진 뒤). ＋는 지도가 함께 보이게 가운데로 올린다.
+    // 돗자리 짝 찾기의 답으로 누른 때 단추 (그 창이 열려 있을 때)는 그 창을 그대로 둔다. 타임머신 단추는 stamp()가 따로 올린다.
+    function showTodo() {
+      if (!page?.isConnected) return;
+      const target={pin:mapPin,camp:still,road:move}[page.dataset.todo];
+      if (!target || target.hidden || !packing.match.hidden) return;
+      const box=target.closest('.xt-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight}, r=target.getBoundingClientRect();
+      if (r.top<Math.max(box.top,0) || r.bottom>Math.min(box.bottom,innerHeight)) target.scrollIntoView({block:target===mapPin?'center':'nearest',inline:'nearest'});
+    }
+    // 밀대를 손가락으로 누른 자리로 옮기면 손을 뗀 뒤 브라우저의 click이 같은 자리로 온다. 그 사이에 화면을 밀면 click이 밀려온
+    // 지도나 ＋에 떨어질 수 있으므로 (고침 112·113과 같은 까닭) 그 click이 지나간 뒤에 민다 (click이 없으면 0.45초 뒤).
+    function afterTap(fn){
+      let done=false,timer=0;
+      const go=()=>{if(done)return;done=true;clearTimeout(timer);removeEventListener('click',late,true);requestAnimationFrame(fn);};
+      const late=()=>setTimeout(go,0);
+      addEventListener('click',late,true);timer=setTimeout(go,450);
+    }
     function read(ref,key) {
       const trigger=key==='camp' && saved.campMark ? campPrint : key==='road' && saved.roadMark ? roadPrint : seal;
       trigger.focus({preventScroll:true});
@@ -463,6 +484,7 @@
       if (!saved[key]) fx('found');
       saved[key]=true; set(split); showStamps(); app.save();
       (key==='campMark'?campPrint:roadPrint).focus();
+      showTodo(); // 고침 115: 한 표식을 찍은 그때 다음 할 일 (다른 때의 단추)이 도장 사진 위 화면 밖이면 보이게
       // 8~10세: 두 표식을 다 찍은 그때 금빛 타임머신 준비 단추가 보이게 한다. 아이 흉내 34판은 두 번째 ＋를 찍은 뒤
       // 그 단추가 도장 사진 아래 화면 밖이라 보이는 도장 사진(말씀 두루마리)과 구름 관찰경으로 갔다. 도장 사진은 그대로 보인다.
       // 고침 87: 모든 나이에 같다 (11세 이상도 그 단추가 화면 아래 밖이었다).
@@ -492,6 +514,7 @@
       cue();
     }
     slider.addEventListener('input',()=>set(Number(slider.value)));
+    slider.addEventListener('change',()=>afterTap(showTodo)); // 고침 115: 밀대에서 손을 뗀 뒤 찍을 ＋가 화면 밖이면 보이게
     let pointer=null;
     function drag(e) {
       const box=picture.getBoundingClientRect();
