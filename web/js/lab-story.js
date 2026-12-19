@@ -26,8 +26,9 @@
     function oval(x,y,rx,ry,ink,line,width=1){
       c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);fill(ink,line,width);
     }
+    // 고침 102 (12-19): iOS·iPadOS 16 전 사파리에는 canvas roundRect가 없다. 없으면 네모로 그린다 (river-map.js와 같은 방식).
     function rect(x,y,w,h,r,ink,line,width=1){
-      c.beginPath();c.roundRect(x,y,w,h,r);fill(ink,line,width);
+      c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);fill(ink,line,width);
     }
     function arc(x,y,r,a,b,color,width=1){
       c.beginPath();c.arc(x,y,r,a*rad,b*rad);fill(null,color,width);

@@ -17,8 +17,9 @@
     function disc(x,y,w,h,color,a=0){
       c.beginPath();c.ellipse(x,y,w,h,a,0,tau);c.fillStyle=color;c.fill();
     }
+    // 고침 102 (12-19): iOS·iPadOS 16 전 사파리에는 canvas roundRect가 없다. 없으면 네모로 그린다 (river-map.js와 같은 방식).
     function tile(x,y,w,h,r,color){
-      c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+      c.fillStyle=color;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();
     }
     function line(color,width,...pts){
       c.strokeStyle=color;c.lineWidth=width;c.beginPath();
