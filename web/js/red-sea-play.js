@@ -432,6 +432,15 @@
       if(box.top>=0&&box.bottom<=innerHeight-1)return;
       done.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
+    // 고침 120 (12-20 좁은 화면 봇 216판, 8~10세 280×520): 세로 320×568 이하 좁은 휴대폰에서는 소고를 연 그때 아래쪽이 화면 밖이라,
+    // 첫 박 '가운데'를 친 뒤 금빛이 옮겨 간 '가장자리'가 보이지 않았다. 봇은 반쯤 보이는 '가운데'만 11번 치다 멈췄다.
+    // 8~10세(cue)는 장단이 남은 동안 손을 멈추면 두 칠 곳 가운데 화면 밖이 있을 때 소고를 화면 안으로 올린다.
+    // 치는 동안은 칠 곳을 움직이지 않는다 (3차 '타점 고정'. 다음 박을 치면 stop()이 올리기를 거둔다).
+    function showDrum(){
+      if(!cue||count()>=sequence.length||!drum.isConnected||document.querySelector('dialog[open]'))return;
+      if(Object.values(pads).every(pad=>{const box=pad.getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight-1;}))return;
+      drum.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    }
     function tap(kind){
       stop();
       const i=count();flash(kind,i);
@@ -441,6 +450,7 @@
         label.textContent=advanced()?(i+1)+'번째 박 · 다시 듣기':(i?'다음은 ':'처음은 ')+names[sequence[i]];
         if(!advanced())pads[sequence[i]].classList.add('rs-again');
         status.textContent=advanced()?'여기서 한 번 더. 장단을 다시 들어 봐.':'이어서 '+names[sequence[i]]+'를 두드려 봐.';
+        if(cue)timers.push(setTimeout(showDrum,1300));
         return;
       }
       const at=performance.now(),key=timing();
@@ -452,6 +462,7 @@
       const complete=count()===sequence.length;
       render(complete?'장단이 이어졌어! 최온과 휴가 내 장단에 답해 줘.':'다음 박자를 두드려 봐.');
       if(complete)timers.push(setTimeout(()=>{play(430,true);if(cue)timers.push(setTimeout(reveal,900));},420));
+      else if(cue)timers.push(setTimeout(showDrum,1300));
     }
     for(const kind of ['center','rim']){
       const pad=el('button',{type:'button',class:'rs-pad rs-'+kind,'aria-label':names[kind]+' 치기',on:{click:()=>tap(kind)}},names[kind]);
