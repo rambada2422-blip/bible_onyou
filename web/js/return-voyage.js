@@ -581,6 +581,11 @@
               '수첩에 그려 둔 건 '+columns[position%3]+' 세로줄이야.'
             ];
             feedback.textContent=p.who+' · '+hints[i];
+            // 고침 124 (12-20 가로 봇 221·224판 8~10세, 222·223판 11세 이상): 가로 화면에서는 연구실을 연 그때 친구 셋만 보이고 아홉 칸과
+            // 친구가 건넨 도움 글은 창 아래 밖이라, 봇은 친구만 11~22번 누르다 화면을 밀어야 칸을 찾았다. 손가락·마우스로 친구를 누른 그때
+            // 도움 글, 다음에 아홉 칸을 화면 안으로 올린다 (둘이 다 들어가지 않으면 아홉 칸이 먼저). 맞는 칸은 알리지 않는다.
+            // 창을 연 그때와 키보드로 누른 때는 그대로다.
+            if(!viaKey){feedback.scrollIntoView({block:'nearest'});board.scrollIntoView({block:'nearest'});}
           },'rv-helper');
           choice.setAttribute('aria-label',p.who+(i?'와':'과')+' 촬영 위치 찾기');
           choice.append(app.pic(p.actor+'-full','',''));friends.append(choice);return choice;
