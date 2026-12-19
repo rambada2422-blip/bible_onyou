@@ -545,6 +545,18 @@
       const r=node.getBoundingClientRect(),box=node.closest('.wf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
       if(r.top<box.top||r.bottom>box.bottom)node.scrollIntoView({block:'nearest'});
     }
+    // 고침 114 (12-19, 아이 흉내 148판 다섯째 8~10세 844×340 원정 광야): 8~10세가 그림의 표시를 눌러 자리에 닿은 그때의 할 일 단추.
+    // 가로 화면에서는 그림 아래나 옆 칸 아래에 있어 화면 밖이었다 (844×340에서 '물가의 좁은 홈'을 누른 뒤 '접사 렌즈로 살펴보기'가
+    // 432~476px, 보이는 칸 아래 끝 340px). 봇은 보이는 단추가 위 메뉴뿐이라 원정 화면으로 나갔다가 다시 들어와도 같은 화면이었다.
+    // 그늘막에 닿았으면 '그늘막에서 쉬어 가기', 맡은 친구의 자리이면 장비 창의 단추 ('접사 렌즈로 살펴보기'·'장비 고정'),
+    // 온우는 그림 속 찾을 표시, 다 찾았으면 이름표. 11세 이상과 아직 걷는 중이면 없다 (전과 같다).
+    function youngTask(){
+      if(!ui||!ui.panel||!young()||p.phase===3)return null;
+      if(resting())return p.pos===0&&ui.rest&&!ui.rest.hidden?ui.rest:null;
+      if(p.pos!==target()||ui.panel.hidden)return null;
+      if(p.phase===2)return ui.landmarks.find(b=>!b.hidden)||(ui.tags&&!ui.tags.hidden?ui.tags:null);
+      return ui.primary||null;
+    }
     // 고침 94: 지금 할 일 단추 — 11세 이상 화면에서 2단계 금빛이 켜지는 바로 그 단추. 장비 창이 열렸으면 창 속 할 일(고침 77;
     // 안식일 셋째 일에 찍을 날이 지금 보는 날과 다르면 그 날의 관찰창 단추, 고침 83), 맡은 친구를 불렀는데 자리에서 떨어져 있으면
     // 자리 쪽 방향 단추(고침 80), 아니면 부를 친구 단추. 그림 표시를 눌러 걷는 8~10세 화면과 다 마친 뒤에는 없다.
@@ -613,6 +625,8 @@
       ui.status.textContent=surface[0]+' · '+(p.pos===target()?spotName()+'에 도착했어요.':'한 걸음 옮겼어요.');
       callNext();
       position();
+      // 고침 114: 8~10세가 표시를 눌러 자리에 닿은 그때 할 일 단추가 화면 밖이면 보이게 올린다 (누름이 끝난 click 안이라 다음 누름이 옮겨 가지 않는다).
+      if(young()&&p.pos===target())reveal(youngTask());
     }
     function saveDayPhoto(){
       const i=p.frame;
@@ -1379,6 +1393,8 @@
       const gesture=e=>music?.gesture(e);
       ui.screen=el('main',{class:'screen wf-screen'+(small?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,el('div',{class:'wf-scroll'},el('header',{class:'wf-heading'},el('p',{},regionName+' 답사 '+(s.index-start+1)+' / '+(end-start+1)+' · 출 '+stage.range),heading),view,content));
       app.show(ui.screen);if(focus)heading.focus({preventScroll:true});schedule();
+      // 고침 114: 자리에 닿은 채 다시 그린 화면 (원정 화면에 나갔다가 이어 하기, 창을 닫은 뒤 등)도 맨 위에서 열리므로 같은 할 일 단추를 보이게 올린다.
+      if(young()&&p.phase<3){const screen=ui.screen;requestAnimationFrame(()=>{if(screen.isConnected)reveal(youngTask());});}
     }
     window.addEventListener('onyou-soundchange',soundChanged);
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pageHide);
