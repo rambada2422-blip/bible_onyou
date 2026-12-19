@@ -10,6 +10,9 @@
   const views = {camp:'머문 진영', road:'떠난 행렬', arrival:field.views.arrival.name, witness:field.views.witness.name};
   const columns = ['왼쪽','가운데','오른쪽'], rows = ['위','가운데','아래'];
   const button = (name, fn, cls) => el('button',{type:'button',class:cls,on:{click:fn}},name);
+  // 키보드 초점 테두리가 보이는 단추인가 (focusPart). 옛 사파리 (15.4 전)는 :focus-visible을 몰라 matches가 오류를 내므로 그때는 아니라고 본다
+  // (calf-field.js와 같다. 고침 122 전에는 부품·홈을 누를 때마다 오류가 났다).
+  const byKey = n => { try { return !!n && n.matches(':focus-visible'); } catch (e) { return false; } };
   function validPhoto(photo) {
     return photo && Object.hasOwn(views,photo.scene) && field.point(photo.xy,null);
   }
@@ -299,6 +302,12 @@
       el('div',{class:'rv-page'},el('header',{},el('small',{},'『탐험대 이야기』'),title),instruction,content,feedback));
     host.append(dialog);
     let toBook=false, selected=null, handed=false, handedAt=-1e9;
+    // 고침 122: 마지막 입력이 키보드였는가. 홈은 손가락으로 눌러도 tapAfterDrag가 스크립트로 초점을 옮기고, 브라우저는 그 초점에
+    // :focus-visible을 줄 수 있어 (크롬은 앞서 키보드를 썼으면, 사파리는 규칙이 다르다) 창 안의 키 누름과 손가락·마우스로 직접 가린다. 저장하지 않는다.
+    let viaKey=false;
+    dialog.addEventListener('keydown',()=>{viaKey=true;},true);
+    dialog.addEventListener('pointerdown',()=>{viaKey=false;},true);
+    dialog.addEventListener('touchstart',()=>{viaKey=false;},{capture:true,passive:true});
     // 고침 88: 조립 창에서 홈을 짚지 않고 부품만 누른 수와, 11세 이상에게 할 일 표시를 켰는지. 저장하지 않는다.
     let presses=0, aware=false;
     function drawPhoto(photo) {
@@ -382,7 +391,7 @@
     function focusPart(node) {
       node.focus({preventScroll:true});
       // 가로 화면에서 부품함과 홈을 오갈 때 키보드 초점 테두리까지 보여 준다.
-      if(node.matches(':focus-visible'))node.scrollIntoView({block:'nearest',inline:'nearest'});
+      if(byKey(node))node.scrollIntoView({block:'nearest',inline:'nearest'});
     }
     function workshop() {
       head('시간 나침반 조립','부품을 같은 모양의 홈으로 끌거나, 부품과 홈을 차례로 짚어요.','wild-clockwork');
@@ -422,6 +431,10 @@
             if(selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches)slot.animate?.([
               {rotate:'0deg'},{rotate:'-12deg'},{rotate:'12deg'},{rotate:'0deg'}],{duration:300});
             feedback.textContent=selected?'고른 부품과 홈의 모양을 맞춰 보세요.':'아래 부품함에서 먼저 하나를 골라 보세요.';
+            // 고침 122 (12-20, 가로 봇 220판 8~10세 844×340): 부품을 고르지 않고 홈을 먼저 짚으면, 금빛 부품은 기계 아래 부품함에 있어
+            // 가로 화면 다섯 크기에서 창 밖이었다. 봇은 보이는 홈 '⚙'만 열 번 넘게 눌렀다. 금빛 부품이 있으면 (8~10세, 또는 고침 88의 표시가
+            // 켜진 11세 이상) 손가락으로 홈을 짚은 그때 그 부품을 화면 안으로 올린다. 키보드로 짚은 때는 그대로다.
+            if(!selected&&!viaKey)content.querySelector('.rv-part[data-todo]')?.scrollIntoView({block:'nearest'});
             return;
           }
           trip.fitted.push(p.id); selected=null; fx('found'); app.save();
@@ -470,7 +483,13 @@
         let chosen=pin>=0?pin:Number.isInteger(trip.pick)&&trip.pick>=0&&trip.pick<own.length?trip.pick:0;
         const list=el('div',{class:'rv-own',role:'group','aria-label':'시내산에서 찍은 내 사진'});
         const cards=own.map((photo,i)=>{
-          const card=button('',()=>{chosen=i;trip.pick=i;pinPhoto(null);mark();},'rv-use');
+          const card=button('',()=>{
+            chosen=i;trip.pick=i;pinPhoto(null);mark();
+            // 고침 122 (12-20, 가로 봇 220판 8~10세 844×340): 사진 세 장 아래의 '이 사진을 들고 …' 단추가 가로 화면 다섯 크기와 280×520에서
+            // 창 밖이라, 봇은 사진 카드만 아홉 번 누르고 위의 '성막으로'로 나갔다. 손가락으로 사진을 고른 그때 그 단추를 화면 안으로 올린다
+            // (나이마다 같다. 11세 이상도 같은 자리라 창 밖이었다). 창을 연 그때와 키보드로 고른 때는 그대로 맨 위다.
+            if(!viaKey)carry.scrollIntoView({block:'nearest'});
+          },'rv-use');
           card.append(photoCard(photo,photoTitle(photo)));card.dataset.scene=photo.scene;list.append(card);return card;
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
@@ -496,7 +515,12 @@
         scene=k;
         const cameraView=el('div',{class:'rv-frame rv-viewfinder',role:'group','aria-label':'촬영할 자리'},whole(k));
         subjects[k].forEach(([name,xy],i)=>{
-          const focus=button('',()=>aim(i),'rv-focus');
+          const focus=button('',()=>{
+            aim(i);
+            // 고침 122: 셔터 '사진 찍고 …'가 풍경과 '셔터에 담길 자리' 아래라 가로 화면 다섯 크기와 280×520에서 창 밖이었다 (봇 211판은 초점 자리만
+            // 거듭 눌렀다). 손가락으로 자리를 짚은 그때 셔터를 화면 안으로 올린다 (나이마다 같다). 풍경을 바꾼 때·창을 연 그때·키보드로 짚은 때는 그대로다.
+            if(!viaKey)shoot.scrollIntoView({block:'nearest'});
+          },'rv-focus');
           focus.setAttribute('aria-label',name+'에 초점 맞추기');focus.style.left=xy[0]+'%';focus.style.top=xy[1]+'%';
           cameraView.append(focus);
         });
