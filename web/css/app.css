@@ -23,7 +23,10 @@
     'Noto Serif KR', 'Noto Serif CJK KR', var(--f-local-sans), serif;
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  /* 고침 104 (12-19): 밝게만 그린 화면이니 갤럭시·크롬의 강제 다크 모드가 뒤집지 않게 'only light'.
+     앞 줄은 'only'를 모르는 브라우저가 그대로 밝게 쓰는 대비다. */
   color-scheme: light;
+  color-scheme: only light;
 }
 
 html, body { height: 100%; }
