@@ -3,6 +3,10 @@ name: Check published Christmas game
 on:
   push:
     branches: [qa/onyou-gift-20261221-pages]
+    paths:
+      - .github/workflows/onyou-gift-pages.yml
+      - tools/test/deployed/gift-pages.cjs
+      - tools/test/deployed/game-ui.cjs
 
 permissions:
   contents: read

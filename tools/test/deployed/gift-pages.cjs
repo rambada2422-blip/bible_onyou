@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
-const { chromium } = require('playwright-core');
+const { checkGame } = require('./game-ui.cjs');
 
 const base = new URL(process.argv[2]);
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
@@ -52,52 +52,10 @@ async function checkBundle() {
   console.log('Original entrance intact. Verified ' + assets.length + ' live game files against ZIP manifest ' + expectedManifest);
 }
 
-async function checkGame() {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl'],
-  });
-  try {
-    const context = await browser.newContext({
-      viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, locale: 'ko-KR',
-    });
-    const errors = [];
-    context.on('page', (page) => {
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('response', (response) => {
-        if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
-      });
-    });
-    const page = await context.newPage();
-    await page.goto(base.href, {waitUntil: 'domcontentloaded'});
-    await page.getByRole('button', {name: '탐험 시작', exact: true}).first().tap();
-    await page.getByRole('heading', {name: '몇 살 탐험대인가요?'}).waitFor();
-    await page.locator('.tier').first().tap();
-    await page.locator('.char').nth(1).tap();
-    await page.getByRole('button', {name: '출발 준비 완료', exact: true}).tap();
-    await page.locator('#hub-goshen').waitFor();
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('bo_demo_v1')).char), 'hyu');
-    await page.locator('#hub-goshen').tap();
-    await page.locator('#village-shell[open][data-state="ready"]').waitFor({timeout: 90000});
-    const village = page.frameLocator('#village-frame');
-    await village.locator('#gs-field:not([hidden])').waitFor();
-    const rendered = await village.locator('#gs-me').evaluate(img => img.naturalWidth > 0 && !img.hidden);
-    assert(rendered, 'Selected friend must render in the live village');
-    await page.close();
-    const resumed = await context.newPage();
-    await resumed.goto(base.href, {waitUntil: 'domcontentloaded'});
-    await resumed.getByRole('button', {name: '이어서 탐험하기', exact: true}).tap();
-    await resumed.locator('#hub-goshen').waitFor();
-    assert.deepEqual(errors, []);
-    console.log('Live Chromium mobile simulation: start, age 8–10, Hyu, timeline, rendered 3D village, close, reopen, resume.');
-  } finally {
-    await browser.close();
-  }
-}
 
 (async () => {
   await checkBundle();
-  await checkGame();
+  await checkGame(base);
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Verified [' + base.href + '](' + base.href + ') against the release ZIP, including game start, 3D and resume in a mobile Chromium simulation.\n');
   }

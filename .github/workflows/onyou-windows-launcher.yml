@@ -1,0 +1,65 @@
+name: Verify Christmas launcher on Windows
+
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-pages]
+    paths:
+      - .github/workflows/onyou-windows-launcher.yml
+      - tools/test/deployed/windows-*
+      - tools/test/deployed/game-ui.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 16
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Preserve released file bytes on checkout
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/test/deployed
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a5ad98fde291052bd07fd0b97fb5fd774c61b947
+          path: release-code
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/desktop/
+            /tools/package-gift.py
+            /tools/test/third/site-server.js
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 14bdda740b8e9855b1109762bea3b8047ea79fb4
+          path: published
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /candidate/
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Rebuild handoff without publishing it
+        run: |
+          go version
+          python -c "import sys,zlib;print(sys.version,zlib.ZLIB_RUNTIME_VERSION)"
+          python tools/test/deployed/windows-package.py prepare
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python release-code/tools/package-gift.py --desktop
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test/deployed/windows-package.py extract
+      - name: Exercise launcher, video Range, new game and resume
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/onyou-qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:NODE_PATH = "$env:RUNNER_TEMP/onyou-qa/node_modules"
+          $env:CHROME_PATH = "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
+          node tools/test/deployed/windows-launch.cjs
+      - name: Compare whole ZIP SHA-256
+        run: python tools/test/deployed/windows-package.py archive
