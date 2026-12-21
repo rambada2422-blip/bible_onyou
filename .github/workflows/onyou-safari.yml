@@ -1,0 +1,32 @@
+name: Verify Christmas game in Safari
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-pages]
+    paths:
+      - .github/workflows/onyou-safari.yml
+      - tools/test/deployed/safari-*
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/test/deployed
+          persist-credentials: false
+      - name: Prepare native Safari automation
+        run: |
+          sudo /usr/bin/safaridriver --enable
+          python3 -m venv "$RUNNER_TEMP/onyou-safari"
+          "$RUNNER_TEMP/onyou-safari/bin/python" -m pip install -q selenium==4.36.0
+      - name: Exercise the deployed game
+        run: '"$RUNNER_TEMP/onyou-safari/bin/python" tools/test/deployed/safari-game.py'
+      - name: Preserve screenshots and measured results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-safari-results
+          path: safari-results
+          retention-days: 7
