@@ -1,0 +1,47 @@
+diff --git a/tools/test/full/cloud-scope-young.js b/tools/test/full/cloud-scope-young.js
+index 1fd4f11a5004672ed77de09f9568dc2a4ea6ce52..fc300d089f313068947e19e5c0f7d145a552616b 100644
+--- a/tools/test/full/cloud-scope-young.js
++++ b/tools/test/full/cloud-scope-young.js
+@@ -118,8 +118,15 @@ async function play(browser, origin, plan) {
+     await only('later', '1초 뒤 한 번 (구름이 뜨기 전)');
+ 
+     // 아이가 재생하면 구름이 뜨기 전에는 금빛이 없다 (기다림). 3초를 지나면 '지금 찍기'가 금빛.
++    // paused는 play() 호출 때 바로 바뀐다. 게임이 표시를 그리는 play 이벤트도 탭 전에 관찰한다.
++    const playEvent = await dialog.locator('video').evaluateHandle(video => {
++      const observed = {received: false};
++      video.addEventListener('play', () => { observed.received = true; }, {once: true});
++      return observed;
++    });
+     await btn('재생').tap();
+-    await p.waitForFunction(() => !document.querySelector('.cl-view video').paused);
++    await p.waitForFunction(event => event.received && !document.querySelector('.cl-view video').paused, playEvent);
++    await playEvent.dispose();
+     const early = await look();
+     assert.ok(early.time < 2.6, name + ' 재생 직후 ' + early.time);
+     await only(young ? 'wait' : 'snap', '영상이 흐르는 동안 (구름이 뜨기 전)');
+diff --git a/tools/test/full/lab-film-older-cue.js b/tools/test/full/lab-film-older-cue.js
+index 53e4f06e0cc5ff38cfdaad612c2827cf63aa9cb0..c0761748d2103b4c5ae86a145ef34b4bce622adf 100644
+--- a/tools/test/full/lab-film-older-cue.js
++++ b/tools/test/full/lab-film-older-cue.js
+@@ -110,6 +110,8 @@ async function play(browser, origin, plan) {
+   // 단추 이름과 끝의 안내 글은 표시가 있든 없든 같다 (새 문구 없음).
+   let names = null, endInfo = null;
+   async function filmCheck(where, cue) {
++    // 터치 직후의 누름색이 풀린 다음 재생·종료 상태의 안내색을 확인한다.
++    await view.locator('.n7-toggle:not(:active)').waitFor();
+     const f = await film(), tag = name + ' 영상 ' + where + ': ';
+     assert.deepEqual(f.marked, cue ? ['연구실로'] : [], tag + '할 일 표시 ' + JSON.stringify(f));
+     assert.equal(f.view, cue, tag + '창 표시');
+diff --git a/tools/test/full/lab-handed-young.js b/tools/test/full/lab-handed-young.js
+index 9635e29de88e1e2839add90b1f6a17c72ec6a0f2..06c0efd6cbf7ed16af58f6c628f9c0619afbe839 100644
+--- a/tools/test/full/lab-handed-young.js
++++ b/tools/test/full/lab-handed-young.js
+@@ -121,6 +121,8 @@ async function play(browser, origin, plan) {
+       exit: box(d.querySelector('.n7-exit')), toggle: {text: d.querySelector('.n7-toggle').textContent, ...box(d.querySelector('.n7-toggle'))}};
+   });
+   async function filmCheck(where, end) {
++    // 터치 직후의 누름색이 풀린 다음 재생·종료 상태의 안내색을 확인한다.
++    await view.locator('.n7-toggle:not(:active)').waitFor();
+     const f = await film(), tag = name + ' 영상 ' + where + ': ';
+     const cue = young && end;
+     assert.deepEqual(f.marked, cue ? ['연구실로'] : [], tag + '금빛 표시 ' + JSON.stringify(f));
