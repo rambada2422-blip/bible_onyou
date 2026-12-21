@@ -136,6 +136,7 @@ fs.mkdirSync(out, { recursive: true });
       // 마을 창이 닫힌 뒤 0.25초 동안은 남은 손가락을 지도에 넘기지 않는다 (village-shell.js swallow). 사람처럼 잠깐 뒤에 누른다.
       await p.waitForTimeout(400);
       await button(p, '관찰 렌즈').click();
+      assert.equal(await p.locator('#rd-dialog .rd-opts button').first().innerText(), '출애굽 이야기 계속하기');
       await button(p, '다음 현장으로').click();
       await p.waitForFunction(() => JSON.parse(localStorage.getItem('onyou.exodus.road.v1')).i === 1);
       const second = (await p.locator('#rd-title').innerText()).trim();
@@ -152,6 +153,12 @@ fs.mkdirSync(out, { recursive: true });
       assert.equal(JSON.parse(await road(p)).i, 1, '다음 현장에서 이어 감');
       assert.equal(JSON.parse(await road(p)).gear, JSON.parse(nextRoad).gear, '고른 장비 그대로');
       await p.screenshot({ path: path.join(out, '390-다음현장.png') });
+
+      await button(p, '출애굽 이야기 계속하기').tap();
+      await p.waitForURL(/#campaign$/);
+      await p.locator('#campaign-continue').waitFor();
+      assert.equal(await road(p), nextRoad, '본편으로 가도 수첩의 장비·현장과 기록을 보존');
+      assert.equal(await p.evaluate(() => OnyouCampaign.tier()), 0);
 
       // 4. 본편을 시작한 기록: 금빛 단추는 본편 원정 이어 하기, 고센 단추는 그대로
       await p.goto(origin + '/index.html');

@@ -21,7 +21,7 @@
   root.hidden = false;
   document.body.classList.add('on-road');
   root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-help">조작과 단서</button><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
-    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p><button id="rd-village" class="rd-village" type="button" hidden>3D 마을 보기</button></div><div class="rd-marker" id="rd-progress"></div></div>
+    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p><button id="rd-village" class="rd-village" type="button" hidden>3D 마을 보기</button></div><div class="rd-marker" id="rd-progress"></div><button id="rd-campaign" class="rd-campaign" type="button" hidden>출애굽 이야기 계속하기</button></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
     <button hidden id="rd-find">✧ 반짝임 살피기</button><button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
     <div class="rd-dashboard"><div class="rd-objective"><span id="rd-objective-label">지금 할 일</span><p id="rd-task"></p><div id="rd-inventory"></div></div>
@@ -218,6 +218,11 @@
     save();
     location.assign(tour.home(hash));
   }
+  function toCampaign() {
+    save();
+    location.assign(window.OnyouCampaign.home('campaign'));
+  }
+  $('rd-campaign').onclick = toCampaign;
   function snapshot() {
     game.undo.push(structuredClone(s));
     if (game.undo.length > 32) game.undo.shift();
@@ -844,6 +849,9 @@
     const num = String(game.i + 1).padStart(2, '0');
     $('rd-place').textContent = map.place + '  /  ' + map.ref;
     $('rd-title').textContent = map.title;
+    const atStoryFork = villageRoad && map.id === 'reeds' && !!game.entries[0] && !game.practice;
+    $('rd-campaign').hidden = !atStoryFork;
+    $('rd-progress').hidden = atStoryFork;
     $('rd-progress').textContent = practiceDesert ? '따로 걷기' : tour ? '후반 원정' : num + ' / 07';
     kilnRefresh();
     $('rd-task').textContent = objective();
@@ -1581,48 +1589,51 @@
       return;
     }
     const last = game.i === roadMaps.length - 1;
+    function recordField(continueStory) {
+      game.entries[game.i] = {
+        id: map.id,
+        turn: s.turn,
+        extra,
+        shots: s.shots.map((o) => ({ ...o })),
+        notes: s.notes.slice(),
+        bank: s.bank,
+        rhythm: s.rhythm,
+        sketch: !!s.sketch,
+        trail: map.id === 'desert' ? s.trail : undefined,
+        walk: map.id === 'desert' ? walkRecord() : undefined,
+        gear: game.gear
+      };
+      close();
+      if (last) {
+        game.finished = true;
+        game.undo = [];
+        save();
+        refresh();
+        journal();
+        return;
+      }
+      game.i++;
+      game.s = initial(game.i, game.gear);
+      game.undo = [];
+      motion = null;
+      bind();
+      if (continueStory) {
+        toCampaign();
+        return;
+      }
+      save();
+      refresh();
+      tune();
+      say(roadMaps[game.i - 1].exit, 6500, true);
+    }
+    const storyFork = villageRoad && (map.id === 'kiln' || map.id === 'reeds') && !game.practice;
+    const choices = [[last ? '여정 마치기' : '다음 현장으로', () => recordField(false), storyFork ? 'minor' : '']];
+    if (storyFork) choices.unshift(['출애굽 이야기 계속하기', () => recordField(true)]);
     panel(
       map.ref,
       map.title,
       map.story,
-      [
-        [
-          last ? '여정 마치기' : '다음 현장으로',
-          () => {
-            game.entries[game.i] = {
-              id: map.id,
-              turn: s.turn,
-              extra,
-              shots: s.shots.map((o) => ({ ...o })),
-              notes: s.notes.slice(),
-              bank: s.bank,
-              rhythm: s.rhythm,
-              sketch: !!s.sketch,
-              trail: map.id === 'desert' ? s.trail : undefined,
-              walk: map.id === 'desert' ? walkRecord() : undefined,
-              gear: game.gear
-            };
-            close();
-            if (last) {
-              game.finished = true;
-              game.undo = [];
-              save();
-              refresh();
-              journal();
-              return;
-            }
-            game.i++;
-            game.s = initial(game.i, game.gear);
-            game.undo = [];
-            motion = null;
-            bind();
-            save();
-            refresh();
-            tune();
-            say(roadMaps[game.i - 1].exit, 6500, true);
-          }
-        ]
-      ],
+      choices,
       (box, ops) => {
         if (map.id === 'reeds' || (map.id === 'sea' && s.rhythm)) {
           box.classList.add('rd-result','rd-trace-result');
