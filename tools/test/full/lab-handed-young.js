@@ -121,6 +121,8 @@ async function play(browser, origin, plan) {
       exit: box(d.querySelector('.n7-exit')), toggle: {text: d.querySelector('.n7-toggle').textContent, ...box(d.querySelector('.n7-toggle'))}};
   });
   async function filmCheck(where, end) {
+    // 터치 직후의 누름색이 풀린 다음 재생·종료 상태의 안내색을 확인한다.
+    await view.locator('.n7-toggle:not(:active)').waitFor();
     const f = await film(), tag = name + ' 영상 ' + where + ': ';
     const cue = young && end;
     assert.deepEqual(f.marked, cue ? ['연구실로'] : [], tag + '금빛 표시 ' + JSON.stringify(f));

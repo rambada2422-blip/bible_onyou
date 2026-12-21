@@ -110,6 +110,8 @@ async function play(browser, origin, plan) {
   // 단추 이름과 끝의 안내 글은 표시가 있든 없든 같다 (새 문구 없음).
   let names = null, endInfo = null;
   async function filmCheck(where, cue) {
+    // 터치 직후의 누름색이 풀린 다음 재생·종료 상태의 안내색을 확인한다.
+    await view.locator('.n7-toggle:not(:active)').waitFor();
     const f = await film(), tag = name + ' 영상 ' + where + ': ';
     assert.deepEqual(f.marked, cue ? ['연구실로'] : [], tag + '할 일 표시 ' + JSON.stringify(f));
     assert.equal(f.view, cue, tag + '창 표시');

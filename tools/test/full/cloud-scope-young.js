@@ -118,8 +118,15 @@ async function play(browser, origin, plan) {
     await only('later', '1초 뒤 한 번 (구름이 뜨기 전)');
 
     // 아이가 재생하면 구름이 뜨기 전에는 금빛이 없다 (기다림). 3초를 지나면 '지금 찍기'가 금빛.
+    // paused는 play() 호출 때 바로 바뀐다. 게임이 표시를 그리는 play 이벤트도 탭 전에 관찰한다.
+    const playEvent = await dialog.locator('video').evaluateHandle(video => {
+      const observed = {received: false};
+      video.addEventListener('play', () => { observed.received = true; }, {once: true});
+      return observed;
+    });
     await btn('재생').tap();
-    await p.waitForFunction(() => !document.querySelector('.cl-view video').paused);
+    await p.waitForFunction(event => event.received && !document.querySelector('.cl-view video').paused, playEvent);
+    await playEvent.dispose();
     const early = await look();
     assert.ok(early.time < 2.6, name + ' 재생 직후 ' + early.time);
     await only(young ? 'wait' : 'snap', '영상이 흐르는 동안 (구름이 뜨기 전)');
