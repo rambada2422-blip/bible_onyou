@@ -1,0 +1,72 @@
+name: Family download of verified Christmas gift ZIP
+
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-pages]
+    paths:
+      - .github/workflows/onyou-family-gift-zip.yml
+
+permissions:
+  contents: read
+
+jobs:
+  family-download:
+    runs-on: windows-latest
+    timeout-minutes: 16
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Preserve released file bytes on checkout
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /tools/test/deployed/windows-package.py
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a5ad98fde291052bd07fd0b97fb5fd774c61b947
+          path: release-code
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/desktop/
+            /tools/package-gift.py
+            /tools/test/third/site-server.js
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 14bdda740b8e9855b1109762bea3b8047ea79fb4
+          path: published
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /candidate/
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Reproduce gift game and verify every file
+        run: |
+          go version
+          python -c "import sys,zlib;print(sys.version,zlib.ZLIB_RUNTIME_VERSION)"
+          python tools/test/deployed/windows-package.py prepare
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python release-code/tools/package-gift.py --desktop
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test/deployed/windows-package.py extract
+      - name: Verify whole ZIP matches delivered copy
+        run: python tools/test/deployed/windows-package.py archive
+      - name: Keep original ZIP for family download, 14 days
+        id: gift
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: release-code/dist/바이블온유_크리스마스_선물판_7e697d40.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Record the direct file link and check upload digest
+        env:
+          GIFT_LINK: ${{ steps.gift.outputs.artifact-url }}
+          UPLOAD_SHA256: ${{ steps.gift.outputs.artifact-digest }}
+        run: |
+          if ($env:UPLOAD_SHA256 -ne '06db75927ff5c7d8c7d538fdd9285bb9b1812f835c490a89ef381ae69c87f35a') { throw "Uploaded gift ZIP digest differs from local delivery: $env:UPLOAD_SHA256" }
+          "Verified raw ZIP download: $env:GIFT_LINK" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY
