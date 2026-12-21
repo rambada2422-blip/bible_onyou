@@ -1,0 +1,40 @@
+name: Read evidence from the published family play
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-public-play]
+    paths:
+      - .github/workflows/read-public-proof.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the original public play artifact
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50773297849
+          name: published-family-play
+          path: proof
+      - name: Read recorded requests, progress and receipt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, pathlib
+          p = pathlib.Path('proof')
+          files = [f for f in p.rglob('*') if f.is_file()]
+          manifest = (p/'manifest.json').read_bytes()
+          assert hashlib.sha256(manifest).hexdigest() == '7e697d4051e575cf81c1eb20c05ea11ba6d2b0e05bbf981336d2da63ccdb931c'
+          network = json.loads((p/'public-network.json').read_text())
+          state = json.loads((p/'완주기록.json').read_text())
+          assert state['road']['finished'] and state['road']['count'] == 5 and len(state['missions']) == 10
+          assert network['failures'] == [] and len(network['cancelled']) == 1
+          print('Archived files',len(files))
+          print('Cancellation',json.dumps(network['cancelled'],ensure_ascii=False))
+          for rel in ['public-network.json','완주기록.json','attempt-1/run.json','attempt-1/ending.json','attempt-1/receipt.png']:
+              payload = (p/rel).read_bytes()
+              print('PROOF',rel,hashlib.sha256(payload).hexdigest(),base64.b64encode(payload).decode())
+          PY
