@@ -19,20 +19,28 @@ async function run(output) {
     await page.goto(origin + '/preview.html');
     await page.getByRole('button', { name: '탐험 시작', exact: true }).tap();
     await page.getByRole('heading', { name: '몇 살 탐험대인가요?' }).waitFor();
+    await page.locator('.tier').first().tap();
+    await page.getByRole('button', { name: '출발 준비 완료' }).tap();
+    await page.locator('.hub').waitFor();
+    const saved2d = await page.evaluate(() => localStorage.getItem('bo_demo_v1'));
+    assert.equal(JSON.parse(saved2d).tier, 't1');
+    assert.equal(JSON.parse(saved2d).char, 'choeon');
     const saved = JSON.stringify({ stage: 'horeb', tier: 't1', ch: 'choeon', route: 'EX-01', parts: 1, dex: {}, clues: {}, muted: true });
     await page.evaluate(value => localStorage.setItem('bo3d.save.v1', value), saved);
     await page.goto(origin + '/preview3d.html');
     const title = '이 기기에서는 3D 탐험을 열 수 없어요';
-    const body = '다른 휴대폰이나 컴퓨터에서 다시 열어 주세요.';
+    const body = '이 기기에서 그림으로 탐험할 수 있어요.';
+    const continue2d = '그림으로 탐험하기';
     const notice = page.getByRole('main', { name: title });
     for (const [width, height] of [[320, 568], [844, 390]]) {
       await page.setViewportSize({ width, height });
       await page.getByRole('heading', { level: 1, name: title }).waitFor();
       assert.equal(await notice.locator('p').innerText(), body);
-      assert.equal((await page.locator('body').innerText()).replace(/\s+/g, ' ').trim(), title + ' ' + body);
+      assert.equal((await page.locator('body').innerText()).replace(/\s+/g, ' ').trim(), [title, body, continue2d].join(' '));
       assert.equal(await page.locator('canvas').isVisible(), false);
       assert.equal(await page.getByRole('button').count(), 0);
-      for (const item of await notice.locator('h1, p').all()) {
+      await notice.getByRole('link', { name: continue2d, exact: true }).waitFor();
+      for (const item of await notice.locator('h1, p, a').all()) {
         const box = await item.boundingBox();
         assert(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1);
       }
@@ -48,6 +56,17 @@ async function run(output) {
     });
     await page.reload();
     await notice.waitFor();
+    await notice.getByRole('link', { name: continue2d }).tap();
+    await page.getByRole('button', { name: '이어서 탐험하기', exact: true }).tap();
+    await page.locator('.hub').waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('bo_demo_v1')), saved2d);
+    await page.goto(origin + '/preview3d.html?from=home');
+    await notice.getByRole('link', { name: '탐험 입구로 돌아가기' }).tap();
+    await page.locator('.hub').waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('bo_demo_v1')), saved2d);
+    await page.goto(origin + '/preview3d.html?mission=prologue');
+    await notice.getByRole('link', { name: '2D 호렙 탐사 열기' }).tap();
+    await page.getByRole('button', { name: '양 떼 살펴보기', exact: true }).waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('bo3d.save.v1')), saved);
     assert.deepEqual(errors, []);
     console.log('통과 · WebGL 미지원 세로·가로, 장치 예외, 3D 저장 보존, 같은 기기에서 2D 시작');
