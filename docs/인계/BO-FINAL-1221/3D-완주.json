@@ -1,0 +1,58 @@
+{
+  "url": "http://127.0.0.1:4191/bible_onyou/preview.html#campaign",
+  "tier": 0,
+  "missions": {
+    "blood": true,
+    "frogs": true,
+    "gnats": true,
+    "flies": true,
+    "livestock": true,
+    "boils": true,
+    "hail": true,
+    "locusts": true,
+    "darkness": true,
+    "passover": true
+  },
+  "road": {
+    "tier": 0,
+    "open": true,
+    "done": {
+      "sea": true,
+      "desert": true,
+      "sinai": true,
+      "tent": true,
+      "lab": true
+    },
+    "count": 5,
+    "current": null,
+    "note": "",
+    "started": true,
+    "finished": true,
+    "marks": {
+      "sea": {
+        "route": "open",
+        "light": false,
+        "traveler": true,
+        "back": 15,
+        "slips": 3
+      },
+      "desert": {
+        "turns": 12,
+        "waits": 0,
+        "sun": 10,
+        "water": 1,
+        "rests": 0,
+        "tired": true
+      },
+      "marahSteps": 8,
+      "photo": {
+        "scene": "arrival",
+        "xy": [
+          51.999999664642,
+          30
+        ]
+      }
+    }
+  },
+  "current": "『탐험대 이야기』 · 최현 박사의 연구실\n\n수첩에 남은 사진 한 장\n시내산에서 직접 찍어 최현 박사에게 건넨 사진 · 내가 고른 풍경 · 위 가운데\n세 친구의 사진첩 열기\n\n세 친구는 애굽을 떠난 백성을 뒤따라 홍해와 광야, 시내산과 성막을 지나 연구실로 돌아왔어요.\n\n갈림길에서 오른쪽 트인 모랫길을 골랐다. 곧은 길이었지만 옆바람을 그대로 맞았다.\n그늘을 기다리지 않고 볕길로 곧장 걸었다. 12걸음 만에 닿았고, 남은 물은 1모금이었다.\n\n후반 원정 · 여정 기록 5/5\n\n타임머신 부속 조각 10/10 · 도감 기록 10/10\n\n출애굽기 수첩 열기\n원정 화면으로"
+}
