@@ -1,0 +1,69 @@
+name: Open public gift game in iPhone Simulator Safari
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-pages]
+    paths:
+      - .github/workflows/onyou-ios-uitest.yml
+      - tools/test/deployed/ios-uitest-project/**
+permissions:
+  contents: read
+jobs:
+  ios-ui:
+    runs-on: macos-15
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/test/deployed/ios-uitest-project
+          persist-credentials: false
+      - name: Boot an installed iPhone and open the public game in Safari
+        env:
+          PUBLIC_GAME: https://rambada2422-blip.github.io/bible_onyou/candidate/
+          EXPECTED: 7e697d4051e575cf81c1eb20c05ea11ba6d2b0e05bbf981336d2da63ccdb931c
+        run: |
+          set -euo pipefail
+          mkdir -p ios-evidence
+          curl --fail --silent --show-error "${PUBLIC_GAME}manifest.json" -o "$RUNNER_TEMP/game-manifest.json"
+          actual=$(shasum -a 256 "$RUNNER_TEMP/game-manifest.json" | cut -d' ' -f1)
+          test "$actual" = "$EXPECTED"
+          xcodebuild -version
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/ios-list.json"
+          python3 - "$RUNNER_TEMP/ios-list.json" <<'PY'
+          import json, os, sys
+          devices = json.load(open(sys.argv[1]))["devices"]
+          supported = [(tuple(map(int, runtime.split(".iOS-")[-1].split("-"))), d)
+                       for runtime, group in devices.items() if ".iOS-" in runtime
+                       for d in group if d["name"].startswith("iPhone ") and d["isAvailable"]]
+          osver, device = max(supported, key=lambda row: row[0])
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              print("IOS_UDID="+device["udid"], file=f)
+          open("ios-evidence/device.txt", "w").write(device["name"]+" iOS "+".".join(map(str,osver)))
+          open(os.environ["RUNNER_TEMP"]+"/ios-udid","w").write(device["udid"])
+          print(device["name"], osver)
+          PY
+          udid=$(cat "$RUNNER_TEMP/ios-udid")
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl openurl "$udid" "$PUBLIC_GAME"
+          sleep 12
+          xcrun simctl io "$udid" screenshot ios-evidence/openurl.png
+      - name: Use XCTest to start the game and pick an age and friend
+        run: |
+          xcodebuild test -quiet -project tools/test/deployed/ios-uitest-project/Gift.xcodeproj -scheme Gift \
+            -destination "platform=iOS Simulator,id=$IOS_UDID" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/gift-xc" -resultBundlePath "$RUNNER_TEMP/gift.xcresult"
+      - name: Collect actual Simulator screenshots
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/gift.xcresult"; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/gift.xcresult" --output-path ios-evidence/attachments
+          fi
+      - name: Identify the page displayed on captured iPhone screens
+        if: always()
+        run: |
+          find ios-evidence -type f -iname '*.png' -exec xcrun swift tools/test/deployed/ios-uitest-project/ReadScreenshot.swift {} +
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios-safari-screens
+          path: ios-evidence
+          retention-days: 7
