@@ -14,11 +14,19 @@
     let c=brush,scale=1,ox=0,oy=0,pixel=1,W=0,H=0,clock=-1,marks=[];
     const spots=[['house',-4.8,0,'집'],['field',4.5,0,'밭'],['lookout',6.5,-2.3,'전망'],
       ['material',-6,2.5,'천'],['resident',2.2,-1.8,'주민']];
+    const friendIds=['hyu','choeon','onwoo'];
+    const friends=friendIds.map(id=>{
+      const image=new Image();
+      image.decoding='async';
+      image.src=window.GoshenMapFriends?.[id] || '../assets/char/nile-1213/'+id+'-full.webp';
+      return image;
+    });
     function disc(x,y,w,h,color,a=0){
       c.beginPath();c.ellipse(x,y,w,h,a,0,tau);c.fillStyle=color;c.fill();
     }
+    // 고침 102 (12-19): iOS·iPadOS 16 전 사파리에는 canvas roundRect가 없다. 없으면 네모로 그린다 (river-map.js와 같은 방식).
     function tile(x,y,w,h,r,color){
-      c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+      c.fillStyle=color;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();
     }
     function line(color,width,...pts){
       c.strokeStyle=color;c.lineWidth=width;c.beginPath();
@@ -140,12 +148,25 @@
     // 두 그리기 공간이 준비된 다음에만 화면을 덮는다. 실패하면 사진이나 보던 지도로 돌아간다.
     prepare();
     canvas.after(layer);
-    function person(who,t,moving,hidden,turn){
-      const adult=who>2,robe=['#237e70','#cf5d44','#4676ad','#c7863a','#856145'][who];
+    function companion(i,t,moving,hidden,turn){
+      const image=friends[i];
+      disc(2,1,14,5,'#673d314c');
+      if(!image.complete||!image.naturalWidth)return;
+      // 세 전신은 같은 450×780 화폭, 발끝은 750줄이다. 같은 배율로 원화 속 키 차이를 남긴다.
+      const unit=.082;
+      const stride=moving?Math.sin(t*12+i):0;
+      c.save();
+      c.translate(0,-Math.abs(stride)*1.8);
+      c.scale(turn<0?-1:1,hidden?.73:1);
+      c.rotate(stride*.045);
+      c.drawImage(image,-225*unit,-750*unit,450*unit,780*unit);
+      c.restore();
+    }
+    function adult(who,t,moving,turn){
+      const robe=who===3?'#c7863a':'#856145';
       const stride=moving?Math.sin(t*12+who)*4:0;
-      const skin=adult?'#bb764c':'#efb580',hair=adult?'#643a2b':'#3b2c2a';
+      const skin='#bb764c',hair='#643a2b';
       disc(2,1,16,6,'#673d314c');c.save();
-      if(hidden)c.scale(1,.73);
       if(turn<0)c.scale(-1,1);
       for(const d of [-1,1]){
         const x=d*6+stride*d;
@@ -158,19 +179,8 @@
       }
       tile(-12,-27,24,20,6,ink);tile(-11,-26,22,18,5,robe);
       line('#ffe1a6',2,-9,-23,0,-18,9,-23);
-      if(who===2){tile(-4,-20,11,12,2,'#344c64');tile(-2,-20,10,11,1,milk);tile(-4,-21,11,10,1,'#ba883e');}
-      if(who===1)tile(-17,-42,34,21,7,hair);
       disc(0,-36,17,16,hair);disc(1,-34,14,13,skin);
-      if(!adult){
-        disc(-5,-45,12,6,hair,-.45);disc(8,-45,10,5,hair,.45);
-        if(who===1)disc(-11,-47,4,4,sun);
-        if(who===0){
-          for(const x of [-5,7]){disc(x,-34,6,5.7,'#1f3938');disc(x,-34,4.5,4.2,'#ffe1b4');}
-          line(green,1.4,-1,-34,4,-34);
-        }
-      }else{
-        tile(-18,-52,36,11,5,who===4?'#985032':milk);tile(-18,-45,36,4,2,who===4?'#efbb54':'#619393');
-      }
+      tile(-18,-52,36,11,5,who===4?'#985032':milk);tile(-18,-45,36,4,2,who===4?'#efbb54':'#619393');
       const blink=(t+who*.6)%4<.1;
       for(const x of [-5,7])disc(x+.6,-34,1.7,blink?.65:2.35,ink);
       line('#87452e',1.6,-1,-27,1,-26,4,-27.5);
@@ -244,8 +254,8 @@
       c.beginPath();c.moveTo(gx,gy);
       for(let j=-10;j<=10;j++)c.lineTo(...end(s.facing+j*s.angle/10));
       c.closePath();c.fillStyle='#bb592344';c.fill();c.strokeStyle='#b4552e';c.lineWidth=1.5;c.stroke();
-      at(gx,gy,()=>person(4,t,true,false,Math.sin(s.facing)),.89);mark('guard',gx,gy-20);
-      put(2.2,-1.8,()=>person(3,t,false,false,1));
+      at(gx,gy,()=>adult(4,t,true,Math.sin(s.facing)),.89);mark('guard',gx,gy-20);
+      put(2.2,-1.8,()=>adult(3,t,false,1));
       bugs(...ground(-4.42,-.59),t);
       bugs(...ground(-6.18,.41),t*.85);
       const notes=[];
@@ -288,9 +298,8 @@
       disc(x,y+2,19,8,'#ffffee');disc(x,y+2,15,6,'#2f8a78');
       group.sort((a,b)=>a.pt[1]-b.pt[1]);
       for(const {i,pt:[u,v]} of group){
-        const k=i?.82:1;
-        at(u,v,()=>person(i,t,s.moving,s.hidden,s.dx),k);
-        mark(['hyu','choeon','onwoo'][i],u,v-(s.hidden?18:27)*k,18,28*k);
+        at(u,v,()=>companion(i,t,s.moving,s.hidden,s.dx));
+        mark(friendIds[i],u,v-(s.hidden?18:27),18,28);
       }
       if(cargo)drawBag();
       for(const note of notes)caption(...note);

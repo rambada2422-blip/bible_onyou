@@ -162,7 +162,12 @@ async function play(browser, url, age) {
     // 원본 그림의 좌표로 직접 누른다. 벽은 반응하지 않고 빵과 신발은 단서를 연다.
     const room = await page.locator('.po-meal .po-picture').boundingBox();
     assert(Math.abs(room.width / room.height - 1.5) < .02);
-    const touchPicture = (x,y) => page.touchscreen.tap(room.x + room.width*x, room.y + room.height*y);
+    // 고침 125 (12-20): 세 단서를 다 찾고 관찰경을 닫은 그때 '그 밤의 기록으로'가 창 안에 들도록 창이 조금 움직일 수 있다
+    // (568×320에서 8px). 그래서 누를 때마다 그림 자리를 다시 잰다. 누르는 그림 속 자리와 확인하는 내용은 그대로다.
+    const touchPicture = async (x,y) => {
+      const box = await page.locator('.po-meal .po-picture').boundingBox();
+      await page.touchscreen.tap(box.x + box.width*x, box.y + box.height*y);
+    };
     await touchPicture(.62,.40);
     assert.equal(await page.locator('.po-chips .found').count(), 0);
     // 아직 찾지 않은 단서는 방 그림을 눌러도 기록하지 않고, 관찰경에서 그 그림을 연다. 그림에서 자리를 짚어야 한 칸이 된다.

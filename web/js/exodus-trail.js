@@ -277,8 +277,11 @@
     study.open(s[study.notes], () => {
       delete s[study.origin];
       if (link) {
-        app.save();link.focus({preventScroll:true});
+        app.save();
+        const detail = link.closest('details');
+        if (detail) detail.open = true;
         link.closest('.xt-screen')?.dispatchEvent(new CustomEvent('xt-reprint'));
+        link.focus({preventScroll:true});
         return;
       }
       if (s.book === undefined) s.book = true;

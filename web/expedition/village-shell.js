@@ -7,6 +7,16 @@
   const key = 'onyou.goshen-village.v1';
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let shell = null, frame = null, wipe = null, handler = null, failed = false, closing = false, readyTimer = 0, waiting = false;
+  // 화면 방식은 현재 주소에만 남긴다. 같은 기기의 다른 아이와 마을 기록을 함께 바꾸지 않는다.
+  let preferPaper = new URLSearchParams(location.search).get('village') === 'paper';
+  function setPaper(value) {
+    if (preferPaper === value) return;
+    preferPaper = value;
+    const url = new URL(location.href);
+    if (value) url.searchParams.set('village', 'paper');
+    else url.searchParams.delete('village');
+    try { history.replaceState(history.state, '', url.href); } catch (_) {}
+  }
   function step() {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
@@ -80,7 +90,7 @@
     choice.append(note, leave);
     shell.append(choice, wipe);
     document.body.append(shell);
-    leave.addEventListener('click', () => close('close'));
+    leave.addEventListener('click', () => close(shell.dataset.state === 'shown' ? 'paper' : 'close'));
     shell.addEventListener('cancel', event => { event.preventDefault(); close('close'); });
     addEventListener('message', event => {
       if (!shell.open || closing || event.source !== frame.contentWindow) return;
@@ -88,7 +98,7 @@
       if (!data || data.type !== 'onyou-village') return;
       if (data.step === 'ready') { reveal(); return; }
       if (data.step === 'nogl') { failed = true; close('nogl'); return; }
-      if (['puzzle', 'gear', 'close'].includes(data.step)) close(data.step);
+      if (['puzzle', 'paper', 'gear', 'close'].includes(data.step)) close(data.step);
     });
   }
   function load() {
@@ -111,6 +121,7 @@
     if (failed || closing) return false;
     if (!shell) build();
     if (shell.open) return true;
+    setPaper(false);
     handler = onClose;
     shell.dataset.state = 'loading';
     frame = document.createElement('iframe');
@@ -124,6 +135,7 @@
   }
   function close(reason) {
     if (!shell || !shell.open || closing) return;
+    if (reason === 'paper') setPaper(true);
     closing = true;
     clearTimeout(readyTimer);
     shell.dataset.state = 'closing';
@@ -141,6 +153,7 @@
   }
   window.VillageShell = {
     open, close, step,
+    get prefersPaper() { return preferPaper; },
     get failed() { return failed; },
     get isOpen() { return Boolean(shell && shell.open); }
   };

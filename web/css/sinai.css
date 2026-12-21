@@ -136,6 +136,8 @@
 .rv-fragments i.rv-got {background:#f8ca72;color:#304b47;border-color:#93632a;border-style:solid;}
 .rv-part:disabled .rv-fragments i.rv-got {background:#27534b;color:#fff7da;border-color:#27534b;}
 .rv-cell.rv-probe {outline:3px solid #fff0a0;outline-offset:-4px;background:#28445055;}
+/* 고침 121: 8~10세가 두 번 빗나가면 사진을 찍은 칸 하나를 금빛 테로 (빗나간 칸의 옅은 테보다 굵고 진하게, 칸 크기는 그대로). */
+.rv-cell[data-todo] {outline:4px solid #f6bd5b;outline-offset:-5px;box-shadow:inset 0 0 0 9px #ffdc7440;}
 .rv-inspect {display:flex;align-items:start;gap:6px;}
 .rv-inspect .rv-print {min-width:0;}
 @media(min-width:580px){.rv-lab .rv-inspect {flex-direction:column;}}

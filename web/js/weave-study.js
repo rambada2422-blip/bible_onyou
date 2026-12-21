@@ -32,8 +32,9 @@
       if(fill){g.fillStyle=fill;g.fill(p);}
       if(stroke){g.strokeStyle=stroke;g.lineWidth=line;g.stroke(p);}
     };
+    // 고침 102 (12-19): iOS·iPadOS 16 전 사파리에는 canvas roundRect가 없다. 없으면 네모로 그린다 (river-map.js와 같은 방식).
     function rect(x,y,w,h,r,fill){
-      g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();
+      g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fillStyle=fill;g.fill();
     }
     function gradient(y,h,inks){
       const shade=g.createLinearGradient(0,y,0,y+h);

@@ -29,6 +29,34 @@ fs.mkdirSync(out, { recursive: true });
 const sha = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const summary = [];
 
+async function check3dPortraits(page) {
+  const ids = ['choeon', 'hyu', 'onwoo'];
+  const expected = ids.map(id => 'data:image/webp;base64,' +
+    fs.readFileSync(path.join(root, 'web/assets/char/nile-1213', id + '-avatar.webp')).toString('base64'));
+  const portraits = page.locator('.setup3 .char img.avatar');
+  await portraits.first().waitFor();
+  assert.equal(await portraits.count(), ids.length, '3D 선택 화면의 세 친구');
+  const matches = await portraits.evaluateAll(async (images, sources) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    function pixels(image) {
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.drawImage(image, 0, 0, 64, 64);
+      return ctx.getImageData(0, 0, 64, 64).data;
+    }
+    return Promise.all(images.map(async (image, i) => {
+      const original = new Image();
+      original.src = sources[i];
+      await Promise.all([image.decode(), original.decode()]);
+      const target = pixels(original), actual = pixels(image);
+      return actual.some((value, j) => j % 4 === 3 && value > 0) &&
+        actual.every((value, j) => value === target[j]);
+    }));
+  }, expected);
+  assert.deepEqual(matches, [true, true, true], '3D 선택 화면에 최온·휴·온우의 실제 원화 픽셀이 보인다');
+}
+
 /* 0. 묶음 목록 */
 {
   const index = JSON.parse(fs.readFileSync(path.join(site, 'manifest.json'), 'utf8'));
@@ -209,6 +237,7 @@ const summary = [];
       const t0 = Date.now();
       await q.goto(server.url + name, { waitUntil: 'load', timeout: 90000 });
       await q.waitForTimeout(2500);
+      if (name === 'preview3d.html') await check3dPortraits(q);
       const shown = await q.evaluate(() => document.body && document.body.innerText.trim().length > 0 || document.querySelector('canvas') !== null);
       await q.screenshot({ path: path.join(out, '7-' + name.replace('.html', '') + '.jpg'), quality: 70 });
       assert(shown, name + ' 화면에 무엇이 그려짐');

@@ -31,6 +31,7 @@ button:disabled {cursor:default}
 .gs-nav-tools,.gs-action-row,.gs-choices {display:flex;gap:.38rem}
 .gs-nav {background:#244137f5;color:#fff8e9;border:1px solid #d7ddc3;border-radius:12px;box-shadow:0 2px 6px #152c2755;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.28rem;padding:.32rem .56rem;min-height:44px;min-width:44px;font-size:.82rem;font-weight:700;white-space:nowrap;touch-action:manipulation;pointer-events:auto}
 .gs-back {border-radius:50%;padding:.48rem}
+#gs-paper-puzzle {margin-right:auto;background:var(--paper);color:var(--ink);border-color:#92754c}
 .gs-topbar svg,.gs-actions svg {width:1.28rem;height:1.28rem;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gs-help[data-glow="true"] {border-color:#eaba54;background:#ffdc8b;color:#3b3527;box-shadow:0 0 0 3px #885c32,0 0 0 6px #faeabc80;animation:gs-bag-light 2s ease-in-out infinite}
 @keyframes gs-bag-light {50%{box-shadow:0 0 0 3px #885c32,0 0 0 8px #faeabc80}}

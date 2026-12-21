@@ -29,8 +29,8 @@
     <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span></footer></main>
     <dialog id="rd-dialog"><div id="rd-dialog-body"></div></dialog></div>`;
   const $ = (id) => document.getElementById(id);
-  const companion = villageRoad && window.OnyouCampaign?.selectedFriend();
-  if (companion) {
+  const companion = window.OnyouCampaign?.selectedFriend();
+  if (villageRoad && companion) {
     const label = root.querySelector('.rd-word');
     const face = document.createElement('img');
     face.alt = ''; face.className = 'rd-friend-face'; face.dataset.friend = companion.id;
@@ -39,7 +39,7 @@
   }
   root.querySelector('.rd-dashboard').after($('rd-toast'));
   const canvas = $('rd-world'),
-    art = makeRoadArt(canvas, () => { dirty = true; }, companion?.id),
+    art = makeRoadArt(canvas, () => { dirty = true; }, companion?.id || 'hyu'),
     dialog = $('rd-dialog'),
     dialogBody = $('rd-dialog-body');
   const tourTier = tour ? tour.tier() : null;
@@ -1852,7 +1852,7 @@
     return villageRoad && map.id === 'kiln' && !game.finished && !game.practice && !window.VillageShell.failed && s.wrap === undefined;
   }
   function villageWaits() {
-    return villageOpenable() && window.VillageShell.step() !== 'done';
+    return villageOpenable() && !window.VillageShell.prefersPaper && window.VillageShell.step() !== 'done';
   }
   function openVillage() {
     if (!villageOpenable()) return false;
@@ -1861,7 +1861,7 @@
     save();
     return window.VillageShell.open((reason) => {
       if (reason === 'gear' && s.delivered) chooseGear();
-      else if (reason === 'puzzle' && !s.delivered)
+      else if ((reason === 'puzzle' || reason === 'paper') && !s.delivered)
         say(window.OnyouCampaign?.tier?.() === 0
           ? '수첩 속 모형이에요. 짐을 진 사람이 돌아서 간 길처럼 수레를 밀어 봐요.'
           : '수첩 속 모형이다. 마을에서 짐을 진 사람이 돌아서 간 길을 떠올리며 수레를 밀자.', 6500, true);
@@ -2964,7 +2964,7 @@
   tune();
   raf = requestAnimationFrame(frame);
   // 처음 들어온 고센 (수레를 아직 한 번도 밀지 않았고 마을에서 모형을 펴기 전): 3D 마을부터 연다.
-  const villageFirst = villageOpenable() && !s.turn && !s.delivered && !game.entries.length && !['puzzle', 'return', 'done'].includes(window.VillageShell.step());
+  const villageFirst = villageOpenable() && !window.VillageShell.prefersPaper && !s.turn && !s.delivered && !game.entries.length && !['puzzle', 'return', 'done'].includes(window.VillageShell.step());
   if (tour) {
     $('rd-book').hidden = true;
     root.querySelector('.rd-word').lastChild.textContent = practiceDesert ? ' 수르 광야' : ' 후반 원정 · 광야';

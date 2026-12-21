@@ -1095,7 +1095,7 @@ function makeRoadArt(canvas, redraw, companionId) {
           const column = f < 1 ? 1 + Math.min(3,Math.floor(f*4)) : 0;
           shadow(0,0,7);
           ctx.drawImage(steps,column*96,row*96,96,96,-17,-31,34,34);
-        } else person(0, 0, '#29778b', s.face || 1, time, f < 1, true);
+        }
       }
     });
     actors.sort((a, b) => a.depth - b.depth);
@@ -1122,7 +1122,6 @@ function makeRoadArt(canvas, redraw, companionId) {
       const { x, y, blocked } = ui.cartPreview;
       if (blocked && ui.bump && now < ui.bump.until) place(hero.x,hero.y,() => {
         if (steps) {shadow(-14,0,7);ctx.drawImage(steps,0,2*96,96,96,-31,-31,34,34);}
-        else person(-14, 0, '#29778b', -1, time, false, false);
         line([[-16,-12],[-19,-11],[-24,-15]],'#e4aa77',2);
         oval(-24,-15,1.7,1.7,'#e4aa77');
       });

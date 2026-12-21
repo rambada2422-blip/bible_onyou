@@ -174,6 +174,8 @@
       s.roomLens = true; app.save();
       field.lens(Number.isInteger(start) ? start : lensStart(), observe, openBook, function () {
         delete s.roomLens; app.save();
+        // 마지막 단서를 기록한 뒤에는 다음 이야기 단추 전체가 보이도록 한다.
+        if ((s.seen & 7) === 7 && next.isConnected) next.scrollIntoView({block:'nearest'});
       }, gesture, function (i) { return Boolean(s.seen & (1 << i)); }, attireOn ? {
         room: s, marks: s.attire,
         found: function (part, point, first) {

@@ -40,6 +40,15 @@
       if (link.classList.contains('gs-exit')) link.textContent = '원정 지도로 돌아가기';
       else link.setAttribute('aria-label', '원정 지도로 돌아가기');
     }
+    if (embedded) {
+      const notebook = document.createElement('button');
+      notebook.type = 'button';
+      notebook.id = 'gs-paper-puzzle';
+      notebook.className = 'gs-nav';
+      notebook.textContent = '수첩 퍼즐';
+      notebook.addEventListener('click', () => post({step:'paper'}));
+      document.querySelector('.gs-back').after(notebook);
+    }
   }
   function openWorld(paper=false) {
     if (!world) world = GoshenWorld.create(canvas, {paper,field:river ? RiverScenery : village ? VillageScenery : null, onFrame(info) { mission?.frame(info); }});

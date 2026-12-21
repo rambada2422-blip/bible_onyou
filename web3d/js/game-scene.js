@@ -31,7 +31,10 @@ BO3D.gameModules.scene = function (G) {
   function refChip(ref, dark) { return el('span', { class: 'ref' + (dark ? ' dark' : '') }, icon('bookline'), ref); }
   function avatar(key) {
     if (!AV[key]) return el('span', { class: 'avatar' });
-    return el('img', { class: 'avatar', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(AV[key]) });
+    // 사이트는 원화 WebP를 별도 파일로 묶는다. data: SVG 안에서는 그 상대 주소를 읽을 수 없다.
+    var raster = /<image\s+href="([^"]+)"/.exec(AV[key]);
+    var src = raster ? raster[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(AV[key]);
+    return el('img', { class: 'avatar', alt: '', src: src });
   }
   function sharonFace(key) {
     var png = BO3D.sharonData && BO3D.sharonData[key];

@@ -531,7 +531,7 @@
         const help=el('p',{class:'rv-help'});
         dock.append(help);
         const crew=parts.map((p,i)=>{
-          const choice=button('',()=>{
+          const choice=button('',event=>{
             trip.helper=i;app.save();showHelper();fx('tap');
             const hints=[
               '두 사진의 가장자리와 닮은 곳을 찾아보자.',
@@ -539,6 +539,11 @@
               '수첩에 그려 둔 건 '+columns[position%3]+' 세로줄이야.'
             ];
             feedback.textContent=p.who+' · '+hints[i];
+            // 터치와 마우스로 친구를 고르면 다음에 짚을 지도를 보여 준다.
+            if (event.detail > 0) {
+              feedback.scrollIntoView({block:'nearest'});
+              board.scrollIntoView({block:'nearest'});
+            }
           },'rv-helper');
           choice.setAttribute('aria-label',p.who+(i?'와':'과')+' 촬영 위치 찾기');
           choice.append(app.pic(p.actor+'-full','',''));friends.append(choice);return choice;
@@ -550,10 +555,14 @@
         }
         showHelper();
       }
+      // 8~10세는 두 번 빗나가면 촬영 위치에 금빛 테를 더한다.
+      let misses = 0;
       const board=contactSheet(photo.scene,'촬영 위치 짚기',i=>{
         if(position!==i){
           const cells=board.querySelectorAll('button');
           cells.forEach((b,k)=>b.classList.toggle('rv-probe',k===i));
+          misses += 1;
+          if (app.state.tier === 't1' && misses === 2) cells[position].setAttribute('data-todo', '');
           const shift=Math.floor(position/3)-Math.floor(i/3);
           const direction=shift===0?(i<position?'오른쪽':'왼쪽'):shift>0?'아래쪽':'위쪽';
           const closeView={scene:photo.scene,xy:[(i%3+.5)*100/3,(Math.floor(i/3)+.5)*100/3]};

@@ -107,7 +107,7 @@ dialog.pt-dialog {width:min(94vw,580px);padding:12px;border:1px solid #9a875f;ma
  .pr-note {padding:5px}
  .pr-panel .pr-camera {padding:3px 5px}
 }
-.pr-zoom {position:absolute;right:4%;bottom:46px;width:clamp(74px,31cqw,143px);text-align:center;pointer-events:none}
+.pr-zoom {position:absolute;right:4%;bottom:46px;width:clamp(74px,calc(31 * var(--cqw, 1cqw)),143px);text-align:center;pointer-events:none}
 .pr-zoom.pr-left {left:4%;right:auto}
 .pr-zoom > div {aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid #ffe298;box-shadow:0 0 0 2px #583719,0 4px 14px #2c1c27a6;background:#14253b}
 .pr-zoom img {display:block;width:calc(900 / 112 * 100%);height:auto;max-width:none}
@@ -126,5 +126,5 @@ dialog.pt-dialog {width:min(94vw,580px);padding:12px;border:1px solid #9a875f;ma
 }
 @media (orientation:portrait) and (max-height:530px) {
  .t1 .scene:has(.pr-panel) .narr {font-size:18px}
- .pr-zoom {width:clamp(72px,25cqw,95px)}
+ .pr-zoom {width:clamp(72px,calc(25 * var(--cqw, 1cqw)),95px)}
 }
