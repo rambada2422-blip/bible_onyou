@@ -1,0 +1,28 @@
+name: Check published Christmas game
+
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-pages]
+
+permissions:
+  contents: read
+
+jobs:
+  public-game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/test/deployed
+          persist-credentials: false
+      - name: Install browser controls for the runner's Chrome
+        run: npm install --prefix "$RUNNER_TEMP/onyou-qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1
+      - name: Verify live game assets, start a game and resume
+        env:
+          SOURCE_MANIFEST_SHA256: 7e697d4051e575cf81c1eb20c05ea11ba6d2b0e05bbf981336d2da63ccdb931c
+          RELEASE_20261212_INDEX_SHA256: c8089a95208d810cca64a472b702d8fac107f25e826f854e0e905f779053a9b4
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/onyou-qa/node_modules"
+          export CHROME_PATH="$(command -v google-chrome)"
+          node tools/test/deployed/gift-pages.cjs https://rambada2422-blip.github.io/bible_onyou/candidate/
