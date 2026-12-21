@@ -1,0 +1,59 @@
+name: Frozen gift release registry cases 28–121
+
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-pages]
+    paths:
+      - .github/workflows/onyou-registry-qa.yml
+      - tools/test/deployed/registry-shard.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /tools/test/deployed/registry-shard.cjs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a5ad98fde291052bd07fd0b97fb5fd774c61b947
+          path: release-code
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Install matching Playwright, Chromium and FFmpeg
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa-tools" --no-fund --no-audit --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/qa-tools/node_modules/.bin/playwright" install --with-deps chromium ffmpeg
+          echo "NODE_PATH=$RUNNER_TEMP/qa-tools/node_modules" >> "$GITHUB_ENV"
+      - name: Build the frozen game and compare its site manifest
+        working-directory: release-code
+        run: |
+          node tools/build-nile-quay.js
+          node tools/build-site.js
+          echo '7e697d4051e575cf81c1eb20c05ea11ba6d2b0e05bbf981336d2da63ccdb931c  dist/site-7e697d4051e575cf/manifest.json' | sha256sum -c -
+          node -e "for (const n of ['preview','preview3d','expedition','river-quay','kiln-lookout','nile','goshen']) require('fs').accessSync('dist/'+n+'.html');"
+      - name: Run original registry tests
+        run: node tools/test/deployed/registry-shard.cjs release-code "${{ matrix.shard }}"
+      - name: Save per-case command results and both attempts' full stdout and stderr
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-registry-${{ matrix.shard }}
+          path: release-code/dist/qa-audit/
+          retention-days: 5
+          if-no-files-found: warn
