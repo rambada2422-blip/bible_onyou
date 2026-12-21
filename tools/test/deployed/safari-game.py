@@ -38,7 +38,7 @@ def session(device=None):
         options.set_capability("platformName", "iOS")
         options.set_capability("safari:useSimulator", True)
         options.set_capability("safari:deviceUDID", device["udid"])
-    return webdriver.Safari(service=Service("/usr/bin/safaridriver"), options=options)
+    return webdriver.Safari(service=Service("/usr/bin/safaridriver", log_output=str(OUT / "native-driver.log")), options=options)
 
 
 def exercise(driver, device):
@@ -150,7 +150,7 @@ def main():
         driver = None
         try:
             print("Attempting iPhone simulator", device["name"], flush=True)
-            subprocess.run(["xcrun","simctl","bootstatus",device["udid"],"-b"],check=True,timeout=100)
+            subprocess.run(["xcrun","simctl","bootstatus",device["udid"],"-b"],check=True,timeout=240)
             driver = session(device)
         except (WebDriverException, subprocess.SubprocessError) as err:
             print("iPhone simulator session unavailable:",str(err)[:600], flush=True)
@@ -162,6 +162,9 @@ def main():
             finally:
                 driver.quit()
     print("Testing desktop Safari. Screen changes are native window sizes.",flush=True)
+    if device:
+        subprocess.run(["xcrun", "simctl", "shutdown", device["udid"]], check=False, timeout=45)
+    subprocess.run(["open", "-a", "Safari"], check=False, timeout=15)
     driver = session()
     try:
         exercise(driver,None)

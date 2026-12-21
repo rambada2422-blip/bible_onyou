@@ -30,3 +30,26 @@ jobs:
           name: public-safari-results
           path: safari-results
           retention-days: 7
+  macos-webkit:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/test/deployed
+          persist-credentials: false
+      - name: Install the macOS WebKit browser for mobile viewport emulation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/onyou-webkit" --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/onyou-webkit/node_modules/playwright/cli.js" install webkit
+      - name: Test public gameplay and movie decoding in macOS WebKit
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/onyou-webkit/node_modules"
+          node tools/test/deployed/safari-webkit.cjs
+      - name: Preserve WebKit measurements and screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-webkit-screens
+          path: webkit-results
+          retention-days: 7
