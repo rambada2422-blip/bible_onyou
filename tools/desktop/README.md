@@ -8,6 +8,8 @@
 
 ## 제작 및 검증
 
+선물용 ZIP은 저장소 루트에서 `node tools/build-site.js`를 실행한 뒤 `python3 tools/package-gift.py --desktop`으로 만든다. `dist/`에 Windows 실행 파일·로컬 서버·한국어 안내를 함께 담은 ZIP이 생성된다. 사이트 전용 ZIP은 같은 명령에서 `--desktop`을 생략한다.
+
 Go 1.25 이상 표준 라이브러리만 사용한다. 저장소에서 `node tools/build-site.js`를 실행하고 `dist/site-path.txt`에 적힌 폴더의 내용물을 새 `game` 폴더에 그대로 담는다. 다음은 이 폴더가 완성된 뒤 Linux 환경에서 내보낼 때의 예다.
 
 ```sh

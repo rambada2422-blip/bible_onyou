@@ -1,0 +1,195 @@
+브랜치	끝 커밋	GPT06과의 실행·빌드 내용 대조 (분기점 이후)	06과 동일 / 변경 파일	현재 06과 다른 경로 예시 (최대 5)	브랜치 끝 설명
+antigravity/bo-extreme-qa-01	779e6142a	다른 실행·빌드 자산 있음	0/3	web/goshen/village-mission.js, web/goshen/world.js, web/js/exodus-trail.js	qa(BO-AG-EXTREME-01): independent autoplay, 50 chaos tests, 10.5k fuzzer, save/puzzle/3D/perf audits & HTML report
+antigravity/david-week	b73f9b091	다른 실행·빌드 자산 있음	0/71	tools/build-david.js, web/david/css/david.css, web/david/index.html, web/david/js/app.js, web/david/js/art.js	우박 장비 검증 다음에 흑암 장비함 실제 연결 한 건 배정
+antigravity/exodus-bright-case	81d69f323	06 조상	0		bright-case-inscription: M13 밝은 집 옆 장비함 각인 모듈·오프라인 미리보기·인계 구현
+antigravity/exodus-darkness-gear	83c2d6a36	06 조상	0		darkness-palace-gear: 13편 밝은 집 표식과 08 등불·11 가리개 장비함 본편 연결
+antigravity/exodus-departure-pack	f1a36f14c	06 조상	0		departure-personal-pack: M14 세 친구의 짐 꾸리기 모듈·오프라인 미리보기·인계 구현
+antigravity/exodus-departure-palace	8b1232013	06 조상	0		departure-pack-palace: 유월절 본편(index·preview)에 세 친구 짐 꾸리기 연결 및 회귀 검증
+antigravity/exodus-desert-shade	6a4861ecf	06 조상	0		광야 동쪽 해 문구 수정 및 검사 출력 no errors 반영
+antigravity/exodus-frog-landing	8b4a8b478	06 조상	0		개구리 착지 흔적 모듈·미리보기·인계 구현 (M7 그릇 내부 착지 및 간구 뒤 빈 그릇)
+antigravity/exodus-hail-lamp-shade	ec1b1d6c4	06 조상	0		hail-lamp-shade: 우박 본편 작업대 등불 가리개 수집·제작·반납 구현 및 회귀 검증
+antigravity/exodus-independent-qa	3907acf80	06 조상	0		카드 04·18 출애굽기 독립 QA 및 작은 화면 고센 가족 카드 스크롤·여백 개선
+antigravity/expedition-chapter1-qa	91e02b292	06 조상	0		카드 18 출애굽기 1장 연결·원정 독립 QA 및 44px 터치 크기 개선
+antigravity/nile-quay-independent-qa	1713afeba	06 조상	0		첫째 재앙 나일강 부두 독립 QA 및 44px 터치·150% 확대 레이아웃 개선
+antigravity/plague-films-05-07	58ff82562	다른 실행·빌드 자산 있음	3/11	videos/exodus-plagues/plague-05-07-review.mp4, web/assets/bg/plague-departure.jpg, web/css/app.css, web/js/app-scene.js, web/js/app.js	fix(06): 모세 구도 붉은 벽돌 화덕 일치 및 1.50초 바로 자르는 전환 반영 (합본 재갱신)
+claude/2cha-01-riverbank-expedition	145bfdbc5	06 조상	0		2차-01: 인계 끝 — 전체 점검 결과(64/66, road-sea 흔들림 홀로 2/2 통과)와 2차-02 받기
+claude/2cha-02-title-quay	423b0dac6	06 조상	0		2차-02: 인계 (전체 점검 결과와 다시 돌린 결과)
+claude/2cha-03-expedition-scenes	77f4b2644	06 조상	0		2차-03: 인계 끝 — 전체 점검 63/64 (호렙 3D만 부하로 떨어짐, 혼자 다시 돌려 합격)
+claude/2cha-05-passover-midnight	5c20efa5d	06 조상	0		2차-05: 인계 끝 — 전체 점검 합격 64/65 (확인 필요 1: 이 세션과 무관한 내용 파일 차이)
+claude/2cha-06-wilderness-survey	a3f87e818	06 조상	0		2차-06: 인계 마무리(전체 점검 63/65, 광야·시내산 본편 흔들림 분석), 상태: 끝
+claude/2cha-07-road-crossing-1796973740	5e2dcff28	06 조상	0		2차-07: 광야 그늘 시험이 덮어쓴 기존 사진 두 장 되돌림
+claude/2cha-08-detour-dest	649c6bada	06 조상	0		2차-08 인계: 전체 점검 결과(합격, 64/65 · 확인 필요 1건)와 상태 '끝'
+claude/2cha-09-3d-finish	625ab3d01	06 조상	0		2차-09: 인계에 전체 점검 결과
+claude/2cha-10-check-gamsu	c00fd7309	06 조상	0		2차-10: 인계 첫 줄 정리
+claude/2nd-04-hail-locust-darkness	d4cbb372c	06 조상	0		2차-04: 인계에 전체 점검 결과와 떨어진 두 시험의 단독 재실행 기록
+claude/admiring-planck-jpuv99	493587f05	다른 실행·빌드 자산 있음	0/5	web/css/app.css, web/css/bondage.css, web/js/app-scene.js, web/js/bondage-field.js, web/js/content.js	동시10-05: 인계 끝 · 전체 점검 합격 (51/52, 확인 필요 1 = content.js)
+claude/adoring-mendel-eeyz17	78de0fc31	다른 실행·빌드 자산 있음	0/4	web/css/app.css, web/js/palace-midnight.js, web/js/passover-field.js, web/js/passover.js	동시10-09: 인계에 12-10 시험 결과와 바뀐 파일 목록을 적는다
+claude/affectionate-lamport-hxxqsh	09c482043	다른 실행·빌드 자산 있음	0/6	web3d/css/game.css, web3d/js/game-controls.js, web3d/js/game-debug.js, web3d/js/game-loop.js, web3d/js/game-save.js	동시10-04: 인계에 대표 답 (2026-12-10: 수리 기록은 처음부터 다시에도 남김 예, 베이지는 카메라 자동 회복으로 끝냄 예)을 적음
+claude/auto-3d-a	8c512933a	다른 실행·빌드 자산 있음	0/57	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	3d-a 진행 파일: 최종 보고(여섯 장면 3D, 걷기 시험 18/18 통과, 독립 검증 반영, 합칠 때 주의), OT-07 끝
+claude/auto-3d-b	35003c539	다른 실행·빌드 자산 있음	0/53	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	3d-b 최종 보고: 시대 5~6 3D 장면 4개(OT-23·17·24·20) 끝, OT-22 건너뜀, OT-24 밤 틈빛을 문짝 가장자리에(등불이 꺼진 듯 보이지 않게), 끄고 켜기 왕복·이야기 카드 흐름 시험 기록
+claude/auto-3d-c	fd0e88b38	다른 실행·빌드 자산 있음	0/61	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	3d-c 최종 보고: 지시서 다섯 장면과 여력 세 장면(OT-27·25·29) 끝, 전체 점검 통과, 대표 결정·감수·부탁 정리
+claude/auto-art	2195a9239	다른 실행·빌드 자산 있음	0/47	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	art 최종 보고: walkOT 0·1·2단계 40장면 문제 0·오류 0, 미리보기 +266KB, shotMap이 지도 전체를 찍게 고침
+claude/auto-base	876cf460e	다른 실행·빌드 자산 있음	0/46	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	자동 작업 8갈래 지시서(공통 지시, 갈래별 지시): 대표 지시 2026-11-16
+claude/auto-integration	4d1712b97	다른 실행·빌드 자산 있음	0/83	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	integration 최종 보고: 2차 통합(OT-25 3D로, OT-29 더함, 시험 12/12·검사 5/5, 감수 자료 다시 만듦)
+claude/auto-pack	6f2ca5256	다른 실행·빌드 자산 있음	0/46	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	최종 보고: pack 갈래 마감(검사 다섯 가지 모두 통과, 결재 58가지, 감수 표시 항목 473)
+claude/auto-play	2d7710888	다른 실행·빌드 자산 있음	0/46	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	play 진행 파일: 다른 갈래 부탁 반영과 독립 검증 ⑥⑦, 마지막 판(8674b74) 시험 결과로 최종 보고 고침
+claude/auto-polish	9df61e852	다른 실행·빌드 자산 있음	0/49	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	polish 최종 보고(전체 시험 37/37, 12장면 그리기 호출 모두 377 이하, 낮은 지적·여력 목록 끝)
+claude/auto-verify	542eede81	다른 실행·빌드 자산 있음	0/46	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	진행 파일: 끝난 시각을 실제 시각(11-17 11:45)으로 바로잡음
+claude/bgm-kevin-macleod	e425614d8	다른 실행·빌드 자산 있음	0/62	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	장면별 배경음악: Kevin MacLeod 13곡(CC BY 4.0), 40장면 92칸 배정, 음악 출처 화면
+claude/bo-trio-3d-1219	59b3069ae	06 조상	0		BO-TRIO-3D 인계: 부두 지도 수정 커밋 ddfd6bf 전체 점검 167/168 합격
+claude/brave-ritchie-p3s1e9	00a4f9d38	문서·검증만	0/0		검증 세션 프롬프트: CLAUDE.md 첫 줄의 다른 작업 지시를 이 세션에서는 하지 않는다고 적음
+claude/busy-faraday-jvzlbf	211abad9c	다른 실행·빌드 자산 있음	0/5	web/css/app.css, web/js/app-questions.js, web/js/app-scene.js, web/js/app.js, web/js/content.js	동시10-08: 대표 답(2026-12-10) 둘을 인계에 적는다 — 죽음이 빠진 19곳은 총괄이 카드로 고침(녹음 4곳 포함), 8~10세 다시 맞추기 그림 보기는 GPT 요청
+claude/confident-carson-ceun5f	aa418b31b	다른 실행·빌드 자산 있음	0/7	web/expedition/quay.css, web/expedition/quay.js, web/goshen/river-mission.js, web/goshen/river-scenery.js, web/goshen/style.css	동시10-01 인계: 대표 답(모두 예)을 적고 목회자 감수용 문구 목록을 더한다
+claude/cool-meitner-755tdk	ee3710060	다른 실행·빌드 자산 있음	0/14	tools/build3d.js, web/js/content.js, web/js/icons.js, web3d/assets/moses.glb, web3d/assets/old/moses_v1.glb	진행표 정정: 시대 10 자료도 작성돼 있음(형식 검사 통과, 본문 대조 전)
+claude/dongsi10-01-first-plague-waterside	e099c8095	06 조상	0		동시10-01: 인계 마무리 — 전체 점검 50/51, plague-campaign 흔들림 근거 표
+claude/dongsi10-02-jordan-clue	1e5264163	06 조상	0		동시10-02: 대표 답 (신호 30초 예, 궤 사진 안내 방식 예)을 인계에 적는다
+claude/dongsi10-04-3d-common	50c5f9a70	06 조상	0		동시10-04 인계: 대비책 뒤 점검 결과(52개 중 51개, 끊김 2번, 2D 열 재앙 시간 초과) 기록
+claude/dongsi10-05-bondage-find	91b23d4a8	06 조상	0		동시10-05: 대표 답 (EX-00만, 넓히지 않음)을 인계에 적는다
+claude/dongsi10-06-pillar-stamps	f8d4f43f1	06 조상	0		동시10-06: 대표 답 반영 뒤 전체 점검 합격을 인계에 적는다
+claude/dongsi10-07-hub-journal	7df29d191	06 조상	0		동시10-07: 전체 점검 합격 (51/51)을 인계에 적는다
+claude/dongsi10-08-detour	14ce73af2	06 조상	0		동시10-08: 인계 끝 · 전체 점검 합격 (통과 51/52, 확인 필요 1: 내용 파일)
+claude/dongsi10-09-passover-darkness	62847be7a	06 조상	0		동시10-09: 인계에 전체 점검 합격(52/52)과 고친 공용 시험을 적는다
+claude/exodus-darkness-family	b8b8cb8e4	06 조상	0		"darkness-family-reading 인계: 원고 13 6절 고침에 대표 승인 기록 (2026-12-04 ""예"")"
+claude/exodus-frog-court	c15390ec2	06 조상	0		카드 frog-court-witness: 둘째 재앙 기록 수첩 모듈·터치 미리보기·인계 (터치 검수 32/32, 별도 검증 반영, 대표 승인으로 카드 브랜치에 반영)
+claude/exodus-palace-age-saves	285beacac	다른 실행·빌드 자산 있음	0/6	web/css/app.css, web/expedition/dust-field.js, web/goshen/mission.js, web/goshen/river-mission.js, web/js/app.js	인계: 다시 돌린 전체 점검 52/52 합격을 적는다
+claude/exodus-sea-to-return	60d154db9	다른 실행·빌드 자산 있음	0/3	web/expedition/pasture-field.js, web/goshen/mission.js, web/goshen/ui.js	인계: 박자 판정 수정 뒤 전체 점검 합격을 적는다 (통과 46/47, 확인 필요 1)
+claude/exodus-sinai-witness	f4d73a07d	06 조상	0		GPT 총괄 전달: 시내산 소리 완료, 광야 그늘 검증, main 합치기 시험 결과(80커밋·충돌 3파일 8곳)
+claude/exodus-ten-plagues-campaign	2f7352ea1	06 조상	0		깃허브 페이지로 열 때 파일을 그대로 내보내게 한다 (.nojekyll)
+claude/festive-albattani-ac2d7b	b05b8079e	문서·검증만	0/0		진행판: 대표 답 모두예 반영 기록, main bafe2a84
+claude/festive-mccarthy-tv1jpu	77032916f	06 조상	0		출애굽기 07·08 두 갈래 구현을 원고와 대조한 결과를 인계한다
+claude/focused-edison-5y3b7m	0c49fad0e	06 조상	0		총괄: 진행판에 main 합침(01e3c73) 기록
+claude/funny-faraday-vdx7b3	f4d73a07d	06 조상	0		GPT 총괄 전달: 시내산 소리 완료, 광야 그늘 검증, main 합치기 시험 결과(80커밋·충돌 3파일 8곳)
+claude/genesis-week	f07b6a600	문서·검증만	0/0		창세기 인계: 세 연습지 마감 점검 결과(전체 8/8 합격, 마지막 상태 빠른 4/4 합격)
+claude/gifted-sagan-etswze	59b3069ae	06 조상	0		BO-TRIO-3D 인계: 부두 지도 수정 커밋 ddfd6bf 전체 점검 167/168 합격
+claude/happy-gates-c6c9yc	0a3ffc794	06 조상	0		카드 D: 2차 검증 지적 반영 (언덕 모양, 부품 3 자리, 문구), 작업 기록 마무리
+claude/horeb-graphics-test	e5df96c8b	다른 실행·빌드 자산 있음	0/67	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	호렙(OT-09) 그래픽 시험: 색 보정·sRGB 출력과 빛(이 장면에서만 켜고 되돌림), 코드로 그린 무늬(모래 결·지층·바위·나무껍질·양털·천), 마른 풀·잔돌·바람·발밑 먼지·빛 먼지, 양의 행동 다양화, 모세 동작 2개(Watch·LookUp)
+claude/inspiring-bardeen-vflaqn	ef71dece7	다른 실행·빌드 자산 있음	0/71	tools/build3d.js, tools/build_ot.js, web/js/content.js, web/js/icons.js, web3d/assets/aaron.glb	시내 산 무대: 광야 그림 검수 기록과 회귀 시험 결과 기록
+claude/intelligent-fermat-9hhmz4	507d02fc8	06 조상	0		"총괄: 떠날 차림 그림 본편 연결 갈래를 대표 답 ""합쳐"" (2026-12-09)로 main에 합친다"
+claude/intelligent-knuth-rq9ujm	b45d1cef7	06 조상	0		카드 4-나 마무리(총괄): 요단 강 테스트가 호렙 산 새 도입의 '다음'을 누르게 고침, 인계 상태 끝
+claude/laughing-tesla-e25gl6	eacf7f9dc	다른 실행·빌드 자산 있음	0/2	web/css/app.css, web/js/app.js	동시10-07: 대표 결정 반영 뒤 전체 점검 51/51 합격을 인계에 옮기고 상태를 '끝'으로
+claude/multi-account-token-management-5k0eby	675b03f90	06 조상	0		업무 분담 규칙, 한 줄 점검 도구, 작업 카드 추가
+claude/nice-hopper-4ecf14	e8c986f49	문서·검증만	0/0		Claude 인계: 총괄을 GPT에 넘김 (대표 2026-11-24), 기다리는 결정 둘과 받을 줄 둘
+claude/onyou-christmas-final-1222	ca29f4579	다른 실행·빌드 자산 있음	0/51	tools/build.js, web/css/app.css, web/css/bondage.css, web/css/calf.css, web/css/darkness-notebook.css	문서: 봇 225~228·231~234판과 고침 124~126, 새 후보 site-8c82584b1fc9b10e (보고서 8-55~8-57절, 확인표 124~126번, 검증표 마흔 번째, 진행판 서른일곱 번째, 사진 118~120)
+claude/peaceful-goodall-modjbu	ab9943f13	06 조상	0		독립 검증 2차: 18:32 재확인 — 다윗·파리 떼·개구리 수첩 수정 커밋 아직 없음, 새 두 현장은 본문 대조 대상
+claude/plague-films-08-10	8caa65b25	다른 실행·빌드 자산 있음	12/20	videos/exodus-plagues/plague-08-10-review.mp4, web/assets/bg/plague-departure.jpg, web/css/app.css, web/js/app-scene.js, web/js/app.js	영상: 열 가지 재앙 열 편 최종 합본 (88초, 대표 승인 2026-11-23)
+claude/polish-05-ex04-ex05	dc9e8b85b	06 조상	0		손질-05: 인계 파일에 전체 점검 결과 (72/73, 홍해 시험은 따로 돌리면 합격)
+claude/practical-brown-ubsr47	c110a56ea	06 조상	0		main: 고센 P1 (수레 퍼즐 3단계 도움·막힘 복구·'탐험대 이야기 · 수첩 속 모형') 합침
+claude/practical-cori-pq57p2	fb0951e72	다른 실행·빌드 자산 있음	0/7	web/expedition/quay.js, web/goshen/index.html, web/goshen/river-mission.js, web/goshen/river-scenery.js, web/goshen/world.js	동시10-01: 대표 답(두 물음 모두 '예', 2026-12-10)을 인계에 적는다
+claude/relaxed-thompson-8xe8zg	507d02fc8	06 조상	0		"총괄: 떠날 차림 그림 본편 연결 갈래를 대표 답 ""합쳐"" (2026-12-09)로 main에 합친다"
+claude/relaxed-turing-ka3xee	4c7638bcf	다른 실행·빌드 자산 있음	0/4	web3d/css/game.css, web3d/js/content3d.js, web3d/js/game-jordan.js, web3d/js/jordan.js	동시10-02 인계: 대표 결정 기록 (신호 이름 유지, 신호 시간은 아이 시험 뒤 다시 정함)
+claude/serene-heisenberg-ihn3su	ed8fdc53c	다른 실행·빌드 자산 있음	0/3	web3d/css/game.css, web3d/js/game-exploration.js, web3d/js/game-story.js	동시10-03: 대표 답(모두 예)을 인계에 적는다 — 부품 손 표식 5m 유지, 가로 화면 봉우리 판정 유지
+claude/simul10-03-horeb-photo-parts	4278e5830	06 조상	0		동시10-03: 인계 파일에 전체 점검 결과를 적고 상태를 끝으로
+claude/sonjil-01-2d-munggu	2f6b43e20	06 조상	0		손질-01: 인계에 점검 결과
+claude/sonjil-02-goshen-wilderness	dbd071e18	06 조상	0		손질-02: 인계에 전체 점검 결과 (63 통과 후 한도로 멈춤, 남은 10개 따로 통과)
+claude/sonjil-03-jordan3d-pair	675eda923	06 조상	0		손질-03 인계: 전체 점검 결과 적고 상태 끝으로
+claude/sonjil-04-ex02-ex03-draft	03d2850db	06 조상	0		손질-04 인계: 전체 점검 결과 적음 (1차 65줄 + 남은 8개 모두 합격)
+claude/sonjil-06-check-gamsu	e279d5d44	06 조상	0		손질-06: 전체 점검 합격 72/72 결과를 인계에 적음
+claude/verify-play-fun-8-10	4308b7c82	문서·검증만	0/0		놀이 재미 검증 (8~10세): 고칠 곳 21개와 플레이 기록, 증거 사진 9장
+claude/verify2-expedition-play	f2b1bfa6b	06 조상	0		동시10-10: 원정 놀이 재미 검증 2차 — 고칠 곳 14개, 증거 사진 10장, 측정 장치 (코드 수정 없음)
+claude/zen-cannon-u7god3	f5360b9c1	다른 실행·빌드 자산 있음	0/3	web/css/app.css, web/js/content.js, web/js/pillar-field.js	동시10-06: 덧붙임 인계 끝 — 전체 점검 합격 (통과 51/52, 확인 필요 1: 내용 파일이 바뀜)
+codex/bible-onyou-role-handoff	d25ba17dd	06 조상	0		인터뷰 요청과 8~10세 놀이 검증 원본 및 사진을 총괄에 인계한다
+codex/exodus-kiln-lookout	2d01866fa	06 조상	0		두 목장 터치 검사의 시간차를 고치고 전체 게임 재검증을 인계한다
+codex/exodus-nile-quay	7460aa04c	06 조상	0		모바일 회귀 검사의 과거 저장 복원과 나일강 관찰 경로 확인
+codex/exodus-two-pastures	616b0d58a	06 조상	0		두 목장 합본의 모바일 자동 조작 31건 통과를 기록한다
+codex/genesis-e57-review	4a406cefe	다른 실행·빌드 자산 있음	0/2	tools/build-genesis-review.js, web/genesis/reading-order.js	창세기 보호자 선택 규칙과 E57 목회자 검토 화면 준비
+codex/genesis-e58-playtest	ab3ad0580	다른 실행·빌드 자산 있음	0/1	tools/build-genesis-e58.js	E58 네 경로를 실측하고 진행자 화면에서 기다릴 자리를 기록
+codex/goshen-village-1216	01eac0e35	다른 실행·빌드 자산 있음	0/6	web/expedition.html, web/expedition/crossing.js, web/expedition/goshen.css, web/expedition/goshen.js, web/expedition/road.js	클라우드 모의 시험 결과와 남은 실기기 검증 · docs/인계/고센3D_첫탐험.md
+gemini-exodus-review	c2c14d421	공통 조상 없음			809c35f 강가 다시 보기와 보호자 확인 화면을 소형 검토본에 포함
+gemini/card-4na	6f0ee7f82	다른 실행·빌드 자산 있음	0/4	web3d/js/content3d.js, web3d/js/game-exploration.js, web3d/js/game-story.js, web3d/js/game-ui.js	문서: 별도 브랜치 gemini/card-4na로 업로드 안내 반영
+gh-pages	db0200a1a	공통 조상 없음			파일 동기화 시간 초과 후 검증된 공개본 재배포
+gpt/2d-horeb-look	555dd841a	06 조상	0		2D 호렙 첫 이야기에서 그림 속 양을 직접 찾아 누를 수 있게 구현
+gpt/2d-read-aloud	5e8d3222d	06 조상	0		2D 어린이 낭독을 직접 멈추고 다음 장면에서 이전 소리를 정리
+gpt/2d-rotate-focus	828a2ea2a	06 조상	0		휴대폰을 돌려도 2D 이야기 그림의 양 떼와 단서에 초점 유지
+gpt/2d-scene-resume	0177a988b	06 조상	0		목적지를 고르는 순간 저장해 시간 이동 중에 닫아도 선택한 장면으로 복귀
+gpt/2d-timeline-resume	82ad00481	06 조상	0		2D에서 다른 이야기로 옮겨도 찾은 단서와 읽던 곳 보존
+gpt/3d-question-resume	49ecd69cb	06 조상	0		3D 호렙 관문·요단 추리의 다음 문항과 직접 쓴 탐험 기록 복원
+gpt/bible-verse-input	c6c8336be	06 조상	0		호렙 장절을 키보드로 제출하고 정확한 답만 통과시키기
+gpt/bo-trio-2d-1219	56339be3f	문서·검증만	0/0		공식 2D 작업 인계에 통합판 전체 검사와 확정된 증빙 커밋 연결
+gpt/bo-trio-review-1219	c9e876e01	06 조상	0		고정 통합 후보의 전체 회귀검사 종료 결과와 원문 인계
+gpt/card-a	3b0792593	06 조상	0		refactor: 카드 A game.js를 역할별 파일로 분리
+gpt/design-passover-and-field-guides	e3a3ce6ee	문서·검증만	0/0		인계: 대표 감독 시사회와 유월절 차림의 모바일 조작 확인
+gpt/detour-first-clues	dbbbde45c	06 조상	0		우회 탐험 도착 단서와 여섯 경로의 검증 결과를 인계
+gpt/egypt-first-observation	acae78484	06 조상	0		샤론 도움말까지 합친 3D 조작·대비 14개 화면 검증과 실제 사진 인계
+gpt/ex12-01	e527de5f3	다른 실행·빌드 자산 있음	0/39	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX08-01 반죽 그릇을 싸서 어깨에 메고 문턱을 넘는 6초 컷
+gpt/ex12-02	f39b66bd6	다른 실행·빌드 자산 있음	0/44	tools/build.js, videos/exodus-12/departure/02/art/basket-front.png, videos/exodus-12/departure/02/art/doorway.jpg, videos/exodus-12/departure/02/art/gifts.png, videos/exodus-12/departure/02/art/mantle.png	EX08-02 무자막 재생과 전체 검사 결과 인계
+gpt/ex12-03	a65cb2acc	다른 실행·빌드 자산 있음	0/41	tools/build.js, videos/exodus-12/departure/03/art/family.png, videos/exodus-12/departure/03/art/road.jpg, videos/exodus-12/departure/03/art/travelers.png, videos/exodus-12/departure/03/render.py	EX08-03 가족과 소·양이 큰길로 합류하는 6초 컷 제작
+gpt/ex12-04	f7a74a3ea	다른 실행·빌드 자산 있음	0/40	tools/build.js, videos/exodus-12/departure/04/art/flock-and-travelers.png, videos/exodus-12/departure/04/art/road.png, videos/exodus-12/departure/04/art/travelers.png, videos/exodus-12/departure/04/render.py	EX08-04 숙곳으로 향하는 대행렬의 마지막 6초 제작
+gpt/ex12-05	c1771e1fb	다른 실행·빌드 자산 있음	0/36	tools/build.js, videos/exodus-14/README.md, videos/exodus-14/art/army.png, videos/exodus-14/art/chase.png, videos/exodus-14/art/cloud.png	EX08: 세 물건과 실제 출발 영상의 복귀 검증 기록
+gpt/ex12-06	024f8797b	다른 실행·빌드 자산 있음	0/35	tools/build.js, videos/exodus-12/departure/06/mix.wav, videos/exodus-12/departure/06/render.py, videos/exodus-14/README.md, videos/exodus-14/art/army.png	EX08-06 완성 컷의 손동작과 착지에 음향을 맞추고 큐 인계
+gpt/ex12-07	817259fae	다른 실행·빌드 자산 있음	0/35	tools/build.js, videos/exodus-14/README.md, videos/exodus-14/art/army.png, videos/exodus-14/art/chase.png, videos/exodus-14/art/cloud.png	EX08-07 모바일 실행 화면과 관찰 복귀 검증 기록
+gpt/ex12-08	c257c9769	다른 실행·빌드 자산 있음	0/34	tools/build.js, videos/exodus-14/README.md, videos/exodus-14/art/army.png, videos/exodus-14/art/chase.png, videos/exodus-14/art/cloud.png	EX08-08 실제 합성 영상의 웹·오프라인 최종 확인 기록
+gpt/ex12-09	f1f9a9ef6	다른 실행·빌드 자산 있음	0/33	tools/build.js, videos/exodus-14/README.md, videos/exodus-14/art/army.png, videos/exodus-14/art/chase.png, videos/exodus-14/art/cloud.png	최종 음향 통합본의 오프라인 재검사와 전체 점검 결과 기록
+gpt/ex12-10	4dd0b692f	다른 실행·빌드 자산 있음	0/75	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX08 최종 음향 실행본의 전체 점검과 8개 입구 검사 결과 기록
+gpt/ex12-queue	e94d7360f	다른 실행·빌드 자산 있음	0/33	tools/build.js, videos/exodus-14/README.md, videos/exodus-14/art/army.png, videos/exodus-14/art/chase.png, videos/exodus-14/art/cloud.png	애굽 출발 장면의 채팅별 대기 작업 열 건 배정
+gpt/ex13-01	fb1adc66d	다른 실행·빌드 자산 있음	0/79	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX09-01 휴대폰 재생 확인과 전체 점검 결과 인계
+gpt/ex13-02	dceae4b65	다른 실행·빌드 자산 있음	0/82	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	에담 장막 컷 재현 방법과 검수 결과 인계
+gpt/ex13-03	5839cd5cc	다른 실행·빌드 자산 있음	0/79	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX09-03 전체 점검 결과 기록
+gpt/ex13-04	283c1b417	다른 실행·빌드 자산 있음	0/80	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX09-04 전체 점검 13건 통과 기록
+gpt/ex13-05	22937184c	다른 실행·빌드 자산 있음	0/80	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX09 마지막 컷의 390px 무음 검수와 재현 결과를 인계
+gpt/ex13-06	b9279b81c	다른 실행·빌드 자산 있음	0/77	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX09-06 인계에 전체 검사 결과 기록
+gpt/ex13-07	7993449ce	다른 실행·빌드 자산 있음	0/77	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	실제 광야 영상의 낮과 밤 화면과 탐험 복귀 검증을 기록한다
+gpt/ex13-08	7581a052b	다른 실행·빌드 자산 있음	0/76	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX-09 완성 영상의 웹·오프라인 복귀와 전체 점검 결과 인계
+gpt/ex13-09	5d65d5560	다른 실행·빌드 자산 있음	0/75	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	담당 브랜치 전체 회귀 검사와 EX-08 재현 결과 기록
+gpt/ex13-10	c3a2bd53a	다른 실행·빌드 자산 있음	0/107	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX09 번호별 제출 커밋과 전체 게임 검사 14건 합격 인계
+gpt/ex14-camp-01	7d3ac4a5b	다른 실행·빌드 자산 있음	0/112	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	전체 게임 회귀 검사 결과 기록
+gpt/ex14-camp-02	8f8e790ee	다른 실행·빌드 자산 있음	0/113	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	390px 병거 첫 식별 시각과 검수 결과 인계
+gpt/ex14-camp-03	f8ce76a2d	다른 실행·빌드 자산 있음	0/112	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX10-03 최종 컷 경계와 전체 검사·오프라인 재검 결과를 기록하다
+gpt/ex14-camp-04	7d1e1c63c	다른 실행·빌드 자산 있음	0/115	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX10 진영 04 저장소 전체 검사 결과 기록
+gpt/ex14-camp-05	09d272e06	다른 실행·빌드 자산 있음	0/110	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	최종 진영 영상에서 세 위치 재검 및 전체 게임 검사 기록
+gpt/ex14-camp-06	d4f3c15e6	다른 실행·빌드 자산 있음	0/109	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	최종 컷 재생과 모노·클리핑·게임 회귀 재검 결과 인계
+gpt/ex14-camp-07	1440f3eb9	다른 실행·빌드 자산 있음	0/109	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	최종 진영 영상 실재생·전체 점검 결과와 복귀 화면 인계
+gpt/ex14-camp-08	bec9f6b6a	다른 실행·빌드 자산 있음	0/107	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	최종 진영 영상 웹·오프라인 실측과 전체 점검 결과 기록
+gpt/ex14-camp-09	b65b821e3	다른 실행·빌드 자산 있음	0/107	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	최종 진영 영상 8개 조합·시각 변조와 담당 브랜치 전체 검사 결과 인계
+gpt/ex14-camp-10	6b7f69a4b	다른 실행·빌드 자산 있음	0/140	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	EX10 최종 제출 SHA와 실제 게임 전체 검사 15건 합격 인계
+gpt/ex14-crowd-01	8151bafc0	다른 실행·빌드 자산 있음	0/115	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	고정 바위와 착지 뒤 어깨짐 움직임을 완성 MP4에서 검증
+gpt/ex14-crowd-02	86d10b619	다른 실행·빌드 자산 있음	0/117	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	기존 영상 복귀 검사의 재현과 단독 통과 결과를 기록하다
+gpt/ex14-crowd-03	56387a352	다른 실행·빌드 자산 있음	0/116	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	행렬 03 출발 컷 대조와 재생 검증을 인계하다
+gpt/ex14-crowd-04	5d19ca8ff	다른 실행·빌드 자산 있음	0/114	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	고정 카메라에서 세 선두의 돌 통과 시각과 재생 검증 기록
+gpt/ex14-crowd-05	2fa1ac4e3	다른 실행·빌드 자산 있음	0/115	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	대행렬 05번의 390px 이동 검증과 재현 결과를 인계
+gpt/ex14-crowd-06	21be1bf30	다른 실행·빌드 자산 있음	0/114	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	행렬 음향의 공식 합성·휴대폰 재생 및 전체 점검 결과 인계
+gpt/ex14-crowd-07	5b197c046	다른 실행·빌드 자산 있음	0/112	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	실제 다섯 컷의 장절·프레임·재생 상태와 홍해 복귀 검증 기록
+gpt/ex14-crowd-08	bb0b5c64d	다른 실행·빌드 자산 있음	0/110	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	행렬 20초 터치 왕복과 기존 오프라인 검사 결과 기록
+gpt/ex14-crowd-09	2562ffa33	다른 실행·빌드 자산 있음	0/110	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	정지 프레임 대조와 최종 통합본 4조합·오이동 검출 결과 인계
+gpt/ex14-crowd-10	5a0c4cfe2	다른 실행·빌드 자산 있음	0/176	tools/build.js, videos/exodus-12/departure/01/bundle.svg, videos/exodus-12/departure/01/check-0-3-5.jpg, videos/exodus-12/departure/01/motion.js, videos/exodus-12/departure/01/render.cjs	배포 ZIP 재생과 최종 게임 전체 검사 16건 합격 인계
+gpt/exodus-field-notes	2e4b3d753	06 조상	0		대표 결정 P1·P2·P3·P6 브랜치의 전체 점검 8건 합격 기록
+gpt/exodus-journey	94355d450	06 조상	0		중단 전에 시작한 출애굽기 전체 점검 결과를 인계에 기록한다
+gpt/exodus-observation-journal	975d67939	다른 실행·빌드 자산 있음	0/7	web/assets/bg/plague-departure.jpg, web/css/app.css, web/js/app-scene.js, web/js/app.js, web/js/art.js	Antigravity가 별도 브랜치에서 시작할 4시간 플레이테스트 지시서 제공
+gpt/exodus-palace-dialogue	5673474b3	문서·검증만	0/0		재앙 합본과 장별 피해·선택, 온라인·오프라인 재생 점검 인계
+gpt/exodus-passover-preview	6194b8eac	다른 실행·빌드 자산 있음	1/17	tools/build.js, web/assets/bg/ex06-bank.jpg, web/assets/bg/ex07-room.jpg, web/assets/bg/ex07-table.jpg, web/css/app.css	유월절 방의 빈 벽·음식·신발을 실제 그림 좌표로 점검
+gpt/exodus-picture-choices	3fa5d378e	다른 실행·빌드 자산 있음	0/4	web/css/app.css, web/js/passover.js, web3d/js/game-exploration.js, web3d/js/game-story.js	그림 선택 화면 회전과 전체 점검 결과 인계
+gpt/exodus-scripture-review	e4a604bd2	06 조상	0		열재앙 본문 원문 대조와 전체 점검 결과 인계
+gpt/field-guide-play-review	f0813eb88	문서·검증만	0/0		전체 점검 결과와 두 실패 항목의 재실행을 인계한다
+gpt/film-delivery-qa	0d52fd74e	다른 실행·빌드 자산 있음	3/12	videos/exodus-plagues/gpt-review-01-04.mp4, videos/exodus-plagues/plague-03.mp4, web/assets/bg/plague-departure.jpg, web/css/app.css, web/js/app-scene.js	3시간 37회 납품 조회와 영상별 마감 판정 인계
+gpt/goshen-art-gameplay-01	c8bc322fe	06 조상	0		최신 고센 P1 기준으로 여섯 화면과 구현 우선순위 갱신
+gpt/goshen-p1-review-20261216	9adcd9c69	06 조상	0		고센 수레 퍼즐 P1 도움과 복구 설계 검토 문서 추가
+gpt/horeb-compass-resume	96d369060	06 조상	0		이미 켠 나침반과 읽던 탐지기 풀이에서 그대로 다시 시작
+gpt/horeb-field-discovery	1dda4e3e3	다른 실행·빌드 자산 있음	0/7	web3d/css/game.css, web3d/js/game-exploration.js, web3d/js/game-save.js, web3d/js/game-scene.js, web3d/js/game-ui.js	호렙 양 떼의 실제 움직임과 사진 추리 점검을 인계
+gpt/horeb-field-discovery-2	73a5c6a9e	06 조상	0		호렙 이식 화면과 유월절 다섯 커밋의 포함 이력 인계
+gpt/horeb-first-discovery	da07b3367	다른 실행·빌드 자산 있음	6/10	tools/build.js, tools/build3d.js, web/index.html, web3d/index.html	자동 점검 안내에 게임이 실제로 쓰는 자체 한글 글꼴 반영
+gpt/horeb-order-retry	987f1b93d	06 조상	0		호렙 순서 관문에서 고른 번호를 남기고 한 장면씩 수정
+gpt/horeb-sharon-gr8	d047d0853	다른 실행·빌드 자산 있음	0/4	web3d/assets/sharon/sharon-ask.png, web3d/assets/sharon/sharon-cheer.png, web3d/assets/sharon/읽어보기.md, web3d/js/sharondata.js	호렙 첫 물음과 다시 고르기에 승인된 샤론 표정 적용
+gpt/jordan-mobile-clues	ec64cbedc	06 조상	0		요단 강 작은 화면 전체 점검 8/8 합격 기록
+gpt/journal-discoveries	152092d26	06 조상	0		탐험 일지에 남는 단서와 세 연령의 귀환 검증을 인계
+gpt/mobile-control-accessibility	38765b956	06 조상	0		첫 발견의 샤론 소개를 두 방향 모두 44픽셀로 넓히고 접고 펴기 검사
+gpt/mobile-frame-timing	804d78cae	06 조상	0		Merge commit 'b1e426a5315690e92ddfe7440f9741655a6d1df0' into gpt/mobile-frame-timing
+gpt/night-mobile-play	6194b8eac	다른 실행·빌드 자산 있음	1/17	tools/build.js, web/assets/bg/ex06-bank.jpg, web/assets/bg/ex07-room.jpg, web/assets/bg/ex07-table.jpg, web/css/app.css	유월절 방의 빈 벽·음식·신발을 실제 그림 좌표로 점검
+gpt/nile-skiff	cc11c8617	06 조상	0		왕궁 원본 열 편의 실제 재생과 전체 점검 결과 인계
+gpt/offline-fonts	401cd6ee1	06 조상	0		외부 글꼴 서버 없이 웹과 단일 파일에서 원래 한글 글꼴 사용
+gpt/onyou-3-20261212	b2e60e9e7	06 조상	0		3차 개편의 검증 결과와 공개 전 확인 사항, 시내산과 귀환 사진 인계
+gpt/onyou-final-05	911788b37	06 조상	0		전달 후보 전체 회귀 152개와 첫 실패·재검사 결과를 최종 인계
+gpt/onyou-final-05-r1	321683a24	06 조상	0		고침 90 고정 전달 코드의 최종 전체 회귀검사 결과를 인계
+gpt/onyou-final-06	eb0488fb3	06 조상	0		최종 ZIP 전체 회귀 시험 중단·실패 원문 기록
+gpt/onyou-final-quality-02	6cf83625a	06 조상	0		갱신한 선물 압축본의 물항아리 통과·8세 완주·구판 복구 증빙
+gpt/passover-roast-lamb	09811aca8	다른 실행·빌드 자산 있음	0/8	web/assets/bg/ex07-room.jpg, web/assets/bg/plague-departure.jpg, web/css/app.css, web/js/app-scene.js, web/js/app.js	유월절 원화 픽셀 대조와 게임 점검 결과를 영상팀에 인계
+gpt/plague-films-01-04	ffe098bcf	다른 실행·빌드 자산 있음	4/12	videos/exodus-plagues/gpt-review-01-04.mp4, web/assets/bg/plague-departure.jpg, web/css/app.css, web/js/app-scene.js, web/js/app.js	대표 결정 기준 01~04 납품본과 03 모바일 대조 결과 인계
+gpt/review-21-play-8-10	383167db5	06 조상	0		21개 수정안 검토 브랜치의 전체 점검 결과를 남긴다
+gpt/sian-horeb	f7820220a	06 조상	0		docs: finish four localized Horeb repairs for E-2d
+gpt/sian-jordan	6614b20ee	06 조상	0		docs: export selected Jordan crossing concept for Yo-2
+gpt/sian-next	0d6133df2	문서·검증만	0/0		그-8 샤론 오른쪽 눈 둘레와 빛 여백 보정
+gpt/slow-phone-play	e43b0038f	06 조상	0		대표와 Claude가 첫 발견·재시도·다른 길의 재미를 검토할 근거 정리
+gpt/wilderness-pillars	3a0632a7d	06 조상	0		광야 탐험을 포함한 전체 점검 8개 통과 기록
+main	b7658f8f6	문서·검증만	0/0		대표 확정 세 친구 원화 보관 및 GPT #6·Claude #7 병렬 배정 (문서 전용)
+relay/docs	dd2d2f4e7	06 조상	0		조-6: 대표를 위한 개발·작업 용어 30개와 할 일 정리
+relay/horeb	e8640f701	06 조상	0		일감 가-16: 3D 불러오는 중 안내 추가 및 전체 점검 합격
+relay/tools	550e4f4ac	문서·검증만	0/0		문서: 일감 나-1 전체 점검 결과 기록 (31/32 통과, a11y3d 3D 메뉴 대비 불합격, 상태: 하는 중)
+relay/web2d	97fce654d	06 조상	0		다-8 요단 강 세 연령 검수와 작은 화면의 답 잘림 기록
