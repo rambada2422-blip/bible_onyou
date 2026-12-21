@@ -36,9 +36,17 @@
 
 - 17시 13분 KST, 외부 GitHub 러너가 실제 공개 주소에서 게임 파일 337개의 크기·SHA-256을 대조했다. 모바일 모드 Chrome에서 휴와 8~10세를 선택하고 3D 마을에 들어가 새 창으로 이어하기까지 확인했다. 최초 검사는 게시가 끝나기 전 후보 목록에서 404를 받았고, 게시 후 같은 검사가 통과했다. [실제 공개 주소 검사](https://github.com/rambada2422-blip/bible_onyou/actions/runs/50757415129/attempts/2)
 - 원래 Pages 운영판은 그대로 열 수 있다. 별도 `candidate/`에만 새 파일 339개를 추가했다. 공개판 파일 커밋은 `14bdda740b8e9855b1109762bea3b8047ea79fb4`이다. [기존 운영판](https://rambada2422-blip.github.io/bible_onyou/) · [배포 이력](https://github.com/rambada2422-blip/bible_onyou/actions/runs/50757391268)
-- 선물 ZIP의 파일명은 `바이블온유_크리스마스_선물판_7e697d40.zip`, 크기는 259,444,539바이트, SHA-256은 `06db75927ff5c7d8c7d538fdd9285bb9b1812f835c490a89ef381ae69c87f35a`이다. 압축을 풀어 파일을 검사한 뒤 실제 브라우저에서 새 게임과 이어하기를 실행했다. Windows 실행 파일은 교차 빌드했고 같은 소스의 Linux 실행 서버와 ZIP에 든 Node 서버에서 영상 구간 요청을 확인했다.
+- 선물 ZIP의 파일명은 `바이블온유_크리스마스_선물판_7e697d40.zip`, 크기는 259,444,539바이트, SHA-256은 `06db75927ff5c7d8c7d538fdd9285bb9b1812f835c490a89ef381ae69c87f35a`이다. 압축을 풀어 파일을 검사한 뒤 실제 브라우저에서 새 게임과 이어하기를 실행했다. Windows Server 2025 x64 표준 러너에서도 ZIP 전체가 같은 SHA-256으로 재현됐다. 한글·공백이 있는 경로에 압축을 풀고 Onyou.exe를 실행해, 마우스로 휴를 골라 3D 마을에 들어가고 재접속했다. 홍해 영상 구간 요청도 HTTP 206으로 응답했다. ZIP에 든 Node 서버는 Linux에서 실행했다. [Windows 실제 실행 기록](https://github.com/rambada2422-blip/bible_onyou/actions/runs/50758728967/job/156632529256)
 - **개발 복구 기준**은 `eb0488fb3a164c2a6127ff35534e73a5183cb116`이다. 별도 폴더에서 이 커밋을 체크아웃하고 `node tools/build-site.js`와 `python3 tools/package-gift.py`를 차례로 실행하면 기존 `site-8b80f03030cdd6e8`을 얻는다. 기존 개발본과 이전 가족 체험 링크도 보존했다.
-- **선물판을 다시 묶으려면** 위의 최종 게임 커밋에서 `node tools/build-site.js` 실행 후 Go 1.25 이상이 있는 환경에서 `python3 tools/package-gift.py --desktop`을 실행한다.
+- **선물판을 다시 묶으려면** 위의 최종 게임 커밋에서 `node tools/build-site.js` 실행 후 Go 1.25 이상이 있는 환경에서 `python3 tools/package-gift.py --desktop`을 실행한다. 이번 ZIP에 사용한 Go 버전은 1.26.12다.
+
+## 12월 22일 확인할 것
+
+- 실제 선물할 휴대폰에서 공개 주소를 열어 첫 화면, 고센 마을 또는 수첩 퍼즐 진입, 창을 닫은 뒤 이어하기 세 가지를 확인한다. 대표는 12월 21일 현재 실물폰으로 확인하기 전이라고 답했다.
+- 크리스마스에 아이가 ‘지금 할 일’과 ‘출애굽 이야기 계속하기’를 도움 없이 찾는지 관찰한다. 재앙과 마지막 밤의 내용을 먼저 살피려면 시작 화면의 ‘보호자용 구성 안내’를 연다. 기존 인계서의 목회자 감수 항목도 별도 확인 대상이다.
+- macOS WebKit 26.0에서 iPhone 13 터치 화면을 모의해 공개판 세로·가로, 휴 선택, 수레, 재접속, 음소거, 왕궁 영상의 재생·닫기를 확인했다. [WebKit 실제 공개판 시험](https://github.com/rambada2422-blip/bible_onyou/actions/runs/50760069534/job/156636991946)
+
+- iPhone 17 Pro / iOS 26.2 시뮬레이터의 기본 Safari로 공개 주소를 열었다. 타이틀과 부제가 실제 화면에 표시됐다. Safari의 첫 사용 안내가 일부를 덮었고, 13분 제한 안에 자동 터치 시험은 끝나지 않았다. 이 환경에서 확인한 범위는 타이틀까지다. [iOS Safari 캡처](https://github.com/rambada2422-blip/bible_onyou/actions/runs/50761334436/artifacts/17421701223)
 
 ## 비교 후보의 과거 검사
 
