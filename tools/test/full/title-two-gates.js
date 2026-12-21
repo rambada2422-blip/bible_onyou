@@ -51,7 +51,7 @@ async function titleStates(browser, origin, errors) {
       for (const name of ['열 재앙 원정 · 첫째 재앙부터', '프롤로그 · 휴와 호렙 첫 탐사', '첫째 재앙 · 강물과 강기슭 탐사', '휴와 담길 탐사 · 넷째 재앙', '구름을 따라 · 출애굽기 원정'])
         await S.button(p, name).waitFor();
       await p.screenshot({ path: path.join(out, tag + '-02-다른탐험.png'), fullPage: true });
-      await S.button(p, '구성 안내 (선생님·부모님용)').waitFor();
+      await S.button(p, '보호자용 구성 안내').waitFor();
 
       // 2D 저장만 있는 아이: '이어서 탐험하기' + 어디까지 한 줄 → 시간표.
       await p.evaluate(() => { const t = BO.content.tiers[0]; localStorage.setItem('bo_demo_v1', JSON.stringify({ v: 1, tier: t.id, char: t.char, done: {}, cards: [], notes: {}, routed: false })); });

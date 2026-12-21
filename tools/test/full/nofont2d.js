@@ -111,7 +111,7 @@ async function checkScreen(browser, [width, height], age) {
     assert.equal(await page.evaluate(() => document.fonts.size), 0, '차단한 게임 글꼴 선언이 화면에 남았습니다.');
     const families = await localFontFamilies(context, page);
     await capture('01-title');
-    await click('구성 안내 (선생님·부모님용)');
+    await click('보호자용 구성 안내');
     await capture('02-guide');
     await click('돌아가기');
     await click('탐험 시작');

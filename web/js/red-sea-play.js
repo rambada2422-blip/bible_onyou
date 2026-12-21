@@ -432,6 +432,15 @@
       if(box.top>=0&&box.bottom<=innerHeight-1)return;
       done.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
+    // 고침 120 (12-20 좁은 화면 봇 216판, 8~10세 280×520): 세로 320×568 이하 좁은 휴대폰에서는 소고를 연 그때 아래쪽이 화면 밖이라,
+    // 첫 박 '가운데'를 친 뒤 금빛이 옮겨 간 '가장자리'가 보이지 않았다. 봇은 반쯤 보이는 '가운데'만 11번 치다 멈췄다.
+    // 8~10세(cue)는 장단이 남은 동안 손을 멈추면 두 칠 곳 가운데 화면 밖이 있을 때 소고를 화면 안으로 올린다.
+    // 치는 동안은 칠 곳을 움직이지 않는다 (3차 '타점 고정'. 다음 박을 치면 stop()이 올리기를 거둔다).
+    function showDrum(){
+      if(!cue||count()>=sequence.length||!drum.isConnected||document.querySelector('dialog[open]'))return;
+      if(Object.values(pads).every(pad=>{const box=pad.getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight-1;}))return;
+      drum.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    }
     function tap(kind){
       stop();
       const i=count();flash(kind,i);
@@ -441,6 +450,7 @@
         label.textContent=advanced()?(i+1)+'번째 박 · 다시 듣기':(i?'다음은 ':'처음은 ')+names[sequence[i]];
         if(!advanced())pads[sequence[i]].classList.add('rs-again');
         status.textContent=advanced()?'여기서 한 번 더. 장단을 다시 들어 봐.':'이어서 '+names[sequence[i]]+'를 두드려 봐.';
+        if(cue)timers.push(setTimeout(showDrum,1300));
         return;
       }
       const at=performance.now(),key=timing();
@@ -452,6 +462,7 @@
       const complete=count()===sequence.length;
       render(complete?'장단이 이어졌어! 최온과 휴가 내 장단에 답해 줘.':'다음 박자를 두드려 봐.');
       if(complete)timers.push(setTimeout(()=>{play(430,true);if(cue)timers.push(setTimeout(reveal,900));},420));
+      else if(cue)timers.push(setTimeout(showDrum,1300));
     }
     for(const kind of ['center','rim']){
       const pad=el('button',{type:'button',class:'rs-pad rs-'+kind,'aria-label':names[kind]+' 치기',on:{click:()=>tap(kind)}},names[kind]);
@@ -509,9 +520,9 @@
   const still='./assets/red-sea/crowd-21.webp';
   // 영상 21초의 어린아이, 소, 양. 확대 창의 왼쪽 위는 원본의 (10%, 36%), 너비와 높이는 64%.
   const subjects=[
-    {name:'아이',x:35,y:74,clue:'옷을 두 팔로 안고 걸어요.',chapter:0},
-    {name:'소',x:55,y:56,clue:'긴 꼬리와 굽은 뿔이 보여요.',chapter:1},
-    {name:'양',x:25,y:62,clue:'하얀 털을 가진 둘이 함께 걸어요.',chapter:1}
+    {name:'아이',x:32,y:77,clue:'옷을 두 팔로 안고 걸어요.',chapter:0},
+    {name:'소',x:53,y:56,clue:'긴 꼬리와 굽은 뿔이 보여요.',chapter:1},
+    {name:'양',x:18,y:62,clue:'하얀 털을 가진 양이 길을 따라 걸어요.',chapter:1}
   ];
   function collected(){return Number.isInteger(app.state.redSeaPhotos)?app.state.redSeaPhotos&7:0;}
   function album(open){
@@ -532,7 +543,7 @@
     const subject=subjects[selected];
     const caption=el('strong',{tabindex:'-1'},older?'누구의 모습일까요? '+subject.clue:'‘'+subject.name+(subject.name==='양'?'’은':'’는')+' 어디에 있을까요?');
     const note=el('p',{role:'status'},older?'그림에서 직접 짚어 봐요.':subject.clue);
-    const image=el('img',{src:still,alt:'두 마리 양과 소가 걷고 옷을 안은 아이가 따라가는 모습'});
+    const image=el('img',{src:still,alt:'양과 소가 물벽 사이로 걷고 옷을 안은 아이가 따라가는 모습'});
     const frame=el('div',{class:'rs-closeup',role:'group','aria-label':'합류 장면에서 같은 모습 찾기'},image);
     const close=button('행렬로 돌아가기',back,'rs-control');
     const help=button('찾을 곳 표시하기',()=>{frame.classList.remove('rs-unmarked');help.hidden=true;points[0].focus();},'rs-control');
@@ -621,8 +632,11 @@
           video.pause();
           return {muted:video.muted||video.volume===0,leave(){
             finished();
-            if(!playing||closed||!video.isConnected)return;
-            play();return playPause;
+            if(closed||!video.isConnected)return;
+            if(playing)play();
+            // 고침 111: 가족 사진으로 행렬의 할 일을 다 마쳤으면 금빛 나가는 단추로 돌아간다 (맨 위라 창을 닫은 뒤 화면이 그 단추까지 올라간다).
+            if(screen.hasAttribute('data-finished'))return closeButton;
+            return playing?playPause:undefined;
           }};
         }));
         screen.append(lab);
@@ -645,7 +659,11 @@
         restoreView=()=>{
           restoreView=null;lab.hidden=true;lab.replaceChildren();markPhotos();
           nav.hidden=body.hidden=false;
-          targets[index].focus();
+          // 고침 111 (아이 흉내 157·158판 둘째, 12-19): 마지막 찾기를 마치고 돌아오면 전에는 그 찾기 단추로 내려가, 다 마친 뒤 하나 남은
+          // 금빛 나가는 단추('홍해 영상으로 돌아가기', 맨 위)가 화면 위로 밀려났다 (844×390·844×340·568×320·390×664, 세 나이 모두).
+          // 봇은 진한 장면 칩만 거듭 누르다 '같은 화면 10번'에 멈췄다. 다 마쳤으면 그 나가는 단추로 돌아간다. 다 마치기 전은 그대로다.
+          if(screen.hasAttribute('data-finished')){closeButton.focus({preventScroll:true});closeButton.scrollIntoView({block:'nearest'});}
+          else targets[index].focus();
           if(playing)play();
         };
         observe(lab,index,restoreView);
@@ -658,7 +676,7 @@
         if(active!==index){
           active=index;
           chapter.textContent=list[index].title;
-          ref.textContent=list[index].ref;
+          ref.textContent=(crowd?'상상으로 그린 모습 · ':'')+list[index].ref;
           line.textContent=list[index].text;
           count.textContent=(index+1)+' / '+list.length;
           prev.disabled=!index||video.readyState<1;
