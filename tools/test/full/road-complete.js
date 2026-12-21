@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { gameOrigin, proxy } = require('../game-server');
+
 if (!process.argv[2]) process.argv[2] = 'dist/check/road-complete';   // 전반의 걸음도 화면 사진을 같은 폴더에 남긴다
 const first = require('./plague-campaign');
 const S = require('../campaign/scenes');
@@ -47,7 +47,7 @@ async function secondHalf(h, plan) {
   await R.button(p, '물벽 사이 길로 들어서기').tap();
   await p.waitForURL(/expedition\.html#crossing-campaign$/);
   if (way.closeSea) {
-    await R.crossing(p, { route: way.route, brace: way.brace, until: 58 });
+    await R.crossing(p, { route: way.route, brace: way.brace, fast: false, until: 58 });
     const middle = await crossed();
     await h.shot('후반-바다-한가운데');
     await reopen('원정 이어 하기 · 홍해');
@@ -58,7 +58,7 @@ async function secondHalf(h, plan) {
     assert(Math.abs(again.z - middle.z) < 2 && again.route === way.route, '바다 한가운데 닫았던 자리와 고른 길이 그대로다');
     h.mark('바다 한가운데(' + Math.round(middle.z) + ' m)에서 닫았다 열고 이어 걸음');
   }
-  await R.crossing(p, { route: way.route, brace: way.brace, fast: !film, log: () => log('fork') });
+  await R.crossing(p, { route: way.route, brace: way.brace, fast: false, log: () => log('fork') });
   const far = await crossed();
   assert.equal(far.ended, true); assert.equal(far.route, way.route);
   await R.button(p, '건너편 물가로 올라서기').tap();
@@ -145,7 +145,35 @@ async function secondHalf(h, plan) {
     await p.locator('#road-continue').tap();
     h.mark('사진을 건네기 직전에 닫았다 열고 이어 함');
   }
-  const photo = await handOver(p, picture, chosen, name => h.shot('후반-' + name));
+  const photo = await handOver(p, picture, chosen, async name => {
+    await h.shot('후반-' + name);
+    if(name !== '사진을-건넸다') return;
+    await p.locator('.n7-enter').tap();
+    const view=p.locator('.n7-view[open]');
+    await view.locator('.n7-toggle:enabled').waitFor();
+    const elapsed=()=>view.locator('input[type=range]').evaluate(s=>Number(s.value));
+    const started=Date.now();
+    await view.getByRole('button',{name:'처음부터',exact:true}).tap();
+    await p.waitForFunction(()=>Number(document.querySelector('.n7-view[open] input[type=range]').value)>=1);
+    const first=await elapsed();
+    await p.waitForFunction(()=>Number(document.querySelector('.n7-view[open] input[type=range]').value)>=5);
+    const middle=await elapsed();
+    await p.waitForFunction(()=>Number(document.querySelector('.n7-view[open] input[type=range]').value)===10);
+    const wall=(Date.now()-started)/1000;
+    assert.ok(wall>=9.5 && first>0 && first<middle && middle<10);
+    assert.equal(await view.locator('.n7-toggle').innerText(),'다시 보기');
+    h.mark('연구실 10초 연출 처음부터 끝까지 1배속 · 실제 '+wall.toFixed(2)+'초, 중간 위치 '+first+'·'+middle+'초');
+    await h.shot('엔딩-10초끝');
+    await p.locator('.n7-mark').filter({hasText:'건넨 순간'}).tap();
+    assert.match(await p.locator('#n7-action').innerText(),/두 손으로 받아요/);
+    await h.shot('엔딩-건넨순간');
+    await p.locator('.n7-mark').filter({hasText:'내 사진'}).tap();
+    assert.match(await p.locator('#n7-action').innerText(),/내 사진/);
+    await p.getByRole('button',{name:'연구실로',exact:true}).tap();
+    await p.locator('.n7-view').waitFor({state:'detached'});
+    await p.getByRole('button',{name:'수첩에 남은 사진 보기',exact:true}).waitFor();
+    h.mark('엔딩 연출을 닫고 연구실의 수첩 단추로 돌아옴');
+  });
   assert.equal(photo.scene, way.scene);
   h.mark('시내산에서 찍은 사진(' + way.pick + ')을 최현 박사에게 건넴 · 수첩에 같은 사진');
 
@@ -160,6 +188,13 @@ async function secondHalf(h, plan) {
   assert.equal(end.count, 5); assert.equal(end.finished, true);
   assert.equal((await h.status()).count, 10);
   await h.shot('후반-완주');
+  await fs.writeFile(path.join(out,'완주기록.json'),JSON.stringify(await p.evaluate(()=>({
+    url:location.href,tier:OnyouCampaign.tier(),
+    missions:OnyouCampaign.status(0).done,
+    road:OnyouCampaign.roadStatus(0),
+    current:document.querySelector('#road-end')?.innerText
+  })),null,2));
+  console.log('공개 완료 수첩',p.url(),'사진 일치',photo.scene,'후반',end.count,end.finished);
   return { far, desert, marah: marah.steps, photo, cuts };
 }
 
@@ -203,9 +238,9 @@ async function edit(browser, origin, cuts, viewport) {
 
 (async () => {
   await fs.mkdir(out, { recursive: true });
-  const browser = await chromium.launch({ proxy, args: ['--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: process.env.PLAY_NO_GL === '1' ? ['--disable-webgl'] : ['--enable-unsafe-swiftshader'] });
   try {
-    const origin = await gameOrigin(browser);
+    const origin = process.env.PLAY_ORIGIN;
     const only = process.env.CAMPAIGN_AGE;
     const filming = process.env.VIDEO === '1';
     // 완주는 세 나이 모두 휴대폰 세로 화면으로 한다. 태블릿의 후반은 구간 시험(road-sea·road-desert·road-return)이 본다.
@@ -224,7 +259,7 @@ async function edit(browser, origin, cuts, viewport) {
           results.push({ ...result, road, attempt });
           break;
         } catch (error) {
-          if (reached || attempt >= 3) throw error;
+          if (reached || attempt >= 1) throw error;
           console.log(plan.name, '전반에서 멈춤 (' + attempt + '번째 시도) · ' + String(error.message).split('\n')[0].slice(0, 160) + ' · 새 게임으로 다시 시작');
         }
       }

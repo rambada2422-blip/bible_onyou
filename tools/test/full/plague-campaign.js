@@ -8,6 +8,10 @@ const { chromium } = require('playwright');
 const { gameOrigin, proxy } = require('../game-server');
 const S = require('../campaign/scenes');
 
+const helpers = path.resolve(__dirname, '../../../docs/시안/크리스마스_최종품질검증_GPT');
+const {observe,timedWalk} = require(path.join(helpers,'verify.cjs'));
+const paperMode = process.env.PLAY_NO_GL==='1';
+const {paperVillage,riverPictures}=require(path.join(helpers,'native-photo-path.cjs'));
 const out = path.resolve(process.argv[2] || 'dist/check/plague-campaign');
 const ORDER = ['blood', 'frogs', 'gnats', 'flies', 'livestock', 'boils', 'hail', 'locusts', 'darkness', 'passover'];
 const ORDINAL = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째', '아홉째', '열째'];
@@ -44,6 +48,7 @@ async function run(browser, origin, plan, onward) {
     addEventListener('touchmove', e => show(e.touches[0], true), { capture: true, passive: true });
     addEventListener('touchend', () => show(null, false), { capture: true, passive: true });
   });
+  const publicNetwork = require('../deployed/public-play-network.cjs')(context,origin,out);
   await S.watchGoshenFrames(context);
   const errors = [], log = [];
   let p, cdp;
@@ -53,14 +58,45 @@ async function run(browser, origin, plan, onward) {
   const status = () => p.evaluate(a => window.OnyouCampaign.status(a), age);
   const count = async () => (await status()).count;
   // 앱을 켠다. 언제나 게임의 처음 화면이다.
-  async function openApp() {
+  async function openApp(begin=false) {
     if (p) await p.close();
     p = await context.newPage();
     p.openedAt = Date.now();
     p.setDefaultTimeout(30000); p.setDefaultNavigationTimeout(60000);
     p.on('pageerror', error => errors.push(error.message));
     cdp = await context.newCDPSession(p);
-    await p.goto(origin + '/index.html');
+    if(begin) await p.addInitScript({content:'if (new URL(location.href).searchParams.get("mission")==="village")('+observe.toString()+')();'});
+    const response = await p.goto(origin, {waitUntil:'domcontentloaded'});
+    assert.ok(response && response.ok(), '가족 링크가 열려야 한다');
+    assert.equal(new URL(response.url()).pathname,new URL(origin).pathname);
+    if(begin) {
+      await p.locator('#title-main').waitFor();
+      await shot('00-공개-첫화면');
+      console.log('공개 첫주소',response.url(),response.status(),'게임 화면',p.url());
+    }
+    if(begin){
+      if(paperMode){
+        const gl=await p.evaluate(()=>['webgl','webgl2'].map(n=>Boolean(document.createElement('canvas').getContext(n))));
+        assert.deepEqual(gl,[false,false]); mark('빈 저장으로 시작, WebGL1·2 둘 다 꺼짐');
+      }
+      await p.locator('#title-main').tap();
+      await p.locator('.tier').first().tap();
+      await p.locator('[data-friend="choeon"]').tap();
+      await shot('00a-나이와친구');
+      await p.getByRole('button',{name:'출발 준비 완료',exact:true}).tap();
+      await shot('00b-시간표');
+      await p.locator('.hub #hub-goshen').tap();
+      if(paperMode) await paperVillage(p); else await timedWalk(p,true);
+      const own=await p.evaluate(()=>({ village: JSON.parse(localStorage.getItem('onyou.goshen-village.v1'))?.step,
+        next: JSON.parse(localStorage.getItem('onyou.exodus.road.v1')).i, campaign:OnyouCampaign.status(0).count }));
+      assert.equal(own.next,1); assert.equal(own.campaign,0); if(!paperMode) assert.equal(own.village,'done');
+      await shot('00c-고센과수첩');
+      await p.getByRole('button',{name:'출애굽 이야기 계속하기',exact:true}).tap();
+      await p.locator('#campaign-continue').waitFor();
+      assert.equal(new URL(p.url()).hash,'#campaign');
+      mark((paperMode ? '고센 2D 대체' : '고센 3D 마을')+' → 수첩 퍼즐 → 관찰 렌즈 → 이야기 계속하기');
+      return;
+    }
     // 처음 화면의 큰 단추는 하나다 (2차-02). 원정을 시작하기 전에는 원정 단추가 '다른 탐험' 접기 안에 있다.
     await p.locator('#title-more').waitFor({ state: 'attached' });
     if (!await p.locator('#campaign-open').isVisible()) await p.locator('#title-more > summary').tap();
@@ -87,17 +123,13 @@ async function run(browser, origin, plan, onward) {
     mark(ORDINAL[index] + ' 재앙 완료 · 조각 ' + now.parts + ' · 도감 ' + now.entries);
   }
   try {
-    await openApp();
-    assert.equal((await p.locator('#campaign-open').innerText()).trim(), '열 재앙 원정 · 첫째 재앙부터');
-    assert.equal(await p.locator('.title-actions > .btn').count(), 1, '처음 화면의 큰 단추는 하나');
-    if (age === 0) await shot('00-처음화면');
-    await p.locator('#campaign-open').tap();
+    await openApp(true);
     assert.equal(await p.locator('[data-campaign-mission]').count(), 1, '새 저장에서는 첫째 재앙만 열려 있어야 함');
     if (age === 0) await shot('01-원정화면');
     await p.locator('#campaign-continue').tap();
 
     /* 1 피 · 강기슭 → 나일강 부두 (2차-02: 부두를 마쳐야 둘째 재앙이 열린다) */
-    await S.riverbank(p, age);
+    if(paperMode) await riverPictures(p,out); else await S.riverbank(p,age);
     assert.equal(await count(), 0, '강기슭만 마치면 첫째 재앙은 아직 끝나지 않는다');
     assert.equal((await status()).firstStage, 'quay');
     if (age === 0) {
@@ -284,10 +316,11 @@ async function run(browser, origin, plan, onward) {
     }
     return { plan, seconds: Math.round((Date.now() - started) / 1000), log };
   } catch (error) {
+    console.error('AT',p.url(),await p.locator('body').innerText().catch(()=>'')); console.error(error.stack);
     await shot('실패').catch(() => {});
     error.message = plan.name + ' (' + plan.device + '): ' + error.message + '\n지나온 길: ' + log.join(' → ');
     throw error;
-  } finally { await context.close(); }
+  } finally { await context.close(); await publicNetwork.finish(); }
 }
 
 // 예전 저장: 원정 기록이 생기기 전에 마친 재앙도 마친 것으로 세고, 다음 재앙부터 이어 간다.

@@ -1,0 +1,51 @@
+name: Play the published Christmas gift from title to ending
+on:
+  push:
+    branches: [qa/onyou-gift-20261221-public-play]
+    paths:
+      - .github/workflows/public-family-play.yml
+permissions:
+  contents: read
+jobs:
+  family-play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PLAY_ORIGIN: https://rambada2422-blip.github.io/bible_onyou/candidate/
+      SITE_SHA: 7e697d4051e575cf81c1eb20c05ea11ba6d2b0e05bbf981336d2da63ccdb931c
+      CAMPAIGN_AGE: '0'
+      PLAY_NO_GL: '1'
+      BO06_EVIDENCE: ${{ github.workspace }}/proof
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/test
+            docs/시안/BO-GPT-FINAL-06
+            docs/시안/크리스마스_최종품질검증_GPT
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify live candidate manifest
+        run: |
+          mkdir -p "$BO06_EVIDENCE"
+          curl --fail --location --retry 2 --silent --show-error "${PLAY_ORIGIN}manifest.json" -o "$BO06_EVIDENCE/manifest.json"
+          printf '%s  %s\n' "$SITE_SHA" "$BO06_EVIDENCE/manifest.json" | sha256sum --check
+      - name: Install the same Chromium automation used for local verification
+        run: |
+          npm install --prefix "$RUNNER_TEMP/onyou-public" --no-fund --no-audit --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/onyou-public/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/onyou-public/node_modules" >> "$GITHUB_ENV"
+      - name: Fresh family save through the live site
+        shell: bash
+        run: |
+          set -o pipefail
+          node -r ./docs/시안/BO-GPT-FINAL-06/record-run.cjs tools/test/full/road-complete.js "$BO06_EVIDENCE" 2>&1 | tee "$BO06_EVIDENCE/run.log"
+      - name: Preserve screenshots, final progress and live request log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-family-play
+          path: proof/
+          retention-days: 14
