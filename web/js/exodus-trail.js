@@ -280,8 +280,9 @@
         app.save();
         const detail = link.closest('details');
         if (detail) detail.open = true;
-        link.closest('.xt-screen')?.dispatchEvent(new CustomEvent('xt-reprint'));
+        // 고침 128 (12-22): 단추를 먼저 고르고 그림을 새로 붙인다. 띠 그림에서 들어온 때는 xt-reprint가 새 띠 그림을 고르므로, 뒤에 고르면 그 자리를 빼앗는다.
         link.focus({preventScroll:true});
+        link.closest('.xt-screen')?.dispatchEvent(new CustomEvent('xt-reprint'));
         return;
       }
       if (s.book === undefined) s.book = true;
