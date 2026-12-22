@@ -511,7 +511,7 @@
     { at: 12, label: '짐', title: '애굽에서 받은 은금과 옷', ref: '출 12:35–36, 14:22',
       text: '백성은 애굽에서 은금 물품과 옷을 받아 길을 떠났어요.' },
     { at: 18, label: '합류', title: '여러 줄이 한 기슭으로 모이다', ref: '출 14:22',
-      text: '굽이를 돌아온 여러 줄이 만나요. 모두 같은 건너편 기슭으로 향해요.' },
+      text: '여러 줄로 걷던 사람들이 한데 모여요. 모두 같은 건너편 기슭으로 향해요.' },
     { at: 24, label: '대행렬', title: '끝을 가늠하기 힘든 대행렬', ref: '출 12:37–38, 14:22',
       text: '가까이 걷는 사람들 너머로 가축과 무리가 보여요. 먼 굽이까지 행렬이 이어져요.' }
   ];
@@ -543,7 +543,7 @@
     const subject=subjects[selected];
     const caption=el('strong',{tabindex:'-1'},older?'누구의 모습일까요? '+subject.clue:'‘'+subject.name+(subject.name==='양'?'’은':'’는')+' 어디에 있을까요?');
     const note=el('p',{role:'status'},older?'그림에서 직접 짚어 봐요.':subject.clue);
-    const image=el('img',{src:still,alt:'양과 소가 물벽 사이로 걷고 옷을 안은 아이가 따라가는 모습'});
+    const image=el('img',{src:still,alt:'물벽 옆 마른 길을 양과 소가 걷고 옷을 안은 아이가 따라가는 모습'});
     const frame=el('div',{class:'rs-closeup',role:'group','aria-label':'합류 장면에서 같은 모습 찾기'},image);
     const close=button('행렬로 돌아가기',back,'rs-control');
     const help=button('찾을 곳 표시하기',()=>{frame.classList.remove('rs-unmarked');help.hidden=true;points[0].focus();},'rs-control');
