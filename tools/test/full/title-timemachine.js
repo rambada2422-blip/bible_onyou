@@ -72,5 +72,6 @@ const FRIENDS = ['최온', '휴', '온우'];
     assert.deepEqual(problems, []);
     assert.deepEqual(errors, []);
     console.log(`타임머신 단추: 화면 ${SIZES.length}가지에서 가운데·네 방향이 눌리고, 새 저장·하던 저장·세 친구가 제 화면을 엶`);
+    console.log('no errors');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
