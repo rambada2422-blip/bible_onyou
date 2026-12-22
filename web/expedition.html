@@ -59,16 +59,23 @@
 </style>
 <script>
 (() => {
-  const shell=document.getElementById('quay-shell'),frame=document.getElementById('quay-frame');
+  const shell=document.getElementById('quay-shell'),leave=document.getElementById('leave-quay');
+  let frame=document.getElementById('quay-frame');
   document.getElementById('cx-quay').addEventListener('click',event=>{
     event.preventDefault();
+    if(!frame){
+      // A fresh iframe per visit: navigating the old one to about:blank left an entry for the phone's Back button.
+      frame=document.createElement('iframe');
+      frame.title='끊긴 물길';frame.id='quay-frame';
+      leave.after(frame);
+    }
     const packed=document.getElementById('packed-quay');
     if(packed)frame.srcdoc=JSON.parse(packed.textContent);
     else frame.src='river-quay.html';
     shell.showModal();
   });
-  document.getElementById('leave-quay').onclick=()=>shell.close();
-  shell.addEventListener('close',()=>{frame.removeAttribute('srcdoc');frame.src='about:blank';});
+  leave.onclick=()=>shell.close();
+  shell.addEventListener('close',()=>{frame?.remove();frame=null;});
 })();
 </script>
 </body></html>
