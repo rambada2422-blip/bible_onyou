@@ -126,7 +126,8 @@ async function idle(browser, origin) {
   await p.locator('.rw-friends [data-friend=choeon]').tap(); await until(p, s => s.hint, 4000, '손짓 안내가 나와야 한다'); await shot(p, '06-손짓');
   const early = await until(p, o => o.phase === 'open', 60000, '밤이 지나면 바다가 열려야 한다'); assert.ok(early.clock > 33.9 && early.clock < 34.6, '열리는 때는 늘 같다: ' + early.clock);
   const s = await until(p, o => o.phase === 'cross', 30000, '바다는 놀이와 상관없이 열려야 한다'); assert.ok(s.open > 0.99); assert.ok(s.lambs.every(l => l.state === 'home' || l.state === 'follow'), '양이 모두 가족에게 돌아가 있다');
-  await until(p, o => o.hint, 5000, '바닷길에서도 손짓이 나와야 한다'); const hand = await finger(p); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end'); await p.context().close();
+  await until(p, o => o.hint, 5000, '바닷길에서도 손짓이 나와야 한다'); const hand = await finger(p); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end');
+  const last = await peek(p); assert.ok(['left', 'done'].includes(last.heave.state) && last.heave.got > 0, '돌을 지나쳐도 우리 보따리는 바다에 남지 않는다 ' + JSON.stringify(last.heave)); await p.context().close();
 }
 
 /* 5) 3D가 안 되는 기기 · 깨진 저장 · 묶은 파일 */
@@ -144,7 +145,7 @@ async function edges(browser, origin) {
 async function play(browser, origin) {
   const p = await page(browser, '새놀이', PHONE);
   await p.goto(origin + '/red-sea/index.html'); await p.locator('.rw-friends [data-friend=hyu]').tap(); const hand = await finger(p); let s = await peek(p); assert.equal(s.cast, true, '새 모델로 열려야 한다');
-  const go = async (x, d) => { const a = x - s.x, b = d - s.d, l = Math.hypot(a, b); if (l < 0.22) return hand.lift(); await hand.push(a, b, Math.max(0.35, Math.min(1, l / 1.4))); };
+  const go = async (x, d) => { const a = x - s.x, b = d - s.d, l = Math.hypot(a, b); if (l < 0.22) return hand.lift(); await hand.push(a, b, Math.max(0.25, Math.min(1, l / 3))); };
   s = await until(p, o => o.phase === 'cross', 60000, '바다가 열려야 한다'); assert.ok(s.clock > 33.9 && s.clock < 34.6); let wrong = false, at = 0;
   const from = Date.now();
   while (s.phase === 'cross' && s.heave.state !== 'done') {

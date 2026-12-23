@@ -142,7 +142,7 @@
 
   /* ------------------------------------------------------------------ 상태 */
   let phase = 'load', t = 0, clock = 0, since = 0, quiet = 0, hero = kids[0], album = {}, final = '', holdUntil = 0;
-  let cinema = null, stirred = false, seen = {}, backing = 0, stuck = 0, startOpen = 0, runs = 0, spin = 0, step = 0, paused = false, journey = 0, walkTo = null;
+  let cinema = null, turn = null, stirred = false, seen = {}, backing = 0, stuck = 0, startOpen = 0, runs = 0, spin = 0, step = 0, paused = false, journey = 0, walkTo = null;
   const input = { x: 0, y: 0, id: null, sx: 0, sy: 0, at: 0, drag: false, keys: new Set() };
   const eye = { p: new T.Vector3(0, 2, 3), to: new T.Vector3(0, 1, 10), fov: 36, shake: 0 };
   const mates = () => kids.filter(k => k !== hero);
@@ -207,7 +207,7 @@
     let state = 'wait', x = 0, d = D, roll = 0, push = 0, side = -1, called = 0, beat = 0, got = 0;
     const slots = () => { const order = [hero, ...mates().sort((a, b) => a.follow - b.follow)]; return order.map((k, i) => ({ k, x: x + [0, -0.95, 0.95][i], d: d - [1.55, 1.40, 1.40][i] })); };
     return {
-      get state() { return state; }, get x() { return x; }, get d() { return d; }, get folk() { return [old.d, ass.d]; }, bodies: [elder.group, donkey.group], busy: k => state === 'gather' || state === 'push' ? slots().find(s => s.k === k) : null,
+      get state() { return state; }, get x() { return x; }, get d() { return d; }, get folk() { return [old.d, ass.d]; }, get got() { return got; }, bodies: [elder.group, donkey.group], busy: k => state === 'gather' || state === 'push' ? slots().find(s => s.k === k) : null,
       lay() { side = -1; d = D; x = center(D) + side * 1.4; state = 'wait'; world.crowd.around = { side, d: D, lane: 0.45 }; roll = push = called = got = 0; Object.assign(bag, { x: x + 0.86, d: D - 0.62 }); Object.assign(old, { x: x - 0.15, d: D + 1.6, v: 0 }); Object.assign(ass, { x: x - 1.15, d: D + 2.9, v: 0 }); },
       blocks: () => phase === 'cross' ? [{ x, d, r: 1.02 }] : [],
       step(dt, w) {
@@ -215,7 +215,7 @@
         if (state === 'wait') {
           if (hero.d > d - 7 && hero.d < d && !called) { called = 1; goal('보따리가 끼었어! 같이 밀자', 5); sound.bray(); say('탐험대 이야기. 우리 보따리가 큰 돌 밑에 끼었어요. 내 동그라미에 서서 함께 밀어 보세요.'); }
           if (near < 1.0) { state = 'gather'; hideGoal(); sound.pick(); mates().forEach(k => k.model.express('smile', 1.5)); }
-          else if (hero.d > d + 3 && called) state = 'left';
+          else if (hero.d > d + 3 && called) { state = 'left'; hideGoal(); got = 0.001; const k = mates()[0]; sound.pick(); k.model.express('smile', 2); setTimeout(() => { if (phase === 'cross') { sound.found(1); k.model.act('joy'); say('탐험대 이야기. ' + k.name + ', 보따리를 빼 왔어요.'); } }, 900); } // 우리 물건은 남기지 않는다
         } else if (state === 'gather') {
           if (near > 1.7) { state = 'wait'; kids.forEach(k => stay(k, null)); return; }
           if (slots().slice(1).every(s => dist(s.k, s) < 0.45)) { state = 'push'; push = 0; beat = 0; }
@@ -233,7 +233,7 @@
       draw(dt) {
         const on = phase !== 'beach' && phase !== 'cover' && world.open > 0.95; rock.visible = on; rock.position.set(x, ground(x, d), -d); rock.rotation.set(0, 0.4, -side * roll);
         // 보따리: 돌 밑에 끼어 있다가, 돌이 구르면 내 친구가 집어 든다
-        if (got > 0) got += dt; const lift = S(0.55, 1.0, got), gone = S(1.2, 1.55, got); sack.visible = on && gone < 1; sack.position.set(bag.x + (hero.x - bag.x) * lift, ground(bag.x, bag.d) + 0.02 + (state === 'push' ? 0.03 * Math.abs(Math.sin(t * 14)) : 0) + lift * 1.75, -(bag.d + (hero.d - bag.d) * lift)); sack.rotation.set(0, 0.5, got ? 0 : 0.28); sack.scale.setScalar(0.95 * (1 - 0.35 * lift) * (1 - gone) + 0.001);
+        if (got > 0) got += dt; const to = state === 'left' ? mates()[0] : hero, lift = S(0.55, 1.0, got), gone = S(1.2, 1.55, got); sack.visible = on && gone < 1; sack.position.set(bag.x + (to.x - bag.x) * lift, ground(bag.x, bag.d) + 0.02 + (state === 'push' ? 0.03 * Math.abs(Math.sin(t * 14)) : 0) + lift * 1.75, -(bag.d + (to.d - bag.d) * lift)); sack.rotation.set(0, 0.5, got ? 0 : 0.28); sack.scale.setScalar(0.95 * (1 - 0.35 * lift) * (1 - gone) + 0.001);
         // 할아버지와 나귀는 돌과 상관없이 제 길을 걸어 건너편까지 간다. 바다에 남는 사람은 없다.
         const walk = on && (phase !== 'cross' || hero.d > 22); for (const [a, off, v] of [[old, 0.4, 1.9], [ass, -0.6, 1.85]]) { const far = 57.6 + off; a.v = walk && a.d < far ? v * (phase === 'cross' ? 1 : 1.5) : 0; a.d += a.v * dt; a.x += (center(a.d) + side * (a.d > 52 ? 4.6 : Math.min(2.2, half(a.d) - 1.4)) + off * 0.8 - a.x) * Math.min(1, dt * 1.2); }
         elder.group.visible = donkey.group.visible = on; elder.group.position.set(old.x, ground(old.x, old.d), -old.d); elder.group.rotation.y = turnTo(elder.group.rotation.y, old.v ? Math.PI : Math.atan2(hero.x - old.x, -(hero.d - old.d)), dt * 5); elder.update(dt, old.v);
@@ -286,10 +286,11 @@
     runs++; album = {}; final = '';
     let n = 0;
     for (const k of kids) {
-      if (again) { k.x = k === hero ? 0 : (n ? 1.25 : -1.25); k.d = k === hero ? -10.2 : -11.2; k.yaw = 0; }
+      if (again) { k.x = k === hero ? 0 : (n ? 1.25 : -1.25); k.d = k === hero ? -9 : -9.6; k.yaw = Math.PI; }
       if (k !== hero) k.follow = n++ ? 1 : -1;
       k.model.express('smile', 2); hopUp(k, 0.55); stay(k, null); hold(k, false);
     }
+    if (again) { eye.p.set(hero.x, 1.55, -hero.d - 5.9); eye.to.set(hero.x, 1.35, -hero.d); turn = null; } // 건너편에서 바다를 거슬러 날아오지 않게
     world.faceLight = 0; $('cover').hidden = true; $('lambs').hidden = false;
     goal('양을 가족에게 데려다주자!', 0); holdUntil = 6;
     world.open = 0; walkTo = null; Object.assign(input, { x: 0, y: 0, id: null, drag: false });
@@ -501,7 +502,9 @@
     album[id] = world.photo(200); hidden.forEach(g => { g.visible = true; }); camera.position.copy(p); camera.quaternion.copy(q);
     const img = new Image(); img.src = album[id]; img.alt = ''; $('pop').append(img); setTimeout(() => img.remove(), 2600); flash(); say('찰칵. ' + MOMENTS.find(m => m.id === id).name);
   }
-  function flash() { sound.shutter(); if (reduced) return; $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); }
+  // 사진 둘이 잇달아 찍혀도 화면은 한 번만 옅게 반짝인다. 잇단 번쩍임은 어린이 눈에 해롭다.
+  let flashed = -9;
+  function flash() { const now = performance.now() / 1000; if (now - flashed < 1.5) return; flashed = now; sound.shutter(); if (reduced) return; $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); }
   let touched = 0;
   function crossing(dt) {
     const w = wish(), off = hero.x - center(hero.d), side = Math.sign(off), gap = half(hero.d) - Math.abs(off); touched -= dt;
@@ -511,9 +514,10 @@
       if (!seen.wall) setTimeout(() => phase === 'cross' && moment('wall'), 260);
     }
     if (!pal.met && Math.hypot(hero.x - pal.x, hero.d - pal.d) < 2.5) { pal.met = true; greet(hero); hero.model.express('smile', 2); sound.found(1); hopUp(hero, 0.35); sparks.burst(pal.x, ground(pal.x, pal.d) + 1.6, pal.d, 14, { colors: ['#ff8fa3', '#ffffff', '#ffe08a'], speed: 1.3, up: 2.2 }); setTimeout(() => phase === 'cross' && moment('wave'), 420); }
-    const busy = song.state === 'sing' || song.state === 'play' || heave.busy && heave.busy(hero) || since - (seen.pushed || -9) < 2;
+    const reading = !seen.line || since < seen.line + 5; // 앞의 말씀(출 14:22)을 다 읽은 뒤에 돌아본다
+    const busy = reading || song.state === 'sing' || song.state === 'play' || heave.busy && heave.busy(hero) || since - (seen.pushed || -9) < 2;
     backing = !busy && w.y < -0.45 && hero.d > 6 && hero.d < 50 ? backing + dt : Math.max(0, backing - dt * 2);
-    if (backing > 0.55 && !seen.back && !cinema) { cinema = { from: t, len: 2.5 }; hero.model.express('wonder', 2.4); sound.found(2); seen.line = since; verse('앞서가던 구름 기둥이 뒤로 와서 두 진 사이에 섰다. 이쪽은 밤에도 환했다.', '출 14:19–20'); say('앞서가던 구름 기둥이 뒤로 와서 두 진 사이에 섰다. 이쪽은 밤에도 환했다. 출애굽기 14장 19절에서 20절.'); setTimeout(() => phase === 'cross' && moment('back'), 1250); }
+    if (backing > 0.55 && !seen.back && !cinema) { cinema = { from: t, len: 3.3 }; hero.model.express('wonder', 3); sound.found(2); seen.line = since; verse('앞서가던 구름 기둥이 뒤로 와서 이스라엘과 애굽 군대 사이에 섰다. 이스라엘 쪽은 밤에도 환했다.', '출 14:19–20'); say('앞서가던 구름 기둥이 뒤로 와서 이스라엘과 애굽 군대 사이에 섰다. 이스라엘 쪽은 밤에도 환했다. 출애굽기 14장 19절에서 20절.'); setTimeout(() => phase === 'cross' && moment('back'), 1900); }
     if (cinema && t > cinema.from + cinema.len) cinema = null;
     // 앞의 말씀을 다 읽을 틈을 주고, 물벽 사이에 들어서면 다음 말씀이 나온다
     if (!seen.line && since > 1.8 && !$('verse').hidden) $('verse').hidden = true;
@@ -603,16 +607,32 @@
     }
     return fov;
   }
-  function snapCamera() { eye.fov = aimCamera(); eye.p.copy(wantP); eye.to.copy(wantT); }
+  function snapCamera() { turn = null; eye.fov = aimCamera(); eye.p.copy(wantP); eye.to.copy(wantT); }
+  // 앞뒤로 크게 돌아볼 때는 아이를 가운데 두고 1.2초 동안 둥글게 돈다. 보는 점을 곧장 옮기면 화면이 순식간에 뒤집혀 어지럽다.
+  const TURN = 1.2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), yawOf = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
+  function startTurn() {
+    if (reduced) { snapCamera(); return; }
+    const px = eye.p.x - hero.x, pz = eye.p.z + hero.d, a = Math.atan2(px, pz), to = Math.atan2(wantP.x - hero.x, wantP.z + hero.d), side = phase === 'cross' && hero.x > center(hero.d) ? -1 : 1;
+    const way = dir => ((to - a) * dir % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), short = way(1) < way(-1) ? 1 : -1; let dir = short;
+    if (Math.abs(way(1) - way(-1)) < 2.4) dir = Math.sin(a + way(1) / 2) * side > 0 ? 1 : -1; // 비슷하면 넓은 쪽으로 돈다
+    turn = { s: 0, dir, a, r: Math.hypot(px, pz), y: eye.p.y, tx: eye.to.x - hero.x, ty: eye.to.y, tz: eye.to.z + hero.d };
+  }
+  function stepTurn(dt) {
+    turn.s += dt; const k = S(0, TURN, turn.s), px = wantP.x - hero.x, pz = wantP.z + hero.d, to = Math.atan2(px, pz); let gap = wrap(to - turn.a); if (gap * turn.dir < 0 && Math.abs(gap) > 1) gap += 2 * Math.PI * turn.dir;
+    const a = turn.a + gap * k, r = turn.r + (Math.hypot(px, pz) - turn.r) * k, spun = (x, z, b) => [x * Math.cos(b) + z * Math.sin(b), z * Math.cos(b) - x * Math.sin(b)];
+    const [x0, z0] = spun(turn.tx, turn.tz, -turn.a), [x1, z1] = spun(wantT.x - hero.x, wantT.z + hero.d, -to), [x, z] = spun(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k, a);
+    eye.p.set(hero.x + Math.sin(a) * r, turn.y + (wantP.y - turn.y) * k, -hero.d + Math.cos(a) * r); eye.to.set(hero.x + x, turn.ty + (wantT.y - turn.ty) * k, -hero.d + z); if (turn.s >= TURN) turn = null;
+  }
   let arc = 0;
   function moveCamera(dt) {
     const fov = aimCamera(), k = 1 - Math.exp(-dt * (phase === 'open' ? 3.6 : phase === 'shore' ? 7 : cinema ? 4.5 : phase === 'cross' ? 6 : 4.2));
-    eye.p.lerp(wantP, k); eye.to.lerp(wantT, k); eye.fov += (fov - eye.fov) * k; world.setFov(eye.fov);
+    if (!turn && (phase === 'beach' || phase === 'cross') && Math.abs(wrap(yawOf(wantP, wantT) - yawOf(eye.p, eye.to))) > 0.45) startTurn();
+    if (turn) stepTurn(dt); else { eye.p.lerp(wantP, k); eye.to.lerp(wantT, k); } eye.fov += (fov - eye.fov) * k; world.setFov(eye.fov);
     // 앞뒤로 도는 동안 아이를 뚫고 지나가지 않게 옆으로 비켜 돈다
     const near = Math.hypot(eye.p.x - hero.x, -eye.p.z - hero.d); arc += ((near < 3.4 && phase !== 'cover' ? 3.4 - near : 0) - arc) * Math.min(1, dt * 8);
     camera.position.copy(eye.p); camera.position.x += arc * 0.9 * (phase === 'cross' && hero.x > center(hero.d) ? -1 : 1);
     if (phase === 'cross' && eye.p.z < -6) { const d = -eye.p.z, w = half(d) - 0.7; camera.position.x = clamp(camera.position.x, center(d) - w, center(d) + w); } // 물벽 속으로 들어가지 않는다
-    camera.position.y = Math.max(camera.position.y + arc * 0.35, ground(camera.position.x, -camera.position.z) + (phase === 'cross' && !cinema ? 1.9 : 0.5));
+    camera.position.y = Math.max(camera.position.y + arc * 0.35, ground(camera.position.x, -camera.position.z) + (phase === 'cross' && !cinema && !turn ? 1.9 : 0.5));
     if (eye.shake > 0.001) { camera.position.x += Math.sin(t * 43) * eye.shake * 0.5; camera.position.y += Math.sin(t * 57) * eye.shake * 0.5; if (phase !== 'open') eye.shake *= Math.exp(-dt * 6); }
     camera.lookAt(eye.to);
   }
@@ -663,7 +683,7 @@
   addEventListener('pagehide', e => { if (!e.persisted) { cancelAnimationFrame(frame); sound.dispose(); } });
   // 자동 점검이 읽는 창. 놀이를 바꾸는 손잡이는 없다.
   const spot = (x, d, up = 0) => { const r = canvas.getBoundingClientRect(), v = new T.Vector3(x, ground(x, d) + up, -d).project(camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
-  window.RedSeaRun = { spot, peek: () => ({ phase, t: +t.toFixed(2), clock: +clock.toFixed(2), friend: hero.id, x: hero.x, d: hero.d, v: hero.v, open: world.open, dawn: world.dawn, hint: !$('hand').hidden, lambs: lambs.map(l => ({ ribbon: l.ribbon.id, state: l.state, x: l.x, d: l.d, way: l.way })), families: families.map(f => ({ ribbon: f.ribbon.id, x: f.x, d: f.d, home: f.home })), seen: Object.keys(seen), pal: { x: pal.x, d: pal.d }, song: { state: song.state, order: song.order, at: song.at, shells: song.shells.map(s => ({ x: s.x, d: s.d })) }, heave: { state: heave.state, x: heave.x, d: heave.d }, folk: [pal.d, ...(heave.folk || []), ...families.map(f => f.d)], cast: !!cast, shadows: world.shadowed, calls: world.renderer.info.render.calls, triangles: world.renderer.info.render.triangles }) };
+  window.RedSeaRun = { spot, peek: () => ({ phase, t: +t.toFixed(2), clock: +clock.toFixed(2), friend: hero.id, x: hero.x, d: hero.d, v: hero.v, open: world.open, dawn: world.dawn, hint: !$('hand').hidden, lambs: lambs.map(l => ({ ribbon: l.ribbon.id, state: l.state, x: l.x, d: l.d, way: l.way })), families: families.map(f => ({ ribbon: f.ribbon.id, x: f.x, d: f.d, home: f.home })), seen: Object.keys(seen), pal: { x: pal.x, d: pal.d }, song: { state: song.state, order: song.order, at: song.at, shells: song.shells.map(s => ({ x: s.x, d: s.d })) }, heave: { state: heave.state, x: heave.x, d: heave.d, got: heave.got || 0 }, folk: [pal.d, ...(heave.folk || []), ...families.map(f => f.d)], view: camera.getWorldDirection(new T.Vector3()).toArray(), cast: !!cast, shadows: world.shadowed, calls: world.renderer.info.render.calls, triangles: world.renderer.info.render.triangles }) };
   cover(); requestAnimationFrame(loop);
   }
   // 모델 파일을 먼저 읽는다. 3D를 못 쓰는 기기이거나 파일을 못 읽으면 곧바로 예전 모양으로 연다.

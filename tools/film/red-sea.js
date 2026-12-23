@@ -3,12 +3,13 @@
 // 이 영상은 기기의 실제 속도를 보여 주지 않는다. 속도는 따로 잰다.
 //   node tools/film/red-sea.js shots <폴더> <때,때,...>     예: cover beach:9 open:4 cross:20 song:2.5 heave:push shore end:3
 //   node tools/film/red-sea.js film <폴더> <조각번호>/<조각수>  그림(jpg)을 폴더에 쓴다. 조각 0에서는 소리(wav)도 만든다
-// 환경 변수: URL(기본 http://127.0.0.1:8899/web/red-sea/index.html) SIZE=432x768 DPR=1.25 WHO=choeon FPS=30 LAZY=1(새 놀이를 지나침)
+// 환경 변수: URL(기본 http://127.0.0.1:8899/web/red-sea/index.html) SIZE=432x768 DPR=1.25 WHO=choeon FPS=30 LAZY=1(새 놀이를 지나침) TOTAL=전체 장 수(film의 앞 단계가 알려 준다) START·COUNT=그 장면만
 const { chromium } = require('playwright'), fs = require('node:fs'), path = require('node:path');
 
 function virtualClock({ fps }) { // 놀이 화면 안에서 먼저 실행된다
   const V = window.FILM = { now: 0, skip: true, frames: [], timers: [], id: 1, fps, step: 0 }, real = { raf: requestAnimationFrame.bind(window) };
-  let seed = 20261223; Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  let seed = 20261223; const dice = Math.random, fixed = () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; Math.random = fixed;
+  const aside = f => { Math.random = dice; try { return f(); } finally { Math.random = fixed; } }; // 그리기가 난수를 써도 놀이의 차례는 바뀌지 않는다
   performance.now = () => V.now; window.RedSeaFull = true;
   window.requestAnimationFrame = f => { V.frames.push([V.id, f]); return V.id++; }; window.cancelAnimationFrame = id => { V.frames = V.frames.filter(o => o[0] !== id); };
   const wait = window.setTimeout.bind(window);
@@ -22,7 +23,7 @@ function virtualClock({ fps }) { // 놀이 화면 안에서 먼저 실행된다
     V.audio = c; return c;
   };
   V.music = []; window.Audio = function (src) { return { src, volume: 1, loop: false, currentTime: 0, play() { V.music.push([V.now / 1000, 1, this.volume, this.currentTime]); return Promise.resolve(); }, pause() { V.music.push([V.now / 1000, 0]); } }; };
-  let world = null; Object.defineProperty(window, 'RedSeaWorld', { configurable: true, get: () => world, set(v) { const make = v.create; v.create = (...a) => { const w = make(...a), draw = w.render, shot = w.photo; w.render = () => { if (!V.skip) draw(); }; w.photo = (...b) => shot(...b); return V.world = w; }; world = v; } });
+  let world = null; Object.defineProperty(window, 'RedSeaWorld', { configurable: true, get: () => world, set(v) { const make = v.create; v.create = (...a) => { const w = make(...a), draw = w.render, shot = w.photo; w.render = () => { if (!V.skip) aside(draw); }; w.photo = (...b) => aside(() => shot(...b)); return V.world = w; }; world = v; } });
 
   /* 로봇: 처음 해 보는 아이처럼 양을 데려다주고, 물벽을 만지고, 새 놀이를 한다 */
   const R = { down: false, x: 0, y: 0, wall: 0, back: 0 };
@@ -51,12 +52,12 @@ function virtualClock({ fps }) { // 놀이 화면 안에서 먼저 실행된다
     push(-s.x * 0.35, 2);
   }
   V.go = n => { // n칸 앞으로 간다
-    let s = null; V.run = true;
+    let s = null; if (!V.run) { V.run = true; seed = 20261223; } // 모델을 읽는 차례와 상관없이 같은 놀이
     for (let i = 0; i < n; i++) {
       V.now += 1000 / fps; V.step++; const due = V.timers.filter(o => o.at <= V.now).sort((a, b) => a.at - b.at); V.timers = V.timers.filter(o => o.at > V.now); due.forEach(o => o.f(...o.a));
-      const list = V.frames; V.frames = []; list.forEach(o => o[1](V.now)); s = RedSeaRun.peek(); robot(s, 1 / fps);
+      const list = V.frames; V.frames = []; list.forEach(o => o[1](V.now)); s = RedSeaRun.peek(); s.song = s.song || { state: 'done', shells: [] }; s.heave = s.heave || { state: 'none' }; robot(s, 1 / fps); // 옛 판에는 새 놀이가 없다
+      for (const a of document.getAnimations()) { if (a.film === undefined) { a.film = V.now; a.pause(); } const e = a.effect.getComputedTiming(); if (V.now - a.film >= e.endTime) { try { a.finish(); } catch (_) { a.currentTime = V.now - a.film; } } else a.currentTime = V.now - a.film; }
     }
-    for (const a of document.getAnimations()) { if (a.film === undefined) { a.film = V.now; a.pause(); } const e = a.effect.getComputedTiming(); if (V.now - a.film >= e.endTime) { try { a.finish(); } catch (_) { a.currentTime = V.now - a.film; } } else a.currentTime = V.now - a.film; }
     return { ...s, step: V.step, now: V.now, since: R.since };
   };
   V.shown = () => new Promise(done => real.raf(() => real.raf(done)));
@@ -88,11 +89,11 @@ function virtualClock({ fps }) { // 놀이 화면 안에서 먼저 실행된다
     }
   } else {
     // 길이를 모르므로 조각마다 끝까지 셈하되 자기 몫만 그린다. 몫은 번갈아가 아니라 이어진 덩어리로 나눈다.
-    const [part, parts] = arg.split('/').map(Number), dry = [], marks = {}; const probe = +(process.env.TOTAL || 0); if (!probe) { // 길이만 재고 소리를 굽는다
-      for (;;) { s = await page.evaluate(() => FILM.go(1)); if (!marks[s.phase]) marks[s.phase] = +(s.now / 1000).toFixed(2); for (const k of s.seen) if (!marks['본 것 ' + k]) marks['본 것 ' + k] = +(s.now / 1000).toFixed(2); if (s.lambs.some(l => l.state === 'home') && !marks['첫 양']) marks['첫 양'] = +(s.now / 1000).toFixed(2); if (s.phase === 'end' && s.since > 5 || s.step > LIMIT) break; }
-      const wav = await page.evaluate(() => FILM.wav()); if (wav) fs.writeFileSync(path.join(out, 'sound.s16le'), Buffer.from(wav, 'base64')); console.log(JSON.stringify({ total: s.step, seconds: s.now / 1000, marks, friend: s.friend })); await browser.close(); return;
+    const [part, parts] = arg.split('/').map(Number), marks = {}, spins = {}; let view = null; const probe = +(process.env.TOTAL || 0); if (!probe) { // 길이만 재고 소리를 굽는다
+      for (;;) { s = await page.evaluate(() => FILM.go(1)); if (!marks[s.phase]) marks[s.phase] = +(s.now / 1000).toFixed(2); if (s.view) { if (view) { const v = Math.acos(Math.min(1, view.reduce((n, x, i) => n + x * s.view[i], 0))) * 180 / Math.PI * fps; if (v > (spins[s.phase]?.[0] || 0)) spins[s.phase] = [Math.round(v), +(s.now / 1000).toFixed(2)]; } view = s.view; } for (const k of s.seen) if (!marks['본 것 ' + k]) marks['본 것 ' + k] = +(s.now / 1000).toFixed(2); if (s.lambs.some(l => l.state === 'home') && !marks['첫 양']) marks['첫 양'] = +(s.now / 1000).toFixed(2); if (s.phase === 'end' && s.since > 5 || s.step > LIMIT) break; }
+      const wav = await page.evaluate(() => FILM.wav()); if (wav) fs.writeFileSync(path.join(out, 'sound.s16le'), Buffer.from(wav, 'base64')); console.log(JSON.stringify({ total: s.step, seconds: s.now / 1000, marks, '화면이 도는 빠르기(도/초, 때)': spins, friend: s.friend })); await browser.close(); return;
     }
-    const a = Math.floor(probe * part / parts), b = Math.floor(probe * (part + 1) / parts); if (a) await page.evaluate(n => FILM.go(n), a);
+    const a = +(process.env.START || Math.floor(probe * part / parts)), b = process.env.START ? a + +(process.env.COUNT || 1) : Math.floor(probe * (part + 1) / parts); if (a) await page.evaluate(n => FILM.go(n), a);
     await page.evaluate(() => { FILM.skip = false; });
     for (let i = a; i < b; i++) { await page.evaluate(() => FILM.go(1)); await grab(String(i).padStart(5, '0') + '.jpg'); }
   }

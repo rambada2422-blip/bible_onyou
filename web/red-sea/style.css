@@ -110,6 +110,6 @@ button{cursor:pointer;border:0;background:none}
 @keyframes rw-up{from{transform:translateY(60%);opacity:0}}
 @keyframes rw-drag{0%{transform:translate(0,46px) scale(1.12);opacity:0}18%{transform:translate(0,46px) scale(.94);opacity:1}72%{transform:translate(var(--hx,0),-52px) scale(.94);opacity:1}100%{transform:translate(var(--hx,0),-52px) scale(1.12);opacity:0}}
 @keyframes rw-key{30%,70%{transform:translateY(3px);background:#ffcf57}}
-@keyframes rw-flash{12%{opacity:.95}}
+@keyframes rw-flash{20%{opacity:.5}}
 @keyframes rw-snap{0%{transform:scale(2.4) rotate(12deg);opacity:0}14%{transform:rotate(-5deg);opacity:1}78%{transform:rotate(-5deg);opacity:1}100%{transform:translateY(-26px) rotate(-5deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important}#rw-pop img{animation:none}#rw-hand svg{animation:none}}
