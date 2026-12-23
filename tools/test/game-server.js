@@ -47,7 +47,7 @@ async function serve(req, res) {
     }
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
     let file;
-    if (pathname === '/preview3d.html' || pathname === '/preview.html' || pathname === '/dist/preview.html' || pathname === '/dist/kiln-lookout.html' || pathname === '/nile.html' || pathname === '/goshen.html') {
+    if (pathname === '/preview3d.html' || pathname === '/preview.html' || pathname === '/dist/preview.html' || pathname === '/dist/kiln-lookout.html' || pathname === '/nile.html' || pathname === '/goshen.html' || pathname === '/red-sea.html' || pathname === '/red-sea-alone.html') {
       file = path.join(root, 'dist', path.basename(pathname));
     } else if (pathname === '/dist/assets/red-sea/crowd-21.webp') {
       file = path.join(root, 'dist/assets/red-sea/crowd-21.webp');

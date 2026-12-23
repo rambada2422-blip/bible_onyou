@@ -249,6 +249,7 @@ const riverPage = [
 ].join('\n');
 fs.writeFileSync(path.join(root, 'dist/nile.html'), riverPage);
 require('./build-goshen')();
+require('./build-red-sea')();
 
 const kb = (s) => (Buffer.byteLength(s) / 1024).toFixed(0) + 'KB';
 console.log('그림', Object.keys(art).length + '개:', Object.keys(art).join(', '));

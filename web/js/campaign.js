@@ -23,8 +23,8 @@
   // 한 파일 원정의 부두 창에서는 주소가 about:srcdoc이다. 문서가 물려받은 폴더를 쓴다.
   var base = packed ? new URL('./', document.baseURI) : new URL('../', script.src);
   var pages = packed
-    ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' }
-    : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html' };
+    ? { home: 'preview.html', goshen: 'goshen.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html', redSea: 'red-sea.html' }
+    : { home: 'index.html', goshen: 'goshen/index.html', quay: 'river-quay.html', kiln: 'kiln-lookout.html', expedition: 'expedition.html', redSea: 'red-sea/index.html' };
   var TIERS = ['young', 'middle', 'older'];
   // 이전 숫자 나이는 읽기만 한다. 현재 원정의 0·1·2 또는 t1·t2·t3을 나이로 해석하지 않는다.
   var AGE_BANDS = [[8,10],[11,13],[14,19]];
@@ -495,6 +495,8 @@
     // 물벽 사이의 길(1인칭)은 다른 화면에 있다. 나이마다 저장 칸을 따로 둔다.
     crossingKey: crossingKey,
     crossingUrl: function () { var link = new URL(pages.expedition, base); link.hash = 'crossing-campaign'; return link.href; },
+    // 직접 달려 건너는 1분 구간 (web/red-sea). 기존 바닷길의 저장과 진도는 건드리지 않는다.
+    seaRunUrl: function () { return new URL(pages.redSea, base).href; },
     seaWalk: function (tier) {
       var t = tierIndex(tier); if (t === null) t = load().tier;
       var c = t === null ? null : stored(crossingKey(t));

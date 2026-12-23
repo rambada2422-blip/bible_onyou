@@ -1,0 +1,527 @@
+/* 홍해 한 구간 · 1분.
+ * 친구를 고른다 → 양 세 마리를 같은 리본의 가족에게 데려다준다 → 밤새 분 동풍에 바다가 열린다 → 직접 달려 건넌다 → 사진.
+ *
+ * 지키는 것 (공통규칙서 3.3)
+ * - 바다는 놀이의 성공 때문에 열리지 않는다. 모세는 처음부터 손을 내밀고 있고 바람은 처음부터 분다.
+ *   아이가 아무것도 하지 않아도 정해진 시간(NIGHT)이 지나면 바다가 열린다.
+ * - 양을 데려다주는 일은 『탐험대 이야기』다. '실패', 점수, 목숨은 없다. 다른 가족에게 가면 양이 도로 따라올 뿐이다.
+ * - 말씀 두 줄은 이미 검토를 거친 본편 문장(web/js/red-sea.js, 출 14:21·22)을 줄인 것이다.
+ */
+(function () {
+  'use strict';
+  const { S, clamp } = window.RedSeaWorld, T = window.THREE, settings = window.OnyouCampaign;
+  const $ = id => document.getElementById('rw-' + id), game = $('game'), canvas = $('view');
+  const KEY = 'onyou.redsea.walk.v1', NIGHT = 80, SPEED = 4.7;
+  const alone = window.RedSeaAlone === true;
+  const FRIENDS = [
+    { id: 'choeon', name: '최온', color: '#e8574a', x: 1.3 },
+    { id: 'hyu', name: '휴', color: '#1f9a92', x: 0 },
+    { id: 'onwoo', name: '온우', color: '#4a63c4', x: -1.3 }
+  ];
+  const RIBBONS = [
+    { id: 'red', name: '빨간 동그라미', hex: '#ff4d42', mark: 'circle' },
+    { id: 'blue', name: '파란 세모', hex: '#1e90ff', mark: 'triangle' },
+    { id: 'yellow', name: '노란 네모', hex: '#ffbd1f', mark: 'square' }
+  ];
+  // 찍힌 사진 세 장. 어느 것도 건너는 데 꼭 필요하지 않다. 다음번에 찾아볼 거리로 남는다.
+  const MOMENTS = [
+    { id: 'wall', name: '물벽에 손 대기', icon: '<path d="M8 6c4 5-4 9 0 14s-4 9 0 14 0 5 0 8"/><path d="M20 27v-9a3 3 0 0 1 6 0v7-11a3 3 0 0 1 6 0v11-8a3 3 0 0 1 6 0v14c0 7-4 11-10 11-7 0-9-4-13-10-2-4 2-6 5-3z"/>' },
+    { id: 'back', name: '불기둥 돌아보기', icon: '<path d="M24 5c2 8 10 12 10 23a10 10 0 0 1-20 0c0-6 4-8 5-14 3 2 4 5 4 8 3-4 3-10 1-17z"/><path d="M10 44h28"/>' },
+    { id: 'wave', name: '건너는 아이와 인사하기', icon: '<circle cx="15" cy="16" r="6"/><path d="M6 42v-8a9 9 0 0 1 18 0v8M24 33l9-13"/><path d="M31 18l3-8m3 11 7-5m-8 10 8 1"/>' }
+  ];
+
+  /* ------------------------------------------------------------------ 기록: 어느 친구와 건넜고 무엇을 찾았는지만 적는다 */
+  function readable(r) { return !!r && r.v === 1 && typeof r.friends === 'object' && r.friends && typeof r.found === 'object' && r.found; }
+  let save = { v: 1, friends: {}, found: {} };
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (readable(r)) save = { v: 1, friends: { ...r.friends }, found: { ...r.found } }; } catch (_) { /* 읽을 수 없으면 새로 시작한다 */ }
+  function keep() {
+    try { if (settings.keepBrokenBeforeWrite(KEY, readable)) localStorage.setItem(KEY, JSON.stringify(save)); }
+    catch (_) { settings.warnStorage('full'); }
+  }
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sound = window.RedSeaSound.create();
+  let world;
+  const flat = (window.RedSeaPacked ? './' : '../') + 'expedition.html#crossing-journey';
+  $('flat').href = flat;
+  if (alone) { $('home').hidden = $('next').hidden = $('flat').hidden = true; $('sorry').querySelector('p').textContent = '다른 휴대폰이나 컴퓨터에서 열어 주세요.'; }
+  else {
+    $('home').href = settings.home('home');
+    const road = settings.roadStatus();
+    $('next').href = settings.home(road.open && !road.done.sea ? 'road-sea' : 'home');
+  }
+  try { world = window.RedSeaWorld.create(canvas, { reduced }); }
+  catch (error) { console.warn('홍해 3D를 열 수 없습니다.', error && error.message); game.dataset.phase = 'flat'; $('sorry').hidden = false; return; }
+
+  const { scene, camera, ground, center, half, sparks } = world;
+  const rand = (a, b) => a + Math.random() * (b - a), pickOne = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.d - b.d);
+  const say = text => { $('live').textContent = text; };
+
+  /* ------------------------------------------------------------------ 그림표: 양 얼굴과 리본 */
+  function mark(g, kind, x, y, r) {
+    g.beginPath();
+    if (kind === 'circle') g.arc(x, y, r, 0, 7);
+    else if (kind === 'triangle') { g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.1, y + r * 0.8); g.lineTo(x - r * 1.1, y + r * 0.8); g.closePath(); }
+    else g.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+  }
+  function lambPicture(ribbon, bubble) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = bubble ? 300 : 256;
+    const g = c.getContext('2d'); g.lineJoin = 'round';
+    if (bubble) {
+      g.fillStyle = '#fff'; g.strokeStyle = ribbon.hex; g.lineWidth = 15;
+      g.beginPath(); g.moveTo(104, 238); g.lineTo(128, 288); g.lineTo(152, 238); g.closePath(); g.stroke(); g.fill();
+      g.beginPath(); g.arc(128, 126, 114, 0, 7); g.stroke(); g.fill(); g.fillRect(108, 214, 40, 26);
+    }
+    g.fillStyle = '#f3ead8'; g.strokeStyle = '#c8b797'; g.lineWidth = 5;
+    for (const [x, y, r] of [[82, 86, 31], [128, 66, 36], [174, 86, 31], [72, 124, 28], [184, 124, 28]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }
+    for (const [x, y, r] of [[82, 86, 31], [128, 66, 36], [174, 86, 31], [72, 124, 28], [184, 124, 28], [128, 110, 48]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    g.fillStyle = '#6b5040';
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(128 + s * 58, 112, 25, 12, s * 0.45, 0, 7); g.fill(); }
+    g.beginPath(); g.ellipse(128, 124, 39, 46, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; for (const s of [-1, 1]) { g.beginPath(); g.arc(128 + s * 17, 114, 10, 0, 7); g.fill(); }
+    g.fillStyle = '#1e1511'; for (const s of [-1, 1]) { g.beginPath(); g.arc(128 + s * 17, 116, 6, 0, 7); g.fill(); }
+    g.beginPath(); g.ellipse(128, 148, 11, 7, 0, 0, 7); g.fill();
+    g.fillStyle = ribbon.hex; g.beginPath(); g.moveTo(58, 170); g.quadraticCurveTo(128, 206, 198, 170); g.lineTo(198, 200); g.quadraticCurveTo(128, 238, 58, 200); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.strokeStyle = ribbon.hex; g.lineWidth = 8; mark(g, ribbon.mark, 128, 204, 25); g.stroke(); g.fill();
+    g.fillStyle = ribbon.hex; mark(g, ribbon.mark, 128, 204, 15); g.fill();
+    return c;
+  }
+  const texture = c => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; };
+  function sign(c, size) {
+    const s = new T.Sprite(new T.SpriteMaterial({ map: texture(c), transparent: true, depthWrite: false, fog: false })); s.renderOrder = 7;
+    s.scale.set(size, size * c.height / c.width, 1); s.userData.size = size; s.userData.tall = c.height / c.width; scene.add(s); return s;
+  }
+  const ringShape = new T.RingGeometry(0.72, 0.9, 40); ringShape.rotateX(-Math.PI / 2);
+  function ring(hex) { const m = new T.Mesh(ringShape, new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.9, depthWrite: false, fog: false })); m.renderOrder = 2; scene.add(m); return m; }
+  for (const r of RIBBONS) { r.small = lambPicture(r, false); r.big = lambPicture(r, true); }
+
+  /* ------------------------------------------------------------------ 등장하는 이들 */
+  const kids = FRIENDS.map(f => { const model = window.BO3D.models.kid(f.id); scene.add(model.group); return { ...f, model, x: f.x, d: 0, yaw: Math.PI, v: 0, jump: 0, high: 0.5, stone: -1, idle: 0 }; });
+  const lambs = RIBBONS.map((ribbon, i) => {
+    const model = window.BO3D.models.sheep(i * 5 + 2); scene.add(model.group);
+    const base = 0.98 + i * 0.05; model.group.scale.setScalar(base);
+    const collar = new T.Mesh(new T.TorusGeometry(0.165, 0.045, 8, 18), new T.MeshStandardMaterial({ color: new T.Color(ribbon.hex).convertSRGBToLinear(), roughness: 0.6, emissive: new T.Color(ribbon.hex).convertSRGBToLinear(), emissiveIntensity: 0.35 }));
+    collar.position.set(0, 0.52, 0.2); collar.rotation.x = 0.5; model.group.children[0].add(collar);
+    return { ribbon, model, base, tag: sign(markPicture(ribbon), 0.5), ring: ring(ribbon.hex), x: 0, d: 0, yaw: 0, v: 0, jump: 0, high: 0.5, stone: -1, cry: 0, landed: false };
+  });
+  function markPicture(ribbon) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.lineJoin = 'round'; g.lineWidth = 20; g.strokeStyle = '#fff'; g.fillStyle = ribbon.hex; mark(g, ribbon.mark, 64, 66, 38); g.stroke(); g.fill(); return c;
+  }
+  const families = RIBBONS.map((ribbon, i) => {
+    const people = [[1, 5], [3, 2], [4, 15]][i].map((seed, n) => { const model = window.BO3D.models2.israelite(seed); scene.add(model.group); model.group.scale.setScalar(n ? 1.12 : 1.1); return { model, side: n ? 0.62 : -0.2, back: n ? 0.25 : 0, shake: 0, jump: 0 }; });
+    return { ribbon, people, sign: sign(ribbon.big, 1.35), ring: ring(ribbon.hex), x: 0, d: 0, yaw: Math.PI, home: false, shake: 0, joy: 0, walk: 0 };
+  });
+  const pal = (() => { const model = window.BO3D.models2.israelite(22); scene.add(model.group); model.group.scale.setScalar(1.15); return { model, x: 0, d: 33, side: 1, met: false }; })();
+  const hideRock = (() => {
+    const kit = window.BO3D._modelKit, b = new kit.Builder(), g = new T.IcosahedronGeometry(1, 1); kit.displace(g, kit.lumpy(kit.rng(4), 0.16));
+    b.add(g, (x, y, z, nx, ny) => ny > 0.4 ? '#DDBE92' : ny > -0.1 ? '#B8926C' : '#846652', kit.TR(0, 0.18, 0, 0.1, 0.5, 0, 0.95, 0.46, 0.62));
+    b.add(new T.IcosahedronGeometry(1, 0), (x, y, z, nx, ny) => ny > 0.3 ? '#D2B083' : '#9C7A5C', kit.TR(0.85, 0.08, 0.15, 0, 1, 0, 0.36, 0.26, 0.34));
+    const m = b.mesh(kit.mat('flat')); scene.add(m); return m;
+  })();
+  const seat = (() => { // 모세가 선 바위
+    const kit = window.BO3D._modelKit, b = new kit.Builder(), g = new T.IcosahedronGeometry(1, 1); kit.displace(g, kit.lumpy(kit.rng(8), 0.12));
+    b.add(g, (x, y, z, nx, ny) => ny > 0.4 ? '#D7B78B' : ny > -0.1 ? '#A98360' : '#745A4B', kit.TR(0, 0, 0, 0, 0.4, 0, 1.35, 0.72, 1.15));
+    const m = b.mesh(kit.mat('flat')); scene.add(m); return m;
+  })();
+
+  /* ------------------------------------------------------------------ 상태 */
+  let phase = 'load', t = 0, clock = 0, since = 0, quiet = 0, hero = kids[0], album = {}, final = '', holdUntil = 0;
+  let cinema = null, stirred = false, seen = {}, backing = 0, stuck = 0, startOpen = 0, runs = 0, spin = 0, step = 0, paused = false, journey = 0, walkTo = null;
+  const input = { x: 0, y: 0, id: null, sx: 0, sy: 0, at: 0, drag: false, keys: new Set() };
+  const eye = { p: new T.Vector3(0, 2, 3), to: new T.Vector3(0, 1, 10), fov: 36, shake: 0 };
+  const mates = () => kids.filter(k => k !== hero);
+  // 온우는 오른손에 책을 들고 있어 손을 흔들면 책이 얼굴을 가린다. 손짓 대신 웃으며 폴짝 뛴다.
+  const greet = k => k.id === 'onwoo' ? k.model.act('push') : k.model.act('wave');
+  function setPhase(next) { phase = next; since = 0; game.dataset.phase = next; }
+
+  /* ------------------------------------------------------------------ 시작 화면: 세 친구 가운데 하나를 누르면 곧바로 출발한다 */
+  function cover() {
+    setPhase('cover'); t = 0; journey = 0; spin = 0; world.open = 0; world.dawn = 0.12; world.crowd.reset(); world.sky.uniforms.uSpin.value = 0;
+    $('cover').hidden = false; $('end').hidden = $('goal').hidden = $('verse').hidden = $('hand').hidden = $('stick').hidden = $('lambs').hidden = true;
+    kids.forEach((k, i) => { k.x = k.home = FRIENDS[i].x; k.d = -9; k.yaw = Math.PI; k.v = 0; k.jump = 0; k.model.express('base'); });
+    for (const b of $('cover').querySelectorAll('button')) b.classList.toggle('done', !!save.friends[b.dataset.friend]);
+    layBeach(); world.faceLight = 0.6; sound.music(false); snapCamera();
+  }
+  for (const [i, f] of FRIENDS.entries()) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.friend = f.id; b.textContent = f.name; b.style.setProperty('--c', f.color); b.style.setProperty('--w', i * 0.18 + 's');
+    b.onclick = () => begin(f.id); $('cover').querySelector('.rw-friends').append(b);
+  }
+  // 양과 가족의 자리. 할 때마다 리본의 짝과 자리가 섞인다.
+  let trick = null;
+  function layBeach() {
+    const spots = shuffle([{ x: 1.0, d: -6.3, way: 'wait' }, { x: -1.9, d: -3.95, way: 'hide' }, { x: 2.0, d: -3.4, way: 'play' }]);
+    lambs.forEach((l, i) => Object.assign(l, { x: spots[i].x, d: spots[i].d, spot: spots[i], way: spots[i].way, state: 'wait', yaw: rand(-0.6, 0.6), v: 0, jump: 0, stone: -1, dodge: 0, path: null, cry: 0.6 + i * 1.3, joined: 0 }));
+    const places = shuffle([-2.6, 0.1, 2.75]);
+    families.forEach((f, i) => Object.assign(f, { x: places[i], d: -0.35, yaw: 0, home: false, shake: 0, joy: 0, walk: 0, lane: [-1.5, 0.15, 1.6][places.slice().sort((a, b) => a - b).indexOf(places[i])] }));
+    hideRock.position.set(-1.95, ground(-1.95, -4.6), 4.6);
+    seat.position.set(-4.05, 0.05, -2.5); world.moses.group.position.set(-4.05, 0.67, -2.5); world.moses.group.rotation.y = Math.PI - 0.12;
+    pal.side = pickOne([-1, 1]); pal.met = false; pal.d = rand(30, 35); pal.x = center(pal.d) + pal.side * (half(pal.d) - 1.15);
+    trick = lambs.find(l => l.way === 'wait'); seen = {}; backing = 0; clock = 0; quiet = 0; stuck = 0;
+    world.pillar.position.x = 3.4; drawChips();
+  }
+  function drawChips() {
+    const box = $('lambs'); box.replaceChildren(...lambs.map(l => { const i = document.createElement('i'); i.style.setProperty('--c', l.ribbon.hex); i.style.backgroundImage = 'url(' + l.ribbon.small.toDataURL() + ')'; i.dataset.lamb = l.ribbon.id; return i; }));
+  }
+  const chip = l => $('lambs').querySelector('[data-lamb=' + l.ribbon.id + ']');
+
+  function begin(id) {
+    if (phase !== 'cover' && phase !== 'end') return;
+    const again = phase === 'end';
+    sound.unlock(); sound.wind(0.35); sound.music(false); sound.pick();
+    hero = kids.find(k => k.id === id);
+    if (again) { world.open = 0; world.dawn = 0.12; journey = 0; world.crowd.reset(); layBeach(); $('end').hidden = true; }
+    runs++; album = {}; final = '';
+    let n = 0;
+    for (const k of kids) {
+      if (again) { k.x = k === hero ? 0 : (n ? 1.25 : -1.25); k.d = k === hero ? -10.2 : -11.2; k.yaw = 0; }
+      if (k !== hero) k.follow = n++ ? 1 : -1;
+      k.model.express('smile', 2); hopUp(k, 0.55);
+    }
+    world.faceLight = 0; $('cover').hidden = true; $('lambs').hidden = false;
+    $('goal').textContent = '양을 가족에게 데려다주자!'; $('goal').hidden = false; holdUntil = 6;
+    world.open = 0; walkTo = null; Object.assign(input, { x: 0, y: 0, id: null, drag: false });
+    stirred = false; setPhase('beach'); canvas.focus({ preventScroll: true });
+    say(hero.name + ' 출발. 리본이 같은 가족에게 양 세 마리를 데려다주세요.');
+  }
+
+  /* ------------------------------------------------------------------ 조작: 화면 어디든 밀면 그쪽으로 걷고, 짧게 누르면 그 자리로 간다 */
+  const ray = new T.Raycaster(), point = new T.Vector2();
+  function groundAt(cx, cy) {
+    const r = canvas.getBoundingClientRect(); point.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(point, camera);
+    const o = ray.ray.origin, v = ray.ray.direction;
+    for (let s = 1; s < 45; s += 0.35) { const x = o.x + v.x * s, y = o.y + v.y * s, d = -(o.z + v.z * s); if (y <= ground(x, d) + 0.15) return { x, d }; }
+    return null;
+  }
+  // 누른 자리로 갈 곳. 바닷길에서는 언덕에 가려 발밑이 잡히거나 하늘을 눌러도, 아이보다 위쪽을 눌렀으면 앞으로 걷는다.
+  function placeAt(cx, cy) {
+    const to = groundAt(cx, cy); if (phase !== 'cross') return to;
+    const me = spot(hero.x, hero.d); if (cy > me.y - 12) return to;
+    const d = Math.max(to ? to.d : 0, hero.d + 7), r = canvas.getBoundingClientRect();
+    return { x: to && to.d > hero.d + 3 ? to.x : hero.x + (cx - me.x) / r.width * 5, d };
+  }
+  const moving = () => phase === 'beach' || phase === 'cross';
+  function stick(x, y) {
+    const len = Math.hypot(x, y), reach = 46, k = len > reach ? reach / len : 1;
+    $('stick').style.setProperty('--x', x * k + 'px'); $('stick').style.setProperty('--y', y * k + 'px');
+    const power = clamp((len - 9) / 30, 0, 1); input.x = len ? x / len * power : 0; input.y = len ? -y / len * power : 0;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    if (phase === 'cover') { // 친구 그림을 눌러도 고를 수 있다
+      const r = canvas.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 2 - 1, v = new T.Vector3();
+      const near = kids.map(k => ({ k, off: Math.abs(v.set(k.x, 1, -k.d).project(camera).x - px) })).sort((a, b) => a.off - b.off)[0];
+      if (near.off < 0.5) begin(near.k.id);
+      return;
+    }
+    if (input.id !== null) return;
+    e.preventDefault(); sound.unlock();
+    Object.assign(input, { id: e.pointerId, sx: e.clientX, sy: e.clientY, at: performance.now(), drag: false });
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 합성 이벤트 */ }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== input.id) return;
+    const x = e.clientX - input.sx, y = e.clientY - input.sy;
+    if (!input.drag && Math.hypot(x, y) > 9) { input.drag = true; walkTo = null; $('stick').style.left = input.sx + 'px'; $('stick').style.top = input.sy + 'px'; $('stick').hidden = !moving(); }
+    if (input.drag) stick(x, y);
+  });
+  function release(e) {
+    if (e.pointerId !== input.id) return;
+    if (!input.drag && e.type === 'pointerup' && moving()) { walkTo = placeAt(input.sx, input.sy); if (walkTo) { walkTo.until = t + 5; sparks.burst(walkTo.x, ground(walkTo.x, walkTo.d) + 0.1, walkTo.d, 6, { colors: ['#ffffff', '#ffe08a'], speed: 1, up: 0.8, life: 0.45, size: 50 }); } }
+    Object.assign(input, { id: null, drag: false, x: 0, y: 0 }); $('stick').hidden = true;
+  }
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, release);
+  const KEYS = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+  addEventListener('keydown', e => { if (KEYS[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { input.keys.add(e.code); walkTo = null; if (moving()) e.preventDefault(); } });
+  addEventListener('keyup', e => input.keys.delete(e.code));
+  addEventListener('blur', () => { input.keys.clear(); });
+  function wish() {
+    let x = input.x, y = input.y;
+    if (input.keys.size) { x = y = 0; for (const c of input.keys) { x += KEYS[c][0]; y += KEYS[c][1]; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } }
+    // 한곳을 꾹 누르고 있으면 그쪽으로 계속 걷는다
+    if (input.id !== null && !input.drag && performance.now() - input.at > 220) { const to = placeAt(input.sx, input.sy); if (to) { walkTo = to; walkTo.until = t + 1; } }
+    if (!x && !y && walkTo) {
+      const gx = walkTo.x - hero.x, gd = walkTo.d - hero.d, l = Math.hypot(gx, gd);
+      if (l < 0.3 || t > walkTo.until) walkTo = null; else { const p = Math.min(1, l / 0.9); x = gx / l * p; y = gd / l * p; }
+    }
+    return { x, y };
+  }
+
+  /* ------------------------------------------------------------------ 움직임 */
+  function hopUp(a, high = 0.5, len = 0.5) { if (!a.jump) { a.jump = 0.0001; a.high = high; a.len = len; } }
+  function limit(a, r = 0.45) {
+    if (phase === 'beach') { a.x = clamp(a.x, -4.6, 4.6); a.d = clamp(a.d, -13, 2.7); }
+    else { const w = Math.max(1, half(a.d) - 0.55), c = center(a.d); a.x = clamp(a.x, Math.max(-6.5, c - w), Math.min(6.5, c + w)); a.d = clamp(a.d, -13, 70); }
+    const blocks = [{ x: hideRock.position.x, d: -hideRock.position.z, r: 0.85 }, { x: seat.position.x, d: -seat.position.z, r: 1.25 }];
+    if (phase === 'beach') for (const f of families) blocks.push({ x: f.x + 0.2, d: f.d, r: 0.55 });
+    for (const b of blocks) { const gx = a.x - b.x, gd = a.d - b.d, l = Math.hypot(gx, gd), m = b.r + r * 0.6; if (l < m && l > 0.001) { a.x = b.x + gx / l * m; a.d = b.d + gd / l * m; } }
+  }
+  // x·d로 v만큼 간다. 돌 줄을 만나면 저절로 폴짝 넘는다.
+  function go(a, vx, vd, dt) {
+    const ox = a.x, od = a.d; a.x += vx * dt; a.d += vd * dt; limit(a);
+    const real = Math.hypot(a.x - ox, a.d - od) / Math.max(dt, 0.001); a.v += (real - a.v) * Math.min(1, dt * 12);
+    if (Math.hypot(vx, vd) > 0.15) a.yaw = turnTo(a.yaw, Math.atan2(vx, -vd), dt * 12);
+    const row = world.hops.findIndex(h => Math.abs(a.d + Math.sign(vd || 1) * 0.75 - h) < 0.5);
+    if (row >= 0 && row !== a.stone && real > 1) { hopUp(a, 0.72, 0.56); if (a === hero) sound.hop(); }
+    a.stone = row;
+  }
+  function place(a, dt) {
+    let up = 0;
+    if (a.jump) { a.jump += dt / (a.len || 0.5); if (a.jump >= 1) { a.jump = 0; if (a.landed !== false) sparks.burst(a.x, ground(a.x, a.d) + 0.05, a.d, 4, { colors: ['#e8cf9f'], speed: 0.8, up: 0.6, life: 0.4, size: 46, alpha: 0.6 }); } else up = 4 * a.high * a.jump * (1 - a.jump); }
+    a.up = up; a.model.group.position.set(a.x, ground(a.x, a.d) + up, -a.d); a.model.group.rotation.y = a.yaw;
+  }
+  function follow(a, x, d, dt, top, near = 0.12) {
+    const gx = x - a.x, gd = d - a.d, l = Math.hypot(gx, gd);
+    if (l < near) { a.v *= 1 - Math.min(1, dt * 8); return true; }
+    const v = Math.min(top, l * 3.4); go(a, gx / l * v, gd / l * v, dt); return false;
+  }
+
+  /* ------------------------------------------------------------------ 양: 저마다 만나는 방법이 다르다 */
+  const trail = []; // 고른 친구가 지나온 자리. 따라오는 양이 줄지어 걷는다.
+  function lambThink(l, dt) {
+    const near = dist(l, hero);
+    l.cry -= dt;
+    if (l.state === 'wait') {
+      l.v *= 1 - Math.min(1, dt * 6);
+      const look = Math.atan2(hero.x - l.x, -(hero.d - l.d)); if (near < 6) l.yaw = turnTo(l.yaw, look, dt * 4);
+      if (l.cry < 0) { l.cry = (l === trick ? 2.1 : 3.4) + Math.random(); hopUp(l, l === trick ? 0.42 : 0.25, 0.42); sound.bleat(1.05 + lambs.indexOf(l) * 0.14, near < 5 ? 0.13 : 0.07); }
+      // 오래 헤매면 양이 먼저 다가온다. 막히는 곳이 없다.
+      if (l === target() && quiet > 9 && near > 2.4) { follow(l, hero.x, hero.d + 1.4, dt, 1.7); l.way = 'wait'; }
+      if (near < (l.way === 'play' && l.dodge < 2 ? 2.15 : 1.45)) {
+        if (l.way === 'play' && l.dodge < 2) { // 장난꾸러기: 두 번 달아났다가 세 번째에 따라온다
+          l.path = [[-0.5, -5.1], [2.3, -5.3], [0.9, -2.5], [2.3, -2.4]].map(([x, d]) => ({ x, d })).sort((a, b) => Math.abs(dist(a, hero) - 3.4) - Math.abs(dist(b, hero) - 3.4))[0]; l.dodge++; l.state = 'dash'; hopUp(l, 0.6, 0.4); sound.hop(); sound.bleat(1.5, 0.12); hero.model.express('wonder', 0.8);
+        } else join(l);
+      }
+    } else if (l.state === 'dash') { if (follow(l, l.path.x, l.path.d, dt, 5.6, 0.3)) { l.state = 'wait'; l.cry = 0.5; } }
+    else if (l.state === 'follow') {
+      const back = 1.15 + lambs.filter(o => o.state === 'follow' && o.joined < l.joined).length * 0.95; let left = back, p = hero, i = trail.length - 1;
+      for (; i >= 0; i--) { const s = Math.hypot(trail[i].x - p.x, trail[i].d - p.d); if (s >= left) { const k = left / s; p = { x: p.x + (trail[i].x - p.x) * k, d: p.d + (trail[i].d - p.d) * k }; break; } left -= s; p = trail[i]; }
+      if (phase === 'cross') { // 바닷길에서는 아이 앞에서 폴짝폴짝 앞장선다
+        const n = lambs.filter(o => o.state === 'follow' && o.joined < l.joined).length, d = hero.d + [2.1, 1.5, 2.9][n], w = half(d) - 0.9;
+        p = { x: clamp(hero.x + [-0.85, 1.0, 0.25][n], center(d) - w, center(d) + w), d };
+      }
+      follow(l, p.x, p.d, dt, 6.8, 0.18); if (l.v > 1.6) hopUp(l, 0.26, 0.34);
+      if (phase === 'beach' && l.cry < 0) { l.cry = 4 + Math.random() * 2; sound.bleat(1.1, 0.06); }
+    } else if (l.state === 'home') {
+      const f = l.family, a = phase === 'beach' || f.d < 6 ? 0.85 : 1.1; follow(l, f.x - 0.75, f.d - a * (phase === 'beach' ? 0.6 : 0.8), dt, 4.6, 0.25); if (l.v > 1.2) hopUp(l, 0.24, 0.34);
+      if (phase === 'cross' && f.d > 3 && dist(l, hero) < 2.6) { l.state = 'follow'; l.joined = t; l.cry = 9; hopUp(l, 0.5); sound.bleat(1.3, 0.1); sparks.burst(l.x, ground(l.x, l.d) + 0.7, l.d, 8, { colors: [l.ribbon.hex, '#ffffff'], speed: 1.4, up: 2 }); }
+    }
+  }
+  function join(l) {
+    l.state = 'follow'; l.joined = t; quiet = 0; hopUp(l, 0.7, 0.5); hopUp(hero, 0.3, 0.4); chip(l).className = 'with'; $('goal').hidden = true; $('hand').hidden = true;
+    hero.model.act('reach'); hero.model.express('smile', 2); sound.pick(); sound.bleat(1.25);
+    sparks.burst(l.x, ground(l.x, l.d) + 0.8, l.d, 16, { colors: [l.ribbon.hex, '#ffffff', '#ffe08a'], speed: 1.8, up: 2.6 });
+    say(l.ribbon.name + ' 리본 양이 따라와요. 같은 리본 그림의 가족을 찾으세요.');
+  }
+  function home(l, f) {
+    l.state = 'home'; l.family = f; f.home = true; f.joy = 2.2; quiet = 0; const n = families.filter(o => o.home).length; chip(l).className = 'home';
+    hopUp(l, 0.95, 0.6); f.people.forEach((p, i) => { p.jump = 0.0001 + i * 0.0002; }); greet(hero); hero.model.express('smile', 2.5); eye.shake = Math.max(eye.shake, 0.05);
+    sound.home(n - 1); sound.bleat(1.4); if (navigator.vibrate && !reduced) try { navigator.vibrate(35); } catch (_) { /* 진동이 없는 기기 */ }
+    sparks.burst(f.x, 1.5, f.d, 34, { colors: [f.ribbon.hex, '#ffffff', '#ffe08a'], speed: 2.8, up: 3.4, life: 1.2, size: 110 });
+    say('양 ' + n + '마리가 가족에게 돌아갔어요.');
+  }
+  const target = () => lambs.filter(l => l.state === 'follow').sort((a, b) => a.joined - b.joined)[0] || lambs.filter(l => l.state !== 'home').sort((a, b) => (a === trick ? -9 : 0) - (b === trick ? -9 : 0) || dist(a, hero) - dist(b, hero))[0];
+  function beach(dt) {
+    clock += dt; quiet += dt;
+    for (const f of families) for (const l of lambs) if (l.state === 'follow' && !f.home && dist(f, hero) < 2.25) {
+      if (l.ribbon === f.ribbon) home(l, f);
+      else if (!f.shake && !lambs.some(o => o.state === 'follow' && o.ribbon === f.ribbon)) { f.shake = 1.5; sound.other(); hopUp(l, 0.2, 0.3); say('이 가족의 양이 아니에요. 리본 그림이 같은 가족을 찾아보세요.'); }
+    }
+    // 물가: 바다가 열리기 전에는 발만 적신다
+    if (hero.d > 2.45 && hero.v > 0.2 && stuck <= 0) { stuck = 0.8; sound.splash(); hero.model.express('wonder', 1); sparks.burst(hero.x, 0.1, hero.d + 0.3, 14, { colors: ['#e9fbff', '#9fe3ee'], speed: 1.4, up: 2.2, life: 0.6, size: 60 }); }
+    stuck -= dt;
+    // 바람은 처음부터 분다. 물은 놀이와 상관없이 조금씩 물러난다.
+    world.open = Math.max(world.open, 0.16 * S(8, 60, clock)); world.wind.uniforms.uWind.value = 0.3 + 0.3 * S(5, 50, clock); sound.wind(0.35 + 0.3 * S(5, 50, clock));
+    if (since > holdUntil) $('goal').hidden = true;
+    const done = families.every(f => f.home);
+    if (done && families.every(f => f.joy < 1.1) || clock > NIGHT) dayBreaks(done);
+    hint();
+  }
+  // 손짓 안내: 처음 1.2초 동안 움직이지 않으면 손가락 그림이 양 쪽으로 미는 모습을 보여 준다
+  function hint() {
+    const w = wish(), idle = !w.x && !w.y; hero.idle = idle ? hero.idle + 1 / 60 : 0;
+    const show = phase === 'beach' && idle && !walkTo && (!stirred ? since > 1.2 : quiet > 7 && hero.idle > 0.8) || phase === 'cross' && idle && since > 1.4 && hero.idle > 1;
+    if (show !== !$('hand').hidden) $('hand').hidden = !show;
+    if (show) { const g = phase === 'cross' ? { x: center(hero.d + 6), d: hero.d + 6 } : goalOf(); $('hand').style.setProperty('--hx', clamp((g.x - hero.x) * 34, -80, 80) + 'px'); }
+  }
+  const goalOf = () => { const l = target(); return !l ? { x: 0, d: 3 } : l.state === 'follow' ? families.find(f => f.ribbon === l.ribbon) : l; };
+
+  /* ------------------------------------------------------------------ 밤이 지나고 바다가 열린다 (출 14:21) */
+  function dayBreaks(done) {
+    setPhase('open'); startOpen = world.open; walkTo = null; $('stick').hidden = $('hand').hidden = $('goal').hidden = true; input.x = input.y = 0;
+    // 데려다주지 못한 양은 가족이 불러 스스로 돌아간다. 한 마리도 남지 않는다.
+    if (!done) for (const l of lambs) if (l.state !== 'home') { l.state = 'home'; l.family = families.find(f => f.ribbon === l.ribbon); l.family.home = true; chip(l).className = 'home'; }
+    verse('하나님이 밤새 강한 동풍을 불게 하셔서 바닷물이 물러갔다.', '출 14:21');
+    kids.forEach(k => k.model.express('wonder', 5)); say('하나님이 밤새 강한 동풍을 불게 하셔서 바닷물이 물러갔다. 출애굽기 14장 21절.');
+    sound.wind(1); sound.rumble(1); if (navigator.vibrate && !reduced) try { navigator.vibrate([60, 90, 60, 90, 160]); } catch (_) { /* 진동이 없는 기기 */ }
+  }
+  function verse(text, ref) { const s = document.createElement('small'); s.textContent = ref; $('verse').replaceChildren(text, s); $('verse').hidden = false; }
+  const OPEN = 5.6;
+  function opening(dt) {
+    const k = S(0.5, 4.9, since); world.open = startOpen + (1 - startOpen) * Math.pow(k, 0.85); spin = S(0, 5, since) * 1.5; world.sky.uniforms.uSpin.value = spin;
+    world.dawn = 0.12 + 0.16 * S(1, 5, since); world.wind.uniforms.uWind.value = 0.6 + 0.4 * Math.sin(Math.PI * clamp(since / 5, 0, 1)); world.spray.uniforms.uBurst.value = Math.sin(Math.PI * k);
+    eye.shake = reduced ? 0 : 0.10 * Math.sin(Math.PI * clamp(since / 4.8, 0, 1)); journey = clamp((since - 1.4) / 4, 0, 1);
+    kids.forEach((a, i) => { const x = [0, -1.25, 1.25][a === hero ? 0 : a.follow < 0 ? 1 : 2]; follow(a, x, a === hero ? -3.4 : -4.1, dt, 3.4, 0.2); if (a.v < 0.4) a.yaw = turnTo(a.yaw, Math.PI, dt * 6); });
+    if (since > 3.9) for (const f of families) f.walk = 1;
+    if (since > OPEN) { setPhase('cross'); hero.idle = 0; $('verse').hidden = true; sound.rumble(0.22); sound.wind(0.5); sound.rewindMusic(); sound.music(true); hopUp(hero, 0.35); world.wind.uniforms.uWind.value = 0.55; world.spray.uniforms.uBurst.value = 0; say('바다 가운데 길이 열렸어요. 앞으로 달려 건너세요.'); }
+  }
+
+  /* ------------------------------------------------------------------ 물벽 사이를 건넌다 (출 14:22) */
+  function moment(id) {
+    if (seen[id]) return; seen[id] = true; save.found[id] = true; keep();
+    // 얼굴이 보이는 자리에서 찍는다. 화면은 다음 그림에서 바로 제자리로 돌아온다.
+    const p = camera.position.clone(), q = camera.quaternion.clone(), y = ground(hero.x, hero.d), side = id === 'wall' ? Math.sign(hero.x - center(hero.d)) : id === 'wave' ? pal.side : 0;
+    if (id === 'back') { camera.position.set(hero.x + 1.2, y + 1.5, -hero.d - 3.6); camera.lookAt(hero.x, y + 2.3, -hero.d + 6); }
+    else { camera.position.set(hero.x - side * 2.5, y + 1.5, -hero.d - 2.1); camera.lookAt(hero.x + side * 0.45, y + 1.05, -hero.d); }
+    // 카메라와 아이 사이에 선 이는 이 한 장에서만 비켜 준다
+    const reach = camera.position.distanceTo(hero.model.group.position) + 0.4, hidden = [...families.flatMap(f => f.people), ...mates(), ...lambs, ...(id === 'wave' ? [] : [pal])].map(a => a.model.group).filter(g => g.visible && g.position.distanceTo(camera.position) < reach);
+    hidden.forEach(g => { g.visible = false; }); world.crowd.clear = reach; world.crowd.update(0, t, 1, camera.position);
+    album[id] = world.photo(200); hidden.forEach(g => { g.visible = true; }); camera.position.copy(p); camera.quaternion.copy(q);
+    const img = new Image(); img.src = album[id]; img.alt = ''; $('pop').append(img); setTimeout(() => img.remove(), 2600); flash(); say('찰칵. ' + MOMENTS.find(m => m.id === id).name);
+  }
+  function flash() { sound.shutter(); if (reduced) return; $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); }
+  let touched = 0;
+  function crossing(dt) {
+    const w = wish(), off = hero.x - center(hero.d), side = Math.sign(off), gap = half(hero.d) - Math.abs(off); touched -= dt;
+    if (gap < 0.95 && hero.d > 9 && hero.d < 47 && hero.v > 0 && touched <= 0) {
+      touched = 0.55; const y = ground(hero.x, hero.d) + 1.1; world.sea.touch(hero.d, y, side); world.fish.scare(hero.d, side); sound.splash(); hero.model.act('reach'); hero.model.express('wonder', 1.2);
+      sparks.burst(hero.x + side * 0.45, y, hero.d, 18, { colors: ['#f0fdff', '#9ff0ee', '#ffffff'], speed: 1.7, up: 2.4, life: 0.8, size: 64 });
+      if (!seen.wall) setTimeout(() => phase === 'cross' && moment('wall'), 260);
+    }
+    if (!pal.met && Math.hypot(hero.x - pal.x, hero.d - pal.d) < 2.5) { pal.met = true; greet(hero); hero.model.express('smile', 2); sound.found(1); hopUp(hero, 0.35); sparks.burst(pal.x, ground(pal.x, pal.d) + 1.6, pal.d, 14, { colors: ['#ff8fa3', '#ffffff', '#ffe08a'], speed: 1.3, up: 2.2 }); setTimeout(() => phase === 'cross' && moment('wave'), 420); }
+    backing = w.y < -0.45 && hero.d > 6 && hero.d < 50 ? backing + dt : Math.max(0, backing - dt * 2);
+    if (backing > 0.55 && !seen.back && !cinema) { cinema = { from: t, len: 2.5 }; hero.model.express('wonder', 2.4); sound.found(2); setTimeout(() => phase === 'cross' && moment('back'), 1250); }
+    if (cinema && t > cinema.from + cinema.len) cinema = null;
+    if (since > 1 && since < 5.2 && hero.d > 3 && $('verse').hidden && !seen.line) { seen.line = true; verse('양쪽에 물이 벽처럼 섰다.', '출 14:22'); setTimeout(() => { if (phase === 'cross') $('verse').hidden = true; }, 3400); }
+    world.dawn = Math.max(world.dawn, 0.28 + 0.42 * S(8, 54, hero.d));
+    if (hero.d > 55.5) arrive();
+    hint();
+  }
+
+  /* ------------------------------------------------------------------ 건너편: 해가 뜨고 사진 한 장 */
+  function arrive() {
+    setPhase('shore'); cinema = null; $('stick').hidden = $('hand').hidden = $('verse').hidden = true; walkTo = null; $('lambs').hidden = true; input.x = input.y = 0; world.pillar.position.x = 11; sound.arrive(); sound.rumble(0); sound.wind(0.12);
+    kids.forEach(k => k.model.express('smile', 0)); hopUp(hero, 0.8, 0.6); save.friends[hero.id] = true; keep(); say('홍해를 건넜어요!');
+    // 아직 뒤에 있는 가족도 함께 물가에 올라선다
+    for (const f of families) f.d = Math.max(f.d, 50.5); for (const l of lambs) { l.state = 'pose'; l.d = Math.max(l.d, 51); l.x = clamp(l.x, -3, 3); }
+    for (const k of mates()) k.d = Math.max(k.d, 52);
+  }
+  const POSE = 59;
+  function shore(dt) {
+    world.dawn = 0.7 + 0.3 * S(0, 2.2, since);
+    kids.forEach(a => { const x = a === hero ? 0 : a.follow * 1.1; if (follow(a, x, a === hero ? POSE : POSE - 0.35, dt, 5.6, 0.12)) a.yaw = turnTo(a.yaw, Math.PI, dt * 9); });
+    lambs.forEach((l, i) => { if (follow(l, [-0.95, 0.05, 1.05][i], POSE + [0.95, 1.2, 0.9][i], dt, 6, 0.15)) l.yaw = turnTo(l.yaw, Math.PI + [0.4, 0.1, -0.4][i], dt * 7); });
+    if (phase === 'shore' && since > 2.2 && !shore.wave) { shore.wave = true; kids.forEach((k, i) => { greet(k); setTimeout(() => hopUp(k, 0.55, 0.55), 160 + i * 110); }); lambs.forEach((l, i) => setTimeout(() => hopUp(l, 0.45), 260 + i * 120)); sparks.burst(0, ground(0, POSE) + 2.4, POSE, 60, { colors: ['#ffe08a', '#ffffff', '#ff9d7a', '#9ff0ee'], speed: 3.4, up: 3, life: 1.6, size: 80, g: 3 }); }
+    if (phase === 'shore' && since > 2.75) { shore.wave = false; final = world.photo(520, 0.5, camera.aspect < 1 ? 0.47 : 0.5, 1); flash(); finish(); }
+    if (phase === 'end' && Math.random() < dt * 0.5) { const a = pickOne([...kids, ...lambs]); hopUp(a, 0.35); if (a.name) greet(a); }
+  }
+  function finish() {
+    setPhase('end'); $('photo').src = final;
+    $('end').querySelector('.rw-found').replaceChildren(...MOMENTS.map(m => {
+      const box = document.createElement('div'), got = !!save.found[m.id]; box.className = got ? 'got' : 'yet'; box.dataset.moment = m.id; box.setAttribute('role', 'img'); box.setAttribute('aria-label', m.name + (got ? ' 찍음' : ' 아직'));
+      if (album[m.id]) box.style.backgroundImage = 'url(' + album[m.id] + ')'; else box.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + m.icon + '</svg>'; return box;
+    }));
+    const at = FRIENDS.findIndex(f => f.id === hero.id), order = [1, 2, 0].map(n => FRIENDS[(at + n) % 3]), next = order.find(f => !save.friends[f.id]) || order[0];
+    const face = next.id, b = $('again'); b.dataset.friend = face; b.querySelector('img').src = window.RedSeaFaces?.[face] || '../assets/char/nile-1213/' + face + '-avatar.webp'; b.querySelector('span').textContent = next.name + (face === 'choeon' ? '이랑' : '랑') + ' 한 번 더!';
+    setTimeout(() => { if (phase === 'end') { $('end').hidden = false; $('end-title').focus({ preventScroll: true }); } }, reduced ? 100 : 750);
+  }
+  $('again').onclick = () => begin($('again').dataset.friend);
+  $('pick').onclick = () => { if (phase === 'end') cover(); };
+
+  /* ------------------------------------------------------------------ 백성의 가족과 인사하는 아이 */
+  function familyStep(f, dt) {
+    f.joy = Math.max(0, f.joy - dt); f.shake = Math.max(0, f.shake - dt); let v = 0;
+    if (f.walk) { const far = f.d >= 57 - Math.abs(f.lane) * 0.4; v = far ? 0 : 2.15; f.d += v * dt; const w = Math.max(0.8, half(f.d) - 1.25), side = f.lane < 0 ? -1 : 1; f.x += ((f.d > 50 ? side * (f.lane === 0.15 ? 3.7 : 2.7) : center(f.d) + side * Math.min(w, 3.4)) - f.x) * Math.min(1, dt * 1.6); f.yaw = turnTo(f.yaw, far && phase !== 'cross' ? Math.PI : Math.PI, dt * 5); }
+    else f.yaw = turnTo(f.yaw, f.home ? Math.PI : Math.atan2(hero.x - f.x, -(hero.d - f.d)) * 0.7, dt * 4);
+    f.people.forEach((p, i) => {
+      if (p.jump) { p.jump += dt / 0.55; if (p.jump >= 1) p.jump = f.joy > 0.7 ? 0.0001 : 0; } const up = p.jump ? 0.9 * p.jump * (1 - p.jump) * (i ? 1.5 : 0.8) : 0;
+      const c = Math.cos(f.yaw), s = Math.sin(f.yaw), x = f.x + p.side * c + p.back * s, d = f.d + p.side * s - p.back * c; p.x = x; p.d = d;
+      p.model.group.position.set(x, ground(x, d) + up, -d); p.model.group.rotation.y = f.yaw + (f.shake ? 0.4 * Math.sin(f.shake * 13) * Math.min(1, f.shake) : 0); p.model.update(dt, v);
+    });
+    // 양이 따라오는 동안 짝이 맞는 가족은 첫 양일 때, 그리고 오래 헤맬 때만 크게 부른다
+    const mine = lambs.find(l => l.ribbon === f.ribbon), call = mine.state === 'follow' && phase === 'beach' && (families.every(o => !o.home) || quiet > 6), s = f.sign, on = !f.home && phase === 'beach';
+    s.visible = on || f.joy > 1.3; f.ring.visible = on; const size = s.userData.size * (f.joy ? 1.25 : call ? 1.16 + 0.12 * Math.sin(t * 7) : 1) * (f.home ? S(1.3, 1.6, f.joy) : 1);
+    s.scale.set(size, size * s.userData.tall, 1); s.position.set(f.x + 0.2 + (f.shake ? 0.16 * Math.sin(f.shake * 26) : 0), 2.75 + 0.07 * Math.sin(t * 2.2 + f.x) + (call ? 0.12 : 0), -f.d);
+    f.ring.position.set(f.x + 0.2, ground(f.x, f.d) + 0.05, -f.d); f.ring.scale.setScalar(1.35 + (call ? 0.16 * Math.sin(t * 7) : 0)); f.ring.material.opacity = call ? 0.95 : 0.55;
+  }
+  function palStep(dt) {
+    const g = pal.model.group, near = phase === 'cross' && Math.hypot(hero.x - pal.x, hero.d - pal.d) < 9; g.visible = phase !== 'beach' || world.open > 0.9;
+    g.position.set(pal.x, ground(pal.x, pal.d) + (near && !pal.met ? 0.16 * Math.abs(Math.sin(t * 6)) : 0), -pal.d); g.rotation.y = turnTo(g.rotation.y, near ? Math.atan2(hero.x - pal.x, -(hero.d - pal.d)) : -pal.side * 0.9, dt * 5); pal.model.update(dt, 0);
+  }
+
+  /* ------------------------------------------------------------------ 카메라 */
+  const wantP = new T.Vector3(), wantT = new T.Vector3();
+  function aimCamera() {
+    const wide = camera.aspect > 1, y = ground(hero.x, hero.d); let fov = 36;
+    if (phase === 'cover') { const sway = 0.25 * Math.sin(t * 0.4); wantP.set(sway, 1.55, 9 - (wide ? 5.6 : 5.9)); wantT.set(0, wide ? 1.05 : 1.35, 9); fov = 36; }
+    else if (phase === 'beach') { // 아직 만나지 못한 양이 화면 뒤로 숨지 않을 만큼 물러선다
+      const back = Math.max(6.4, ...lambs.filter(l => l.state === 'wait' || l.state === 'dash').map(l => hero.d - l.d + 4.2)); wantP.set(hero.x * 0.55, y + 3.9 + (back - 6.4) * 0.35, -hero.d + back); wantT.set(hero.x * 0.5, 0.75, -hero.d - 5.2); fov = 36; }
+    else if (phase === 'open') { const k = S(0, 1.2, since) * (1 - S(4.7, OPEN, since)); wantP.set(0, 3 + 5 * k, 8.8 + 4.5 * k); wantT.set(0.3 * k, 0.8 - 0.6 * k, -4 - 13 * k); fov = 38 + 5 * k; }
+    else if (phase === 'cross') { const c = center(hero.d + 3), run = clamp(hero.v / SPEED, 0, 1); wantP.set(hero.x * 0.7 + center(hero.d - 4) * 0.3, y + 2.2, -hero.d + 5); wantT.set(hero.x * 0.45 + c * 0.55, y + 1.9, -hero.d - 6.5); fov = 37 + 4 * run; if (cinema) { wantP.set(hero.x + 1.5, y + 1.35, -hero.d - 4.2); wantT.set(hero.x * 0.5, y + 3.3, -hero.d + 12); fov = 42; } }
+    else { // 아이 둘레를 반 바퀴 돌아 얼굴 앞에 선다
+      const k = phase === 'end' ? 1 : S(0.1, 1.9, since), a = Math.PI * k, d = hero.d + (POSE - hero.d) * k, f = ground(0, d), far = 5.2 - 0.5 * k, low = wide ? 1.0 : phase === 'end' ? 0.2 : 1.0;
+      wantP.set(hero.x * (1 - k) - Math.sin(a) * far, f + 2.3 - 0.75 * k, -d + Math.cos(a) * far); wantT.set(hero.x * (1 - k), f + 1.3 + (low - 1.3) * k, -d); fov = 37;
+    }
+    return fov;
+  }
+  function snapCamera() { eye.fov = aimCamera(); eye.p.copy(wantP); eye.to.copy(wantT); }
+  let arc = 0;
+  function moveCamera(dt) {
+    const fov = aimCamera(), k = 1 - Math.exp(-dt * (phase === 'open' ? 3.6 : phase === 'shore' ? 7 : cinema ? 4.5 : phase === 'cross' ? 6 : 4.2));
+    eye.p.lerp(wantP, k); eye.to.lerp(wantT, k); eye.fov += (fov - eye.fov) * k; world.setFov(eye.fov);
+    // 앞뒤로 도는 동안 아이를 뚫고 지나가지 않게 옆으로 비켜 돈다
+    const near = Math.hypot(eye.p.x - hero.x, -eye.p.z - hero.d); arc += ((near < 3.4 && phase !== 'cover' ? 3.4 - near : 0) - arc) * Math.min(1, dt * 8);
+    camera.position.copy(eye.p); camera.position.x += arc * 0.9; camera.position.y = Math.max(camera.position.y + arc * 0.35, ground(camera.position.x, -camera.position.z) + (phase === 'cross' && !cinema ? 1.9 : 0.5));
+    if (eye.shake > 0.001) { camera.position.x += Math.sin(t * 43) * eye.shake * 0.5; camera.position.y += Math.sin(t * 57) * eye.shake * 0.5; if (phase !== 'open') eye.shake *= Math.exp(-dt * 6); }
+    camera.lookAt(eye.to);
+  }
+
+  /* ------------------------------------------------------------------ 한 박자 */
+  function tick(dt) {
+    t += dt; since += dt; const w = moving() ? wish() : { x: 0, y: 0 };
+    if (moving()) {
+      const l = Math.hypot(w.x, w.y), v = SPEED * (phase === 'cross' ? 1.06 : 0.94); hero.sx = (hero.sx || 0) + (w.x * v - (hero.sx || 0)) * Math.min(1, dt * 13); hero.sd = (hero.sd || 0) + (w.y * v - (hero.sd || 0)) * Math.min(1, dt * 13);
+      go(hero, hero.sx, hero.sd, dt); if (l > 0.2) { hero.idle = 0; stirred = true; $('hand').hidden = true; }
+      const last = trail[trail.length - 1]; if (!last || dist(last, hero) > 0.22) trail.push({ x: hero.x, d: hero.d }); if (trail.length > 60) trail.shift();
+      step += hero.v * dt; if (step > 1.05) { step = 0; if (!hero.jump) { sound.step(hero.d > 1); if (phase === 'cross') sparks.burst(hero.x, ground(hero.x, hero.d) + 0.05, hero.d, 2, { colors: ['#e3c79a'], speed: 0.6, up: 0.7, life: 0.4, size: 44, alpha: 0.55 }); } }
+      for (const k of mates()) {
+        const fast = hero.v > 0.5, a = phase === 'cross' ? 1.3 : 1.15, tx = hero.x + k.follow * a, td = hero.d - (fast ? 1.35 : 1.0); const far = dist(k, { x: tx, d: td }); follow(k, tx, td, dt, far > 2 ? 6.4 : 5, 0.35);
+        if (k.v < 0.4) k.yaw = turnTo(k.yaw, Math.atan2((goalOf()?.x ?? 0) - k.x, -(((phase === 'cross' ? hero.d + 9 : goalOf()?.d) ?? 3) - k.d)), dt * 4);
+      }
+    } else hero.sx = hero.sd = 0;
+    if (phase === 'beach') beach(dt); else if (phase === 'open') opening(dt); else if (phase === 'cross') crossing(dt); else if (phase === 'shore' || phase === 'end') shore(dt);
+    else if (phase === 'cover') { if (since % 1.5 < dt) { const k = kids[Math.floor(since / 1.5) % 3]; hopUp(k, 0.3); greet(k); } }
+    for (const l of lambs) {
+      if (phase !== 'cover' && l.state !== 'pose') lambThink(l, dt); place(l, dt); l.model.update(dt, clamp(l.v / 2.2, 0, 1), l.v < 0.4 ? 1 : 0, 0);
+      const show = phase === 'beach' && l.state !== 'home'; l.tag.visible = show; if (phase === 'cover') l.model.group.visible = false; l.ring.visible = phase === 'beach' && l.state === 'wait';
+      l.tag.position.set(l.x, l.model.group.position.y + 1.28 + 0.05 * Math.sin(t * 4 + l.x), -l.d); if (l.ring.visible) { const k = l === target(); l.ring.position.set(l.x, ground(l.x, l.d) + 0.05, -l.d); l.ring.scale.setScalar(k ? 0.85 + 0.2 * Math.sin(t * 5.5) : 0.72); l.ring.material.opacity = k ? 0.95 : 0.4; }
+      const squash = l.jump ? 1 + 0.1 * Math.sin(l.jump * Math.PI) : 1; l.model.group.scale.set(l.base / Math.sqrt(squash), l.base * squash, l.base / Math.sqrt(squash));
+    }
+    families.forEach(f => familyStep(f, dt)); palStep(dt);
+    for (const k of kids) { place(k, dt); k.model.update(dt, k.v); }
+    world.crowd.update(dt, t, phase === 'cross' || phase === 'shore' || phase === 'end' ? 1 : journey, camera.position);
+    const sh = world.shadows; sh.begin(); for (const k of kids) sh.put(k.x, k.d, 1, k.up); if (phase !== 'cover') for (const l of lambs) sh.put(l.x, l.d, 0.95, l.up); for (const f of families) for (const p of f.people) sh.put(p.x, p.d, 0.95); for (const p of world.crowd.people) sh.put(p.x, p.d, 0.9); if (pal.model.group.visible) sh.put(pal.x, pal.d, 0.8); sh.end();
+    moveCamera(dt); const eyeD = -camera.position.z, close = (a, m) => phase !== 'cross' || Math.hypot(a.x - camera.position.x, a.d - eyeD) > m;
+    for (const f of families) for (const p of f.people) p.model.group.visible = close(p, cinema ? 5 : 3.4); for (const k of mates()) k.model.group.visible = close(k, 1.9); for (const l of lambs) l.model.group.visible = phase !== 'cover' && close(l, 2.2);
+    world.crowd.clear = phase === 'cross' ? cinema ? 5 : 3.4 : 0; world.update(dt, hero.d);
+  }
+  let last = 0, frame = 0;
+  function loop(now) {
+    frame = requestAnimationFrame(loop); const raw = Math.min(0.2, (now - last) / 1000 || 0); last = now; if (paused) return;
+    // 느린 기기에서도 걸음이 건너뛰지 않게 나누어 셈한다
+    const n = Math.max(1, Math.ceil(raw / 0.05)); for (let i = 0; i < n; i++) tick(raw / n); world.render();
+  }
+  function soundFace() { $('sound').setAttribute('aria-pressed', String(!sound.on)); $('sound').setAttribute('aria-label', sound.on ? '소리 끄기' : '소리 켜기'); }
+  $('sound').onclick = () => { sound.set(!sound.on); soundFace(); }; soundFace();
+  addEventListener('resize', world.resize); new ResizeObserver(world.resize).observe(canvas);
+  document.addEventListener('visibilitychange', () => { paused = document.hidden; sound.pause(paused); last = performance.now(); input.keys.clear(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
+  addEventListener('pagehide', e => { if (!e.persisted) { cancelAnimationFrame(frame); sound.dispose(); } });
+  // 자동 점검이 읽는 창. 놀이를 바꾸는 손잡이는 없다.
+  const spot = (x, d, up = 0) => { const r = canvas.getBoundingClientRect(), v = new T.Vector3(x, ground(x, d) + up, -d).project(camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
+  window.RedSeaRun = { spot, peek: () => ({ phase, t: +t.toFixed(2), clock: +clock.toFixed(2), friend: hero.id, x: hero.x, d: hero.d, v: hero.v, open: world.open, dawn: world.dawn, hint: !$('hand').hidden, lambs: lambs.map(l => ({ ribbon: l.ribbon.id, state: l.state, x: l.x, d: l.d, way: l.way })), families: families.map(f => ({ ribbon: f.ribbon.id, x: f.x, d: f.d, home: f.home })), seen: Object.keys(seen), pal: { x: pal.x, d: pal.d }, calls: world.renderer.info.render.calls, triangles: world.renderer.info.render.triangles }) };
+  cover(); requestAnimationFrame(loop);
+})();

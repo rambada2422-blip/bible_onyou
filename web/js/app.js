@@ -532,6 +532,7 @@
         leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
           (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
           : roadAlbumButton(road),
+        leg && leg.id === 'sea' ? seaRunLink('sea-run') : null,
         el('button', { class: 'btn plain wide entry-pillars', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     var legRows = !road.open ? null : campaign.legsFor().map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;
@@ -628,13 +629,17 @@
         pic('timemachine', 'tm-hero', '')),
       el('div', { class: 'trio' }, trio));
   }
+  // 홍해를 직접 달려 건너는 1분 구간. 언제든 바로 열 수 있다.
+  function seaRunLink(id) {
+    return campaign ? el('a', { class: 'btn wide', id: id, href: campaign.seaRunUrl() }, '홍해 달려 건너기 · 1분') : null;
+  }
   function renderTitle() {
     var resume = titleResume();
     var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '탐험 시작')
       : resume.campaign ? campaignButton()
       : el('button', { class: 'btn wide', id: 'title-main', 'aria-describedby': 'title-where', on: { click: function () { resume.go(); } } }, '이어서 탐험하기');
     var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '지난번 · ' + resume.where }) : null;
-    var more = [resume && resume.campaign ? null : campaignButton(), field3DLink(false), field3DLink(true), riverbankLink(), goshenLink(),
+    var more = [resume && resume.campaign ? null : campaignButton(), seaRunLink('sea-run-title'), field3DLink(false), field3DLink(true), riverbankLink(), goshenLink(),
       el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
       app.wilderness.inMountain() ? el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,
       app.state.wilderness ? el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 이어 보기') : null,

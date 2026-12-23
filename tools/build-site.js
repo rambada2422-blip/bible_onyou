@@ -62,7 +62,7 @@ function build() {
   const threeURL = 'assets/three-' + sha(three).slice(0,16) + '.js';
   write(threeURL,three);
   const friendFaces = {};
-  for (const name of ['preview','preview3d','nile','expedition','river-quay','kiln-lookout','goshen']) {
+  for (const name of ['preview','preview3d','nile','expedition','river-quay','kiln-lookout','goshen','red-sea']) {
     const file = name+'.html';
     let html = fs.readFileSync(path.join(dist,file),'utf8');
     if (name === 'expedition') {

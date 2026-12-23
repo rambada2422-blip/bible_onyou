@@ -19,7 +19,7 @@ const last = (s) => (s || '').trim().split('\n').filter(Boolean).slice(-3).join(
 // start.js·road-art.js·nile-art.js 같은 코드 파일까지 빠졌다 (12-16 확인). 시험 하위 폴더와 그림 도구도 본다.
 const skip = (f) => /vendor|^art\.js$|^avatars\.js$|^glbdata\.js$/.test(f);
 const jsFiles = [];
-for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen', 'web/expedition',
+for (const dir of ['web/js', 'web3d/js', 'tools', 'tools/test', 'web/goshen', 'web/red-sea', 'web/expedition',
   'tools/test/full', 'tools/test/third', 'tools/test/campaign', 'tools/test/stress', 'tools/art', 'tools/art-src']) {
   const d = path.join(root, dir);
   if (!fs.existsSync(d)) continue;

@@ -1,0 +1,143 @@
+// 홍해 달려 건너기 (web/red-sea) · 8살 아이가 설명 없이 하는 1분 구간. 결과 화면을 내부 값으로 만들지 않고 실제 터치·키보드로 끝까지 간다.
+//   1) 첫 화면 '다른 탐험'에서 들어가 → 친구 그림을 눌러 출발 → 화면을 밀어 양 셋을 데려다줌 → 바다가 열림 → 건넘 → 사진 → 다음 친구로 다시 시작
+//   2) 콕 눌러서만 걷기 · 다른 가족에게 데려가도 막히지 않음 · 소리를 끄고 다시 열어도 꺼져 있음
+//   3) 컴퓨터 화살표 키 · 움직임 줄이기
+//   4) 아무것도 하지 않아도 손짓이 나오고, 정해진 시간이 지나면 바다가 스스로 열려 건널 수 있음
+//   5) 3D를 열 수 없는 기기 · 깨진 저장 · 묶은 파일(dist/red-sea.html, red-sea-alone.html)
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { gameOrigin, proxy } = require('../game-server');
+
+const out = path.resolve(process.argv[2] || 'dist/check/red-sea-walk');
+const KEY = 'onyou.redsea.walk.v1';
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'ko-KR' };
+const errors = [];
+const peek = p => p.evaluate(() => window.RedSeaRun.peek());
+const shot = (p, name) => p.screenshot({ path: path.join(out, name + '.png') });
+async function until(p, test, max, what) {
+  const from = Date.now(); let s;
+  while (Date.now() - from < max) { s = await peek(p); if (test(s)) return s; await p.waitForTimeout(80); }
+  throw Error(what + ' · ' + JSON.stringify(s));
+}
+async function page(browser, name, options) {
+  const context = await browser.newContext(options), p = await context.newPage(); p.setDefaultTimeout(20000);
+  p.on('pageerror', e => errors.push(name + ': ' + e.message)); return p;
+}
+// 지금 가야 할 곳: 따라오는 양이 있으면 그 가족, 없으면 가장 가까운 양
+function aim(s) {
+  const l = s.lambs.find(o => o.state === 'follow'), f = l && s.families.find(o => o.ribbon === l.ribbon);
+  return f ? { x: f.x, d: f.d - 1.2, l } : s.lambs.filter(o => o.state !== 'home').sort((a, b) => Math.hypot(a.x - s.x, a.d - s.d) - Math.hypot(b.x - s.x, b.d - s.d))[0];
+}
+// 손가락 하나로 미는 조이스틱
+async function finger(p) {
+  const cdp = await p.context().newCDPSession(p), v = p.viewportSize(), ox = v.width / 2, oy = v.height * 0.76; let down = false;
+  const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  return {
+    async push(x, y) { const l = Math.hypot(x, y) || 1; if (!down) { await send('touchStart', ox, oy); down = true; } await send('touchMove', ox + x / l * 46, oy - y / l * 46); },
+    async lift() { if (down) { await send('touchEnd'); down = false; } }
+  };
+}
+async function run(p, move, stop, max = 75000) {
+  const from = Date.now(), seen = {};
+  while (Date.now() - from < max) {
+    const s = await peek(p); if (!seen[s.phase]) { seen[s.phase] = (Date.now() - from) / 1000; }
+    if (s.phase === stop) { await move(null, s); return { s, seen }; }
+    if (s.phase === 'beach') {
+      const g = aim(s); if (!g) { await move(null, s); await p.waitForTimeout(60); continue; } // 셋 다 데려다준 뒤 바다가 열리기 전
+      let x = g.x - s.x, y = g.d - s.d;
+      if (g.way === 'hide' && s.d < -4.6 && Math.abs(s.x + 1.95) < 1.5 && Math.abs(y) > 0.3) { x = s.x > -1.95 ? 1 : -1; y = 0.8; } // 바위를 돌아서
+      await move([x, y], s, g);
+    } else if (s.phase === 'cross') await move([-s.x * 0.4, 2], s, { x: 0, d: s.d + 5 }); else await move(null, s);
+    await p.waitForTimeout(60);
+  }
+  throw Error('건너기까지 가지 못함 ' + JSON.stringify(await peek(p)));
+}
+
+/* 1) 첫 화면에서 들어가 손가락으로 완주하고 다음 친구로 다시 */
+async function touch(browser, origin) {
+  const p = await page(browser, '터치', PHONE);
+  await p.goto(origin + '/index.html'); await p.locator('#title-more > summary').tap();
+  const enter = p.locator('#sea-run-title'); await enter.scrollIntoViewIfNeeded(); assert.match(await enter.textContent(), /홍해 달려 건너기/); await enter.tap();
+  await p.waitForFunction(() => window.RedSeaRun?.peek().phase === 'cover'); await p.waitForTimeout(500);
+  assert.equal(await p.locator('.rw-friends button').count(), 3); await shot(p, '01-시작');
+  const at = await p.evaluate(() => window.RedSeaRun.spot(1.3, -9, 0.9)); await p.touchscreen.tap(at.x, at.y); // 왼쪽 친구 그림
+  const begun = await peek(p); assert.equal(begun.phase, 'beach', '친구를 누르면 곧바로 바닷가'); const friend = begun.friend;
+  const hand = await finger(p), first = await peek(p);
+  await hand.push(0, 1); await p.waitForTimeout(700); assert.ok((await peek(p)).d > first.d + 0.5, '밀자마자 걸어야 한다'); await shot(p, '02-양데려다주기');
+  let lifted = 0;
+  const { s, seen } = await run(p, async v => { if (v) await hand.push(...v); else { await hand.lift(); lifted++; } }, 'end');
+  assert.ok(lifted && s.lambs.every(l => l.state === 'pose')); assert.ok(seen.end < 60, '1분 안에 이어진다: ' + seen.end + '초');
+  await p.locator('#rw-end').waitFor(); await p.waitForTimeout(900); await shot(p, '03-사진');
+  assert.match(await p.locator('#rw-photo').getAttribute('src'), /^data:image/);
+  assert.ok(JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY)).friends[friend], '건넌 친구가 저장된다');
+  const again = p.locator('#rw-again'), next = await again.getAttribute('data-friend'); assert.notEqual(next, friend); await again.tap();
+  const second = await peek(p); assert.equal(second.phase, 'beach'); assert.equal(second.friend, next); assert.ok(second.open < 0.05, '다시 하면 바다가 닫힌 밤부터'); assert.ok(second.lambs.every(l => l.state === 'wait'));
+  assert.equal(await p.locator('#rw-end').isVisible(), false);
+  await p.locator('#rw-home').tap(); await p.locator('.entry-title').waitFor(); await p.context().close();
+  return seen;
+}
+
+/* 2) 콕 눌러 걷기. 먼저 다른 가족에게 데려가 본다 */
+async function taps(browser, origin) {
+  const p = await page(browser, '콕', { ...PHONE, viewport: { width: 360, height: 640 } });
+  await p.goto(origin + '/red-sea/index.html'); await p.locator('.rw-friends [data-friend=hyu]').tap();
+  const go = async (x, d) => { const at = await p.evaluate(([a, b]) => window.RedSeaRun.spot(a, b), [x, d]), v = p.viewportSize(); await p.touchscreen.tap(Math.max(8, Math.min(v.width - 8, at.x)), Math.max(70, Math.min(v.height - 12, at.y))); };
+  for (let i = 0; i < 60; i++) { const s = await peek(p); if (s.lambs.some(l => l.state === 'follow')) break; const g = aim(s); await go(g.x, g.d); await p.waitForTimeout(450); }
+  let s = await peek(p); const l = s.lambs.find(o => o.state === 'follow'); assert.ok(l, '콕 눌러 양을 만난다');
+  const wrong = s.families.find(f => f.ribbon !== l.ribbon && !f.home);
+  for (let i = 0; i < 16; i++) { s = await peek(p); if (Math.hypot(wrong.x - s.x, wrong.d - s.d) < 2) break; await go(wrong.x, wrong.d - 1.4); await p.waitForTimeout(400); }
+  s = await peek(p); assert.equal(s.families.find(f => f.ribbon === wrong.ribbon).home, false, '다른 가족에게는 돌아가지 않는다'); assert.equal(s.lambs.find(o => o.ribbon === l.ribbon).state, 'follow', '양은 계속 따라온다');
+  assert.doesNotMatch(await p.locator('#rw-game').innerText(), /실패|틀렸|점수/); await shot(p, '04-다른가족');
+  let last = 0; const r = await run(p, async (v, now, g) => { if (v && Date.now() - last > 380) { last = Date.now(); await go(g.x, g.d); } }, 'end', 90000);
+  await p.locator('#rw-end').waitFor(); assert.ok(r.seen.end);
+  await p.locator('#rw-sound').tap(); assert.equal(await p.locator('#rw-sound').getAttribute('aria-pressed'), 'true');
+  await p.reload(); await p.waitForFunction(() => window.RedSeaRun?.peek().phase === 'cover'); assert.equal(await p.locator('#rw-sound').getAttribute('aria-pressed'), 'true', '끈 소리는 다시 열어도 꺼져 있다');
+  assert.equal(await p.locator('.rw-friends .done').getAttribute('data-friend'), 'hyu'); await p.context().close();
+}
+
+/* 3) 컴퓨터 화살표 키 · 움직임 줄이기 */
+async function keys(browser, origin) {
+  const p = await page(browser, '키보드', { viewport: { width: 1100, height: 640 }, reducedMotion: 'reduce', locale: 'ko-KR' });
+  await p.goto(origin + '/red-sea/index.html'); await p.locator('.rw-friends [data-friend=onwoo]').focus(); await p.keyboard.press('Enter');
+  const held = new Set(), hold = async want => { for (const k of [...held]) if (!want.has(k)) { await p.keyboard.up(k); held.delete(k); } for (const k of want) if (!held.has(k)) { await p.keyboard.down(k); held.add(k); } };
+  await run(p, async v => { const w = new Set(); if (v) { if (Math.abs(v[0]) > 0.35) w.add(v[0] > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(v[1]) > 0.35) w.add(v[1] > 0 ? 'ArrowUp' : 'ArrowDown'); } await hold(w); }, 'end');
+  await p.locator('#rw-end').waitFor(); await p.waitForTimeout(600); await shot(p, '05-컴퓨터'); await p.locator('#rw-pick').click(); assert.equal((await peek(p)).phase, 'cover'); await p.context().close();
+}
+
+/* 4) 가만히 두어도 막히지 않는다 */
+async function idle(browser, origin) {
+  const p = await page(browser, '가만히', PHONE);
+  await p.goto(origin + '/red-sea-alone.html'); assert.equal(await p.locator('#rw-home').isVisible(), false);
+  await p.locator('.rw-friends [data-friend=choeon]').tap(); await until(p, s => s.hint, 4000, '손짓 안내가 나와야 한다'); await shot(p, '06-손짓');
+  const s = await until(p, o => o.phase === 'cross', 110000, '바다는 놀이와 상관없이 열려야 한다'); assert.ok(s.open > 0.99); assert.ok(s.lambs.every(l => l.state === 'home' || l.state === 'follow'), '양이 모두 가족에게 돌아가 있다');
+  await until(p, o => o.hint, 5000, '바닷길에서도 손짓이 나와야 한다'); const hand = await finger(p); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end'); await p.context().close();
+}
+
+/* 5) 3D가 안 되는 기기 · 깨진 저장 · 묶은 파일 */
+async function edges(browser, origin) {
+  const p = await page(browser, '예외', { ...PHONE, viewport: { width: 320, height: 568 } });
+  await p.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return /webgl/.test(kind) && window.name !== 'gl' ? null : get.call(this, kind, ...a); }; });
+  await p.goto(origin + '/red-sea/index.html'); await p.locator('#rw-sorry').waitFor(); assert.match(await p.locator('#rw-flat').getAttribute('href'), /expedition\.html#crossing-journey$/);
+  await p.evaluate(k => { window.name = 'gl'; localStorage.setItem(k, '{"v":1,"friends":3'); }, KEY);
+  await p.goto(origin + '/red-sea.html'); await p.waitForFunction(() => window.RedSeaRun?.peek().phase === 'cover');
+  for (const b of await p.locator('.rw-friends button').all()) { const r = await b.boundingBox(); assert.ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= 320 && r.y + r.height <= 568, '작은 화면에서도 친구 단추가 다 보인다'); }
+  assert.match(await p.locator('#rw-home').getAttribute('href'), /preview\.html/); assert.equal(await p.locator('script[src], link[rel=stylesheet]').count(), 0); await p.context().close();
+}
+
+(async () => {
+  await fs.mkdir(out, { recursive: true });
+  const browser = await chromium.launch({ proxy, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const origin = await gameOrigin(browser);
+  try {
+    // 서로 저장을 나누지 않는 세 갈래를 함께 돌린다
+    await Promise.all([
+      idle(browser, origin).then(() => console.log('가만히 두어도 바다가 열리고 건넘')),
+      touch(browser, origin).then(seen => { console.log('터치 완주(초)', JSON.stringify(seen)); return edges(browser, origin); }).then(() => console.log('예외 기기·저장·묶은 파일')),
+      taps(browser, origin).then(() => { console.log('콕 눌러 걷기 완주'); return keys(browser, origin); }).then(() => console.log('키보드 완주'))
+    ]);
+    assert.deepEqual(errors, []); console.log('no errors');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });
