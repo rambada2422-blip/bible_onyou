@@ -532,7 +532,7 @@
         leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
           (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
           : roadAlbumButton(road),
-        leg && leg.id === 'sea' ? seaRunLink('sea-run') : null,
+        leg && leg.id === 'sea' ? seaRunLink('sea-run', 'btn plain wide entry-pillars') : null,
         el('button', { class: 'btn plain wide entry-pillars', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     var legRows = !road.open ? null : campaign.legsFor().map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;
@@ -630,8 +630,8 @@
       el('div', { class: 'trio' }, trio));
   }
   // 홍해를 직접 달려 건너는 1분 구간. 언제든 바로 열 수 있다.
-  function seaRunLink(id) {
-    return campaign ? el('a', { class: 'btn wide', id: id, href: campaign.seaRunUrl() }, '홍해 달려 건너기 · 1분') : null;
+  function seaRunLink(id, look) {
+    return campaign ? el('button', { class: look || 'btn wide', id: id, on: { click: function () { location.assign(campaign.seaRunUrl()); } } }, '홍해 달려 건너기 · 1분') : null;
   }
   function renderTitle() {
     var resume = titleResume();
