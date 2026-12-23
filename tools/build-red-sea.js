@@ -9,14 +9,18 @@ const source = path.join(root, 'web/red-sea');
 const read = file => fs.readFileSync(path.resolve(source, file), 'utf8');
 const data = (mime, file) => 'data:' + mime + ';base64,' + fs.readFileSync(path.join(root, file)).toString('base64');
 const script = code => '<script>\n' + code.trim().replace(/<\/script/gi, '<\\/script') + '\n</script>';
+// 게임용 3D 모델 다섯 개. web3d/js/cast.js가 window.OnyouCast에 있으면 파일을 따로 읽지 않는다.
+const CAST = { choeon: 'trio/choeon', hyu: 'trio/hyu', onwoo: 'trio/onwoo', world: 'red-sea/world', moses: 'red-sea/moses' };
 function pack(alone) {
+  const cast = Object.fromEntries(Object.entries(CAST).map(([name, file]) => [name, fs.readFileSync(path.join(root, 'web3d/assets', file + '.glb')).toString('base64')]));
   const faces = {};
   for (const id of require('./character-art').ids) faces[id] = data('image/webp', 'web/assets/char/nile-1213/' + id + '-avatar.webp');
   const css = read('style.css').replace(/url\("\.\.\/assets\/fonts\/([\w-]+\.woff2)"\)/g, (_, name) => 'url("' + data('font/woff2', 'web/assets/fonts/' + name) + '")');
   const env = script([
     'window.RedSeaPacked = true;', alone ? 'window.RedSeaAlone = true;' : '',
     'window.RedSeaFaces = ' + JSON.stringify(faces) + ';',
-    'window.RedSeaMusic = "' + data('audio/mpeg', 'web/assets/audio/score/red-sea-passage.mp3') + '";'
+    'window.RedSeaMusic = "' + data('audio/mpeg', 'web/assets/audio/score/red-sea-passage.mp3') + '";',
+    'window.OnyouCast = ' + JSON.stringify(cast) + ';'
   ].filter(Boolean).join('\n'));
   const html = read('index.html')
     .replace(/<link\b[^>]*\bhref="\.\/style\.css"[^>]*>/, () => '<style>\n/*\n' + fs.readFileSync(path.join(root, 'web/assets/fonts/OFL.txt'), 'utf8') + '\n*/\n' + css + '</style>')

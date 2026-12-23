@@ -15,6 +15,7 @@
     <div id="rw-lambs" aria-hidden="true" hidden></div>
     <button class="rw-round" id="rw-sound" type="button" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.6L12 5.6v12.8l-4.4-3.9H4z"/><path class="wave" d="M15.4 9a4.4 4.4 0 0 1 0 6m2.7-8.6a8 8 0 0 1 0 11.2"/><path class="mute" d="m15.6 9.6 5 5m0-5-5 5"/></svg></button>
   </header>
+  <div id="rw-load" role="status"><i></i><i></i><i></i><p>바닷가로 가는 중이에요</p></div>
   <section id="rw-cover" aria-label="함께 갈 친구 고르기" hidden>
     <h1>누구랑 갈까?</h1>
     <div class="rw-friends"></div>
@@ -29,19 +30,23 @@
     <figure class="rw-photo"><img id="rw-photo" alt="홍해를 건넌 세 친구와 양 세 마리"><figcaption><strong id="rw-end-title" tabindex="-1">홍해를 건넜어요!</strong><span>출애굽기 14:21–22</span></figcaption></figure>
     <div class="rw-found" role="group" aria-label="바닷길에서 찍은 사진"></div>
     <button id="rw-again" type="button"><img alt=""><span></span></button>
+    <aside class="rw-tease" aria-label="다음 이야기"><b>다음 이야기</b><p>사흘을 걸었는데 물이 없어요!<br>겨우 찾은 물은… 퉤, 써! 어떻게 마셨을까?</p><small>출애굽기 15:22–25</small></aside>
     <div class="rw-more"><button id="rw-pick" type="button">다른 친구 고르기</button><a id="rw-next" href="../index.html">이야기 이어 가기</a></div>
-    <p class="rw-note">세 친구가 양을 데려다주고 함께 건넌 일은 『탐험대 이야기』예요.<br>그 뒤에 물이 돌아온 일은 출애굽기 14:26–31에 있어요.</p>
+    <p class="rw-note">세 친구와 양, 조개, 고래상어, 돌 밀기는 『탐험대 이야기』예요.<br>그 뒤에 물이 돌아온 일은 출애굽기 14:26–31에 있어요.</p>
   </section>
   <section id="rw-sorry" hidden><h1>3D 바다를 열 수 없어요</h1><p>이 기기에서는 그림으로 된 바닷길을 걸을 수 있어요.</p><a id="rw-flat" href="../expedition.html#crossing-journey">그림 바닷길로 가기</a></section>
   <p id="rw-live" role="status" aria-live="polite"></p>
 </main>
 <script src="../../web3d/vendor/three.min.js"></script>
+<script src="../../web3d/vendor/GLTFLoader.js"></script>
+<script src="../../web3d/vendor/meshopt_decoder.js"></script>
 <script src="../../web3d/js/models.js"></script>
 <script src="../../web3d/js/models-kids.js"></script>
 <script src="../../web3d/js/trio-kids.js"></script>
 <script src="../../web3d/js/models-horeb-cast.js"></script>
 <script src="../../web3d/js/models_jordan.js"></script>
 <script src="../../web3d/js/models_jordan-people.js"></script>
+<script src="../../web3d/js/cast.js"></script>
 <script src="../js/campaign.js"></script>
 <script src="../js/field-resolution.js"></script>
 <script src="./world.js"></script>

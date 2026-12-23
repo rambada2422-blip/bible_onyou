@@ -133,6 +133,13 @@
     g.setIndex(src.index); g.applyMatrix4(mesh.matrixWorld); if (g.attributes.normal) g.normalizeNormals(); return g;
   }
 
+  // 이 모세의 정점 색은 화면 색(sRGB)으로 적혀 있다. 빛 계산에 맞는 값으로 바꾼다.
+  function soften(g) {
+    const a = g.attributes.color; if (!a) return; const n = a.count, size = a.itemSize, out = new Float32Array(n * size), arr = a.isInterleavedBufferAttribute ? a.data.array : a.array, step = a.isInterleavedBufferAttribute ? a.data.stride : size, off = a.offset || 0, max = !a.normalized ? 1 : arr instanceof Uint8Array ? 255 : 65535;
+    for (let i = 0; i < n; i++) for (let k = 0; k < size; k++) { const v = arr[i * step + off + k] / max; out[i * size + k] = k < 3 ? Math.pow(v, 2.2) : v; }
+    g.setAttribute('color', new T.BufferAttribute(out, size));
+  }
+
   /* ---------------------------------------------------------------- 백성: 걸을 때 옷자락이 흔들리고, 서 있을 때 숨 쉰다 */
   function folkMaterial(kind) {
     const m = new T.MeshLambertMaterial({ vertexColors: true });
@@ -193,7 +200,7 @@
         },
         // 대표가 2026-11-14에 승인한 모세(B-2). 지팡이를 들고 손을 바다 위로 내민다 (출 14:16, 21).
         moses() {
-          const group = new T.Group(), inner = got.moses.scene, bones = {}; group.add(inner); inner.traverse(o => { if (o.isBone) bones[o.name.replace(/\./g, '')] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; rim(o.material, false); } });
+          const group = new T.Group(), inner = got.moses.scene, bones = {}; group.add(inner); inner.traverse(o => { if (o.isBone) bones[o.name.replace(/\./g, '')] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; rim(o.material, false); o.material.roughness = 0.9; soften(o.geometry); } });
           const mixer = new T.AnimationMixer(inner), idle = got.moses.animations.find(a => a.name === 'Idle'); if (idle) mixer.clipAction(idle).play();
           return { group, bones, update(dt) { mixer.update(dt); } };
         },

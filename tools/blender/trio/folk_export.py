@@ -8,6 +8,8 @@ for f in sorted(glob.glob(OUT + '/folk_*.npz')):
 from scipy.spatial import cKDTree
 for n in [k for k in R if k in ('man_a', 'man_b', 'woman_a', 'woman_b', 'elder', 'boy', 'girl', 'donkey')]:   # 멀리 있는 무리용 가벼운 모양
     r = R[n]; v, t = decimate(r['V'], r['T'], 760); _, q = cKDTree(r['V']).query(v); R[n + '_lo'] = dict(V=v, T=t, C=r['C'][q])
+for n in ('coral_a', 'coral_b', 'coral_d'):
+    r = R[n]; v, t = decimate(r['V'], r['T'], 800); _, q = cKDTree(r['V']).query(v); R[n] = dict(V=v, T=t, C=r['C'][q])
 def lin(c): c = np.clip(c, 0, 255) / 255; return np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 m = material('folk', color=(255, 255, 255), rough=.9) if 'rough' in material.__code__.co_varnames else material('folk', color=(255, 255, 255)); nt = m.node_tree; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]; nt.links.new(a.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .9; x = 0
 for n, r in sorted(R.items()):

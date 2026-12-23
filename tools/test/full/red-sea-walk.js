@@ -3,6 +3,7 @@
 //   2) 콕 눌러서만 걷기 · 다른 가족에게 데려가도 막히지 않음 · 소리를 끄고 다시 열어도 꺼져 있음
 //   3) 컴퓨터 화살표 키 · 움직임 줄이기
 //   4) 아무것도 하지 않아도 손짓이 나오고 건널 수 있음. 바다가 열리는 때는 양을 다 데려다준 아이나 가만히 있던 아이나 똑같다 (공통규칙서 3.3: 놀이가 기적을 일으키지 않는다)
+//   6) 조개 노래와 힘 모아 밀기: 다른 조개를 밟아도 막히지 않고 끝까지 간다
 //   5) 3D를 열 수 없는 기기 · 깨진 저장 · 묶은 파일(dist/red-sea.html, red-sea-alone.html)
 'use strict';
 const assert = require('node:assert/strict');
@@ -36,7 +37,7 @@ async function finger(p) {
   const cdp = await p.context().newCDPSession(p), v = p.viewportSize(), ox = v.width / 2, oy = v.height * 0.76; let down = false;
   const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
   return {
-    async push(x, y) { const l = Math.hypot(x, y) || 1; if (!down) { await send('touchStart', ox, oy); down = true; } await send('touchMove', ox + x / l * 46, oy - y / l * 46); },
+    async push(x, y, k = 1) { const l = Math.hypot(x, y) / k || 1; if (!down) { await send('touchStart', ox, oy); down = true; } await send('touchMove', ox + x / l * 46, oy - y / l * 46); },
     async lift() { if (down) { await send('touchEnd'); down = false; } }
   };
 }
@@ -139,17 +140,42 @@ async function edges(browser, origin) {
   assert.match(await p.locator('#rw-home').getAttribute('href'), /preview\.html/); assert.equal(await p.locator('script[src], link[rel=stylesheet]').count(), 0); await p.context().close();
 }
 
+/* 6) 새 놀이: 조개 노래(순서 기억)와 힘 모아 밀기(협동). 다른 조개를 밟아도 막히지 않고, 바다가 열리는 때는 그대로다 */
+async function play(browser, origin) {
+  const p = await page(browser, '새놀이', PHONE);
+  await p.goto(origin + '/red-sea/index.html'); await p.locator('.rw-friends [data-friend=hyu]').tap(); const hand = await finger(p); let s = await peek(p); assert.equal(s.cast, true, '새 모델로 열려야 한다');
+  const go = async (x, d) => { const a = x - s.x, b = d - s.d, l = Math.hypot(a, b); if (l < 0.22) return hand.lift(); await hand.push(a, b, Math.max(0.35, Math.min(1, l / 1.4))); };
+  s = await until(p, o => o.phase === 'cross', 60000, '바다가 열려야 한다'); assert.ok(s.clock > 33.9 && s.clock < 34.6); let wrong = false, at = 0;
+  const from = Date.now();
+  while (s.phase === 'cross' && s.heave.state !== 'done') {
+    assert.ok(Date.now() - from < 70000, '새 놀이를 마치지 못함 ' + JSON.stringify(s));
+    const { shells, order, state } = s.song; at = Math.max(at, s.song.at);
+    if (state !== 'done') {
+      if (s.d < 19.6) await go(shells[1].x, 20.2);
+      else if (state === 'sleep') await go(shells[1].x, 20.2);
+      else if (!wrong) { const g = shells[order[2]]; if (Math.hypot(g.x - s.x, g.d - s.d) < 0.5) { await hand.lift(); await p.waitForTimeout(900); s = await peek(p); assert.ok(s.song.at < 3 && s.phase === 'cross'); assert.doesNotMatch(await p.locator('#rw-game').innerText(), /실패|틀렸|점수/); wrong = true; await shot(p, '07-조개노래'); } else await go(g.x, g.d); }
+      else { const g = shells[order[Math.min(2, s.song.at)]], near = Math.hypot(g.x - s.x, g.d - s.d) < 0.6; if (near && s.song.at < 3) await go(g.x, g.d - 1.6); else await go(g.x, g.d); }
+    } else if (s.heave.state === 'push' || s.heave.state === 'roll') { if (at !== 9) { at = 9; await shot(p, '08-힘모으기'); } await hand.push(0, 1); } else await go(s.heave.x, s.heave.d - 1.55);
+    await p.waitForTimeout(60); s = await peek(p);
+  }
+  assert.equal(s.heave.state, 'done'); assert.ok(wrong && s.seen.includes('song'), '고래상어 사진이 찍힌다'); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end');
+  await p.locator('#rw-end').waitFor(); const found = JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY)).found; assert.ok(found.song && found.push); assert.equal(await p.locator('.rw-found > div').count(), 5); assert.match(await p.locator('.rw-tease').innerText(), /출애굽기 15:22/); await shot(p, '09-다음이야기'); await p.context().close();
+}
+
 (async () => {
   await fs.mkdir(out, { recursive: true });
   const browser = await chromium.launch({ proxy, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const origin = await gameOrigin(browser);
   try {
     // 서로 저장을 나누지 않는 세 갈래를 함께 돌린다
-    await Promise.all([
-      idle(browser, origin).then(() => console.log('가만히 두어도 바다가 열리고 건넘')),
-      touch(browser, origin).then(seen => { console.log('터치 완주(초)', JSON.stringify(seen)); return edges(browser, origin); }).then(() => console.log('예외 기기·저장·묶은 파일')),
-      taps(browser, origin).then(() => { console.log('콕 눌러 걷기 완주'); return keys(browser, origin); }).then(() => console.log('키보드 완주'))
-    ]);
+    // 하나만 돌릴 때: node tools/test/full/red-sea-walk.js <폴더> idle|touch|edges|taps|keys|play
+    const flows = {
+      idle: () => idle(browser, origin).then(() => console.log('가만히 두어도 바다가 열리고 건넘')),
+      touch: () => touch(browser, origin).then(seen => console.log('터치 완주(초)', JSON.stringify(seen))), edges: () => edges(browser, origin).then(() => console.log('예외 기기·저장·묶은 파일')),
+      taps: () => taps(browser, origin).then(() => console.log('콕 눌러 걷기 완주')), keys: () => keys(browser, origin).then(() => console.log('키보드 완주')),
+      play: () => play(browser, origin).then(() => console.log('조개 노래·힘 모아 밀기·새 모델'))
+    }, only = process.argv[3], chain = async names => { for (const n of names) if (!only || only === n) await flows[n](); };
+    await Promise.all([chain(['idle', 'play']), chain(['touch', 'edges']), chain(['taps', 'keys'])]);
     assert.deepEqual(errors, []); console.log('no errors');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
