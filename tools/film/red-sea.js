@@ -83,7 +83,7 @@ function virtualClock({ fps }) { // 놀이 화면 안에서 먼저 실행된다
     while (want.length) {
       await page.evaluate(() => { FILM.skip = true; }); s = await page.evaluate(() => FILM.go(1)); if (s.song.state === 'done' && !song) song = s.now;
       const hit = want.findIndex(o => o.a === 'song' ? song && s.now - song >= (+o.b || 1.8) * 1000 : o.a === 'heave' ? s.heave.state === (o.b || 'push') && ++from % 12 === 0 : o.a === s.phase && (!o.b || (o.a === 'cross' ? s.d >= +o.b : s.since >= +o.b)));
-      if (hit >= 0) { const [o] = want.splice(hit, 1); await page.evaluate(() => { FILM.skip = false; FILM.go(1); }); await grab(o.k.replace(':', '_') + '.png'); console.log(o.k, '시각', (s.now / 1000).toFixed(1), 'd', s.d.toFixed(1), '그리기', s.calls, '세모', s.triangles, '조개', s.song.state, '돌', s.heave.state); }
+      if (hit >= 0) { const [o] = want.splice(hit, 1); await page.evaluate(() => { FILM.skip = false; FILM.go(1); }); await grab(o.k.replace(':', '_') + '.png'); if (o.a === 'end') for (const [i, src] of (await page.evaluate(() => [...document.querySelectorAll('.rw-found div')].map(e => (e.style.backgroundImage.match(/base64,([^"')]+)/) || [])[1]))).entries()) if (src) fs.writeFileSync(path.join(out, 'album_' + i + '.jpg'), Buffer.from(src, 'base64')); console.log(o.k, '시각', (s.now / 1000).toFixed(1), 'd', s.d.toFixed(1), '그리기', s.calls, '세모', s.triangles, '조개', s.song.state, '돌', s.heave.state); }
       if (s.step > LIMIT) { console.log('못 찾음', want.map(o => o.k).join(' '), JSON.stringify({ phase: s.phase, d: s.d, song: s.song, heave: s.heave })); break; }
     }
   } else {

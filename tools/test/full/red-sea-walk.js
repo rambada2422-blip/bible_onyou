@@ -159,7 +159,8 @@ async function play(browser, origin) {
     await p.waitForTimeout(60); s = await peek(p);
   }
   assert.equal(s.heave.state, 'done'); assert.ok(wrong && s.seen.includes('song'), '고래상어 사진이 찍힌다'); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end');
-  await p.locator('#rw-end').waitFor(); const found = JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY)).found; assert.ok(found.song && found.push); assert.equal(await p.locator('.rw-found > div').count(), 5); assert.match(await p.locator('.rw-tease').innerText(), /출애굽기 15:22/); await shot(p, '09-다음이야기'); await p.context().close();
+  await p.locator('#rw-end').waitFor(); const found = JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY)).found; assert.ok(found.song && found.push); assert.equal(await p.locator('.rw-found > div').count(), 5); assert.match(await p.locator('.rw-tease').innerText(), /출애굽기 15:22/);
+  await until(p, o => o.folk.every(d => d > 55), 25000, '바다에 남는 사람이 없어야 한다'); await shot(p, '09-다음이야기'); await p.context().close();
 }
 
 (async () => {

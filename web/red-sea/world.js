@@ -254,7 +254,7 @@
     for (const d of ds) for (const x of xs) {
       pos.push(x, ground(x, d), -d); uv.push(x / 3.2, d / 3.2);
       const under = clamp(depth(d) / DEEP, 0, 1), n = rnd();
-      const c = mix(mix('#E9C993', '#D8AF77', n), mix('#94786A', '#77655F', n), under);
+      const c = mix(mix('#E9C993', '#D8AF77', n), mix('#D2AC80', '#AF8B69', n), under);
       // 물벽 밑은 푸른빛이 번진다
       const foot = under * S(0.45, 1, Math.abs(x - center(d)) / half(d));
       c.lerp(K('#4E8790'), foot * 0.55);
@@ -278,14 +278,10 @@
         // 바람이 새긴 모래 물결과 알갱이
         float ph=d*6.4+5.5*fbm(w*.42)+.7*sin(w.x*.8),ripple=cos(ph)*.5+cos(ph*2.+1.)*.16,grain=noise(w*46.)-.5;
         outgoingLight*=1.+(ripple*.15*(1.-under*.55)+grain*.20)*near;outgoingLight*=.86+.30*fbm(w*.19+2.);
-        // 물가와 바다 밑바닥은 젖어 있다
-        float lap=ss(.55,-.05,vLand.y+.25*noise(w*.5))*(1.-under);outgoingLight*=1.-.34*lap-.16*under;
-        vec3 viewD=normalize(cameraPosition-vLand);float graze=pow(1.-max(0.,viewD.y),3.);
-        float pool=ss(.52,.64,fbm(w*vec2(.55,.32)+11.))*under;
-        outgoingLight=mix(outgoingLight,mix(vec3(.02,.09,.16),vec3(.20,.36,.38),uDawn)+uFog*uFog*graze*.55,pool*(.42+.4*graze));
-        outgoingLight+=pool*ss(.60,.78,noise(w*vec2(5.,2.2)+uTime*.7))*mix(vec3(.10,.15,.20),vec3(.5,.36,.18),uDawn)*near;
-        // 양쪽 물벽을 지나온 빛이 바닥에 일렁인다
         float edge=ss(.15,1.,abs(w.x-centerAt(d))/halfAt(d)),open=ss(0.,1.,(uOpen*81.-d)/20.);
+        // 물가만 젖어 있다. 바닷길은 마른 땅이다 (출 14:21-22, 29)
+        float lap=ss(.55,-.05,vLand.y+.25*noise(w*.5))*(1.-under)*(1.-open*ss(1.5,1.,abs(w.x-centerAt(d))/halfAt(d)));outgoingLight*=1.-.34*lap;
+        // 양쪽 물벽을 지나온 빛이 바닥에 일렁인다
         outgoingLight+=web(w*.85,uTime)*under*open*(.30+.70*edge)*mix(vec3(.10,.46,.56),vec3(.34,.52,.36),uDawn)*(.5+.5*near);
         outgoingLight+=under*open*edge*edge*mix(vec3(.0,.055,.085),vec3(.01,.07,.07),uDawn);
         gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
@@ -446,9 +442,9 @@
     put('rock_b', [[-9.4, 0.6, 1.7, 1.1, 0.2], [8.6, -9.2, 1.5, 0.3, 0.2], [-12, -6, 2.2, 2, 0.3], [9.4, 64, 2.0, 0.6, 0.2], [-13, -27, 3.0, 1, 0.4], [16, -30, 3.4, 2, 0.4]], { shadow: true });
     put('rock_c', [[6.4, 0.9, 0.9, 0.7, 0.1], [-6.2, -5.3, 0.8, 2.4, 0.08], [-5.9, 60.2, 1.0, 0.4, 0.08], [7.0, -12.5, 1.3, 1.9, 0.1]], { shadow: true });
     // 갈대밭: 홍해의 히브리말 이름은 '갈대 바다'다
-    const reeds = []; for (const [x, d, n] of [[-6.0, 1.7, 5], [6.4, 2.0, 5], [-8.6, 2.6, 4], [9.0, 2.7, 4], [5.4, 57.4, 3], [-5.2, 57.8, 3], [-9.5, 58.5, 4], [9.0, 59, 4], [-11, -1, 3], [11.5, -2, 3]]) for (let i = 0; i < n; i++) reeds.push([x + (rnd() - 0.5) * 1.9, d + (rnd() - 0.5) * 1.1, 0.75 + rnd() * 0.45, rnd() * 6.28, 0.04]);
+    const reeds = []; for (const [x, d, n] of [[-6.0, 1.7, 5], [6.4, 2.0, 5], [-8.6, 2.6, 4], [9.0, 2.7, 4], [5.4, 57.4, 3], [-5.2, 57.8, 3], [-9.5, 58.5, 4], [9.0, 59, 4], [-11, -1, 4], [11.5, -2, 4], [-8.4, 0.2, 5], [8.2, 0.4, 5], [-12.5, 1.2, 4], [13, 1.0, 4], [-7.4, 60.5, 4], [7.2, 61, 4]]) for (let i = 0; i < n; i++) reeds.push([x + (rnd() - 0.5) * 1.9, d + (rnd() - 0.5) * 1.1, 0.75 + rnd() * 0.45, rnd() * 6.28, 0.04]);
     put('reed', reeds, { sway: true, shadow: true });
-    put('palm', [[-9.2, -3.4, 1.55, 0.6, 0.1], [8.4, -0.9, 1.4, 2.6, 0.1], [10.4, -7.2, 1.75, 4.0, 0.1], [-8.2, 62.5, 1.6, 0.4, 0.1], [7.8, 64.5, 1.8, 3.4, 0.1], [11.5, 69, 2.0, 1.2, 0.1], [-13, 70, 2.1, 2.2, 0.1], [-7.8, -20, 1.6, 1, 0.1], [9.5, -24, 1.9, 5, 0.1]], { sway: true, shadow: true });
+    // 종려나무는 두지 않는다. 이 바닷가 본문에는 없고, 다음에 닿는 엘림에서 처음 나온다 (출 15:27)
     // 바닷가에 친 장막 (출 14:2, 9)
     put('tent', [[-5.4, -21.5, 1.25, 0.35], [4.6, -24.5, 1.35, -0.25], [-11, -30, 1.5, 0.1], [11.5, -19, 1.3, -0.7], [0.4, -33, 1.4, 0.05], [-17, -20, 1.4, 0.8]], { shadow: true });
     put('bundle', [[-3.3, -19.6, 1.1], [6.6, -21.8, 1.2], [5.6, -2.6, 0.95], [-5.6, -10.6, 1.0], [6.0, -13.8, 1.1]], { shadow: true });
@@ -573,14 +569,15 @@
     const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), s = new T.Vector3(1, 1, 1), v = new T.Vector3();
     let walked = 0;
     return {
-      people, clear: 0, reset() { walked = 0; },
+      people, clear: 0, around: null, reset() { walked = 0; }, // around: 길가의 큰 돌을 비켜 걷는다 { side, d, lane }
       // journey 0: 바닷가에서 기다린다. 1: 바다 가운데를 건너는 중이다.
       update(dt, t, journey, eye) {
         if (journey >= 1) walked += dt;
         const k = S(0, 1, journey);
         people.forEach((f, i) => {
           const far = Math.min(f.end, f.trip + walked * f.pace), go = far < f.end;
-          const lane = far > 53 ? kit.lerp(center(far) + f.side * (half(far) - f.lane), f.side * f.wide, S(53, 61, far)) : center(far) + f.side * (half(far) - f.lane - (far < 5 ? 3.5 * (1 - S(-4, 5, far)) : 0));
+          const a = this.around, by = a && a.side === f.side ? S(3.4, 1.5, Math.abs(far - a.d)) : 0, inset = f.lane + (by ? (a.lane + 0.25 * Math.sin(f.ph) - f.lane) * by : 0);
+          const lane = far > 53 ? kit.lerp(center(far) + f.side * (half(far) - f.lane), f.side * f.wide, S(53, 61, far)) : center(far) + f.side * (half(far) - inset - (far < 5 ? 3.5 * (1 - S(-4, 5, far)) : 0));
           f.d = kit.lerp(f.home.d, far, k); f.x = kit.lerp(f.home.x, lane, k);
           const moving = (k > 0 && k < 1) || (journey >= 1 && go), step = moving ? Math.abs(Math.sin(t * 5.2 + f.ph)) : 0;
           if (f.body) {
