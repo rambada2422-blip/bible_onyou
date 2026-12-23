@@ -60,6 +60,8 @@ SEG={ # 이름:(컷, 시작, 끝 프레임, 출력 초, 역재생, 불기둥 지
 'A5a':('c06',0,207,15.0,0,0,lambda u:(672,352,1.0+.03*u),lambda x,u:tone(x,1.24,.12,1.06)),
 'A5b':('c06',210,361,11.0,0,0,lambda u:(672,400,1.0+.02*u),lambda x,u:tone(x,1.24,.12,1.06)),
 'A7a':('c08',0,137,11.0,0,1,lambda u:(672,281+10*u,1.0),lambda x,u:tone(x,1.02,.12,1.04)),
+'K1':('c08',4,66,4.5,0,1,lambda u:(690-10*u,585-95*u,1.72-.06*u),lambda x,u:tone(x,1.22,.14,1.04)),
+'K2':('c08',66,137,4.5,0,1,lambda u:(1010,400-215*sm(u*1.1),1.72+.22*u),lambda x,u:tone(x,1.10,.14,1.04)),
 'A7b':('c08',139,262,10.0,0,0,lambda u:(672,440-159*sm(u*1.5),1.0),lambda x,u:tone(x,1.20,.10,1.04)),
 'A7c':('c08',264,361,8.5,0,0,lambda u:(672+20*u,340+12*u,1.0+.07*u),lambda x,u:tone(x,1.12,.10,1.04)),
 'A13a':('c06',0,205,8.0,1,0,lambda u:(672,352,1.03-.03*u),lambda x,u:dawn(x,150-20*u,u)),
@@ -75,7 +77,7 @@ def run(k,only=None):
     p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','24','-i','-','-c:v','libx264','-crf','8','-preset','veryfast','-pix_fmt','yuv444p',S+f'clips/{k}.mp4'],stdin=subprocess.PIPE)
     for j,f in enumerate(interp(fr,n)):
         u=j/(n-1); x=np.clip(gr(crop(f,*cr(u)).astype(np.float32)/255,u),0,1)
-        if k=='A14b': x=x[:,::-1]
+        if k in('A14b','K2'): x=x[:,::-1]
         p.stdin.write((x*255+.5).astype(np.uint8).tobytes())
     p.stdin.close(); p.wait(); print('DONE',k,n,flush=True)
 if __name__=='__main__':
