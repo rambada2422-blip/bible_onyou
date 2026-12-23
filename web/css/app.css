@@ -1222,10 +1222,10 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .journal-cards .vslot-mark {color:#43587b}
 
 /* 2팀 · 타임머신 모형과 탐험대의 세 가지 도구 */
-.entry-campaign .btn.entry-pillars,.entry-campaign #campaign-family-again {
+.entry-campaign .btn.entry-pillars,.entry-campaign #sea-run,.entry-campaign #campaign-family-again {
   color:#fff4d6;background:#184559;box-shadow:inset 0 0 0 2px #9fc9ce;font-size:17px
 }
-.entry-campaign .btn.entry-pillars:active,.entry-campaign #campaign-family-again:active,.campaign-card .btn.plain:active {
+.entry-campaign .btn.entry-pillars:active,.entry-campaign #sea-run:active,.entry-campaign #campaign-family-again:active,.campaign-card .btn.plain:active {
   color:#fffaf1;background:#093247
 }
 .entry-signal:not(:empty) {font-size:15px;color:#ffe4a0;text-align:center;margin-top:8px}

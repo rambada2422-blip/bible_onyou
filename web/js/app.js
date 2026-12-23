@@ -532,7 +532,7 @@
         leg ? el('button', { class: 'btn wide', id: 'road-continue', on: { click: function () { startLeg(leg.id); } } },
           (road.started ? '이어 하기 · ' : '탐험 시작 · ') + leg.title)
           : roadAlbumButton(road),
-        leg && leg.id === 'sea' ? seaRunLink('sea-run', 'btn plain wide entry-pillars') : null,
+        leg && leg.id === 'sea' ? seaRunLink('sea-run', 'btn plain wide') : null,
         el('button', { class: 'btn plain wide entry-pillars', on: { click: function () { app.openPillars(); } } }, '구름 기둥과 불 기둥 따라가기'));
     var legRows = !road.open ? null : campaign.legsFor().map(function (l, i) {
       var done = !!road.done[l.id], now = leg && leg.id === l.id, open = done || now;
