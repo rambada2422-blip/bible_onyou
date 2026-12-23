@@ -690,7 +690,7 @@
       render() {
         if (!window.RedSeaFull) resolution.frame(); // RedSeaFull: 사진·영상을 찍을 때 화질을 낮추지 않는다
         // 오래 버벅이는 기기에서는 그림자부터 끈다. 발밑의 둥근 그림자는 그대로 남는다.
-        if (lift.on && !window.RedSeaFull) { const now = performance.now(), gap = now - (lift.last || now); lift.last = now; if (gap > 5 && gap < 1000) { lift.slow = clamp(lift.slow + (gap > 42 ? 1 : -1.5), 0, 60); if (lift.slow >= 60) { lift.on = false; fire.castShadow = false; } } }
+        if (lift.on && !window.RedSeaFull) { const now = performance.now(), gap = now - (lift.last || now); lift.last = now; if (gap > 5 && gap < 1000) { lift.slow = clamp(lift.slow + (gap > 42 ? Math.min(gap, 250) : -1.5 * gap), 0, 1500); if (lift.slow >= 1500) { /* 장 수가 아니라 느렸던 시간(1.5초)으로 본다. 느린 기기일수록 빨리 가벼워져야 한다 */ lift.on = false; fire.castShadow = false; } } }
         renderer.render(scene, camera);
       },
       get shadowed() { return lift.on; },

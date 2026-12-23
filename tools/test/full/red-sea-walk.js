@@ -18,13 +18,15 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const errors = [];
 const peek = p => p.evaluate(() => window.RedSeaRun.peek());
 const shot = (p, name) => p.screenshot({ path: path.join(out, name + '.png') });
+// 시간은 게임 속 시계로 잰다. 여러 시험을 함께 돌려 화면이 느려지면 게임 시계도 천천히 가므로, 벽시계로 재면 멀쩡한 게임이 떨어진다.
+// 게임이 아예 멈춘 것은 벽시계 한도(여섯 배)로 잡는다.
 async function until(p, test, max, what) {
-  const from = Date.now(); let s;
-  while (Date.now() - from < max) { s = await peek(p); if (test(s)) return s; await p.waitForTimeout(80); }
+  const from = Date.now(), begun = (await peek(p)).t; let s;
+  while (Date.now() - from < max * 6) { s = await peek(p); if (test(s)) return s; if ((s.t - begun) * 1000 > max) break; await p.waitForTimeout(80); }
   throw Error(what + ' · ' + JSON.stringify(s));
 }
 async function page(browser, name, options) {
-  const context = await browser.newContext(options), p = await context.newPage(); p.setDefaultTimeout(20000);
+  const context = await browser.newContext(options), p = await context.newPage(); p.setDefaultTimeout(60000);
   p.on('pageerror', e => errors.push(name + ': ' + e.message)); return p;
 }
 // 지금 가야 할 곳: 따라오는 양이 있으면 그 가족, 없으면 가장 가까운 양
@@ -41,10 +43,25 @@ async function finger(p) {
     async lift() { if (down) { await send('touchEnd'); down = false; } }
   };
 }
+// 정한 자리에 멈춰 서는 손. 화면 한 장마다 페이지 안에서 제 위치를 보고 민다.
+// 밖에서 위치를 읽어 밀면, 컴퓨터가 바쁠 때 읽는 사이에 몇 미터를 지나쳐 조개를 건너뛴다.
+async function walker(p) {
+  await p.evaluate(() => {
+    const c = document.getElementById('rw-view'), W = window.__walk = { to: null }; let down = false;
+    const send = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    (function step() {
+      const s = window.RedSeaRun.peek(), g = W.to, ox = innerWidth / 2, oy = innerHeight * 0.76; let x = 0, y = 0, k = 0;
+      if (g && g.push) { [x, y] = g.push; k = 1; } else if (g) { x = g.x - s.x; y = g.d - s.d; const l = Math.hypot(x, y); k = l < 0.22 ? 0 : Math.max(0.4, Math.min(1, l / 1.2)); }
+      if (k) { const l = Math.hypot(x, y); if (!down) { down = true; send('pointerdown', ox, oy); } send('pointermove', ox + x / l * 46 * k, oy - y / l * 46 * k); } else if (down) { down = false; send('pointerup', ox, oy); }
+      requestAnimationFrame(step);
+    })();
+  });
+  return to => p.evaluate(v => { window.__walk.to = v; }, to);
+}
 async function run(p, move, stop, max = 75000) {
   const from = Date.now(), seen = {}, begun = (await peek(p)).t; let home = null;
-  while (Date.now() - from < max) {
-    const s = await peek(p); if (!seen[s.phase]) { seen[s.phase] = +(s.t - begun).toFixed(1); if (s.phase === 'open') seen.night = s.clock; }
+  while (Date.now() - from < max * 6) {
+    const s = await peek(p); if ((s.t - begun) * 1000 > max) break; if (!seen[s.phase]) { seen[s.phase] = +(s.t - begun).toFixed(1); if (s.phase === 'open') seen.night = s.clock; }
     if (home === null && s.phase === 'beach' && s.families.every(f => f.home)) seen.allHome = home = s.clock;
     if (s.phase === stop) { await move(null, s); return { s, seen }; }
     if (s.phase === 'beach') {
@@ -145,21 +162,21 @@ async function edges(browser, origin) {
 async function play(browser, origin) {
   const p = await page(browser, '새놀이', PHONE);
   await p.goto(origin + '/red-sea/index.html'); await p.locator('.rw-friends [data-friend=hyu]').tap(); const hand = await finger(p); let s = await peek(p); assert.equal(s.cast, true, '새 모델로 열려야 한다');
-  const go = async (x, d) => { const a = x - s.x, b = d - s.d, l = Math.hypot(a, b); if (l < 0.22) return hand.lift(); await hand.push(a, b, Math.max(0.25, Math.min(1, l / 3))); };
+  const walk = await walker(p), go = (x, d) => walk({ x, d });
   s = await until(p, o => o.phase === 'cross', 60000, '바다가 열려야 한다'); assert.ok(s.clock > 33.9 && s.clock < 34.6); let wrong = false, at = 0;
-  const from = Date.now();
+  const from = Date.now(), begun = s.t;
   while (s.phase === 'cross' && s.heave.state !== 'done') {
-    assert.ok(Date.now() - from < 70000, '새 놀이를 마치지 못함 ' + JSON.stringify(s));
+    assert.ok(s.t - begun < 70 && Date.now() - from < 420000, '새 놀이를 마치지 못함 ' + JSON.stringify(s));
     const { shells, order, state } = s.song; at = Math.max(at, s.song.at);
     if (state !== 'done') {
       if (s.d < 19.6) await go(shells[1].x, 20.2);
       else if (state === 'sleep') await go(shells[1].x, 20.2);
-      else if (!wrong) { const g = shells[order[2]]; if (Math.hypot(g.x - s.x, g.d - s.d) < 0.5) { await hand.lift(); await p.waitForTimeout(900); s = await peek(p); assert.ok(s.song.at < 3 && s.phase === 'cross'); assert.doesNotMatch(await p.locator('#rw-game').innerText(), /실패|틀렸|점수/); wrong = true; await shot(p, '07-조개노래'); } else await go(g.x, g.d); }
+      else if (!wrong) { const g = shells[order[2]]; if (Math.hypot(g.x - s.x, g.d - s.d) < 0.5) { await walk(null); await p.waitForTimeout(900); s = await peek(p); assert.ok(s.song.at < 3 && s.phase === 'cross'); assert.doesNotMatch(await p.locator('#rw-game').innerText(), /실패|틀렸|점수/); wrong = true; await shot(p, '07-조개노래'); } else await go(g.x, g.d); }
       else { const g = shells[order[Math.min(2, s.song.at)]], near = Math.hypot(g.x - s.x, g.d - s.d) < 0.6; if (near && s.song.at < 3) await go(g.x, g.d - 1.6); else await go(g.x, g.d); }
-    } else if (s.heave.state === 'push' || s.heave.state === 'roll') { if (at !== 9) { at = 9; await shot(p, '08-힘모으기'); } await hand.push(0, 1); } else await go(s.heave.x, s.heave.d - 1.55);
+    } else if (s.heave.state === 'push' || s.heave.state === 'roll') { if (at !== 9) { at = 9; await shot(p, '08-힘모으기'); } await walk({ push: [0, 1] }); } else await go(s.heave.x, s.heave.d - 1.55);
     await p.waitForTimeout(60); s = await peek(p);
   }
-  assert.equal(s.heave.state, 'done'); assert.ok(wrong && s.seen.includes('song'), '고래상어 사진이 찍힌다'); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end');
+  await walk(null); assert.equal(s.heave.state, 'done'); assert.ok(wrong, '다른 조개를 먼저 밟아 본다'); assert.ok(s.seen.includes('song'), '고래상어 사진이 찍힌다 ' + JSON.stringify({ seen: s.seen, song: s.song, d: s.d })); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end');
   await p.locator('#rw-end').waitFor(); const found = JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY)).found; assert.ok(found.song && found.push); assert.equal(await p.locator('.rw-found > div').count(), 5); assert.match(await p.locator('.rw-tease').innerText(), /출애굽기 15:22/);
   await until(p, o => o.folk.every(d => d > 55), 25000, '바다에 남는 사람이 없어야 한다'); await shot(p, '09-다음이야기'); await p.context().close();
 }
