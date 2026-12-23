@@ -6,39 +6,35 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const {execFileSync} = require('child_process');
 
 const root = path.join(__dirname, '..');
 const source = path.join(root, 'dist', 'preview.html');
 const target = path.join(root, 'dist', 'passover-sian.html');
 
-if (!fs.existsSync(source)) execFileSync(process.execPath, [path.join(root, 'tools', 'build.js')], {stdio:'inherit'});
-const lines = fs.readFileSync(source, 'utf8').split('\n');
-const head = '<script>window.BO = window.BO || {}; BO.palaceAudio = ';
-const at = lines.findIndex(line => line.startsWith(head));
-if (at < 0) throw new Error('preview.html에서 그림·소리 묶음 줄을 찾지 못했습니다.');
-
-// 큰 묶음 줄을 실행해 표를 읽고, 유월절 방·그 밤·출발에 쓰는 항목만 남긴다.
-const box = {};
-box.window = box;
-vm.runInNewContext(lines[at].slice('<script>'.length, -'</script>'.length), box);
 const keep = {
   palaceWatchImages: ['midnight-mourn', 'midnight-family', 'road'],
-  sceneAudio: ['passover-ready', 'passover-table', 'palace-midnight-house', 'palace-midnight-road']
+  sceneAudio: ['passover-ready', 'passover-table', 'palace-midnight-house', 'palace-midnight-road'],
+  '': ['passoverAttire']
 };
-const parts = ['window.BO = window.BO || {};'];
-for (const name of Object.keys(box.BO)) {
-  if (typeof box.BO[name] === 'string') { parts.push('BO.' + name + ' = ' + JSON.stringify(box.BO[name]) + ';'); continue; }
-  const wanted = keep[name], table = {};
-  if (wanted) for (const key of wanted) {
-    if (!box.BO[name][key]) throw new Error('BO.' + name + '에 ' + key + '가 없습니다.');
-    table[key] = box.BO[name][key];
-  }
-  parts.push('BO.' + name + ' = ' + JSON.stringify(table) + ';');
+const block = /^<script type="application\/octet-stream" data-bo-table="([^"]*)" data-bo-key="([^"]+)">/;
+let sourceText = fs.existsSync(source) ? fs.readFileSync(source, 'utf8') : '';
+if (!sourceText.includes('data-bo-table=')) {
+  execFileSync(process.execPath, [path.join(root, 'tools', 'build.js')], {stdio:'inherit'});
+  sourceText = fs.readFileSync(source, 'utf8');
 }
-if (!/^data:image\/jpeg;base64,/.test(box.BO.passoverAttire || '')) throw new Error('preview.html에 떠날 차림 그림(BO.passoverAttire)이 없습니다.');
-lines[at] = '<script>' + parts.join(' ') + '</script>';
+const wanted = new Set(Object.entries(keep).flatMap(([name, keys]) => keys.map(key => name + '/' + key)));
+const tables = {};
+const lines = sourceText.split('\n').filter(line => {
+  const match = block.exec(line);
+  if (match && match[1]) tables[match[1]] = {};
+  return !match || wanted.delete(match[1] + '/' + match[2]);
+});
+if (wanted.size) throw new Error('유월절 자료 누락 ' + [...wanted].join(', '));
+
+// 빈 표도 유지해야 시안이 제외한 소리를 외부 파일에서 다시 찾지 않는다.
+const firstMedia = lines.findIndex(line => block.test(line));
+lines.splice(firstMedia, 0, '<script>window.BO = window.BO || {}; Object.assign(BO, ' + JSON.stringify(tables) + ');</script>');
 
 // 시작 화면: 무음/소리, 처음부터/이어서, 예전 방식, 예전 저장을 고른다. 방에서 '← 시안 메뉴'로 돌아온다.
 const launcher = `
@@ -99,7 +95,7 @@ const launcher = `
 })();
 </script>
 `;
-const end = lines.findIndex((line, i) => i > at && line.trim().startsWith('</body>'));
+const end = lines.findLastIndex(line => line.trim().startsWith('</body>'));
 if (end < 0) throw new Error('</body>를 찾지 못했습니다.');
 lines.splice(end, 0, launcher);
 fs.writeFileSync(target, lines.join('\n'));

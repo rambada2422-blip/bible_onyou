@@ -6,7 +6,8 @@
     const key=actor+'-'+expression;
     if (!faces.has(key)) {
       const xml=BO.art[actor+'-avatar'];
-      if(!xml) return BO.app2d.pic(actor+'-avatar','','');
+      // A raster portrait already has a painted face. Only the legacy vector avatars have an editable mouth.
+      if(!xml || xml.includes('<image ') || BO.rasterURLs?.[actor+'-avatar']) return BO.app2d.pic(actor+'-avatar','','');
       const svg=new DOMParser().parseFromString(xml,'image/svg+xml');
       const mouth=svg.querySelector('path[stroke="#B8574B"],path[fill="#B8574B"]');
       if(mouth){

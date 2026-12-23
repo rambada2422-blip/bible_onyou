@@ -140,7 +140,7 @@ const debug = !!process.env.DEBUG;
       await checkHubLocked(tier + ' 처음');
       /* ② 구성 안내의 단추로 EX-02 */
       await open(origin + '/index.html');
-      await page.getByRole('button', { name: '구성 안내 (선생님·부모님용)' }).click();
+      await page.getByRole('button', { name: '보호자용 구성 안내', exact: true }).click();
       const buttons = await page.locator('[data-review]').evaluateAll(bs => bs.map(b => b.dataset.review + '|' + b.textContent));
       const expected = await page.evaluate(() => BO.content.timeline.filter(n => !n.playable && BO.content.scenes[n.id]).map(n => n.id));
       assert.deepEqual(buttons.map(b => b.split('|')[0]), expected, '미리보기 단추가 자료 있는 잠긴 장면과 다르다');

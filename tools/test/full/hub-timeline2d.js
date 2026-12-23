@@ -137,7 +137,7 @@ const sizes = [[360, 640], [390, 844]];
       await page.locator('.hub').waitFor();
       // 단계를 고르기 전의 구성 안내에는 단추 대신 안내만 있다.
       await fresh();
-      await button('구성 안내 (선생님·부모님용)').click();
+      await button('보호자용 구성 안내').click();
       assert.equal(await preview.count(), 0);
       assert.match(await page.locator('.page-body').innerText(), /단계를 고르면 이 자리에 미리보기 단추가 생깁니다/);
 

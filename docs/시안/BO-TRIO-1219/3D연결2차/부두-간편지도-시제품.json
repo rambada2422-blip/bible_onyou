@@ -1,0 +1,51 @@
+{
+  "field": [
+    {
+      "id": "hyu",
+      "kind": "full"
+    },
+    {
+      "id": "choeon",
+      "kind": "full"
+    },
+    {
+      "id": "onwoo",
+      "kind": "full"
+    }
+  ],
+  "picks": [
+    {
+      "name": "휴",
+      "assets": [
+        {
+          "id": "hyu",
+          "kind": "avatar"
+        }
+      ]
+    },
+    {
+      "name": "최온",
+      "assets": [
+        {
+          "id": "choeon",
+          "kind": "avatar"
+        }
+      ]
+    },
+    {
+      "name": "온우",
+      "assets": [
+        {
+          "id": "onwoo",
+          "kind": "avatar"
+        }
+      ]
+    }
+  ],
+  "cardActions": [
+    "수첩 보기",
+    "길 찾기",
+    "곁 살피기"
+  ],
+  "errors": []
+}

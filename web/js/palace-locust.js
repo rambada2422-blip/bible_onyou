@@ -104,7 +104,20 @@
     const young=app.palaceWatch.young(7);
     // 영상 뒤 처음 열리는 칸은 동풍부터 (아직 아무것도 기록하지 않았을 때만).
     if(young&&view==='field'&&!marks.east&&!marks.twig&&!marks.basket)view='east';
-    hero.dataset.locustView=view;
+    hero.dataset.locustView=view;delete hero.dataset.locustTodo;delete hero.dataset.locustNudge;hero.tourNudge=null;
+    // 8~10세: 이 칸에서 기록할 것이 남은 동안 표시한다. 그동안 아래 '다음'은 옅고, 밭 사진의 두 원은 금빛이다 (우박·흑암과 같은 규칙).
+    // (12-17 아이 흉내 13판: 진한 '지나간 밭으로'·'서풍 기록으로'만 거듭 눌렀고 사진의 원은 누르지 않았다.)
+    // 12-18 고침 71: 11세 이상은 원정에서 할 일 전에 '다음'을 눌러 알림만 뜬 뒤에만 (palace.js가 data-tour-nudge를 붙임) 표시한다.
+    // 지나간 밭은 두 원을 금빛으로, 바람 칸은 아래 '다음'만 옅게 (방향 단추는 늘 진하다), 서풍을 기록했는데 다른 칸이 남았으면 그 칸 단추.
+    // 할 일을 마치면 표시를 거둔다.
+    function markTodo(pending){
+      if(young){hero.toggleAttribute('data-locust-todo',pending);return;}
+      if(hero.dataset.tourNudge!=='locust')return;
+      const other=view==='west'&&!pending?(!marks.east?'east':!(marks.twig||marks.basket)?'field':''):'';
+      if(pending)hero.dataset.locustNudge=view==='field'?'pins':'wind';
+      else if(other)hero.dataset.locustNudge=other;
+      else{delete hero.dataset.locustNudge;delete hero.dataset.tourNudge;}
+    }
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);slot.replaceChildren(tools);
     function mark(key){marks[key]=true;app.save();}
@@ -154,7 +167,7 @@
       for(const [key,spot] of [['twig',twig],['basket',basket]]){
         const ring=pin(spot.name,spot.x,spot.y,()=>{
           if(!marks[key]){mark(key);shutter();}
-          ring.setAttribute('aria-pressed','true');
+          ring.setAttribute('aria-pressed','true');markTodo(false);
           inset.replaceChildren(photo(spot.detailPhoto,spot.name+' 확대'));
           inset.setAttribute('aria-label',spot.name+' 크게 보기');
           inset.hidden=false;
@@ -173,7 +186,7 @@
         });
         ring.setAttribute('aria-pressed',String(!!marks[key]));hero.append(ring);
       }
-      status.textContent=guidance();
+      status.textContent=guidance();markTodo(!count());hero.tourNudge=()=>markTodo(!count());
       tools.append(status);
       if(young)status.dataset.youngTask='';
       else{
@@ -220,7 +233,7 @@
         compare.hidden=!(marks.east&&marks.west);
         map.classList.remove('retrace');
         vane.style.left=(16+value*17)+'%';
-        clue.hidden=!(young&&east||value===end);
+        clue.hidden=!(young&&east||value===end);markTodo(!marks[side]);
         status.textContent=value===end?(young?'방향을 기록했어요.':wind+' · '+instruction+' 기록했어요.'):
           young?'깃발을 보고 방향을 골라요.':app.state.tier==='t3'?'바람의 이름은 어디에서 따왔을까요? 떼가 갈 쪽을 골라요.':'깃발을 보고 떼가 갈 쪽을 고르거나 손잡이를 끌어요.';
       }
@@ -230,7 +243,7 @@
         sync();
       }
       slider.addEventListener('input',()=>move(Number(slider.value)));
-      sync();tools.append(track,status,step);
+      sync();tools.append(track,status,step);hero.tourNudge=()=>markTodo(!marks[side]);
       if(!young&&survey&&app.locustNotebook)tools.append(app.locustNotebook(marks,false,openMediaDialog));
       tools.append(compare);
       if(young)track.dataset.youngTask='';

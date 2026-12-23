@@ -39,6 +39,11 @@ window.KilnLens = (() => {
 
     let x = .3, y = .47, active = null, moved = false, finished = false;
     let startX = 0, startY = 0;
+    // 더미 밖을 여러 번 짚으면 (8~10세 세 번, 11세 이상 다섯 번) 관측틀이 바닥 더미로 0.8초 동안 미끄러져 가서 머문다
+    // (동작 줄이기에서는 바로). 머무는 동안 끌지 않고 짚으면 그 자리를 기록하고, 끌면 전처럼 손가락을 따라간다.
+    // (12-17 아이 흉내 9판: 글을 읽지 않는 아이는 금빛 단서 단추와 사진 가운데만 눌러 관측틀을 더미로 옮기지 못했다.)
+    let misses = 0, parked = false, glide = 0, handled = -1e9, pressed = -1e9;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
     function draw() {
       const w = frame.clientWidth, h = frame.clientHeight;
       lens.style.left = x * 100 + '%';
@@ -55,10 +60,26 @@ window.KilnLens = (() => {
       y = clamp((event.clientY - r.top) / r.height);
       draw();
     }
+    function stopGlide() { if (glide) cancelAnimationFrame(glide); glide = 0; }
+    function aim() {
+      parked = true; misses = 0; stopGlide();
+      const from = [x, y], start = performance.now();
+      const step = now => {
+        if (!frame.isConnected || finished) { glide = 0; return; }
+        const k = still.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 800)), e = k * k * (3 - 2 * k);
+        x = from[0] + (.73 - from[0]) * e; y = from[1] + (.83 - from[1]) * e; draw();
+        if (k < 1) glide = requestAnimationFrame(step);
+        else { glide = 0; status.textContent = '화덕 곁 바닥이 관측틀 안에 보여요.'; }
+      };
+      glide = requestAnimationFrame(step);
+    }
     function inspect(event) {
+      // 미끄러져 가는 동안 짚으면 다 옮겨 간 자리에서 살핀다.
+      if (glide) { stopGlide(); x = .73; y = .83; draw(); }
       const rx = [.23,.19,.17][age], ry = [.18,.15,.13][age];
       if (((x-.73)/rx)**2 + ((y-.83)/ry)**2 > 1) {
         status.textContent = '바닥에 쌓인 자리로 조금 더 옮겨 보세요.';
+        if (!parked && ++misses >= (age === 0 ? 3 : 5)) aim();
         return;
       }
       if (finished) return;
@@ -80,24 +101,28 @@ window.KilnLens = (() => {
     frame.onpointerdown = event => {
       if (!event.isPrimary) return;
       active=event.pointerId; moved=false; startX=event.clientX; startY=event.clientY;
-      frame.setPointerCapture(active); moveAt(event);
+      // 도움으로 더미에 머무는 동안에는 끌 때만 관측틀이 손가락을 따라간다.
+      frame.setPointerCapture(active); if (!parked) moveAt(event);
     };
     frame.onpointermove = event => {
       if (event.pointerId!==active) return;
       moved ||= Math.hypot(event.clientX-startX,event.clientY-startY)>6;
-      moveAt(event);
+      if (parked && !moved) return;
+      parked = false; stopGlide(); moveAt(event);
     };
     frame.onpointerup = event => {
       if (event.pointerId!==active) return;
-      moveAt(event); active=null;
-      if (moved || event.pointerType==='touch') inspect(event);
+      if (!parked) moveAt(event);
+      active=null;
+      if (moved || event.pointerType==='touch') { handled = performance.now(); inspect(event); }
     };
     frame.onpointercancel = () => { active=null; };
-    frame.onclick = inspect;
+    // 짚거나 끈 것은 pointerup에서 이미 살폈다. 뒤따르는 click으로 다시 살피거나 헛짚음을 두 번 세지 않는다.
+    frame.onclick = event => { if (event.detail && performance.now() - handled < 700) return; inspect(event); };
     frame.onkeydown = event => {
       const dir = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
       if (!dir) return;
-      event.preventDefault();
+      event.preventDefault(); parked = false; stopGlide();
       x=clamp(x+.09*dir[0]); y=clamp(y+.09*dir[1]); draw();
     };
     function control(button, action) {
@@ -111,7 +136,12 @@ window.KilnLens = (() => {
       button.onclick=action;
     }
     control(target, () => { x = .73; y = .83; draw(); status.textContent='화덕 곁 바닥이 관측틀 안에 보여요.'; });
-    control(record, inspect);
+    // 손가락으로 누르면 pointerup과 click이 둘 다 온다. 한 번만 살핀다.
+    control(record, event => {
+      if (event?.type === 'click' && event.detail && performance.now() - pressed < 700) return;
+      if (event?.type === 'pointerup') pressed = performance.now();
+      inspect(event);
+    });
     photo.onload = draw;
     if (typeof ResizeObserver !== 'undefined') {
       const resize = new ResizeObserver(() => {

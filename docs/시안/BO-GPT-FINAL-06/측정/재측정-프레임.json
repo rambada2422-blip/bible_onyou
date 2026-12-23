@@ -1,0 +1,28 @@
+{
+  "idle": {
+    "samples": 32,
+    "msMedian": 83.40000000000055,
+    "ms95": 133.29999999999973,
+    "drawsMedian": 128,
+    "trianglesMedian": 63234,
+    "pixelBuffer": [
+      329,
+      713
+    ],
+    "textureCount": 9,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "walking": {
+    "samples": 39,
+    "msMedian": 83.20000000000073,
+    "ms95": 116.60000000000036,
+    "drawsMedian": 123,
+    "trianglesMedian": 60694,
+    "pixelBuffer": [
+      329,
+      713
+    ],
+    "textureCount": 9,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  }
+}

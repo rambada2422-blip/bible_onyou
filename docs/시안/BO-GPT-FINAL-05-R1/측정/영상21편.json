@@ -1,0 +1,170 @@
+[
+  {
+    "file": "assets/jordan-observation.mp4",
+    "bytes": 4932716,
+    "width": 1280,
+    "height": 720,
+    "duration": 8,
+    "frames": 1
+  },
+  {
+    "file": "assets/red-sea/crossing-crowd.mp4",
+    "bytes": 9024950,
+    "width": 768,
+    "height": 512,
+    "duration": 30,
+    "frames": 1
+  },
+  {
+    "file": "assets/red-sea/family.mp4",
+    "bytes": 9355602,
+    "width": 1280,
+    "height": 720,
+    "duration": 12,
+    "frames": 1
+  },
+  {
+    "file": "assets/red-sea/red-sea.mp4",
+    "bytes": 9832294,
+    "width": 768,
+    "height": 512,
+    "duration": 48,
+    "frames": 1
+  },
+  {
+    "file": "assets/wilderness/cloud-lift.mp4",
+    "bytes": 1577890,
+    "width": 960,
+    "height": 540,
+    "duration": 6,
+    "frames": 1
+  },
+  {
+    "file": "assets/wilderness/morning-dew.mp4",
+    "bytes": 2397755,
+    "width": 960,
+    "height": 540,
+    "duration": 10,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/01.mp4",
+    "bytes": 24760157,
+    "width": 1920,
+    "height": 1080,
+    "duration": 75.791667,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/02.mp4",
+    "bytes": 19121797,
+    "width": 1920,
+    "height": 1080,
+    "duration": 51.583333,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/03.mp4",
+    "bytes": 12784172,
+    "width": 1920,
+    "height": 1080,
+    "duration": 41.333333,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/04.mp4",
+    "bytes": 12510062,
+    "width": 1920,
+    "height": 1080,
+    "duration": 38.25,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/05.mp4",
+    "bytes": 15427877,
+    "width": 1920,
+    "height": 1080,
+    "duration": 36.75,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/06.mp4",
+    "bytes": 12806278,
+    "width": 1920,
+    "height": 1080,
+    "duration": 42.583333,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/07.mp4",
+    "bytes": 20406111,
+    "width": 1920,
+    "height": 1080,
+    "duration": 57.458333,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/08.mp4",
+    "bytes": 18315029,
+    "width": 1920,
+    "height": 1080,
+    "duration": 47.541667,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/09.mp4",
+    "bytes": 13887291,
+    "width": 1920,
+    "height": 1080,
+    "duration": 57.666667,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-palace/10.mp4",
+    "bytes": 12747082,
+    "width": 1920,
+    "height": 1080,
+    "duration": 48.5,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-plagues/plague-02.mp4",
+    "bytes": 1497634,
+    "width": 720,
+    "height": 1080,
+    "duration": 6,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-plagues/plague-03.mp4",
+    "bytes": 2010348,
+    "width": 720,
+    "height": 1080,
+    "duration": 6,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-plagues/plague-05.mp4",
+    "bytes": 1577653,
+    "width": 720,
+    "height": 1080,
+    "duration": 6,
+    "frames": 2
+  },
+  {
+    "file": "videos/exodus-plagues/plague-06.mp4",
+    "bytes": 1385160,
+    "width": 720,
+    "height": 1080,
+    "duration": 6,
+    "frames": 1
+  },
+  {
+    "file": "videos/exodus-plagues/plague-07.mp4",
+    "bytes": 2612331,
+    "width": 720,
+    "height": 1080,
+    "duration": 6,
+    "frames": 1
+  }
+]

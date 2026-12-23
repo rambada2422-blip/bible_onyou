@@ -15,6 +15,10 @@
 }
 * { box-sizing: border-box; }
 html, body, #kilnApp { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+/* 고침 105 (12-19): 맨 위에서 아래로 끌어도 '당겨서 새로 고침'으로 다시 열리지 않게 (뿌리 html에만 듣는다). */
+html { overscroll-behavior-y: none; }
+/* 고침 106 (12-19): 아이폰·아이패드 사파리에서 그림·영상을 길게 누르면 '사진 저장·복사' 메뉴가 뜨지 않게 한다. */
+img, video { -webkit-touch-callout: none; }
 body { background: var(--night); color: var(--paper); }
 [hidden] { display: none !important; }
 button { min-height: 44px; padding: 8px 14px; border: 1px solid #efe0bf66; border-radius: 8px; background: #203c35ed; color: var(--paper); font: inherit; font-weight: 650; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -71,6 +75,9 @@ button:disabled { opacity: .55; cursor: default; }
 #kilnChoices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: .8rem; }
 #kilnChoices button { border-color: #20392d; }
 #kilnChoices button:first-child, #kilnChoices .primary { background: #ffda93; color: #2f3428; border-color: #bf914c; }
+/* 화덕 곁 살펴보기와 사진 고르기: 단서 단추가 관측틀·사진보다 눈에 띄지 않게 (12-17 아이 흉내 9판: 금빛 '샤론의 단서'만 거듭 누름) */
+#kilnPanel[data-view=lens] #kilnChoices button:first-child:not(.primary),
+#kilnPanel[data-view=photos] #kilnChoices button:first-child:not(.primary) { background: #203c35ed; color: var(--paper); border-color: #20392d; }
 #kilnBody video { display: block; width: 100%; height: min(39dvh, 260px); background: #152520; object-fit: contain; border-radius: 8px; }
 .kiln-photos { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-block: .65rem; }
 .kiln-photos button { padding: 4px; overflow: hidden; border-color: #998b69; background: #fff9e9; color: var(--ink); font-size: .88rem; }
@@ -96,7 +103,7 @@ button:disabled { opacity: .55; cursor: default; }
 .kiln-photos .kiln-thumb { display: block; margin: 0; overflow: hidden; aspect-ratio: 5/4; border-radius: 4px; }
 .kiln-photos [data-kiln-photo="frog"] img { transform: scale(3); transform-origin: 32% 91%; }
 .kiln-lens-frame { display: block; position: relative; width: min(100%, 42dvh); max-width: 345px; aspect-ratio: 9/8; margin: .45rem auto .65rem; padding: 0; overflow: hidden; border: 0; border-radius: 8px; touch-action: none; cursor: crosshair; }
-.kiln-lens-frame > img { display: block; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+.kiln-lens-frame > img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .kiln-lens-glass { position: absolute; width: 32%; aspect-ratio: 1; overflow: hidden; transform: translate(-50%,-50%); border: 3px solid #fff1c7; border-radius: 100%; box-shadow: 0 0 0 2px #4e3f30, 0 4px 11px #29201788; pointer-events: none; }
 .kiln-lens-glass img { position: absolute; max-width: none; }
 .kiln-lens-glass::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid #fff1c7; border-radius: 50%; left: calc(50% - 3px); top: calc(50% - 3px); }
@@ -182,4 +189,19 @@ button:disabled { opacity: .55; cursor: default; }
   #kilnPanel[data-view=film] #kilnChoices {margin-top:6px;gap:5px;justify-content:center;}
   #kilnPanel[data-view=film] #kilnChoices button {font-size:.91rem;padding-inline:7px;}
   #kilnPanel[data-view=film] #kilnBody p {margin:3px 0;font-size:.9rem;}
+}
+/* 고침 99 (12-19 아이 흉내 142~144판, 가로 844×390): '탐험 기록'과 '1분 가족 카드' 창의 그림이 창 폭을 다 차지해,
+   앞으로 가는 금빛 단추('1분 가족 카드', '일곱째 재앙 · 우박과 두 밭으로')가 창을 열었을 때 화면 아래에 있었다.
+   세 나이 봇이 모두 이 창에서 멈췄다. 셋째·다섯째 재앙 가족 카드처럼 그림은 왼쪽, 글은 오른쪽에 두어 창을 열자마자 단추가 보이게 한다. */
+@media (orientation:landscape) and (max-height:450px) and (min-width:500px) {
+  #kilnPanel:is([data-view=reward],[data-view=family]) { width:min(600px,calc(100% - 24px)); padding-block:8px; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) #kilnTag { margin-bottom:0; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) #kilnTitle { margin:2px 0 6px; font-size:1.18rem; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) #kilnBody { display:flow-root; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) .kiln-picture { float:left; width:40%; margin:0 12px 2px 0; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) .kiln-picture img { max-height:32dvh; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) .kiln-picture figcaption { font-size:.8rem; line-height:1.3; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) #kilnBody :is(p,blockquote) { margin:2px 0 6px; font-size:.95rem; line-height:1.35; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) #kilnBody blockquote { overflow:hidden; padding:4px 10px; }
+  #kilnPanel:is([data-view=reward],[data-view=family]) #kilnChoices { clear:both; margin-top:6px; }
 }

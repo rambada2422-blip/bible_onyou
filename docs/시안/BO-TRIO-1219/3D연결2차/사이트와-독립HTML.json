@@ -1,0 +1,116 @@
+[
+  {
+    "kind": "single",
+    "timings": [
+      {
+        "resume": false,
+        "visibleMs": 2435,
+        "hubJSHeapBytes": 6323988,
+        "decoded": 46568549,
+        "encoded": 32077624
+      },
+      {
+        "resume": true,
+        "visibleMs": 970,
+        "hubJSHeapBytes": 5982484,
+        "decoded": 46568549,
+        "encoded": 32077624
+      }
+    ]
+  },
+  {
+    "kind": "site",
+    "timings": [
+      {
+        "resume": false,
+        "visibleMs": 308,
+        "hubJSHeapBytes": 3606972,
+        "decoded": 2651567,
+        "encoded": 773539
+      },
+      {
+        "resume": true,
+        "visibleMs": 199,
+        "hubJSHeapBytes": 3557936,
+        "decoded": 2651567,
+        "encoded": 773539
+      }
+    ]
+  },
+  {
+    "kind": "site",
+    "timings": [
+      {
+        "resume": false,
+        "visibleMs": 163,
+        "hubJSHeapBytes": 3800900,
+        "decoded": 2651567,
+        "encoded": 773539
+      },
+      {
+        "resume": true,
+        "visibleMs": 211,
+        "hubJSHeapBytes": 3493740,
+        "decoded": 2651567,
+        "encoded": 773539
+      }
+    ]
+  },
+  {
+    "kind": "single",
+    "timings": [
+      {
+        "resume": false,
+        "visibleMs": 893,
+        "hubJSHeapBytes": 6323972,
+        "decoded": 46568549,
+        "encoded": 32077624
+      },
+      {
+        "resume": true,
+        "visibleMs": 882,
+        "hubJSHeapBytes": 6057664,
+        "decoded": 46568549,
+        "encoded": 32077624
+      }
+    ]
+  },
+  {
+    "kind": "single",
+    "timings": [
+      {
+        "resume": false,
+        "visibleMs": 565,
+        "hubJSHeapBytes": 6322568,
+        "decoded": 46568549,
+        "encoded": 32077624
+      },
+      {
+        "resume": true,
+        "visibleMs": 976,
+        "hubJSHeapBytes": 5953836,
+        "decoded": 46568549,
+        "encoded": 32077624
+      }
+    ]
+  },
+  {
+    "kind": "site",
+    "timings": [
+      {
+        "resume": false,
+        "visibleMs": 187,
+        "hubJSHeapBytes": 3789100,
+        "decoded": 2651567,
+        "encoded": 773539
+      },
+      {
+        "resume": true,
+        "visibleMs": 195,
+        "hubJSHeapBytes": 3579932,
+        "decoded": 2651567,
+        "encoded": 773539
+      }
+    ]
+  }
+]

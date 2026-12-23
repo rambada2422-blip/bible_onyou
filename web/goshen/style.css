@@ -1,5 +1,7 @@
 :root {
+  /* 고침 104 (12-19): 강제 다크 모드가 밝은 수첩을 뒤집지 않게 'only light' (앞 줄은 모르는 브라우저용 대비) */
   color-scheme:light;
+  color-scheme:only light;
   --ink:#20372f;
   --deep:#213d33;
   --paper:#fff8e8;
@@ -11,6 +13,8 @@
 }
 *,*::before,*::after {box-sizing:border-box}
 html,body {margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+/* 고침 106 (12-19): 아이폰·아이패드 사파리에서 그림·영상을 길게 누르면 '사진 저장·복사' 메뉴가 뜨지 않게 한다. */
+img,video {-webkit-touch-callout:none}
 body {color:var(--ink);background:#9cb4a9}
 button,a {font:inherit;-webkit-tap-highlight-color:transparent}
 button {cursor:pointer}
@@ -31,23 +35,48 @@ button:disabled {cursor:default}
 .gs-nav-tools,.gs-action-row,.gs-choices {display:flex;gap:.38rem}
 .gs-nav {background:#244137f5;color:#fff8e9;border:1px solid #d7ddc3;border-radius:12px;box-shadow:0 2px 6px #152c2755;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.28rem;padding:.32rem .56rem;min-height:44px;min-width:44px;font-size:.82rem;font-weight:700;white-space:nowrap;touch-action:manipulation;pointer-events:auto}
 .gs-back {border-radius:50%;padding:.48rem}
+#gs-paper-puzzle {margin-right:auto;background:var(--paper);color:var(--ink);border-color:#92754c}
 .gs-topbar svg,.gs-actions svg {width:1.28rem;height:1.28rem;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gs-help[data-glow="true"] {border-color:#eaba54;background:#ffdc8b;color:#3b3527;box-shadow:0 0 0 3px #885c32,0 0 0 6px #faeabc80;animation:gs-bag-light 2s ease-in-out infinite}
 @keyframes gs-bag-light {50%{box-shadow:0 0 0 3px #885c32,0 0 0 8px #faeabc80}}
 .gs-guidance {margin-top:.45rem;max-width:min(25rem,100%);pointer-events:none}
 #gs-task-box {display:flex;align-items:baseline;gap:.4rem;width:fit-content;background:#fff9e9f3;color:#233c33;border:1px solid #3653484a;border-left:4px solid #b27b3f;border-radius:4px 12px 12px 4px;padding:.38rem .65rem;box-shadow:0 2px 7px #28392e33}
 #gs-actor {flex:none;color:#365d4f;font-size:.78rem;font-weight:750}
-#gs-task {font-size:.9rem;font-weight:700;overflow-wrap:anywhere}
+#gs-me {flex:none;align-self:center;width:1.6rem;height:1.6rem;border-radius:50%;border:1.5px solid #365d4f;background:#f6ead0}
+.gs-friend {display:grid;justify-items:center;align-self:center;flex:none;line-height:1.12;color:#365d4f;font-size:.72rem;font-weight:750}
+.gs-friend[hidden],#gs-me[hidden] {display:none}
+#gs-task {font-size:.9rem;font-weight:700;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance}
 #gs-feedback {width:fit-content;max-width:100%;margin:.3rem 0 0;padding:.25rem .55rem;border-radius:7px;background:#1d382fed;color:#fff7dd;font-size:.85rem;overflow-wrap:anywhere}
 .gs-controls {position:absolute;bottom:max(var(--screen-pad),env(safe-area-inset-bottom));left:max(var(--screen-pad),env(safe-area-inset-left));right:max(var(--screen-pad),env(safe-area-inset-right));display:flex;align-items:flex-end;justify-content:space-between;column-gap:.55rem}
 #gs-stick {width:clamp(78px,17vmin,118px);aspect-ratio:1;flex:none;position:relative;display:grid;place-items:center;touch-action:none;pointer-events:auto;border:2px solid #fff6dfeb;border-radius:50%;background:radial-gradient(circle at 47% 42%,#3c605b99 0 45%,#27483fb5 80%);box-shadow:inset 0 0 0 1px #31483e,0 2px 5px #1d342d66;cursor:grab}
 #gs-stick[data-moving="true"] {cursor:grabbing}
+/* A stationary gold arrow at the rim leaves the thumb pad and touch target free. */
+#gs-stick[data-way]::after {content:"";position:absolute;inset:-3px;pointer-events:none;
+  background:linear-gradient(90deg,#fff0a6,#efac31);clip-path:polygon(84% 40%,99% 50%,84% 60%,88% 50%);
+  transform:rotate(var(--way-angle));filter:drop-shadow(0 1px 1px #573819)}
 .gs-knob {width:43%;aspect-ratio:1;border:2px solid #fcf6dc;border-radius:50%;background:#cad2bb;box-shadow:inset 0 -4px 3px #93a596,0 2px 5px #173a35a0;pointer-events:none;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
 .gs-dir {position:absolute;width:8px;height:8px;border-top:2px solid #fff9e8;border-left:2px solid #fff9e8}
 .gs-dir.up {top:10%;transform:rotate(45deg)}
 .gs-dir.down {bottom:10%;transform:rotate(225deg)}
 .gs-dir.left {left:10%;transform:rotate(-45deg)}
 .gs-dir.right {right:10%;transform:rotate(135deg)}
+/* 첫걸음 안내 (GPT 최종 품질 검증 P1-5, 12-17): 흐린 손잡이가 눌린 뒤 실제 손잡이만큼(조이스틱 너비의 27%) 오른쪽 아래로 밀린다.
+   남동쪽 카메라라서 오른쪽 아래가 입구 골목(동쪽)이다. 동작 줄이기에서는 밀린 자리에 멈춘 그림이다.
+   손가락 입력은 막지 않고, 미는 동안에는 흐린 손잡이를 감춘다. */
+.gs-coach {position:absolute;inset:0;pointer-events:none}
+.gs-coach[hidden] {display:none}
+.gs-coach::before {content:"";position:absolute;left:50%;top:50%;width:27%;border-top:3px dotted #ffe7a1;transform-origin:0 0;transform:rotate(45deg) translateY(-50%)}
+.gs-coach-knob {position:absolute;left:28.5%;top:28.5%;width:43%;height:43%;border:2px solid #ffe7a1;border-radius:50%;background:#ffe7a159;box-shadow:0 0 0 3px #1d382f59;animation:gs-coach-push 2.6s ease-in-out infinite}
+.gs-coach-knob::after {content:"";position:absolute;inset:27%;border-radius:50%;background:#fff6df;box-shadow:0 1px 3px #173a35a0}
+.gs-coach-label {position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;padding:.2rem .55rem;border-radius:999px;background:#1d382fed;color:#fff7dd;font-size:.82rem;font-weight:750;line-height:1.35;box-shadow:0 2px 6px #152c2755}
+#gs-stick[data-moving="true"] .gs-coach-knob,#gs-stick[data-moving="true"] .gs-coach::before {visibility:hidden}
+@keyframes gs-coach-push {
+  0%,10% {transform:translate(0,0) scale(1);opacity:0}
+  22% {transform:translate(0,0) scale(.84);opacity:1}
+  58%,76% {transform:translate(44.5%,44.5%) scale(.84);opacity:1}
+  92%,100% {transform:translate(44.5%,44.5%) scale(.84);opacity:0}
+}
+@media (prefers-reduced-motion:reduce) {.gs-coach-knob {animation:none;transform:translate(44.5%,44.5%) scale(.84)}}
 .gs-actions {min-width:0;max-width:min(55vw,25rem);display:flex;align-items:stretch;flex-direction:column;gap:.6rem}
 .gs-action-row {align-items:flex-end;justify-content:flex-end;flex-wrap:wrap}
 .gs-action-row button {border:1px solid #fcf1cf;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:750;pointer-events:auto;touch-action:manipulation;min-height:48px;min-width:48px;line-height:1.28;box-shadow:0 2px 8px #20342d66}
@@ -77,6 +106,9 @@ button:disabled {cursor:default}
 .gs-choices button {min-height:44px;max-width:100%;flex:1 1 auto;border:1px solid #9ba698;color:#223c31;background:#fbf6e9;border-radius:10px;font-weight:650;padding:.52rem .75rem;overflow-wrap:anywhere;touch-action:manipulation}
 .gs-choices button.primary {color:#fff9e6;border-color:#254c3d;background:#2c5847}
 .gs-choices button:disabled {background:#ece7da;color:#62665e;border-color:#c4c6b8}
+/* 고침 62 (12-18): 되돌아가기 단추(quiet)가 있는 창은 할 일 단추를 같은 반 폭으로, 되돌아가기는 밑줄 글로 작게. */
+.gs-choices.with-quiet button {flex:0 1 calc(50% - .19rem)}
+.gs-choices.with-quiet button.quiet {flex:0 1 auto;max-width:calc(50% - .19rem);border-color:transparent;background:transparent;color:#244739;font-size:.85rem;text-decoration:underline;text-underline-offset:3px;padding-inline:.25rem}
 .gs-exit {min-height:44px;display:inline-flex;align-items:center;color:#4a5e52;text-decoration:underline;text-underline-offset:3px;font-size:.8rem;padding:.3rem .12rem}
 @media (max-height:660px) {
   #gs-panel {max-height:min(92dvh,46rem)}
@@ -121,6 +153,9 @@ button:disabled {cursor:default}
 @keyframes gs-sand {from {transform:scale(.3);opacity:.95} to {transform:scale(1.5);opacity:0}}
 @keyframes gs-sand-fade {from {opacity:.9} to {opacity:0}}
 @media (prefers-reduced-motion:reduce) {.gs-pick-ripple {animation:gs-sand-fade .6s linear forwards}}
+.gs-pick-guide {position:absolute;pointer-events:none;width:48px;height:48px;margin:-24px 0 0 -24px;border:3px solid #f6d77f;border-radius:50%;box-shadow:0 0 0 2px #4b3a28b3,0 0 14px #f6d77fcc;animation:gs-pick-pulse 1.3s ease-in-out infinite}
+@keyframes gs-pick-pulse {50% {transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce) {.gs-pick-guide {animation:none}}
 
 /* 좁은 화면에서 WebGL 장면과 스크롤 영역이 겹치지 않도록 종이 안만 스크롤한다. (고센·강기슭 공통 적용) */
 #gs-panel.gs-river-panel {overflow:visible}
@@ -227,3 +262,79 @@ button:disabled {cursor:default}
 }
 .gs-last-family button:first-of-type {background:#ffe2a2;color:#362410;padding-inline:8px}
 .gs-last-family button:last-child {flex:none;font-size:1.4rem}
+/* 3D를 그릴 수 없는 기기의 강기슭 (최종판 P0, 12-16): 걷는 현장 대신 장소 그림 카드. 조이스틱과 숨기·살펴보기 단추는 감춘다. */
+.gs-photo-mode .gs-controls {display:none}
+.gs-places {position:absolute;inset:0;pointer-events:auto;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:.6rem;justify-items:center;
+  padding:var(--gs-places-top,8.5rem) max(var(--screen-pad),env(safe-area-inset-right)) max(var(--screen-pad),env(safe-area-inset-bottom)) max(var(--screen-pad),env(safe-area-inset-left));
+  background:linear-gradient(180deg,#30483f 0,#30483f calc(var(--gs-places-top,8.5rem) - .4rem),#d8c7a0 calc(var(--gs-places-top,8.5rem) - .4rem),#eadfc4)}
+.gs-places[data-count="3"] {grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto}
+.gs-place {display:flex;flex-direction:column;width:min(100%,32rem);min-height:0;overflow:hidden;padding:0;border:2px solid #8d7a57;border-radius:14px;background:#fffaf0;color:#2b3a31;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 8px #2a332a40}
+.gs-place img {flex:1 1 auto;min-height:0;width:100%;object-fit:cover;object-position:50% 55%;display:block;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.gs-place[data-place="bank"] img {object-position:50% 62%}
+.gs-place-words {flex:none;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem .8rem;min-height:44px}
+.gs-place-words strong {font-size:1rem;font-weight:800;overflow-wrap:anywhere;word-break:keep-all}
+.gs-place-words small {flex:none;font-size:.8rem;font-weight:750;color:#46614f}
+.gs-place-words small:empty {display:none}
+.gs-place[data-goal="true"] {border-color:#c9902f;box-shadow:0 0 0 3px #f3d27f,0 3px 10px #3a2c1a55}
+.gs-place[data-goal="true"] small {background:#ffe39a;color:#3b2a10;border-radius:999px;padding:.12rem .55rem}
+.gs-place[data-done="true"]:not([data-goal="true"]) small::before {content:'✓ '}
+.gs-place[data-point="true"] {animation:gs-place-point .9s ease-in-out infinite}
+.gs-place[data-busy="true"] {opacity:.75}
+.gs-place-text {min-height:56px}
+.gs-place:focus-visible {outline:4px solid #17624f;outline-offset:2px}
+@keyframes gs-place-point {50% {box-shadow:0 0 0 3px #f3d27f,0 0 0 9px #ffe9a8cc}}
+@media (prefers-reduced-motion:reduce) {.gs-place[data-point="true"] {animation:none;outline:4px solid #f3c95a;outline-offset:2px}}
+@media (orientation:landscape) {
+  .gs-places {grid-template-columns:none;grid-template-rows:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:auto;align-items:stretch}
+  .gs-places[data-count="3"] {grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr)}
+  .gs-place {width:min(100%,30rem);height:100%}
+}
+.gs-place-text {justify-content:center}
+/* 마을 수첩의 본 장소 (GPT 최종 품질 검증 P1-4, 12-17): 살펴본 순간 오린 4:3 작은 사진과 이름.
+   몇 곳을 보았든 한 장은 줄의 3분의 1 크기이고, 세 장이 320 화면 한 줄에 들어간다. */
+.gs-stamps {display:flex;gap:.45rem;margin:.55rem 0 .2rem}
+.gs-stamp {flex:0 1 calc((100% - .9rem) / 3);min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:stretch;gap:.28rem;padding:.3rem;border:1px solid #ac9a77;border-radius:6px;background:#fffaf0;color:#324c41;font:inherit;font-size:.9rem;font-weight:700;line-height:1.28;text-align:center;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance;touch-action:manipulation;box-shadow:0 1px 3px #4a3a2226}
+.gs-stamp:focus-visible {outline:3px solid #005950;outline-offset:2px}
+.gs-stamp-photo {display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #b1a17c;border-radius:3px;background:#e9dfc4}
+span.gs-stamp-photo {background:repeating-linear-gradient(-45deg,#f1e8cf 0 6px,#e6dabd 6px 12px)}
+
+.gs-field-photo { display:flex; align-items:center; gap:.8rem; margin:.2rem 0 .5rem; padding:.35rem .6rem; border-left:.3rem solid #48776d; border-radius:.25rem; background:#ece3cb; color:#344d44; }
+.gs-field-photo img { width:clamp(3.5rem,15vw,5.25rem); aspect-ratio:4 / 3; object-fit:cover; border:2px solid #fff7df; transform:rotate(-2deg); }
+.gs-field-photo figcaption { font-size:.95rem; font-weight:650; }
+/* 고침 100 (12-19 아이 흉내 142~144판, 가로 844×390): 넷째 재앙 '휴의 두 장 사진첩'은 그림 아래에 단추를 쌓아,
+   가로 화면에서는 창을 열었을 때 '◎ 사진 찍기'·'… →'·'반대쪽 보기 ↔'·도장·'수첩에 끼우기'가 모두 화면 아래에 있었다.
+   봇은 보이는 '그릇에 초점 맞추기'만 12~22번 눌렀다 (세 나이 모두). 가로 화면에서만 사진은 왼쪽, 글과 단추는 오른쪽에 둔다.
+   두 장을 붙인 말씀 카드도 고침 99의 가족 카드처럼 두 장은 왼쪽, 글은 오른쪽에 둔다. 세로 화면은 그대로다. */
+@media (orientation:landscape) and (max-height:540px) {
+  #gs-panel:has(.gs-mount > :is(.ga-camera,.ga-album,.ga-pair)) {width:min(calc(100vw - 1.3rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),40rem)}
+  .ga-box {--ga-tall:calc(94dvh - 4.9rem);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;
+    grid-template-areas:"pic head" "pic chips" "pic say" "pic act" "pic .";column-gap:.9rem;align-items:start;margin-bottom:0}
+  .ga-box > .ga-head {grid-area:head;margin-top:0}
+  .ga-box > .ga-chips {grid-area:chips;margin-top:0}
+  .ga-box > :is(.ga-camera,.ga-album) {grid-area:pic;margin:0}
+  .ga-box > .ga-feedback {grid-area:say}
+  .ga-box > :is(.ga-tray,.ga-controls) {grid-area:act}
+  .ga-box .ga-camera {width:max(8.5rem,min(17rem,calc((var(--ga-tall) - 56px)*.853 + 14px)))}
+  .ga-box .ga-album {width:max(13rem,min(24rem,calc((var(--ga-tall) - 52px)*1.35 + 20px)))}
+  .gs-sheet-content:has(> .gs-mount > .ga-pair) {display:flow-root}
+  .gs-mount:has(> .ga-pair) {float:left;width:38%;margin:.1rem .9rem .3rem 0;background:#fff8e9}
+  .gs-mount:has(> .ga-pair) .ga-pair:first-child {margin-top:0}
+  .gs-mount:has(> .ga-pair) .ga-pair-label {text-wrap:balance}
+}
+/* 고침 118 (12-20 가로 봇 214판, 844×340): 강기슭 사진 창은 사진 아래에 글과 단추를 쌓아, 가로 화면에서는 창을 연 그때
+   11~13세의 둘째 정답 '출 7:24 읽기'가 창 아래에 가려졌다 (한 절을 이은 뒤에는 말씀 단추 셋 모두). 봇은 보이는 7:17·7:21만
+   1500초 넘게 눌렀다. 가족 카드의 '그 뒤 바로의 반응'과 마을 수첩 사진 창의 '수첩으로 돌아가기'도 가려졌다.
+   가로 화면에서만 사진과 '사진 전체 보기'를 왼쪽에 띄우고 글과 단추는 오른쪽에 흐르게 한다 (고침 100의 사진첩과 같은 모양).
+   왼쪽 사진은 자르지 않은 제 비율이다. '사진 전체 보기'를 누르면 사진이 창 너비로 커지고 '사진 접기'가 바로 아래에 보인다.
+   세로 화면과 사진첩(.gs-mount)이 든 창은 그대로다. */
+@media (orientation:landscape) and (max-height:540px) {
+  #gs-panel:has(.gs-sheet-content > :is(.gs-photo,.gs-photo-focus)):not(:has(.gs-mount)) {width:min(calc(100vw - 1.3rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),40rem)}
+  .gs-sheet-content:not(:has(> .gs-mount)) > :is(.gs-photo,.gs-photo-focus,.gs-photo-toggle) {float:left;clear:left;width:38%;margin:.1rem .9rem 0 0}
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo,
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo-focus > .gs-photo {height:auto;max-height:none;aspect-ratio:auto 155/100}
+  .gs-sheet-content:not(:has(> .gs-mount)) > :is(.gs-photo.expanded,.gs-photo-focus:has(> .expanded)),
+  .gs-sheet-content:not(:has(> .gs-mount)) > :is(.gs-photo.expanded,.gs-photo-focus:has(> .expanded)) + .gs-photo-toggle {float:none;width:100%;margin-right:0}
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo.expanded,
+  .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo-focus > .gs-photo.expanded {height:calc(94dvh - 7.8rem);aspect-ratio:auto;object-fit:contain}
+  .gs-sheet-content:has(> :is(.gs-photo,.gs-photo-focus)):not(:has(> .gs-mount)) > blockquote {display:flow-root}
+}

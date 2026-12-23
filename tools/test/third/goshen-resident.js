@@ -35,7 +35,7 @@ async function test(b,first){
     const [x,z]=positions[where];
     await walkTo(p,stick,x,z);
     const label=await act.textContent();
-    assert.match(label,{house:/집 살펴/,field:/밭 살펴/,resident:/주민에게/,pack:/짐 들어/}[where]);
+    assert.match(label,{house:/집 살펴/,field:/밭 살펴/,resident:/주민의 손짓/,pack:/짐 들어/}[where]);
     await act.tap();console.log(first,where,label);
   }
   async function ask(expected,text){

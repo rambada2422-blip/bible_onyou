@@ -153,6 +153,9 @@
 .wf-compare-card[data-sorted=true]{box-shadow:inset 0 0 0 2px #7fb69a}
 .wf-compare-stamp{display:inline-block;padding:3px 10px;border-radius:999px;background:#2f6b57;color:#fff;font-weight:700;font-size:.9rem}
 .wf-compare-done p{margin:6px 0;line-height:1.55}
+/* 아이 흉내 46·47판 (12-17), 8~10세: 틀린 칸을 누른 그 카드에서만 맞는 칸 하나를 금빛으로 (wilderness.js pick). 다른 금빛 단추(.rs-primary)와 같은 색 */
+/* 아이 흉내 49판 (12-17), 8~10세: 다섯 장을 다 놓으면 '시내산으로 떠나기'도 같은 금빛 (wilderness.js compare) */
+.wf-dialog .wf-compare-card button.wf-right,.wf-dialog .wf-compare-done button.wf-right{background:#f4c56f;border-color:#b8862c;color:#26383c;font-weight:bold}
 /* 2차-06: 광야 답사 8~10세 — 한 역할만 직접, 나머지 친구의 기록은 차례로 열린다 */
 .wf-optics.wf-young .wf-view-tabs{display:none}
 .wf-relay{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.3rem}
@@ -168,6 +171,14 @@
 .wf-pick{display:grid;gap:.6rem;margin:.8rem 14px}
 .wf-pick .wf-row{display:grid;grid-template-columns:1fr;gap:.4rem}
 .wf-read{margin:.5rem 0}
+/* 아이 흉내 28판 (12-17), 8~10세 관찰경: 지금 할 일 하나만 금빛. 비교선을 밀기 전에는 비교선, 알갱이가 드러나면 동그라미.
+   선택 영상 '광야의 아침'은 표식을 남길 때까지 보통 단추 색이다 (고치기 전에는 봇이 가장 진한 영상 단추로 들어가 맴돌았다). */
+.wf-optics.wf-young [data-grain=slide] .wf-ground-tools{box-shadow:0 0 0 2px #40342caa,0 0 12px 3px #ffcf5c99}
+.wf-optics.wf-young [data-grain=slide] .wf-ground-tools input{accent-color:#f4c56f}
+.wf-optics.wf-young [data-grain=mark] .wf-grain-mark{color:#26383c}
+.wf-optics.wf-young [data-grain=mark] .wf-grain-mark::before{background:#ffcf5c;border-color:#40342c;box-shadow:0 0 12px 3px #ffcf5c99}
+.wf-optics.wf-young :is([data-grain=slide],[data-grain=mark]) button.dew-open{background:#fffaf0;color:#253f3a;border-color:var(--wf-edge)}
+.wf-optics.wf-young :is([data-grain=slide],[data-grain=mark]) .dew-open::before{border-left-color:#205650}
 .wf-young .wf-talk{margin:.3rem 0}
 .wf-young [hidden]{display:none!important}
 @media (max-width:899px){
@@ -250,7 +261,7 @@
 .wf-near .wf-focused canvas {transform:scale(1.24)}
 /* 지도 놀이 · 손에 든 한 몫, 두 날의 장면, 직접 그리는 물길 */
 .wf-sketch {position:relative}
-.wf-sketch:not(.wf-packed) .wf-lift,.wf-river-map:not(.wf-water-done) {touch-action:none;cursor:grab;user-select:none}
+.wf-sketch:not(.wf-packed) .wf-lift,.wf-river-map:not(.wf-water-done) {touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .wf-sketch button.wf-aim {outline:3px solid #b25419;outline-offset:-3px}
 .wf-sketch .wf-carry-grain,.wf-sketch .wf-carry-photo {pointer-events:none;position:absolute;transform:translate(-50%,-92%);z-index:2;filter:drop-shadow(0 3px 3px #39260970)}
 .wf-carry-grain {width:48px;height:45px;background:radial-gradient(circle at 50% 20%,#fff4c8 0 7px,transparent 8px),radial-gradient(circle at 28% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 72% 50%,#fff9d9 0 8px,transparent 9px),radial-gradient(circle at 50% 78%,#ffe5ac 0 8px,transparent 9px)}

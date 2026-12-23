@@ -17,6 +17,10 @@
       const parent=trigger.closest('dialog');
       if(!parent?.open||parent.querySelector('.dew-view[open]'))return;
       const d=el('dialog',{class:'dew-view','aria-label':'광야의 아침'});
+      // 아이 흉내 28판 (12-17): 8~10세 광야 관찰경에서 연 창은 그릇 무늬를 찾으면 금빛이 '돌아가기' 하나다 (morning-dew.css).
+      // 고치기 전에는 봇이 무늬를 찾은 뒤에도 '영상 보기'와 '무늬 찾기'만 오가며 4분 넘게 창에 머물렀다.
+      d.toggleAttribute('data-young',parent.classList.contains('wf-young'));
+      const found=()=>d.toggleAttribute('data-found',book.dewStripe===true);
       const close=make('돌아가기',()=>d.close(),'dew-exit');
       const header=el('div',{class:'dew-head'},el('strong',{},'탐험대 관찰경 · 출 16장'),close);
       const video=el('video',{playsinline:true,preload:'auto','aria-label':'광야의 아침, 소리 없는 10초 영상','aria-describedby':'dew-description'});
@@ -56,7 +60,7 @@
       });
       choices.append(...patterns);
       if(book.dewStripe===true)clue.textContent='수첩의 그릇에 푸른 두 줄이 남아 있어요.';
-      stamp.hidden=true;
+      stamp.hidden=true;found();
       function choose(i){
         pause();
         patterns.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
@@ -65,7 +69,7 @@
           return;
         }
         if(book.dewStripe!==true){book.dewStripe=true;onStamp();}
-        trigger.textContent=label();
+        trigger.textContent=label();found();
         clue.textContent=parent.classList.contains('mr-dialog') ?
           '수첩에 담았어요. 광야 본편을 열면 그릇에 두 줄이 생겨요.' :
           '두 줄을 담았어요. 기록을 마치면 지도·놀이의 그릇에 보여요.';

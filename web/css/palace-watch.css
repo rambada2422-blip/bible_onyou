@@ -92,7 +92,7 @@
 .palace-screen:has([data-dust-view=pen]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-dust-view=pen]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
 .palace-picture[data-flies-view] {position:relative;}
-.flies-strip {position:absolute;inset:0;overflow:hidden;touch-action:pan-y;user-select:none;cursor:ew-resize;}
+.flies-strip {position:absolute;inset:0;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;}
 .flies-strip img {position:absolute;inset:0;pointer-events:none;}
 .flies-house {transform:translateX(calc(0% - var(--field-reveal)));}
 .flies-goshen {transform:translateX(calc(100% - var(--field-reveal)));}
@@ -112,7 +112,7 @@
 .palace-screen:has([data-flies-view=compare]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-flies-view=compare]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
 .palace-picture[data-cattle-view] {position:relative;}
-.cattle-finder {position:absolute;inset:0;touch-action:pan-y;user-select:none;cursor:crosshair;}
+.cattle-finder {position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair;}
 .cattle-finder:focus-visible {outline:3px solid #ffe591;outline-offset:-3px;}
 .cattle-frame {position:absolute;width:22%;height:38%;border:2px dashed #fff9e7;border-radius:12%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #292517,0 0 0 100vmax #181d2321;pointer-events:none;}
 .cattle-frame::after {content:'+';position:absolute;inset:0;display:grid;place-content:center;color:white;font:600 18px monospace;text-shadow:0 1px 3px black;}
@@ -136,11 +136,11 @@
 .palace-screen:has([data-kiln-view=reel]) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has([data-kiln-view=reel]) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
 .palace-picture[data-hail-view] {position:relative;}
-.hail-loupe {position:absolute;inset:0;container-type:size;touch-action:none;user-select:none;cursor:crosshair;}
+.hail-loupe {position:absolute;inset:0;container-type:size;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;}
 .hail-loupe:focus-visible {outline:3px solid #f5d683;outline-offset:-3px;}
 .hail-glass {pointer-events:none;position:absolute;width:clamp(62px,23%,126px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #f4e6c3;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #483623,0 2px 9px #19161299;}
 .hail-glass.found {border-color:#ffd063;}
-.palace-picture .hail-glass img {position:absolute;left:50%;top:50%;width:220cqw;height:220cqh;max-width:none;transform:translate(var(--sample-x),var(--sample-y));}
+.palace-picture .hail-glass img {position:absolute;left:50%;top:50%;width:calc(220 * var(--cqw, 1cqw));height:calc(220 * var(--cqh, 1cqh));max-width:none;transform:translate(var(--sample-x),var(--sample-y));}
 .hail-glass::after {content:'+';position:absolute;inset:0;display:grid;place-content:center;color:white;text-shadow:0 0 3px #000;}
 .palace-screen:has(.hail-loupe) .palace-cinema-foot .onpaper {flex:1;background:#182541;color:white;text-decoration:none;}
 .palace-screen:has(.hail-loupe) .palace-cinema-foot .palace-film-play {flex:0 1 auto;background:#efe7d4;color:#35483e;}
@@ -190,7 +190,7 @@
 .palace-picture:is([data-midnight-view=door],[data-midnight-view=waiting],[data-midnight-view=sheltered]) img {object-position:center top;}
 .midnight-places,.midnight-panning {display:flex;gap:.4rem;flex-wrap:wrap;}
 .midnight-places [aria-pressed=true] {background:#34594c;color:white;}
-.midnight-pan {position:absolute;inset:0;overflow:clip;touch-action:pan-y;user-select:none;cursor:grab;}
+.midnight-pan {position:absolute;inset:0;overflow:clip;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;}
 .midnight-pan:active {cursor:grabbing;}
 .midnight-pan:focus-visible {outline:3px solid #ffd67a;outline-offset:-4px;}
 .midnight-road-strip {position:absolute;top:0;bottom:0;width:170%;}

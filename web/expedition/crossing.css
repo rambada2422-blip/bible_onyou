@@ -36,6 +36,8 @@ body.on-crossing {
   color: inherit;
   line-height: 1.25;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 #crossing button:focus-visible,
 #crossing a:focus-visible {

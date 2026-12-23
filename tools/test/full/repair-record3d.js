@@ -135,6 +135,9 @@ async function openDen(page, url) {
     assert(!/곧 열려/.test(note), '공개일을 약속하면 안 된다');
     await page.screenshot({ path: path.join(output, 'end-card.png') });
     await page.getByRole('button', { name: '처음부터 다시', exact: true }).click();
+    // 3D '처음부터 다시'는 확인 창에서 '기록 지우고 새로 시작'을 고른 뒤에 지운다 (12-16 저장 점검 H1). 지운 뒤에도 수리 기록은 남는다.
+    await page.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' }).getByRole('button', { name: '기록 지우고 새로 시작' }).click();
+    await page.waitForFunction(() => localStorage.getItem('bo3d.save.v1') === null);
     assert.equal((await repair(page)).records.length, 1, "'처음부터 다시'가 수리 기록을 지웠다");
     await oneRun(page, url, 800);
     info = await repair(page);

@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-const clean = (s) => s.replace(/<\?xml[^>]*\?>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\n\s*/g, '\n').trim();
 
 const av = {};
-for (const k of ['choeon', 'hyu', 'onwoo']) av[k] = clean(read(`web/assets/char/${k}-avatar.svg`));
+const characters = require('./character-art');
+for (const id of characters.ids) av[id] = characters.picture(id,'avatar');
 fs.writeFileSync(path.join(root, 'web3d/js/avatars.js'),
   '/* tools/build3d.js가 만든 파일. 직접 고치지 말 것. */\nwindow.BO3D = window.BO3D || {};\nBO3D.avatars = ' + JSON.stringify(av) + ';\n');
 
@@ -37,7 +37,7 @@ fs.writeFileSync(path.join(root, 'web3d/js/sharondata.js'),
 
 const esc = (js) => js.replace(/<\/script/gi, '<\\/script');
 const fontCss = require('./font-css');
-const scripts = ['web/js/content.js', 'web/js/horeb-scripture.js', 'web3d/js/content3d.js', 'web/js/icons.js', 'web/js/order-question.js', 'web/js/reference-input.js', 'web3d/js/avatars.js', 'web3d/js/sharondata.js', 'web3d/js/models.js', 'web3d/js/models-kids.js', 'web3d/js/models-horeb-cast.js', 'web3d/js/models-bush-props.js', 'web3d/js/models-machine.js', 'web3d/js/models_jordan.js', 'web3d/js/models_jordan-people.js', 'web3d/js/models_jordan-ark-water.js', 'web3d/js/models_jordan-world.js', 'web3d/js/glbdata.js', 'web3d/js/world.js', 'web3d/js/jordan.js', 'web3d/js/fx.js', 'web3d/js/fx-audio.js', 'web3d/js/game-scene.js', 'web3d/js/game-ui.js', 'web3d/js/game-awe.js', 'web3d/js/game-exploration.js', 'web3d/js/game-travel.js', 'web3d/js/jordan-story.js', 'web3d/js/game-jordan.js', 'web3d/js/game-story.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js', 'web3d/js/game-debug.js', 'web3d/js/game-save.js', 'web3d/js/game-prologue.js', 'web3d/js/game.js'];
+const scripts = ['web/js/content.js', 'web/js/horeb-scripture.js', 'web3d/js/content3d.js', 'web/js/icons.js', 'web/js/order-question.js', 'web/js/reference-input.js', 'web3d/js/avatars.js', 'web3d/js/sharondata.js', 'web3d/js/models.js', 'web3d/js/models-kids.js', 'web3d/js/trio-kids.js', 'web3d/js/models-horeb-cast.js', 'web3d/js/models-bush-props.js', 'web3d/js/models-machine.js', 'web3d/js/models_jordan.js', 'web3d/js/models_jordan-people.js', 'web3d/js/models_jordan-ark-water.js', 'web3d/js/models_jordan-world.js', 'web3d/js/glbdata.js', 'web3d/js/world.js', 'web3d/js/jordan.js', 'web3d/js/fx.js', 'web3d/js/fx-audio.js', 'web3d/js/game-scene.js', 'web3d/js/game-ui.js', 'web3d/js/game-awe.js', 'web3d/js/game-exploration.js', 'web3d/js/game-travel.js', 'web3d/js/jordan-story.js', 'web3d/js/game-jordan.js', 'web3d/js/game-story.js', 'web3d/js/game-controls.js', 'web3d/js/game-loop.js', 'web3d/js/game-debug.js', 'web3d/js/game-save.js', 'web3d/js/game-prologue.js', 'web3d/js/game.js'];
 const page = [
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',

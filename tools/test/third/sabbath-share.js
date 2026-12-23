@@ -165,7 +165,8 @@ async function route(browser,mode){
       assert.match(await trip.innerText(),new RegExp('내일 '+(goal[0]+1)+'몫'));
     }
     await tap('하루 넘기기');await view('05-부족');
-    assert.match(await trip.innerText(),level===2?/장막에 .*모자라요/:level?/오늘 .*모자라요/:/어제 .*모자랐어요/);
+    // 12-16 성경 문구 손질 (출 16:18·22–30, e76316d2): '모자라요' 대신 무엇을 덜·더 남겼는지 말한다.
+    assert.match(await trip.innerText(),level===2?/장막 몫을 \d+몫 덜 남겼어요/:level?/오늘 먹을 몫을 \d+몫 덜 남겼어요/:/일곱째 날 몫을 \d+몫 더 남겨서 여섯째 날에 먹을 몫이 줄었어요/);
     await p.reload();await open('sabbath');await view('06-재개');await tap('여섯째 날로');
     assert.deepEqual(await values(),start);
     if(level===2)await act(memo);

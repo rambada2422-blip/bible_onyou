@@ -151,6 +151,9 @@
         }
         mark.hidden=!i;
         mark.disabled=p.grainMarked===true;
+        // 아이 흉내 28판 (12-17): 8~10세 관찰경(.wf-young)은 지금 할 일 하나만 금빛이다 (wilderness.css).
+        // 비교선을 밀기 전에는 비교선, 알갱이가 드러나면 동그라미. 표식을 남기면 금빛을 거둔다.
+        box.dataset.grain=p.grainMarked===true?'done':i?'mark':'slide';
         tip.textContent=p.grainMarked?'알갱이 위치를 수첩에 표시했어요.':
           i?'알갱이가 보이면 동그라미에 표식을 남겨 보세요.':'비교선을 오른쪽으로 밀어 같은 자리의 땅을 살펴보세요.';
         describe(i,feedback);
@@ -175,6 +178,10 @@
     const bookmark=mountain?'mountainIndex':'desertIndex';
     s.index=entry?stageIds.indexOf(entry):s[bookmark];
     let music,dialog,timer,startTime=null,elapsed=0,hint=0,closed=false,ui,stage,p;
+    // 고침 77: 11세 이상이 기준 눈금과 다른 눈금으로 '장비 고정'을 누르면 밀대에 테를 두른다. 밀대를 움직이면 거둔다. 저장하지 않는다.
+    let dialMissed=false,shownHint=0,litShown=null;
+    // 고침 78: 11세 이상이 이미 선 자리의 표시를 눌러 할 일을 못 찾았음을 보이면, 다음 걸음까지 창 속 할 일에 테를 두른다. 저장하지 않는다.
+    let taskMissed=false;
     const muted=()=>music?music.button.dataset.muted==='true':window.OnyouCampaign?.sound()===false;
     const play=key=>{if(s.sound&&!muted()&&!document.hidden)sound.play(key,stage.id);};
     function soundChanged(event){if(!event.detail)sound.stop();}
@@ -191,7 +198,7 @@
       startTime=performance.now();
       timer=setTimeout(()=>{pause();hint++;showHint();schedule();},Math.max(0,levels[hint]*1000-elapsed));
     }
-    function resetHints(){pause();elapsed=0;hint=0;}
+    function resetHints(){pause();elapsed=0;hint=0;taskMissed=false;litShown=null;}
     function visibility(){
       if(document.hidden){pause();sound.stop();}else schedule();
     }
@@ -428,6 +435,15 @@
       });
       body.closest('dialog').classList.add('wf-optics');
       if(young())body.closest('dialog').classList.add('wf-young');
+      // 고침 109 (아이 흉내 148판, 12-19): 가로 화면(높이 390 이하)에서는 창이 낮아 만나 들판의 할 일인
+      // '두 기록 포개기' 비교선이 창 아래에 반쯤 가려진다 (844×340에서 44px 가운데 19px만 보임).
+      // 비교선이나 드러난 알갱이 동그라미가 지금 할 일이면 창만 조금 굴려 창 안에 보이게 한다. 세로 화면은 이미 보여 그대로다.
+      const grain=body.dataset.grain;
+      if(grain==='slide'||grain==='mark'){
+        const d=body.closest('dialog'),aim=body.querySelector(grain==='slide'?'.wf-ground-tools input':'.wf-grain-mark');
+        const top=d.querySelector('header').getBoundingClientRect().bottom,r=aim.getBoundingClientRect(),bottom=d.getBoundingClientRect().bottom;
+        if(r.bottom>bottom)d.scrollTop+=Math.min(r.bottom-bottom+8,r.top-top-4);
+      }
     }
     function baseCount(){
       const past=['EX-00','EX-01','EX-09'].filter(id=>app.state.done[id]).length+
@@ -465,21 +481,126 @@
       const a=crew[p.phase];
       // 맡은 친구의 대사는 이미 보인다. 같은 대사를 한 번 더 붙이면 손 아래의 눈금이 밀린다.
       ui.aside.textContent=hint&&s.actor!==p.phase?a.name+' · '+a.lines[s.mode]:'';
-      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase));
-      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden);
+      // 고침 77 (12-18, 아이 흉내 88판): 11세 이상이 제자리에서 맡은 친구를 불러 장비 창이 열린 뒤에는,
+      // 2단계 금빛과 3단계 테가 이미 누른 친구 단추와 이미 선 자리 표시 대신 창 속 할 일을 가리킨다
+      // (최온은 '접사 렌즈로 살펴보기', 휴는 밀대 → 기준 눈금에 맞으면 '장비 고정', 온우는 찾을 표시 → 이름표).
+      // 장비 창이 닫혀 있을 때와 8~10세는 전과 같다.
+      const working=!young()&&!ui.panel.hidden,task=working?panelTask():null;
+      // 고침 80 (12-18, 아이 흉내 93판): 11세 이상이 맡은 친구를 이미 불렀는데 자리에서 떨어져 있으면, 2단계 금빛은 이미 누른 친구 단추 대신
+      // 자리 쪽 방향 단추 하나에 둔다 (전에는 누른 친구 단추에 금빛이 남아 봇이 그 단추만 거듭 눌렀다). 3단계 테는 전처럼 자리 표시에 (누르면 그 자리로 걷는다).
+      // 맡은 친구가 아직 아니면 금빛은 전처럼 부를 친구 단추. 이미 선 자리의 표시는 눌러도 아무 일이 없으므로 그 자리에 선 동안은 테를 두르지 않는다.
+      // 8~10세와 마라 그늘막에서 쉬어 가야 하는 동안은 전과 같다.
+      const away=!young()&&!resting()&&s.actor===p.phase&&p.pos!==target(),way=away?(p.pos<target()?ui.right:ui.left):null;
+      ui.roles.forEach((b,i)=>b.classList.toggle('wf-glow',hint>=2&&i===p.phase&&!working&&!away));
+      for(const b of [ui.left,ui.right])if(b)b.classList.toggle('wf-glow',hint>=2&&b===way);
+      ui.pin.classList.toggle('wf-ring',hint>=3&&!ui.pin.hidden&&!working&&(young()||resting()||p.pos!==target()));
       ui.landmarks.forEach((b,k)=>b.classList.toggle('wf-ring',hint>=3&&k===p.mapped&&!b.hidden));
       if(ui.frames&&p.phase===2){
         const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
-        ui.frames.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&i!==p.frame));
+        // 고침 83 (12-18, 아이 흉내 92·94·95·96판): 11세 이상, 온우가 언덕에서 장비 창을 연 뒤 찍을 날이 지금 보는 날과 다르면
+        // 그 날의 관찰창 단추에 2단계 금빛을 둔다 (전에는 3단계 테뿐이라 11~13세는 45초 동안 아무 표시가 없었다). 이미 찍은 날의 표시를
+        // 누르면 곧바로 그 단추에 테를 두른다. 네 판 모두 여섯째 날 사진을 첫째 일 때 찍어 두어, 셋째 일에는 '일곱째 날'만 남았는데
+        // 봇은 온우를 부른 뒤 장면 안내·말씀 단추·걷기 사이를 59~91초 맴돌았다. 8~10세는 전과 같다.
+        const other=working&&need>=0&&need!==p.frame;
+        ui.frames.forEach((b,i)=>{
+          b.classList.toggle('wf-ring',(hint>=3||taskMissed&&other)&&i===need&&i!==p.frame);
+          b.classList.toggle('wf-glow',hint>=2&&other&&i===need);
+        });
         ui.landmarks.forEach((b,i)=>b.classList.toggle('wf-ring',hint>=3&&i===need&&!b.hidden));
       }
-      if(ui.primary)ui.primary.classList.toggle('wf-ring',hint>=3&&ui.pin.hidden);
+      if(ui.primary)ui.primary.classList.toggle('wf-ring',(hint>=3||taskMissed&&working)&&(working?task===ui.primary:ui.pin.hidden));
+      for(const b of [ui.primary,ui.adjust,ui.tags])if(b)b.classList.toggle('wf-glow',hint>=2&&b===task);
+      for(const b of [ui.adjust,ui.tags])if(b)b.classList.toggle('wf-ring',b===task&&(hint>=3||taskMissed||(b===ui.adjust&&dialMissed)));
+      // 새로 3단계가 된 그때 할 일이 화면 밖에 있으면 보이게 올린다.
+      if(task&&hint>=3&&shownHint<3)reveal(task);
+      // 고침 93 (12-18, 아이 흉내 119판 11~13세 375×667 · 121판 14~19세 360×740): 그림 위 진한 장면 이름표를 누르면 장면 안내가 보이게 내려가,
+      // 작은 화면에서는 방향 단추·부를 친구 단추가 스크롤 상자 위(위 띠 아래)로 가려진다. 11~13세는 30초 뒤 2단계 금빛이 그 가려진 단추에만 켜졌고,
+      // 14~19세는 자동 도움이 25초 혼잣말 하나뿐이라 보이는 변화가 없었다. 두 봇 모두 친구 단추·말씀 단추·'앞 대목/뒤 대목' 사이를 맴돌다 원정 화면으로 나갔다.
+      // 그래서 나이마다 가장 센 자동 도움(11~13세는 2단계, 14~19세는 1단계)이 뜰 때, 지금 할 일 단추(자리에서 떨어져 있으면 자리 쪽 방향 단추,
+      // 아니면 부를 친구 단추 — 2단계 금빛이 켜지는 바로 그 단추)가 상자 밖이면 한 번 보이게 올린다. 이미 보이면 움직이지 않고, 색과 글은 그대로다.
+      // 그림 표시를 눌러 걷는 8~10세 화면은 전과 같다.
+      // 고침 94부터 장면 이름표는 할 일 단추를 상자 안에 남긴다. 그래도 손으로 장면 안내까지 내리거나, 찍을 날 단추처럼 장면 안내에서
+      // 멀리 떨어진 할 일은 가려질 수 있어 이 올림을 그대로 둔다.
+      // 고침 94: 장비 창이 열린 동안에도 같은 때 창 속 할 일(2단계 금빛이 켜지는 단추)을 올린다. 전에는 3단계(11~13세 45초)에만 올렸고,
+      // 자동 도움이 1단계뿐인 14~19세는 가려진 밀대가 끝내 올라오지 않았다 (124판).
+      if(!young()){
+        const need=hint>=Math.min(2,hintModes[s.mode].seconds.length)?nowTask():null;
+        if(need&&need!==litShown){litShown=need;reveal(need);}
+      }
+      shownHint=hint;
       ui.thought.hidden=!hint;
       ui.thought.textContent=a.name+' · '+['여길 볼까?','눈금을 보자!','기록을 펴 볼까?'][p.phase];
       ui.thought.style.left=x(crewPlace(p.phase));
     }
+    // 고침 77: 장비 창 속 지금 할 일. 온우가 풍경에서 표시를 찾는 동안은 찾을 표시의 테(3단계)를 그대로 쓴다.
+    function panelTask(){
+      if(p.phase===0)return ui.primary||null;
+      if(p.phase===1)return p.dial===stage.aim?ui.primary:ui.adjust||null;
+      return ui.tags&&!ui.tags.hidden?ui.tags:null;
+    }
+    // 고침 93·94: 위 띠 아래 스크롤 상자(.wf-scroll)에서 가려진 부분까지 본다. 위 띠에 가린 단추는 화면 안이어도 보이지 않으므로,
+    // 전처럼 화면(0~화면 높이)만 보면 위 띠 밑에 걸친 단추를 보인다고 여겨 올리지 않았다 (고침 77~83의 올림도 같은 틈이 있었다).
+    function reveal(node){
+      if(!node||node.hidden||!node.isConnected)return;
+      const r=node.getBoundingClientRect(),box=node.closest('.wf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+      if(r.top<box.top||r.bottom>box.bottom)node.scrollIntoView({block:'nearest'});
+    }
+    // 고침 114 (12-19, 아이 흉내 148판 다섯째 8~10세 844×340 원정 광야): 8~10세가 그림의 표시를 눌러 자리에 닿은 그때의 할 일 단추.
+    // 가로 화면에서는 그림 아래나 옆 칸 아래에 있어 화면 밖이었다 (844×340에서 '물가의 좁은 홈'을 누른 뒤 '접사 렌즈로 살펴보기'가
+    // 432~476px, 보이는 칸 아래 끝 340px). 봇은 보이는 단추가 위 메뉴뿐이라 원정 화면으로 나갔다가 다시 들어와도 같은 화면이었다.
+    // 그늘막에 닿았으면 '그늘막에서 쉬어 가기', 맡은 친구의 자리이면 장비 창의 단추 ('접사 렌즈로 살펴보기'·'장비 고정'),
+    // 온우는 그림 속 찾을 표시, 다 찾았으면 이름표. 11세 이상과 아직 걷는 중이면 없다 (전과 같다).
+    function youngTask(){
+      if(!ui||!ui.panel||!young()||p.phase===3)return null;
+      if(resting())return p.pos===0&&ui.rest&&!ui.rest.hidden?ui.rest:null;
+      if(p.pos!==target()||ui.panel.hidden)return null;
+      if(p.phase===2)return ui.landmarks.find(b=>!b.hidden)||(ui.tags&&!ui.tags.hidden?ui.tags:null);
+      return ui.primary||null;
+    }
+    // 고침 94: 지금 할 일 단추 — 11세 이상 화면에서 2단계 금빛이 켜지는 바로 그 단추. 장비 창이 열렸으면 창 속 할 일(고침 77;
+    // 안식일 셋째 일에 찍을 날이 지금 보는 날과 다르면 그 날의 관찰창 단추, 고침 83), 맡은 친구를 불렀는데 자리에서 떨어져 있으면
+    // 자리 쪽 방향 단추(고침 80), 아니면 부를 친구 단추. 그림 표시를 눌러 걷는 8~10세 화면과 다 마친 뒤에는 없다.
+    function nowTask(){
+      if(!ui||!ui.panel||!ui.roles||young()||p.phase===3)return null;
+      if(!ui.panel.hidden){
+        if(ui.frames&&p.phase===2){
+          const need=stage.trail.findIndex((_,i)=>!(p.observed&(1<<i)));
+          if(need>=0&&need!==p.frame)return ui.frames[need];
+        }
+        return panelTask();
+      }
+      if(!resting()&&s.actor===p.phase&&p.pos!==target())return p.pos<target()?ui.right:ui.left;
+      return ui.roles[p.phase];
+    }
+    // 고침 94 (12-18, 아이 흉내 123판 11~13세 375×667 · 124판 14~19세 360×740, 고침 93 판): 그림 위 진한 장면 이름표를 누르면
+    // 장면 안내가 화면 가운데로 내려와, 작은 화면에서는 지금 할 일 단추(방향·부를 친구·장비 창의 밀대)가 위 띠 밑으로 밀려났다.
+    // 123판은 고침 93의 금빛을 따라 첫째 일을 마친 뒤 이름표를 다시 눌러 같은 맴돌기에 빠졌고, 124판은 가려진 밀대를 끌지 못했다('못 맞춤').
+    // 그래서 이름표를 눌러 장면 안내로 내려갈 때, 지금 할 일 단추가 상자 위로 밀려나면 그 단추가 상자 위 끝에 남을 만큼만 덜 내려간다.
+    // 장면 안내는 그 아래에 보인다. 그렇게 하면 장면 안내의 머리와 두어 줄(120px)도 상자에 남지 않는 화면(가로로 눕힌 작은 휴대폰)은 전처럼 장면 안내를 보인다.
+    // 126판 (14~19세 360×740, 고침 94 첫 판)은 부를 친구 단추만 남긴 화면에서 온우를 불렀는데, 바로 다음 할 일인 방향 단추가 그 위 줄이라
+    // 위 띠 밑에 가려졌다 ('먼저 두 날을 보는 언덕에 가 보세요.'). 그래서 할 일이 방향·부를 친구 단추이면 두 줄(방향 줄부터)을 함께 남긴다.
+    // 두 줄을 남기면 장면 안내가 120px도 안 남는 화면은 할 일 단추 한 줄만 남긴다.
+    function readFrame(){
+      if(ui.library)ui.library.open=true;
+      ui.record.focus();
+      const need=nowTask(),box=ui.record.closest('.wf-scroll');
+      if(!need||!box||need.hidden||!need.isConnected)return;
+      const rows=need===ui.left||need===ui.right||ui.roles.includes(need)?[ui.right.parentElement,need]:[need];
+      for(const keep of rows){
+        const b=box.getBoundingClientRect(),gap=b.top-keep.getBoundingClientRect().top;
+        if(gap<=0)return;
+        if(b.bottom-(ui.record.getBoundingClientRect().top+gap)<120)continue;
+        box.scrollTop-=gap;return;
+      }
+    }
     // 볕길로 곧장 와서 물이 바닥난 세 친구는 마라에서 먼저 진영 끝 그늘막에 들러 쉰다.
     function resting(){return !!(tour&&tour.effort&&tour.effort.tired&&stage.id==='marah'&&p.phase===0&&!p.rested);}
+    // 고침 126 (12-20, 아이 흉내 228판 14~19세 280×520 원정 광야): 그늘막에 닿아 '그늘막에서 쉬어 가기'가 지금 할 일인가.
+    // 그 단추는 그림·관찰경·지친 이야기 글 아래라 좁은 세로 화면에서는 닿은 그때 보이는 칸 아래 밖이었다 (280×520에서 522~566px, 칸 88~520px).
+    // 228판은 '그늘막' 표시를 네 번 눌렀지만 (89.8~94.4초) 이미 선 자리라 아무 일이 없었고, 원정 화면으로 나갔다 들어와도 맨 위에서 열려 같았다.
+    // 그래서 닿은 그때, 표시나 친구를 다시 누른 그때, 다시 그린 화면에서 이 단추를 보이게 올린다 (8~10세는 고침 114가 이미 올린다).
+    // 금빛과 테는 고침 80대로 둔다 (쉬어 가야 하는 동안 금빛은 최온 단추, 테는 그늘막 표시). 글은 그대로다.
+    function restNow(){return resting()&&p.pos===0&&!!ui.rest&&!ui.rest.hidden;}
     function target(){return resting()?0:stage.spots[p.phase===2?1:0];}
     function spotName(){return resting()?'그늘막':stage.marks[p.phase===2?1:0];}
     function x(pos){return (8+pos*10.5)+'%';}
@@ -508,11 +629,12 @@
       play(surface[1]);
       ui.sprite.classList.remove('wf-walk');void ui.sprite.offsetWidth;ui.sprite.classList.add('wf-walk');
       ui.status.textContent=surface[0]+' · '+(p.pos===target()?spotName()+'에 도착했어요.':'한 걸음 옮겼어요.');
-      if(!young()&&p.pos===target()&&!resting()&&s.actor!==p.phase){
-        ui.status.textContent+=' '+crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
-        ui.roles[p.phase].classList.add('wf-called');
-      }
+      callNext();
       position();
+      // 고침 114: 8~10세가 표시를 눌러 자리에 닿은 그때 할 일 단추가 화면 밖이면 보이게 올린다 (누름이 끝난 click 안이라 다음 누름이 옮겨 가지 않는다).
+      if(young()&&p.pos===target())reveal(youngTask());
+      // 고침 126: 11세 이상도 그늘막에 닿은 그때 '그늘막에서 쉬어 가기'를 보이게 올린다.
+      else if(restNow())reveal(ui.rest);
     }
     function saveDayPhoto(){
       const i=p.frame;
@@ -583,6 +705,14 @@
       ui.updatePhotos?.();
       showHint();
     }
+    // 11세 이상: 지금 차례 친구의 자리에 섰는데 그 친구를 아직 부르지 않았으면 '…를 불러 봐요.'와 부를 친구 단추의 테.
+    function callNext(){
+      if(young()||p.phase===3||p.pos!==target()||resting()||s.actor===p.phase)return false;
+      const line=crew[p.phase].name+(p.phase?'를':'을')+' 불러 봐요.';
+      ui.status.textContent=ui.status.textContent?ui.status.textContent+' '+line:line;
+      ui.roles[p.phase].classList.add('wf-called');
+      return true;
+    }
     function advance(){
       // 휴가 실제로 물소리를 찾은 경우만 수첩에 남긴다. 다른 친구의 자동 진행은 제외한다.
       if(rock()&&p.phase===1)(s.sketches.rock||={}).heard=true;
@@ -592,6 +722,16 @@
       if(p.phase===3){delete p.reviewEarly;s.earned[s.index]=true;baseCount();play('clear');}
       else play('found');
       app.save();draw(true);
+      // 고침 79 (12-18, 아이 흉내 91·93판): 11세 이상, 앞 친구의 일을 마친 자리가 다음 친구의 자리이기도 하면 (최온 → 휴)
+      // 걸어서 닿았을 때처럼 부를 친구를 알린다. 전에는 알림이 없어 봇이 이미 선 자리 표시를 거듭 누르거나 옆 칸으로 걸어 나갔다가
+      // 돌아와서야 휴를 불렀다 (마라·엘림·만나에서 저마다 약 10초).
+      if(callNext())reveal(ui.roles[p.phase]);
+      // 고침 81 (12-18, 아이 흉내 92·95판): 11세 이상, 답사를 마친 그때 다음 장소 단추(반석은 나가는 단추)가 화면 아래에 가려져 있으면
+      // 보이게 올린다. 95판은 '여섯째 날과 일곱째 날'을 마친 뒤 '반석에서 흐른 물 답사하기'를 못 보고 선택 놀이와 기록 다시 보기만 오가다
+      // 원정 화면으로 나갔다. 안식일·반석은 모든 화면 크기에서, 마라·엘림·만나는 360×740과 가로 화면에서 가려졌다.
+      // 고침 82 (12-18): 8~10세도 같다. 세로 화면에서는 이미 화면 안이라 그대로이고, 가로 844×390에서 마라·엘림·만나·안식일의
+      // 다음 장소 단추와 반석의 '시내산 본편으로'가 화면 아래에 가려졌다.
+      if(p.phase===3)reveal(ui.next);
     }
     function call(i){
       s.actor=i;app.save();play('talk');
@@ -602,6 +742,11 @@
       ui.status.textContent=!near?'먼저 '+spotName()+'에 가 보세요.':right?'도구를 쓸 준비가 됐어요.':crew[p.phase].name+'의 '+label(p.phase)+'가 필요해요.';
       position();
       if(right&&near&&ui.frames&&p.phase===2)ui.frames[p.frame].focus();
+      // 고침 94 (126판): 11세 이상이 맡은 친구를 불렀는데 자리에서 떨어져 있으면 ('먼저 …에 가 보세요.'), 자리 쪽 방향 단추가
+      // 위 띠 밑이나 화면 밖에 가려져 있을 때 보이게 올린다 (방향 단추 줄은 친구 단추 줄 바로 위다). 8~10세와 마라 그늘막에서 쉬어 가야 하는 동안은 전과 같다.
+      if(right&&!near&&!young()&&!resting())reveal(p.pos<target()?ui.right:ui.left);
+      // 고침 126: 그늘막에 선 채 친구를 부르면 (쉬기 전이라 장비 창은 열리지 않는다) '그늘막에서 쉬어 가기'를 보이게 올린다.
+      if(restNow())reveal(ui.rest);
     }
     function showFace(i,expression){
       // 다른 도구를 든 친구도 지금 필요한 관찰을 알려 준다.
@@ -640,14 +785,19 @@
           const w=137/scale,h=66/scale;g.clearRect(0,0,130,60);const k=ui.canvas.width/800;g.drawImage(ui.canvas,(px-w/2+(p.dial-stage.aim)*14)*k,(py-h/2)*k,w*k,h*k,0,0,130,60);
           g.strokeStyle='#fceaac';g.beginPath();g.moveTo(56,30);g.lineTo(74,30);g.moveTo(65,22);g.lineTo(65,38);g.stroke();
         };
-        ui.syncDial=sync;
-        dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');});
-        ui.panel.append(el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
+        ui.syncDial=sync;dialMissed=false;
+        dial.addEventListener('input',()=>{p.dial=Number(dial.value);app.save();sync();play('tap');
+          if(!young()){dialMissed=false;showHint();}});
+        // 고침 77: 11세 이상은 밀대를 기준 눈금에 맞추고 손을 뗀 그때 '장비 고정'이 화면 아래에 가려져 있으면 보이게 올린다.
+        dial.addEventListener('change',()=>{if(!young()&&p.dial===stage.aim)reveal(ui.primary);});
+        ui.panel.append(ui.adjust=el('label',{class:'wf-adjust'},glass,aimLabel,dial,value),
           ui.primary=button('장비 고정',()=>{
             if(p.dial===stage.aim){advance();return;}
             const unit=stage.units[stage.aim];
             ui.status.textContent='기준 눈금은 '+unit+(unit.endsWith('쪽')?'이에요.':'예요.')+' 다시 맞춰 보세요.';
             play('tap');
+            // 고침 77: 11세 이상은 이 안내 글이 화면 밖이면 보이게 올리고, 맞출 밀대에 테를 두른다.
+            if(!young()){dialMissed=true;showHint();reveal(ui.status);}
           },'wf-primary'));sync();
       }else{
         ui.prompt=el('strong',{'aria-live':'polite'});
@@ -738,6 +888,10 @@
             status.textContent=st.card+' 카드의 두 줄을 다시 읽어 봐요. 무엇을 남긴 기록일까요?';
             // 새로 그리면 지금 떠올릴 단서까지 닫힌다. 틀린 카드만 펼치고 다른 카드와 선택을 보존한다.
             const row=Array.from(list.children).find(card=>card.dataset.card===st.id);
+            // 아이 흉내 46·47판 (12-17), 8~10세: 틀린 칸을 눌러도 화면이 그대로라 봇은 더 큰 틀린 칸만 거듭 누르다 창을 닫고
+            // 비교 없이 시내산으로 갔다 (약 40초, 이 구간 여정 기록을 못 받음). 고를 칸이 둘이라, 틀린 그 카드에서만 맞는 칸 하나를 금빛으로 한다.
+            // 새 문구 없음. 처음과 다음 카드는 금빛이 없고, 11~13세·14~19세는 그대로다.
+            if(one)row?.querySelector('[data-kind="'+waterCards[st.id]+'"]')?.classList.add('wf-right');
             const details=row?.querySelector('details');
             if(details){
               details.open=true;
@@ -761,7 +915,10 @@
             const row=el('section',{class:'wf-compare-card','data-card':st.id,'data-sorted':String(sorted)},el('b',{},st.title+' · '+st.card),
               s.mode===0||sorted?lines:el('details',{},el('summary',{},'기록 펼쳐 보기'),lines));
             if(sorted)row.append(el('span',{class:'wf-compare-stamp'},name(waterCards[st.id])));
-            else row.append(el('div',{class:'wf-row'},button('물을 본 기록',()=>pick(st,'water')),button('백성이 양식을 거둔 기록',()=>pick(st,'food'))));
+            else{
+              const choice=(label,kind)=>{const b=button(label,()=>pick(st,kind));b.dataset.kind=kind;return b;};
+              row.append(el('div',{class:'wf-row'},choice('물을 본 기록','water'),choice('백성이 양식을 거둔 기록','food')));
+            }
             return row;
           }));
           done.replaceChildren();
@@ -774,7 +931,15 @@
             el('p',{},'만나를 거둔 날과 쉰 날 · '+food.map(e=>e[0]+'(출 '+e[1]+')').join(' → ')),
             el('p',{class:'wf-effort',id:'road-reward','data-first':String(first)},
               (first?'여정 기록 한 장을 얻었어요. ':'이 구간의 여정 기록은 이미 받았어요. ')+tour.progress()),
-            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},'wf-primary'));
+            // 아이 흉내 49판 (12-17), 8~10세: 다섯 장을 다 놓은 뒤 창 안에 금빛 단추가 하나도 없었다. 봇은 창을 닫고 르비딤 화면을
+            // 약 26초 돌다 '원정 화면'으로 나갔다. 다른 장면의 '다 마친 뒤 나가는 단추만 금빛'처럼 '시내산으로 떠나기'를 금빛으로 한다.
+            // 색만 바꾸고 새 문구 없음. 11~13세·14~19세는 그대로다.
+            button('시내산으로 떠나기',()=>{dialog?.close();route(tour.next);},one?'wf-primary wf-right':'wf-primary'));
+          // 고침 86 (12-18, 아이 흉내 97판): 11세 이상은 카드를 펼친 채 쌓여 다섯 장을 다 놓은 그때 '시내산으로 떠나기'가 창 밖 (아래)이었다.
+          // 봇은 '닫기'만 보이는 창을 닫고, 다시 연 창도 닫은 뒤 반석을 두 번 다시 답사하다 약 51초 만에 원정 화면을 거쳐 시내산으로 갔다.
+          // 다 놓은 그때와 다 놓은 창을 다시 열 때 나가는 단추를 창 안으로 올린다 (8~10세는 카드를 접어 이미 보인다). 색과 글은 그대로다.
+          const leave=done.lastElementChild;
+          requestAnimationFrame(()=>{if(leave.isConnected)leave.scrollIntoView({block:'nearest'});});
         }
         const intro='『탐험대 이야기』 다섯 곳에서 남긴 관찰 카드를 다시 펴 보자. 물을 본 기록과 백성이 양식을 거둔 기록으로 나누어 놓으면 지나온 길이 한눈에 보여.';
         if(one)box.append(el('p',{},'『탐험대 이야기』 카드를 물 기록과 양식 기록으로 한 장씩 놓아 보자.'),count,list,status,done,readAloud(intro.replace('『탐험대 이야기』','탐험대 이야기.')));
@@ -1038,6 +1203,7 @@
           const action=button(gameLabel('rock'),()=>studio('rock'),'sf-button');
           action.dataset.game='rock';ui.camp.root.querySelector('.sf-panel').append(action);
         }
+        if(p.phase===3)ui.next=ui.camp.root.querySelector('.sf-desk .sf-shutter');
         ui.screen=el('main',{class:'screen wf-screen sf-screen rp-screen'+(rockYoung?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,
           el('div',{class:'sf-scroll wf-scroll'},el('header',{class:'sf-heading wf-heading'},
             el('p',{},rockYoung&&complete?'출 17:1–7':'광야 답사 · 출애굽기 17:1–7'),heading),ui.camp.root,rockYoung?null:stopList()));
@@ -1076,15 +1242,28 @@
       const fieldEvidence=stage.groundPoint&&p.phase===1?stage.observations[1].caption:stage.evidence[later?1:0][0];
       const frameLabel=(stage.frames?stage.frames[Number(later)]:later?'나중 기록':'처음 기록')+' · '+fieldEvidence;
       const small=young();
-      ui.field.append(stage.beats&&!small ? button(frameLabel,()=>{if(ui.library)ui.library.open=true;ui.record.focus();},'wf-frame-label wf-read-frame') :
+      ui.field.append(stage.beats&&!small ? button(frameLabel,readFrame,'wf-frame-label wf-read-frame') :
         el('span',{class:'wf-frame-label'},frameLabel));
       const content=el('div',{class:'wf-body'});
       if(!complete){
         ui.thought=el('span',{class:'wf-thought','aria-hidden':'true'});ui.field.append(ui.thought);
-        ui.pin=button(spotName(),()=>walk(target()),'wf-pin');ui.field.append(ui.pin);
+        // 고침 78 (12-18, 아이 흉내 90판): 이미 선 자리의 표시를 누르면 전에는 아무 일도 없었다 (walk가 곧바로 돌아온다).
+        // 11세 이상이 장비 창이 열린 채 누르면 할 일을 못 찾은 누름으로 보고, 창 속 할 일에 테를 두르고 화면 안으로 올린다.
+        ui.pin=button(spotName(),()=>{
+          if(!young()&&p.pos===target()&&!ui.panel.hidden&&panelTask()){taskMissed=true;showHint();reveal(panelTask());return;}
+          // 고침 126: 그늘막에 선 채 표시를 다시 누르면 (전에는 아무 일도 없었다) '그늘막에서 쉬어 가기'를 보이게 올린다.
+          if(restNow()){reveal(ui.rest);return;}
+          walk(target());
+        },'wf-pin');ui.field.append(ui.pin);
         ui.landmarks=stage.trail.map(([name,cx,cy],i)=>{
           const mark=button('⌖',()=>{
             if(stage.frames){
+              // 고침 83: 11세 이상이 장비 창을 연 채 이미 찍은 날의 표시를 누르면 (전에는 아무 일도 없었다) 찍을 날의 관찰창 단추를 가리킨다.
+              if(i===p.frame&&(p.observed&(1<<i))&&!young()&&p.phase===2&&!ui.panel.hidden){
+                const need=stage.trail.findIndex((_,k)=>!(p.observed&(1<<k)));
+                if(need>=0){taskMissed=true;play('tap');showHint();reveal(ui.frames[need]);}
+                return;
+              }
               if(i===p.frame)saveDayPhoto();
               return;
             }else if(i!==p.mapped){
@@ -1093,7 +1272,11 @@
             }
             p.mapped++;app.save();updateScore();play('found');resetHints();position();schedule();
             ui.status.textContent=name+' 위치를 수첩에 표시했어요.';
-            if(p.mapped===stage.trail.length)ui.tags.querySelector('button').focus({preventScroll:true});
+            if(p.mapped===stage.trail.length){
+              ui.tags.querySelector('button').focus({preventScroll:true});
+              // 고침 78: 11세 이상은 두 곳을 다 찾은 그때 고를 이름표가 화면 아래에 가려져 있으면 보이게 올린다 (8~10세는 전과 같다).
+              if(!young())reveal(ui.tags);
+            }
           },'wf-landmark');
           mark.setAttribute('aria-label',name+' 관찰');mark.style.left=cx+'%';mark.style.top=cy+'%';
           ui.field.append(mark);return mark;
@@ -1178,6 +1361,7 @@
           if(s.index===end){route(mountain?trail:app.openSinai);return;}
           sound.stop();s.index++;resetHints();draw(true);app.save();
         },'wf-primary');
+        ui.next=next;
         if(tour&&tour.effort&&stage.id==='marah'&&Number.isInteger(p.steps)){
           const steps=tour.mark('marahSteps',p.steps);
           reward.append(el('p',{class:'wf-effort',id:'road-marah-steps','data-steps':String(steps)},'『탐험대 이야기』 '+
@@ -1221,6 +1405,10 @@
       const gesture=e=>music?.gesture(e);
       ui.screen=el('main',{class:'screen wf-screen'+(small?' wf-young':''),on:{pointerdown:gesture,keydown:gesture,click:gesture}},nav,el('div',{class:'wf-scroll'},el('header',{class:'wf-heading'},el('p',{},regionName+' 답사 '+(s.index-start+1)+' / '+(end-start+1)+' · 출 '+stage.range),heading),view,content));
       app.show(ui.screen);if(focus)heading.focus({preventScroll:true});schedule();
+      // 고침 114: 자리에 닿은 채 다시 그린 화면 (원정 화면에 나갔다가 이어 하기, 창을 닫은 뒤 등)도 맨 위에서 열리므로 같은 할 일 단추를 보이게 올린다.
+      if(young()&&p.phase<3){const screen=ui.screen;requestAnimationFrame(()=>{if(screen.isConnected)reveal(youngTask());});}
+      // 고침 126: 11세 이상도 그늘막에 선 채 다시 그린 화면 (원정 화면에 나갔다가 이어 하기 등)에서 '그늘막에서 쉬어 가기'를 보이게 올린다.
+      else if(!complete&&restNow()){const rest=ui.rest;requestAnimationFrame(()=>reveal(rest));}
     }
     window.addEventListener('onyou-soundchange',soundChanged);
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pageHide);

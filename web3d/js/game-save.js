@@ -2,7 +2,7 @@
 BO3D.gameModules = BO3D.gameModules || {};
 BO3D.gameModules.save = function (G) {
   'use strict';
-  var key = 'bo3d.save.v1', previous = null;
+  var key = 'bo3d.save.v1', previous = null, unread = null;
   var stage = null, question = 0, signal = null, chosen = null;
   /* 타임머신 수리 기록 (8~10세 검증 고칠 곳 2): 부품을 찾아 걷는 시간만 초로 잰다.
    * 물음·성경 읽기·도움말·도감 같은 창이 열린 시간과 화면을 숨긴 시간은 빼고, 세 부품을 다 찾은 판만 기록한다.
@@ -57,7 +57,30 @@ BO3D.gameModules.save = function (G) {
     return kept;
   }
 
+  /* 못 읽은 기록은 그 위에 쓰기 전에 이 기기 안에 한 부 남긴다 (12-16 저장 점검 H2).
+   * web/js/campaign.js의 keepUnreadable과 같은 방식이다. 3D에는 campaign.js가 실리지 않아 여기에 둔다.
+   * <키>.unreadable, .unreadable.2, .unreadable.3 가운데 같은 원문이 있거나 빈 칸이 있으면 남기고 true.
+   * 남기지 못하면 false를 돌려주고, 부르는 쪽은 원래 기록에 쓰지 않는다. */
+  function keepUnreadable(name, raw, slots) {
+    for (var n = 1; n <= (slots || 1); n++) {
+      var backup = name + '.unreadable' + (n > 1 ? '.' + n : '');
+      var kept = localStorage.getItem(backup);
+      if (kept === raw) return true;
+      if (kept === null) {
+        localStorage.setItem(backup, raw);
+        return localStorage.getItem(backup) === raw;
+      }
+    }
+    return false;
+  }
+  G.keepUnreadable = keepUnreadable;
   G.readProgress = function () {
+    var s = readSaved();
+    // 기록이 있는데 읽지 못했다: 새 탐험의 첫 저장이 그 원문을 덮기 전에 따로 남기도록 기억한다.
+    unread = !s && previous ? previous : null;
+    return s;
+  };
+  function readSaved() {
     try {
       previous = localStorage.getItem(key);
       if (!previous) return null;
@@ -79,7 +102,7 @@ BO3D.gameModules.save = function (G) {
       if (s.stage !== 'horeb' || !validSeconds(s.repairS)) delete s.repairS;
       return s;
     } catch (e) { return null; }
-  };
+  }
 
   function validSeconds(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 86400; }
   function repairRecords() {
@@ -148,9 +171,13 @@ BO3D.gameModules.save = function (G) {
     if (G.dex.sheep && G.flockMarks.length && stage === 'horeb' && data.parts === 0) data.flockMarks = G.flockMarks;
     try {
       // 다른 탭에서 새로 시작했거나 더 진행했다면 이전 화면이 그 저장을 덮지 않는다.
-      if (localStorage.getItem(key) !== previous) return;
+      // 조용히 멈추지 않고 한 번 알린다 (12-16 저장 점검 M7). 새로 열면 다른 창의 기록으로 이어진다.
+      if (localStorage.getItem(key) !== previous) { warnSave('stale'); return; }
       var raw = JSON.stringify(data);
       if (raw === previous) return;
+      // 읽지 못한 예전 기록은 따로 남긴 뒤에만 덮는다. 남길 수 없으면 이 기기에는 쓰지 않는다.
+      var aside = unread !== null && unread === previous;
+      if (aside && !keepUnreadable(key, unread, 3)) return;
       try { localStorage.setItem(key, raw); }
       catch (e) {
         if (e.name !== 'QuotaExceededError') return;
@@ -175,17 +202,75 @@ BO3D.gameModules.save = function (G) {
           raw = JSON.stringify(data); localStorage.setItem(key, raw);
         }
       }
-      previous = raw;
+      previous = raw; unread = null;
+      if (aside) warnSave('damaged');
     } catch (e) { /* 저장할 수 없어도 지금 탐험은 이어진다. */ }
   };
+  G.warnDamaged = function () { warnSave('damaged'); };
+  /* 저장 알림을 종류마다 한 번 띄운다. 2D 원정 알림(web/js/campaign.js warnStorage)과 같은 글과 모양이다. */
+  var announced = {};
+  function warnSave(kind) {
+    if (announced[kind] || !document.body) return;
+    announced[kind] = true;
+    var messages = {
+      stale: '다른 창에서 기록이 바뀌었어요. 이 창에서는 저장을 멈췄어요. 새로 열면 다른 창의 기록으로 이어져요.',
+      damaged: '예전 기록을 읽지 못해 따로 보관했어요. 새 기록은 이 기기에 남아요.'
+    };
+    var old = document.getElementById('onyou-save-warning');
+    if (old) old.remove();
+    var box = document.createElement('aside');
+    box.id = 'onyou-save-warning';
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;inset:max(6px,env(safe-area-inset-top)) 6px auto;z-index:99999;box-sizing:border-box;max-width:440px;margin:auto;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff3d6;color:#422714;border:2px solid #a65a1b;border-radius:12px;font:600 15px/1.45 sans-serif;box-shadow:0 4px 18px #1f151244';
+    var close = document.createElement('button');
+    close.type = 'button'; close.textContent = '확인';
+    close.style.cssText = 'min-width:52px;min-height:44px;border-radius:8px;background:#593315;color:white;font:600 15px sans-serif';
+    close.onclick = function () { box.remove(); };
+    box.replaceChildren(messages[kind], close);
+    document.body.appendChild(box);
+  }
 
   G.restart = function () {
     G.flockMarks = [];
     G.riverPins = [];
-    stage = null; question = 0; signal = null; chosen = null; previous = null; G.horebNote = ''; repairS = null; G.dex = {}; G.clue = {};
+    stage = null; question = 0; signal = null; chosen = null; previous = null; unread = null; G.horebNote = ''; repairS = null; G.dex = {}; G.clue = {};
     G.setFlag(null); G.setHat(false);
     try { localStorage.removeItem(key); } catch (e) { /* 기기 저장이 꺼져 있다. */ }
     G.menu(true);
+  };
+  /* '처음부터 다시'는 이 탐험의 기록을 지운다. 지우기 전에 무엇이 지워지는지 보여 주고 한 번 더 고르게 한다
+   * (12-16 저장 점검 H1). 2D '처음부터 다시'(web/js/app.js confirmReset)와 같은 문구·순서·모양이다.
+   * 기본 선택은 취소다. Esc나 뒤로 가기로 창이 닫혀도 기록은 그대로 둔다.
+   * record: 처음 화면에서는 저장된 기록을 넘긴다. 탐험 중(보상·끝 화면)에는 넘기지 않고 지금 상태를 센다. */
+  G.confirmRestart = function (record) {
+    var live = !record, trigger = document.activeElement, erase = false, dialog;
+    var parts = live ? G.partsFound : record.parts;
+    var photos = Object.keys((live ? G.dex : record.dex) || {}).length;
+    var clues = Object.keys((live ? G.clue : record.clues) || {}).length;
+    var note = String((live ? G.horebNote : record.horebNote) || '').trim();
+    var kept = [];
+    if (parts > 0) kept.push('찾은 부품 ' + parts + '개');
+    if (photos) kept.push('도감 사진 ' + photos + '장');
+    if (clues) kept.push('추리 수첩 단서 ' + clues + '개');
+    if (note) kept.push('내가 쓴 탐험 기록');
+    var keep = G.el('button', { type: 'button', class: 'btn wide', on: { click: function () { dialog.close(); } } }, '취소하고 계속하기');
+    var wipe = G.el('button', { type: 'button', class: 'btn wide reset-wipe', on: { click: function () { erase = true; dialog.close(); } } }, '기록 지우고 새로 시작');
+    dialog = G.el('dialog', { class: 'reset-dialog', 'aria-labelledby': 'reset3-title', 'aria-describedby': 'reset3-what' },
+      G.el('h2', { id: 'reset3-title', text: '기록을 지우고 처음부터 할까요?' }),
+      G.el('p', { id: 'reset3-what', text: '이 탐험의 기록이 이 기기에서 지워져요.' + (kept.length ? ' ' + kept.join(', ') + '.' : '') }),
+      G.el('p', { class: 'reset-note', text: '지운 기록은 되돌릴 수 없어요. 지도와 다른 장면의 기록은 그대로예요.' }),
+      G.el('div', { class: 'reset-actions' }, keep, wipe));
+    function closeOnBack() { if (dialog.open) dialog.close(); }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('popstate', closeOnBack);
+      dialog.remove();
+      if (erase) G.restart();
+      else if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    window.addEventListener('popstate', closeOnBack);
+    document.body.append(dialog);
+    dialog.showModal();
+    keep.focus();
   };
 
   // 화면을 숨기거나 닫을 때 지금까지 잰 수리 시간을 저장해 둔다.

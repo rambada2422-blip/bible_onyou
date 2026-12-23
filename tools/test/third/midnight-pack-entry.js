@@ -72,6 +72,9 @@ async function check(browser, origin, age, tour) {
       await visible(rest,'01-쉬기재개',!before);
       await rest.tap();assert.equal(await p.locator('.midnight-rest input').inputValue(),'100');
       await p.setViewportSize({width:568,height:320});await p.keyboard.press('Escape');
+      // 창이 닫힌 뒤의 처리(창을 떼고 단추를 화면 안으로 옮김)는 Escape 다음 작업에서 돈다. 그 전에 재면 창이 아직 남아 있어
+      // 옛 코드와 새 코드 모두 절반쯤 떨어졌다 (12-17 확인, 떨어질 때마다 창이 남아 있었음). 판정은 그대로, 창이 떨어지기만 기다린다.
+      await p.locator('.midnight-rest').waitFor({state:'detached'});
       await visible(rest,'02-회전복귀');
       await p.setViewportSize({width,height});
     }

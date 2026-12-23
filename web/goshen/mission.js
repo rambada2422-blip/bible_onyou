@@ -43,9 +43,11 @@
     let world=null, firstFrame=0;
     let raw=null;
     try { raw=localStorage.getItem(key); } catch (_) {}
-    let saved;
+    let saved, unread=null;
     try { saved=JSON.parse(raw); } catch (_) {}
     if (!saved || saved.v!==1 || !saved.run || !Object.hasOwn(tiers,saved.tier) || !(phases.includes(saved.run.phase)||oldPhases.includes(saved.run.phase))) {
+      // 읽지 못한 원문은 첫 저장 전에 따로 남긴다 (최종판 P2, 12-16).
+      unread=raw;
       saved={v:1,tier:null,run:freshRun(),gear:{},reward:null};
     }
     const incoming=new URLSearchParams(location.search).get('tier');
@@ -97,9 +99,12 @@
             choices:[choice('새 기록으로 이어가기',()=>location.reload(),true)]});
           return;
         }
+        // 원문을 남기지 못하면 원래 저장에 쓰지 않는다.
+        if(unread!==null && !window.OnyouCampaign?.keepUnreadable(key,unread,3)) throw Error('읽지 못한 기록 보존');
         const next=JSON.stringify(saved);
         localStorage.setItem(key,next);
         raw=next;storageWarning=false;
+        if(unread!==null){unread=null;window.OnyouCampaign?.warnStorage('damaged');}
       } catch (_) { storageWarning=true; }
       lastSave=performance.now();
     }
@@ -234,7 +239,7 @@
           const shots=run.album?.photos?.length||0;
           return shots<2?'휴의 카메라로 두 곳에서 한 장씩 · '+shots+'/2':'두 사진을 겹쳐 보고 도장 찍기';
         }
-        case 'read': return saved.tier==='middle'&&!run.translated?'담 끝의 주민에게 길 묻기':'온우와 기록 읽기';
+        case 'read': return saved.tier==='middle'&&!run.translated?'담 끝 주민의 손짓 보기':'온우와 기록 읽기';
         default: return '탐험 수첩';
       }
     }
@@ -246,18 +251,26 @@
       if(near==='lookout' && !saved.gear.lookout) return '샛길 전망 기록';
       if(run.phase==='load' && near==='pack') return '짐 들어 올리기';
       if(run.phase==='carry' && near==='field') return '짐 내려놓기';
-      if(run.phase==='carry'&&near!=='resident')return resting?'다시 들기':'가방 살피기';
+      // 가방은 애굽 쪽과 고센 쪽에서 한 번씩 살핀다. 이미 살핀 쪽에서는 단추가 '어디로?'로 돌아가 밭을 가리킨다.
+      // (12-17 아이 흉내 7판: 짐을 든 동안 어디서나 빛나는 '가방 살피기'·'다시 들기'만 번갈아 눌러 3분 넘게 밭으로 가지 않았다.)
+      if(packLook()) return resting?'다시 들기':'가방 살피기';
       if(run.phase==='album') return '휴의 카메라';
       if(run.phase==='read') {
-        if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민에게 길 묻기':'';
+        if(saved.tier==='middle'&&!run.translated) return near==='resident'?'주민의 손짓 보기':'';
         return '온우의 말씀 펼치기';
       }
-      if(near==='house' || near==='field') return near==='house'?'집 살펴보기':'밭 살펴보기';
-      if(near==='resident') return '주민에게 길 묻기';
+      // 이미 살핀 집이나 밭 곁에서는 단추가 '어디로?'로 돌아가 남은 곳을 가리킨다.
+      // (12-17 아이 흉내 6판: 빛나는 '집 살펴보기'를 다시 눌러도 '이미 표시한 자리'만 나와 1분 넘게 멈췄다.)
+      if((near==='house' || near==='field')&&!run.seen?.[near]) return near==='house'?'집 살펴보기':'밭 살펴보기';
+      if(near==='resident') return '주민의 손짓 보기';
       if(near==='pack' && saved.gear.material && !saved.gear.cloak) return '모래 망토 묶기';
       return '';
     }
     function pulse(now) {
+      // 여러 번 빗나가면(8~10세 세 번, 11세 이상 다섯 번) 바늘이 밝은 칸 가운데에 멈춰 다음 당김이 꼭 맞는다.
+      // (12-17 아이 흉내 6판: 빗나가면 바늘이 처음부터 다시 움직여, 아주 빨리 연타하거나 1.5초·3초 박자로 누르는 8~10세는
+      //  바늘이 늘 밝은 칸 밖일 때 눌러 끝없이 빗나갔다. 모의 계산은 인계 문서 8-13절.)
+      if((run.misses||0)>=(saved.tier==='young'?3:5)) return .5;
       const cycle=(now-tensionStart)/periods[saved.tier];
       return 1-Math.abs((cycle%1)*2-1);
     }
@@ -318,6 +331,8 @@
         if(run.phase==='scout' && run.seen.house && run.seen.field) {
           run.phase='load';message('두 곳을 살폈어요. 담길의 가방을 옮겨요.');
         }
+        // 살피자마자 다음 갈 곳(남은 집이나 밭, 다 봤으면 가방)에 주황 화살표를 잠깐 띄운다.
+        world.pointTo(waypoints[run.phase==='load'?'pack':run.seen.house?'field':'house'],3);
         store();
       } else message('이미 수첩에 표시한 자리예요.');
     }
@@ -354,7 +369,7 @@
       run.phase='read';travel('goshen');log('stamped',true);progress();store();
       if(conflict)return;
       if(saved.tier==='middle'&&!run.translated) {
-        message('온우의 말씀을 펼치기 전에 담 끝 주민에게 길을 물어요.',4200);back();return;
+        message('온우의 말씀을 펼치기 전에 담 끝 주민의 손짓을 봐요.',4200);back();return;
       }
       study();
     }
@@ -375,7 +390,7 @@
     function locate(retry) {
       show('locate',{eyebrow:'휴의 사진 · 현장 위치 확인',title:'사진에 장소 붙이기',mount:pairOf(run.album),
         body:retry?'주민이 가리킨 담 너머 밭과 사진을 다시 살펴보세요.':'말씀의 ‘고센 땅’은 어느 사진일까요? 주민이 가리킨 곳과 말씀의 지명을 대조해요.',
-        verse:content.verse,source:content.credit,
+        verse:content.verse,source:content.credit,answers:true,
         choices:[choice('애굽 집 앞 사진',()=>locate(true)),choice('고센 밭길 사진',()=>finish(false))]});
     }
     function activePage() {
@@ -528,14 +543,20 @@
       material:{x:-6,z:2.5,label:'천'},lookout:{x:6.5,z:-2.3,label:'전망'},resident:{x:2.2,z:-1.8,label:'주민'}
     };
     function guide(id){
-      const target=waypoints[id]||waypoints[run.phase==='load'?'pack':run.phase==='read'?'resident':
+      // 이미 살핀 집이나 밭을 짚으면 그 자리 대신 아직 남은 곳을 가리킨다.
+      const target=(!run.seen?.[id]&&waypoints[id])||waypoints[run.phase==='load'?'pack':run.phase==='read'?'resident':
         run.phase==='scout'&&!run.seen.house?'house':'field'];
       world.pointTo(target,3);
       message(target.label+' 쪽으로 걸어가서 다시 눌러요.');
     }
+    // 짐을 든 채 가방을 살필 수 있는 때: 멈춰 살피는 중이거나, 지금 선 쪽(애굽·고센)에서 아직 가방을 살피지 않았을 때.
+    function packLook(){
+      if(run.phase!=='carry'||!info||info.near==='field'||info.near==='resident')return false;
+      return resting||!(info.region==='egypt'?run.packEgypt:run.packGoshen);
+    }
     function lookAtPack(){
       resting=!resting;world.move(0,0);sound.effect('pack');
-      if(!resting)message('다시 들었어요. 담 너머 밭으로 가요.');
+      if(!resting){world.pointTo(waypoints.field,3);message('다시 들었어요. 담 너머 밭으로 가요.');}
       else{
         const egypt=info.region==='egypt';
         if(egypt)run.packEgypt=true;else run.packGoshen=true;
@@ -571,7 +592,7 @@
           sound.effect('pack');message('가방끈이 느슨해졌어요. 밝은 칸에서 다시 당겨요.');store();
         } else {
           run.phase='carry';tensionStart=null;progress();log('carrying');sound.effect('pack');
-          message('휴가 짐을 들었어요. 담 너머 밭에 내려놓아요.');store();
+          world.pointTo(waypoints.field,3);message('휴는 짐을 들었어요. 담 너머 밭에 내려놓아요.');store();
         }
       } else if(near==='material' && !saved.gear.material) {
         saved.gear.material=true;progress();log('material',true);sound.effect('find');message('모래 망토에 쓸 천을 찾았어요. 가방에서 묶을 수 있어요.');store();
@@ -585,7 +606,7 @@
         run.phase='album';run.album=GoshenAlbum.fresh(saved.tier);tensionStart=null;
         progress();log('delivered');log('camera',true);message('탐험대 짐이 밭 곁에 도착했어요.');store();
         if(!conflict){travel(run.album.place);album.open();}
-      } else if(run.phase==='carry'&&near!=='resident')lookAtPack();
+      } else if(packLook())lookAtPack();
       else if(run.phase==='album') openCamera();
       else if(run.phase==='read') {
         if(saved.tier==='middle'&&!run.translated)resident();else study();

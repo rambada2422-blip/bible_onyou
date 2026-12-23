@@ -275,6 +275,14 @@
 .rv-part small {font-size:.8em}
 .rv-part[aria-pressed=true],.rv-choice[aria-pressed=true] {background:#22534e;color:white;box-shadow:inset 0 0 0 2px #efc675}
 .rv-part:disabled {background:#e9e3d1;color:#586359;cursor:default}
+/* 8~10세 시간 나침반 조립 (36판, 고침 36): 지금 할 일 하나만 금빛. 고른 부품이 없으면 아직 끼우지 않은 첫 부품, 고르면 같은 모양의 홈. 색만 바꾼다. */
+.rv-tray .rv-part[data-todo],.rv-machine .rv-socket[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
+/* 홈은 금빛 기계 몸통 위에 있어 테를 짙게 하고 둘레에 짙은 고리를 두른다 (그림자라 자리는 그대로). */
+.rv-machine .rv-socket[data-todo] {border-color:#412e19;box-shadow:0 0 0 3px #412e19,0 0 0 8px #ffdc74cc}
+/* 8~10세 돌아가는 길 (37판, 고침 37): 사진을 들고 돌아가기 · 사진 찍고 돌아가기 · 최현 박사에게 건네기 가운데 지금 누를 단추 하나만 금빛. 색만 바꾼다. */
+.rv-dialog .rv-primary[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
+/* 8~10세 연구실 (39판, 고침 39): 사진을 건넨 뒤에는 수첩으로 가는 단추 하나만 금빛이니, 바로 아래 사진첩 단추는 보통 색. */
+.rv-dialog .rv-primary[data-todo]~.rp-open {background:#fffaf0;border-color:#ac9b7a;color:#2a4140}
 .rv-switches {display:flex;gap:.45rem;margin-bottom:.6rem}
 .rv-frame {position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;aspect-ratio:2.05;min-height:142px;overflow:hidden;background:#334849;border-radius:6px}
 .rv-frame>img,.rv-frame>canvas {position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
@@ -307,7 +315,7 @@
 .rv-own .rv-use[aria-pressed=true] {outline:4px solid #c9862f;outline-offset:2px}
 
 /* 손을 놓아 회전 확정, 같은 표시가 수첩과 복원 칸까지 이어진다. */
-.xt-cell {touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+.xt-cell {touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .xt-cell.xt-left,.xt-cell.xt-right {box-shadow:inset 0 0 0 3px #ffe8a1}
 .xt-cell.xt-left::after,.xt-cell.xt-right::after {position:absolute;right:4%;bottom:4%;background:#122733;color:#ffce69;border-radius:50%;width:1.45em;line-height:1.45;font-size:1.1rem}
 .xt-cell.xt-left::after {content:'↶'}
@@ -335,7 +343,7 @@
 .xt-pin:has(.xt-memory) {width:44%;height:44%;background:#152e34;overflow:hidden}
 .xt-pin .xt-memory {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;border:none;margin:0}
 .xt-pin:has(.xt-memory)::after {content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 3px #18282b}
-.xt-picks button {touch-action:none;user-select:none;-webkit-touch-callout:none}
+.xt-picks button {touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .xt-progress {display:flex;align-items:center;justify-content:space-between;margin:.7rem 0;gap:.2rem;flex-wrap:wrap}
 .xt-progress>span {display:inline-flex;align-items:center;justify-content:center;gap:.3rem;font-size:.9rem;opacity:.8}
 .xt-progress>span.xt-current {opacity:1;color:#ffe29f;font-weight:bold}
@@ -356,6 +364,8 @@
 .xt-weave .xt-grid {background-image:repeating-linear-gradient(90deg,#435778 0 5px,#916954 5px 9px,#9c8058 9px 18px,#584452 18px 24px)}
 .xt-grid.xt-draw,.xt-draw .xt-cell {touch-action:none}
 .xt-grid.xt-draw .xt-cell {cursor:crosshair}
+/* 8~10세 (고침 42): 지금 돌릴 조각 하나만 금빛 테 (도움 테와 같은 굵기·자리, 색만 금빛). 잘못 민 표시가 뒤에 와서 이긴다. */
+.xt-grid .xt-cell[data-todo] {outline:3px solid #f6bd5b;outline-offset:-4px;z-index:1}
 .xt-grid .xt-cell.xt-wrong {outline:3px dashed #ffb083;outline-offset:-4px}
 .xt-actions .xt-trace[aria-pressed=true] {background:#eed297;color:#223536}
 .xt-grid .xt-cell:focus-visible {z-index:2;outline:3px solid #fff5c9;outline-offset:1px}
@@ -401,6 +411,17 @@
 .ts-blanks .ts-blank:disabled {background:#dcebd9;opacity:1}
 .ts-blanks .ts-blank.ts-hover {outline:3px solid #326e60}
 .ts-drag {pointer-events:none;position:fixed;z-index:3;transform:translate(-50%,-50%) rotate(-4deg);width:68px;border:2px solid #ffecbd;border-radius:5px;box-shadow:0 2px 4px #29170185}
+/* 아이 흉내 33판 (12-17), 8~10세 두 돌판 관찰경: 지금 할 일 하나만 금빛 (tablet-study.js cue·sheetCue).
+   렌즈가 아직 안 찍은 단서에 있으면 '수첩에 찍기', 아니면 다음에 찾을 곳, 세 장을 다 찍으면 '온우의 빈칸'.
+   빈칸 창에서는 고를 사진 (없으면 '찍으러 가기'), 사진을 고르면 그 사진의 빈칸. 색만 바꾼다 (단추 크기 그대로).
+   34판 (고침 35): 세 칸을 다 채우면 빈칸 창의 '관찰경으로', 관찰경으로 돌아오면 나가는 단추 ('구름 기록으로' 등). */
+.ts-dialog[data-todo]:not([data-todo=write])>.ts-page .ts-write {background:#fffcf5;border-color:#879896}
+.ts-dialog[data-todo]>.ts-page .ts-location[data-todo],
+.ts-dialog[data-todo=write]>.ts-page .ts-write,
+.ts-dialog[data-todo=leave]>.ts-page .ts-nav .ts-back[data-todo],
+.ts-sheet[data-todo=back] header .ts-back[data-todo],
+.ts-sheet[data-todo] .ts-bank .ts-piece[data-todo],
+.ts-sheet[data-todo] .ts-blanks .ts-blank[data-todo] {background:#f6bd5b;color:#412e19;border-color:#af742a}
 @media(max-height:610px){.ts-result{font-size:.9rem}.ts-blank canvas,.ts-blank>span:first-child{width:45px;height:39px}.ts-sheet footer button{padding-block:3px}.ts-bank,.ts-blanks{padding-block:.35rem}}
 
 .cs-frame[data-view=spread] {touch-action:none;cursor:zoom-in}

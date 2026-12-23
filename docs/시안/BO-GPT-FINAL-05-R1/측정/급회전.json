@@ -1,0 +1,30 @@
+[
+  {
+    "version": "before",
+    "fps": 30,
+    "initialSpeed": 2.6999999999999997,
+    "peakRadiansPerSec": 35.14602570448843,
+    "restSpeed": 0
+  },
+  {
+    "version": "before",
+    "fps": 60,
+    "initialSpeed": 2.6999999999999997,
+    "peakRadiansPerSec": 39.227892571905315,
+    "restSpeed": 0
+  },
+  {
+    "version": "after",
+    "fps": 30,
+    "initialSpeed": 2.6999999999999997,
+    "peakRadiansPerSec": 7.999999999999985,
+    "restSpeed": 0
+  },
+  {
+    "version": "after",
+    "fps": 60,
+    "initialSpeed": 2.6999999999999997,
+    "peakRadiansPerSec": 8.000000000000039,
+    "restSpeed": 0
+  }
+]

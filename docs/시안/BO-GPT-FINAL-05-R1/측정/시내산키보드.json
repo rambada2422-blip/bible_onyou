@@ -1,0 +1,77 @@
+[
+  {
+    "version": "lock-keys-before",
+    "width": 568,
+    "target": "시내산 관찰 기록",
+    "active": "H2",
+    "y": -31,
+    "bottom": -4,
+    "screen": [
+      45,
+      320
+    ],
+    "visible": false,
+    "keyboard": true,
+    "overflow": 0
+  },
+  {
+    "version": "lock-keys",
+    "width": 568,
+    "target": "시내산 관찰 기록",
+    "active": "H2",
+    "y": 45,
+    "bottom": 72,
+    "screen": [
+      45,
+      320
+    ],
+    "visible": true,
+    "keyboard": true,
+    "overflow": 0
+  },
+  {
+    "version": "lock-keys",
+    "width": 390,
+    "target": "시내산 관찰 기록",
+    "active": "H2",
+    "y": 145,
+    "bottom": 172,
+    "screen": [
+      45,
+      844
+    ],
+    "visible": true,
+    "keyboard": true,
+    "overflow": 0
+  },
+  {
+    "version": "lock-keys",
+    "width": 1024,
+    "target": "시내산 관찰 기록",
+    "active": "H2",
+    "y": 45,
+    "bottom": 71,
+    "screen": [
+      45,
+      720
+    ],
+    "visible": true,
+    "keyboard": true,
+    "overflow": 0
+  },
+  {
+    "version": "lock-keys",
+    "width": 320,
+    "target": "시내산 관찰 기록",
+    "active": "H2",
+    "y": 55,
+    "bottom": 82,
+    "screen": [
+      56,
+      568
+    ],
+    "visible": true,
+    "keyboard": true,
+    "overflow": 0
+  }
+]

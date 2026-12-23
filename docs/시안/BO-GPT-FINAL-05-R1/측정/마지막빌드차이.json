@@ -1,0 +1,17 @@
+{
+  "previous": "84da41a82dd86f5b",
+  "candidate": "2ff5c0695af67ca5",
+  "total": 338,
+  "changed": [
+    [
+      "index.html",
+      2642343,
+      2642661
+    ],
+    [
+      "preview.html",
+      2642226,
+      2642544
+    ]
+  ]
+}

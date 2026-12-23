@@ -130,7 +130,7 @@
 .kw-main,.kw-reader,.kw-rack,.kw-actions {display:grid;align-content:center;gap:6px;min-width:0}
 .kw-main,.kw-reader {padding:8px}
 .kw-rack canvas,.kw-pair canvas {display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:9px}
-.kw-rack canvas {cursor:crosshair;touch-action:manipulation;user-select:none}
+.kw-rack canvas {cursor:crosshair;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .kw-seek,.kw-nav,.kw-items,.kw-options {display:flex;align-items:stretch;gap:6px}
 .kw-seek input {accent-color:#21504c;height:44px;min-width:0;flex:1}
 .kw-clock {align-self:center;font-variant-numeric:tabular-nums}

@@ -23,10 +23,18 @@
     'Noto Serif KR', 'Noto Serif CJK KR', var(--f-local-sans), serif;
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  /* 고침 104 (12-19): 밝게만 그린 화면이니 갤럭시·크롬의 강제 다크 모드가 뒤집지 않게 'only light'.
+     앞 줄은 'only'를 모르는 브라우저가 그대로 밝게 쓰는 대비다. */
   color-scheme: light;
+  color-scheme: only light;
 }
 
 html, body { height: 100%; }
+/* 고침 105 (12-19): 맨 위에서 손가락을 아래로 끌어도 안드로이드 크롬·삼성 인터넷이 페이지를 '당겨서 새로 고침'으로 다시 열지 않게 한다.
+   브라우저는 뿌리 (html)에 둔 값만 읽는다 (body에 두면 듣지 않음). 화면 안 목록의 스크롤은 그대로 된다. */
+html { overscroll-behavior-y: none; }
+/* 고침 106 (12-19): 아이폰·아이패드 사파리에서 그림·영상을 길게 누르면 '사진 저장·복사' 메뉴가 뜨지 않게 한다. */
+img, video { -webkit-touch-callout: none; }
 body {
   margin: 0;
   background: var(--ink-3);
@@ -192,14 +200,14 @@ h1, h2, h3 { text-wrap: balance; }
 /* 그림의 900×1200 기준점을 SVG의 xMidYMid slice 배율로 화면에 맞춘다. */
 .hot-layer { position: absolute; inset: 0; z-index: 4; container-type: size; pointer-events: none; }
 .hot {
-  --unit: max(0.111111cqw, 0.083333cqh);
+  --unit: max(calc(0.111111 * var(--cqw, 1cqw)), calc(0.083333 * var(--cqh, 1cqh)));
   position: absolute; pointer-events: auto; width: 44px; height: 44px; border-radius: 50%;
   left: clamp(22px, calc(50% + var(--dx) * var(--unit)), calc(100% - 22px));
   top: clamp(22px, calc(50% + var(--dy) * var(--unit)), calc(100% - 22px));
   transform: translate(-50%, -50%);
 }
 .look-target {
-  --unit: max(0.111111cqw, 0.083333cqh);
+  --unit: max(calc(0.111111 * var(--cqw, 1cqw)), calc(0.083333 * var(--cqh, 1cqh)));
   position: absolute; pointer-events: auto; cursor: zoom-in; background: transparent; border-radius: 12px;
   --center-x: calc(50% + var(--dx) * var(--unit));
   --center-y: calc(50% + var(--dy) * var(--unit));
@@ -617,6 +625,14 @@ th { font-family: var(--f-display); font-weight: 400; color: var(--ink-2); backg
 .palace-option,.palace-film-play { min-height:46px; padding:9px 14px; border-radius:10px; font-weight:700; }
 .palace-option { text-align:left; line-height:1.45; background:#fffdf7; border:1px solid #bcb09a; }
 .palace-option[aria-pressed=true] { color:#23483e; box-shadow:inset 0 0 0 2px #476e60; }
+/* 고침 60: 예상을 고르기 전에 '어떻게 될지 예상하기'를 누르면 답 단추를 잠깐 깜빡인다 (끝나면 원래 모양). */
+@media (prefers-reduced-motion: no-preference) {
+  .palace-option.nudge:not([aria-pressed=true]) { animation: palace-nudge 1.1s ease-out 2; }
+}
+@keyframes palace-nudge {
+  from { box-shadow: 0 0 0 3px var(--brass), 0 0 0 0 rgba(233, 180, 76, .8); }
+  to { box-shadow: 0 0 0 3px var(--brass), 0 0 0 14px rgba(233, 180, 76, 0); }
+}
 .palace-film-play { margin-top:12px; color:#fff; background:#31534c; }
 .palace-restart { text-decoration:underline; min-height:44px; }
 .palace-foot { flex:none; border-top:1px solid #d7c6a7; background:#f4ecd9; }
@@ -815,6 +831,9 @@ button.openbible { font:inherit; }
 
 /* 후반 원정의 사진 한 장 */
 .campaign-photo > .sf-crop { border-radius:12px; }
+/* 원정을 마친 뒤 '수첩에 남은 사진 보기' 단추 속의 작은 사진 (GPT P2-5). 건넨 사진과 같은 구도. */
+.btn.road-album-photo { justify-content:flex-start; gap:14px; padding:7px 18px 7px 12px; text-align:left; }
+.road-album-photo > .sf-crop { width:76px; flex:none; border:2px solid #fbf7ee; border-radius:6px; transform:rotate(-2deg); box-shadow:0 2px 0 rgba(0,0,0,.18); }
 .campaign-prints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .campaign-prints .campaign-photo figcaption { font-size:12px; line-height:1.35; }
 #road-sinai-card .campaign-prints {grid-template-columns:repeat(var(--prints),minmax(0,1fr))}
@@ -860,6 +879,17 @@ button.openbible { font:inherit; }
 .hub-kicker { margin: 18px 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .02em; color: #E9C980; }
 .hub-now { display: flex; flex-direction: column; gap: 10px; }
 .hub-now .hub-kicker { margin-top: 4px; margin-bottom: 0; }
+/* 최종판 P1-3 (12-17): 시간표 첫 화면의 고센 마을 입구. 본편(금빛)과 다른 청록색, 원정 지도의 '3D 마을 보기'와 같은 빛. */
+.entry-map .hub-now .hub-goshen {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 6px 14px; font: 18px/1.25 var(--f-display); color: #f3fff9;
+  background: linear-gradient(#2f736c, #1f5551); border: 2px solid #93e2cb; border-radius: 16px;
+  box-shadow: 0 4px #123634, 0 8px 16px #07183244;
+}
+.entry-map .hub-now .hub-goshen-tag {
+  flex: none; padding: 1px 7px; font: 700 13px/1.4 var(--f-display); letter-spacing: .04em;
+  color: #123634; background: #a8f3e6; border-radius: 999px;
+}
 .hub-more { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .hub-more .hub-kicker { margin-bottom: 0; }
 .hub-links { margin-top: 16px; }
@@ -1241,7 +1271,7 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .kit-bearing.kit-goal {box-shadow:0 0 0 4px #ffcb4a,0 0 14px 6px #efae30}
 .kit-bearing.kit-point {background:#8feedd}
 .kit-needle {width:16px;top:21%;height:39%;left:calc(50% - 8px);transform-origin:50% 74%;clip-path:polygon(50% 0,100% 38%,73% 35%,76% 100%,24% 100%,27% 35%,0 38%);background:linear-gradient(90deg,#ffebbb 50%,#f27d4b 50%)}
-.kit-lamp {overflow:hidden;touch-action:none;cursor:ew-resize;user-select:none}
+.kit-lamp {overflow:hidden;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 .kit-light,.kit-lamp .kit-preview {top:50%;transform:translate(-50%,-50%)}
 .kit-lamp .kit-preview {border:2px dashed #e1be80;border-radius:50%;background:#cabb8f}
 .kit-light {width:66px;height:66px;border:3px solid #ffda78;border-radius:50%;box-shadow:inset 0 0 11px #ffa137,0 0 22px 12px #f5c44d69}
@@ -1314,7 +1344,7 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
 .relay-state {display:flex;align-items:center;gap:10px;color:#f7dda2}
 .relay-state svg {width:50px;height:50px}
 .relay-sky {width:96%;height:56px;position:relative;display:grid;grid-template-columns:repeat(5,1fr);
-  align-items:center;justify-items:center;touch-action:none;cursor:ew-resize;user-select:none;border-top:1px solid #ffecac7a}
+  align-items:center;justify-items:center;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;border-top:1px solid #ffecac7a}
 .relay-mark,.relay-glass {color:#203837;border-radius:50%;background:#dec691;display:grid;place-items:center;width:34px;height:34px}
 .relay-mark.sent {background:#fffce0;box-shadow:0 0 12px 5px #efb859}
 .relay-mark svg {width:29px;height:29px}
@@ -1362,4 +1392,66 @@ button.lab-entry {background:#fff0ce; color:#352616; box-shadow:0 3px #c49853}
   .relay .kit-header .avatar {width:36px;height:36px}
   .relay .kit-caption {line-height:1.2}
   .relay .entry-kit-reply {font-size:14px}
+}
+
+/* The field behind the party is the Goshen illustration also seen on the expedition. */
+.entry-title .launch-art {
+  height:clamp(170px,45vh,402px);
+  max-width:580px;
+  border-radius:48% 48% 18px 18px / 27% 27% 18px 18px;
+  overflow:hidden;
+  border:1px solid #c5a875;
+  box-shadow:0 10px 28px #111d2a66;
+  background:#735d3d;
+}
+.entry-title .launch-landscape {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:48% 58%;
+  pointer-events:none; z-index:-2;
+}
+.entry-title .launch-art::before {
+  inset:0; width:auto; aspect-ratio:auto; border:0; outline:0; border-radius:0;
+  background:linear-gradient(180deg,#19364a4d,transparent 53%,#382a204d 82%,#231e1bea);
+}
+.entry-title .launch-art::after {display:none}
+.entry-title .launch-clock {
+  position:absolute; right:7%; top:7%; width:clamp(64px,14vh,120px); height:clamp(64px,14vh,120px);
+}
+.app:not(.g3) .entry-title .launch-clock .tm-hero {
+  inset:0; margin:0; width:100%; height:100%; object-fit:contain;
+  filter:drop-shadow(0 2px 5px #1b211d99);
+}
+.app:not(.g3) .entry-title .trio {
+  width:96%; height:89%; margin:0; gap:0; align-self:end; justify-content:center; pointer-events:none;
+}
+/* 단추를 그림 크기로 줄인다. 머리 위 빈 곳까지 단추이면 그 뒤의 타임머신을 눌러도 온우가 눌린다. */
+.entry-title .trio button {flex:1 1 0; min-width:0; max-width:150px; height:auto; max-height:100%; aspect-ratio:450/780; pointer-events:auto}
+.entry-title .trio img {width:100%; height:100%; object-fit:contain; object-position:center bottom}
+.entry-title .launch-art button:focus-visible {outline-offset:-4px}
+@media (orientation:landscape) and (max-height:540px) {
+  .entry-title .launch-art {height:min(69vh,305px)}
+  .app:not(.g3) .entry-title .trio {height:80%}
+  .entry-title .launch-clock {width:48px; height:48px; top:6%; right:12%; z-index:1}
+}
+@media (orientation:landscape) and (max-height:320px) {
+  .app:not(.g3) .entry-title .trio {height:74%}
+}
+.entry-friend .char .friend-portrait {
+  display:block; overflow:hidden; position:relative; flex:none; width:100%; height:clamp(86px,17vh,155px);
+  border-radius:13px 13px 0 0; background:radial-gradient(ellipse at 40% 16%,#ffebbf,#bf825f);
+}
+.entry-friend .char[data-friend=hyu] .friend-portrait {background:radial-gradient(ellipse at 40% 16%,#ecedcf,#609c91)}
+.entry-friend .char[data-friend=onwoo] .friend-portrait {background:radial-gradient(ellipse at 40% 16%,#f3e3ca,#939ab0)}
+.entry-setup .char:has(.friend-portrait) {padding:0 0 7px; gap:2px}
+.entry-friend .char .friend-portrait img {
+  position:absolute; left:50%; top:-25%; width:163%; max-width:none; height:auto; margin:0;
+  transform:translateX(-50%); transition:none;
+}
+.entry-friend .char[data-friend=hyu] .friend-portrait img {top:-11%}
+.entry-friend .char[data-friend=onwoo] .friend-portrait img {top:-4%}
+.entry-friend .char .nm {margin-top:3px}
+@media (max-height:640px) {
+  .entry-friend .char .friend-portrait {height:clamp(58px,14vh,86px)}
+}
+@media (min-width:720px) {
+  .entry-friend .char .friend-portrait img {width:145%}
 }

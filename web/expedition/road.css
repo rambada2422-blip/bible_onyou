@@ -77,6 +77,18 @@ body.on-road {
   letter-spacing: -0.05em;
   margin: 0;
 }
+.rd-heading .rd-campaign {
+  flex: 0 0 auto;
+  max-width: 9em;
+  min-height: 44px;
+  padding: 4px 10px;
+  color: #192c2c;
+  background: var(--rd-gold);
+  border-radius: 8px;
+  font: 700 14px/1.3 Dodum, sans-serif;
+  word-break: keep-all;
+}
+.rd-heading [hidden] { display: none; }
 .rd-marker {
   color: #c5c9b6;
   font:
@@ -286,6 +298,13 @@ body.on-road {
   color: #f3e8ce;
   border: 1px solid #65736b;
 }
+/* 아이 흉내 50판 측정 (12-17), '세 기록 재구성' 8~10세: 한 번 틀린 뒤 다음 칸에 맞지 않는 조각은 보통 색 (road.js reconstruct).
+   크기가 바뀌지 않게 테 대신 안쪽 그림자로 테두리를 그린다. */
+.rd-opts button.rd-dim {
+  background: #334344;
+  color: #f3e8ce;
+  box-shadow: inset 0 0 0 1px #65736b;
+}
 .rd-shell button:focus-visible {
   outline: 3px solid #ffda83;
   outline-offset: 2px;
@@ -296,6 +315,26 @@ body.on-road {
   position: relative;
   margin: 18px 3px;
 }
+.rd-friend-face {width:1.75rem;height:1.75rem;object-fit:cover;vertical-align:middle;border-radius:50%;border:1px solid #bead80}
+.rd-clay-mold {
+  display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,19rem);
+  margin:.8rem auto;padding:6px;border:5px ridge #b68555;border-radius:5px;
+  background:linear-gradient(165deg,#be825d,#a46647);box-shadow:inset 0 2px 5px #69402e,0 3px 3px #241c1780;
+}
+.rd-shell .rd-clay-mold button {position:relative;min-height:55px;min-width:0;border:0;border-radius:3px;background:transparent;box-shadow:none}
+.rd-clay-mold button::before {
+  content:"";position:absolute;inset:7% 3% 10%;border-radius:58% 42% 53% 47%;
+  background:radial-gradient(ellipse at 35% 22%,#edb389,#c38a63 43%,#a26949 74%,transparent 77%);
+  filter:drop-shadow(0 3px 2px #784c31);
+}
+.rd-clay-mold button:nth-child(2)::before {transform:rotate(-8deg)}
+.rd-shell .rd-clay-mold button:disabled {opacity:1}
+.rd-clay-mold button:disabled::before {
+  inset:13% 10%;filter:none;transform:rotate(-18deg);border-radius:50%;
+  background:repeating-radial-gradient(ellipse at 48% 52%,#a56b4a 0 2px,#bc845d 3px 4px);
+  box-shadow:inset 1px 3px 4px #74472e,0 1px 1px #e1a87c;
+}
+.rd-clay-mold button:focus-visible {outline:3px solid #fff2ba;outline-offset:-3px}
 .rd-gauge i {
   position: absolute;
   top: -4px;
@@ -555,6 +594,7 @@ body.on-road {
   touch-action: manipulation;
   -webkit-touch-callout: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 .rd-actions #rd-act.rd-held { background: #b4e4d9; box-shadow: inset 0 0 0 3px #478074; }
 #rd-dialog .rd-secret {
@@ -712,6 +752,19 @@ body.on-road {
 .rd-plan button[aria-pressed="true"] {border:2px solid #a5f1c3;color:#ceffe5;background:#255455}
 .rd-plan button:disabled {opacity:.6;border-style:dashed}
 .rd-plan button.rd-follow {background:#ecc783;color:#222e2c}
+/* 아이 흉내 44·45판 (12-17), 원정 광야 8~10세: 알림만 띄우는 '그늘 살피기'일 때 금빛을 '길 살피기'로 옮긴다 (road.js showDesertPlan).
+   크기가 바뀌지 않게 테 굵기·글자 크기는 그대로 두고 색만 바꾼다. */
+.rd-actions #rd-act[data-plain] {background:#263638;color:#f5eeda;box-shadow:inset 0 0 0 1px #62716b}
+.rd-top .rd-plan-button[data-todo] {background:#ecc783;border-color:#ecc783;color:#222e2c}
+/* 아이 흉내 50판 (12-17), 고센 수레 퍼즐 8~10세: 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 옮긴다 (road.js kilnYoungLead).
+   크기가 바뀌지 않게 테 굵기·글자 크기는 그대로 두고 색만 바꾼다. */
+.rd-actions button.rd-hint[data-todo] {background:#ecc783;border-color:#ecc783;color:#222e2c}
+/* 아이 흉내 50판 (12-17), 개구리 현장 8~10세: 셔터를 두 번 놓친 뒤 '한 동작' 금빛 (road.js frogFrameLead). 크기 그대로. */
+.rd-actions button.rd-freeze[data-todo] {background:#ecc783;border-color:#ecc783;color:#222e2c}
+/* 아이 흉내 50판 (12-17), 원정 일곱 현장 8~10세: 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (road.js youngStep). 화살표는 진하게. */
+/* 홍해 발자국 안내(.rd-guide-next)보다 앞서도록 .rd-shell을 붙인다. */
+.rd-shell .rd-pad button[data-todo] {background:#ecc783;border-color:#ecc783}
+.rd-shell .rd-pad button[data-todo] i {background:#222e2c}
 .rd-plan button:focus-visible,.rd-break button:focus-visible,.rd-plan-button:focus-visible {outline:3px solid #a5edff;outline-offset:1px}
 .rd-plan-info {width:1px;height:1px;position:absolute;clip-path:inset(50%);overflow:hidden}
 .rd-planning #rd-task {color:#b3ede3}
@@ -724,7 +777,7 @@ body.on-road {
 #rd-dialog .rd-compare {color:#f6ce86}
 .rd-flask {position:relative;overflow:hidden;border-radius:8px;line-height:1;}
 .rd-flask svg {display:block;width:100%;height:auto}
-.rd-flask .rd-bottle {position:absolute;left:17%;top:10%;width:21%;padding:0;background:none;border:none;cursor:grab;touch-action:none;user-select:none}
+.rd-flask .rd-bottle {position:absolute;left:17%;top:10%;width:21%;padding:0;background:none;border:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .rd-flask .rd-cup {position:absolute;right:7%;top:7%;padding:4px 8px;background:#523a27;color:#fff0ce;border-radius:4px;font-size:14px}
 .rd-flask .rd-filled {opacity:0}
 .rd-flask.rd-given .rd-filled {opacity:1}
@@ -806,6 +859,9 @@ body.on-road {
   box-shadow: inset 0 0 0 1px #c9a46d;
 }
 #rd-dialog .rd-model { margin: 0 0 6px; }
+/* 수첩 속 모형 표시는 수레 퍼즐(kiln)에서만. 위의 display가 hidden 속성을 덮어 일곱 현장 모두에 보이던 것을 막는다
+   (12-16 가로 화면 점검: 이 한 줄 높이 때문에 667×375 개구리·사막, 568×320 시내산·광야의 되돌리기가 잘렸다). */
+.rd-heading .rd-model[hidden] { display: none; }
 .rd-actions button.rd-hint {
   grid-row: 2;
   color: #fff1c9;
@@ -822,6 +878,21 @@ body.on-road {
 @media (max-height: 500px) and (min-width: 548px) {
   .rd-actions:has(.rd-hint:not([hidden])) { min-width: 108px; grid-template-columns: minmax(0, 1fr); width: 108px; }
   .rd-actions:has(.rd-hint:not([hidden])) #rd-undo { grid-column: auto; }
+}
+/* 낮은 가로 화면의 수레 퍼즐: 도움 3단계의 두 줄 글이 와도 '도움'과 '되돌리기'가 첫 화면 안에 남게 한다
+   (GPT 고센 B 우선순위 3번: 844×390에서 되돌리기 아래 9px가 잘렸다, 12-16).
+   제목이 들어갈 너비가 있으면 오른쪽 칸(지금 할 일·조작)을 제목 줄 높이부터 놓는다. */
+@media (max-height: 500px) and (min-width: 660px) {
+  .rd-main:has(.rd-hint:not([hidden])) > .rd-heading { grid-column: 1; grid-row: 1; }
+  .rd-main:has(.rd-hint:not([hidden])) > .rd-frame { grid-column: 1; grid-row: 2; }
+  .rd-main:has(.rd-hint:not([hidden])) > .rd-dashboard { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+}
+/* 더 좁은 가로 화면(예: 568×320)은 제목을 한 줄로 두고, 오른쪽 칸의 글줄 간격만 줄인다. */
+@media (max-height: 500px) and (min-width: 548px) and (max-width: 659px) {
+  .rd-dashboard:has(.rd-hint:not([hidden])) { gap: 3px; justify-content: flex-start; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective p { margin: 1px 0; line-height: 1.2; }
+  .rd-dashboard:has(.rd-hint:not([hidden])) .rd-objective > div { line-height: 1.2; }
+  .rd-actions:has(.rd-hint:not([hidden])) { gap: 3px; }
 }
 @media (max-width: 359px) {
   .rd-actions:has(.rd-hint:not([hidden])) #rd-act { font-size: 14px; padding-inline: 3px; word-break: keep-all; }
@@ -844,3 +915,157 @@ body.on-road {
 @keyframes rd-hint-glow { 50% { box-shadow: 0 0 0 5px #ffdd99, 0 0 16px #ffdd99aa; } }
 /* 도움을 켠 동안 '지금 할 일' 아랫줄에 남기는 도움 글. 도움 단추와 같은 민트 빛으로 잇는다. */
 .rd-objective > div.rd-hint-line { color: #a8f3e6; }
+/* 같은 글이 화면에 이미 보일 때 알림은 화면 읽기 도구에만 (12-16) */
+.rd-frame #rd-toast.rd-sr-only,
+.rd-shell #rd-toast.rd-sr-only {
+  color: transparent;
+  background: transparent;
+  border-color: transparent;
+}
+/* 최종판 P5 (12-16): 고센 마을 창. 제목 아래 '3D 마을 보기', 마을은 지도 위 한 겹의 창으로 연다.
+   마을의 왼쪽 위 화살표가 지도로 돌아가는 단추다. 창 자체의 '원정 지도로'는 마을을 그리기 전(종이 표지)에만 보인다. */
+.rd-heading .rd-village {
+  display: inline-block;
+  margin: 5px 0 0 8px;
+  min-height: 34px;
+  padding: 4px 12px;
+  font: 700 14px/1.3 Dodum, sans-serif;
+  color: #fff3d6;
+  background: #245b58;
+  border: 1px solid #93e2cb88;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rd-heading .rd-village[hidden] { display: none; }
+/* 보이는 알약은 34px로 두고, 손가락이 닿는 자리만 위아래로 넓혀 44px로 (작은 화면의 지도 높이를 줄이지 않는다). */
+.rd-heading .rd-village { position: relative; }
+.rd-heading .rd-village::after { content: ''; position: absolute; inset: -6px -2px; }
+.rd-heading .rd-village:focus-visible { outline: 3px solid #ffdd99; outline-offset: 2px; }
+/* 320×568 같은 작은 세로 화면 (GPT 최종 품질 검증 P1-2, 12-17): '3D 마을 보기'를 제목 줄 오른쪽 위로 올려 한 줄을 아낀다.
+   집 앞에서 도움 3을 열면 되돌리기 아래가 583px로 첫 화면 밖이었다. 단추는 44px로 두고, 제목 글은 단추 자리를 비운다.
+   GPT가 시험한 CSS 그대로 (docs/시안/크리스마스_최종품질검증_GPT/small-screen.css). 마을 단추가 없는 지도와 큰 화면은 그대로. */
+@media (max-width: 339px) and (max-height: 620px) and (orientation: portrait) {
+  .rd-heading:has(#rd-village:not([hidden])) { position: relative; }
+  .rd-heading:has(#rd-village:not([hidden])) #rd-village {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    margin: 0;
+    min-height: 44px;
+  }
+  .rd-heading:has(#rd-village:not([hidden])) #rd-title { padding-right: 100px; }
+}
+#village-shell {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: #e8d8b8;
+  overflow: hidden;
+}
+#village-shell[open] { display: block; }
+#village-shell::backdrop { background: #163332; }
+#village-frame { border: 0; display: block; width: 100%; height: 100%; }
+.vs-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: #faf0d7;
+  color: #193b38;
+  font: 700 20px/1.4 Gowun, serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  transition: transform 0.22s ease-in-out;
+}
+#village-shell[data-state='ready'] .vs-wipe,
+#village-shell[data-state='shown'] .vs-wipe { transform: translateX(-101%); }
+#leave-village {
+  position: absolute;
+  z-index: 3;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 14px;
+  color: #fff;
+  background: #244b4d;
+  border: 1px solid #f4e6c955;
+  border-radius: 9px;
+  font: 700 14px/1.3 Dodum, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#village-shell[data-state='ready'] #leave-village,
+#village-shell[data-state='closing'] #leave-village { display: none; }
+/* While the iframe is late, let the child enter the existing notebook with the same exit button. */
+.vs-wait-note, .vs-paper-label { display: none; }
+#village-shell[data-state='shown'] .vs-choice {
+  position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  box-sizing: border-box; width: min(340px, calc(100% - 32px)); padding: 18px;
+  background: #fff7e5; color: #213b37; border: 1px solid #a17747; border-radius: 20px 20px 20px 6px;
+  box-shadow: 0 6px 20px #50381c2e; pointer-events: none;
+}
+#village-shell[data-state='shown'] .vs-wait-note { display: flex; align-items: center; gap: 12px; }
+.vs-wait-note img {
+  width: 56px; height: 56px; flex: none; border-radius: 50%; background: #f0dfb7; object-fit: cover;
+}
+.vs-wait-note strong, .vs-wait-note span { display: block; }
+.vs-wait-note strong { font: 700 19px/1.4 Gowun, serif; }
+.vs-wait-note span { margin-top: 3px; font: 400 14px/1.5 Dodum, sans-serif; word-break: keep-all; }
+#village-shell[data-state='shown'] #leave-village {
+  position: static; margin-top: 14px; width: 100%; min-height: 48px; background: #25554d;
+  border: 1px solid #174038; border-radius: 10px; font-size: 16px; pointer-events: auto;
+}
+#village-shell[data-state='shown'] .vs-map-label { display: none; }
+#village-shell[data-state='shown'] .vs-paper-label { display: inline; }
+@media (prefers-reduced-motion: reduce) { .vs-wipe { transition: none; } }
+
+/* Keep the existing controls reachable on short screens, including after the third hint. */
+@media (max-width:359px) {
+  .rd-top nav { gap:2px; }
+  .rd-top button { padding-inline:5px; }
+  .rd-word { gap:4px; font-size:16px; }
+}
+@media (min-width:900px) and (min-height:501px) and (max-height:820px) {
+  .rd-main:has(.rd-hint:not([hidden])) .rd-frame canvas { height:clamp(280px,50dvh,550px); }
+}
+
+/* The equipment choices share a field-card frame and keep their existing touch targets. */
+.rd-opts:has(.rd-gear-lens) {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.rd-opts:has(.rd-gear-lens)>:last-child {grid-column:1 / -1}
+.rd-opts :is(.rd-gear-lens,.rd-gear-flask) {
+  position:relative; box-sizing:border-box; min-height:76px; padding:42px 5px 6px;
+  color:#ffedcb; border:1px solid #c9ab76; border-radius:12px;
+  background:radial-gradient(ellipse at 42% 10%,#416c65,#244441 75%);
+}
+.rd-opts .rd-gear-flask {background:radial-gradient(ellipse at 42% 10%,#715844,#4a3833 75%)}
+.rd-gear-lens::before,.rd-gear-flask::before,.rd-gear-lens::after,.rd-gear-flask::after {
+  content:""; position:absolute; pointer-events:none; left:50%;
+}
+.rd-gear-lens::before {
+  width:8px; height:20px; top:25px; margin-left:5px; transform:rotate(-42deg);
+  background:linear-gradient(90deg,#a46338,#e8ad67,#9d623a); border-radius:2px 2px 5px 5px;
+}
+.rd-gear-lens::after {
+  top:7px; margin-left:-17px; width:22px; height:22px; border-radius:50%; border:3px solid #f2ce7d;
+  background:radial-gradient(circle at 32% 25%,#fff8d4 0 8%,transparent 12%),linear-gradient(136deg,#7bd8d2,#2d716f);
+  box-shadow:0 1px 0 2px #81552d;
+}
+.rd-gear-flask::before {
+  top:16px; margin-left:-12px; width:24px; height:24px; border-radius:37% 37% 47% 47%;
+  background:linear-gradient(12deg,transparent 45%,#e8bb7c 46% 54%,transparent 55%),radial-gradient(ellipse at 32% 23%,#ffe0a3,#bf7845 57%,#744732);
+  border:1px solid #e0b377;
+}
+.rd-gear-flask::after {
+  top:7px; margin-left:-5px; width:10px; height:11px; border-radius:2px;
+  background:linear-gradient(#70432d 0 29%,#ecd798 30% 52%,#a3683f 53% 100%);
+}
+@media(max-height:440px){.rd-opts :is(.rd-gear-lens,.rd-gear-flask){min-height:61px;padding-top:39px}}

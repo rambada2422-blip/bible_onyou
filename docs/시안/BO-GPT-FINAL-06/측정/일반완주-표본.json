@@ -1,0 +1,343 @@
+{
+  "seconds": 342.13,
+  "clips": [
+    "page@86a4b5ee5b39237c32f1508b2efe036b.webm",
+    "page@86a811a0ecf590296abddf80bd9259f6.webm",
+    "page@9591f693f456f6f80836dfa531efa059.webm",
+    "page@66ca34fca8a5a63c2748027efdb02404.webm",
+    "page@ff6fdb618ee777593b85e474c3fae404.webm",
+    "page@3a5a3aa5508ce8ab10e1a555e01ffaa7.webm",
+    "page@1de628b4cbd9e9c43136a51fac64a731.webm",
+    "page@d8c08672fe2c778fe56f1e90041db41d.webm",
+    "page@f2eda275c4ceedb55b9e9ba572ff11d4.webm",
+    "page@7304116ef1ff1ad44bda89f1beb34966.webm"
+  ],
+  "metrics": [
+    {
+      "seconds": 5,
+      "url": "preview.html",
+      "heapMiB": 3.12
+    },
+    {
+      "seconds": 10,
+      "url": "expedition.html#road-goshen",
+      "heapMiB": 16.16
+    },
+    {
+      "seconds": 15,
+      "url": "expedition.html#road-goshen",
+      "heapMiB": 21.1
+    },
+    {
+      "seconds": 20,
+      "url": "expedition.html#road-goshen",
+      "heapMiB": 13.15
+    },
+    {
+      "seconds": 25,
+      "url": "expedition.html#road-goshen",
+      "heapMiB": 18.25
+    },
+    {
+      "seconds": 30,
+      "url": "expedition.html#road-goshen",
+      "heapMiB": 20.42
+    },
+    {
+      "seconds": 38,
+      "url": "goshen.html?mission=riverbank",
+      "heapMiB": 22.94
+    },
+    {
+      "seconds": 43,
+      "url": "goshen.html?mission=riverbank",
+      "heapMiB": 23.08
+    },
+    {
+      "seconds": 50,
+      "url": "river-quay.html#quay",
+      "heapMiB": 52.47
+    },
+    {
+      "seconds": 55,
+      "url": "river-quay.html#quay",
+      "heapMiB": 25.25
+    },
+    {
+      "seconds": 60,
+      "url": "river-quay.html#quay",
+      "heapMiB": 27.8
+    },
+    {
+      "seconds": 65,
+      "url": "river-quay.html#quay",
+      "heapMiB": 30.52
+    },
+    {
+      "seconds": 70,
+      "url": "river-quay.html#quay",
+      "heapMiB": 32.85
+    },
+    {
+      "seconds": 75,
+      "url": "river-quay.html#quay",
+      "heapMiB": 35.35
+    },
+    {
+      "seconds": 80,
+      "url": "river-quay.html#quay",
+      "heapMiB": 24.04
+    },
+    {
+      "seconds": 85,
+      "url": "river-quay.html#quay",
+      "heapMiB": 23.48
+    },
+    {
+      "seconds": 90,
+      "url": "river-quay.html#quay",
+      "heapMiB": 23.67
+    },
+    {
+      "seconds": 95,
+      "url": "river-quay.html#quay",
+      "heapMiB": 23.65
+    },
+    {
+      "seconds": 100,
+      "url": "river-quay.html#quay",
+      "heapMiB": 24.16
+    },
+    {
+      "seconds": 105,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 42.02
+    },
+    {
+      "seconds": 110,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 44.69
+    },
+    {
+      "seconds": 115,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 26.27
+    },
+    {
+      "seconds": 120,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 25.98
+    },
+    {
+      "seconds": 125,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 26.33
+    },
+    {
+      "seconds": 130,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 46.15
+    },
+    {
+      "seconds": 135,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 34.13
+    },
+    {
+      "seconds": 140,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 32.53
+    },
+    {
+      "seconds": 145,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 32.99
+    },
+    {
+      "seconds": 151,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 20.48
+    },
+    {
+      "seconds": 157,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 15.47
+    },
+    {
+      "seconds": 161,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 18.83
+    },
+    {
+      "seconds": 166,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 22.39
+    },
+    {
+      "seconds": 171,
+      "url": "river-quay.html#dust8",
+      "heapMiB": 25.41
+    },
+    {
+      "seconds": 176,
+      "url": "goshen.html",
+      "heapMiB": 10.55
+    },
+    {
+      "seconds": 181,
+      "url": "goshen.html",
+      "heapMiB": 17.64
+    },
+    {
+      "seconds": 186,
+      "url": "goshen.html",
+      "heapMiB": 10.31
+    },
+    {
+      "seconds": 191,
+      "url": "goshen.html",
+      "heapMiB": 11.16
+    },
+    {
+      "seconds": 196,
+      "url": "goshen.html",
+      "heapMiB": 11.5
+    },
+    {
+      "seconds": 201,
+      "url": "goshen.html",
+      "heapMiB": 11.52
+    },
+    {
+      "seconds": 206,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 26.89
+    },
+    {
+      "seconds": 211,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 14.5
+    },
+    {
+      "seconds": 216,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 17.47
+    },
+    {
+      "seconds": 221,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 20.05
+    },
+    {
+      "seconds": 227,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 21.94
+    },
+    {
+      "seconds": 231,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 23.62
+    },
+    {
+      "seconds": 236,
+      "url": "river-quay.html#pasture9",
+      "heapMiB": 13.77
+    },
+    {
+      "seconds": 241,
+      "url": "kiln-lookout.html",
+      "heapMiB": 27.61
+    },
+    {
+      "seconds": 246,
+      "url": "kiln-lookout.html",
+      "heapMiB": 22.14
+    },
+    {
+      "seconds": 251,
+      "url": "kiln-lookout.html",
+      "heapMiB": 24.84
+    },
+    {
+      "seconds": 257,
+      "url": "kiln-lookout.html",
+      "heapMiB": 27.26
+    },
+    {
+      "seconds": 261,
+      "url": "kiln-lookout.html",
+      "heapMiB": 30
+    },
+    {
+      "seconds": 266,
+      "url": "kiln-lookout.html",
+      "heapMiB": 22.42
+    },
+    {
+      "seconds": 271,
+      "url": "kiln-lookout.html",
+      "heapMiB": 24.35
+    },
+    {
+      "seconds": 276,
+      "url": "kiln-lookout.html",
+      "heapMiB": 21.47
+    },
+    {
+      "seconds": 281,
+      "url": "preview.html#palace-hail",
+      "heapMiB": 24.39
+    },
+    {
+      "seconds": 288,
+      "url": "preview.html#palace-darkness",
+      "heapMiB": 4.84
+    },
+    {
+      "seconds": 293,
+      "url": "preview.html#palace-midnight",
+      "heapMiB": 6.24
+    },
+    {
+      "seconds": 298,
+      "url": "river-quay.html#frogs",
+      "heapMiB": 69.07
+    },
+    {
+      "seconds": 305,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 7.76
+    },
+    {
+      "seconds": 310,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 4.88
+    },
+    {
+      "seconds": 317,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 5.52
+    },
+    {
+      "seconds": 322,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 7.11
+    },
+    {
+      "seconds": 327,
+      "url": "expedition.html#crossing-campaign",
+      "heapMiB": 7.27
+    },
+    {
+      "seconds": 332,
+      "url": "preview.html#road-desert",
+      "heapMiB": 8.7
+    },
+    {
+      "seconds": 337,
+      "url": "preview.html#road-sinai",
+      "heapMiB": 10.41
+    }
+  ],
+  "errors": []
+}

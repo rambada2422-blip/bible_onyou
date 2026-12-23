@@ -44,8 +44,12 @@
   let audio=null,heading=0,crouch=false,stickId=null,dx=0,dz=0,near='',idle=0,hintIndex=0;
   let hintFlashed=false,hintUntil=0,noticeUntil=0,modalBack=null,witnessTime=0,saveFailed=false;
   let u=.33,v=.55,power=4,locked=false,gesture=null,stillTime=0;
+  // 확대경 안에 이가 없을 때 세 번 헛짚으면 확대경이 이가 맴도는 자리로 0.8초 동안 미끄러져 가고 2배로 바뀐다 (12-17 아이 흉내 5판).
+  let blindMisses=0,glide=null;
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
   const canvas=by('dustLoupe'),stick=by('dustStick');
-  function save(){try{localStorage.setItem(key(age),JSON.stringify(s));saveFailed=false;}catch(_){saveFailed=true;}}
+  // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+  function save(){try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(key(age))){saveFailed=true;return;}localStorage.setItem(key(age),JSON.stringify(s));saveFailed=false;}catch(_){saveFailed=true;}}
   function stopVoice(){if(audio){audio.pause();audio=null;}}
   function voice(url){
     stopVoice();if(!url||!opts.sound)return;
@@ -147,7 +151,12 @@
   function discoveries(){
     return s.overlook?[el('p','『탐험대 이야기』 우리 곁 전망 · 목자와 염소',s.step==='family'?'family-sighting':'')]:[];
   }
+  // 수첩·작업대·전망·등불 창을 닫으면 지금 갈 곳 쪽 길을 6초 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다).
+  // 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않아, 11세 이상은 작업대 곁 '살피기'·'조립'과 수첩만
+  // 거듭 열었다 (12-18 아이 흉내 65판, 개구리 현장 고침 64와 같은 방식, 고침 65).
+  function aside(){pointed='';hintUntil=Math.max(hintUntil,time+6);}
   function nightBook(){
+    aside();
     // The lamp illuminates only the travellers' own notebook.
     const page=el('section','','dust-lamp-page');
     page.append(el('p',c.lamp),...(s.photo?[photograph()]:[el('p',c.question)]),...discoveries());
@@ -180,7 +189,7 @@
         if(child)voice(clips.arrive);break;
       case 'search':case 'worker':case 'stairs':case 'done':dismiss();break;
       case 'lens':
-        dismiss();gesture=null;locked=false;u=.33;v=.55;power=4;resetOptics();by('dustCue').textContent=dragCue;
+        dismiss();gesture=null;locked=false;u=.33;v=.55;power=4;blindMisses=0;glide=null;resetOptics();by('dustCue').textContent=dragCue;
         by('dustShutter').disabled=true;loupe.resize();drawLoupe();break;
       case 'found':case 'film':case 'reading':
         // 2차-03: 사진 뒤 넘김을 줄인다. 8:16–17 장면과 말씀은 '다시 보기'로 따로 본다.
@@ -263,11 +272,18 @@
         ...(s.lamp||s.wick?[btn('시대를 떠나기',leaveEra)]:[])],leave);
     if(age===0)voice(clips.family);
   }
+  function slide(){
+    const k=still.matches?1:Math.min(1,(time-glide.start)/.8),e=k*k*(3-2*k),aim=loupe.home();
+    u=glide.from[0]+(aim.u-glide.from[0])*e;v=glide.from[1]+(aim.v-glide.from[1])*e;
+    if(k>=1){glide=null;if(power!==2){power=2;resetOptics();}}
+  }
   function drawLoupe(){
+    if(glide&&!locked)slide();
     loupe.render({t:locked?stillTime:time,u,v,age,power,marked:locked});
     const p=loupe.point();
     canvas.dataset.targetX=p.x.toFixed(1);canvas.dataset.targetY=p.y.toFixed(1);
     canvas.dataset.targetVisible=String(p.visible);canvas.dataset.locked=String(locked);
+    const [lx,ly]=loupe.center();canvas.dataset.loupeX=lx.toFixed(1);canvas.dataset.loupeY=ly.toFixed(1);
   }
   const optics=el('div','','dust-optics');
   const powers=[2,4,6];
@@ -291,8 +307,12 @@
   }
   function lockAt(x,y,alreadyHit=false){
     if(locked||s.step!=='lens')return;
-    if(!alreadyHit&&!loupe.hit(x,y)){by('dustCue').textContent=c.miss;return;}
-    locked=true;resetOptics();stillTime=time;by('dustCue').textContent='사진 찍기';by('dustShutter').disabled=false;
+    if(!alreadyHit&&!loupe.hit(x,y)){
+      by('dustCue').textContent=c.miss;
+      if(!loupe.point().visible&&++blindMisses>=3){blindMisses=0;glide={from:[u,v],start:time};}
+      return;
+    }
+    locked=true;glide=null;resetOptics();stillTime=time;by('dustCue').textContent='사진 찍기';by('dustShutter').disabled=false;
     drawLoupe();by('dustShutter').focus({preventScroll:true});
   }
   window.addEventListener('keydown',event=>{
@@ -300,7 +320,7 @@
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.code];
     if(delta&&!locked){
       if(by('dustCue').textContent===dragCue)by('dustCue').textContent=keyCue;
-      event.preventDefault();const b=canvas.getBoundingClientRect(),step=event.shiftKey?3:12;
+      event.preventDefault();glide=null;const b=canvas.getBoundingClientRect(),step=event.shiftKey?3:12;
       u=clamp(u+delta[0]*step/b.width,0,1);v=clamp(v+delta[1]*step/b.height,0,1);drawLoupe();renew();
     }else if(event.code==='KeyE'&&!event.repeat){
       event.preventDefault();
@@ -317,6 +337,7 @@
     if(!gesture||gesture.id!==e.pointerId)return;
     if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>8)gesture.drag=true;
     if(!gesture.drag)return;
+    glide=null;
     const b=canvas.getBoundingClientRect();
     u=clamp((e.clientX-b.left)/b.width,0,1);v=clamp((e.clientY-b.top)/b.height,0,1);drawLoupe();renew();
   }
@@ -338,6 +359,7 @@
   }
   function leaveEra(){if(s.lamp||s.wick)returnKit(leave);else leave();}
   function bench(){
+    aside();
     if(s.lamp){
       dialog('『탐험대 이야기』','작업대',[c.lamp],[
         next('현장으로',dismiss),btn('등불로 수첩 읽기',nightBook),btn('작업대에 돌려놓기',()=>returnKit(dismiss))
@@ -355,7 +377,7 @@
     pointed='';
     if(near==='bench'){bench();return;}
     if(near==='pen'){
-      s.overlook=true;save();dialog('숨은 길','우리 곁 전망',[c.view],[next('현장으로',dismiss)],dismiss);return;
+      aside();s.overlook=true;save();dialog('숨은 길','우리 곁 전망',[c.view],[next('현장으로',dismiss)],dismiss);return;
     }
     if(near==='soil'&&s.step==='search'){
       go('lens');if(byKey)by('dustCue').textContent=keyCue;return;
@@ -375,6 +397,7 @@
   function quest(){
     if(s.completed){go('family');return;}
     if(s.step==='witness'||s.step==='lens')return;
+    aside();
     const intro=s.step==='search';
     const body=intro?[el('p','⚲','trail-icon'),c.question]:[s.step==='stairs'?c.gesture:c.compare];
     dialog('휴의 수첩',stepGoal(),[...body,...discoveries()],

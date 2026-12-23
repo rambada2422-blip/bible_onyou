@@ -34,8 +34,13 @@
   var TORSO_ANG = [15, 45, 70, 110, 135, 165, 195, 225, 250, 290, 315, 345].map(function (d) { return d * DEG; });
 
 
-  function makeKid(key) {
+  function makeKid(key, options) {
+    var village = Boolean(options && options.village);
     if (!KIDS[key]) key = 'choeon';
+    // 대표 확정 원화(BO-TRIO-1219)로 다시 만든 세 친구 (trio-kids.js). 세 명이 한 화면에 작게 서는 고센 마을은 가벼운 판을 쓴다.
+    // 아래 예전 모델은 trio-kids.js를 싣지 않은 화면의 대체용으로만 남긴다. 인물 ID와 { group, update(dt, speed) } 약속은 같다.
+    if (window.BO3D.models.trioKid && !(options && options.legacy)) return window.BO3D.models.trioKid(key, { lite: Boolean(options && (options.goshen || options.lite)) });
+    if (options?.goshen && window.BO3D.models.goshenKid) return window.BO3D.models.goshenKid(key);
     var d = KIDS[key], girl = key === 'choeon';
     var H = d.H, sw = d.sw;
     var hy = H / d.ratio / 2, hx = hy * 0.95, hz = hy * 0.96;
@@ -119,15 +124,24 @@
     var ON = function (a, yf, lift, sx, sy, sz) { return onEll(0, headY, 0, hx, hy, hz, a, yf, lift, sx, sy, sz); };
     hb.add(ball(12, 7), SKIN, HM(0, 0, 0, 0, 0, 0, hx, hy, hz), [headY - hy, headY - hy * 0.3, 0.93]);
     [-1, 1].forEach(function (s) {
-      hb.add(new T.CircleGeometry(1, 10), EYE, ON(s * 21, -0.15, 0.012, hx * 0.1, hy * (girl ? 0.145 : 0.13), 1));
-      hb.add(new T.CircleGeometry(1, 5), '#FFFFFF', ON(s * 21 - 1.6, -0.1, 0.02, hx * 0.03, hy * 0.035, 1));
+      if (village) {
+        hb.add(ball(8, 5), '#fff4dd', ON(s * 21, -0.15, 0.018, hx * .19, hy * .155, hz * .065));
+        hb.add(ball(8, 5), '#593b31', ON(s * 20, -0.15, 0.075, hx * .118, hy * .133, hz * .025));
+        hb.add(new T.CircleGeometry(1, 8), '#302a2b', ON(s * 20, -.15, .105, hx * .07, hy * .087, 1));
+        hb.add(new T.CircleGeometry(1, 6), '#fffaf0', ON(s * 20 - 1.5, -.09, .115, hx * .035, hy * .032, 1));
+        hb.add(sbox(hx * .13, hy * .025, hz * .026, .6, 5, 3), d.hair, ON(s * 22, .115, .04, 1, 1, 1).multiply(TR(0, 0, 0, 0, 0, -s * .12)));
+      } else {
+        hb.add(new T.CircleGeometry(1, 10), EYE, ON(s * 21, -0.15, 0.012, hx * 0.1, hy * (girl ? 0.145 : 0.13), 1));
+        hb.add(new T.CircleGeometry(1, 5), '#FFFFFF', ON(s * 21 - 1.6, -0.1, 0.02, hx * 0.03, hy * 0.035, 1));
+      }
       hb.add(new T.CircleGeometry(1, 6), mix(SKIN, '#F0907C', 0.6), ON(s * 41, -0.43, 0.012, hx * 0.15, hy * 0.09, 1));
       if (!girl) hb.add(ball(5, 3), SKIN, HM(s * hx * 0.97, -0.13 * hy, -hz * 0.03, 0, 0, 0, hx * 0.11, hy * 0.17, hz * 0.12));
     });
+    if (village) hb.add(ball(8, 5), mix(SKIN, '#e4a07c', .28), ON(0, -.31, .025, hx * .115, hy * .085, hz * .13));
     hb.add(new T.CircleGeometry(1, 6, PI, PI), '#B8574B', ON(0, -0.47, 0.012, hx * (girl ? 0.115 : 0.095), hy * (girl ? 0.09 : 0.06), 1));
     var hairCol = function (x, y) { return mix(d.hair, d.hairHi, smooth(headY + hy * 0.1, headY + hy * 1.15, y) * 0.85); };
     if (girl) {
-      hb.add(hairCap(hx, hy, hz, { s: 1.17, sEdge: 1.22, front: 69, side: 150, back: 146, d1: 24, d2: 44, hang: 1, flare: -0.1, nu: 14, nv: 6, pow: 0.92, tuck: 0.8 }), hairCol, HM(0, 0, 0));
+      hb.add(hairCap(hx, hy, hz, { s: 1.17, sEdge: 1.22, front: 69, side: 150, back: 146, d1: village ? 40 : 24, d2: village ? 62 : 44, hang: village ? .76 : 1, flare: -0.1, nu: 14, nv: 6, pow: 0.92, tuck: 0.8 }), hairCol, HM(0, 0, 0));
       // 머리핀
       hb.add(sbox(hx * 0.2, hy * 0.045, hz * 0.06, 0.6, 4, 2), '#EE7B62', ON(-44, 0.42, 0.2, 1, 1, 1).multiply(TR(0, 0, 0, 0, 0, 0.5)));
       hb.add(sbox(hx * 0.2, hy * 0.045, hz * 0.06, 0.6, 4, 2), '#F7A48E', ON(-47, 0.28, 0.2, 1, 1, 1).multiply(TR(0, 0, 0, 0, 0, 0.5)));
@@ -150,6 +164,7 @@
       hb.add(sbox(hx * 0.26, hy * 0.14, hz * 0.14, 1.2, 6, 3), d.hair, ON(34, 0.6, 0.13, 1, 1, 1).multiply(TR(0, 0, 0, 0, 0, -0.5)));
     }
     head.add(hb.mesh(sm, headO));
+    if (village) head.scale.setScalar(1.15);
 
     /* --- 팔 --- */
     function makeArm(s) {
@@ -203,12 +218,19 @@
         lo.add(limb(rLeg * 0.86, rLeg * 0.85, shin * 0.1, 7), d.pantsHi, TR(0, -shin * 0.87, 0));     // 바짓단
       }
       var ry = ankle * 0.62, shoe = displace(sbox(rLeg * (girl ? 1.0 : 0.98), ry, 0.082 * H, 0.72, 8, 5), function (v) { if (v.y < -ry * 0.8) v.y = -ry * 0.8; });
-      lo.add(shoe, function (x, y) { return y < -shin - ankle + ry * 0.36 ? d.sole : d.shoe; }, TR(0, -shin - ankle + ry * 0.8, 0.032 * H));
+      var foot = village ? new T.Group() : null;
+      var shoeBuilder = foot ? new Builder() : lo;
+      shoeBuilder.add(shoe, function (x, y) { return y < -shin - ankle + ry * 0.36 ? d.sole : d.shoe; }, TR(0, -shin - ankle + ry * 0.8, 0.032 * H));
+      if (foot) {
+        foot.position.y = -shin;
+        foot.add(shoeBuilder.mesh(sm, [0, -shin, 0]));
+        knee.add(foot);
+      }
       hip.add(up.mesh(sm));
       knee.add(lo.mesh(sm));
       hip.add(knee);
       rig.add(hip);
-      return { hip: hip, knee: knee };
+      return { hip: hip, knee: knee, foot: foot };
     }
     var legL = makeLeg(1), legR = makeLeg(-1);
 
@@ -220,6 +242,18 @@
       l.knee.rotation.x = (Kn * Math.max(0, c) * (0.55 + 0.45 * (1 - Math.abs(s))) + 0.12 * Math.max(0, s)) * w;
       return thigh * Math.cos(l.hip.rotation.x) + shin * Math.cos(l.hip.rotation.x + l.knee.rotation.x);
     }
+    // During stance the ankle moves back as far as the body advances. The other foot
+    // swings forward and meets the ground at the same velocity at the next contact.
+    function plantedLeg(leg, phase, stride, hipHeight, blend) {
+      var swing = Math.max(0, 2 * phase - 1);
+      var ahead = phase < .5 ? .25 - phase : -.25 - .5 * swing + swing * swing * (3 - 2 * swing);
+      var lift = Math.sin(PI * swing) ** 2 * legLen * (.17 + .09 * st.run) * blend;
+      var z = ahead * stride * blend, down = hipHeight - lift;
+      var bend = Math.acos(clamp(Math.hypot(down, z) / legLen, 0, 1));
+      leg.hip.rotation.x = -Math.atan2(z, down) - bend;
+      leg.knee.rotation.x = 2 * bend;
+      leg.foot.rotation.x = -leg.hip.rotation.x - leg.knee.rotation.x;
+    }
     function update(dt, speed) {
       dt = Math.min(Math.max(dt || 0, 0), 0.1);
       speed = Math.abs(speed || 0);
@@ -229,19 +263,31 @@
       st.run += (clamp((speed - 1.7) / 2.2, 0, 1) - st.run) * Math.min(1, dt * 6);
       // 걸음 박자는 속도에 비례하고, 빨라지면 보폭도 조금 길어진다
       var stride = legLen * (1.75 + 0.75 * Math.max(0, speed - 1.2));
+      if (village) stride = legLen * (1.55 + .45 * st.run);
       st.ph += dt * speed / stride * TAU;
+      if (village) st.ph %= TAU;
       var w = st.w, r = st.run, s = Math.sin(st.ph), c = Math.cos(st.ph);
       var A = lerp(0.2, 0.52, clamp(speed / 1.1, 0, 1)) + 0.26 * r;
       var Kn = lerp(0.85, 1.45, r), br = Math.sin(st.t * 1.9);
 
-      var reach = Math.max(legPose(legL, s, c, A, Kn, w, r), legPose(legR, -s, -c, A, Kn, w, r));
-      rig.position.y = reach - legLen + r * w * 0.035 * Math.abs(Math.sin(st.ph));
+      if (village) {
+        var reachZ = stride * .25 * w;
+        var hipHeight = Math.sqrt(legLen * legLen - reachZ * reachZ) - .018 * legLen * w;
+        var phase = st.ph / TAU;
+        plantedLeg(legL, phase, stride, hipHeight, w);
+        plantedLeg(legR, (phase + .5) % 1, stride, hipHeight, w);
+        rig.position.y = hipHeight - legLen;
+      } else {
+        var reach = Math.max(legPose(legL, s, c, A, Kn, w, r), legPose(legR, -s, -c, A, Kn, w, r));
+        rig.position.y = reach - legLen + r * w * 0.035 * Math.abs(Math.sin(st.ph));
+      }
 
       var lean = (0.04 + 0.13 * r) * w;
       chest.rotation.set(lean, 0.09 * s * w, 0);
       chest.position.y = chestO[1] + 0.004 * br * (1 - w);
       head.rotation.set(-lean * 0.7 + 0.02 * Math.sin(st.t * 0.8) * (1 - w), -0.06 * s * w + 0.05 * Math.sin(st.t * 0.37) * (1 - w), 0);
 
+      if (village) s = Math.cos(st.ph);
       var B = A * 0.95, bend = lerp(0.22, 1.25, r), splay = 0.13 + 0.015 * br * (1 - w);
       armL.sh.rotation.set(B * s * w, 0, splay);
       armL.el.rotation.x = -(0.12 + (bend + 0.25 * Math.max(0, -s)) * w);

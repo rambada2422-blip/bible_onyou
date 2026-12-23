@@ -17,6 +17,15 @@
     const timing = byId('gs-timing');
     const target = timing.querySelector('.gs-target');
     const needle = timing.querySelector('.gs-needle');
+    // 조이스틱을 처음 보는 아이에게 '누른 채 밀기'를 도형 하나로 보여 준다 (GPT 최종 품질 검증 P1-5, 12-17).
+    // 글은 미션이 hud({coach})로 넘기고, 빈 글이면 숨긴다. 손가락 입력은 그대로 조이스틱이 받는다.
+    let coach = stick.querySelector('.gs-coach');
+    if (!coach) {
+      coach = document.createElement('span');
+      coach.className = 'gs-coach'; coach.hidden = true; coach.setAttribute('aria-hidden','true');
+      coach.innerHTML = '<i class="gs-coach-knob"></i><b class="gs-coach-label"></b>';
+      stick.append(coach);
+    }
     const controller = new AbortController();
     const keys = new Set();
     let handlers = {};
@@ -140,6 +149,10 @@
     function hud(patch) {
       if (!patch) return;
       if ('edges' in patch) edges(patch.edges);
+      if ('way' in patch) {
+        stick.toggleAttribute('data-way', Number.isFinite(patch.way));
+        if (Number.isFinite(patch.way)) stick.style.setProperty('--way-angle', patch.way + 'deg');
+      }
       if ('visible' in patch) {
         if (!patch.visible && !field.hidden && field.contains(document.activeElement)) {
           lastFocus=document.activeElement;
@@ -152,10 +165,23 @@
       if ('near' in patch) attribute(action,'data-near',Boolean(patch.near));
       if ('objective' in patch) text(byId('gs-task'),patch.objective);
       if ('actor' in patch) byId('gs-actor').hidden=!text(byId('gs-actor'),patch.actor);
+      // 아이가 고른 친구의 초상 (GPT 최종 품질 검증 P2-1). 꾸밈 그림이라 화면 읽기에서는 빠진다.
+      if ('me' in patch) {
+        const face=byId('gs-me');
+        if (face) {
+          face.parentElement.hidden = !patch.me?.src;
+          text(byId('gs-friend-name'),patch.me?.name || '');
+          if (patch.me&&patch.me.src) {
+            if (face.getAttribute('src')!==patch.me.src) face.setAttribute('src',patch.me.src);
+            face.dataset.friend=patch.me.id; face.hidden=false;
+          } else { face.hidden=true; face.removeAttribute('src'); delete face.dataset.friend; }
+        }
+      }
       if ('objective' in patch || 'actor' in patch) {
         byId('gs-task-box').hidden=!byId('gs-task').textContent && byId('gs-actor').hidden;
       }
       if ('feedback' in patch) byId('gs-feedback').hidden=!text(byId('gs-feedback'),patch.feedback);
+      if ('coach' in patch) coach.hidden=!text(coach.querySelector('.gs-coach-label'),patch.coach||'');
       if ('action' in patch) text(action.querySelector('span'),patch.action || '살펴보기');
       if ('actionDisabled' in patch) action.disabled=!!patch.actionDisabled;
       if ('hidden' in patch) setToggle(patch.hidden);
@@ -220,7 +246,7 @@
         const marker=document.createElement('i'); marker.hidden=true; marker.setAttribute('aria-hidden','true');
         // 힌트 자리(두 줄)를 처음부터 잡아 둔다. 힌트가 떠도 사진이 움직이지 않아 방금 본 자리를 그대로 다시 짚는다.
         const message=document.createElement('p'); message.className='gs-pick-hint'; message.setAttribute('role','status');
-        let x=.5,y=.5;
+        let x=.5,y=.5,misses=0,guide=null;
         function mark(){
           marker.hidden=false;marker.style.left=(100*x)+'%';marker.style.top=(100*y)+'%';
         }
@@ -244,6 +270,13 @@
           if(pick.test(x,y,image.getBoundingClientRect()))return;
           if(touched)ripple();
           message.textContent=pick.miss||'다시 살펴봐요. 밝은 모래에 파낸 구덩이가 보여요.';
+          // 두 번 빗나가면 짚을 자리에 금빛 원을 띄운다 (글을 건너뛰는 아이, 12-17). 손가락은 그대로 사진이 받는다.
+          misses++;
+          if(misses>=2&&!guide&&Array.isArray(pick.spot)&&pick.spot.length===2&&pick.spot.every(n=>Number.isFinite(n)&&n>=0&&n<=1)){
+            guide=document.createElement('span');guide.className='gs-pick-guide';guide.setAttribute('aria-hidden','true');
+            guide.style.left=(100*pick.spot[0])+'%';guide.style.top=(100*pick.spot[1])+'%';
+            aim.append(guide);
+          }
         });
         aim.append(image,marker);content.append(aim,message);
       }
@@ -299,12 +332,19 @@
       if (data.question) add('p',data.question,'gs-question');
       const items=data.choices||[];
       const hasPreferred=items.some(choice=>choice.primary);
+      // 고침 62 (12-18): 할 일 밖의 되돌아가기 단추(quiet, 강기슭 사진 창의 '현장에서 다시 찍기')는 밑줄 글로 작게 둔다.
+      // 이때 나머지 단추는 글 길이와 상관없이 같은 반 폭이다 (글이 긴 다시 찍기가 가장 넓어 눈에 띄던 것을 막는다).
+      choices.classList.toggle('with-quiet',items.some(choice=>choice.quiet));
       items.forEach((choice,index)=>{
         const button=document.createElement('button');
         button.type='button';
         button.textContent=choice.label;
         button.disabled=!!choice.disabled;
-        if (choice.primary || (!hasPreferred && index===0 && items.length<3)) button.className='primary';
+        // 사진을 짚는 창은 사진이 할 일이다. 하나뿐인 '다시 찍기·돌아가기'를 진한 단추로 만들지 않는다 (12-17 아이 흉내 점검).
+        // 고침 66 (12-18): 답을 고르는 창(answers)도 첫 답을 진하게 칠하지 않는다. 넷째 재앙 '사진에 장소 붙이기'에서
+        // 틀린 답 '애굽 집 앞 사진'이 진한 단추라 11~13세 봇이 네 번 눌렀다 (아이 흉내 65판).
+        if (choice.primary || (!hasPreferred && !data.pickPhoto && !data.answers && index===0 && items.length<3 && !choice.quiet)) button.className='primary';
+        else if (choice.quiet) button.className='quiet';
         button.addEventListener('click',()=>{if(!button.disabled) choice.run?.();});
         choices.append(button);
       });

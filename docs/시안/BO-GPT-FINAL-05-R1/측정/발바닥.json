@@ -1,0 +1,206 @@
+[
+  {
+    "name": "hyu",
+    "fps": 30,
+    "speed": 1.2,
+    "original": {
+      "drift_m_s": 0.8611,
+      "gap_m": 0.0305
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "hyu",
+    "fps": 30,
+    "speed": 2.7,
+    "original": {
+      "drift_m_s": 1.2721,
+      "gap_m": 0.0579
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "hyu",
+    "fps": 60,
+    "speed": 1.2,
+    "original": {
+      "drift_m_s": 0.9239,
+      "gap_m": 0.0314
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "hyu",
+    "fps": 60,
+    "speed": 2.7,
+    "original": {
+      "drift_m_s": 1.2842,
+      "gap_m": 0.0626
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "choeon",
+    "fps": 30,
+    "speed": 1.2,
+    "original": {
+      "drift_m_s": 0.8901,
+      "gap_m": 0.0259
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "choeon",
+    "fps": 30,
+    "speed": 2.7,
+    "original": {
+      "drift_m_s": 1.3034,
+      "gap_m": 0.0496
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "choeon",
+    "fps": 60,
+    "speed": 1.2,
+    "original": {
+      "drift_m_s": 0.8807,
+      "gap_m": 0.0259
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "choeon",
+    "fps": 60,
+    "speed": 2.7,
+    "original": {
+      "drift_m_s": 1.3135,
+      "gap_m": 0.0496
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "onwoo",
+    "fps": 30,
+    "speed": 1.2,
+    "original": {
+      "drift_m_s": 0.9073,
+      "gap_m": 0.0346
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "onwoo",
+    "fps": 30,
+    "speed": 2.7,
+    "original": {
+      "drift_m_s": 1.1892,
+      "gap_m": 0.0482
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "onwoo",
+    "fps": 60,
+    "speed": 1.2,
+    "original": {
+      "drift_m_s": 1.0178,
+      "gap_m": 0.0375
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  },
+  {
+    "name": "onwoo",
+    "fps": 60,
+    "speed": 2.7,
+    "original": {
+      "drift_m_s": 1.2347,
+      "gap_m": 0.0587
+    },
+    "village": {
+      "drift_m_s": 0,
+      "gap_m": 0
+    },
+    "goshen": {
+      "drift_m_s": 0,
+      "gap_m": 0.0011
+    }
+  }
+]

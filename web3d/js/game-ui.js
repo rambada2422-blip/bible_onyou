@@ -6,11 +6,11 @@ BO3D.gameModules.ui = function (G) {
 
   // 지도에서 들어온 경우에만 돌아갈 길을 둔다. WebGL 초기화가 실패해도 쓸 수 있다.
   G.fromMap = new URLSearchParams(location.search).get('from') === 'home';
+  var picturePath = location.pathname.includes('/web3d/') ? '../web/index.html' : './preview.html';
   G.mapLink = function (small) {
     // replaceChildren은 비어 있는 자리에 null을 주면 글자 그대로 표시한다.
     if (!G.fromMap) return document.createDocumentFragment();
-    var path = location.pathname.includes('/web3d/') ? '../web/index.html' : './preview.html';
-    return G.el('a', { class: small ? 'map-back' : 'btn quiet', href: path + '#home',
+    return G.el('a', { class: small ? 'map-back' : 'btn quiet', href: picturePath + '#home',
       'aria-label': '탐험 입구로 돌아가기', text: small ? '탐험 입구로' : '탐험 입구로 돌아가기' });
   };
   G.entryLabel = function (text) {
@@ -26,12 +26,14 @@ BO3D.gameModules.ui = function (G) {
   G.showWebGLNotice = function () {
     hideLoading();
     G.canvas.hidden = true;
+    var prologue = new URLSearchParams(location.search).get('mission') === 'prologue';
+    var route = prologue ? '#horeb' : (G.fromMap ? '#home' : '');
+    var label = prologue ? '2D 호렙 탐사 열기' : (G.fromMap ? '탐험 입구로 돌아가기' : '그림으로 탐험하기');
     G.ui.replaceChildren(G.el('main', { class: 'webgl-notice', 'aria-labelledby': 'webgl-title' },
       G.el('div', {},
         G.el('h1', { id: 'webgl-title', text: '이 기기에서는 3D 탐험을 열 수 없어요' }),
-        G.el('p', { text: '다른 휴대폰이나 컴퓨터에서 다시 열어 주세요.' }),
-        new URLSearchParams(location.search).get('mission') === 'prologue' ?
-          G.el('a',{class:'btn onpaper',href:(location.pathname.includes('/web3d/')?'../web/index.html':'./index.html')+'#horeb',text:'2D 호렙 탐사 열기'}) : G.mapLink())));
+        G.el('p', { text: '이 기기에서 그림으로 탐험할 수 있어요.' }),
+        G.el('a', { class: 'btn onpaper', href: picturePath + route, text: label }))));
   };
 
   G.setMuted = function (muted) {

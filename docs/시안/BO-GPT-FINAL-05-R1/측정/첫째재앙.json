@@ -1,0 +1,22 @@
+{
+  "selected": "onwoo",
+  "actor": "휴 · 항아리 골목",
+  "models": [
+    {
+      "id": "hyu",
+      "design": "nile-1213",
+      "visible": true
+    },
+    {
+      "id": "choeon",
+      "design": "nile-1213",
+      "visible": true
+    },
+    {
+      "id": "onwoo",
+      "design": "nile-1213",
+      "visible": true
+    }
+  ],
+  "profile": "onwoo"
+}

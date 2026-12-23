@@ -96,7 +96,7 @@
     const young=app.palaceWatch.young(6);
     const title=el('b',{class:'pf-place'}), feedback=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
-    hero.dataset.hailView=view;slot.replaceChildren(tools);
+    hero.dataset.hailView=view;slot.replaceChildren(tools);delete hero.dataset.hailTodo;
     function remember(key){marks[key]=true;app.save();}
     function read(key,ref){remember(key);openBook(ref);}
     function tabs(options,storeKey,label){
@@ -169,10 +169,22 @@
           view==='field'?'이삭과 흙 위의 흰 알을 확대해 보세요.':young?'확대경을 보리밭으로 옮겨 보세요.':'보리가 자라는 밭까지 확대경을 옮겨 보세요.';
       }
       function saveAim(){s[key]={x,y};app.save();}
+      // 8~10세: 이 밭에서 찍을 흔적이 남은 동안 표시해 두면, 그동안 할 일 단추 하나만 진하고 아래 '다음'은 옅다 (흑암과 같은 규칙).
+      // 확대경이 흔적 위에 없으면 '찾아 줘', 흔적 위에 있으면 '흔적 찍기'. (12-17 아이 흉내 11판: 진한 '고센 밭으로'만 거듭 누름)
+      function markTodo(){
+        const left=view==='field'?!(marks.barley||marks.ice):!marks.crop;
+        if(young){hero.toggleAttribute('data-hail-todo',left);return;}
+        // 12-18 고침 70: 11세 이상은 원정에서 할 일 전에 '다음'을 누른 뒤에만 표시가 붙는다 (palace.js).
+        // 이 칸의 흔적이 남았으면 '단서 따라가기'·'흔적 찍기', 고센만 찍고 우박 맞은 밭이 남았으면 그 칸 단추, 다 찍으면 거둔다.
+        if(!hero.dataset.hailNudge)return;
+        if(left)hero.dataset.hailNudge='take';
+        else if(view==='goshen'&&!(marks.barley||marks.ice))hero.dataset.hailNudge='field';
+        else delete hero.dataset.hailNudge;
+      }
       function take(){
         const hit=match();
         if(!hit){feedback.textContent=young?'다른 곳을 짚어 보세요.':view==='field'?'다른 곳을 짚어 보세요. 흙에 남은 흰 알이 보이나요?':'다른 곳을 짚어 보세요. 이삭이 달린 줄기를 찾아봐요.';return;}
-        saveAim();remember(hit.key);shutter();move(x,y);feedback.textContent=(young?hit.name:hit.note)+' · '+count.textContent;
+        saveAim();remember(hit.key);markTodo();shutter();move(x,y);feedback.textContent=(young?hit.name:hit.note)+' · '+count.textContent;
         if(view==='field'&&BO.plagueEvidenceFilm)review.hidden=false;
       }
       function point(e){const r=surface.getBoundingClientRect();move((e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height);clear();}
@@ -187,7 +199,8 @@
         if(delta){e.preventDefault();move(x+delta[0],y+delta[1]);clear();saveAim();}
         if(e.key==='Enter'||e.key===' '){e.preventDefault();take();}
       });
-      move(x,y);
+      move(x,y);markTodo();
+      capture.classList.add('hail-take');hint.classList.add('hail-hint');
       const places=tabs([['field','우박 맞은 밭'],['goshen','고센 밭']],'hailPlace','휴가 살필 장소');
       // 8~10세는 칸 단추 없이 아래 '다음' 단추로 밭을 옮긴다 (단추는 숨겨 두고 그대로 쓴다).
       if(young){places.hidden=true;capture.dataset.youngTask='';hint.textContent='찾아 줘';}

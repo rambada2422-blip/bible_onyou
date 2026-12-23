@@ -10,6 +10,9 @@
   const views = {camp:'머문 진영', road:'떠난 행렬', arrival:field.views.arrival.name, witness:field.views.witness.name};
   const columns = ['왼쪽','가운데','오른쪽'], rows = ['위','가운데','아래'];
   const button = (name, fn, cls) => el('button',{type:'button',class:cls,on:{click:fn}},name);
+  // 키보드 초점 테두리가 보이는 단추인가 (focusPart). 옛 사파리 (15.4 전)는 :focus-visible을 몰라 matches가 오류를 내므로 그때는 아니라고 본다
+  // (calf-field.js와 같다. 고침 122 전에는 부품·홈을 누를 때마다 오류가 났다).
+  const byKey = n => { try { return !!n && n.matches(':focus-visible'); } catch (e) { return false; } };
   function validPhoto(photo) {
     return photo && Object.hasOwn(views,photo.scene) && field.point(photo.xy,null);
   }
@@ -299,6 +302,14 @@
       el('div',{class:'rv-page'},el('header',{},el('small',{},'『탐험대 이야기』'),title),instruction,content,feedback));
     host.append(dialog);
     let toBook=false, selected=null, handed=false, handedAt=-1e9;
+    // 고침 122: 마지막 입력이 키보드였는가. 홈은 손가락으로 눌러도 tapAfterDrag가 스크립트로 초점을 옮기고, 브라우저는 그 초점에
+    // :focus-visible을 줄 수 있어 (크롬은 앞서 키보드를 썼으면, 사파리는 규칙이 다르다) 창 안의 키 누름과 손가락·마우스로 직접 가린다. 저장하지 않는다.
+    let viaKey=false;
+    dialog.addEventListener('keydown',()=>{viaKey=true;},true);
+    dialog.addEventListener('pointerdown',()=>{viaKey=false;},true);
+    dialog.addEventListener('touchstart',()=>{viaKey=false;},{capture:true,passive:true});
+    // 고침 88: 조립 창에서 홈을 짚지 않고 부품만 누른 수와, 11세 이상에게 할 일 표시를 켰는지. 저장하지 않는다.
+    let presses=0, aware=false;
     function drawPhoto(photo) {
       if (Object.hasOwn(field.views,photo.scene)) return field.crop(photo.scene,photo.xy);
       const source=maps[photo.scene], crop=el('canvas',{'aria-label':views[photo.scene]+' 사진',role:'img'});
@@ -380,12 +391,15 @@
     function focusPart(node) {
       node.focus({preventScroll:true});
       // 가로 화면에서 부품함과 홈을 오갈 때 키보드 초점 테두리까지 보여 준다.
-      if(node.matches(':focus-visible'))node.scrollIntoView({block:'nearest',inline:'nearest'});
+      if(byKey(node))node.scrollIntoView({block:'nearest',inline:'nearest'});
     }
     function workshop() {
       head('시간 나침반 조립','부품을 같은 모양의 홈으로 끌거나, 부품과 홈을 차례로 짚어요.','wild-clockwork');
       tour?.note('시간 나침반 조립 · 끼운 부품 '+trip.fitted.length+'/3');
-      const machine=el('div',{class:'rv-machine'},app.pic('timemachine','','타임머신'));
+      // 고침 123: 부품을 끌기 시작한 그때 기계를 창 안으로 옮기면, 마우스를 누른 자리에 기계 그림이 와서 브라우저가 그 그림을 끌어 가고
+      // (dragstart) 부품 끌기가 취소되었다 (pointercancel). 다른 현장의 그림처럼 끌 수 없게 둔다.
+      const look=app.pic('timemachine','','타임머신'); look.setAttribute('draggable','false');
+      const machine=el('div',{class:'rv-machine'},look);
       const tray=el('div',{class:'rv-tray',role:'group','aria-label':'세 아이의 부품함'});
       const progress=el('p',{class:'rv-counter'},'끼운 부품 '+trip.fitted.length+' / 3');
       const showPieces=campaign&&campaign.missions.some(m=>collected[m.id]);
@@ -398,35 +412,77 @@
         });
         content.append(log);
       }
+      // 8~10세는 지금 할 일 하나만 금빛: 고른 부품이 없으면 아직 끼우지 않은 첫 부품, 고르면 같은 모양의 홈.
+      // 36판은 금빛이 없어 부품만 거듭 눌렀다 (홈의 금빛 그림자는 금빛 기계 위라 잘 보이지 않는다).
+      // 고침 88 (12-18, 아이 흉내 101판): 11세 이상은 처음에는 원래 색이다. 홈을 짚지 않고 부품만 세 번 이어 누르면
+      // (같은 부품이든 다른 부품이든, 끌어서 홈 밖에 놓은 것도) 8~10세와 같은 표시를 켜고 창을 닫을 때까지 둔다. 홈을 짚으면 처음부터 센다.
+      // 101판 (11~13세)은 큰 부품 단추만 거듭 누르고 (나침반 바늘 네 번, 톱니바퀴·등불 유리와 번갈아) 기계 위 작은 홈은 한 번도 누르지 않아 멈췄다.
+      const slots={},items={};
+      // 고침 123: 안내 글을 화면 안으로 들이고, 부품함을 화면 안으로 (금빛 부품이 있으면 그 부품, 없으면 아직 끼우지 않은 첫 부품).
+      // 둘이 한 화면에 들어오지 않으면 부품이 먼저다. 어느 부품이 맞는지는 알려 주지 않는다.
+      function toTray() {
+        feedback.scrollIntoView({block:'nearest'});
+        (content.querySelector('.rv-part[data-todo]')||content.querySelector('.rv-part:not(:disabled)'))?.scrollIntoView({block:'nearest'});
+      }
+      function todo() {
+        if (app.state.tier!=='t1'&&!aware) return;
+        const pick=selected?null:parts.find(q=>!trip.fitted.includes(q.id))?.id;
+        for (const q of parts) {
+          slots[q.id].toggleAttribute('data-todo',q.id===selected);
+          items[q.id].toggleAttribute('data-todo',q.id===pick);
+        }
+      }
       for (const p of parts) {
         const fitted=trip.fitted.includes(p.id);
         const slot=button(p.symbol,()=>{
+          presses=0;
           if (selected!==p.id) {
             if(selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches)slot.animate?.([
               {rotate:'0deg'},{rotate:'-12deg'},{rotate:'12deg'},{rotate:'0deg'}],{duration:300});
             feedback.textContent=selected?'고른 부품과 홈의 모양을 맞춰 보세요.':'아래 부품함에서 먼저 하나를 골라 보세요.';
+            // 고침 122 (12-20, 가로 봇 220판 8~10세 844×340): 부품을 고르지 않고 홈을 먼저 짚으면, 금빛 부품은 기계 아래 부품함에 있어
+            // 가로 화면 다섯 크기에서 창 밖이었다. 봇은 보이는 홈 '⚙'만 열 번 넘게 눌렀다. 금빛 부품이 있으면 (8~10세, 또는 고침 88의 표시가
+            // 켜진 11세 이상) 손가락으로 홈을 짚은 그때 그 부품을 화면 안으로 올린다. 키보드로 짚은 때는 그대로다.
+            // 고침 123 (12-20, 가로 봇 222·223판 11~13·14~19세 844×390): 표시가 꺼진 11세 이상은 금빛 부품이 없어 고침 122로도 움직이지
+            // 않았다. 가로 화면 네 크기 모두 부품함과 이 안내 글이 창 밖이라, 봇은 보이는 홈만 열 번 누르고 '성막으로' 나갔다. 손가락으로 짚은
+            // 그때 안내 글과 부품함을 화면 안으로 (toTray. 금빛 부품이 있으면 고침 122처럼 그 부품이 보인다).
+            if(!selected&&!viaKey)toTray();
             return;
           }
           trip.fitted.push(p.id); selected=null; fx('found'); app.save();
           if (trip.fitted.length===3) { next(camera); return; }
           workshop(); feedback.textContent=p.name+(p.id==='needle'?'을':'를')+' 끼웠어요.';
           focusPart(content.querySelector('.rv-part:not(:disabled)'));
+          // 고침 88: 가로 화면에서는 부품함과 기계가 한 화면에 들어오지 않는다. 표시가 켜져 있으면 다음 금빛 부품을 화면 안으로.
+          // 고침 123: 표시가 꺼진 11세 이상은 끼운 뒤에도 남은 부품이 창 밖이었다. 손가락으로 끼웠으면 안내 글과 남은 부품을 화면 안으로.
+          if(!viaKey)toTray();
+          else content.querySelector('.rv-part[data-todo]')?.scrollIntoView({block:'nearest'});
         },'rv-socket rv-'+p.id);
         slot.disabled=fitted; slot.setAttribute('aria-label',p.name+(fitted?' 조립됨':' 홈'));
         machine.append(app.tapAfterDrag(slot));
         const item=button('',()=>{
+          if(++presses>=3)aware=true;
           selected=p.id;
           for(const b of tray.children)b.setAttribute('aria-pressed',String(b===item));
           feedback.textContent=p.name+' 선택 · 타임머신에서 같은 모양을 짚어요.';
-          machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',app.state.tier==='t1'&&b===slot));
+          machine.querySelectorAll('button').forEach(b=>b.classList.toggle('rv-hint',(app.state.tier==='t1'||aware)&&b===slot));
+          todo();
           focusPart(machine.querySelector('button:not(:disabled)'));
+          // 고침 123: 표시가 꺼진 11세 이상은 금빛 홈이 없어 아래 고침 88로도 움직이지 않았다. 가로 화면에서 부품함을 보며 고르면 기계가
+          // 창 위에 있다. 손가락으로 고른 그때 기계 전체 (빈 홈 모두, 맞는 홈을 알려 주지 않고)를 화면 안으로. 키보드는 focusPart가 첫 홈을
+          // 보여 준다. 기계가 창보다 커도 금빛 홈은 바로 아래 고침 88 줄이 한 번 더 챙긴다.
+          if(!viaKey)machine.scrollIntoView({block:'nearest'});
+          // 고침 88: 가로 화면 (844×390)에서는 부품을 고르면 기계가 화면 위로 밀려 금빛 홈이 보이지 않았다 (8~10세도). 금빛 홈을 화면 안으로.
+          if(slot.hasAttribute('data-todo'))slot.scrollIntoView({block:'nearest'});
         },'rv-part');
         item.disabled=fitted; item.setAttribute('aria-pressed','false'); item.setAttribute('aria-label',p.who+'의 '+p.name);
         item.append(app.pic(p.actor+'-avatar','',''),el('span',{},p.symbol+' '+p.name),el('small',{},p.who+(fitted?' · 조립됨':'')));
         if(showPieces)item.append(ribbon(p));
         if(!fitted)draggable(item,p,machine);
         tray.append(app.tapAfterDrag(item));
+        slots[p.id]=slot; items[p.id]=item;
       }
+      todo();
     }
     function camera() {
       const own=tour?ownPhotos():[];
@@ -445,12 +501,22 @@
         let chosen=pin>=0?pin:Number.isInteger(trip.pick)&&trip.pick>=0&&trip.pick<own.length?trip.pick:0;
         const list=el('div',{class:'rv-own',role:'group','aria-label':'시내산에서 찍은 내 사진'});
         const cards=own.map((photo,i)=>{
-          const card=button('',()=>{chosen=i;trip.pick=i;pinPhoto(null);mark();},'rv-use');
+          const card=button('',()=>{
+            chosen=i;trip.pick=i;pinPhoto(null);mark();
+            // 고침 122 (12-20, 가로 봇 220판 8~10세 844×340): 사진 세 장 아래의 '이 사진을 들고 …' 단추가 가로 화면 다섯 크기와 280×520에서
+            // 창 밖이라, 봇은 사진 카드만 아홉 번 누르고 위의 '성막으로'로 나갔다. 손가락으로 사진을 고른 그때 그 단추를 화면 안으로 올린다
+            // (나이마다 같다. 11세 이상도 같은 자리라 창 밖이었다). 창을 연 그때와 키보드로 고른 때는 그대로 맨 위다.
+            if(!viaKey)carry.scrollIntoView({block:'nearest'});
+          },'rv-use');
           card.append(photoCard(photo,photoTitle(photo)));card.dataset.scene=photo.scene;list.append(card);return card;
         });
         const mark=()=>cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===chosen)));
         mark();
-        content.append(list,button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary'));
+        // 8~10세는 지금 할 일 하나만 금빛: 사진은 처음부터 한 장이 골라져 있으니 들고 돌아가는 단추다.
+        // 37판은 금빛이 없어 사진 카드만 거듭 눌렀다 (고른 사진의 주황 테가 누를 곳처럼 보인다).
+        const carry=button('이 사진을 들고 '+goHome,()=>keep(own[chosen]),'rv-primary');
+        carry.toggleAttribute('data-todo',young);
+        content.append(list,carry);
         return;
       }
       head('가져갈 사진 한 장','풍경에서 담고 싶은 자리를 짚고 셔터를 눌러요.','wild-clockwork');
@@ -467,7 +533,12 @@
         scene=k;
         const cameraView=el('div',{class:'rv-frame rv-viewfinder',role:'group','aria-label':'촬영할 자리'},whole(k));
         subjects[k].forEach(([name,xy],i)=>{
-          const focus=button('',()=>aim(i),'rv-focus');
+          const focus=button('',()=>{
+            aim(i);
+            // 고침 122: 셔터 '사진 찍고 …'가 풍경과 '셔터에 담길 자리' 아래라 가로 화면 다섯 크기와 280×520에서 창 밖이었다 (봇 211판은 초점 자리만
+            // 거듭 눌렀다). 손가락으로 자리를 짚은 그때 셔터를 화면 안으로 올린다 (나이마다 같다). 풍경을 바꾼 때·창을 연 그때·키보드로 짚은 때는 그대로다.
+            if(!viaKey)shoot.scrollIntoView({block:'nearest'});
+          },'rv-focus');
           focus.setAttribute('aria-label',name+'에 초점 맞추기');focus.style.left=xy[0]+'%';focus.style.top=xy[1]+'%';
           cameraView.append(focus);
         });
@@ -476,7 +547,10 @@
         aim(target);
       }
       for(const k of ['camp','road'])switches.append(button(views[k],()=>compose(k),'rv-choice'));
-      content.append(switches,frame,sample,button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary'));
+      // 8~10세: 담을 자리가 처음부터 하나 골라져 있으니 셔터 단추 하나만 금빛 (시내산 사진을 들고 가는 카드는 그대로).
+      const shoot=button('사진 찍고 '+goHome,()=>keep({scene,xy:subjects[scene][target][1]}),'rv-primary');
+      shoot.toggleAttribute('data-todo',young);
+      content.append(switches,frame,sample,shoot);
       if (previous) {
         const use=button('',()=>keep(previous),'rv-use');
         use.append(photoCard(previous,young?'시내산에서 찍은 내 사진을 들고 연구실로 돌아가기':'시내산에서 찍은 내 사진으로 귀환하기'));content.append(use);
@@ -499,7 +573,7 @@
         const help=el('p',{class:'rv-help'});
         dock.append(help);
         const crew=parts.map((p,i)=>{
-          const choice=button('',()=>{
+          const choice=button('',event=>{
             trip.helper=i;app.save();showHelper();fx('tap');
             const hints=[
               '두 사진의 가장자리와 닮은 곳을 찾아보자.',
@@ -507,6 +581,11 @@
               '수첩에 그려 둔 건 '+columns[position%3]+' 세로줄이야.'
             ];
             feedback.textContent=p.who+' · '+hints[i];
+            // 터치와 마우스로 친구를 고르면 다음에 짚을 지도를 보여 준다.
+            if (event.detail > 0) {
+              feedback.scrollIntoView({block:'nearest'});
+              board.scrollIntoView({block:'nearest'});
+            }
           },'rv-helper');
           choice.setAttribute('aria-label',p.who+(i?'와':'과')+' 촬영 위치 찾기');
           choice.append(app.pic(p.actor+'-full','',''));friends.append(choice);return choice;
@@ -518,10 +597,14 @@
         }
         showHelper();
       }
+      // 8~10세는 두 번 빗나가면 촬영 위치에 금빛 테를 더한다.
+      let misses = 0;
       const board=contactSheet(photo.scene,'촬영 위치 짚기',i=>{
         if(position!==i){
           const cells=board.querySelectorAll('button');
           cells.forEach((b,k)=>b.classList.toggle('rv-probe',k===i));
+          misses += 1;
+          if (app.state.tier === 't1' && misses === 2) cells[position].setAttribute('data-todo', '');
           const shift=Math.floor(position/3)-Math.floor(i/3);
           const direction=shift===0?(i<position?'오른쪽':'왼쪽'):shift>0?'아래쪽':'위쪽';
           const closeView={scene:photo.scene,xy:[(i%3+.5)*100/3,(Math.floor(i/3)+.5)*100/3]};
@@ -534,6 +617,11 @@
           fx('tap');return;
         }
         trip.filed=true; fx('found'); next(lab);
+        // 8~10세: 칸을 찾은 그때 금빛 건네기 단추가 보이게 한다 (작은 화면에서는 연구실 그림 아래 화면 밖이었다).
+        if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
+        // 고침 95: 11세 이상도 같은 때 건네기 단추(금빛 없는 원래 색)가 보이게 한다. 아이 흉내 125판 (11~13세 375×667)은 자리를 맞힌 뒤
+        // 건네기 단추가 화면 아래 밖이라 보이는 위 띠의 '성막으로'를 눌러 나갔고, 다시 연 연구실에서도 같은 일을 되풀이했다.
+        else content.querySelector('.rv-primary')?.scrollIntoView({block:'nearest'});
       });
       if (trip.filed) {
         const cells=board.querySelectorAll('button');
@@ -558,8 +646,11 @@
           const signatures=el('div',{class:'rv-signed'},
             el('span',{},'사진 전달 완료'),
             el('span',{},parts[trip.helper]?parts[trip.helper].who+(trip.helper?'와':'과')+' 찾은 '+photoName:photoName));
+          signatures.append(el('div',{class:'rv-signers','aria-hidden':'true'},
+            parts.map(p=>app.pic(p.actor+'-avatar','',''))));
           content.append(signatures);
-          BO.labStory.mount(print,photo,trip.helper,parts[trip.helper]?.who,photoName);
+          // 고침 89: 11세 이상이 영상 창에서 할 일 표시를 켜면 아래 수첩 단추도 8~10세처럼 금빛 (사진첩 단추는 보통 색).
+          BO.labStory.mount(print,photo,trip.helper,parts[trip.helper]?.who,photoName,()=>book.toggleAttribute('data-todo',true));
           const recalled=ownPhotos().filter(other=>other.scene!==photo.scene||other.xy.some((v,i)=>v!==photo.xy[i]));
           if(recalled.length){
             const more=el('details',{class:'rv-sources'},el('summary',{},'수첩의 다른 사진 '+recalled.length+'장 다시 보기'));
@@ -567,17 +658,27 @@
             content.append(more);
           }
           // 건네기 직후 같은 자리에 겹쳐 누른 탭은 무시한다.
-          content.append(button(bookLabel,event=>{
+          const book=button(bookLabel,event=>{
             if (event.detail>1 && performance.now()-handedAt<900) return;
             toBook=true;dialog.close();
-          },'rv-primary'));
+          },'rv-primary');
+          // 8~10세는 건넨 뒤 이 단추 하나만 금빛. 39판은 건넨 뒤 금빛이 없어 '사진 건넨 순간' 영상 창에서 맴돌다 막혔다.
+          book.toggleAttribute('data-todo',app.state.tier==='t1');
+          content.append(book);
           const album=albumButton(photo,app.state.roadTier||app.state.tier);
           if (album) content.append(album);
         }
-        else content.append(button('최현 박사에게 사진 건네기',()=>{
-          if (trip.delivered) return;
-          trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
-        },'rv-primary'));
+        else {
+          const give=button('최현 박사에게 사진 건네기',()=>{
+            if (trip.delivered) return;
+            trip.delivered=true; handedAt=performance.now(); if (tour) handed=tour.delivered(trip.photo); fx('found'); next(lab);
+            // 8~10세: 건넨 그때 금빛 수첩 단추가 화면 안에 오게 한다 (연구실 그림 아래 화면 밖이었다).
+            if (app.state.tier==='t1') content.querySelector('.rv-primary[data-todo]')?.scrollIntoView({block:'nearest'});
+          },'rv-primary');
+          // 8~10세는 칸을 찾은 뒤 건네기 단추 하나만 금빛.
+          give.toggleAttribute('data-todo',app.state.tier==='t1');
+          content.append(give);
+        }
       }
     }
     dialog.addEventListener('close',()=>{

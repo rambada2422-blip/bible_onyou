@@ -95,6 +95,8 @@ async function checkControls(page) {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.reload();
     await page.getByRole('button', { name: '처음부터 다시', exact: true }).tap();
+    // 3D '처음부터 다시'는 확인 창에서 한 번 더 고른 뒤에만 지운다 (12-16 저장 점검 H1).
+    await page.getByRole('dialog', { name: '기록을 지우고 처음부터 할까요?' }).getByRole('button', { name: '기록 지우고 새로 시작' }).tap();
     await page.getByRole('button', { name: '탐험 시작', exact: true }).tap();
     await page.locator('.route-opts .btn').filter({ hasText: '모세' }).tap();
     await page.waitForFunction(() => BO3D.debug.state().state === 'explore');

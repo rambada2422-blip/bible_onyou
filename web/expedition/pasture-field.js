@@ -57,6 +57,8 @@
   const stick=by('pastureStick');
   function save(){
     const slot=key(age);
+    // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+    try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(slot)){failedSave=true;return;}}catch(_){failedSave=true;return;}
     try{localStorage.setItem(slot,JSON.stringify(s));failedSave=false;return;}catch(_){failedSave=true;}
     // Keep the live photographs visible. If storage is full, preserve the selected
     // photo first, or just progress and equipment so a completed award survives.
@@ -137,7 +139,12 @@
   function discoveries(){
     return s.overlook?[el('p','『탐험대 이야기』 높은 전망 · 두 목장이 한눈에 보여요.',s.step==='family'?'family-sighting':'')]:[];
   }
+  // 수첩·물병·높은 전망·등불 창을 닫으면 지금 갈 곳 쪽 길을 6초 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다).
+  // 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않는다. 개구리 현장 갈대 덧신(고침 64)·흙마당 작업대(고침 65)·
+  // 작업장 바깥(고침 67)에서 11세 이상 봇이 창만 거듭 열었던 것과 같은 모양이라 미리 맞춘다 (12-18, 고침 68).
+  function aside(){pointed='';hintUntil=Math.max(hintUntil,time+6);}
   function nightBook(){
+    aside();
     const page=el('section','','pasture-lamp-page');
     page.append(...(s.marker?[picture('israel'),el('p',c.found)]:[el('p',c.question)]),...discoveries());
     dialog('『탐험대 이야기』 기름 등불','밤에 읽는 수첩',[page],[next('현장으로',dismiss)],dismiss);
@@ -417,7 +424,7 @@
   }
   function takePicture(){
     if(extra==='high'){
-      s.overlook=true;extra=null;save();setHud();
+      s.overlook=true;extra=null;save();setHud();aside();
       dialog('숨은 길','높은 전망',[c.high],[next('현장으로',dismiss)],dismiss);return;
     }
     const k=camera();if(k!=='egypt'&&k!=='israel')return;
@@ -447,7 +454,7 @@
     if(s.step==='witness'){if(witnessTime>=5.7)go(['ending','shepherd','divide'][age]);return;}
     pointed='';
     if(near==='bench'){
-      s.bottle=true;save();dialog('탐험대 장비','가죽 물병',[c.bottle],[next('현장으로',dismiss)],dismiss);return;
+      aside();s.bottle=true;save();dialog('탐험대 장비','가죽 물병',[c.bottle],[next('현장으로',dismiss)],dismiss);return;
     }
     if(near==='high'){openHigh();return;}
     if(near==='pulley'&&s.step==='pulley'){go('hoist');return;}
@@ -478,6 +485,7 @@
   function quest(){
     if(s.step==='witness')return;
     if(s.completed){go('family');return;}
+    aside();
     const body=s.step==='shepherd'?[c.goals[1]]:age===2?[c.olderSearch]:[c.question,el('p','🐑','trail-icon')];
     dialog('휴의 수첩',goal(),[...body,...discoveries()],[next('현장으로',dismiss),...(lamp()?[button('등불로 수첩 읽기',nightBook)]:[])],dismiss);
   }

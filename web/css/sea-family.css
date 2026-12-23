@@ -50,3 +50,9 @@ dialog.sf-dialog,.sf-dialog * {box-sizing:border-box}
   .sf-dialog .sf-track,.sf-dialog .sf-tools {margin:3px 0}
   .sf-dialog .sf-tip {font-size:.89rem}
 }
+/* 아이 흉내 21판 (12-17), 8~10세: 지금 할 일 하나만 금빛. 사진을 다 모으면 '이어 보기', 다 이으면 '닫기'.
+   고침 74 (12-18, 아이 흉내 79·80판): 11세 이상도 사진을 다 모은 뒤에는 같은 모양. 처음 ('찍기' 금빛)과 모으는 동안은 원래 모양 그대로이고,
+   다 모은 뒤에만 '찍기'를 보통 색, '이어 보기'를 금빛으로, 다 이으면 '닫기'를 금빛으로 한다 (79·80판은 다 모은 뒤에도 금빛 '찍기'만 거듭 눌렀다). */
+.sf-dialog:not([data-step=shoot]) .sf-snap {background:#284c52;color:inherit;border-color:#97bab9}
+.sf-dialog[data-step=link]:not(.sf-album) .sf-menu,
+.sf-dialog[data-step=done] .sf-back {background:#ffda86;color:#193940;border-color:#ffecb5}

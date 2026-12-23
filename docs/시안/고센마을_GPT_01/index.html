@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183c3a"><title>고센의 저녁 · 바이블 온유 탐험 수첩</title>
+<link rel="stylesheet" href="preview.css">
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><i aria-hidden="true"></i>바이블 온유 <span>탐험 수첩</span></div><button id="compare" aria-pressed="false">화면 비교</button></div></header>
+<main class="wrap">
+<nav id="scenes" aria-label="장면 고르기">
+<button data-scene="0" aria-pressed="true">마을 입구</button><button data-scene="1" aria-pressed="false">벽돌 마당</button><button data-scene="2" aria-pressed="false">수첩 모형</button>
+</nav>
+<section id="play">
+<div class="heading"><p id="context">탐험대 이야기 · 출 1:8–14 배경</p><h1 id="title" tabindex="-1">고센의 저녁</h1></div>
+<div class="spread">
+<div class="image-side"><div id="stage">
+<img id="art" src="art/village.webp" alt="금빛 골목에서 아이가 손을 들고, 짐을 진 일꾼이 집 모퉁이를 지난다." width="1536" height="1024">
+<button class="spot" id="spot" aria-label="골목으로 걷기"><span></span></button>
+<div id="board" hidden>
+<img id="floor" src="art/yard-layout.svg" alt="열 칸 곱하기 여덟 칸 마당 지도. 북쪽은 오른쪽 위, 동쪽은 오른쪽 아래.">
+<svg aria-hidden="true" viewBox="12 0 630 363" id="pieces">
+<defs>
+<g id="wagon"><ellipse cx="3" cy="3" rx="20" ry="8" fill="#9b7c54" opacity=".5"/><path d="m-19 -7 19 9 16 -8v-11l-17 -7 -18 8z" fill="#ba8851" stroke="#624a35" stroke-width="2"/><path d="m-19 -16 18 -8 17 7 -16 8z" fill="#805b3d" stroke="#e7bc7b" stroke-width="2"/><path d="m-16 -7 -8 4m14 1 -8 5" stroke="#684a35" stroke-width="3"/><ellipse cx="3" cy="0" rx="5" ry="7" fill="#704e36" stroke="#f4cc84" stroke-width="2"/><path d="m-11 -17 8 -4 10 4 -8 4z" fill="#cd7851"/></g>
+<g id="scout"><ellipse rx="7" ry="3" fill="#b9986f"/><path d="m-2 -6 -2 5m6 -5 2 5" stroke="#664e3b" stroke-width="3"/><path d="m-3 -15 6 0 2 11 -9 0z" fill="#28675e"/><circle cy="-18" r="4" fill="#ac7550"/><path d="m-5 -20 1 -3 6 0 2 4z" fill="#cca24e"/></g>
+</defs>
+<g id="figures" hidden><use href="#wagon" id="cart"/><use href="#scout" id="avatar"/></g>
+<g id="marker" fill="none" stroke-linejoin="round"><path id="rim" stroke="#223d38" stroke-width="6"/><path id="mark" stroke-width="3"/></g>
+</svg><div id="slice" hidden><img src="art/yard-layout.svg" alt="같은 칸에 포갠 실제 마당의 배치"></div></div></div>
+<div class="image-foot"><span id="viewname">마을 전경</span><button id="layout" hidden>배치도 보기</button></div>
+</div>
+<aside class="action-panel"><p class="eyebrow">지금 할 일</p><h2 id="goal">짐을 진 사람이 어느 길로 가는지 살펴봐요.</h2>
+<p class="feedback" id="feedback" role="status"></p>
+<div class="actions"><div id="stance" class="stance" role="group" aria-label="수레 옆에 설 자리" hidden><button id="west" aria-pressed="true">서쪽 자리 ↖</button><button id="south" aria-pressed="false">남쪽 자리 ↙</button></div><button class="primary" id="action"><span id="action-name">골목으로 걷기</span><b aria-hidden="true">→</b></button>
+<div class="utility"><button id="help" hidden>도움</button><button id="undo" hidden>한 수 되돌리기</button><button id="skip" hidden>먼저 수첩 펼치기</button></div></div>
+<div class="record"><i class="book" aria-hidden="true"></i><span id="record">수첩에 남긴 장소가 없어요.</span></div>
+</aside></div></section>
+<section id="comparison" hidden><div class="heading"><p>실행 화면과 개선 시안</p><h1>같은 장면 살펴보기</h1></div>
+<div class="pair"><figure><figcaption id="before-label"></figcaption><img id="before" alt="현재 게임의 390×844 브라우저 실행 화면"></figure>
+<figure><figcaption>개선 시안 · 조작 가능</figcaption><iframe id="after" title="개선 시안 조작 화면" loading="lazy"></iframe></figure></div>
+<p class="compare-note" id="compare-note"></p></section>
+<footer class="byline">BO-GPT-PARALLEL-01 <span>고센 마을 · 내부 검토용 시안</span></footer>
+</main><script src="preview.js"></script></body></html>

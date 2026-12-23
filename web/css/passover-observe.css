@@ -9,6 +9,20 @@
 .po-show-spots header [aria-pressed=true],.po-kit-enter .pf-action {background:#24483e;color:#fff6e3}
 .po-kit-enter:has([hidden]),.po-lens [hidden].pf-action {display:none}
 .po-kit-enter .pf-action {width:100%}
+/* 8~10세 (아이 흉내 15판에서 찾음, 12-17): 지금 그림의 단서를 찾은 뒤(data-busy 없음) 아직 찾지 않은 단서 이름은 금빛 테로
+   빛나고, 선택 놀이 '휴와 차림 맞춰 보기'는 옅게 둔다. 세 단서를 다 찾으면 '방 전체 보기'를, 수첩의 세 그림을 다 맞추면
+   '관찰경으로'를 진하게 한다. */
+.po-lens[data-young]:not([data-busy]) .po-lens-choices [data-todo] {border-color:#ffcf5c;box-shadow:0 0 0 2px #40342caa,0 0 12px 3px #ffcf5c99;animation:young-tab 1.1s ease-in-out infinite alternate}
+@keyframes young-tab {to {box-shadow:0 0 0 2px #40342caa,0 0 22px 8px #ffcf5ccc}}
+@media(prefers-reduced-motion:reduce){.po-lens[data-young]:not([data-busy]) .po-lens-choices [data-todo] {animation:none}}
+.po-lens[data-young] .po-kit-enter .pf-action {background:#fff9e8;color:#294b43;border:1px solid #9a927a}
+.po-lens[data-young][data-done] header .pf-action:last-child,.po-kit[data-young][data-done] header .pf-action {background:#24483e;color:#fff6e3}
+/* 11세 이상 (12-18 고침 72): 처음 모양은 그대로 둔다 (금빛 테 없음, 수첩 단추 진함, '방 전체 보기' 옅음).
+   세 단서를 다 찾은 뒤에만 나가는 '방 전체 보기'를 진하게, 선택 놀이 '휴와 차림 맞춰 보기'·'휴의 차림 수첩 다시 보기'는 옅게 하고,
+   수첩의 세 그림을 다 맞추면 '관찰경으로'를 진하게 한다. 아이 흉내 75판 (11~13세)이 세 단서를 찾은 뒤 진한 수첩 단추만 따라
+   수첩에서 약 110초 맴돌았다. */
+.po-lens:not([data-young])[data-done] header .pf-action:last-child,.po-kit:not([data-young])[data-done] header .pf-action {background:#24483e;color:#fff6e3}
+.po-lens:not([data-young])[data-done] .po-kit-enter .pf-action {background:#fff9e8;color:#294b43;border:1px solid #9a927a}
 @media(orientation:portrait) and (max-height:684px){
   .po-lens-portrait[open] {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:.38rem}
   .po-lens-portrait :is(header,.po-lens-mat,.po-lens-name,.po-lens-choices) {grid-column:1/-1}
@@ -37,7 +51,7 @@
 .kit-picture .kit-known {background:#204840f0;border-style:solid}
 .kit-picture .kit-help,.kit-picture .kit-over {background:#fff4ca;color:#253e36;box-shadow:0 0 0 4px #ffdf9e6b}
 .kit-card.pf-action {display:grid;position:relative;justify-items:center;align-items:center;gap:2px;background:#fffaf1;
-  padding:4px;border:1px solid #b39a6f;touch-action:none;user-select:none}
+  padding:4px;border:1px solid #b39a6f;touch-action:none;user-select:none;-webkit-user-select:none}
 .kit-card.kit-known::before {content:'✓';position:absolute;top:0;left:0;padding:0 .35em;background:#225047;color:white;border-radius:.4em;z-index:1}
 .kit-card[aria-pressed=true] {border-color:#21493c;box-shadow:0 0 0 2px #21493c inset;background:#ffdfaa}
 .kit-crop {position:relative;overflow:hidden;width:min(100%,8dvh);aspect-ratio:1;border-radius:.33rem;pointer-events:none}

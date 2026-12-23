@@ -1,0 +1,7 @@
+320 568 suspended 0.11172247678041458 http://127.0.0.1:3765/preview.html
+390 844 suspended 0.11803305149078369 http://127.0.0.1:3765/preview.html
+412 915 suspended 0.07677680253982544 http://127.0.0.1:3765/preview.html
+14~19세 다시 열기, 두 브라우저 프로필 독립 · no errors
+강둑을 향해 고정 6005 ms · 항아리 오른쪽 끝 2439 ms · 최소 거리 0.716937933157397
+북쪽 강둑 반대편으로 돌아감 { x: 0.27, z: 1.65, near: 'flax', stage: 'bank', knock: false }
+no errors

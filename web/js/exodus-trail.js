@@ -72,8 +72,8 @@
       return thumb;
     };
     if(i===0&&(cover||s.coastNotes?.marked||app.state.redSea?.seen))return sea('shore');
-    if(i===1&&app.state.redSeaPhotos)return photo('./assets/red-sea/crowd-21.webp','행렬 사진');
-    if(i===1&&(cover||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
+    // 행렬 정지 그림(crowd-21)은 왼쪽에만 물벽이 있어, 글이 '양쪽에 물이 벽처럼'(출 14:22)인 이 칸에는 두 물벽 그림을 쓴다.
+    if(i===1&&(cover||app.state.redSeaPhotos||s.passageNotes?.seen||app.state.redSea?.looked))return sea('walls');
     if(i===2&&(cover||s.miriamNotes?.beat===3||app.state.redSea?.beat===3))return sea('drum');
     if(i===3||i===4){
       const id=i===3?'elim':'manna';
@@ -92,7 +92,7 @@
       }
     }
     if(i===7&&(cover||s.covenantVerse))return el('span',{class:'xt-memory xt-scroll-cover','aria-hidden':'true'},app.icon('bookline'));
-    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.tablets||'./assets/calf/tablets.webp','산 아래 기록');
+    if(i===8&&(cover||wild?.earned?.[wild.stageIds?.indexOf('calf')]))return photo(BO.calfImages?.rings||'./assets/calf/rings.webp','산 아래 기록'); // 출 32:1–8 칸이라 32:2–3 금고리 그림 (깨진 돌판은 32:19, 12-16 별도 검증)
     if(i===9&&(cover||s.tabletNotes?.marks?.length))return thumbnail(canvas=>BO.tabletArt.draw(canvas));
     if(i===10&&(cover||s.curtainNotes?.observed))return el('span',{class:'xt-memory xt-swatches','aria-hidden':'true'});
     if(i===11&&(cover||s.tentRecord?.campMark))return thumbnail(canvas=>BO.tabernacleRecord.drawMap(canvas,false),[179,75,261,174]);
@@ -277,7 +277,11 @@
     study.open(s[study.notes], () => {
       delete s[study.origin];
       if (link) {
-        app.save();link.focus({preventScroll:true});
+        app.save();
+        const detail = link.closest('details');
+        if (detail) detail.open = true;
+        // 고침 128 (12-22): 단추를 먼저 고르고 그림을 새로 붙인다. 띠 그림에서 들어온 때는 xt-reprint가 새 띠 그림을 고르므로, 뒤에 고르면 그 자리를 빼앗는다.
+        link.focus({preventScroll:true});
         link.closest('.xt-screen')?.dispatchEvent(new CustomEvent('xt-reprint'));
         return;
       }
@@ -395,7 +399,9 @@
       let mountainHeading,last;
       if (count() === 12) {
         if (s.restored) list.append(el('p', {class:'xt-restored'}, '열두 기록을 시간 순서로 복원했어요.'));
-        const progress=Number.isInteger(s.reviewBookmark)&&s.reviewBookmark>0&&s.reviewBookmark<12?s.reviewBookmark:0;
+        // 아이 흉내 52판 (12-17): 복원하다가 위 '홍해 본편'으로 나가 '시내산 수첩으로' 돌아오면 하던 자리(s.review)가 남아 있어도
+        // 단추가 '열두 기록 복원하기'라 누르면 처음부터 다시 꽂았다. 책갈피가 없으면 하던 자리에서 잇는다.
+        const progress=[s.reviewBookmark,s.review].find(n=>Number.isInteger(n)&&n>0&&n<12)||0;
         list.append(btn(progress?'복원 이어 하기 · '+progress+' / 12':s.restored ? '열두 기록 다시 섞기' : '열두 기록 복원하기', () => {
           s.review = progress;delete s.reviewBookmark;restore(true);
         }, 'xt-primary'));
@@ -660,6 +666,9 @@
           node.classList.toggle('joined', i < joined);
           signs[i].hidden=i!==joined||(!tracing&&!hinted&&app.state.tier==='t3');
           node.classList.toggle('xt-hint',tracing&&i===joined);
+          // 8~10세: 지금 돌릴 조각(발자국 표시가 있는 다음 조각) 하나만 금빛 테. 아이 흉내 32·40·41판은 원정을 마친 뒤 금빛
+          // '출애굽기 수첩 열기'로 들어온 이 판에서 금빛이 없어 (다음 조각에는 작은 발자국 표시뿐) 모드 단추만 오갔다. 이으면 다음 조각으로, 다 이으면 거둔다.
+          node.toggleAttribute('data-todo',small&&!finished&&i===joined);
           const inlet=sides[(t.inlet+r)%4], outlet=sides[(t.outlet+r)%4];
           node.setAttribute('aria-label', (Math.floor(t.cell / 4) + 1) + '행 ' + (t.cell % 4 + 1) + '열, ' +
             inlet + (inlet.endsWith('쪽') ? '과 ' : '와 ') + outlet + ' 연결' +
@@ -690,12 +699,28 @@
             else { s.index++; board(true); }
           }, 'xt-primary');
           actions.append(next);
-          if (turned !== undefined) next.focus({preventScroll:true});
+          if (turned !== undefined) { next.focus({preventScroll:true}); afterTap(() => reveal(next)); }
         } else {
           undo.disabled=!validMove(page.lastTurn);
           actions.append(hints,undo,trace);
         }
         app.save();
+      }
+      // 고침 112 (12-19, 가로 봇 148판 넷째): 가로로 낮은 화면 (844×390·844×340·568×320 등)에서는 판을 열면 첫 줄만 보여
+      // 8~10세의 금빛 조각 (광야의 샘·성막의 마지막 장)이 화면 아래였고, 판을 다 이은 그때 금빛 '다음 장 펼치기'도 화면 아래였다
+      // (봇은 보이는 첫 줄 조각만 돌리거나 위 메뉴로 빠졌다). 보이는 칸 아래로 잘릴 때만 그만큼 밀어 올린다. 세로 화면은 그대로.
+      function reveal(node){
+        const box=node.closest('.xt-scroll');if(!box)return;
+        const v=box.getBoundingClientRect(),r=node.getBoundingClientRect(),bottom=Math.min(v.bottom,innerHeight);
+        if(r.bottom>bottom)box.scrollTop+=Math.min(r.bottom-bottom+8,r.top-v.top-4);
+      }
+      // 손가락으로 누른 조각은 손을 뗄 때 돌고, 브라우저의 click은 그 뒤에 같은 자리로 온다. 그 사이에 화면을 밀면
+      // click이 밀려온 '다음 장 펼치기'나 다른 조각에 떨어지므로, 그 click이 지나간 뒤에 민다 (click이 없으면 0.45초 뒤).
+      function afterTap(fn){
+        let done=false,timer=0;
+        const go=()=>{if(done)return;done=true;clearTimeout(timer);removeEventListener('click',late,true);requestAnimationFrame(fn);};
+        const late=()=>setTimeout(go,0);
+        addEventListener('click',late,true);timer=setTimeout(go,450);
       }
       const crew = el('div', {class:'xt-crew', 'aria-label':'함께하는 탐험대'}, friends.map(f =>
         el('span', {}, app.pic(f[0] + '-avatar', '', ''), f[1])));
@@ -707,6 +732,7 @@
       update();cells.closest('.xt-screen').addEventListener('xt-reprint',printPins);
       if(index===2)actions.parentElement.append(btn('시내산 본편 답사',app.openSinai,'xt-action'));
       if (focus) heading.focus({preventScroll:true});
+      reveal(actions.querySelector('.xt-primary')||cells);
     }
     if (directEnding || s.endingOpen) ending(directEnding ? undefined : s.endingOrigin);
     else if (showMountainNotes) notebook(false);

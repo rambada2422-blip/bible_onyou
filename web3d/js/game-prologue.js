@@ -6,7 +6,7 @@ BO3D.gameModules.prologue = function (G) {
   const phases = ['flock', 'photo', 'witness', 'call', 'family'];
   const verse = BO.horebVerses['3:12'];
   const main = location.pathname.includes('/web3d/') ? '../web/index.html' : './index.html';
-  let raw = null, run, busy = false, bagOpen = false, lastMoved = performance.now();
+  let raw = null, unread = null, run, busy = false, bagOpen = false, lastMoved = performance.now();
   let started = false, muted = false, away = document.hidden, saveUnavailable = false;
   try {
     raw = localStorage.getItem(key);
@@ -19,6 +19,8 @@ BO3D.gameModules.prologue = function (G) {
       }
     } else if (value) muted = value.muted === true;
   } catch (_) { /* 새 방문은 메모리에서도 플레이할 수 있다. */ }
+  // 기록이 있는데 이어 갈 수 없는 모양이면 (소리 설정만 든 기록은 빼고) 그 위에 쓰기 전에 따로 남긴다 (12-16 저장 점검 H4).
+  if (raw !== null && !run && !/^\{"muted":(?:true|false)\}$/.test(raw)) unread = raw;
   if (G.quietEntry) muted = true;
   const score = new Audio(BO3D.prologueScore || '../web/assets/audio/score/horeb-flock.mp3');
   score.preload = 'none'; score.loop = true; score.volume = 0.23;
@@ -65,7 +67,10 @@ BO3D.gameModules.prologue = function (G) {
         return;
       }
       const next = JSON.stringify(run || {muted});
-      localStorage.setItem(key,next); raw = next; saveUnavailable = false;
+      const aside = unread !== null;
+      if (aside && !G.keepUnreadable(key, unread, 3)) { saveUnavailable = true; return; }
+      localStorage.setItem(key,next); raw = next; unread = null; saveUnavailable = false;
+      if (aside) G.warnDamaged();
     } catch (_) { saveUnavailable = true; }
   }
   function sheet(label,title,nodes,buttons) {

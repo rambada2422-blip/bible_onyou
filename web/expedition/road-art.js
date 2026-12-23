@@ -1,5 +1,11 @@
 // 원근을 공유하는 타일, 소품, 인물. 화면의 같은 변환을 터치 좌표에도 쓴다.
-function makeRoadArt(canvas, redraw) {
+function makeRoadArt(canvas, redraw, companionId) {
+  let steps = null;
+  if (companionId) {
+    const sprite = new Image();
+    sprite.onload = () => {steps = sprite; redraw();};
+    sprite.src = window.RoadFriendSteps?.[companionId] || 'assets/char/nile-1213/' + companionId + '-walk.webp';
+  }
   const ctx = canvas.getContext('2d');
   const climates = {
     amber: ['#41333e', '#ab6847', '#e2ad73', '#b68e62', '#c7a875', '#986549', '#704e42'],
@@ -260,7 +266,7 @@ function makeRoadArt(canvas, redraw) {
       }
     }
   }
-  function building(seed) {
+  function building(seed, cloth = false) {
     shadow(-4, 2, 22);
     const h = 16 + Math.floor(seed * 9);
     box(0, -10, 20, 21, h, ['#d9b387', '#b78b67', '#997253']);
@@ -288,6 +294,13 @@ function makeRoadArt(canvas, redraw) {
       ],
       '#634b3c'
     );
+    // 최종판 P5: 고센 마을 3D와 같은 집 (6,4)의 문에 청록 천을 건다. 두 장면에서 이 집을 알아보는 표시다.
+    if (cloth) {
+      line([[4.2, -3.5], [10.8, -6.8]], '#6f4d38', 1.3);
+      poly([[4.7, -3.3], [10.3, -6.1], [10.3, 1.1], [7.5, 1.9], [4.7, 3.9]], '#245b58');
+      line([[6.4, -4.1], [6.4, 3.0]], '#3c8a80', 0.8);
+      line([[8.6, -5.2], [8.6, 1.6]], '#1b4643', 0.8);
+    }
     line(
       [
         [-14, -h + 5],
@@ -511,10 +524,32 @@ function makeRoadArt(canvas, redraw) {
     }
     ctx.restore();
   }
-  function cart(loaded) {
+  // 수레 (GPT 최종 품질 검증 P2-2, 12-17): 갈색 바닥 위에서 빈 수레와 실은 수레가 한 장으로 구별되게
+  // 바퀴에 어두운 테를 두르고, 실은 벽돌은 윗면을 한 단계 밝게 하고 네 장 사이를 띄운다.
+  // glow(1→0): 실은 직후 0.18초 한 번만 두르는 금빛 고리 (동작 줄이기에서는 0).
+  const loadBrick = ['#ecb07c', '#b8724b', '#87492f'];
+  function cart(loaded, glow = 0, angle = 0) {
     shadow(0, 1);
+    if (glow > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, glow) * 0.85;
+      ctx.strokeStyle = '#ffe7a3';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 19, 10, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    oval(-8, 3, 3.8, 4.8, '#241c14');
+    oval(8, 2, 3.8, 4.8, '#241c14');
     oval(-8, 3, 3, 4, '#4c4334');
     oval(8, 2, 3, 4, '#4c4334');
+    for (const [x,y] of [[-8,3],[8,2]]) {
+      for (let spoke=0; spoke<3; spoke++) {
+        const a=angle+spoke*Math.PI/3, dx=2.4*Math.cos(a), dy=3.3*Math.sin(a);
+        line([[x-dx,y-dy],[x+dx,y+dy]],'#bd9265',.8);
+      }
+    }
     box(0, -8, 13, 13, 5, timber);
     line(
       [
@@ -526,7 +561,7 @@ function makeRoadArt(canvas, redraw) {
     );
     if (loaded)
       for (let j = 0; j < 4; j++)
-        box(((j % 2) - Math.floor(j / 2)) * 4, -10 + ((j % 2) + Math.floor(j / 2)) * 1.9, 5, 4, 3, sunBrick);
+        box(((j % 2) - Math.floor(j / 2)) * 4.3, -10 + ((j % 2) + Math.floor(j / 2)) * 2.05, 4.4, 3.5, 3, loadBrick);
     else box(0, -8, 7, 7, 1, ['#584838', '#644d3e', '#6b513d']);
     oval(-8, 3, 1.2, 1.4, '#bc946a');
     oval(8, 2, 1.2, 1.4, '#bc946a');
@@ -639,9 +674,9 @@ function makeRoadArt(canvas, redraw) {
       oval(x+1.6, -1.4, 1.2, 2.2, color);
     }
   }
-  function landmark(ch, map, state, seed, time, sunSide) {
+  function landmark(ch, map, state, seed, time, sunSide, cloth = false) {
     if (ch === 'P') palm(seed, time);
-    else if (ch === '#') building(seed);
+    else if (ch === '#') building(seed, cloth);
     else if (ch === '^') rock(seed, map.id === 'desert' ? sunSide : 0);
     else if (ch === 'r') reeds(seed, time);
     else if (ch === ':') tent();
@@ -667,6 +702,15 @@ function makeRoadArt(canvas, redraw) {
       oval(0, -3, 8, 3.5, '#a76644');
       box(-4, -7, 5, 4, 2, sunBrick);
     } else if (ch === 'D') {
+      if (map.id === 'kiln') {
+        poly([[-16,-5],[-1,-12],[17,-4],[2,3]], '#d9be89', '#987749');
+        for (const offset of [-10, 0, 10]) {
+          const x = -5 + offset, y = -9 + (offset + 10) * .45;
+          line([[x, y], [x - 9, y + 4]], offset === 0 ? '#b69868' : '#507e72', 1.6);
+        }
+      }
+      if (map.id === 'kiln' && state.delivered)
+        for (let j = 0; j < 4; j++) box(-12+j*4,-6+j*1.7,4,3,2.5,loadBrick);
       for (let j = 0; j < 6; j++)
         box(((j % 3) - Math.floor(j / 3)) * 4, -7 + ((j % 3) + Math.floor(j / 3)) * 2, 4, 3, 2.5, sunBrick);
     } else if (ch === 'J') {
@@ -779,7 +823,11 @@ function makeRoadArt(canvas, redraw) {
       v = (clientY - r.top - layout.oy) / (layout.k * 0.5);
     return { x: Math.round((u + v) / 2), y: Math.round((v - u) / 2) };
   }
+  // 마지막으로 그린 kiln 이름표 상자 (화면 좌표). 자동 시험이 겹침을 확인한다.
+  let lastTags = null,
+    lastCart = null;
   function draw(map, s, ui, now) {
+    if (!ui.lens) lastTags = lastCart = null;
     const rect = ui.lens ? canvas : canvas.getBoundingClientRect(),
       w = rect.width,
       h = rect.height;
@@ -964,7 +1012,7 @@ function makeRoadArt(canvas, redraw) {
       });
     }
     const actors = [
-      ...tiles.map((t) => ({ ...t, paint: () => landmark(t.ch, map, s, noise(t.x, t.y), time, ui.sunSide) }))
+      ...tiles.map((t) => ({ ...t, paint: () => landmark(t.ch, map, s, noise(t.x, t.y), time, ui.sunSide, map.id === 'kiln' && t.x === 6 && t.y === 4) }))
     ];
     if (map.id === 'kiln') {
       const c = { ...s.cart };
@@ -972,7 +1020,15 @@ function makeRoadArt(canvas, redraw) {
         c.x = ui.motion.cart.x + (c.x - ui.motion.cart.x) * f;
         c.y = ui.motion.cart.y + (c.y - ui.motion.cart.y) * f;
       }
-      actors.push({ x: c.x, y: c.y, depth: c.x + c.y + 0.22, paint: () => cart(s.loaded) });
+      actors.push({ x: c.x, y: c.y, depth: c.x + c.y + 0.22, paint: () => {
+        const glow = ui.loadGlow && now < ui.loadGlow.until ? (ui.loadGlow.until - now) / 180 : 0;
+        cart(s.loaded, glow, (c.x - c.y) * 5);
+        // 시험이 화면에서 수레를 찾게: 앞 벽돌 윗면 자리(수레 좌표 0.45, -11)의 캔버스 화소 좌표와 지금 모양.
+        if (!ui.lens) {
+          const m = ctx.getTransform(), top = m.transformPoint(new DOMPoint(0.45, -11)), rim = m.transformPoint(new DOMPoint(-8, 7.3));
+          lastCart = { x: Math.round(top.x), y: Math.round(top.y), rim: [Math.round(rim.x), Math.round(rim.y)], loaded: !!s.loaded, glow: glow > 0 ? 1 : 0 };
+        }
+      } });
       for (const [j, [x, y]] of [
         [0.2, 1.5],
         [7.7, 1.7],
@@ -1031,7 +1087,15 @@ function makeRoadArt(canvas, redraw) {
         ctx.beginPath();
         ctx.ellipse(0, 1, 8, 3.4, 0, 0, Math.PI * 2);
         ctx.stroke();
-        person(0, 0, '#29778b', s.face || 1, time, f < 1, true);
+        // 고른 동행은 모든 수첩 지도에서 같은 ID의 걷기 그림으로 움직인다 (#7 P1: 강둑에서 구형 사람으로 돌아가던 문제).
+        if (steps) {
+          const previous = s.trail?.at(-2);
+          const dx = s.x - (previous?.[0] ?? s.x - 1), dy = s.y - (previous?.[1] ?? s.y);
+          const row = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3;
+          const column = f < 1 ? 1 + Math.min(3,Math.floor(f*4)) : 0;
+          shadow(0,0,7);
+          ctx.drawImage(steps,column*96,row*96,96,96,-17,-31,34,34);
+        }
       }
     });
     actors.sort((a, b) => a.depth - b.depth);
@@ -1057,7 +1121,7 @@ function makeRoadArt(canvas, redraw) {
     if (ui.cartPreview) {
       const { x, y, blocked } = ui.cartPreview;
       if (blocked && ui.bump && now < ui.bump.until) place(hero.x,hero.y,() => {
-        person(-14, 0, '#29778b', -1, time, false, false);
+        if (steps) {shadow(-14,0,7);ctx.drawImage(steps,0,2*96,96,96,-31,-31,34,34);}
         line([[-16,-12],[-19,-11],[-24,-15]],'#e4aa77',2);
         oval(-24,-15,1.7,1.7,'#e4aa77');
       });
@@ -1160,12 +1224,15 @@ function makeRoadArt(canvas, redraw) {
         '#fff0bf'
       );
     }
-    function tag(pos, words, accent, strong) {
+    // avoid: 먼저 그린 이름표의 상자. 겹치면 이 이름표를 그 위로 (위가 모자라면 아래로) 비켜 그린다 (320 화면에서 '빈 수레'와 '흙 작업대'가 겹치던 것, 12-16).
+    function tag(pos, words, accent, strong, avoid) {
       const pt = projected(pos.x, pos.y);
       ctx.font = 'bold ' + (w < 500 ? 11 : 13) + 'px Dodum, sans-serif';
       const tw = ctx.measureText(words).width;
-      const px = Math.max(tw * 0.5 + 6, Math.min(w - tw * 0.5 - 6, pt.x)),
-        py = pt.y - layout.k * 0.78;
+      const px = Math.max(tw * 0.5 + 6, Math.min(w - tw * 0.5 - 6, pt.x));
+      let py = pt.y - layout.k * 0.78;
+      if (avoid && px - tw / 2 - 6 < avoid.r + 3 && px + tw / 2 + 6 > avoid.l - 3 && py - 14 < avoid.b + 3 && py + 6 > avoid.t - 3)
+        py = avoid.t - 3 - 6 - 14 >= 2 ? avoid.t - 3 - 6 : avoid.b + 3 + 14;
       ctx.fillStyle = '#1a2a2ce8';
       ctx.fillRect(px - tw / 2 - 5, py - 13, tw + 10, 18);
       if (strong) {
@@ -1177,10 +1244,12 @@ function makeRoadArt(canvas, redraw) {
       ctx.textAlign = 'center';
       ctx.fillText(words, px, py);
       ctx.textAlign = 'left';
+      return { l: px - tw / 2 - 6, r: px + tw / 2 + 6, t: py - 14, b: py + 6 };
     }
     if (map.id === 'kiln' && !s.delivered) {
-      tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? map.signs.D : map.signs.L, '#ffdd99', !!help && !help.stuck);
-      if (s.turn < 2) tag(s.cart, '빈 수레', '#e8f5e9');
+      const sign = tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? map.signs.D : map.signs.L, '#ffdd99', !!help && !help.stuck);
+      const cart = s.turn < 2 ? tag(s.cart, '빈 수레', '#e8f5e9', false, sign) : null;
+      if (!ui.lens) lastTags = { sign, cart };
     }
     // 2차-07: 지금 서 있는 자리에서 한 걸음에 갈 수 없는 칸을 흐리게 덮고 작은 ✕를 둔다.
     for (const c of ui.walls || []) {
@@ -1409,5 +1478,5 @@ function makeRoadArt(canvas, redraw) {
     }
     ctx.restore();
   }
-  return { draw, cellAt, projected, reedsPair, sketch, campScene };
+  return { draw, cellAt, projected, reedsPair, sketch, campScene, tags: () => lastTags, cartMark: () => lastCart };
 }

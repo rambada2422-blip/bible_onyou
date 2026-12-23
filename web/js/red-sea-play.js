@@ -353,7 +353,7 @@
       last?'위는 친구, 아래는 내 박자예요. 첫 소리부터 다시 쳐 봐요.':'첫 소리를 치면 빛이 출발해요.';
     entry.after(dialog);paint(last||[]);dialog.showModal();pads[sequence[0]==='rim'?1:0].focus({preventScroll:true});
   }
-  function drumGame({state,save,sound,controls,status,footer,done}){
+  function drumGame({state,save,sound,controls,status,footer,done,cue=false}){
     const drum=el('div',{class:'rs-drum',role:'group','aria-label':'탐험대의 소고'});
     const skin=el('img',{class:'rs-drumskin',alt:'',width:440,height:440,src:BO.redSeaImages?.drum || 'assets/red-sea/drum.webp'});
     skin.addEventListener('error',()=>skin.remove(),{once:true});drum.append(skin);
@@ -418,17 +418,39 @@
       challenge.hidden=state.beat!==basic.length;
       personal.entry.hidden=challenge.hidden&&!personal.has();
       challenge.textContent=advanced()?'메아리 다시 듣고 도전하기':'메아리 장단 도전';
+      // 아이 흉내 25판 (12-17), 홍해 본편 8~10세(cue): 세 박 장단이 남은 동안 다음에 칠 곳 하나만 금빛 (red-sea.css).
+      // 메아리 장단은 외워서 치는 놀이라 표시하지 않는다.
+      if(cue)for(const kind in pads)pads[kind].toggleAttribute('data-rs-todo',!advanced()&&count()<sequence.length&&sequence[count()]===kind);
       status.textContent=message;
+    }
+    // 아이 흉내 44판 (12-17), 8~10세(cue): 장단을 다 친 뒤 손을 멈추면 금빛 일지 단추를 화면 안으로 올린다
+    // (44판은 일지 단추가 이야기 카드 아래 화면 밖이라 메아리 장단만 거듭 눌렀다). 치는 동안은 칠 곳을 움직이지 않는다
+    // (3차 '타점 고정'). 칠 곳이나 다른 단추를 누르면(stop) 올리지 않고, 다 친 뒤 칠 곳을 더 두드리면 손을 멈춘 뒤에 올린다.
+    function reveal(){
+      if(!cue||done.hidden||!done.isConnected||document.querySelector('dialog[open]'))return;
+      const box=done.getBoundingClientRect();
+      if(box.top>=0&&box.bottom<=innerHeight-1)return;
+      done.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    }
+    // 고침 120 (12-20 좁은 화면 봇 216판, 8~10세 280×520): 세로 320×568 이하 좁은 휴대폰에서는 소고를 연 그때 아래쪽이 화면 밖이라,
+    // 첫 박 '가운데'를 친 뒤 금빛이 옮겨 간 '가장자리'가 보이지 않았다. 봇은 반쯤 보이는 '가운데'만 11번 치다 멈췄다.
+    // 8~10세(cue)는 장단이 남은 동안 손을 멈추면 두 칠 곳 가운데 화면 밖이 있을 때 소고를 화면 안으로 올린다.
+    // 치는 동안은 칠 곳을 움직이지 않는다 (3차 '타점 고정'. 다음 박을 치면 stop()이 올리기를 거둔다).
+    function showDrum(){
+      if(!cue||count()>=sequence.length||!drum.isConnected||document.querySelector('dialog[open]'))return;
+      if(Object.values(pads).every(pad=>{const box=pad.getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight-1;}))return;
+      drum.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
     function tap(kind){
       stop();
       const i=count();flash(kind,i);
-      if(i===sequence.length)return;
+      if(i===sequence.length){if(cue)timers.push(setTimeout(reveal,1300));return;}
       if(kind!==sequence[i]){
         // 작은 화면에서는 긴 피드백이 악기 아래로 밀려도 손 옆에 한 줄이 남는다.
         label.textContent=advanced()?(i+1)+'번째 박 · 다시 듣기':(i?'다음은 ':'처음은 ')+names[sequence[i]];
         if(!advanced())pads[sequence[i]].classList.add('rs-again');
         status.textContent=advanced()?'여기서 한 번 더. 장단을 다시 들어 봐.':'이어서 '+names[sequence[i]]+'를 두드려 봐.';
+        if(cue)timers.push(setTimeout(showDrum,1300));
         return;
       }
       const at=performance.now(),key=timing();
@@ -439,7 +461,8 @@
       save();
       const complete=count()===sequence.length;
       render(complete?'장단이 이어졌어! 최온과 휴가 내 장단에 답해 줘.':'다음 박자를 두드려 봐.');
-      if(complete)timers.push(setTimeout(()=>play(430,true),420));
+      if(complete)timers.push(setTimeout(()=>{play(430,true);if(cue)timers.push(setTimeout(reveal,900));},420));
+      else if(cue)timers.push(setTimeout(showDrum,1300));
     }
     for(const kind of ['center','rim']){
       const pad=el('button',{type:'button',class:'rs-pad rs-'+kind,'aria-label':names[kind]+' 치기',on:{click:()=>tap(kind)}},names[kind]);
@@ -475,7 +498,7 @@
     { at: 6,  title: '두 진영 사이', ref: '출 14:19-20', text: '백성 앞에 있던 구름 기둥이 뒤로 옮겨 갔어요. 그날 밤 두 진영 사이에 구름이 섰어요.' },
     { at: 11, title: '밤새 불어온 동풍', ref: '출 14:21', text: '모세가 바다를 향해 손을 뻗었어요. 하나님이 밤새 동쪽에서 거센 바람을 보내시자 물이 물러나고 마른 길이 드러났어요.' },
     { at: 17, title: '바다 가운데 난 길', ref: '출 14:22', text: '백성이 바다 한가운데를 걸어갔어요. 길 양옆에는 바닷물이 벽처럼 서 있었어요.' },
-    { at: 26, title: '뒤따라 들어온 병거', ref: '출 14:23-25', text: '애굽 군대도 말을 몰아 그 길로 들어왔어요. 새벽이 되자 병거를 몰기가 어려워졌어요.' },
+    { at: 26, title: '뒤따라 들어온 병거', ref: '출 14:23-25', text: '애굽 군대도 말을 몰아 그 길로 들어왔어요. 하지만 하나님이 이스라엘을 위해 싸우셨어요.' },
     { at: 31, title: '건너편 기슭에서', ref: '출 14:26-27', text: '새벽빛이 비쳤어요. 하나님이 말씀하신 대로 모세가 다시 바다를 향해 손을 뻗었어요.' },
     { at: 35, title: '바닷물이 돌아오다', ref: '출 14:27-28', text: '양쪽에서 물이 돌아왔어요. 백성을 뒤따라 바다로 들어온 애굽의 병거와 군대가 물에 잠겼어요.' },
     { at: 43, title: '바다 건너편의 아침', ref: '출 14:29-31', text: '이스라엘 백성은 무사히 건넜어요. 그날 백성은 하나님이 애굽 군대의 손에서 자신들을 구해 주신 것을 보았어요.' }
@@ -488,7 +511,7 @@
     { at: 12, label: '짐', title: '애굽에서 받은 은금과 옷', ref: '출 12:35–36, 14:22',
       text: '백성은 애굽에서 은금 물품과 옷을 받아 길을 떠났어요.' },
     { at: 18, label: '합류', title: '여러 줄이 한 기슭으로 모이다', ref: '출 14:22',
-      text: '굽이를 돌아온 여러 줄이 만나요. 모두 같은 건너편 기슭으로 향해요.' },
+      text: '여러 줄로 걷던 사람들이 한데 모여요. 모두 같은 건너편 기슭으로 향해요.' },
     { at: 24, label: '대행렬', title: '끝을 가늠하기 힘든 대행렬', ref: '출 12:37–38, 14:22',
       text: '가까이 걷는 사람들 너머로 가축과 무리가 보여요. 먼 굽이까지 행렬이 이어져요.' }
   ];
@@ -497,9 +520,9 @@
   const still='./assets/red-sea/crowd-21.webp';
   // 영상 21초의 어린아이, 소, 양. 확대 창의 왼쪽 위는 원본의 (10%, 36%), 너비와 높이는 64%.
   const subjects=[
-    {name:'아이',x:35,y:74,clue:'옷을 두 팔로 안고 걸어요.',chapter:0},
-    {name:'소',x:55,y:56,clue:'긴 꼬리와 굽은 뿔이 보여요.',chapter:1},
-    {name:'양',x:25,y:62,clue:'하얀 털을 가진 둘이 함께 걸어요.',chapter:1}
+    {name:'아이',x:32,y:77,clue:'옷을 두 팔로 안고 걸어요.',chapter:0},
+    {name:'소',x:53,y:56,clue:'긴 꼬리와 굽은 뿔이 보여요.',chapter:1},
+    {name:'양',x:18,y:62,clue:'하얀 털을 가진 양이 길을 따라 걸어요.',chapter:1}
   ];
   function collected(){return Number.isInteger(app.state.redSeaPhotos)?app.state.redSeaPhotos&7:0;}
   function album(open){
@@ -520,7 +543,7 @@
     const subject=subjects[selected];
     const caption=el('strong',{tabindex:'-1'},older?'누구의 모습일까요? '+subject.clue:'‘'+subject.name+(subject.name==='양'?'’은':'’는')+' 어디에 있을까요?');
     const note=el('p',{role:'status'},older?'그림에서 직접 짚어 봐요.':subject.clue);
-    const image=el('img',{src:still,alt:'두 마리 양과 소가 걷고 옷을 안은 아이가 따라가는 모습'});
+    const image=el('img',{src:still,alt:'물벽 옆 마른 길을 양과 소가 걷고 옷을 안은 아이가 따라가는 모습'});
     const frame=el('div',{class:'rs-closeup',role:'group','aria-label':'합류 장면에서 같은 모습 찾기'},image);
     const close=button('행렬로 돌아가기',back,'rs-control');
     const help=button('찾을 곳 표시하기',()=>{frame.classList.remove('rs-unmarked');help.hidden=true;points[0].focus();},'rs-control');
@@ -608,14 +631,25 @@
           const playing=!video.paused;
           video.pause();
           return {muted:video.muted||video.volume===0,leave(){
-            if(!playing||closed||!video.isConnected)return;
-            play();return playPause;
+            finished();
+            if(closed||!video.isConnected)return;
+            if(playing)play();
+            // 고침 111: 가족 사진으로 행렬의 할 일을 다 마쳤으면 금빛 나가는 단추로 돌아간다 (맨 위라 창을 닫은 뒤 화면이 그 단추까지 올라간다).
+            if(screen.hasAttribute('data-finished'))return closeButton;
+            return playing?playPause:undefined;
           }};
         }));
         screen.append(lab);
       }else sheet.append(el('div',{class:'rs-film-row'},prev,next),el('h3',{},'장면 고르기'),pick);
       function markPhotos(){
         targets.forEach((b,i)=>{b.textContent=subjects[i].name+' 찾기'+(collected()&(1<<i)?' ✓':'');});
+        finished();
+      }
+      // 아이 흉내 22판 (12-17), 8~10세: 행렬에서 할 일(아이·소·양 찾기와 한 가족 사진)을 다 마친 뒤에는 금빛을 나가는 단추 하나에만 둔다
+      // (행렬 → 홍해 영상 → 홍해 본편). 다 마친 가족 사진 단추와 '처음부터 다시 보기'의 금빛을 거둔다. 다 마치기 전은 그대로.
+      // 고침 75 (12-18, 아이 흉내 79·80판): 11세 이상도 다 마친 뒤에는 같다 (다 마친 가족 사진 단추가 금빛으로 남아 거듭 열었다).
+      function finished(){
+        screen.toggleAttribute('data-finished',collected()===(1<<subjects.length)-1&&BO.familyFilm.done());
       }
       markPhotos();
       function look(index){
@@ -625,7 +659,11 @@
         restoreView=()=>{
           restoreView=null;lab.hidden=true;lab.replaceChildren();markPhotos();
           nav.hidden=body.hidden=false;
-          targets[index].focus();
+          // 고침 111 (아이 흉내 157·158판 둘째, 12-19): 마지막 찾기를 마치고 돌아오면 전에는 그 찾기 단추로 내려가, 다 마친 뒤 하나 남은
+          // 금빛 나가는 단추('홍해 영상으로 돌아가기', 맨 위)가 화면 위로 밀려났다 (844×390·844×340·568×320·390×664, 세 나이 모두).
+          // 봇은 진한 장면 칩만 거듭 누르다 '같은 화면 10번'에 멈췄다. 다 마쳤으면 그 나가는 단추로 돌아간다. 다 마치기 전은 그대로다.
+          if(screen.hasAttribute('data-finished')){closeButton.focus({preventScroll:true});closeButton.scrollIntoView({block:'nearest'});}
+          else targets[index].focus();
           if(playing)play();
         };
         observe(lab,index,restoreView);
@@ -638,7 +676,7 @@
         if(active!==index){
           active=index;
           chapter.textContent=list[index].title;
-          ref.textContent=list[index].ref;
+          ref.textContent=(crowd?'상상으로 그린 모습 · ':'')+list[index].ref;
           line.textContent=list[index].text;
           count.textContent=(index+1)+' / '+list.length;
           prev.disabled=!index||video.readyState<1;
@@ -666,7 +704,7 @@
         const playing=!video.paused,position=video.currentTime;
         video.pause();remember();
         show(true,()=>{
-          app.show(screen);
+          app.show(screen);finished();
           applySound();
           if(video.currentTime!==position&&video.readyState>=1)video.currentTime=position;
           sync();crowdButton.focus({preventScroll:true});

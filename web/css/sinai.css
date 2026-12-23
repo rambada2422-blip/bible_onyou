@@ -11,7 +11,7 @@
 .sf-scene { position:relative; min-width:0; border:1px solid #c1a16d7d; border-radius:10px; overflow:hidden; background:#101c1e; box-shadow:0 12px 34px #07111166; align-self:start; }
 .sf-scene-title { background:#142324; color:#ffefd0; padding:6px 12px; display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; column-gap:12px; font-size:.9rem; }
 .sf-scene-title span { color:#dcc292; }
-.sf-board { position:relative; isolation:isolate; width:100%; aspect-ratio:1672/941; overflow:hidden; touch-action:none; user-select:none; background:#293c3b; cursor:crosshair; }
+.sf-board { position:relative; isolation:isolate; width:100%; aspect-ratio:1672/941; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; background:#293c3b; cursor:crosshair; }
 .sf-board[tabindex]:focus-visible { outline:3px solid #f8ce78; outline-offset:-4px; }
 .sf-world,.sf-film-strip img { width:100%; height:100%; display:block; object-fit:fill; pointer-events:none; }
 .sf-film-strip { position:absolute; inset:0; clip-path:inset(35% 0 0); background:#35423b; overflow:hidden; }
@@ -26,6 +26,21 @@
 .sf-reticle::after { content:''; position:absolute; top:50%; left:50%; width:5px; height:5px; border:1px solid currentColor; border-radius:50%; transform:translate(-50%,-50%); }
 .sf-board.sf-ready .sf-reticle { color:#aaffca; }
 .sf-hint-mark { position:absolute; width:26px; height:26px; border:3px solid #ffde6e; border-radius:50%; box-shadow:0 0 0 6px #3d342988; transform:translate(-50%,-50%); pointer-events:none; }
+/* 아이 흉내 29판 (12-17), 8~10세 관측 단계: 지금 할 일 하나만 금빛 (sinai-field.js guide).
+   헛찍은 뒤에는 '사진 찍기'를 보통 단추 색으로 두고 짚을 그림 둘레를 금빛으로, 필름은 밀어야 할 쪽 화살표를 금빛으로 한다.
+   보통 단추 색은 색만 바꾼다 (테는 안쪽 그림자, 글자 굵기 그대로): 테두리를 더하면 단추가 2px 넓어져 도움 뒤에도 단추 자리가 같아야 하는 3차 sinai-feedback이 멈췄다. */
+.sf-game[data-todo]:not([data-todo=shoot]) .sf-action-bar .sf-shutter { background:#263a36; color:#e8eddd; box-shadow:inset 0 0 0 1px #61756a; }
+.sf-game[data-todo=aim] .sf-board::after { content:''; position:absolute; inset:0; border:3px solid #ffcf5c; box-shadow:inset 0 0 16px 4px #ffcf5c99; pointer-events:none; }
+.sf-game[data-todo=left] .sf-arrows button[aria-label$="왼쪽"],
+.sf-game[data-todo=right] .sf-arrows button[aria-label$="오른쪽"],
+.sf-game[data-todo=back] .sf-review button[aria-pressed=false] { background:#f4cb86; color:#27342d; border-color:#f6dca9; font-weight:750; }
+/* 고침 91 (12-18): 필름 위의 밀 쪽 단추 (sinai-field.js). 할 일 표시가 left/right일 때만 보이고 아래 화살표와 같은 금빛이다.
+   판 안에 겹쳐 놓아 자리를 차지하지 않는다 (3차 sinai-feedback: 판·도움 글·고정 단추가 한 화면, 도움 뒤에도 고정 단추 자리 그대로). 움직이지 않는다. */
+.sf-film-nudge { display:none; position:absolute; z-index:2; top:calc(67.5% - 23px); width:46px; height:46px; padding:0; place-items:center; border:2px solid #f6dca9; border-radius:50%; background:#f4cb86; color:#27342d; font:800 1.1rem/1 system-ui,sans-serif; box-shadow:0 0 0 3px #1a2a2799,0 0 14px 3px #ffcf5cb3; cursor:pointer; }
+.sf-film-nudge[data-dir=left] { left:8px; }
+.sf-film-nudge[data-dir=right] { right:8px; }
+.sf-game[data-todo=left] .sf-film-nudge[data-dir=left],
+.sf-game[data-todo=right] .sf-film-nudge[data-dir=right] { display:grid; }
 .sf-caption { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; padding:7px 12px; color:#d5dcd2; background:#112022; font-size:.86rem; }
 .sf-progress { list-style:none; padding:0; margin:12px 0 16px; display:flex; gap:8px; }
 .sf-progress li { flex:1; padding:6px 2px; color:#a1b3a7; border-top:2px solid #43564f; font-size:.88rem; }
@@ -109,7 +124,7 @@
 
 /* 탐험대의 사진과 장비가 시내산에서 연구실까지 이어진다. */
 .sf-scene .sf-empty-print,.sf-note .sf-empty-print {border:2px dashed #c39b64;box-shadow:none;}
-.rv-dialog .rv-part {touch-action:none;user-select:none;}
+.rv-dialog .rv-part {touch-action:none;user-select:none;-webkit-user-select:none;}
 .rv-dialog .rv-part img {pointer-events:none;}
 .rv-drag {position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:4;display:grid;place-items:center;width:48px;height:48px;background:#ffe1a0cc;color:#254448;font-size:2rem;border:2px solid #725225;border-radius:50%;}
 .rv-socket.rv-hover,.rv-socket.rv-hint {box-shadow:0 0 0 5px #ffdc74aa;}
@@ -121,6 +136,8 @@
 .rv-fragments i.rv-got {background:#f8ca72;color:#304b47;border-color:#93632a;border-style:solid;}
 .rv-part:disabled .rv-fragments i.rv-got {background:#27534b;color:#fff7da;border-color:#27534b;}
 .rv-cell.rv-probe {outline:3px solid #fff0a0;outline-offset:-4px;background:#28445055;}
+/* 고침 121: 8~10세가 두 번 빗나가면 사진을 찍은 칸 하나를 금빛 테로 (빗나간 칸의 옅은 테보다 굵고 진하게, 칸 크기는 그대로). */
+.rv-cell[data-todo] {outline:4px solid #f6bd5b;outline-offset:-5px;box-shadow:inset 0 0 0 9px #ffdc7440;}
 .rv-inspect {display:flex;align-items:start;gap:6px;}
 .rv-inspect .rv-print {min-width:0;}
 @media(min-width:580px){.rv-lab .rv-inspect {flex-direction:column;}}
@@ -210,3 +227,16 @@
     max-width:calc((100vh - 128px)*1.776); max-width:calc((100dvh - 128px)*1.776); margin-inline:auto;
   }
 }
+
+/* The delivered photograph carries the expedition's three portrait stamps. */
+.rv-content .rv-signed {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+  gap:3px 10px; padding:8px 10px; border:1px solid #ba9a69; border-radius:6px;
+  background:linear-gradient(115deg,#f8eecc,#fff9e7 60%,#f4e3bd);
+  color:#4e3c2b; text-align:left;
+}
+.rv-signed>span:first-child {grid-column:2; justify-self:start; padding:.1rem .35rem}
+.rv-signed>span:nth-child(2) {grid-column:2; overflow-wrap:anywhere}
+.rv-signers {grid-area:1/1/3/2; display:flex; align-items:center; padding-left:3px}
+.rv-signers img {width:clamp(24px,6vw,37px); height:auto; margin-left:-3px; border:1px solid #916d46; border-radius:50%; background:#f6ecd3}
+@media(max-height:440px){.rv-content .rv-signed{padding:4px 7px}.rv-signers img{width:23px}}

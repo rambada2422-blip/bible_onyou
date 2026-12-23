@@ -1,0 +1,78 @@
+[
+  {
+    "scene": "quay",
+    "field": [
+      "hyu-full",
+      "choeon-full",
+      "onwoo-full"
+    ],
+    "cards": [
+      [
+        "hyu-avatar"
+      ],
+      [
+        "choeon-avatar"
+      ],
+      [
+        "onwoo-avatar"
+      ]
+    ]
+  },
+  {
+    "scene": "frog",
+    "field": [
+      "hyu-full",
+      "choeon-full",
+      "onwoo-full"
+    ],
+    "cards": [
+      [
+        "hyu-avatar"
+      ],
+      [
+        "choeon-avatar"
+      ],
+      [
+        "onwoo-avatar"
+      ]
+    ]
+  },
+  {
+    "scene": "dust",
+    "field": [
+      "hyu-full",
+      "choeon-full",
+      "onwoo-full"
+    ],
+    "cards": [
+      [
+        "hyu-avatar"
+      ],
+      [
+        "choeon-avatar"
+      ],
+      [
+        "onwoo-avatar"
+      ]
+    ]
+  },
+  {
+    "scene": "pasture",
+    "field": [
+      "hyu-full",
+      "choeon-full",
+      "onwoo-full"
+    ],
+    "cards": [
+      [
+        "hyu-avatar"
+      ],
+      [
+        "choeon-avatar"
+      ],
+      [
+        "onwoo-avatar"
+      ]
+    ]
+  }
+]

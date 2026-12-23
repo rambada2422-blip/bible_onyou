@@ -23,6 +23,12 @@ const { chromium, webkit, firefox } = require('playwright');
     context.on('weberror', (event) => errors.push(event.error().message));
     context.setDefaultTimeout(5000);
     const p = await openOfflineBundle(context, file, '#road');
+    // ROAD_TIER=0·1·2를 주면 그 나이 기록을 넣고 같은 길을 걷는다 (12-16 세 나이 점검). 주지 않으면 예전처럼 나이 기록 없이 연다.
+    if (process.env.ROAD_TIER !== undefined) {
+      await p.evaluate((t) => { localStorage.clear(); localStorage.setItem('onyou.campaign.v1', JSON.stringify({ v: 1, tier: t, sound: false, slots: {} })); }, Number(process.env.ROAD_TIER));
+      await Promise.all([p.waitForEvent('load'), p.evaluate(() => location.reload())]);
+      assert.equal(await p.evaluate(() => window.OnyouCampaign?.tier?.()), Number(process.env.ROAD_TIER));
+    }
     const click = async (name) => {
       const d = p.locator('#rd-dialog');
       return ((await d.isVisible()) ? d : p).getByRole('button', { name, exact: true }).click();

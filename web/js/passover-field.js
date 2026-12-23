@@ -71,6 +71,7 @@
     const saved=Array.isArray(room.kitNotes)?room.kitNotes:[];
     const notes=new Set(kitParts.map(p=>p.key).filter(k=>saved.includes(k)));
     const dialog=el('dialog',{class:'po-kit','aria-label':'휴의 차림 수첩'});
+    if(t1)dialog.toggleAttribute('data-young',true);
     const image=el('img',{src:BO.passoverAttire,alt:'떠날 때의 차림',draggable:'false'});
     const body=el('div',{class:'kit-picture'},image),tray=el('div',{class:'kit-tray'});
     const response=el('p',{role:'status',class:'kit-response'});
@@ -88,6 +89,9 @@
       }
       const recorded=kitParts.filter(p=>notes.has(p.key)).map(p=>p.name);
       progress.textContent=recorded.length?'휴의 수첩에 남은 그림 · '+recorded.join(' · '):'';
+      // 세 그림을 다 맞추면 나가는 '관찰경으로'를 진하게 한다 (passover-observe.css. 8~10세는 12-17,
+      // 11세 이상은 12-18 고침 72부터 같다).
+      dialog.toggleAttribute('data-done',notes.size===kitParts.length);
     }
     function choose(item){
       picked=item;update();
@@ -183,6 +187,22 @@
     const image=app.pic('ex07-room','',''),frame=el('div',{class:'po-lens-frame'},image);
     const subject=el('strong',{class:'po-lens-name',role:'status'});
     const choices=el('div',{class:'po-lens-choices',role:'group','aria-label':'가까이 볼 곳'});
+    // 8~10세: 지금 보는 그림의 단서를 찾았으면(또는 방 전체를 볼 때) 아직 찾지 않은 단서 이름에 금빛 테를 두르고,
+    // 세 단서를 다 찾으면 '방 전체 보기'를 진하게 한다. 지금 그림의 단서를 찾는 동안은 그 그림에 집중하게 다른 이름을 빛내지 않는다.
+    // 선택 놀이 '휴와 차림 맞춰 보기'는 8~10세에서 옅게 둔다 (passover-observe.css). 진한 단추만 따라 누르는 아이가
+    // 남은 단서를 놓치고 수첩만 되풀이하지 않게 한다 (아이 흉내 15판에서 찾음, 12-17).
+    const young=app.state.tier==='t1';
+    if(young)dialog.toggleAttribute('data-young',true);
+    // 12-18 고침 72: 11세 이상도 세 단서를 다 찾았다는 표시(data-done)만 붙인다. 처음 모양과 금빛 테는 그대로 없고,
+    // 다 찾은 뒤에만 나가는 '방 전체 보기'가 진하고 수첩 단추는 옅다 (passover-observe.css).
+    // 아이 흉내 75판 (11~13세): 세 단서를 찾은 뒤 진한 '휴와 차림 맞춰 보기'만 따라 수첩에서 약 110초 맴돌았다.
+    function todo(){
+      if(!known)return;
+      let left=0;
+      Array.from(choices.children).forEach((b,i)=>{const open=!known(i);if(young)b.toggleAttribute('data-todo',open);if(open)left++;});
+      dialog.toggleAttribute('data-done',left===0);
+      if(young)dialog.toggleAttribute('data-busy',index>=0&&!known(index));
+    }
     let index=start;
     const book=control('',()=>openBook(clues[index].ref));
     // 한 번의 터치는 한 곳만 고른다. 고른 뒤 화면 크기가 바뀌어 같은 터치의 click이 옮겨 온 다른 단추(말씀 등)에 닿으면 버린다.
@@ -279,7 +299,7 @@
       }
       subject.textContent=clueSpots[i].parts[part];image.alt=clues[i].alt;
       book.hidden=false;book.textContent='이 단서의 말씀 · 출 '+clues[i].ref;
-      portrait.spotted(i,part,point,first);
+      portrait.spotted(i,part,point,first);todo();
     }
     function spotPoint(cx,cy){
       const i=seeking,r=frame.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height;
@@ -314,7 +334,7 @@
         g.classList.remove('again');void g.getBoundingClientRect();g.classList.add('again');
       }
       last=part;subject.textContent=attireParts[part];book.hidden=false;
-      portrait.found(part,point,first);refreshKit();
+      portrait.found(part,point,first);refreshKit();todo();
     }
     function ripple(x,y){
       const dot=el('span',{class:'po-ripple','aria-hidden':'true'});
@@ -345,7 +365,7 @@
       const found=known && known(2);
       subject.textContent=last ? attireParts[last] : found ? '‘떠날 차림’은 이미 찾았어요. 그림을 더 살펴볼 수 있어요.' : '그림에서 떠날 준비가 된 곳을 짚어 보세요.';
       book.hidden=!(last || found);book.textContent='이 단서의 말씀 · 출 '+clues[2].ref;
-      portrait.view(2);refreshKit();
+      portrait.view(2);refreshKit();todo();
     }
     function aim(i, manual){
       if(portrait && i===2){showAttire();return;}
@@ -361,10 +381,10 @@
         // 아직 찾지 않은 문·식탁은 이름만으로 기록하지 않고, 설명도 숨긴 채 그림에서 짚게 한다.
         if(!(known && known(i))){
           image.alt=clueSpots[i].blank;subject.textContent=clueSpots[i].prompt;book.hidden=true;
-          return;
+          todo();return;
         }
       }
-      observe(i, manual);
+      observe(i, manual);todo();
     }
     clues.forEach((clue,i)=>{
       const select=()=>{if(index===i)return false;aim(i,true);return true;};
@@ -415,7 +435,7 @@
       roomPicture();
       frame.style.setProperty('--ratio',1.5);
       image.style.width='100%';image.style.height='100%';image.style.left='0';image.style.top='0';image.alt='';
-      subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;refreshKit();
+      subject.textContent='가까이 볼 곳을 골라 보세요.';book.hidden=true;index=-1;refreshKit();todo();
     }
     // 닫을 때의 정리(저장의 '관찰경 열림' 지우기)는 단추를 누른 그 자리에서 한다. close 사건은 늦게 올 수 있어,
     // 그 사이 앱이 닫히면 다시 열 때 관찰경이 저절로 열렸다 (동시10-09에서 원정 복귀 시험으로 찾음).
@@ -430,6 +450,7 @@
     document.body.append(dialog);dialog.showModal();
     if(portrait && start===2)showAttire();
     else if(!known || known(start) || (portrait && portrait.direct))aim(start);else wholeRoom();
+    todo();
     choices.children[start].focus({preventScroll:true});
   }
   function photo(key,alt){

@@ -264,7 +264,8 @@
           g.setLineDash([]);
           function tag(x,v,w,label,lit){
             g.fillStyle=lit?'#26534f':'#493528';
-            g.beginPath();g.roundRect(x,v-29,w,58,14);g.fill();
+            // 고침 102 (12-19): iOS·iPadOS 16 전 사파리에는 canvas roundRect가 없다. 없으면 네모로 그린다 (river-map.js와 같은 방식).
+            g.beginPath();if(g.roundRect)g.roundRect(x,v-29,w,58,14);else g.rect(x,v-29,w,58);g.fill();
             g.textAlign='center';g.textBaseline='middle';g.fillStyle=lit?'#cdffdf':'#fff0cb';
             g.font='700 27px sans-serif';g.fillText(label,x+w/2,v+1);
           }

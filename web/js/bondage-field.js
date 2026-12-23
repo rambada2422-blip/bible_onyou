@@ -159,7 +159,8 @@
     const title=el('strong'),buddy=el('div',{class:'by-buddy'}),line=el('span',{role:'status'});
     const table=el('div',{class:'by-table'});
     const message=el('div',{class:'by-invite'},buddy,line);
-    const replay=button('다시 만들기',()=>{swap=!swap;step=0;turn=0;balance=0;store();draw(true);});
+    // 모형 벽돌을 다 놓은 바로 뒤에 나타나는 단추다. '함께 들기'처럼 드래그 직후의 한 번의 탭도 받는다 (고침 56).
+    const replay=app.tapAfterDrag(button('다시 만들기',()=>{swap=!swap;step=0;turn=0;balance=0;store();draw(true);}));
     const count=el('b');
     bench.append(el('div',{class:'by-work-head'},title,count),table,message);
     let {step,turn}=actions.work();
@@ -181,12 +182,14 @@
       const partner=tier==='t1'?2:swap?1:3;
       const range=el('input',{type:'range',min:0,max:4,step:1,value:0,'aria-label':'내 손 높이'});
       const load=el('div',{class:'by-lift'},prop('loaded'));
-      const tryLift=button('함께 들기',()=>{
+      // 마지막 짐을 끌어 놓은 바로 뒤에 나타나는 단추다. 브라우저가 드래그 직후의 click을 생략해도
+      // 한 번의 탭을 받게 다른 단추(바구니·고르기 칸)처럼 tapAfterDrag로 감싼다 (3차 field.js, 기계가 바쁠 때 첫 탭이 사라짐).
+      const tryLift=app.tapAfterDrag(button('함께 들기',()=>{
         if(Number(range.value)!==partner){
           play('wood');show(true);range.focus({preventScroll:true});return;
         }
         balance=partner;store();play('cup');draw(true);again();
-      });
+      }));
       const control=el('div',{class:'by-lift-control'},el('b',{},'내 손'),range,tryLift);
       const stand=el('div',{class:'by-stand'},el('span',{},'나'),load,el('span',{},name));
       table.replaceChildren(el('div',{class:'by-balance'},stand,control));
@@ -419,7 +422,8 @@
         const bench=workbench(actions,play,resetHint);
         scene.append(bench);
         const notes=el('div',{class:'by-prints','aria-label':'휴의 비교 관찰지'});
-        const advance=primary('부르짖음의 기록으로',action);
+        // 모형 벽돌을 끌어 놓은 바로 뒤에 누를 수 있는 관찰지 두 칸과 다음 단추도 드래그 직후의 한 번의 탭을 받는다 (고침 56).
+        const advance=app.tapAfterDrag(primary('부르짖음의 기록으로',action));
         const cells=[], pins=[];
         // 찾을 말이 있으면 그 말을 찾은 자리만 그림에 열린다. 예전 저장의 기록도 열린 자리만 센다.
         const open=k=>!fw||got.includes(k);
@@ -451,7 +455,7 @@
           const sample=el('span',{class:'by-sample','aria-hidden':'true'});
           sample.style.backgroundImage='url("'+image(key)+'")';
           sample.style.backgroundPosition=spots[id].x+'% '+spots[id].y+'%';
-          const cell=button('',()=>pick(k),'by-print');cell.append(sample,el('b'));
+          const cell=app.tapAfterDrag(button('',()=>pick(k),'by-print'));cell.append(sample,el('b'));
           cells.push(cell);notes.append(cell);
         });
         let start=null;

@@ -155,6 +155,8 @@ async function run(browser, origin, plan) {
     assert.equal((await p.locator('#campaign-open').innerText()).trim(), '출애굽 원정 · 탐험 기록');
     await p.locator('#campaign-open').tap();
     assert.equal(await p.locator('#road-continue').count(), 0);
+    // GPT P2-5: 다시 연 원정 화면의 단추에 건넨 사진이 같은 구도로 작게 보인다.
+    assert.equal(await R.cropOf(p.locator('#road-album')), chosen, '원정 화면 단추의 작은 사진이 건넨 사진과 같다');
     await p.locator('#road-album').tap();
     assert.equal(await R.cropOf(p.locator('#road-photo')), chosen);
     await R.button(p, '원정 화면으로').tap();

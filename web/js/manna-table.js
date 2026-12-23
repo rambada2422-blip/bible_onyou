@@ -100,7 +100,7 @@
         lead.textContent='한 사람에 한 몫이에요. 장막에 끌거나 짚어요.';
         tool.textContent=left()?'바구니 · '+left()+'몫':'어디가 빌까?';
       }else{
-        lead.textContent=level===2?'옮길 양을 골라 나눠요. 세 번에 맞출 수 있을까요?':'많이 가진 장막에서 모자란 곳으로 한 몫씩 옮겨요.';
+        lead.textContent=level===2?'옮길 양을 골라 나눠요. 세 번에 맞출 수 있을까요?':'그릇이 더 놓인 장막에서 빈 그릇이 있는 장막으로 한 몫씩 옮겨요.';
         tool.textContent=level===2?'옮길 양 · '+amount+'몫':'손을 들어 봐';
       }
     }

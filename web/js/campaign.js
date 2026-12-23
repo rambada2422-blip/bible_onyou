@@ -5,6 +5,17 @@
  */
 (function () {
   'use strict';
+  // 고침 106 (12-19): 휴대폰에서 그림·영상을 길게 누르면 안드로이드 크롬·삼성 인터넷이 '이미지 다운로드·새 탭에서 열기' 같은
+  // 브라우저 메뉴를 띄운다. 아이가 그림을 누르고 있다가 그 메뉴로 게임 밖에 나가지 않게, 그림·영상·그림판 위의 메뉴만 막는다.
+  // 글자 칸 (장·절 적기)과 링크는 그대로 둔다. 아이폰 사파리는 스타일의 '-webkit-touch-callout: none'이 막는다.
+  if (!window.__onyouImageMenu) {
+    window.__onyouImageMenu = true;
+    document.addEventListener('contextmenu', function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest('img, video, canvas, svg') && !target.closest('a[href], input, textarea, [contenteditable]')) event.preventDefault();
+    });
+  }
   var KEY = 'onyou.campaign.v1';
   var script = document.currentScript;
   var packed = !(script && script.src);
@@ -96,12 +107,32 @@
     document.body.appendChild(box);
   }
   // 손상된 원문을 이 기기에만 한 부 남긴다. 보관할 수 없으면 원문에 쓰지 않는다.
-  function keepUnreadable(key, raw) {
-    var backup = key + '.unreadable';
-    var kept = localStorage.getItem(backup);
-    if (kept !== null && kept !== raw) return false;
-    if (kept === null) localStorage.setItem(backup,raw);
-    return localStorage.getItem(backup) === raw;
+  // slots: 앞 칸에 다른 원문이 있으면 다음 칸(`.unreadable.2` …)에 둔다. 기본은 한 칸 (원정·고센 현장은 세 칸, 12-16).
+  function keepUnreadable(key, raw, slots) {
+    for (var n = 1; n <= (slots || 1); n++) {
+      var backup = key + '.unreadable' + (n > 1 ? '.' + n : '');
+      var kept = localStorage.getItem(backup);
+      if (kept === raw) return true;
+      if (kept === null) {
+        localStorage.setItem(backup,raw);
+        return localStorage.getItem(backup) === raw;
+      }
+    }
+    return false;
+  }
+  // 재앙 현장·바닷길처럼 기록을 통째로 다시 쓰는 곳은 쓰기 바로 앞에 부른다 (12-16 저장 점검 H6).
+  // 지금 저장소의 원문을 그 현장이 읽을 수 없으면(readable이 거짓, 기본은 '객체가 아님') 세 칸 가운데 하나에 남긴 뒤 true.
+  // 남길 수 없으면 false: 부르는 쪽은 원래 기록에 쓰지 않는다. 한 번 확인한 키는 이 페이지에서 다시 보지 않는다.
+  var checkedBeforeWrite = {};
+  function keepBrokenBeforeWrite(key, readable) {
+    if (checkedBeforeWrite[key]) return true;
+    var raw = localStorage.getItem(key);
+    if (raw !== null && !(readable || isObject)(parsed(raw))) {
+      if (!keepUnreadable(key, raw, 3)) return false;
+      warnStorage('damaged');
+    }
+    checkedBeforeWrite[key] = true;
+    return true;
   }
   function validCampaign(data) { return isObject(data) && data.v === 1 && isObject(data.slots); }
   function parsed(raw) { try { return JSON.parse(raw); } catch (_) { return null; } }
@@ -183,7 +214,7 @@
       else {
         var raw = localStorage.getItem(KEY);
         var broken = raw !== null && !validCampaign(parsed(raw));
-        if (broken && !keepUnreadable(KEY, raw)) throw Error('기존 기록 보존');
+        if (broken && !keepUnreadable(KEY, raw, 3)) throw Error('기존 기록 보존'); // 세 칸 (12-16 저장 점검 H5)
         if (raw !== next) localStorage.setItem(KEY, next);
         if (broken) warnStorage('damaged');
       }
@@ -308,11 +339,18 @@
 
   var lastNote = '';
   var api = {
-    warnStorage: warnStorage, keepUnreadable: keepUnreadable,
+    warnStorage: warnStorage, keepUnreadable: keepUnreadable, keepBrokenBeforeWrite: keepBrokenBeforeWrite,
     missions: missions,
     ages: AGES, tierLabels:TIER_LABELS, tierFromAge:tierFromAge,
     packed: packed,
     tier: function () { return load().tier; },
+    selectedFriend: function () {
+      var demo = stored('bo_demo_v1'), tier = load().tier;
+      var names = {choeon:'최온', hyu:'휴', onwoo:'온우'};
+      if (!demo || !Object.hasOwn(names,demo.char)) return null;
+      if (tier !== null && ['t1','t2','t3'][tier] !== demo.tier) return null;
+      return {id:demo.char, name:names[demo.char]};
+    },
     tierName: function () { var t = load().tier; return t === null ? null : TIERS[t]; },
     sound: function () { return load().sound; },
     palaceHistory: function (tier) { return palaceHistory(tierIndex(tier)); },

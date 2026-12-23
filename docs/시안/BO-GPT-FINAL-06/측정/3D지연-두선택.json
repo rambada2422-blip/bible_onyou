@@ -1,0 +1,33 @@
+[
+  {
+    "width": 320,
+    "height": 568,
+    "blockedVillageRequests": 1,
+    "button": {
+      "x": 35,
+      "y": 302.796875,
+      "width": 250,
+      "height": 48
+    },
+    "puzzle": "흙 누르기 입력 가능"
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "blockedVillageRequests": 1,
+    "button": {
+      "x": 271,
+      "y": 213.796875,
+      "width": 302,
+      "height": 48
+    },
+    "puzzle": "흙 누르기 입력 가능"
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "friend": "휴",
+    "delayedVillageReady": true,
+    "hintRemoved": true
+  }
+]

@@ -1,0 +1,140 @@
+{
+  "choeon-avatar": {
+    "file": "web/assets/char/nile-1213/choeon-avatar.webp",
+    "sha256": "314903f5e553f6c62e0bec3938ac7666368d85cfe478975f9f79429a915c7ecf",
+    "size": [
+      384,
+      384
+    ],
+    "alpha_bounds": [
+      0,
+      20,
+      367,
+      384
+    ],
+    "bytes": 41020
+  },
+  "choeon-full": {
+    "file": "web/assets/char/nile-1213/choeon-full.webp",
+    "sha256": "087a34c07ce3d5bc6c0678f284c9a91bc316cde9e76f8938c2c13238cfa2965f",
+    "size": [
+      450,
+      780
+    ],
+    "alpha_bounds": [
+      86,
+      112,
+      377,
+      752
+    ],
+    "bytes": 53310
+  },
+  "choeon-walk": {
+    "file": "web/assets/char/nile-1213/choeon-walk.webp",
+    "sha256": "4bf505c7c0faff03b862edda1962c7b67e60f3c56721ffdb3d93e65d44619229",
+    "size": [
+      480,
+      384
+    ],
+    "alpha_bounds": [
+      24,
+      16,
+      457,
+      380
+    ],
+    "bytes": 48438,
+    "unique_tiles": 20
+  },
+  "hyu-avatar": {
+    "file": "web/assets/char/nile-1213/hyu-avatar.webp",
+    "sha256": "d2c11a0bbb0bd4cb557856dcc19fc9756ae27ca50a52af50960799382513d1c8",
+    "size": [
+      384,
+      384
+    ],
+    "alpha_bounds": [
+      39,
+      33,
+      384,
+      384
+    ],
+    "bytes": 37340
+  },
+  "hyu-full": {
+    "file": "web/assets/char/nile-1213/hyu-full.webp",
+    "sha256": "bec1e711d1a583895b3fdc2e97638e328f040ab0ca46cd4dc70597a7f7889852",
+    "size": [
+      450,
+      780
+    ],
+    "alpha_bounds": [
+      93,
+      61,
+      357,
+      751
+    ],
+    "bytes": 57372
+  },
+  "hyu-walk": {
+    "file": "web/assets/char/nile-1213/hyu-walk.webp",
+    "sha256": "ffa890d1da50150382189bf15d0e31bca59a473f1649e5f5dabfcd1fbac150b0",
+    "size": [
+      480,
+      384
+    ],
+    "alpha_bounds": [
+      24,
+      10,
+      457,
+      380
+    ],
+    "bytes": 51294,
+    "unique_tiles": 20
+  },
+  "onwoo-avatar": {
+    "file": "web/assets/char/nile-1213/onwoo-avatar.webp",
+    "sha256": "21e33b126a661bacd62bc8bef1cb47d608793cf82f081447e2e1b4bc8d3b3a1c",
+    "size": [
+      384,
+      384
+    ],
+    "alpha_bounds": [
+      66,
+      12,
+      384,
+      384
+    ],
+    "bytes": 31072
+  },
+  "onwoo-full": {
+    "file": "web/assets/char/nile-1213/onwoo-full.webp",
+    "sha256": "f6550f4f58ab970ffde469ffbd6c0ed8dc218e70b8241583d4e41ff4d9fb187c",
+    "size": [
+      450,
+      780
+    ],
+    "alpha_bounds": [
+      73,
+      26,
+      382,
+      753
+    ],
+    "bytes": 57752
+  },
+  "onwoo-walk": {
+    "file": "web/assets/char/nile-1213/onwoo-walk.webp",
+    "sha256": "8f1f581d2e5d572d445b7d19dcf8146063d56712bcf48b09ff6eb515717d5b05",
+    "size": [
+      480,
+      384
+    ],
+    "alpha_bounds": [
+      24,
+      6,
+      457,
+      381
+    ],
+    "bytes": 53916,
+    "unique_tiles": 20
+  }
+}

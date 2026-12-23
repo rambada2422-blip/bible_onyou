@@ -98,9 +98,44 @@
   const overlap=(a,b,pad=0)=>a.x<b.x+b.w+pad&&a.x+a.w+pad>b.x&&a.y<b.y+b.h+pad&&a.y+a.h+pad>b.y;
   function inside(p,x,y,pad=0){return x>=p.x-pad&&x<=p.x+p.w+pad&&y>=p.y-pad&&y<=p.y+p.h+pad;}
   function stamp(g,tile,x,y,h){g.drawImage(tile,x-h*.625,y-h*1.125,h*1.25,h*1.25);}
+  // 탐험대 세 친구(0 휴, 1 최온, 2 온우)는 승인된 원화를 그대로 쓴다. 단독 파일에서는 빌드가 데이터 주소로 바꾼다.
+  // 전신 그림은 450×780이고 발끝이 750 줄에 닿는다. 키는 그림 속 사람의 실제 높이다.
+  const approved=[
+    {full:'assets/char/nile-1213/hyu-full.webp',avatar:'assets/char/nile-1213/hyu-avatar.webp',tall:690},
+    {full:'assets/char/nile-1213/choeon-full.webp',avatar:'assets/char/nile-1213/choeon-avatar.webp',tall:640},
+    {full:'assets/char/nile-1213/onwoo-full.webp',avatar:'assets/char/nile-1213/onwoo-avatar.webp',tall:727}
+  ].map(art=>({...art,full:picture(art.full),avatar:picture(art.avatar)}));
+  function picture(src){const img=new Image();img.decoding='async';img.src=src;return img;}
+  const ready=img=>img.complete&&img.naturalWidth>0;
+  function figure(g,x,y,i,h,gesture){
+    const art=approved[i],img=art.full;
+    if(!ready(img))return;
+    const k=h/art.tall,low=gesture==='low'?.8:1;
+    const lean=gesture==='stride'?-.035:gesture==='other'?.035:0;
+    g.save();g.translate(x,y);g.rotate(lean);
+    g.drawImage(img,-225*k,-750*k*low,450*k,780*k*low);
+    // 손을 흔드는 동료와 냄새를 맡는 최온은 얼굴 옆의 작은 물결로 알린다.
+    if(gesture==='wave'||gesture==='nose'){
+      g.strokeStyle=gesture==='wave'?'#ffe59b':'#ab7757';g.lineWidth=Math.max(1,h*.035);g.lineCap='round';
+      for(let n=0;n<2;n++){g.beginPath();g.arc(h*.16,-h*.76,h*(.09+n*.055),-.95,.15);g.stroke();}
+    }
+    g.restore();
+  }
+  function face(canvas,i,after){
+    const img=approved[i].avatar;
+    const paint=()=>{
+      const g=canvas.getContext('2d'),size=Math.min(canvas.width,canvas.height),x=(canvas.width-size)/2,y=(canvas.height-size)/2;
+      g.clearRect(0,0,canvas.width,canvas.height);g.save();
+      g.beginPath();g.arc(x+size/2,y+size/2,size/2-1,0,tau);g.fillStyle='#f6ecd6';g.fill();g.clip();
+      if(ready(img))g.drawImage(img,x,y,size,size);
+      g.restore();after?.(g);
+    };
+    paint();
+    if(!ready(img))img.addEventListener('load',paint,{once:true});
+  }
   function actor(g,x,y,i,h,gesture){
     g.beginPath();g.ellipse(x,y,h*.27,h*.076,0,0,tau);g.fillStyle='#4028184d';g.fill();
-    stamp(g,child(i,gesture),x,y,h);
+    if(i<3)figure(g,x,y,i,h,gesture);else stamp(g,child(i,gesture),x,y,h);
     return box(x-h*.28,y-h,h*.56,h*1.08);
   }
   function crew(g,points,scale,t,low=false,nose=false,gear=null,locals=[]){
@@ -364,8 +399,7 @@
       ['휴','최온','온우'].forEach((name,i)=>{
         const portrait=document.createElement('canvas');
         portrait.width=134;portrait.height=144;portrait.setAttribute('aria-hidden','true');
-        const g=portrait.getContext('2d');
-        actor(g,67,132,i,116,'wave');if(!i&&gear)kit(g,93,88,gear,0);
+        face(portrait,i,!i&&gear?g=>kit(g,112,118,gear,0):null);
         const pick=button('',()=>{
           dismiss();ping(canvas,i);[observe,guide,journal][i]();
         });

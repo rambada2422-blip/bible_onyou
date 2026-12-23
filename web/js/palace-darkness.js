@@ -327,7 +327,7 @@
     const marks=app.state.palace.darknessMarks ||= {};
     // 2차-04: 8~10세는 한 화면에 한 가지만 한다 (칸 단추·사진첩·말씀 단추는 접고, 할 일 하나에 표시).
     const young=app.palaceWatch.young(8), older=app.state.tier==='t3';
-    hero.dataset.darknessView=view;
+    hero.dataset.darknessView=view;delete hero.dataset.darknessTodo;delete hero.dataset.darknessPick;delete hero.dataset.darknessNudge;hero.tourNudge=null;
     const title=el('b',{class:'pf-place'}),status=el('p',{class:'pf-feedback',role:'status'});
     const tools=el('div',{class:'pf-tools'},title);
     slot.replaceChildren(tools);
@@ -416,6 +416,28 @@
           t.classList.toggle('darkness-taken',saved.includes(i));
         });
         if(youngLight)youngLight();
+        if(young){
+          // 8~10세: 이 칸의 할 일(어두운 방은 사진 한 장, 빛이 있는 거처는 사진과 표식)이 남은 동안 '다음'은 옅고 '사진 남기기'만 진하다.
+          // 찍을 사람을 아직 짚지 않았으면 사진의 원을 금빛으로 (12-17 아이 흉내 14판: 흰 원은 누르지 않고 옅은 '다음'만 눌렀다).
+          hero.toggleAttribute('data-darkness-todo',view==='room'?!saved.length:!saved.length||marks.brightHomeMarked!==true);
+          hero.toggleAttribute('data-darkness-pick',aim===null&&!saved.length);
+        }
+        else if(hero.dataset.tourNudge==='darkness'){
+          // 12-18 고침 71: 11세 이상은 원정에서 할 일 전에 '다음'을 눌러 알림만 뜬 뒤에만 (palace.js가 data-tour-nudge를 붙임) 표시한다.
+          // 찍을 사람을 짚기 전에는 원 금빛, 짚으면 '사진 남기기', 사진 뒤 표식이 남았으면 '밝은 집에 표식 놓기',
+          // 이 칸을 마쳤는데 어두운 방이 남았으면 '애굽의 어두운 방' 칸 단추. 다 하면 표시를 거둔다.
+          const here=view==='room'?!saved.length:!saved.length||marks.brightHomeMarked!==true;
+          hero.toggleAttribute('data-darkness-pick',aim===null&&!saved.length);
+          if(here)hero.dataset.darknessNudge=!saved.length?'photo':'mark';
+          else if(view==='light'&&!marks.room?.length)hero.dataset.darknessNudge='room';
+          else{delete hero.dataset.darknessNudge;delete hero.dataset.tourNudge;}
+          // 12-18 고침 73: 표시한 단추가 화면 아래 안내 띠에 가려 있으면 보이게 올린다. 14~19세는 '시선 수첩' 줄만큼 더 내려가,
+          // 아이 흉내 76판 (390×844)에서는 '밝은 집에 표식 놓기'가 띠 밑에 숨고 진한 선택 놀이 단추만 보였다.
+          // 사진을 남기면 사진첩과 수첩 단추가 새로 그려지므로, 다 그린 뒤(다음 그림 때) 맞춘다.
+          const nudge=hero.dataset.darknessNudge;
+          const shown=nudge==='mark'?markBtn:nudge==='room'?tabs.querySelector('[data-darkness-place=room]'):nudge==='photo'&&aim!==null?take:null;
+          if(shown)requestAnimationFrame(()=>{if(shown.isConnected)shown.scrollIntoView({block:'nearest',inline:'nearest'});});
+        }
         if(aim===null){status.textContent=young?'찍을 사람을 짚어요.':'사진에 담을 사람을 짚어 보세요.';return;}
         const spot=place.spots[aim];
         lens.style.left=spot.x+'%';lens.style.top=spot.y+'%';
@@ -445,7 +467,7 @@
             markBtn.setAttribute('aria-pressed','true');
             markBtn.textContent='밝은 집 표식 남김';
             status.textContent=young?'탐험대 표식이에요.':'『탐험대 이야기』 밝은 집에 표식을 놓았어요.';
-            if(young)sync();
+            if(young||hero.dataset.tourNudge==='darkness')sync();
             renderBrightCase();
           }}
         },marks.brightHomeMarked===true?'밝은 집 표식 남김':'밝은 집에 표식 놓기');
@@ -501,7 +523,7 @@
         revisit.setAttribute('aria-label','어두운 방으로 돌아가기');
         hero.append(revisit);
       }
-      sync();
+      sync();hero.tourNudge=sync;
       img.onclick=e=>{
         const r=img.getBoundingClientRect(),x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;
         const i=place.spots.findIndex(spot=>Math.hypot(x-spot.x,y-spot.y)<17);

@@ -9,7 +9,8 @@
     // 렌더링한 지붕선을 기준으로 초반은 맞닿고 3초부터는 구름 아래가 뚜렷하게 보인다.
     return t<1.8?0:t>=3?1:-1;
   }
-  function entry(saved,fx){
+  // toMap: '지도에서 두 때 찾기'로 닫을 때 부른다 (성막의 마지막 장이 지도의 지금 할 일을 보여 준다).
+  function entry(saved,fx,toMap){
     // 저장에는 시각 두 개만 남긴다. 사진을 다시 볼 때 같은 원본에서 그린다.
     const times=phases.map((_,i)=>{
       const t=saved.cloudCuts?.[i];
@@ -47,7 +48,7 @@
       });
       const side=el('div',{class:'cl-side'},timeline,strip,next,snap,photos);
       d.append(bar,el('div',{class:'cl-body'},head,side));
-      let failed=false,ready=false,disposed=false,stamp=0,restore=[],pending=0;
+      let failed=false,ready=false,disposed=false,stamp=0,restore=[],pending=0,toward=false;
       // 끝 시각 그 자체에는 다음 프레임이 없다. 마지막 한 장 안쪽에서 멈춘다.
       const target=t=>Math.min(6-1/48,Math.max(0,t));
       const supportsFrames=typeof video.requestVideoFrameCallback==='function';
@@ -91,6 +92,19 @@
           button.dataset.photo=String(filled);
           note.textContent=phases[i]+(filled?' · '+times[i].toFixed(1)+'초':'');
         });
+        // 8~10세 이야기(나이를 고른 게임): 지금 할 일 하나만 금빛이다 (cloud-lift.css). 아이 흉내 33판은 첫 사진 뒤에도
+        // 늘 금빛인 '지금 찍기'를 구름이 뜨기 전에 거듭 눌러 (누를 때마다 영상이 멈춘다) 두 번째 사진까지 96초를 맴돌았다.
+        // 남은 사진의 때가 화면에 있으면 '지금 찍기', 뒤에 있으면 '1초 뒤', 앞에 있으면 '1초 전'. 아이가 '재생'을 누르면 흐르는 동안 기다린다.
+        // 34판은 금빛 '재생'을 누른 뒤 구름이 뜨기(3초) 전 금빛이 없는 동안 찍은 사진 칸을 눌러 처음으로 되감기를 되풀이했다.
+        // '1초 뒤'는 누를 때마다 멈춰서 바로 다음 할 일을 보여 준다 (세 번이면 구름이 뜬다).
+        if(young){
+          const want=count()===2?-1:times[0]===null?0:1,here=phase(displayed===null?t:Math.min(6,displayed));
+          const todo=failed?'play':!ready?'wait':want<0||here===want?'snap':want===0?'back':video.paused?'later':'wait';
+          d.dataset.todo=todo;
+          play.toggleAttribute('data-todo',todo==='play');
+          earlier.toggleAttribute('data-todo',todo==='back');
+          later.toggleAttribute('data-todo',todo==='later');
+        }
       }
       function print(i){
         const canvas=cells[i].canvas;
@@ -120,7 +134,7 @@
       }
       function capture(){
         if(!ready||video.seeking||video.readyState<2)return;
-        if(count()===2){d.close();return;}
+        if(count()===2){toward=!!toMap;d.close();return;}
         pause();
         const t=target(displayed===null?video.currentTime:displayed),i=phase(t);
         if(i<0){
@@ -178,7 +192,11 @@
         clearTimeout(deadline);if(frameId)video.cancelVideoFrameCallback(frameId);
         pause();video.removeAttribute('src');video.load();d.remove();
         if(trigger.isConnected){
-          trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest'});
+          // 고침 87 (12-18, 아이 흉내 99판): '지도에서 두 때 찾기'를 누르면 관찰경 단추가 아니라 지도의 지금 할 일로 간다.
+          // 전에는 관찰경 단추로 돌아와, 14~19세 봇은 그 단추로 관찰경을 네 번 다시 열고 지도의 ＋는 찾지 못한 채 선택 장면으로 갔다.
+          // '지도 보기'로 닫을 때는 전과 같다.
+          if(toward)toMap();
+          else {trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest'});}
         }
       }
       const observer=new MutationObserver(()=>{if(!d.isConnected)dispose();});

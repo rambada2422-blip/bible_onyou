@@ -56,7 +56,8 @@
   let clock=0,lastFrame=0,frameId=0,heading=0,fx=0,fz=0,pointer=null,idle=0,hintTime=0;
   let nearby='',toastTime=0,lastSave=0,lastHop=-10,recoverUntil=0,failedSave=false;
   let audio=null,oscillatorContext=null,modalBack=null,hintIndex=0;
-  function write(){try{localStorage.setItem(saveKey(age),JSON.stringify(state));failedSave=false;}catch(_){failedSave=true;}}
+  // 읽지 못한 예전 기록은 원정 도우미가 따로 남긴 뒤에만 덮는다 (12-16 저장 점검 H6).
+  function write(){try{if(window.OnyouCampaign&&!window.OnyouCampaign.keepBrokenBeforeWrite(saveKey(age))){failedSave=true;return;}localStorage.setItem(saveKey(age),JSON.stringify(state));failedSave=false;}catch(_){failedSave=true;}}
   function aftermath(){return steps.indexOf(state.step)>=steps.indexOf('quiet');}
   function sync(){
     field.dataset.stage=focus&&state.step==='search'?'photo':state.step;
@@ -173,6 +174,8 @@
   function quest(){
     if(state.completed){go('family');return;}
     if(state.step==='quiet'){notice(goals.quiet);return;}
+    // 수첩을 덮으면 그릇 쪽 길을 6초 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다). 흙마당 수첩과 같다 (12-18 아이 흉내 63~65판, 고침 65).
+    hintTime=Math.max(hintTime,clock+6);
     const notes=discoveries();
     dialog('휴의 수첩',goals.search,[node('p','◒','trail-icon'),age===0?copy.arrival:copy.arrivalOlder,...(notes?['『탐험대 이야기』 '+notes]:[])],
       [next('현장으로',dismiss)],dismiss);
@@ -298,7 +301,10 @@
         dialog('왕궁 · 출 8:10','바로',body,[next('마당으로',enterQuiet)]);break;
       }
       case 'empty':{
-        const body=[copy.empty];
+        // 두 사진을 바꿔 볼 때 사진 아래 글과 장절도 그 사진의 것으로 함께 바꾼다
+        // (처음 사진에 빈 그릇 글이 남던 3차 결함). 글은 이미 검증된 원고 문구만 쓴다.
+        const words=node('p',copy.empty);words.setAttribute('aria-live','polite');
+        const body=[words];
         if(state.photos.empty){
           const img=node('img','','frog-empty');img.src=state.photos.empty;img.alt=goals.quiet;
           if(state.photos.bowl){
@@ -307,6 +313,8 @@
               const first=img.getAttribute('src')===state.photos.empty;
               img.src=first?state.photos.bowl:state.photos.empty;
               img.alt=first?copy.photoCaption:goals.quiet;
+              words.textContent=first?(child?copy.photo:copy.photoCaption):copy.empty;
+              by('frogTag').textContent=first?'현장 사진 · 출 8:3':copy.emptyTag;
               toggle.textContent=first?'다시 찍은 사진 보기':'처음 찍은 사진 보기';
               toggle.setAttribute('aria-pressed',String(first));
             });
@@ -461,14 +469,21 @@
     closeLens();go('empty');
   }
   function secret(title,text){
-    write();chirp(true);dialog('숨은 길',title,[text],[next('현장으로',dismiss)],dismiss);
+    // 숨은 길 창을 닫은 뒤에도 그릇 쪽 길을 잠깐 다시 보여 준다 (창이 열린 동안은 시계가 멈춘다).
+    // 창을 닫으면 기다린 시간이 0으로 돌아가 샤론도 오지 않아, 갈대 덧신 곁 '제작'만 거듭 누르게 되었다
+    // (12-18 아이 흉내 62·63판, 고침 64).
+    hintTime=clock+6;write();chirp(true);dialog('숨은 길',title,[text],[next('현장으로',dismiss)],dismiss);
   }
+  // 알림만 띄우는 동작 단추도 장면을 짚을 때처럼 그릇 쪽 길을 잠깐 다시 보여 준다.
+  // 11세 이상은 길 화살표가 단서를 본 뒤 잠깐만 떠서, 빵 굽는 사람 곁의 '살피기'만 거듭 누르면
+  // 할 일 글만 되풀이되었다 (12-18 아이 흉내 61판, 고침 63). 8~10세는 화살표가 늘 떠 있다.
+  function remind(text,seconds=6){hintTime=clock+seconds;notice(text);}
   function action(){
     if(!active||panel.open||focus)return;
     pointed='';
     switch(nearby){
       case 'canal':
-        if(state.step==='search')lens('canal');else notice('운하');break;
+        if(state.step==='search')lens('canal');else remind('운하');break;
       case 'bowl':
         if(state.step==='search')lens('bowl');
         else if(state.step==='quiet')inspectEmpty();
@@ -480,12 +495,12 @@
         state.overlook=true;secret('운하 전망',copy.overlook);break;
       case 'oven':
         if(state.photos.bowl&&!aftermath()){state.oven=true;secret('화덕 곁 · 출 8:3, 8:6',copy.oven);}
-        else notice(aftermath()?goals.quiet:goals.search);break;
+        else remind(aftermath()?goals.quiet:goals.search);break;
       case 'house':
-        notice(aftermath()?goals.quiet:goals.search);break;
+        remind(aftermath()?goals.quiet:'빵 굽는 사람이 있는 마당이에요. 그릇 쪽으로 가요.',9);break;
       default:
         if(state.completed)go('family');else if(state.step==='photoResult')showStep();
-        else notice(aftermath()?goals.quiet:goals.search);
+        else remind(aftermath()?goals.quiet:goals.search);
     }
   }
   function backHome(){

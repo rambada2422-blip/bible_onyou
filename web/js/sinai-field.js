@@ -7,6 +7,8 @@
     witness:{name:'멀리 선 백성',verse:'20:18',aim:[84,69],radius:[14,17],alt:'시내산 위에 빽빽한 구름과 연기가 있고, 백성이 산에서 떨어져 모여 선 모습'}
   };
   function source(key){return BO.sinaiImages?.[key]||'assets/sinai/'+key+'.webp';}
+  // 맞는 사진을 붙여 관찰 기록을 마친 그 다음 그리기에서만 참이다 (저장하지 않는다). 다시 열거나 새로 고치면 화면은 맨 위에서 시작한다.
+  let landed=false;
   function button(words,click,css='sf-button'){
     return el('button',{type:'button',class:css,on:{click}},words);
   }
@@ -131,6 +133,11 @@
     active.addEventListener('toggle',()=>{p.pairedOpen=active.open;toggle();save();});
     if(active.open)toggle();
   }
+  // 보이는 칸 (화면 글 칸과 창이 겹친 곳) 안에 다 들었는가 (고침 116).
+  function shown(node){
+    const box=node.closest('.sf-scroll')?.getBoundingClientRect()||{top:0,bottom:innerHeight}, r=node.getBoundingClientRect();
+    return r.top>=Math.max(box.top,0)-1&&r.bottom<=Math.min(box.bottom,innerHeight)+1;
+  }
   function inFrame(key,xy){
     return inside(views[key],xy)||(key==='witness'&&inside(landmarks[0],xy));
   }
@@ -139,6 +146,12 @@
     const comparing=phase===2&&!!point(p.crowdPhoto,null);
     const key=phase<2||phase===2&&p.backLook&&!comparing||complete&&p.reviewEarly?'arrival':'witness', scene=views[key];
     const crew=BO.wildField.crew, lead=crew[Math.min(phase,2)];
+    // 8~10세 이야기(나이를 고른 게임): 관측 단계는 지금 할 일 하나만 금빛이다 (guide, sinai.css).
+    // 고침 84 (12-18, 아이 흉내 96판): 11세 이상도 같은 표시를 쓴다. 처음 모습은 같고 ('사진 찍기'·'관측창 고정'이 원래 금빛),
+    // 헛찍은 뒤에는 짚을 그림 둘레, 헛고정 뒤에는 밀어야 할 쪽 화살표, 앞 장면을 보는 동안은 '구름이 덮인 때'가 금빛이고 셔터는 보통 색이다.
+    // 96판 (11~13세)은 헛찍어도 금빛 그대로인 '사진 찍기'·'관측창 고정'만 거듭 눌러, 첫 두 단계에 약 1분씩 쓰고 셋째 단계는
+    // 9분 넘게 맴돌다 끝내지 못했다 (시내산 본편을 끝낸 8~10세 봇 판 16개는 금빛 그림 둘레·화살표를 따라 45~91초에 지났다). 안내 글은 나이마다 그대로다.
+    const eye=!!app.state.tier;
     const task=complete?'시내산 관찰 기록':comparing?'말씀 곁에 사진 붙이기':
       ['백성이 처음 장막을 친 곳','끊어진 산 능선 잇기','백성이 멈춰 선 자리'][phase];
     const instruction=comparing?'출애굽기 20장 18절을 읽고, 두 사진 중 그 순간을 찍은 사진을 골라 보세요.':
@@ -197,7 +210,7 @@
       e.target.scrollIntoView({block:e.target===head?'start':'nearest',inline:'nearest'});
     });
     const tools=el('div',{class:'sf-tools'});
-    let hintTarget;
+    let hintTarget,leave=null,picks=null;
     if(!complete&&!comparing){
       if(keyboard)photo.insertBefore(head,board);
       board.tabIndex=0;board.setAttribute('role','group');
@@ -223,7 +236,8 @@
       const aligned=()=>Math.abs(offset)<=2;
       // 수첩의 상세 설명은 한 번만 읽어 준다. 사진 곁에는 지금 손으로 할 일을 남긴다.
       const instructionBar=el('span',{class:'sf-camera-tip'});
-      let triedFilm=false;
+      // 헛찍은 풍경은 수첩의 '내가 고른 풍경'(p.personalPhoto)으로 남는다. 같은 풍경을 이미 헛찍었으면 새로 고쳐도 짚을 그림이 금빛이다.
+      let triedFilm=false,fired=!repair&&p.personalPhoto?.scene===key;
       function advice(ready,missed){
         if(phase===2&&p.backLook){
           return missed?'아래 ‘구름이 덮인 때’를 눌러요.':'장막을 친 때예요. 구름 낀 때와 견줘 봐요.';
@@ -245,6 +259,10 @@
           instructionBar.dataset.state=ready?'ready':triedFilm||missed?'retry':'aim';
         }
         board.classList.toggle('sf-ready',ready);
+        // 아이 흉내 29판 (12-17): 처음 한 번은 '사진 찍기'(풍경 한 장은 마음대로 찍는다). 헛찍은 뒤에는 짚을 그림
+        // (필름은 밀어야 할 쪽 화살표), 초점이 맞으면 다시 '사진 찍기'. 앞 장면을 보는 동안은 '구름이 덮인 때'.
+        // 고치기 전에는 헛찍어도 '사진 찍기'만 금빛이라 봇이 풍경만 거듭 찍다가 106초에 멈췄다.
+        if(eye)root.dataset.todo=phase===2&&p.backLook?'back':ready||!fired?'shoot':repair?(offset>0?'left':'right'):'aim';
       }
       const announce=()=>{status.textContent=repair?(aligned()?'능선이 이어졌어요. 관측창을 고정해 보세요.':'그림의 위아래 경계에서 능선이 어긋난 만큼 움직이세요.'):
         targeted()?'관찰 대상이 렌즈 안에 들어왔어요.':'지금 렌즈에 담긴 풍경이에요.';};
@@ -257,7 +275,7 @@
       function record(){
         if(repair){
           if(!aligned()){
-            triedFilm=true;guide();
+            triedFilm=true;fired=true;guide();
             status.textContent=offset>0?'아래 능선이 오른쪽으로 밀렸어요. 왼쪽으로 조금 옮겨 보세요.':'아래 능선이 왼쪽으로 밀렸어요. 오른쪽으로 조금 옮겨 보세요.';
             play('tap');return;
           }
@@ -267,7 +285,7 @@
         play('shutter');
         if(!targeted()){
           p.personalPhoto={scene:key,xy:xy.slice()};save();showPersonal();
-          guide(true);
+          fired=true;guide(true);
           status.textContent=phase===0?'이 풍경을 수첩에 담았어요. 큰 장막도 찾아볼까요?':'이 풍경을 수첩에 담았어요. 이번엔 멀리 선 백성을 찾아보세요.';
           return;
         }
@@ -284,6 +302,14 @@
       for(const [symbol,label,dx,dy] of [['◀','왼쪽',-1,0],['▲','위',0,-1],['▼','아래',0,1],['▶','오른쪽',1,0]]){
         if(repair&&dy)continue;
         const b=button(symbol,()=>nudge(dx,dy));b.setAttribute('aria-label',(repair?'필름 ':'렌즈 ')+label);arrows.append(b);
+      }
+      // 고침 91 (12-18): 작은 휴대폰 (360×740·375×667 세로)과 가로 화면에서는 헛고정 뒤 금빛 '◀'·'▶' (수첩 아래)가 화면 밖이다
+      // (아이 흉내 115판: '관측창 고정'만 거듭 누름). 밀어야 할 쪽을 필름 위에도 같은 금빛 단추로 보인다 (할 일 표시가 left/right일 때만, CSS).
+      // 누르면 아래 단추와 같이 한 칸 옮기고 판 끌기는 시작하지 않는다. 화면 읽기와 Tab에는 넣지 않는다 (판의 방향키와 아래 단추가 같은 일).
+      if(repair)for(const [symbol,dir,dx] of [['◀','left',-1],['▶','right',1]]){
+        const b=el('button',{type:'button',class:'sf-film-nudge','data-dir':dir,tabindex:'-1','aria-hidden':'true',
+          on:{pointerdown:e=>e.stopPropagation(),click:()=>nudge(dx,0)}},symbol);
+        board.append(b);
       }
       let drag=null;
       function aim(event){
@@ -319,14 +345,15 @@
       photo.append(el('div',{class:'sf-caption'},'탐험대가 촬영한 두 기록'));
       const select=k=>{
         if(k==='arrival'){status.textContent='이 사진은 진영에 도착했을 때 찍었어요. 출 19:2에 보관했어요.';play('tap');return;}
-        delete p.backLook;advance();
+        delete p.backLook;landed=true;advance();
       };
-      panel.append(reading('20:18'),el('div',{class:'sf-prints'},card('arrival',select),card('witness',select)),status);
+      picks=el('div',{class:'sf-prints'},card('arrival',select),card('witness',select));
+      panel.append(reading('20:18'),picks,status);
     }else{
       panel.append(el('div',{class:'sf-prints'},card('arrival'),card('witness')),
         el('p',{class:'sf-saved'},stage.card+' 관찰 카드 · '+stage.pin),
         button('말씀 인장 · 출 '+stage.seal,()=>book(stage.seal),'sf-verse'),
-        button('금송아지 사건으로',next,'sf-shutter'),
+        leave=button('금송아지 사건으로',next,'sf-shutter'),
         button('이 장소 다시 답사',restart,'sf-hint'));
       const review=el('div',{class:'sf-review'},['arrival','witness'].map(k=>{
         const b=button(views[k].name,()=>{p.reviewEarly=k==='arrival';save();redraw();});
@@ -354,6 +381,17 @@
       if(i<phase)li.classList.add('sf-done');progress.append(li);
     });
     root.append(photo,progress,el('div',{class:'sf-desk'},panel,note));
+    // 8~10세: '말씀 곁에 사진 붙이기'에서 맞는 사진을 붙여 관찰 기록을 마친 그때 금빛 '금송아지 사건으로'가 보이게 한다.
+    // 아이 흉내 36~40판은 다시 그린 화면의 맨 위만 보며 선택 영상과 사진 탭을 16초씩 오갔다 (단추는 관찰 기록 아래 화면 밖).
+    // 고침 81 (12-18): 11세 이상도 마친 그때 '금송아지 사건으로'가 보이게 한다 (모든 화면 크기에서 관찰 기록 아래 화면 밖이었다).
+    // 고침 90 (12-18): 키보드(Tab·Enter)로 사진을 붙여 마친 때는 화면을 내리지 않는다. 초점이 간 새 제목이 위로 밀려
+    // 가로 568×320에서 가려졌다 (3차 ridge-keys). 키보드로는 Tab으로 단추에 가면 그때 단추가 화면 안으로 들어온다.
+    if(landed){landed=false;if(complete&&!keyboard)requestAnimationFrame(()=>leave.scrollIntoView({block:'nearest'}));}
+    // 고침 116 (12-19, 아이 흉내 148판 여섯째·157판 다섯째·158판 다섯째, 가로 844×340·844×390 원정 시내산): '말씀 곁에 사진 붙이기'는 그림과 진행 줄 아래 수첩에 있다.
+    // 무리를 찍은 그때 화면을 처음부터 다시 그리면 맨 위의 그림만 보여, 고를 사진 두 장이 잰 13가지 화면 크기 모두에서 다 보이지 않았다
+    // (844×390은 보이는 칸 45~390에 사진 1012~1264). 봇 셋은 위 메뉴 '원정 화면'과 '이어 하기'만 오갔다.
+    // 이 단계를 그린 때 (찍은 그때와 다시 들어온 때) 두 장이 다 보이지 않으면 보이게 민다. 키보드로 찍은 때는 고침 90처럼 밀지 않는다.
+    if(comparing&&!keyboard)requestAnimationFrame(()=>{if(picks.isConnected&&!shown(picks))picks.scrollIntoView({block:'nearest'});});
     return {root,head,onMode(){caption.textContent=stage.beats[recordIndex].notes[s.mode];},hint(level){
       if(level<1||complete||comparing)return;
       status.textContent=repair?'휴 · 경계선에서 산의 비탈이 이어지는 곳을 찾아봐.':phase===0?'최온 · 천 지붕 아래 어두운 입구가 보여.':'온우 · 산에서 떨어져 선 사람들을 찾아보자.';

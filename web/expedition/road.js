@@ -3,7 +3,10 @@
   // 후반 원정에서 들어온 길: 수르 광야의 그늘 지도 하나만 걷고 마라의 물가(본편)로 돌아간다.
   // 그늘을 기다릴지 볕길로 곧장 갈지는 세 친구의 일이다. 본문의 사건은 본편에서 그대로 읽는다.
   const tour = location.hash === '#desert-campaign' && window.OnyouCampaign ? window.OnyouCampaign : null;
-  if (!['#road', '#road-arrival'].includes(location.hash) && !tour) return;
+  if (!['#road', '#road-arrival', '#road-goshen'].includes(location.hash) && !tour) return;
+  // 최종판 P5 (12-16): '#road-goshen'은 같은 원정에 3D 고센 마을을 붙인 입구다. 마을 → 수첩 모형(수레 퍼즐) → 마을 기록 → 장비.
+  // '#road'는 예전처럼 지도만 연다. 저장(onyou.exodus.road.v1)은 둘이 같고, 마을 기록은 따로(onyou.goshen-village.v1) 둔다.
+  const villageRoad = location.hash === '#road-goshen' && !tour && !!window.VillageShell;
   const desertIndex = roadMaps.findIndex((m) => m.id === 'desert');
   if (tour)
     roadMaps[desertIndex] = {
@@ -17,18 +20,26 @@
   const root = document.getElementById('road');
   root.hidden = false;
   document.body.classList.add('on-road');
-  root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
-    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p></div><div class="rd-marker" id="rd-progress"></div></div>
+  root.innerHTML = `<div class="rd-shell"><header class="rd-top"><div class="rd-word"><span aria-hidden="true">✧</span> 구름을 따라</div><nav><button id="rd-help">조작과 단서</button><button id="rd-book">기록</button><button id="rd-menu" aria-label="원정 메뉴">☰</button></nav></header>
+    <main class="rd-main"><div class="rd-heading"><div><p id="rd-place"></p><h1 id="rd-title"></h1><p id="rd-model" class="rd-model" hidden>탐험대 이야기 · 수첩 속 모형</p><button id="rd-village" class="rd-village" type="button" hidden>3D 마을 보기</button></div><div class="rd-marker" id="rd-progress"></div><button id="rd-campaign" class="rd-campaign" type="button" hidden>출애굽 이야기 계속하기</button></div>
     <div class="rd-frame"><canvas id="rd-world" tabindex="0" aria-label="탐험 지도. 방향키로 걷고 스페이스로 상호작용"></canvas>
     <button hidden id="rd-find">✧ 반짝임 살피기</button><button id="rd-zoom" aria-pressed="false" aria-label="지도 크기 바꾸기">⤢</button><div class="rd-env" id="rd-env"></div><div id="rd-toast" role="status"></div></div>
     <div class="rd-dashboard"><div class="rd-objective"><span id="rd-objective-label">지금 할 일</span><p id="rd-task"></p><div id="rd-inventory"></div></div>
     <div class="rd-controls"><div class="rd-pad" aria-label="걸을 방향"><button data-go="n" aria-label="북쪽으로 한 걸음">↗︎</button><button data-go="w" aria-label="서쪽으로 한 걸음">↖︎</button><button data-go="e" aria-label="동쪽으로 한 걸음">↘︎</button><button data-go="s" aria-label="남쪽으로 한 걸음">↙︎</button></div><div class="rd-actions"><button id="rd-act"></button><button id="rd-undo" aria-label="한 수 되돌리기">↶ 되돌리기</button></div></div></div>
-    <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span><button id="rd-help">조작과 단서</button></footer></main>
+    <footer class="rd-foot"><span>지면 터치로 이동 · 방향키 / WASD · Space</span></footer></main>
     <dialog id="rd-dialog"><div id="rd-dialog-body"></div></dialog></div>`;
   const $ = (id) => document.getElementById(id);
+  const companion = window.OnyouCampaign?.selectedFriend();
+  if (villageRoad && companion) {
+    const label = root.querySelector('.rd-word');
+    const face = document.createElement('img');
+    face.alt = ''; face.className = 'rd-friend-face'; face.dataset.friend = companion.id;
+    face.src = window.GoshenFriendFaces?.[companion.id] || 'assets/char/nile-1213/' + companion.id + '-avatar.webp';
+    label.replaceChildren(face, document.createTextNode(companion.name + '의 수첩'));
+  }
   root.querySelector('.rd-dashboard').after($('rd-toast'));
   const canvas = $('rd-world'),
-    art = makeRoadArt(canvas, () => { dirty = true; }),
+    art = makeRoadArt(canvas, () => { dirty = true; }, companion?.id || 'hyu'),
     dialog = $('rd-dialog'),
     dialogBody = $('rd-dialog-body');
   const tourTier = tour ? tour.tier() : null;
@@ -81,11 +92,20 @@
       return { v: 1, i: desertIndex, gear: null, entries: [], s: initial(desertIndex), finished: false, undo: [], sound: tour.sound() };
     return { v: 1, i: 0, gear: null, entries: [], s: initial(0), finished: false, undo: [], sound: false };
   }
+  // 저장 보호 (최종판 P2, 12-16). 읽은 원문을 기억해 두고, 쓰기 전에 그대로인지 본다.
+  // - 읽지 못한 저장(깨진 글, 다른 판의 모르는 모양)은 첫 저장 전에 원문을 따로 남긴다 (campaign.js keepUnreadable).
+  //   남기지 못하면 원래 저장에 쓰지 않고 이 창에서만 이어 간다.
+  // - 그 사이 다른 창이 같은 키에 새 기록을 썼으면 덮지 않는다 (뒤로 가기로 돌아온 화면처럼 알림을 놓친 경우).
+  let storedRaw = null,
+    unreadRaw = null;
   function load() {
+    let raw = null;
     try {
+      raw = localStorage.getItem(key);
+      storedRaw = raw;
       // 분리하기 전에 연령 칸에 남은 직접 방문은 한 번 읽고 이후 연습만 별도 저장한다.
       const oldKey = practiceDesert && tourTier !== null ? tour.desertKey(tourTier) : null;
-      const a = JSON.parse(localStorage.getItem(key) ?? (oldKey && localStorage.getItem(oldKey)));
+      const a = JSON.parse(raw ?? (oldKey && localStorage.getItem(oldKey)));
       if (
         a?.v === 1 &&
         roadMaps[a.i] &&
@@ -96,9 +116,12 @@
         Array.isArray(a.undo) &&
         a.s.flags &&
         a.s.used
-      )
+      ) {
+        unreadRaw = null;
         return a;
+      }
     } catch {}
+    unreadRaw = raw;
     return fresh();
   }
   let game = load(),
@@ -110,6 +133,8 @@
     motion = null,
     zoom = false,
     bump = null,
+    // 벽돌을 실은 순간 수레를 한 번만 밝게 두른다 (GPT 최종 품질 검증 P2-2, 0.18초). 동작 줄이기에서는 쓰지 않는다.
+    loadGlow = null,
     msgUntil = 0,
     campTurn = null,
     lastPaint = 0,
@@ -121,6 +146,10 @@
     walking = null,
     manual = false,
     frogClock = 0,
+    // 개구리 현장에서 셔터 박자를 놓친 횟수 (8~10세 '한 동작' 안내, frogFrameLead 참고). 저장하지 않는다.
+    frogMisses = 0,
+    // 고침 76 (12-18, 아이 흉내 83판): 광야에서 알림만 띄우는 '그늘 살피기'를 이 현장에서 누른 적이 있는지 (11세 이상 금빛 안내, showDesertPlan 참고). 저장하지 않는다.
+    shadeAsked = false,
     prevTime = null,
     modalClose = null,
     musicKey = '',
@@ -161,12 +190,24 @@
     kilnHelp = null;
     footprints = [];
     frogClock = 0;
+    shadeAsked = false;
     prevTime = null;
   }
   bind();
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify(game));
+      const now = localStorage.getItem(key);
+      if (now !== storedRaw) {
+        window.OnyouCampaign?.warnStorage('stale');
+        throw Error('다른 창의 기록 보존');
+      }
+      // 원문은 `<키>.unreadable` 칸에 (차 있으면 다음 칸, 세 칸까지). 남기지 못하면 원래 저장에 쓰지 않는다.
+      if (unreadRaw !== null && !window.OnyouCampaign?.keepUnreadable(key, unreadRaw, 3)) throw Error('읽지 못한 기록 보존');
+      const next = JSON.stringify(game);
+      if (next !== now) localStorage.setItem(key, next);
+      storedRaw = next;
+      if (unreadRaw !== null) window.OnyouCampaign?.warnStorage('damaged');
+      unreadRaw = null;
     } catch {
       saveBroken = true;
     }
@@ -177,6 +218,11 @@
     save();
     location.assign(tour.home(hash));
   }
+  function toCampaign() {
+    save();
+    location.assign(window.OnyouCampaign.home('campaign'));
+  }
+  $('rd-campaign').onclick = toCampaign;
   function snapshot() {
     game.undo.push(structuredClone(s));
     if (game.undo.length > 32) game.undo.shift();
@@ -191,8 +237,10 @@
     plan = null;
     if (wasPlanning) refresh();
   }
-  function say(text, ms = 3600, keepWhileWalking = false) {
+  // quiet: 같은 글이 화면의 다른 줄에 이미 보일 때. 알림 칸은 글자를 투명하게 해 화면 읽기 도구에만 읽히게 한다 (민트 도움 글 겹침, 12-16).
+  function say(text, ms = 3600, keepWhileWalking = false, quiet = false) {
     campTurn = map.id === 'years' && !keepWhileWalking ? s.turn : null;
+    $('rd-toast').classList.toggle('rd-sr-only', quiet);
     $('rd-toast').textContent = text;
     msgUntil = performance.now() + ms;
     $('rd-toast').classList.add('up');
@@ -234,7 +282,7 @@
       heading.tabIndex = -1;
       heading.focus({preventScroll:true});
       dialog.scrollTop = 0;
-    } else (ops.querySelector('button') || dialogBody).focus();
+    } else (ops.querySelector('button:not(.rd-dim)') || dialogBody).focus();
   }
   dialog.addEventListener('close', () => {
     if (modalClose) modalClose();
@@ -289,8 +337,14 @@
     if (!s.flags[id+'rest']) return cloudUp() ? 'meet' : 'pitch';
     return cloudUp() ? 'leave' : 'wait';
   }
+  // 처음 닿은 야영지(meet)에서는 구름이 떠 있어도 '떠오른다'고 쓰지 않는다. 구름이 머문 곳에 진을 친다 (출 40:36–37, 민 9:17).
+  function cloudWords() {
+    if (!cloudUp()) return '구름이 머문다';
+    const camp = available('XY')[0];
+    return camp && campPhase(camp) === 'meet' ? '구름이 아직 머물지 않았다' : '구름이 떠오른다';
+  }
   const campActions = {
-    early:'첫 진부터', passed:'떠난 자리', meet:'모여 기다리기',
+    early:'첫 진부터', passed:'떠난 자리', meet:'머물 때까지 기다리기',
     pitch:'진 치기', wait:'구름 기다리기', leave:'함께 출발'
   };
   function frogPositions() {
@@ -408,6 +462,7 @@
     kilnStuck = on && !kilnSolver.solvable(s);
     kilnRewind = kilnStuck && game.undo.some((u) => u?.cart && !u.delivered && kilnSolver.solvable(u));
     $('rd-model').hidden = map.id !== 'kiln';
+    $('rd-village').hidden = !villageOpenable();
     hintButton.hidden = !on;
     const level = kilnHelp ? kilnHelp.level : 0;
     hintButton.textContent = '도움 ' + '●'.repeat(level) + '○'.repeat(3 - level);
@@ -428,7 +483,8 @@
     const advice = kilnSolver.advise(s, same?.advice.stand || undefined);
     kilnHelp = { key, level: Math.min(3, (same ? same.level : 0) + 1), advice, since: performance.now() };
     refresh();
-    say(kilnHintLine(), 6500, true);
+    // 막히지 않았으면 같은 글이 '지금 할 일' 아랫줄에 남으므로 알림은 화면에 다시 띄우지 않는다.
+    say(kilnHintLine(), 6500, true, !kilnStuck && !saveBroken && $('rd-inventory').classList.contains('rd-hint-line'));
   }
   function kilnHintLine() {
     const a = kilnHelp.advice,
@@ -461,10 +517,103 @@
   // 수레 미리보기가 도움 표식과 같은 칸을 가리키면 도움 표식만 남긴다 (GPT 검토 2-4). 막힌 동안에는 수레 표식만 남긴다 (3-3).
   function kilnPreviewHidden() {
     if (map.id === 'kiln' && kilnStuck) return true;
+    // 빈 수레가 작업대 칸에 있고 곁에 서 있으면 동작 단추가 '흙 다지기'다. 이때는 밀기 화살표를 그리지 않아 다음 할 일을 하나로 읽게 한다.
+    // 그림만 바꾼다. 걷기·밀기·판정은 그대로다 (GPT 고센 B 우선순위 5번, 12-16).
+    if (map.id === 'kiln' && !s.delivered && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) return true;
     const view = kilnHelp && kilnView(),
       p = view && !view.stuck && cartPreview();
     if (!p) return false;
     return [view.block, view.stand].some((c) => c && c.x === p.x && c.y === p.y);
+  }
+  // 아이 흉내 50판 (12-17), 고센 수레 퍼즐 8~10세: 도움을 따라 한 번 민 뒤에도 '수레 밀기'가 늘 금빛이라 아이(봇)는 같은 쪽으로 거듭 밀어
+  // 수레를 판 끝까지 보냈다. 빛나는 되돌리기 → 도움 → 반대쪽 끝을 오가며 280초 동안 21번 맴돌았다.
+  // 8~10세는 지금 미는 수가 가장 짧은 풀이 위에 있을 때만 '수레 밀기'를 금빛으로 둔다. 아니면 (막힌 밀기·멀어지는 밀기·알림만 띄우는
+  // '주변 살피기') 동작 단추를 보통 색으로 두고 금빛을 '도움'으로 옮긴다. 도움 3단계로 설 자리 고리가 보이면 도움도 보통 색이고,
+  // 못 푸는 자리에서는 민트로 빛나는 되돌리기만 남긴다. 색만 바꾸고 글·동작·판정, 11~13세·14~19세는 그대로다.
+  const kilnAheadMemo = new Map();
+  function kilnPushAhead() {
+    if (!kilnSolver || !s.cart || dist(s, s.cart) !== 1) return false;
+    const k = [s.x, s.y, s.cart.x, s.cart.y, s.loaded ? 1 : 0].join(',');
+    if (kilnAheadMemo.has(k)) return kilnAheadMemo.get(k);
+    const dx = s.cart.x - s.x,
+      dy = s.cart.y - s.y,
+      to = { x: s.cart.x + dx, y: s.cart.y + dy };
+    let ahead = false;
+    if (charCan(to.x, to.y)) {
+      const now = kilnSolver.solve({ x: s.x, y: s.y, cart: { ...s.cart }, loaded: !!s.loaded }),
+        next = kilnSolver.solve({ x: s.cart.x, y: s.cart.y, cart: to, loaded: !!s.loaded });
+      ahead = !!now && !!next && next.length + 1 === now.length;
+    }
+    if (kilnAheadMemo.size > 400) kilnAheadMemo.clear();
+    kilnAheadMemo.set(k, ahead);
+    return ahead;
+  }
+  function kilnYoungLead() {
+    if (map.id !== 'kiln' || hintButton.hidden || game.finished || s.delivered || !s.cart || window.OnyouCampaign?.tier?.() !== 0) return false;
+    const label = active();
+    return label === '수레 밀기' ? !kilnPushAhead() : label === '주변 살피기';
+  }
+  // 아이 흉내 50판 (12-17), 원정 일곱 현장 8~10세: 수레 퍼즐 다음 현장 '누이가 보던 강둑'에서 금빛 '시야 살피기'는 알림만 띄워
+  // 아이(봇)가 이 단추만 거듭 누르다 77초에 멈췄다. 수레 퍼즐 도움 3단계의 설 자리 고리도 판 위에만 있어 어느 쪽 단추로 걸을지 몰랐다.
+  // 8~10세에서 지금 할 일이 '걸어가기'일 때만 (강둑·고갯마루에서 아직 기록하지 않은 자리가 손에 닿지 않을 때, 수레 퍼즐 도움 3단계 고리가
+  // 떨어져 있을 때) 동작 단추를 보통 색으로 두고, 그 자리로 가는 가장 짧은 길의 첫 방향 단추 하나만 금빛으로 둔다.
+  // 색만 바꾸고 글·동작·판정, 11~13세·14~19세는 그대로다. 걷는 길은 수레 칸을 피한다 (밟으면 수레를 민다).
+  function youngGoals(kilnLead) {
+    if (game.finished || s.wrap !== undefined || s.water < 0 || window.OnyouCampaign?.tier?.() !== 0) return [];
+    if (map.id === 'kiln') {
+      const stand = kilnLead && !kilnStuck && kilnHelp && kilnHelp.level >= 3 ? kilnHelp.advice.stand : null;
+      return stand && dist(s, stand) > 0 ? [stand] : [];
+    }
+    // 홍해에서 '발자국 살피기'로 찍힌 자국이 남아 있으면 다음 자국 쪽 (밟을 자국이 없으면 다시 '발자국 살피기'가 금빛).
+    if (map.id === 'sea') {
+      const prints = active() === '발자국 살피기' ? RoadTraces.follow(s, pathTo, sites) : [];
+      return prints.length ? [prints[0]] : [];
+    }
+    // 아직 기록하지 않은 자리와 기록할 수 있는 거리: 강둑은 1칸 (관찰 렌즈가 있으면 2칸), 금고리·산 위는 1칸, 고갯마루는 그 칸 위.
+    // 개구리는 강가·부엌 곁을 오가므로 뛰는 내내 셔터 거리 안에 들고, 이미 찍은 곳의 개구리는 거리 밖인 칸까지 (frogPositions·takePhoto와 같은 값).
+    // 행군 지도는 첫 야영지 → 둘째 야영지 → 경계 차례로 하나씩 (야영지 곁 1칸).
+    const ids = { reeds: 'JS', ridge: s.notes.length < 3 ? 'RTV' : '', frogs: 'FK', years: !s.flags.X ? 'X' : !s.flags.Y ? 'Y' : 'E' }[map.id] || '',
+      range = game.gear === 'lens' ? 3.2 : 2.15,
+      frogGap = (c, id, far) => {
+        const a = sites[id].x,
+          b = a + 0.82,
+          x = far ? (Math.abs(c.x - a) > Math.abs(c.x - b) ? a : b) : Math.max(a, Math.min(b, c.x));
+        return Math.hypot(x - c.x, sites[id].y + 0.15 - c.y);
+      },
+      reach = (c, id) =>
+        map.id === 'frogs'
+          ? frogGap(c, id, true) <= range && [...ids].every((k) => !s.flags[k] || frogGap(c, k, false) > range)
+          : dist(c, sites[id]) <= (map.id === 'reeds' ? (game.gear === 'lens' ? 2 : 1) : id === 'V' ? 0 : 1),
+      todo = [...ids].filter((id) => sites[id] && !s.flags[id]);
+    if (!todo.length || todo.some((id) => reach(s, id))) return [];
+    const goals = [];
+    map.rows.forEach((row, y) =>
+      [...row].forEach((_, x) => {
+        if (charCan(x, y) && todo.some((id) => reach({ x, y }, id))) goals.push({ x, y });
+      })
+    );
+    return goals;
+  }
+  // 개구리 현장 8~10세 (아이 흉내 50판, 12-17): 금빛 '셔터'를 개구리가 뛰는 박자와 같은 간격으로 누르면 거듭 놓친다
+  // (봇은 세 번 놓친 뒤 되돌리기와 '한 동작'을 오가다 멈췄다). 틀 놀이(고침 47)처럼 두 번 놓친 뒤에는 박자 없이 찍는 길을 금빛으로 보인다:
+  // 찍을 개구리가 렌즈 안에 있으면 먼저 '한 동작'(개구리를 멈춰 한 동작씩 보기)이 금빛이고, 멈춘 뒤에는 개구리가 공중에 뜬 동작에서만
+  // '셔터'가 금빛이다 (takePhoto와 같은 기준). 색만 바꾸고 글·동작·판정은 그대로, 11~13세·14~19세도 그대로다.
+  function frogFrameLead() {
+    if (map.id !== 'frogs' || game.finished || s.wrap !== undefined || frogMisses < 2 || window.OnyouCampaign?.tier?.() !== 0) return false;
+    const range = game.gear === 'lens' ? 3.2 : 2.15;
+    const frog = frogPositions()
+      .filter((f) => Math.hypot(f.x - s.x, f.y - s.y) <= range)
+      .sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+    return !!frog && !s.flags[frog.id] && (!manual || frog.h < 0.48);
+  }
+  function youngStep(kilnLead) {
+    let best = null;
+    for (const goal of youngGoals(kilnLead)) {
+      const path = pathTo(goal);
+      if (path.length && (!best || path.length < best.length)) best = path;
+    }
+    if (!best) return '';
+    return Object.keys(dirs).find((d) => s.x + dirs[d][0] === best[0].x && s.y + dirs[d][1] === best[0].y) || '';
   }
   function findable() {
     if (s.sketch || game.finished || s.wrap !== undefined || game.practice || s.water < 0) return false;
@@ -483,6 +632,7 @@
   function paint(now) {
     dirty = false;
     lastPaint = now;
+    const preview = kilnPreviewHidden() ? null : cartPreview();
     art.draw(
       map,
       s,
@@ -492,8 +642,9 @@
         route,
         points: sites,
         bump,
+        loadGlow,
         ghost: map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
-        cartPreview: kilnPreviewHidden() ? null : cartPreview(),
+        cartPreview: preview,
         kilnHelp: kilnView(),
         sketch: findable() ? map.sketch : null,
         miss,
@@ -513,11 +664,24 @@
       now
     );
     if (map.id === 'desert') drawDesertTrail();
+    // kiln 이름표 상자를 시험이 읽을 수 있게 남긴다 (바뀔 때만 쓴다).
+    if (map.id === 'kiln') {
+      const tags = JSON.stringify(art.tags());
+      if (canvas.dataset.tags !== tags) canvas.dataset.tags = tags;
+      // 밀기 화살표가 가리키는 칸도 남긴다 (화살표가 없으면 빈 글자).
+      const push = preview ? preview.x + ',' + preview.y : '';
+      if (canvas.dataset.push !== push) canvas.dataset.push = push;
+      // 수레 자리와 모양 (P2-2 시험이 실은 벽돌·바퀴 테·실은 순간의 고리를 화소로 확인한다).
+      const cartMark = JSON.stringify(art.cartMark());
+      if (canvas.dataset.cart !== cartMark) canvas.dataset.cart = cartMark;
+    }
   }
   function frame(now) {
-    if (!document.hidden) {
+    // 3D 마을이 지도를 덮는 동안에는 가려진 2D 원정을 매 프레임 다시 그리지 않는다.
+    if (!document.hidden && !window.VillageShell?.isOpen) {
       const animated = !dialog.open && (!reduced.matches || (map.id === 'frogs' && !manual));
       if (bump && now >= bump.until) { bump = null; dirty = true; }
+      if (loadGlow && now >= loadGlow.until) { loadGlow = null; dirty = true; }
       if (miss && now >= miss.until) { miss = null; dirty = true; }
       if (dirty || (animated && now - lastPaint >= 30)) {
         if (!dialog.open && !manual && map.id === 'frogs' && prevTime !== null)
@@ -531,6 +695,10 @@
       }
     }
     raf = requestAnimationFrame(frame);
+  }
+  function glowLoad() {
+    loadGlow = reduced.matches ? null : { until: performance.now() + 180 };
+    dirty = true;
   }
   function near(id, r = 1) {
     return sites[id] && dist(s, sites[id]) <= r;
@@ -560,7 +728,9 @@
     if (map.id === 'kiln' && kilnStuck) return kilnWords(kilnRewind ? 'rewind' : 'restart');
     if (map.id === 'kiln')
       return s.delivered
-        ? '해 지기 전에 챙길 장비를 골라라.'
+        ? villageWaits()
+          ? '마을로 돌아가 벽돌 마당에서 수첩 기록을 보자.'
+          : '해 지기 전에 챙길 장비를 골라라.'
         : s.loaded
           ? '벽돌을 실은 수레를 동쪽 말림터로 운반하라.'
           : s.cart.x === sites.L.x && s.cart.y === sites.L.y
@@ -589,7 +759,9 @@
         return s.delivered
           ? game.practice
             ? '동선 비교'
-            : '장비 선택'
+            : villageWaits()
+              ? '마을로 돌아가기'
+              : '장비 선택'
           : !s.loaded && near('L') && dist(s.cart, sites.L) === 0
             ? '흙 다지기'
             : dist(s, s.cart) === 1
@@ -677,6 +849,9 @@
     const num = String(game.i + 1).padStart(2, '0');
     $('rd-place').textContent = map.place + '  /  ' + map.ref;
     $('rd-title').textContent = map.title;
+    const atStoryFork = villageRoad && map.id === 'reeds' && !!game.entries[0] && !game.practice;
+    $('rd-campaign').hidden = !atStoryFork;
+    $('rd-progress').hidden = atStoryFork;
     $('rd-progress').textContent = practiceDesert ? '따로 걷기' : tour ? '후반 원정' : num + ' / 07';
     kilnRefresh();
     $('rd-task').textContent = objective();
@@ -700,9 +875,7 @@
             : map.id === 'ridge'
               ? '증언 ' + s.notes.length + '/3'
               : map.id === 'years'
-                ? cloudUp()
-                  ? '구름이 떠오른다'
-                  : '구름이 머문다'
+                ? cloudWords()
                 : map.id === 'reeds'
                   ? '관찰 ' + s.notes.length + '/2'
                   : s.loaded
@@ -732,15 +905,15 @@
     else if (kilnStuck) hint = '';
     // 도움을 켠 동안에는 지금 단계의 도움 글을 이 줄에 남긴다. 알림은 몇 초 뒤 사라지고 320×568에서는 화면 아래로 잘린다 (문구 별도 검증 12-16).
     else if (kilnHelp && !hintButton.hidden) hint = kilnHintLine();
-    // 작업대 곁에서는 동작 단추가 '흙 다지기'이므로 수레를 밀라는 줄을 내지 않는다.
-    else if (map.id === 'kiln' && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) hint = '‘흙 다지기’를 누르면 벽돌을 싣는다.';
+    // 작업대 곁에서는 동작 단추가 '흙 다지기'이므로 수레를 밀라는 줄을 내지 않는다. 단추를 누르면 나무틀 창이 먼저 열리므로 그 순서대로 쓴다 (문구 재검증 12-16).
+    else if (map.id === 'kiln' && !s.loaded && near('L') && dist(s.cart, sites.L) === 0) hint = '‘흙 다지기’를 눌러 나무틀을 채우면 벽돌을 싣는다.';
     else if (preview?.blocked) hint = '수레 앞이 막혔다. 옆으로 돌아가자.';
     else if (preview) hint = '수레를 화살표 쪽으로 밀어 한 칸 움직일 수 있다.';
     else if (observation) hint = '되돌리면 ' + map.signs[s.notes.at(-1)] + ' 관찰을 취소한다.';
     else if (atCamp) {
       hint = ({
         early:'첫째 야영지로 먼저 돌아가자.',passed:'이곳의 일행은 길을 나섰다.',
-        meet:'일행이 모일 때까지 길게 눌러 보자.',
+        meet:'구름이 내려와 머물 때까지 길게 눌러 보자.',
         pitch:'구름이 머물렀다. 진을 치고 쉬자.',
         wait:'길게 누르면 떠오를 때까지 기다린다.',
         leave:'손을 떼고 다시 누르면 출발한다.'
@@ -900,6 +1073,25 @@
     planButton.hidden = !enabled;
     planButton.textContent = plan ? '살피기 닫기' : busy ? '걷기 멈춤' : enabled && restSpot(s) ? '함께 쉬기' : '길 살피기';
     planButton.setAttribute('aria-pressed', String(!!plan));
+    // 아이 흉내 44·45판 (12-17), 원정 광야 8~10세: 금빛 '그늘 살피기'는 알림만 띄워 아이가 이 단추만 거듭 눌렀다.
+    // 그럴 때는 금빛을 '길 살피기'로 옮긴다 (길 살피기 → 금빛 '이어 걷기' → 금빛 '물가에 닿기'). 차양·물가에서는 동작 단추가 그대로 금빛,
+    // 걷는 동안에는 둘 다 보통 색이다. 색만 바꾸고 글과 동작, '구름을 따라' 길은 그대로 둔다. 11~13세·14~19세는 처음에는 그대로 둔다 (고침 76).
+    // 일곱 현장 길의 광야 (원정이 아닌 #road)도 8~10세면 같게 한다 (아이 흉내 50판 측정, 12-17).
+    const youngTier = tour ? tourTier : window.OnyouCampaign?.tier?.();
+    // 고침 76 (12-18, 아이 흉내 83판): 11~13세·14~19세는 처음 모양 그대로 ('그늘 살피기' 금빛). 알림만 띄우는 그 단추를 이 현장에서 한 번 누른 뒤에는
+    // 8~10세처럼 금빛을 '길 살피기'로 옮긴다 (83판은 금빛 '그늘 살피기'와 '그늘 기다리기'·'되돌리기'만 약 3분 반 오갔다).
+    const lead = enabled && (youngTier === 0 || shadeAsked) && !plan && active() === '그늘 살피기';
+    // 고센 수레 퍼즐 8~10세 (아이 흉내 50판): 앞으로 나아가는 밀기가 아니면 금빛을 '도움'으로 (kilnYoungLead 참고).
+    const kilnLead = kilnYoungLead();
+    // 일곱 현장 8~10세 (아이 흉내 50판): 걸어가야 할 때는 갈 쪽 방향 단추 하나만 금빛 (youngStep 참고).
+    const step = youngStep(kilnLead);
+    // 개구리 현장 8~10세 (아이 흉내 50판): 셔터를 두 번 놓친 뒤에는 '한 동작'으로 멈춰 보며 찍게 한다 (frogFrameLead 참고).
+    const frame = !step && frogFrameLead();
+    $('rd-act').toggleAttribute('data-plain', lead || kilnLead || !!step || frame);
+    frameButton.toggleAttribute('data-todo', frame);
+    root.querySelectorAll('[data-go]').forEach((b) => b.toggleAttribute('data-todo', b.dataset.go === step));
+    planButton.toggleAttribute('data-todo', lead && !busy);
+    hintButton.toggleAttribute('data-todo', kilnLead && !kilnStuck && (!kilnHelp || kilnHelp.level < 3));
     planBoard.hidden = !plan;
     mapKey.hidden = !plan && !busy;
     root.classList.toggle('rd-planning',!!plan);
@@ -1220,7 +1412,7 @@
         if (!game.bestKiln || s.steps < game.bestKiln.steps)
           game.bestKiln = { steps: s.steps, pushes: s.pushes, trail: s.trail.slice() };
         stop();
-        say('벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
+        say(villageWaits() ? '벽돌이 말림터에 도착했다. 마을로 돌아가 기록을 보자.' : '벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
       }
       // 배달은 먼저 빼고, 사람 자리·수레 자리·실음·흙 다지기까지 넣어 다시 센다. 실패음·빨간 경고·자동 초기화는 하지 않는다.
       if (wasOpen && !s.delivered && !kilnSolver.solvable(s)) {
@@ -1397,48 +1589,51 @@
       return;
     }
     const last = game.i === roadMaps.length - 1;
+    function recordField(continueStory) {
+      game.entries[game.i] = {
+        id: map.id,
+        turn: s.turn,
+        extra,
+        shots: s.shots.map((o) => ({ ...o })),
+        notes: s.notes.slice(),
+        bank: s.bank,
+        rhythm: s.rhythm,
+        sketch: !!s.sketch,
+        trail: map.id === 'desert' ? s.trail : undefined,
+        walk: map.id === 'desert' ? walkRecord() : undefined,
+        gear: game.gear
+      };
+      close();
+      if (last) {
+        game.finished = true;
+        game.undo = [];
+        save();
+        refresh();
+        journal();
+        return;
+      }
+      game.i++;
+      game.s = initial(game.i, game.gear);
+      game.undo = [];
+      motion = null;
+      bind();
+      if (continueStory) {
+        toCampaign();
+        return;
+      }
+      save();
+      refresh();
+      tune();
+      say(roadMaps[game.i - 1].exit, 6500, true);
+    }
+    const storyFork = villageRoad && (map.id === 'kiln' || map.id === 'reeds') && !game.practice;
+    const choices = [[last ? '여정 마치기' : '다음 현장으로', () => recordField(false), storyFork ? 'minor' : '']];
+    if (storyFork) choices.unshift(['출애굽 이야기 계속하기', () => recordField(true)]);
     panel(
       map.ref,
       map.title,
       map.story,
-      [
-        [
-          last ? '여정 마치기' : '다음 현장으로',
-          () => {
-            game.entries[game.i] = {
-              id: map.id,
-              turn: s.turn,
-              extra,
-              shots: s.shots.map((o) => ({ ...o })),
-              notes: s.notes.slice(),
-              bank: s.bank,
-              rhythm: s.rhythm,
-              sketch: !!s.sketch,
-              trail: map.id === 'desert' ? s.trail : undefined,
-              walk: map.id === 'desert' ? walkRecord() : undefined,
-              gear: game.gear
-            };
-            close();
-            if (last) {
-              game.finished = true;
-              game.undo = [];
-              save();
-              refresh();
-              journal();
-              return;
-            }
-            game.i++;
-            game.s = initial(game.i, game.gear);
-            game.undo = [];
-            motion = null;
-            bind();
-            save();
-            refresh();
-            tune();
-            say(roadMaps[game.i - 1].exit, 6500, true);
-          }
-        ]
-      ],
+      choices,
       (box, ops) => {
         if (map.id === 'reeds' || (map.id === 'sea' && s.rhythm)) {
           box.classList.add('rd-result','rd-trace-result');
@@ -1461,7 +1656,8 @@
   }
   function prepareBrick() {
     let start = 0,
-      timer = 0;
+      timer = 0,
+      misses = 0;
     panel(
       '흙 작업대',
       '틀에서 놓을 순간',
@@ -1481,6 +1677,7 @@
           if (amount >= 0.47 && amount <= 0.82) {
             snapshot();
             s.loaded = true;
+            glowLoad();
             spendTurn();
             close();
             save();
@@ -1492,6 +1689,13 @@
             press.textContent = '다지기 시작';
             label.textContent =
               amount < 0.47 ? '흙이 틀 모서리까지 차지 않았다.' : '가장자리가 갈라졌다. 다시 이길 수 있다.';
+            // 아이 흉내 50판 (12-17), 8~10세: 3D 고센 마을에서 모형을 펴면 처음 만나는 놀이인데, 시간 맞추기를 거듭 놓치면
+            // 시간 맞추기 없는 '손으로 고르게 누르기'가 어두운 보조 단추라 눈에 띄지 않는다. 두 번 놓치면 금빛을 그 단추로 옮긴다.
+            // 새 문구 없음. 다지기는 그대로 누를 수 있고, 11~13세·14~19세는 예전 그대로다.
+            if (++misses >= 2 && window.OnyouCampaign?.tier?.() === 0) {
+              press.classList.add('minor');
+              slow.classList.remove('minor');
+            }
           }
         };
         const begin = () => {
@@ -1555,23 +1759,43 @@
           () => {
             clearInterval(timer);
             start = 0;
-            let depth = 0;
-            ops.replaceChildren(
-              btn('흙을 한 겹 누르기', () => {
-                depth++;
-                needle.style.left = depth * 20 + '%';
-                label.textContent = depth < 3 ? '틀이 차오른다.' : '모서리까지 흙이 찼다.';
-                if (depth === 3) {
-                  snapshot();
-                  s.loaded = true;
-                  spendTurn();
-                  close();
-                  save();
-                  refresh();
-                  say('세 겹을 눌러 벽돌을 실었다.');
-                }
-              })
-            );
+            const mold = newEl('div', undefined, 'rd-clay-mold');
+            mold.setAttribute('role', 'group');
+            mold.setAttribute('aria-label', '나무틀 속 흙');
+            box.querySelector('h2').textContent = '나무틀 속 흙';
+            box.querySelector('h2 + p').textContent = '볼록한 흙 세 곳을 손으로 눌러 보자.';
+            track.replaceWith(mold);
+            const cells = ['왼쪽', '가운데', '오른쪽'].map((side, index) => {
+              const cell = btn('', () => flatten(index));
+              cell.type = 'button';
+              cell.setAttribute('aria-label', side + ' 흙 누르기');
+              mold.append(cell);
+              return cell;
+            });
+            label.setAttribute('role', 'status');
+            label.textContent = '';
+            function flatten(index) {
+              const cell = cells[index];
+              if (!cell || cell.disabled || !dialog.open) return;
+              const moveFocus = document.activeElement === cell;
+              cell.disabled = true;
+              const next = cells.findIndex(part => !part.disabled);
+              if (next >= 0) {
+                label.textContent = cells.filter(part => part.disabled).length + ' / 3 · 눌린 흙이 평평해졌다.';
+                if (moveFocus) cells[next].focus({preventScroll:true});
+                return;
+              }
+              snapshot();
+              s.loaded = true;
+              glowLoad();
+              spendTurn();
+              close();
+              save();
+              refresh();
+              say('세 겹을 눌러 벽돌을 실었다.');
+            }
+            ops.replaceChildren(btn('흙을 한 겹 누르기', () => flatten(cells.findIndex(cell => !cell.disabled))));
+            cells[0].focus({preventScroll:true});
           },
           'minor'
         );
@@ -1623,6 +1847,30 @@
     if (game.finished) journal();
     else say('떠났던 원정으로 돌아왔다.');
   }
+  // 고센 마을 창 (최종판 P5). 마을 기록이 끝나기 전에는 장비 고르기 전에 마을로 한 번 돌아간다.
+  function villageOpenable() {
+    return villageRoad && map.id === 'kiln' && !game.finished && !game.practice && !window.VillageShell.failed && s.wrap === undefined;
+  }
+  function villageWaits() {
+    return villageOpenable() && !window.VillageShell.prefersPaper && window.VillageShell.step() !== 'done';
+  }
+  function openVillage() {
+    if (!villageOpenable()) return false;
+    stop();
+    if (dialog.open) close();
+    save();
+    return window.VillageShell.open((reason) => {
+      if (reason === 'gear' && s.delivered) chooseGear();
+      else if ((reason === 'puzzle' || reason === 'paper') && !s.delivered)
+        say(window.OnyouCampaign?.tier?.() === 0
+          ? '수첩 속 모형이에요. 짐을 진 사람이 돌아서 간 길처럼 수레를 밀어 봐요.'
+          : '수첩 속 모형이다. 마을에서 짐을 진 사람이 돌아서 간 길을 떠올리며 수레를 밀자.', 6500, true);
+      else if (reason === 'nogl')
+        say('이 기기에서는 3D 마을을 그릴 수 없어요. 수첩 모형으로 이어 가요.', 6500, true);
+      refresh();
+      canvas.focus({ preventScroll: true });
+    });
+  }
   function chooseGear() {
     const result = cartCount() + '  /  내 최단 ' + (game.bestKiln?.steps ?? s.steps ?? s.turn) + '걸음';
     if (game.practice) {
@@ -1634,9 +1882,9 @@
     }
     panel(
       '탐험대의 장비',
-      '하나만 가져갈 수 있다',
+      '어떤 장비를 가져갈까?',
       (game.previous?.[0]?.gear ? '지난번에는 ' + (game.previous[0].gear === 'flask' ? '물병을' : '렌즈를') + ' 챙겼다. ' : '') +
-      '렌즈는 더 먼 곳에서 관찰할 수 있고, 물병은 광야의 식수를 두 모금 늘린다.',
+      '렌즈로는 멀리 있는 단서를 봐. 물병을 고르면 광야에서 두 모금 더 마실 수 있어.',
       [
         [
           '관찰 렌즈',
@@ -1644,7 +1892,8 @@
             game.gear = 'lens';
             save();
             finish('관찰 렌즈 · ' + result);
-          }
+          },
+          'rd-gear-lens'
         ],
         [
           '여분 물병',
@@ -1653,7 +1902,7 @@
             save();
             finish('여분 물병 · ' + result);
           },
-          'minor'
+          'minor rd-gear-flask'
         ],
         ['다른 동선으로 다시 풀기', practice, 'minor']
       ],
@@ -1691,6 +1940,8 @@
       dirty = true;
       say(frog.late ? '조금 늦었다. 물방울만 튀었다. 다음 도약을 한 동작씩 살펴보자.' :
         '조금 이르다. 뒷다리가 아직 접혀 있다. 한 동작씩 보면 다리가 펴진다.');
+      frogMisses++;
+      showDesertPlan();
       return;
     }
     if (s.flags[frog.id]) {
@@ -1728,6 +1979,12 @@
     const fixed = new Set(s.fixed || []);
     const free = () => events.findIndex((_,i)=>!seq[i]);
     const undoIndex = () => events.findLastIndex((_,i)=>seq[i] && !fixed.has(i));
+    // 아이 흉내 50판 측정 (12-17), 8~10세: 조각 단추 셋이 모두 같은 금빛이라 첫 단추만 차례로 누르면 세 칸이 다 틀려 지워지고
+    // 같은 순서를 되풀이했다. 한 번 틀린 뒤에는 (맞은 칸이 남아 있어도) 다음 빈칸에 맞는 조각만 금빛으로 두고 나머지 조각은 보통 색으로 한다.
+    // 처음 고를 때는 그대로 둔다 (먼저 생각해 고르게). 새 문구 없음. 11~13세·14~19세는 그대로다.
+    // 초점도 금빛 조각에 둔다 (보통 색 조각에 노란 초점 테가 붙지 않게. 창을 닫았다 다시 열 때는 panel()이 같게 한다).
+    const young = window.OnyouCampaign?.tier?.() === 0;
+    let missed = fixed.size > 0;
     panel(
       '출 32:11–19·30–32',
       '진영에 도착하기 전과 후',
@@ -1752,17 +2009,20 @@
             slots.append(li);
           });
           display.textContent = message || (free()<0 ? '세 자리를 모두 채웠다.' : (free()+1)+'번째 자리에 놓을 기록을 고르자.');
+          const want = young && missed && free() >= 0 ? events[free()][1] : null;
+          const dim = want && !seq.includes(want);
           for (const [label,id] of [events[2],events[0],events[1]]) {
             if (!seq.includes(id)) ops.append(btn(label,()=>{
               seq[free()] = id;
               update();
-            }));
+            }, dim && id !== want ? 'rd-dim' : undefined));
           }
           if (free()<0) ops.append(btn('기록 대조',()=>{
             if(seq.join('')==='TVN') {
               finish('세 증언의 조사 순서 · '+s.notes.map(k=>map.signs[k]).join(' → '));
               return;
             }
+            missed = true;
             events.forEach(([,id],i)=>{
               if(seq[i]===id)fixed.add(i);
               else seq[i]=null;
@@ -1779,7 +2039,7 @@
           s.fixed = Array.from(fixed);
           save();
           paint(message);
-          ops.querySelector('button')?.focus({preventScroll:true});
+          ops.querySelector('button:not(.rd-dim)')?.focus({preventScroll:true});
         }
         paint();
       }
@@ -1802,7 +2062,8 @@
     }
     switch (map.id) {
       case 'kiln':
-        if (s.delivered) chooseGear();
+        if (s.delivered && villageWaits()) openVillage();
+        else if (s.delivered) chooseGear();
         else if (!s.loaded && near('L') && dist(s.cart, sites.L) === 0) prepareBrick();
         else if (dist(s, s.cart) === 1) move(s.cart.x - s.x, s.cart.y - s.y);
         else say(near('L') ? '작업대에 빈 수레를 대면 틀을 쓸 수 있다.' : map.hint);
@@ -1868,7 +2129,9 @@
           }
           fillFlask(false);
           say(tour ? '차양 그늘에서 쉬며 짐 속의 물로 물통을 채웠다.' : '쉬면서 물을 보충했다.');
-        } else
+        } else {
+          // 고침 76: 알림만 띄우는 '그늘 살피기'를 눌렀다. 11세 이상도 이제부터 금빛을 '길 살피기'로 옮긴다 (showDesertPlan).
+          if (!shadeAsked) { shadeAsked = true; refresh(); }
           say(
             cellShade(s.x, s.y)
               ? '지금 그늘에 서 있다. 해가 움직이기 전에 다음 길을 고르자.'
@@ -1876,6 +2139,7 @@
                 ? '현재 볕이 든 자리다. 그늘을 기다리거나 차양 아래에서 쉬어 갈 수 있다.'
                 : '현재 볕이 든 자리다. 차양 아래에서 물을 채울 수 있다.'
           );
+        }
         break;
       case 'ridge': {
         if (s.notes.length === 3) {
@@ -1939,7 +2203,7 @@
           spendTurn();
           save();
           refresh();
-          say(cloudUp() ? '아직 일행이 모이는 중이다.' : '구름이 머문다. 이제 진을 치자.');
+          say(cloudUp() ? '구름이 아직 내려와 머물지 않았다.' : '구름이 머문다. 이제 진을 치자.');
           break;
         }
         if (!s.flags[id + 'rest']) {
@@ -2071,13 +2335,13 @@
     const seen = new Set();
     let look=-1, given=false, studying=water || lens, done=have;
     const explanation = {
-      meet:'구름은 높지만 둘째 진의 일행은 아직 모이는 중이다. 다음 구름을 기다리자.',
+      meet:'구름이 아직 내려와 머물지 않았고, 일행도 아직 오는 중이다. 구름이 머물면 그때 진을 치자.',
       pitch:'첫 진처럼 구름이 장막에 닿았다. 짐을 내려놓고 진을 치자.',
       wait:'짐이 장막 옆에 있고 구름도 아직 머문다. 조금 더 쉬자.',
       leave:'구름과 장막 사이로 하늘이 보인다. 잠시 쉬었던 일행과 출발하자.'
     }[phase];
     const choices = [
-      ['meet','도착할 일행 기다리기'],
+      ['meet','구름이 머물 때까지 기다리기'],
       ['pitch','짐 내려 진 치기'],
       ['wait','이대로 쉬기'],
       ['leave','짐 메고 출발하기']
@@ -2085,7 +2349,7 @@
     const skyText = high ? '지붕과 구름 사이에 하늘이 보인다.' : '구름이 지붕 가까이 머문다.';
     const people = phase==='meet' ? '모이는 중' : phase==='pitch' ? '막 도착' :
       phase==='wait' ? '짐을 내려놓음' : '쉬고 짐을 멤';
-    panel('탐험대 이야기 · 둘째 야영지','일행에게 남길 메모','',[],(box,ops)=>{
+    panel('탐험대 이야기 · 둘째 야영지','수첩에 남길 메모','',[],(box,ops)=>{
       box.classList.add('rd-watch');
       const stage=newEl('div',undefined,'rd-look');
       const picture=newEl('canvas');
@@ -2133,7 +2397,7 @@
             if(young && id!==phase && id!==alternative) continue;
             ops.append(btn(name,()=>{
               if(id!==phase) {
-                status.textContent = id==='leave' && phase==='meet' ? '떠오른 구름 아래, 뒤에 오는 일행을 먼저 기다리자.' :
+                status.textContent = id==='leave' && phase==='meet' ? '아직 이곳에 짐을 풀기 전이다. 구름이 내려와 머무는지 먼저 지켜보자.' :
                   '짐과 하늘을 다시 보자. '+(young ? explanation : skyText+' 일행은 '+people+'.');
                 return;
               }
@@ -2209,12 +2473,21 @@
     });
     if (studying) dialogBody.querySelector('.rd-spots button').focus();
   }
+  // 탐험 입구(시간표 첫 화면)로 나간다. 원정 메뉴와 8~10세 '길 끝의 기록'이 함께 쓴다.
+  function toEntrance() {
+    save();
+    location.assign(window.OnyouCampaign.home('home'));
+  }
   function journal() {
+    // 아이 흉내 50판 (run71, 12-17), 8~10세: 일곱 현장을 다 마친 '길 끝의 기록'에는 '지도 돌아가기'만 있어,
+    // 지도의 금빛 '여정 기록 열기'와 이 창 사이를 맴돌았다 (나가는 길은 ☰ 메뉴 안의 '탐험 입구'뿐이었다).
+    // 8~10세에는 메뉴의 '탐험 입구'를 이 창에 금빛으로 꺼내 두고 '지도 돌아가기'는 보통 색으로 둔다. 새 문구 없음, 11세 이상은 그대로.
+    const exit = game.finished && !tour && window.OnyouCampaign?.tier?.() === 0;
     panel(
       '출애굽기 원정',
       game.finished ? '길 끝의 기록' : '길에서 남긴 기록',
       game.entries.length ? '' : '아직 첫 현장을 걷고 있다.',
-      [['지도 돌아가기', close]],
+      exit ? [['탐험 입구', toEntrance], ['지도 돌아가기', close, 'minor']] : [['지도 돌아가기', close]],
       (box, ops) => {
         const found = game.entries.filter(e => e.sketch).length + Number(!game.finished && !!s.sketch);
         box.insertBefore(newEl('p','탐험대 비밀 그림 ' + found + ' / 7' + (!game.finished && s.sketch ? ' · ' + map.sketch.name : ''),'rd-discovery'), ops);
@@ -2263,7 +2536,7 @@
     }
     panel('출애굽기', '원정 메뉴', '이 기기에 자동 저장된다.', [
       ['지도 돌아가기', close],
-      ['탐험 입구', () => { save(); location.assign(window.OnyouCampaign.home('home')); }, 'minor'],
+      ['탐험 입구', toEntrance, 'minor'],
       ['나일강 부두 탐험', () => { close(); document.getElementById('cx-quay').click(); }],
       ['물벽 사이로', () => { location.hash = map.id === 'sea' ? 'crossing-journey' : 'crossing'; }],
       [
@@ -2625,7 +2898,7 @@
   };
   let lastKey = 0;
   addEventListener('keydown', (e) => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey || document.hidden) return;
+    if (dialog.open || window.VillageShell?.isOpen || e.ctrlKey || e.metaKey || e.altKey || document.hidden) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (map.id==='desert' && (k==='g' || (k==='Escape' && (plan || walking)))) {
       e.preventDefault();
@@ -2661,6 +2934,13 @@
     refresh();
   });
   addEventListener('hashchange', () => location.reload());
+  // 뒤로 가기로 돌아온 화면은 그 사이 다른 화면이 남긴 기록을 다시 읽는다.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    try {
+      if (localStorage.getItem(key) !== storedRaw) location.reload();
+    } catch {}
+  });
   document.addEventListener('visibilitychange', () => {
     clearCheck();
     stop();
@@ -2679,9 +2959,12 @@
     refresh();
     tune();
   });
+  $('rd-village').onclick = () => openVillage();
   refresh();
   tune();
   raf = requestAnimationFrame(frame);
+  // 처음 들어온 고센 (수레를 아직 한 번도 밀지 않았고 마을에서 모형을 펴기 전): 3D 마을부터 연다.
+  const villageFirst = villageOpenable() && !window.VillageShell.prefersPaper && !s.turn && !s.delivered && !game.entries.length && !['puzzle', 'return', 'done'].includes(window.VillageShell.step());
   if (tour) {
     $('rd-book').hidden = true;
     root.querySelector('.rd-word').lastChild.textContent = practiceDesert ? ' 수르 광야' : ' 후반 원정 · 광야';
@@ -2695,4 +2978,5 @@
     } catch {}
   } else if (game.finished) journal();
   else if (map.id === 'desert' && s.water < 0) exhausted();
+  else if (villageFirst) openVillage();
 })();

@@ -101,7 +101,11 @@ const [out, staging] = process.argv.slice(2);
     await shot('06-바닷길복귀',back);
     assert.deepEqual(await crossing(),paused);
     await p.locator('#cx-road').tap();
-    await p.waitForURL(trip.href+'#road');
+    // 최종판 P5 (12-16): 표지의 원정 입구는 3D 고센 마을을 붙인 '#road-goshen'이다. 새 원정은 마을 창부터 여는데,
+    // 이 시험은 WebGL을 끈 브라우저라 마을 창이 스스로 닫히고 2D 지도(수첩 모형)로 이어 간다.
+    await p.waitForURL(trip.href+'#road-goshen');
+    await p.waitForFunction(()=>document.querySelector('#rd-village') && window.VillageShell && !window.VillageShell.isOpen,null,{timeout:30000});
+    assert(await p.evaluate(()=>window.VillageShell.failed),'WebGL이 없으면 마을 창이 닫혔다고 기록한다');
     await p.setViewportSize(portrait);
     await hit('수레 밀기').tap();
     const moved = await road();
@@ -116,7 +120,7 @@ const [out, staging] = process.argv.slice(2);
     assert.deepEqual(await road(),moved);
     await enter();
     await p.locator('#cx-road').tap();
-    await p.waitForURL(trip.href+'#road');
+    await p.waitForURL(trip.href+'#road-goshen');
     await hit('원정 메뉴').tap();
     assert.deepEqual(await road(),moved);
     await hit('물벽 사이로').tap();

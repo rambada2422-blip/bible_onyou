@@ -1,7 +1,7 @@
 // A continuous first-person crossing. Only the travellers' choices are fictional.
 (() => {
   'use strict';
-  if (['#road', '#road-arrival', '#guided', '#desert-campaign'].includes(location.hash)) return;
+  if (['#road', '#road-arrival', '#road-goshen', '#guided', '#desert-campaign'].includes(location.hash)) return;
   const fromJourney = location.hash === '#crossing-journey';
   // 후반 원정에서 들어온 길. 건너편에 닿으면 본편의 건너편 물가로 돌아가 소고를 만난다.
   // 길 고르기와 되짚는 걸음은 세 친구의 일이다. 바다가 갈라지고 닫히는 일은 본문대로다.
@@ -45,11 +45,13 @@
         ? Number.isSafeInteger(e.tries)&&e.tries>=0&&(e.lift==null||coord(e.lift))
         : !e.bag&&windActions.includes(e.action)&&Number.isSafeInteger(e.n)&&e.n>0));
   }
+  // 이어 걸을 수 있는 기록의 모양. 쓰기 앞에서도 같은 기준으로 예전 기록을 따로 남길지 정한다 (12-16 저장 점검 H6).
+  const readable = r => r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit;
   function load() {
     const first = fresh();
     try {
       const r = JSON.parse(localStorage.getItem(key));
-      if (r?.v === 1 && Number.isFinite(r.x) && Number.isFinite(r.z) && r.z >= 0 && r.z <= limit) {
+      if (readable(r)) {
         const restored = { ...first, ...r, x: clamp(r.x, -1, 1) };
         if (!Array.isArray(restored.track)) restored.track = [];
         if (!restored.trails || typeof restored.trails !== 'object' || Array.isArray(restored.trails)) restored.trails = {};
@@ -241,6 +243,7 @@
   }
   function save() {
     try {
+      if (window.OnyouCampaign && !window.OnyouCampaign.keepBrokenBeforeWrite(key, readable)) { saveAlert.hidden = false; return; }
       localStorage.setItem(key, JSON.stringify(s));
       saveAlert.hidden = true;
     } catch { saveAlert.hidden = false; }
@@ -703,7 +706,7 @@
             if (mode !== 'end' || document.hidden) return;
             stroke(hit.rim, true);
             by('eyebrow').textContent =
-              '건너편의 답가   ' +
+              '내 소고 메아리   ' +
               sequence
                 .slice(0, index + 1)
                 .map((h) => (h.rim ? '딱' : '둥'))
@@ -729,8 +732,23 @@
       save();
       echo(s.song);
       by('detail').textContent =
-        '내 가락에 건너편의 소고가 답한다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
+        '『탐험대 이야기』 내 가락이 메아리로 돌아온다.\n미리암과 여인들이 소고를 들고 춤추었다.  출 15:20–21';
+      songLead(false);
     }
+  }
+  // 아이 흉내 50판 (run70, 12-17), 8~10세: '건너편의 노래'에서 소고 장단(세 번)을 친 뒤에도 '소고 두드리기'만 진한 단추라,
+  // 봇은 다른 단추를 찾다 '다른 길로 건너기'를 골라 바다를 처음부터 다시 건넜다. 장단을 마친 뒤에는 진한 단추를
+  // '원정에서 계속'(원정에서 오지 않았으면 '일곱 현장 원정')으로 옮긴다. 다른 장면의 '다 마친 뒤 나가는 단추만 진하게'와 같다.
+  // 단추 글·차례·동작은 그대로이고 소고는 계속 칠 수 있다. 초점은 장단을 치는 중에는 옮기지 않고, 창을 다시 열 때만 그 단추에 둔다.
+  // 11~13세·14~19세와 후반 원정(#crossing-campaign)은 그대로다.
+  function songLead(focus) {
+    if (tour || mode !== 'end' || settings.tier() !== 0 || s.song?.length !== 3) return;
+    const list = by('choices'),
+      next = [...list.children].find((b) => b.textContent === (fromJourney ? '원정에서 계속' : '일곱 현장 원정'));
+    if (!next || next.classList.contains('cx-primary')) return;
+    list.querySelector('.cx-primary')?.classList.remove('cx-primary');
+    next.classList.add('cx-primary');
+    if (focus) next.focus({ preventScroll: true });
   }
   function ending() {
     s.z = limit;
@@ -784,6 +802,7 @@
         ]
       ]
     );
+    songLead(true);
   }
   function actDown() {
     if (mode !== 'walk' || heldAction) return;
