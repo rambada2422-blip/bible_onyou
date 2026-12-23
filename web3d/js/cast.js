@@ -24,6 +24,8 @@
   }
   function parse(buffer) {
     const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(window.MeshoptDecoder);
+    // 한 파일로 묶은 판은 인터넷 읽기(fetch)가 막힌 곳에서도 열린다. 그림을 <img>로 읽게 한다.
+    if (window.OnyouCast) loader.register(p => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'onyou-img' }; });
     return window.MeshoptDecoder.ready.then(() => new Promise((ok, no) => loader.parse(buffer, '', ok, no)));
   }
 
