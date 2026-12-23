@@ -2,7 +2,7 @@
 //   1) 첫 화면 '다른 탐험'에서 들어가 → 친구 그림을 눌러 출발 → 화면을 밀어 양 셋을 데려다줌 → 바다가 열림 → 건넘 → 사진 → 다음 친구로 다시 시작
 //   2) 콕 눌러서만 걷기 · 다른 가족에게 데려가도 막히지 않음 · 소리를 끄고 다시 열어도 꺼져 있음
 //   3) 컴퓨터 화살표 키 · 움직임 줄이기
-//   4) 아무것도 하지 않아도 손짓이 나오고, 정해진 시간이 지나면 바다가 스스로 열려 건널 수 있음
+//   4) 아무것도 하지 않아도 손짓이 나오고 건널 수 있음. 바다가 열리는 때는 양을 다 데려다준 아이나 가만히 있던 아이나 똑같다 (공통규칙서 3.3: 놀이가 기적을 일으키지 않는다)
 //   5) 3D를 열 수 없는 기기 · 깨진 저장 · 묶은 파일(dist/red-sea.html, red-sea-alone.html)
 'use strict';
 const assert = require('node:assert/strict');
@@ -41,9 +41,10 @@ async function finger(p) {
   };
 }
 async function run(p, move, stop, max = 75000) {
-  const from = Date.now(), seen = {};
+  const from = Date.now(), seen = {}, begun = (await peek(p)).t; let home = null;
   while (Date.now() - from < max) {
-    const s = await peek(p); if (!seen[s.phase]) { seen[s.phase] = (Date.now() - from) / 1000; }
+    const s = await peek(p); if (!seen[s.phase]) { seen[s.phase] = +(s.t - begun).toFixed(1); if (s.phase === 'open') seen.night = s.clock; }
+    if (home === null && s.phase === 'beach' && s.families.every(f => f.home)) seen.allHome = home = s.clock;
     if (s.phase === stop) { await move(null, s); return { s, seen }; }
     if (s.phase === 'beach') {
       const g = aim(s); if (!g) { await move(null, s); await p.waitForTimeout(60); continue; } // 셋 다 데려다준 뒤 바다가 열리기 전
@@ -69,7 +70,8 @@ async function touch(browser, origin) {
   await hand.push(0, 1); await p.waitForTimeout(700); assert.ok((await peek(p)).d > first.d + 0.5, '밀자마자 걸어야 한다'); await shot(p, '02-양데려다주기');
   let lifted = 0;
   const { s, seen } = await run(p, async v => { if (v) await hand.push(...v); else { await hand.lift(); lifted++; } }, 'end');
-  assert.ok(lifted && s.lambs.every(l => l.state === 'pose')); assert.ok(seen.end < 60, '1분 안에 이어진다: ' + seen.end + '초');
+  assert.ok(lifted && s.lambs.every(l => l.state === 'pose')); assert.ok(seen.end < 62, '1분 안팎에 이어진다: ' + seen.end + '초');
+  assert.ok(seen.allHome < 30 && seen.night > 33.9 && seen.night < 34.6, '양을 일찍 다 데려다주어도 바다는 제시간에 열린다: ' + JSON.stringify(seen));
   await p.locator('#rw-end').waitFor(); await p.waitForTimeout(900); await shot(p, '03-사진');
   assert.match(await p.locator('#rw-photo').getAttribute('src'), /^data:image/);
   assert.ok(JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY)).friends[friend], '건넌 친구가 저장된다');
@@ -85,11 +87,20 @@ async function taps(browser, origin) {
   const p = await page(browser, '콕', { ...PHONE, viewport: { width: 360, height: 640 } });
   await p.goto(origin + '/red-sea/index.html'); await p.locator('.rw-friends [data-friend=hyu]').tap();
   const go = async (x, d) => { const at = await p.evaluate(([a, b]) => window.RedSeaRun.spot(a, b), [x, d]), v = p.viewportSize(); await p.touchscreen.tap(Math.max(8, Math.min(v.width - 8, at.x)), Math.max(70, Math.min(v.height - 12, at.y))); };
-  for (let i = 0; i < 60; i++) { const s = await peek(p); if (s.lambs.some(l => l.state === 'follow')) break; const g = aim(s); await go(g.x, g.d); await p.waitForTimeout(450); }
-  let s = await peek(p); const l = s.lambs.find(o => o.state === 'follow'); assert.ok(l, '콕 눌러 양을 만난다');
-  const wrong = s.families.find(f => f.ribbon !== l.ribbon && !f.home);
-  for (let i = 0; i < 16; i++) { s = await peek(p); if (Math.hypot(wrong.x - s.x, wrong.d - s.d) < 2) break; await go(wrong.x, wrong.d - 1.4); await p.waitForTimeout(400); }
-  s = await peek(p); assert.equal(s.families.find(f => f.ribbon === wrong.ribbon).home, false, '다른 가족에게는 돌아가지 않는다'); assert.equal(s.lambs.find(o => o.ribbon === l.ribbon).state, 'follow', '양은 계속 따라온다');
+  // 짝이 아닌 가족 곁(2.25m 안)에 서 본다. 자리는 할 때마다 섞이므로, 가는 길에 양이 먼저 제 가족에게 돌아가면 새 판에서 다시 해 본다.
+  let met = false, s;
+  for (let turn = 0; turn < 5 && !met; turn++) {
+    if (turn) { await p.reload(); await p.locator('.rw-friends [data-friend=hyu]').tap(); }
+    for (let i = 0; i < 40 && !met; i++) {
+      s = await peek(p); assert.ok(s.families.every(f => !f.home || s.lambs.find(o => o.ribbon === f.ribbon).state === 'home'), '짝이 맞는 양만 돌아간다');
+      const mine = s.lambs.find(o => o.state === 'follow'), wrong = mine && s.families.filter(f => !f.home && !s.lambs.some(o => o.state === 'follow' && o.ribbon === f.ribbon)).sort((a, b) => Math.hypot(a.x - s.x, a.d - s.d) - Math.hypot(b.x - s.x, b.d - s.d))[0];
+      if (s.families.every(f => f.home) || mine && !wrong) break;
+      if (!wrong) { const g = aim(s); await go(g.x, g.d); await p.waitForTimeout(400); continue; }
+      if (Math.hypot(wrong.x - s.x, wrong.d - s.d) < 2.15) { met = true; await p.waitForTimeout(250); const now = await peek(p); assert.equal(now.families.find(f => f.ribbon === wrong.ribbon).home, false, '다른 가족에게는 돌아가지 않는다'); assert.equal(now.lambs.find(o => o.ribbon === mine.ribbon).state, 'follow', '양은 계속 따라온다'); break; }
+      await go(wrong.x, wrong.d - 1.4); await p.waitForTimeout(400);
+    }
+  }
+  assert.ok(met, '다른 가족 곁에 서 보았다');
   assert.doesNotMatch(await p.locator('#rw-game').innerText(), /실패|틀렸|점수/); await shot(p, '04-다른가족');
   let last = 0; const r = await run(p, async (v, now, g) => { if (v && Date.now() - last > 380) { last = Date.now(); await go(g.x, g.d); } }, 'end', 90000);
   await p.locator('#rw-end').waitFor(); assert.ok(r.seen.end);
@@ -112,7 +123,8 @@ async function idle(browser, origin) {
   const p = await page(browser, '가만히', PHONE);
   await p.goto(origin + '/red-sea-alone.html'); assert.equal(await p.locator('#rw-home').isVisible(), false);
   await p.locator('.rw-friends [data-friend=choeon]').tap(); await until(p, s => s.hint, 4000, '손짓 안내가 나와야 한다'); await shot(p, '06-손짓');
-  const s = await until(p, o => o.phase === 'cross', 110000, '바다는 놀이와 상관없이 열려야 한다'); assert.ok(s.open > 0.99); assert.ok(s.lambs.every(l => l.state === 'home' || l.state === 'follow'), '양이 모두 가족에게 돌아가 있다');
+  const early = await until(p, o => o.phase === 'open', 60000, '밤이 지나면 바다가 열려야 한다'); assert.ok(early.clock > 33.9 && early.clock < 34.6, '열리는 때는 늘 같다: ' + early.clock);
+  const s = await until(p, o => o.phase === 'cross', 30000, '바다는 놀이와 상관없이 열려야 한다'); assert.ok(s.open > 0.99); assert.ok(s.lambs.every(l => l.state === 'home' || l.state === 'follow'), '양이 모두 가족에게 돌아가 있다');
   await until(p, o => o.hint, 5000, '바닷길에서도 손짓이 나와야 한다'); const hand = await finger(p); await run(p, async v => { if (v) await hand.push(...v); else await hand.lift(); }, 'end'); await p.context().close();
 }
 

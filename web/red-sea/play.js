@@ -3,7 +3,8 @@
  *
  * 지키는 것 (공통규칙서 3.3)
  * - 바다는 놀이의 성공 때문에 열리지 않는다. 모세는 처음부터 손을 내밀고 있고 바람은 처음부터 분다.
- *   아이가 아무것도 하지 않아도 정해진 시간(NIGHT)이 지나면 바다가 열린다.
+ *   바다는 오직 밤 시간(NIGHT)이 다 지났을 때 열린다. 양을 다 데려다주어도 빨라지지 않고, 못 데려다주어도 늦어지지 않는다.
+ *   일찍 끝낸 아이에게는 양 한 마리가 또 장난을 치러 나온다.
  * - 양을 데려다주는 일은 『탐험대 이야기』다. '실패', 점수, 목숨은 없다. 다른 가족에게 가면 양이 도로 따라올 뿐이다.
  * - 말씀 두 줄은 이미 검토를 거친 본편 문장(web/js/red-sea.js, 출 14:21·22)을 줄인 것이다.
  */
@@ -11,7 +12,7 @@
   'use strict';
   const { S, clamp } = window.RedSeaWorld, T = window.THREE, settings = window.OnyouCampaign;
   const $ = id => document.getElementById('rw-' + id), game = $('game'), canvas = $('view');
-  const KEY = 'onyou.redsea.walk.v1', NIGHT = 80, SPEED = 4.7;
+  const KEY = 'onyou.redsea.walk.v1', NIGHT = 34, SPEED = 4.7;
   const alone = window.RedSeaAlone === true;
   const FRIENDS = [
     { id: 'choeon', name: '최온', color: '#e8574a', x: 1.3 },
@@ -182,10 +183,10 @@
       k.model.express('smile', 2); hopUp(k, 0.55);
     }
     world.faceLight = 0; $('cover').hidden = true; $('lambs').hidden = false;
-    $('goal').textContent = '양을 가족에게 데려다주자!'; $('goal').hidden = false; holdUntil = 6;
+    $('goal').hidden = false; holdUntil = 6;
     world.open = 0; walkTo = null; Object.assign(input, { x: 0, y: 0, id: null, drag: false });
     stirred = false; setPhase('beach'); canvas.focus({ preventScroll: true });
-    say(hero.name + ' 출발. 리본이 같은 가족에게 양 세 마리를 데려다주세요.');
+    say('탐험대 이야기. ' + hero.name + ' 출발. 리본이 같은 가족에게 양 세 마리를 데려다주세요.');
   }
 
   /* ------------------------------------------------------------------ 조작: 화면 어디든 밀면 그쪽으로 걷고, 짧게 누르면 그 자리로 간다 */
@@ -196,10 +197,10 @@
     for (let s = 1; s < 45; s += 0.35) { const x = o.x + v.x * s, y = o.y + v.y * s, d = -(o.z + v.z * s); if (y <= ground(x, d) + 0.15) return { x, d }; }
     return null;
   }
-  // 누른 자리로 갈 곳. 바닷길에서는 언덕에 가려 발밑이 잡히거나 하늘을 눌러도, 아이보다 위쪽을 눌렀으면 앞으로 걷는다.
+  // 누른 자리로 갈 곳. 바닷길에서는 언덕에 가려 발밑이 잡히거나 하늘을 눌러도 앞으로 걷는다. 뒤로 가는 것은 아이보다 확실히 아래쪽을 눌렀을 때뿐이다.
   function placeAt(cx, cy) {
     const to = groundAt(cx, cy); if (phase !== 'cross') return to;
-    const me = spot(hero.x, hero.d); if (cy > me.y - 12) return to;
+    const me = spot(hero.x, hero.d); if (cy > me.y + 24 && to && to.d < hero.d - 1) return to;
     const d = Math.max(to ? to.d : 0, hero.d + 7), r = canvas.getBoundingClientRect();
     return { x: to && to.d > hero.d + 3 ? to.x : hero.x + (cx - me.x) / r.width * 5, d };
   }
@@ -307,7 +308,7 @@
       if (phase === 'beach' && l.cry < 0) { l.cry = 4 + Math.random() * 2; sound.bleat(1.1, 0.06); }
     } else if (l.state === 'home') {
       const f = l.family, a = phase === 'beach' || f.d < 6 ? 0.85 : 1.1; follow(l, f.x - 0.75, f.d - a * (phase === 'beach' ? 0.6 : 0.8), dt, 4.6, 0.25); if (l.v > 1.2) hopUp(l, 0.24, 0.34);
-      if (phase === 'cross' && f.d > 3 && dist(l, hero) < 2.6) { l.state = 'follow'; l.joined = t; l.cry = 9; hopUp(l, 0.5); sound.bleat(1.3, 0.1); sparks.burst(l.x, ground(l.x, l.d) + 0.7, l.d, 8, { colors: [l.ribbon.hex, '#ffffff'], speed: 1.4, up: 2 }); }
+      if (phase === 'cross' && f.d > 3 && dist(l, hero) < 2.6) { l.state = 'follow'; l.joined = t + lambs.indexOf(l) * 0.001; l.cry = 9; hopUp(l, 0.5); sound.bleat(1.3, 0.1); sparks.burst(l.x, ground(l.x, l.d) + 0.7, l.d, 8, { colors: [l.ribbon.hex, '#ffffff'], speed: 1.4, up: 2 }); }
     }
   }
   function join(l) {
@@ -321,7 +322,14 @@
     hopUp(l, 0.95, 0.6); f.people.forEach((p, i) => { p.jump = 0.0001 + i * 0.0002; }); greet(hero); hero.model.express('smile', 2.5); eye.shake = Math.max(eye.shake, 0.05);
     sound.home(n - 1); sound.bleat(1.4); if (navigator.vibrate && !reduced) try { navigator.vibrate(35); } catch (_) { /* 진동이 없는 기기 */ }
     sparks.burst(f.x, 1.5, f.d, 34, { colors: [f.ribbon.hex, '#ffffff', '#ffe08a'], speed: 2.8, up: 3.4, life: 1.2, size: 110 });
+    if (n === 3) { families.forEach(o => { o.joy = 2.2; o.people.forEach((p, i) => { p.jump = p.jump || 0.0001 + i * 0.0002; }); }); kids.forEach((k, i) => setTimeout(() => hopUp(k, 0.6), i * 120)); } // 양 셋이 모두 돌아간 기쁨은 그 자리에서 나눈다
     say('양 ' + n + '마리가 가족에게 돌아갔어요.');
+  }
+  // 셋 다 돌아간 뒤에도 밤이 남아 있으면, 가장 먼저 돌아간 양이 또 놀러 나온다
+  function wander() {
+    const l = lambs.slice().sort((a, b) => a.joined - b.joined)[0], f = l.family;
+    l.path = [[1.1, -5.7], [-1.0, -5.9], [2.3, -4.1], [-0.4, -3.6]].map(([x, d]) => ({ x, d })).sort((a, b) => dist(b, hero) - dist(a, hero))[Math.floor(Math.random() * 2)];
+    f.home = false; f.shake = 1; l.family = null; l.state = 'dash'; l.way = 'wait'; l.joined = t; quiet = 0; hopUp(l, 0.8, 0.5); sound.bleat(1.5); say('양 한 마리가 또 놀러 나왔어요.');
   }
   const target = () => lambs.filter(l => l.state === 'follow').sort((a, b) => a.joined - b.joined)[0] || lambs.filter(l => l.state !== 'home').sort((a, b) => (a === trick ? -9 : 0) - (b === trick ? -9 : 0) || dist(a, hero) - dist(b, hero))[0];
   function beach(dt) {
@@ -334,10 +342,11 @@
     if (hero.d > 2.45 && hero.v > 0.2 && stuck <= 0) { stuck = 0.8; sound.splash(); hero.model.express('wonder', 1); sparks.burst(hero.x, 0.1, hero.d + 0.3, 14, { colors: ['#e9fbff', '#9fe3ee'], speed: 1.4, up: 2.2, life: 0.6, size: 60 }); }
     stuck -= dt;
     // 바람은 처음부터 분다. 물은 놀이와 상관없이 조금씩 물러난다.
-    world.open = Math.max(world.open, 0.16 * S(8, 60, clock)); world.wind.uniforms.uWind.value = 0.3 + 0.3 * S(5, 50, clock); sound.wind(0.35 + 0.3 * S(5, 50, clock));
+    world.open = Math.max(world.open, 0.16 * S(6, NIGHT, clock)); world.wind.uniforms.uWind.value = 0.3 + 0.35 * S(4, NIGHT, clock); sound.wind(0.35 + 0.35 * S(4, NIGHT, clock));
     if (since > holdUntil) $('goal').hidden = true;
-    const done = families.every(f => f.home);
-    if (done && families.every(f => f.joy < 1.1) || clock > NIGHT) dayBreaks(done);
+    world.sky.uniforms.uSpin.value = spin = clock / NIGHT * 0.5; // 놀이와 상관없이 별이 돌며 밤이 지나간다
+    if (families.every(f => f.home && !f.joy) && clock < NIGHT - 7) wander();
+    if (clock > NIGHT) dayBreaks();
     hint();
   }
   // 손짓 안내: 처음 1.2초 동안 움직이지 않으면 손가락 그림이 양 쪽으로 미는 모습을 보여 준다
@@ -350,23 +359,23 @@
   const goalOf = () => { const l = target(); return !l ? { x: 0, d: 3 } : l.state === 'follow' ? families.find(f => f.ribbon === l.ribbon) : l; };
 
   /* ------------------------------------------------------------------ 밤이 지나고 바다가 열린다 (출 14:21) */
-  function dayBreaks(done) {
+  function dayBreaks() {
     setPhase('open'); startOpen = world.open; walkTo = null; $('stick').hidden = $('hand').hidden = $('goal').hidden = true; input.x = input.y = 0;
-    // 데려다주지 못한 양은 가족이 불러 스스로 돌아간다. 한 마리도 남지 않는다.
-    if (!done) for (const l of lambs) if (l.state !== 'home') { l.state = 'home'; l.family = families.find(f => f.ribbon === l.ribbon); l.family.home = true; chip(l).className = 'home'; }
-    verse('하나님이 밤새 강한 동풍을 불게 하셔서 바닷물이 물러갔다.', '출 14:21');
-    kids.forEach(k => k.model.express('wonder', 5)); say('하나님이 밤새 강한 동풍을 불게 하셔서 바닷물이 물러갔다. 출애굽기 14장 21절.');
+    // 따라오던 양은 아이와 함께 건너고, 나머지는 가족이 불러 스스로 돌아간다. 한 마리도 남지 않는다.
+    for (const l of lambs) if (l.state === 'wait' || l.state === 'dash') { l.state = 'home'; l.family = families.find(f => f.ribbon === l.ribbon); l.family.home = true; chip(l).className = 'home'; }
+    verse('모세가 손을 내밀자, 하나님이 밤새 강한 동쪽 바람을 불게 하셔서 바닷물이 물러갔다.', '출 14:21');
+    kids.forEach(k => k.model.express('wonder', 5)); say('모세가 손을 내밀자, 하나님이 밤새 강한 동쪽 바람을 불게 하셔서 바닷물이 물러갔다. 출애굽기 14장 21절.');
     sound.wind(1); sound.rumble(1); if (navigator.vibrate && !reduced) try { navigator.vibrate([60, 90, 60, 90, 160]); } catch (_) { /* 진동이 없는 기기 */ }
   }
   function verse(text, ref) { const s = document.createElement('small'); s.textContent = ref; $('verse').replaceChildren(text, s); $('verse').hidden = false; }
-  const OPEN = 5.6;
+  const OPEN = 6;
   function opening(dt) {
-    const k = S(0.5, 4.9, since); world.open = startOpen + (1 - startOpen) * Math.pow(k, 0.85); spin = S(0, 5, since) * 1.5; world.sky.uniforms.uSpin.value = spin;
+    const k = S(0.5, 4.9, since); world.open = startOpen + (1 - startOpen) * Math.pow(k, 0.85); spin = 0.5 + S(0, 5, since) * 1.5; world.sky.uniforms.uSpin.value = spin;
     world.dawn = 0.12 + 0.16 * S(1, 5, since); world.wind.uniforms.uWind.value = 0.6 + 0.4 * Math.sin(Math.PI * clamp(since / 5, 0, 1)); world.spray.uniforms.uBurst.value = Math.sin(Math.PI * k);
     eye.shake = reduced ? 0 : 0.10 * Math.sin(Math.PI * clamp(since / 4.8, 0, 1)); journey = clamp((since - 1.4) / 4, 0, 1);
     kids.forEach((a, i) => { const x = [0, -1.25, 1.25][a === hero ? 0 : a.follow < 0 ? 1 : 2]; follow(a, x, a === hero ? -3.4 : -4.1, dt, 3.4, 0.2); if (a.v < 0.4) a.yaw = turnTo(a.yaw, Math.PI, dt * 6); });
     if (since > 3.9) for (const f of families) f.walk = 1;
-    if (since > OPEN) { setPhase('cross'); hero.idle = 0; $('verse').hidden = true; sound.rumble(0.22); sound.wind(0.5); sound.rewindMusic(); sound.music(true); hopUp(hero, 0.35); world.wind.uniforms.uWind.value = 0.55; world.spray.uniforms.uBurst.value = 0; say('바다 가운데 길이 열렸어요. 앞으로 달려 건너세요.'); }
+    if (since > OPEN) { setPhase('cross'); hero.idle = 0; sound.rumble(0.22); sound.wind(0.5); sound.rewindMusic(); sound.music(true); hopUp(hero, 0.35); world.wind.uniforms.uWind.value = 0.55; world.spray.uniforms.uBurst.value = 0; say('바다 가운데 길이 열렸어요. 앞으로 달려 건너세요.'); }
   }
 
   /* ------------------------------------------------------------------ 물벽 사이를 건넌다 (출 14:22) */
@@ -374,7 +383,7 @@
     if (seen[id]) return; seen[id] = true; save.found[id] = true; keep();
     // 얼굴이 보이는 자리에서 찍는다. 화면은 다음 그림에서 바로 제자리로 돌아온다.
     const p = camera.position.clone(), q = camera.quaternion.clone(), y = ground(hero.x, hero.d), side = id === 'wall' ? Math.sign(hero.x - center(hero.d)) : id === 'wave' ? pal.side : 0;
-    if (id === 'back') { camera.position.set(hero.x + 1.2, y + 1.5, -hero.d - 3.6); camera.lookAt(hero.x, y + 2.3, -hero.d + 6); }
+    if (id === 'back') { const s = hero.x > center(hero.d) ? -1 : 1; camera.position.set(hero.x + s * 1.2, y + 1.5, -hero.d - 3.6); camera.lookAt(hero.x + s * 0.3, y + 2.3, -hero.d + 6); }
     else { camera.position.set(hero.x - side * 2.5, y + 1.5, -hero.d - 2.1); camera.lookAt(hero.x + side * 0.45, y + 1.05, -hero.d); }
     // 카메라와 아이 사이에 선 이는 이 한 장에서만 비켜 준다
     const reach = camera.position.distanceTo(hero.model.group.position) + 0.4, hidden = [...families.flatMap(f => f.people), ...mates(), ...lambs, ...(id === 'wave' ? [] : [pal])].map(a => a.model.group).filter(g => g.visible && g.position.distanceTo(camera.position) < reach);
@@ -395,8 +404,11 @@
     backing = w.y < -0.45 && hero.d > 6 && hero.d < 50 ? backing + dt : Math.max(0, backing - dt * 2);
     if (backing > 0.55 && !seen.back && !cinema) { cinema = { from: t, len: 2.5 }; hero.model.express('wonder', 2.4); sound.found(2); setTimeout(() => phase === 'cross' && moment('back'), 1250); }
     if (cinema && t > cinema.from + cinema.len) cinema = null;
-    if (since > 1 && since < 5.2 && hero.d > 3 && $('verse').hidden && !seen.line) { seen.line = true; verse('양쪽에 물이 벽처럼 섰다.', '출 14:22'); setTimeout(() => { if (phase === 'cross') $('verse').hidden = true; }, 3400); }
-    world.dawn = Math.max(world.dawn, 0.28 + 0.42 * S(8, 54, hero.d));
+    // 앞의 말씀을 다 읽을 틈을 주고, 물벽 사이에 들어서면 다음 말씀이 나온다
+    if (!seen.line && since > 1.8 && !$('verse').hidden) $('verse').hidden = true;
+    if (!seen.line && since > 2 && hero.d > 7) { seen.line = since; verse('이스라엘 백성은 마른 땅을 걸었다. 양쪽에는 물이 벽처럼 서 있었다.', '출 14:22'); say('이스라엘 백성은 마른 땅을 걸었다. 양쪽에는 물이 벽처럼 서 있었다. 출애굽기 14장 22절.'); }
+    if (seen.line && since > seen.line + 5) $('verse').hidden = true;
+    world.dawn = Math.max(world.dawn, 0.28 + 0.27 * S(8, 54, hero.d));
     if (hero.d > 55.5) arrive();
     hint();
   }
@@ -411,7 +423,7 @@
   }
   const POSE = 59;
   function shore(dt) {
-    world.dawn = 0.7 + 0.3 * S(0, 2.2, since);
+    world.dawn = Math.max(world.dawn, 0.55 + 0.23 * S(0, 2.2, since)); // 해가 막 뜨려는 빛에서 멈춘다. 물이 돌아온 때는 날이 샐 무렵이다 (출 14:27)
     kids.forEach(a => { const x = a === hero ? 0 : a.follow * 1.1; if (follow(a, x, a === hero ? POSE : POSE - 0.35, dt, 5.6, 0.12)) a.yaw = turnTo(a.yaw, Math.PI, dt * 9); });
     lambs.forEach((l, i) => { if (follow(l, [-0.95, 0.05, 1.05][i], POSE + [0.95, 1.2, 0.9][i], dt, 6, 0.15)) l.yaw = turnTo(l.yaw, Math.PI + [0.4, 0.1, -0.4][i], dt * 7); });
     if (phase === 'shore' && since > 2.2 && !shore.wave) { shore.wave = true; kids.forEach((k, i) => { greet(k); setTimeout(() => hopUp(k, 0.55, 0.55), 160 + i * 110); }); lambs.forEach((l, i) => setTimeout(() => hopUp(l, 0.45), 260 + i * 120)); sparks.burst(0, ground(0, POSE) + 2.4, POSE, 60, { colors: ['#ffe08a', '#ffffff', '#ff9d7a', '#9ff0ee'], speed: 3.4, up: 3, life: 1.6, size: 80, g: 3 }); }
@@ -460,7 +472,7 @@
     else if (phase === 'beach') { // 아직 만나지 못한 양이 화면 뒤로 숨지 않을 만큼 물러선다
       const back = Math.max(6.4, ...lambs.filter(l => l.state === 'wait' || l.state === 'dash').map(l => hero.d - l.d + 4.2)); wantP.set(hero.x * 0.55, y + 3.9 + (back - 6.4) * 0.35, -hero.d + back); wantT.set(hero.x * 0.5, 0.75, -hero.d - 5.2); fov = 36; }
     else if (phase === 'open') { const k = S(0, 1.2, since) * (1 - S(4.7, OPEN, since)); wantP.set(0, 3 + 5 * k, 8.8 + 4.5 * k); wantT.set(0.3 * k, 0.8 - 0.6 * k, -4 - 13 * k); fov = 38 + 5 * k; }
-    else if (phase === 'cross') { const c = center(hero.d + 3), run = clamp(hero.v / SPEED, 0, 1); wantP.set(hero.x * 0.7 + center(hero.d - 4) * 0.3, y + 2.2, -hero.d + 5); wantT.set(hero.x * 0.45 + c * 0.55, y + 1.9, -hero.d - 6.5); fov = 37 + 4 * run; if (cinema) { wantP.set(hero.x + 1.5, y + 1.35, -hero.d - 4.2); wantT.set(hero.x * 0.5, y + 3.3, -hero.d + 12); fov = 42; } }
+    else if (phase === 'cross') { const c = center(hero.d + 3), run = clamp(hero.v / SPEED, 0, 1); wantP.set(hero.x * 0.7 + center(hero.d - 4) * 0.3, y + 2.2, -hero.d + 5); wantT.set(hero.x * 0.45 + c * 0.55, y + 1.9, -hero.d - 6.5); fov = 37 + 4 * run; if (cinema) { const s = hero.x > center(hero.d) ? -1 : 1; wantP.set(hero.x + s * 1.3, y + 1.35, -hero.d - 4.2); wantT.set(hero.x + s * 0.35, y + 3.3, -hero.d + 12); fov = 42; } }
     else { // 아이 둘레를 반 바퀴 돌아 얼굴 앞에 선다
       const k = phase === 'end' ? 1 : S(0.1, 1.9, since), a = Math.PI * k, d = hero.d + (POSE - hero.d) * k, f = ground(0, d), far = 5.2 - 0.5 * k, low = wide ? 1.0 : phase === 'end' ? 0.2 : 1.0;
       wantP.set(hero.x * (1 - k) - Math.sin(a) * far, f + 2.3 - 0.75 * k, -d + Math.cos(a) * far); wantT.set(hero.x * (1 - k), f + 1.3 + (low - 1.3) * k, -d); fov = 37;
@@ -474,7 +486,8 @@
     eye.p.lerp(wantP, k); eye.to.lerp(wantT, k); eye.fov += (fov - eye.fov) * k; world.setFov(eye.fov);
     // 앞뒤로 도는 동안 아이를 뚫고 지나가지 않게 옆으로 비켜 돈다
     const near = Math.hypot(eye.p.x - hero.x, -eye.p.z - hero.d); arc += ((near < 3.4 && phase !== 'cover' ? 3.4 - near : 0) - arc) * Math.min(1, dt * 8);
-    camera.position.copy(eye.p); camera.position.x += arc * 0.9; camera.position.y = Math.max(camera.position.y + arc * 0.35, ground(camera.position.x, -camera.position.z) + (phase === 'cross' && !cinema ? 1.9 : 0.5));
+    camera.position.copy(eye.p); camera.position.x += arc * 0.9 * (phase === 'cross' && hero.x > center(hero.d) ? -1 : 1);
+    if (phase === 'cross' && eye.p.z < -6) { const d = -eye.p.z, w = half(d) - 0.7; camera.position.x = clamp(camera.position.x, center(d) - w, center(d) + w); } // 물벽 속으로 들어가지 않는다 camera.position.y = Math.max(camera.position.y + arc * 0.35, ground(camera.position.x, -camera.position.z) + (phase === 'cross' && !cinema ? 1.9 : 0.5));
     if (eye.shake > 0.001) { camera.position.x += Math.sin(t * 43) * eye.shake * 0.5; camera.position.y += Math.sin(t * 57) * eye.shake * 0.5; if (phase !== 'open') eye.shake *= Math.exp(-dt * 6); }
     camera.lookAt(eye.to);
   }
@@ -486,7 +499,7 @@
       const l = Math.hypot(w.x, w.y), v = SPEED * (phase === 'cross' ? 1.06 : 0.94); hero.sx = (hero.sx || 0) + (w.x * v - (hero.sx || 0)) * Math.min(1, dt * 13); hero.sd = (hero.sd || 0) + (w.y * v - (hero.sd || 0)) * Math.min(1, dt * 13);
       go(hero, hero.sx, hero.sd, dt); if (l > 0.2) { hero.idle = 0; stirred = true; $('hand').hidden = true; }
       const last = trail[trail.length - 1]; if (!last || dist(last, hero) > 0.22) trail.push({ x: hero.x, d: hero.d }); if (trail.length > 60) trail.shift();
-      step += hero.v * dt; if (step > 1.05) { step = 0; if (!hero.jump) { sound.step(hero.d > 1); if (phase === 'cross') sparks.burst(hero.x, ground(hero.x, hero.d) + 0.05, hero.d, 2, { colors: ['#e3c79a'], speed: 0.6, up: 0.7, life: 0.4, size: 44, alpha: 0.55 }); } }
+      step += hero.v * dt; if (step > 1.05) { step = 0; if (!hero.jump) { sound.step(phase === 'beach' && hero.d > 1); if (phase === 'cross') sparks.burst(hero.x, ground(hero.x, hero.d) + 0.05, hero.d, 2, { colors: ['#e3c79a'], speed: 0.6, up: 0.7, life: 0.4, size: 44, alpha: 0.55 }); } }
       for (const k of mates()) {
         const fast = hero.v > 0.5, a = phase === 'cross' ? 1.3 : 1.15, tx = hero.x + k.follow * a, td = hero.d - (fast ? 1.35 : 1.0); const far = dist(k, { x: tx, d: td }); follow(k, tx, td, dt, far > 2 ? 6.4 : 5, 0.35);
         if (k.v < 0.4) k.yaw = turnTo(k.yaw, Math.atan2((goalOf()?.x ?? 0) - k.x, -(((phase === 'cross' ? hero.d + 9 : goalOf()?.d) ?? 3) - k.d)), dt * 4);

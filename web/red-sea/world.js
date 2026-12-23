@@ -158,7 +158,7 @@
           float h=hash(cell+3.);
           float star=smoothstep(.17*h,.0,length(f-(vec2(hash(cell),hash(cell+9.))-.5)*.6))*step(.62,h);
           col+=star*(.7+.3*sin(uTime*2.+h*40.))*(1.-uDawn)*ss(.05,.25,up);
-          float sun=max(dot(p,normalize(vec3(.12,.10,-1.))),0.);
+          float sun=max(dot(p,normalize(vec3(.12,mix(-.02,.10,ss(.55,1.,uDawn)),-1.))),0.);
           col+=uDawn*(pow(sun,24.)*vec3(.55,.36,.12)+smoothstep(.9975,.9988,sun)*vec3(1.,.9,.6)*ss(.45,.8,uDawn));
           col+=(1.-uDawn)*pow(sun,7.)*vec3(.10,.16,.24);
           // 건너편과 뒤쪽 산줄기
