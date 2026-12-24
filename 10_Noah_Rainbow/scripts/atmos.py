@@ -8,9 +8,8 @@ def dirv(az, el):
     a, e = rad(az), rad(el); return (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
 
 
-CLOUD_K = 1.62             # 구름을 멀고 낮게: 36쪽처럼 지평선 위에 낮게 깔고 무지개 뒤는 파란 하늘로 비운다
 GLOW = dirv(12.5, 4.0)       # 화면에 보이는 해의 자리 (36쪽 기준)
-BOW = dirv(1.0, -10.5); BOW_R, BOW_W = 28.0, 3.1   # 무지개 축과 반지름(도)
+BOW = dirv(1.0, -12.6); BOW_R, BOW_W = 28.0, 3.1   # 무지개 축과 반지름(도)
 KEYS = {                      # 시간에 따라 변하는 값: 이름 -> [(프레임, 값)]
     'sunbreak': [(1, .30), (118, .30), (172, 1.0), (288, 1.0)],
     'rainbow':  [(1, .0), (196, .0), (258, 1.0), (288, 1.0)],
@@ -46,10 +45,10 @@ def sky_group():
     d = i['방향']; z = g.max(d.xyz[2], 0.0); sb = ctl(g, 'sunbreak')
     ca = g.dot(d, GLOW); ang = g.m('ARCCOSINE', g.clamp(ca, -1, 1)) * (180 / math.pi)
     warm = g.exp(ang * ang * (-1 / (2 * 27.0**2)))
-    hor = g.mixc(warm, (.56, .55, .66), (1.05, .66, .33))
+    hor = g.mixc(warm, (.50, .56, .72), (1.05, .66, .33))
     low = g.mixc(warm, (.30, .46, .74), (.72, .60, .50))
     c = g.mixc(g.smooth(z, 0.0, 0.13), hor, low)
-    c = g.mixc(g.smooth(z, 0.07, 0.30), c, (.060, .250, .80))
+    c = g.mixc(g.smooth(z, 0.05, 0.25), c, (.050, .235, .80))
     c = g.mixc(g.smooth(z, 0.22, 0.62), c, (.018, .105, .48))
     # 구름 틈에서 부챗살로 퍼지는 햇살 (아주 느리게 변한다)
     gx, gy, gz = GLOW; rx_ = g.dot(d, dirv(102.5, 0)); rz_ = d.xyz[2] - gz; th = g.m('ARCTAN2', rz_, rx_); T = sec(g)
@@ -100,7 +99,7 @@ def air_group():
     lp = g.node('ShaderNodeLightPath'); L = S(g, lp.outputs['Ray Length'])
     vis = g.max(S(g, lp.outputs['Is Camera Ray']), S(g, lp.outputs['Is Glossy Ray']))
     d = -I; O = P + I * L
-    dist = L * (1 / 8800.0)
+    dist = L * (1 / 7000.0)
     # 높이에 따라 옅어지는 물안개의 해석적 적분
     H, z0, rho = 10.0, -57.0, 1 / 600.0
     zp, zo = P.xyz[2], O.xyz[2]
@@ -115,7 +114,7 @@ def air_group():
     n = g.node('ShaderNodeGroup'); n.node_tree = sky_group()
     g.link(d, n.inputs[0])
     fc = g.vm('MINIMUM', S(g, n.outputs[0]), (1.45, .98, .55)); ang = g.dot(d, GLOW)
-    fc = g.mixc(g.smooth(L, 400, 5200) * .55, fc * 1.0, (.36, .47, .70))
+    fc = g.mixc(g.smooth(L, 400, 5200) * .55, fc * 1.0, (.33, .47, .74))
     fc = put_bow(g, fc, d, g.smooth(L, 350, 2600) * .9)
     em = g.n('ShaderNodeEmission', {0: fc, 1: 1.0})
     mx = g.n('ShaderNodeMixShader', {0: g.clamp(f, 0, .965) * vis, 1: i['표면'], 2: em})
@@ -162,17 +161,17 @@ def world(cloud_tex=None, drift=1.4):
 
 
 def cloud_layer(path):
-    """3D 볼륨 구름을 구운 파노라마를 하늘 돔에 얹는다. 천천히 흐르고 가장자리가 조금씩 변한다."""
+    """부피 구름의 파노라마를 하늘 돔에 얹는다. 해 쪽에서 천천히 흘러가고, 모양은 일그러뜨리지 않는다. 구름 틈이 열리기 전에는 회보라 그늘에 잠긴다."""
     import clouds
     def f(g, c, d):
-        x, y, z = d.xyz; t = sec(g); wv = g.noise(d * 7.0 + g.combine(0, 0, t * .012), 1.0, 4, .6, out=1) - (.5, .5, .5); wx, wy, wz = wv.xyz; w2 = g.noise(d * 60.0 + g.combine(t * .03, 0, t * .02), 1.0, 4, .62, out=1) - (.5, .5, .5); ax, ay, _ = w2.xyz
-        lon = 12.5 + (g.m('ARCTAN2', x, y) * (180 / math.pi) - 12.5) * CLOUD_K - t * .075 + wx * (.55 + t * .035) + ax * .34; el = g.m('ARCSINE', g.clamp(z, -1, 1)) * (180 / math.pi); lat = el * CLOUD_K + wy * (.45 + t * .02) + ay * .30
-        uv = g.combine((lon + clouds.LON) / (2 * clouds.LON), (lat - clouds.LAT0) / (clouds.LAT1 - clouds.LAT0), 0)
+        x, y, z = d.xyz; t = sec(g); w = g.noise(d * 38.0 + g.combine(t * .02, 0, t * .015), 1.0, 3, .55, out=1) - (.5, .5, .5); wx, wy, _ = w.xyz
+        el = g.m('ARCSINE', g.clamp(z, -1, 1)) * (180 / math.pi); lon = g.m('ARCTAN2', x, y) * (180 / math.pi) - t * .055 * (1.0 + el * .035) + wx * .10; lat = el + wy * .08
+        uv = g.combine((lon - clouds.LON0) / (clouds.LON1 - clouds.LON0), (lat - clouds.LAT0) / (clouds.LAT1 - clouds.LAT0), 0)
         im = bpy.data.images.load(path, check_existing=True); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Linear Rec.709'
-        n = g.node('ShaderNodeTexImage', image=im, extension='MIRROR', interpolation='Cubic'); g.link(uv, n.inputs[0]); col, a = S(g, n.outputs['Color']), S(g, n.outputs['Alpha'], False)
-        n2_ = g.node('ShaderNodeTexImage', image=im, extension='REPEAT', interpolation='Cubic'); g.link(g.combine((lon * .93 + clouds.LON) / (2 * clouds.LON) + .56, (lat * .96 - clouds.LAT0) / (clouds.LAT1 - clouds.LAT0), 0), n2_.inputs[0]); far = g.smooth(g.abs(lon) + wy * 3.0, clouds.LON - 13.0, clouds.LON - 2.0); col, a = g.mixc(far, col, S(g, n2_.outputs['Color'])), a * (1.0 - far) + S(g, n2_.outputs['Alpha'], False) * far; a = g.clamp(a); gap = 1.0 - g.smooth(el + wx * 6.0, 12.5, 19.0) * .86; high = 1.0 - g.smooth(el + wx * 5.0, 20.0, 27.0); a = a * gap * high * (1.0 - (1.0 - g.smooth(g.m('ARCCOSINE', g.clamp(g.dot(d, GLOW), -1, 1)) * (180 / math.pi) + wy * 2.0, 1.6, 6.0)) * .80); col = g.vm('SCALE', col, scale=gap * high)
-        sb = ctl(g, 'sunbreak'); ang = g.m('ARCCOSINE', g.clamp(g.dot(d, GLOW), -1, 1)) * (180 / math.pi); near = g.exp(ang * (-1 / 21.0))
-        tint = g.mixc(near, (1.30, 1.04, .78), (1.85, 1.12, .50)); lit = g.vm('MULTIPLY', col, tint) * (sb * .42 + .62); edge = a * (1.0 - a) * 4.0
-        hz = g.smooth(z, .0, .16); base = g.vm('MULTIPLY', c, (1, 1, 1)); lit = g.mixc((1.0 - hz) * .34, lit, base * a)          # 지평선 쪽 구름은 공기에 잠긴다
-        return c * (1.0 - a) + lit + g.vm('SCALE', (1.6, .95, .45), scale=edge * near * (sb * .8 + .15) * .55)
+        n = g.node('ShaderNodeTexImage', image=im, extension='MIRROR', interpolation='Cubic'); g.link(uv, n.inputs[0]); col, a = S(g, n.outputs['Color']), g.clamp(S(g, n.outputs['Alpha'], False))
+        sb = ctl(g, 'sunbreak'); ang = g.m('ARCCOSINE', g.clamp(g.dot(d, GLOW), -1, 1)) * (180 / math.pi); near = g.exp(ang * (-1 / 15.0))
+        open_ = 1.0 - (1.0 - g.smooth(ang, 1.4, 5.0)) * .85; a, col = a * open_, g.vm('SCALE', col, scale=open_)                               # 해 바로 앞은 빛에 녹는다
+        lit = g.vm('MULTIPLY', col, g.mixc(near, (1.0, 1.0, 1.0), (1.42, 1.02, .58))); lit = g.vm('MULTIPLY', lit, g.mixc(sb, (.52, .54, .68), (1.06, 1.04, 1.0)))
+        hz = 1.0 - g.smooth(z, .02, .17); lit = g.mixc(hz * .42, lit, c * a)                                                                 # 지평선 쪽 구름은 공기에 잠긴다
+        return c * (1.0 - a) + lit
     return f

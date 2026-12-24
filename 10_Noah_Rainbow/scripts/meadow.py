@@ -47,26 +47,28 @@ def zof(x, y): return terrain.height(np.asarray(x), np.asarray(y))
 
 
 def field(c, M):
-    r = np.random.default_rng(21); near = lambda x, y, x0, y0, s: np.exp(-((x - x0)**2 + (y - y0)**2) / (2 * s * s)); wetp = lambda x, y: np.hypot((x - terrain.PUDDLE[0]) / 1.45, (y - terrain.PUDDLE[1]) / .62)
+    r = np.random.default_rng(21); near = lambda x, y, x0, y0, s: np.exp(-((x - x0)**2 + (y - y0)**2) / (2 * s * s)); wetp = lambda x, y: terrain.puddle_d(x, y) * .98
     fam = lambda x, y: np.exp(-(np.maximum(np.abs(x + 1.5) - 2.9, 0) / .5)**2 - ((y - .05) / .55)**2)
     # 풀: 카메라 가까이는 촘촘하고 가족 발치는 짧게
     lib = library('풀포기', [PL.clump(r, int(r.integers(26, 40)), (.07, .17 + .02 * i), .0040, .055, 5) for i in range(8)], [M['grass']]); n = 118000; x = r.uniform(-22, 22, n); y = r.uniform(-14.8, 22, n); d = np.hypot(x - .3, y + 9.5); keep = r.random(n) < np.clip(1.15 - d / 17, .30, 1) * (wetp(x, y) > 1.12); x, y, d = x[keep], y[keep], d[keep]
     macro = np.hypot(x - HERO[0], y - HERO[1] + .15) < .42; x, y, d = x[~macro], y[~macro], d[~macro]; sc = r.uniform(.75, 1.35, len(x)) * (1 + .35 * sstep(d, 8, 20)) * (1 - .30 * fam(x, y)); sc *= 1 - .35 * np.exp(-(np.maximum(wetp(x, y) - 1.1, 0) / .4)**2)
+    sc *= 1 + .75 * np.exp(-(np.maximum(np.abs(x + 1.5) - 2.6, 0) / .4)**2 - ((y + .50) / .24)**2)      # 카메라 쪽 발치만 풀을 키워 발목을 가린다 (36쪽)
     scatter('들풀', np.c_[x, y, zof(x, y)], r.integers(0, 8, len(x)), sc, c, lib, 1.0, r)
     # 꽃: 36쪽처럼 왼쪽 앞은 백합·보라꽃·노란꽃, 오른쪽 앞은 분홍·노란꽃, 전체에 흰 잔꽃
     def put(name, parts, mat, n, dens, sc0, wind=.8):
         L_ = library(name + '_원본', parts, [mat]); xx = r.uniform(-14, 14, n * 40); yy = r.uniform(-13.2, 12, n * 40); w = dens(xx, yy) * (wetp(xx, yy) > 1.25) * (np.hypot(xx - HERO[0], yy - HERO[1] + .15) > .40) * (1 - .85 * fam(xx, yy)); i = r.choice(len(xx), n, False, w / w.sum()); return scatter(name, np.c_[xx[i], yy[i], zof(xx[i], yy[i]) - .008], r.integers(0, len(parts), n), r.uniform(*sc0, n), c, L_, wind, r, .10)
-    L = lambda x, y, k=1.3: near(x, y, -1.05, -6.65, k * .48); R = lambda x, y, k=1.2: near(x, y, 2.45, -6.65, k * .52); clus = lambda x, y, s: sstep(perlin(x / 1.6 + s, y / 1.6, s)[0], .05, .55)
-    put('백합', [PL.lily(r, h=r.uniform(.30, .44)) for _ in range(5)], M['lily'], 27, lambda x, y: L(x, y, .85) + .10 * near(x, y, -4.2, -3.1, .6) + .006 * clus(x, y, 3), (1.45, 2.05))
-    put('보라꽃', [PL.lupine(r, r.uniform(.28, .46)) for _ in range(6)], M['lupine'], 420, lambda x, y: 1.1 * L(x, y, 1.6) + .35 * R(x, y, 1.7) + .16 * clus(x, y, 7), (.8, 1.3))
-    put('노란꽃', [PL.daisy(r, L=r.uniform(.022, .032), n=int(r.integers(10, 14)), h=r.uniform(.16, .30), tilt=r.uniform(.2, .8)) for _ in range(7)], M['daisy'], 640, lambda x, y: .9 * near(x, y, -.75, -6.5, .50) + .5 * near(x, y, -3.0, -4.6, .9) + .5 * R(x, y, 1.3) + .28 * clus(x, y, 12), (1.0, 1.65))
-    put('분홍꽃', [PL.cosmos(r, L=r.uniform(.022, .030), h=r.uniform(.24, .40)) for _ in range(6)], M['cosmos'], 330, lambda x, y: 1.5 * R(x, y, 1.2) + .07 * clus(x, y, 17), (.9, 1.35))
+    L = lambda x, y, k=1.3: near(x, y, -.85, -5.95, k * .48); R = lambda x, y, k=1.2: near(x, y, 3.05, -5.95, k * .52); clus = lambda x, y, s: sstep(perlin(x / 1.6 + s, y / 1.6, s)[0], .05, .55)
+    put('백합', [PL.lily(r, h=r.uniform(.30, .44)) for _ in range(5)], M['lily'], 40, lambda x, y: L(x, y, .95) + .10 * near(x, y, -4.2, -3.1, .6) + .006 * clus(x, y, 3), (1.45, 2.05))
+    put('보라꽃', [PL.lupine(r, r.uniform(.28, .46)) for _ in range(6)], M['lupine'], 520, lambda x, y: 1.1 * L(x, y, 1.6) + .35 * R(x, y, 1.7) + .16 * clus(x, y, 7), (.95, 1.55))
+    put('노란꽃', [PL.daisy(r, L=r.uniform(.022, .032), n=int(r.integers(10, 14)), h=r.uniform(.16, .30), tilt=r.uniform(.2, .8)) for _ in range(7)], M['daisy'], 760, lambda x, y: .9 * near(x, y, -.45, -5.7, .50) + .5 * near(x, y, -3.0, -4.6, .9) + .5 * R(x, y, 1.3) + .28 * clus(x, y, 12), (1.15, 1.95))
+    put('분홍꽃', [PL.cosmos(r, L=r.uniform(.022, .030), h=r.uniform(.24, .40)) for _ in range(6)], M['cosmos'], 420, lambda x, y: 1.5 * R(x, y, 1.2) + .07 * clus(x, y, 17), (1.15, 1.75))
     put('흰잔꽃', [PL.umbel(r, r.uniform(.18, .30)) for _ in range(5)], M['umbel'], 620, lambda x, y: .4 * L(x, y, 2.2) + .4 * R(x, y, 2.2) + .40 * clus(x, y, 23), (.8, 1.3))
     # 바위 (36쪽: 왼쪽 가족 옆, 가운데, 오른쪽 언덕 끝과 앞)
     for k, (x, y, s, fl) in enumerate([(-5.9, -1.7, .95, .55), (-5.0, -2.3, .42, .6), (-.75, -2.7, .36, .42), (3.6, -1.1, .82, .55), (4.8, -.4, .70, .6), (5.7, .3, .55, .55), (3.5, -4.3, .55, .5), (1.75, -5.35, .46, .5), (2.75, -5.2, .30, .55), (-9.5, .5, 1.3, .6), (8.6, 1.4, 1.1, .6), (-2.2, -5.9, .26, .5), (5.6, -6.8, .60, .5)]):
         V, F, _ = PL.rock(np.random.default_rng(40 + k), s, fl, 72); o = mesh(f'바위_{k:02d}', V, F, c, mats=[M['rock']]); o.location = (x, y, float(zof([x], [y])[0]) + s * fl * .18); o.rotation_euler = (0, 0, k * 1.3)
     # 웅덩이
-    import landmat; px, py = terrain.PUDDLE; th = np.linspace(0, 6.283, 60, endpoint=False); zz = float(zof([px], [py])[0]) + .125; V = np.r_[[[px, py, zz]], np.c_[px + 2.2 * np.cos(th), py + .95 * np.sin(th), np.full(60, zz)]]; mesh('웅덩이', V, [(0, i + 1, (i + 1) % 60 + 1) for i in range(60)], c, mats=[landmat.water('웅덩이물', .05, (.045, .035, .022), .02, .10)])
+    import landmat; from scipy.ndimage import label; px, py = terrain.PUDDLE; zz = terrain.puddle_z() - .030; gx, gy = np.linspace(px - 3, px + 3, 241), np.linspace(py - 1.4, py + 1.4, 141); X, Y = np.meshgrid(gx, gy); wetc = zof(X, Y) < zz + .006; lab, _ = label(wetc); wetc = lab == lab[70, 120]                 # 땅보다 낮은 곳에만 물을 채운다
+    F = grid_faces(241, 141); F = F[wetc.ravel()[F].any(1)]; use = np.unique(F); mp = np.full(X.size, -1); mp[use] = np.arange(len(use)); mesh('웅덩이', np.c_[X.ravel(), Y.ravel(), np.full(X.size, zz)][use], mp[F], c, mats=[landmat.water('웅덩이물', .05, (.045, .035, .022), .02, .10, .42)])
 
 
 def macro(c, M):
@@ -94,8 +96,8 @@ def macro(c, M):
         z = float(zof([hx + x], [hy + y])[0]) - gz; parts.append(PL.tag(PL.blade(r.uniform(.07, .20) * (1 if y > .1 else .6), r.uniform(.0030, .0062), r.uniform(.3, 1.5), r.uniform(0, 6.283), 14, r.normal(0, .5), base=(x, y, z - .004), lean=r.uniform(.02, .35)), part=0, hue=r.random()))
     V, F, A = merge(parts); go = mesh('접사풀', V, F, c, mats=[M['grass']], attrs=A); go.location = (hx, hy, gz); dg = dew(go, 330, (.0006, .0020), .10); [ripple(o) for o in (go, dg)]
     # 주인공 풀잎: 화면을 가로질러 늘어진 잎
-    B = PL.blade(.215, .0074, 1.62, math.pi * .97, 44, .25, .42, base=(0, 0, 0), lean=.16, tipw=.10); base = np.array([hx + .098, hy - .040, gz - .002]); bo = mesh('주인공풀잎', B[0], B[1], c, mats=[M['grass']], attrs={**B[2], 'part': np.zeros(len(B[0])), 'hue': np.full(len(B[0]), .35)}); bo.location = base; mid = B[0][1::3]; ups = np.cross(B[0][2::3] - B[0][0::3], np.gradient(mid, axis=0)); ups /= np.linalg.norm(ups, axis=1)[:, None]; ups[ups[:, 2] < 0] *= -1
-    FALL = 52; ang = lambda f: (.012 * math.sin(f / 24 * 1.9) + .030 * sstep(f, 6, FALL) if f <= FALL else .012 * math.sin(f / 24 * 1.9) + .030 * math.exp(-(f - FALL) / 9.0) * math.cos((f - FALL) * .72)); ax = np.array([0, -1.0, 0])
+    B = PL.blade(.215, .0074, 1.62, math.pi * .97, 44, .25, .42, base=(0, 0, 0), lean=.16, tipw=.10); dt = np.clip((np.repeat(np.linspace(0, 1, 45), 3) - .70) / .30, 0, 1); B[0][:, 2] -= .0135 * dt**2.1; B[0][:, 2] += .0135; base = np.array([hx + .098, hy - .040, gz - .002]); bo = mesh('주인공풀잎', B[0], B[1], c, mats=[M['grass']], attrs={**B[2], 'part': np.zeros(len(B[0])), 'hue': np.full(len(B[0]), .35)}); bo.location = base; mid = B[0][1::3]; ups = np.cross(B[0][2::3] - B[0][0::3], np.gradient(mid, axis=0)); ups /= np.linalg.norm(ups, axis=1)[:, None]; ups[ups[:, 2] < 0] *= -1
+    FALL = 52; ang = lambda f: (.012 * math.sin(f / 24 * 1.9) + .040 * sstep(f, 6, FALL) if f <= FALL else .012 * math.sin(f / 24 * 1.9) + .040 * math.exp(-(f - FALL) / 10.0) * math.cos((f - FALL) * .72)); ax = np.array([0, -1.0, 0])
     fixed = []
     for t in (.17, .30, .41, .50, .585, .66, .73): k = t * 44; i = int(k); s = r.uniform(.0016, .0029); V, F = bead(s, .80, 26, 17); fixed.append((V @ np.array(Vector((0, 0, 1)).rotation_difference(Vector(ups[i])).to_matrix()).T + mid[i] + ups[i] * s * .42, F))
     V, F, _ = merge(fixed); fb = mesh('잎위물방울', V, F, c, mats=[M['drop']]); fb.location = base
@@ -106,8 +108,8 @@ def macro(c, M):
         for o in (bo, fb): o.rotation_euler = q; o.keyframe_insert('rotation_euler', frame=f)
         grow = .0029 + .0010 * sstep(f, 26, 48); s = grow if f <= 38 else .0029 + .0010 * (sstep(38, 26, 48) + (1 - sstep(38, 26, 48)) * sstep(f, 38, 43))  # 39: 흘러온 물방울을 삼키며 불어난다
         wob = .11 * math.exp(-(f - 39) / 4.0) * math.sin((f - 39) * 1.35) * (1 - sstep(f, 47, 51)) if f > 39 else 0.0  # 삼킨 뒤의 출렁임
-        if f <= FALL: loc = base + R @ tip + np.array([0, 0, -s * (.52 + .40 * sstep(f, 40, FALL))]); st = 1 + .18 * sstep(f, 42, FALL) + wob
-        else: t = (f - FALL) / 24; R0 = np.array(Matrix.Rotation(ang(FALL), 3, Vector(ax))); loc = base + R0 @ tip + np.array([0, 0, -s * 1.2 - 4.9 * t * t]); st = 1 + .10 * math.exp(-t * 14) * math.cos(t * 90)
+        if f <= FALL: st = 1 + .20 * sstep(f, 42, FALL) + wob; loc = base + R @ tip + np.array([0, 0, -s * st * (1.22 + .24 * sstep(f, 40, FALL))])
+        else: t = (f - FALL) / 24; R0 = np.array(Matrix.Rotation(ang(FALL), 3, Vector(ax))); loc = base + R0 @ tip + np.array([0, 0, -s * 1.75 - 4.9 * t * t]); st = 1 + .10 * math.exp(-t * 14) * math.cos(t * 90)
         td.location = loc; td.scale = (s / math.sqrt(st), s / math.sqrt(st), s * st); td.keyframe_insert('location', frame=f); td.keyframe_insert('scale', frame=f)
         u = .60 + .40 * sstep(min(f, 39), 8, 44)**1.5; k = min(43.0, u * 44); i = int(k); w = k - i; pm = mid[i] * (1 - w) + mid[i + 1] * w; e = ups[i] * (1 - w) + ups[min(44, i + 1)] * w; ss = .00175 * {39: .86, 40: .48, 41: .16}.get(f, float(f < 39)) + 1e-6; sl.location = base + R @ (pm + e * ss * .4); sl.scale = (ss * 1.25, ss, ss); sl.rotation_euler = Vector((0, 0, 1)).rotation_difference(Vector(R @ e)).to_euler(); [sl.keyframe_insert(kp, frame=f) for kp in ('location', 'scale', 'rotation_euler')]
     # 접사 둘레의 젖은 풀 포기
@@ -146,4 +148,4 @@ def valley(c):
     n = 84000; az = r.uniform(rad(-46), rad(46), n); d = np.exp(r.uniform(math.log(95), math.log(2300), n)); x = np.sin(az) * d; y = np.cos(az) * d - 10; z, p = terrain.height(x, y, True); rx = np.abs(x - terrain.river_x(y)); rw = terrain.river_w(y)
     cl = sstep(perlin(x / 85, y / 85, 5)[0] + .5 * perlin(x / 28, y / 28, 6)[0], .12, .55); riv = np.exp(-((rx - rw * .86) / (12 + d * .02))**2) * sstep(rx, rw * .68, rw * .76)
     dens = (.42 * cl + .55 * riv + .30 * p['m1'] * cl) * (p['bank'] > .98) * (1 - np.clip(p['pad'] * 3, 0, 1)) * (z > terrain.WATER_Z + .6) * (1 - p['cliff']); view = np.exp(-((np.degrees(np.arctan2(x, y + 10)) - 25) / 5)**2) * (d > 520) * (d < 905); dens *= 1 - .92 * view
-    k = r.random(n) < dens * .66; P = np.c_[x, y, z - .15][k]; dd = d[k]; kind = np.where(r.random(len(P)) < .74, r.integers(0, 6, len(P)), r.integers(6, 9, len(P))); sc = r.uniform(.65, 1.35, len(P)) * np.where(kind >= 6, r.uniform(1.0, 2.4, len(P)), 1) * (1.30 + .10 * sstep(dd, 500, 2000)); scatter('골짜기나무', P, kind, sc, c, lib, .06, r, .05); return len(P)
+    k = r.random(n) < dens * .66; k[k] = terrain.normal_z(x[k], y[k], 2.5) > .82; P = np.c_[x, y, z - .15][k]; dd = d[k]; kind = np.where(r.random(len(P)) < .74, r.integers(0, 6, len(P)), r.integers(6, 9, len(P))); sc = r.uniform(.65, 1.35, len(P)) * np.where(kind >= 6, r.uniform(1.0, 2.4, len(P)), 1) * (1.30 + .10 * sstep(dd, 500, 2000)); scatter('골짜기나무', P, kind, sc, c, lib, .06, r, .05); return len(P)

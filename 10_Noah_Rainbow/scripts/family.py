@@ -20,7 +20,7 @@ def write_pc2(path, frames, start, step):
 
 def wind_curve(f):
     """바람 세기: 잔잔 -> 빛이 들 때 한 번 크게 분다."""
-    t = f / FPS; g = .5 + .5 * math.sin(t * 1.35 + .4) * math.sin(t * .53 + 1.1); return (55 + 150 * g + 150 * math.exp(-((f - 196) / 34)**2) + 70 * math.exp(-((f - 104) / 20)**2)) * float(sstep(f, -22, 10))
+    t = f / FPS; g = .5 + .5 * math.sin(t * 1.35 + .4) * math.sin(t * .53 + 1.1); return (130 + 420 * g + 420 * math.exp(-((f - 196) / 34)**2) + 260 * math.exp(-((f - 104) / 20)**2)) * float(sstep(f, -22, 10))
 
 
 def cloth_parts(key, V, J, body, arm, c, mats):
@@ -37,18 +37,18 @@ def simulate(key, f0=PRE, f1=F1, out=None):
     acting.bake(arm, key, J, range(f0, f1 + 4, 3), settle); mats = defaultdict(lambda: None); parts, info = cloth_parts(key, V, Jk, body, arm, c, mats)
     male = humans.PEOPLE[key]['g']; GM.collider(body, .006, 14 if male else 5)
     for n, ob, i in parts:
-        co = np.array([v.co[:] for v in ob.data.vertices]); GM.skin_weights(ob, co, body)
+        co = np.array([v.co[:] for v in ob.data.vertices]); GM.skin_weights(ob, co, body, n == 'mantle')
         if n == 'tunic':
             ob.shape_key_add(name='Basis'); k = ob.shape_key_add(name='허리띠'); k.data.foreach_set('co', i['belt'].astype(np.float32).ravel())
             for f, v in ((f0, 0), (f0 + 13, 1)): k.value = v; k.keyframe_insert('value', frame=f)
         m = ob.modifiers.new('뼈대', 'ARMATURE'); m.object = arm
         if n == 'tunic': pin = i['waist'].astype(float); md = GM.cloth(ob, pin, quality=8, dist=.005)
-        elif n == 'scarf': md = GM.cloth(ob, i['pin'], quality=8, mass=.16, bend=.06, tension=10, dist=.012)
-        else: md = GM.cloth(ob, i['pin'], quality=7, mass=.52, bend=.16, tension=18, dist=.016)
+        elif n == 'scarf': md = GM.cloth(ob, i['pin'], quality=8, mass=.16, bend=.08, tension=10, dist=.012); md.settings.effector_weights.wind = .75
+        else: md = GM.cloth(ob, i['pin'], quality=7, mass=.80, bend=.30, tension=20, dist=.016); md.settings.effector_weights.wind = .30
         md.point_cache.frame_start, md.point_cache.frame_end = f0, f1
-        if n == 'tunic' and len(parts) > 1: GM.collider(ob, .004, 8)
+        if n == 'tunic' and len(parts) > 1: GM.collider(ob, .004, 30 if key == 'noah' else 8)
     # 세계 기준 바람을 인물 좌표로 바꾼다 (왼쪽에서 오른쪽·골짜기 쪽으로)
-    R = acting.placement(key).to_3x3().inverted(); d = R @ Vector((1.0, .30, .06)).normalized(); e = bpy.data.objects.new('바람', None); c.objects.link(e); e.location = -d * 3; e.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    R = acting.placement(key).to_3x3().inverted(); d = R @ Vector((1.0, -.12 if key == 'noah' else .30, .06)).normalized(); e = bpy.data.objects.new('바람', None); c.objects.link(e); e.location = -d * 3; e.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     bpy.context.view_layer.objects.active = e; e.select_set(True); bpy.ops.object.forcefield_toggle() if e.field is None or e.field.type == 'NONE' else None
     e.field.type = 'WIND'; e.field.flow = .15; e.field.noise = 1.6; e.field.seed = sum(map(ord, key)) % 100
     for f in range(f0, f1 + 1, 4): e.field.strength = wind_curve(f); e.field.keyframe_insert('strength', frame=f)
@@ -88,12 +88,24 @@ def push_out(A, W, bodies, gap):
     E = gaussian_filter1d(E, .8, axis=0, mode='nearest'); return A + E, float(m.max()), float(np.linalg.norm(E, axis=2).max())
 
 
+BONES = []                                                       # 저장된 프레임마다 허리띠가 붙은 등뼈의 움직임
+
+
+def under_belt(A, i, bones):
+    """허리띠 자리의 몸판을 띠 안쪽으로 눌러 띠가 언제나 천 위에 보이게 한다 (소매는 띠에서 멀어 건드리지 않는다)."""
+    A = np.array(A); out = A.copy(); pt = i['pat'][:, 1]; near = (np.abs(pt - i['zw']) < .16) & i['trunk']
+    for t, M in enumerate(bones):
+        R, T = M[:3, :3], M[:3, 3]; q = (A[t] - T) @ R; d = q[:, :2] - i['ct'][:2]; r = np.hypot(*d.T); lim = i['rad_at'](np.arctan2(d[:, 1], d[:, 0])) + .013; dz = np.abs(q[:, 2] - i['zw']); cap = lim + 1.1 * np.maximum(dz - .036, 0); m = near & (dz < .11) & (r > cap) & (r < lim + .085)
+        k = np.where(m, cap / np.maximum(r, 1e-6), 1.0); q[:, :2] = i['ct'][:2] + d * k[:, None]; out[t] = q @ R.T + T
+    return out
+
+
 def posed_bodies(key, body, arm, J, n, st, sr):
     """저장된 프레임마다 자세를 취한 몸의 BVH."""
     from mathutils.bvhtree import BVHTree
-    acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); out = []; F = [tuple(p.vertices) for p in body.data.polygons]
+    BONES.clear(); acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); out = []; F = [tuple(p.vertices) for p in body.data.polygons]
     for t in range(n):
-        bpy.context.scene.frame_set(st + t * sr); e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); a = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', a); out.append(BVHTree.FromPolygons(a.reshape(-1, 3).tolist(), F))
+        bpy.context.scene.frame_set(st + t * sr); e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); a = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', a); out.append(BVHTree.FromPolygons(a.reshape(-1, 3).tolist(), F)); BONES.append(np.array(arm.pose.bones['spine04'].matrix @ arm.data.bones['spine04'].matrix_local.inverted()))
     return out
 
 
@@ -109,7 +121,7 @@ def polish(key):
         e = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); N = a.shape[1]; W = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (N, N)).tocsr(); W = diags(1 / np.maximum(np.asarray(W.sum(1)).ravel(), 1)) @ W
         keep = np.zeros(N) if 'waist' not in i else i['waist'].astype(float); keep = (1 - .8 * keep)[:, None]; out = []
         a = a.astype(float); base = gaussian_filter1d(a, .85, axis=0, mode='nearest'); slow = gaussian_filter1d(a, 4.0, axis=0, mode='nearest')
-        ac = np.zeros(a.shape[:2]); ac[1:-1] = np.linalg.norm(np.diff(base, 2, axis=0), axis=2) * 1e3; w = maximum_filter1d(np.clip((ac - 4) / 8, 0, 1), 9, axis=0)     # 급가속(mm)하는 곳만 더 느리게
+        ac = np.zeros(a.shape[:2]); ac[1:-1] = np.linalg.norm(np.diff(base, 2, axis=0), axis=2) * 1e3; w = maximum_filter1d(np.clip((ac - 14) / 16, 0, 1), 9, axis=0)     # 급가속(mm)하는 곳만 더 느리게
         for _ in range(12): w = np.maximum(w, .92 * (W @ w.T).T)
         w = gaussian_filter1d((W @ (W @ w.T)).T, 3.0, axis=0, mode='nearest')[..., None]
         rim = defaultdict(set); cnt = defaultdict(int); [cnt.__setitem__(k, cnt[k] + 1) for p in me.polygons for k in p.edge_keys]; [(rim[k[0]].add(k[1]), rim[k[1]].add(k[0])) for k, v in cnt.items() if v == 1]
@@ -121,6 +133,7 @@ def polish(key):
             out.append(p)
         if bodies is None: bodies = posed_bodies(key, body, arm, JJ, len(a), st, sr)
         out, d0, d1 = push_out(np.array(out), W, bodies, .003)
+        if n == 'tunic': out = under_belt(out, i, BONES)
         if n == 'tunic': inner = [BVHTree.FromPolygons(x.tolist(), [tuple(p.vertices) for p in me.polygons]) for x in out] if len(parts) > 1 else None
         elif n == 'mantle': out, e0, e1 = push_out(out, W, inner, .005); print('  겉옷-튜닉 밀어냄 %.1f -> %.1fmm' % (e0 * 1e3, e1 * 1e3))
         print('  몸 밖으로 밀어냄 %.1f -> %.1fmm' % (d0 * 1e3, d1 * 1e3))
@@ -152,7 +165,7 @@ def materials():
         m, g = material(name); uv = g.n('ShaderNodeUVMap', props=dict(uv_map='UVMap'), vec=True); u, v, _ = uv.xyz; P = uv
         n = g.noise(uv, 5.0, 4, .6); n2 = g.noise(uv * (1, .12, 1), 55, 3, .6); n3 = g.noise(uv * (.12, 1, 1), 55, 3, .6)
         c = g.mixc(g.smooth(n, .30, .70), [x * .74 for x in col], [min(1, x * 1.20) for x in col]); c = g.vm('SCALE', c, scale=.80 + (n2 + n3) * .22)
-        if stripe: c = g.mixc(g.smooth(g.m('SINE', v * stripe[0]), .86, .96) * .55, c, stripe[1])
+        if stripe: c = g.mixc(g.smooth(g.m('SINE', v * stripe[0]), .90, .98) * .38, c, stripe[1])
         fu, fv = g.m('SINE', u * 5200 * weave), g.m('SINE', v * 5200 * weave); h = fu * .3 + fv * .3 + (n2 + n3) * 1.6 + g.noise(uv, 160, 2, .6) * .8
         cr = g.abs(g.noise(uv * (1.7, 1, 1) + g.noise(uv, 6, 2, .5) * .35, 13, 3, .55) - .5) * 2.0; cr2 = g.abs(g.noise(uv * (1, 1.6, 1), 31, 3, .6) - .5) * 2.0       # 입어서 생긴 잔주름
         b = bump(g, h, .40, .0016, bump(g, cr * .7 + cr2 * .35, .55, .011)); c = g.vm('SCALE', c, scale=.90 + g.smooth(cr, .0, .30) * .11)
@@ -162,15 +175,15 @@ def materials():
         M['cloth_' + k] = fabric(sp['ko'] + '_옷감', sp['cloth'], stripe=None)
         if 'scarf' in sp: M['scarf_' + k] = fabric(sp['ko'] + '_수건감', sp['scarf'], .35, 1.4, trans=.32)
         m, g = material(sp['ko'] + '_피부'); P = g.n('ShaderNodeTexCoord', out='Object', vec=True); n = g.noise(P, 16, 4, .6); n2 = g.noise(P, 240, 3, .6)
-        s = sp['skin']; c = g.mixc(g.smooth(n, .35, .65), [x * y for x, y in zip(s, (.90, .86, .84))], [x * y for x, y in zip(s, (1.10, 1.02, .98))])
+        s = sp['skin']; c = g.mixc(g.smooth(n, .35, .65), [x * y for x, y in zip(s, (.90, .86, .84))], [x * y for x, y in zip(s, (1.10, 1.02, .98))]); c = g.mixc(S(g, g.node('ShaderNodeAttribute', attribute_name='scalp').outputs['Fac'], False) * .88, c, (.44, .41, .36) if k == 'noah' else (.022, .015, .011))      # 머리숱 사이로 비치는 두피
         b = bump(g, n2 + (g.noise(P * (1, 1, 5), 60, 3, .6) * 2.0 if sp['age'] > .6 else 0), .35 if sp['age'] > .6 else .15, .0012)
         nd = g.node('ShaderNodeBsdfPrincipled'); g.link(c, nd.inputs['Base Color']); nd.inputs['Roughness'].default_value = .52; nd.inputs['Specular IOR Level'].default_value = .4; nd.inputs['Subsurface Weight'].default_value = .22; nd.inputs['Subsurface Radius'].default_value = (.012, .005, .003); nd.inputs['Subsurface Scale'].default_value = 1.0; g.link(b, nd.inputs['Normal'])
         finish(g, S(g, nd.outputs[0], False)); M['skin_' + k] = m
-    M['mantle'] = fabric('노아_겉옷감', humans.PEOPLE['noah']['mantle'], .3, .7, (38.0, (.075, .125, .26)), .06)
+    M['mantle'] = fabric('노아_겉옷감', humans.PEOPLE['noah']['mantle'], .3, .7, (38.0, (.075, .115, .20)), .06)
     m, g = material('눈'); d = S(g, g.node('ShaderNodeAttribute', attribute_name='iris').outputs['Fac'], False)
     c = g.mixc(g.smooth(d, .0050, .0058), (.055, .022, .010), (.62, .58, .54)); c = g.mixc(g.smooth(d, .0020, .0026), (.002, .002, .002), c); finish(g, principled(g, c, .08, .7)); M['eye'] = m
     m, g = material('가죽띠'); at = lambda k: S(g, g.node('ShaderNodeAttribute', attribute_name=k).outputs['Fac'], False); u, v = at('u'), at('v'); n = g.noise(g.combine(u * 40, v * 1.2, 0), 1.0, 5, .65)
-    br = g.m('SINE', u * 6.283 * 46 + v * 2.6); c = g.mixc(g.smooth(n, .3, .7), (.060, .024, .010), (.200, .095, .042)); finish(g, principled(g, c, .5, .4, bump(g, n * .8 + br * .55, .7, .003))); M['belt'] = m
+    ed = g.smooth(g.abs(g.abs(v) - .74), .09, .0); st = ed * g.smooth(g.m('SINE', u * 6.283 * 150), -.2, .4); c = g.mixc(g.smooth(n, .3, .7), (.075, .030, .013), (.215, .100, .045)); c = g.mixc(st * .55, c, (.42, .27, .14)); finish(g, principled(g, c, .5, .4, bump(g, n * .8 - ed * .9 + st * .8, .7, .0025))); M['belt'] = m
     return M
 
 
@@ -189,9 +202,9 @@ def assemble(c, hair_dens=1.0, keys=None):
             su = ob.modifiers.new('매끈', 'SUBSURF'); su.levels = 0; su.render_levels = 1; su.use_limit_surface = False
         b = GM.belt(info, sp['ko'] + '_허리띠', ck, M['belt'], arm); b.parent = arm; hide_under(body, V, Jk, info, sp)
         inner = bpy.data.objects.new(sp['ko'] + '_속몸', body.data); ck.objects.link(inner); inner.parent = arm; q = inner.modifiers.new('뼈대', 'ARMATURE'); q.object = arm; q = inner.modifiers.new('몸통만', 'MASK'); q.vertex_group = '몸통'; q = inner.modifiers.new('안으로', 'DISPLACE'); q.strength = -.016; q.mid_level = 0; inner.visible_camera = False
-        hs = hair.head_hair(key, hair.Head(V, Jk, body), ck, H, hair_dens); mb = Matrix(arm.data.bones['head'].matrix_local)
+        hd = hair.Head(V, Jk, body); sa = body.data.attributes.new('scalp', 'FLOAT', 'POINT'); sc_ = np.zeros(len(body.data.vertices)); co = hd.co; sc_[co[:, 2] > hd.hd[2] + .03] = hd.scalp(co[co[:, 2] > hd.hd[2] + .03], .016 if key == 'noah' else 0); sa.data.foreach_set('value', sc_.astype(np.float32)); hs = hair.head_hair(key, hd, ck, H, hair_dens); mb = Matrix(arm.data.bones['head'].matrix_local)
         for o in hs:
-            if '땋은' in o.name: hang(o, arm, ck); continue
+            if '땋은' in o.name or o.name.startswith('노아_머리'): hang(o, arm, ck, .048 if '땋은' in o.name else .010); continue
             o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_parent_inverse = (mb @ Matrix.Translation((0, arm.data.bones['head'].length, 0))).inverted(); hair_wind(o)
         objs[key] = arm
     return objs
@@ -204,7 +217,7 @@ def hide_under(body, V, J, info, sp):
     tv = body.vertex_groups.new(name='몸통'); tv.add([int(i) for i in np.where((co[:, 2] < info['zn'] - .02) & (co[:, 2] > .55) & (np.abs(co[:, 0]) < S[0] + .02))[0]], 1, 'REPLACE'); vg = body.vertex_groups.new(name='가려진몸'); vg.add([int(i) for i in np.where(cut)[0]], 1, 'REPLACE'); m = body.modifiers.new('가려진몸', 'MASK'); m.vertex_group = '가려진몸'; m.invert_vertex_group = True
 
 
-def hang(o, arm, c):
+def hang(o, arm, c, away=.048):
     """땋은 머리: 위쪽은 머리뼈를, 아래쪽은 등뼈를 따라가 고개를 들어도 등에 자연스럽게 늘어진다."""
     from nx import group, S
     E = []
@@ -215,7 +228,7 @@ def hang(o, arm, c):
     gi = next(n for n in t.nodes if n.bl_idname == 'NodeGroupInput')
     for n in ('머리', '등'):
         oi = g.node('GeometryNodeObjectInfo', transform_space='RELATIVE'); t.links.new(gi.outputs[n], oi.inputs['Object']); tp = g.node('FunctionNodeTransformPoint'); t.links.new(p, tp.inputs['Vector']); t.links.new(oi.outputs['Transform'], tp.inputs['Transform']); q.append(S(g, tp.outputs[0], True))
-    sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); off = g.smooth(S(g, at.outputs['Attribute'], False), .30, .70) * .048; g.link(q[0] + g.vm('SCALE', q[1] - q[0], scale=w) + g.combine(0, off, 0), sp.inputs['Position']); g.link(sp.outputs[0], out.inputs[0])
+    sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); off = g.smooth(S(g, at.outputs['Attribute'], False), .30, .70) * away; g.link(q[0] + g.vm('SCALE', q[1] - q[0], scale=w) + g.combine(0, off, 0), sp.inputs['Position']); g.link(sp.outputs[0], out.inputs[0])
     o.parent = arm; m = o.modifiers.new('늘어짐', 'NODES'); m.node_group = t; ids = {s_.name: s_.identifier for s_ in t.interface.items_tree if s_.item_type == 'SOCKET' and s_.in_out == 'INPUT'}; m[ids['머리']] = E[0]; m[ids['등']] = E[1]; hair_wind(o)
 
 
@@ -231,7 +244,7 @@ def hair_wind_group():
 
 
 def hair_wind(o):
-    nm = o.name; k = 1.0 if nm.startswith('노아_머리') else .55 if ('야벳' in nm or 'japheth_머리' in nm) else .30 if '수염' in nm and '노아' in nm else .10 if '땋은' in nm else .16 if 'shem_머리' in nm or 'ham_머리' in nm else 0
+    nm = o.name; k = 1.0 if nm.startswith('노아_머리') else .30 if '수염' in nm and '노아' in nm else .10 if '땋은' in nm else .16 if 'shem_머리' in nm or 'ham_머리' in nm or 'japheth_머리' in nm else 0
     if not k: return
     m = o.modifiers.new('바람', 'NODES'); m.node_group = hair_wind_group(); id_ = [s.identifier for s in m.node_group.interface.items_tree if s.item_type == 'SOCKET' and s.name == '세기'][0]; m[id_] = k
 

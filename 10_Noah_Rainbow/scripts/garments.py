@@ -14,7 +14,7 @@ def resample(P, h):
 def smooth_line(P, it=2):
     for _ in range(it):
         P = np.asarray(P, float); Q = .75 * P[:-1] + .25 * P[1:]; R = .25 * P[:-1] + .75 * P[1:]
-        P = np.r_[P[:1], np.stack([Q, R], 1).reshape(-1, 2), P[-1:]]
+        P = np.r_[P[:1], np.stack([Q, R], 1).reshape(-1, P.shape[1]), P[-1:]]
     return P
 
 
@@ -123,12 +123,12 @@ def tunic(V, J, sp, h=.022):
     waist = (np.abs(z - zw) < h * .95) & (np.abs(Vt[:, 0]) <= np.interp(z, bs[:, 1], bs[:, 0]) + .006);   # 허리띠는 몸판만 조인다 (늘어진 소매는 제외)
     tw = np.arctan2(Vt[:, 1] - ct[1], Vt[:, 0] - ct[0]); Vb = Vt.copy()
     r = rad_at(tw) + .012; Vb[waist, 0] = ct[0] + np.cos(tw[waist]) * r[waist]; Vb[waist, 1] = ct[1] + np.sin(tw[waist]) * r[waist]; Vb[waist, 2] = zw + (z[waist] - zw) * .55
-    return Vt, F, dict(waist=waist, belt=Vb, zw=zw, ct=ct, rad_at=rad_at, pat=np.array(pat), H=H, zn=zn)
+    trunk = np.abs(Vt[:, 0]) <= np.interp(z, bs[:, 1], bs[:, 0]) + .006; return Vt, F, dict(waist=waist, trunk=trunk, belt=Vb, zw=zw, ct=ct, rad_at=rad_at, pat=np.array(pat), H=H, zn=zn)
 
 
 def belt(info, name, c, mat, arm):
-    """꼰 가죽 허리띠: 몸 둘레를 따라가는 띠 + 매듭과 늘어진 끝."""
-    nu, H = 160, .024; th = np.linspace(-np.pi, np.pi, nu, endpoint=False); r = info['rad_at'](th) + .019
+    """납작한 가죽 허리띠: 몸 둘레를 따라가는 띠."""
+    nu, H = 160, .027; th = np.linspace(-np.pi, np.pi, nu, endpoint=False); r = info['rad_at'](th) + .019
     prof = [(-.002, -1), (.004, -.92), (.007, -.5), (.0078, 0), (.007, .5), (.004, .92), (-.002, 1)]
     V = np.concatenate([np.stack([info['ct'][0] + np.cos(th) * (r + o), info['ct'][1] + np.sin(th) * (r + o), np.full(nu, info['zw'] + z * H) + .004 * np.sin(th * 2 + 1)], 1) for o, z in prof])
     ob = mesh(name, V, grid_faces(nu, len(prof), True), c, mats=[mat], attrs=dict(u=np.tile(th / 6.283, len(prof)), v=np.repeat([p[1] for p in prof], nu)))
@@ -140,7 +140,7 @@ def headscarf(V, J, sp, h=.021):
     B = V[:13380]; hd = np.array(J['head'][0]); hb = B[B[:, 2] > hd[2] + .035]; top = hb[:, 2].max(); cy = (hb[:, 1].min() + hb[:, 1].max()) / 2; c = np.array([0, cy, top - .115])
     rx = np.abs(hb[:, 0]).max() + .022; ry = (hb[:, 1].max() - hb[:, 1].min()) / 2 + .024; rz = top - c[2] + .020
     # u: 앞이마에서 뒤로 넘어가는 길이, v: 좌우. 머리 위에서는 타원체에 붙고 아래에서는 원통처럼 내려온다
-    Lb, Ls = .74 * sp['h'] / 1.7, .42 * sp['h'] / 1.7; nu, nv = int(Lb / h), int(2 * Ls / h) | 1; U = np.linspace(0, Lb, nu); Vv = np.linspace(-Ls, Ls, nv); P = []
+    Lb, Ls = .95 * sp['h'] / 1.7, .50 * sp['h'] / 1.7; nu, nv = int(Lb / h), int(2 * Ls / h) | 1; U = np.linspace(0, Lb, nu); Vv = np.linspace(-Ls, Ls, nv); P = []
     for v in Vv:
         for u in U:
             a = rad(-52) + u / .125                      # 이마(-) -> 정수리 -> 뒤통수(+)
@@ -150,32 +150,32 @@ def headscarf(V, J, sp, h=.021):
             P.append((c[0] + x * fl, c[1] + y * fl + .02 * drop, c[2] + z - drop - dv * (1 - .0 * abs(a))))
     P = np.array(P); F = grid_faces(nu, nv); u = np.tile(U, nv); v = np.repeat(Vv, nu)
     # 모서리를 둥글게 재단한다 (뾰족하게 늘어지지 않도록)
-    def corner(uu, vv): a = np.abs(vv); R1, R2 = .27, .15; q1 = (uu > Lb - R1) & (a > Ls - R1) & (np.hypot(uu - Lb + R1, a - Ls + R1) > R1); q2 = (uu < R2) & (a > Ls - R2) & (np.hypot(uu - R2, a - Ls + R2) > R2); return q1 | q2
+    def corner(uu, vv): a = np.abs(vv); R2 = .20; q2 = (uu < R2) & (a > Ls - R2) & (np.hypot(uu - R2, a - Ls + R2) > R2); return q2 | ((uu > .22) & (((np.maximum(uu, .22) - .22) / (Lb - .22))**2.3 + (a / Ls)**2.3 > 1))      # 뒤쪽은 타원으로: 어깨 옆 모서리가 길게 처지지 않는다
     F = np.asarray(F); F = F[~corner(u, v)[F].any(1)]; use = np.unique(F); mp = np.full(len(P), -1); mp[use] = np.arange(len(use)); P, F, u, v = P[use], mp[F], u[use], v[use]
-    pin = np.where(np.abs(v) < .20, np.clip(1 - u / .05, 0, 1), 0) * .9; pin = np.maximum(pin, np.where((np.abs(v) < .10) & (u < .24), .25, 0))
+    pin = np.where(np.abs(v) < .20, np.clip(1 - u / .05, 0, 1), 0) * .9; pin = np.maximum(pin, sstep(-np.abs(v), -.17, -.11) * sstep(-u, -.36, -.28))
     return P, F, dict(pin=pin, pat=np.c_[u, v])
 
 
-def mantle(V, J, sp, h=.024):
-    """노아의 남청색 겉옷: 목 뒤를 감싸 왼쪽 어깨에서 등으로 비스듬히 흘러내린다."""
-    B = V[:13380]; S = np.array(J['upperarm01.L'][0]); zn = J['neck01'][0][2]; zs = np.linspace(.4, zn + .06, 60); pr = torso_profile(B, zs)
-    # 윗단: 오른쪽 가슴 앞 -> 오른쪽 어깨 -> 목 뒤 -> 왼쪽 어깨 -> 왼쪽 가슴 앞
-    yb = np.interp(zn - .02, zs, pr[:, 1]); yf = np.interp(zn - .16, zs, pr[:, 0])
-    path = np.array([(-.115, yf - .035, zn - .20), (-.135, yf + .01, zn - .06), (-.125, S[1] - .01, zn + .045), (-.085, yb + .015, zn + .062), (0, yb + .035, zn + .050), (.085, yb + .015, zn + .062), (.130, S[1] - .01, zn + .045), (.150, yf + .01, zn - .06), (.150, yf - .035, zn - .20)])
-    for _ in range(3): path = np.r_[path[:1], np.stack([.75 * path[:-1] + .25 * path[1:], .25 * path[:-1] + .75 * path[1:]], 1).reshape(-1, 3), path[-1:]]
-    T = resample(path, h * .92); nu = len(T); t = np.linspace(0, 1, nu)
-    ln = .46 + .74 * sstep(t, .16, .64) + .05 * np.sin(t * 9); nv = int(1.16 / h); P = []; pat = []
-    cen = np.array([0, S[1] + .01]); 
-    for j in range(nv):
-        s = j / (nv - 1); 
+def mantle(V, J, sp, h=.021):
+    """노아의 푸른 겉옷: 주름 잡은 긴 천을 목 뒤에서 왼쪽 어깨에 걸쳐 앞은 가슴, 뒤는 종아리까지 늘어뜨린다 (오른쪽 어깨와 허리띠는 드러난다)."""
+    B = V[:13380]; S = np.array(J['upperarm01.L'][0]); zn = J['neck01'][0][2]; tr = cKDTree(B[:, [0, 2]]); tp = cKDTree(B[:, :2])
+    def side_y(x, z, s): q = tr.query_ball_point([x, z], .045); return (B[q, 1].max() if s > 0 else B[q, 1].min()) if q else np.nan
+    def top_z(x, y): q = tp.query_ball_point([x, y], .030); q = [i for i in q if B[i, 2] < zn + .06]; return B[q, 2].max()
+    K = np.array([(-.085, side_y(-.085, zn - .01, 1) + .030, zn + .010), (-.030, side_y(-.030, zn + .03, 1) + .032, zn + .046), (.035, side_y(.035, zn + .03, 1) + .030, zn + .056), (.090, S[1] + .030, top_z(.09, S[1] + .02) + .034), (.140, S[1] + .008, top_z(.14, S[1]) + .030), (S[0] + .085, S[1] + .005, top_z(S[0] + .085, S[1]) + .030)])
+    NP = 7; T = resample(smooth_line(K, 3), .0055); nu = NP * 9 + 1; w = np.linspace(0, 1, nu); T = np.stack([np.interp(w, np.linspace(0, 1, len(T)), T[:, k]) for k in range(3)], 1)
+    ph = 2 * np.pi * NP * (w + .035 * np.sin(w * 9.0)); Lf = .44 * sstep(w, .46, .72) + .04; Lb = 1.02 + .16 * sstep(w, .1, .6) - .10 * sstep(w, .75, 1); d = np.arange(-int(.74 / h), int(1.18 / h) + 1) * h; P = np.zeros((len(d), nu, 3))
+    for sg in (1, -1):
         for i in range(nu):
-            o = T[i, :2] - cen; o = o / np.hypot(*o); d = s * ln[i]; out = .205 * sstep(d, 0, .22) + .05 * d; sx = 1.0 + .22 * abs(o[0])
-            z = T[i, 2] - max(0, d - .10) - .10 * sstep(d, 0, .22) * .55; P.append((T[i, 0] * (1 - .25 * sstep(d, 0, .2)) + o[0] * out * sx, T[i, 1] + o[1] * out * .62, z)); pat.append((t[i] * nu * h, d))
-    P = np.array(P); pat = np.array(pat); tt = np.tile(t, nv); d = pat[:, 1]
-    pin = np.clip(1 - d / .035, 0, 1) * (.55 + .4 * (np.abs(tt - .5) < .42)); return P, grid_faces(nu, nv), dict(pin=pin, pat=pat)
+            run = None; js = [j for j in range(len(d)) if d[j] * sg >= 0]; js = js if sg > 0 else js[::-1]
+            for j in js:
+                e = abs(d[j]); t = min(1, e / .17) * np.pi / 2; x = T[i, 0] + ((w[i] - .40) * .26 + .02) * sstep(e, .05, .95) * (1 if sg > 0 else .35); z = T[i, 2] - .108 * (1 - np.cos(t)) - max(0, e - .17); y0 = T[i, 1] + sg * .108 * np.sin(t)
+                yb = side_y(x, z, sg); run = y0 if run is None else run; yb = run if np.isnan(yb) else yb + sg * .050; run = max(run, yb, y0) if sg > 0 else min(run, yb, y0); am = .0065 + .0200 * sstep(e, .04, .6); o = am * np.sin(ph[i] + .5 * np.sin(e * 5)); P[j, i] = (x, run + sg * o * np.sin(t), z + o * np.cos(t))
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[len(d) // 2], axis=0), axis=1))]; dd = np.repeat(d, nu); ww = np.tile(w, len(d)); ok = (dd <= np.tile(Lb, len(d))) & (-dd <= np.tile(Lf, len(d))); F = np.asarray(grid_faces(nu, len(d))); F = F[ok[F].all(1)]; use = np.unique(F); mp = np.full(len(dd), -1); mp[use] = np.arange(len(use))
+    pin = np.maximum(np.clip(1.6 - np.abs(dd) / .085, 0, 1), sstep(-dd, .30, .40));                    # 어깨에 고정하고, 앞자락 끝은 허리띠에 끼운다
+    pin = np.maximum(pin, .30 * (np.abs(ww - .06) < .06) * np.clip(1.4 - dd / .30, 0, 1) * (dd > 0)); return P.reshape(-1, 3)[use], mp[F], dict(pin=pin[use], pat=np.c_[np.tile(arc, len(d)), dd][use])
 
 
-def skin_weights(ob, V, body):
+def skin_weights(ob, V, body, trunk=False):
     """핀 정점이 몸을 따라가도록 가장 가까운 몸 정점의 가중치를 복사한다."""
     co = np.empty(len(body.data.vertices) * 3, np.float32); body.data.vertices.foreach_get('co', co); _, j = cKDTree(co.reshape(-1, 3)).query(V)
     vgs = {g.index: g.name for g in body.vertex_groups}; mine = {}
@@ -183,8 +183,9 @@ def skin_weights(ob, V, body):
         for g in body.data.vertices[k].groups:
             nm = vgs.get(g.group)
             if nm is None: continue
+            if trunk and not nm.startswith(('spine', 'clavicle', 'shoulder', 'upperarm')): nm = 'spine01'           # 겉옷은 고개를 돌려도 어깨에 그대로 걸려 있다
             if nm not in mine: mine[nm] = ob.vertex_groups.new(name=nm)
-            mine[nm].add([i], g.weight, 'REPLACE')
+            mine[nm].add([i], g.weight, 'ADD')
 
 
 def cloth(ob, pin, quality=7, mass=.26, tension=14, bend=.12, air=1.2, damp=6, selfcol=False, dist=.006):

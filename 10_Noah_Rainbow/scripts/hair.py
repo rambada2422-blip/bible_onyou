@@ -85,17 +85,17 @@ def head_hair(key, hd, c, mats, dens=1.0):
         hz = np.interp(y, [-.12, -.07, -.03, .0], [-.052, -.050, -.020, .02]); lip = np.exp(-((x / .024)**2 + ((z + .067) / .010)**2))
         return sstep(hz - z, -.004, .008) * sstep(z, -.150, -.125) * sstep(y, .012, -.012) * (1 - lip > .5)
     if key == 'noah':
-        R, N = hd.sample(lambda q: hd.scalp(q, .016), n(7000), rng); side = sstep(np.abs(R[:, 0]) / k, .045, .070) * sstep(-(R[:, 1] - hd.cy) / k, -.045, -.005); P = hd.grow(R, N, rng.uniform(.24, .36, len(R)) * k * (1 - .30 * side), 22, rng, .18, .014, back(1.0), (.0095, 2.3, .12), (n(300), .78), .80, .026, True, .060)
+        R, N = hd.sample(lambda q: hd.scalp(q, .016), n(7000), rng); side = sstep(-(R[:, 1] - hd.cy) / k, .00, .06); P = hd.grow(R, N, rng.uniform(.33, .45, len(R)) * k * (1 - .25 * side), 26, rng, .18, .014, back(1.0), (.0135, 3.2, .06), (n(170), .88), .85, .022, True, .060)
         out.append(curves('노아_머리', P, .00042, .00016, mats['silver'], c))
         R, N = hd.sample(chin, n(4200), rng); P = hd.grow(R, N, rng.uniform(.09, .165, len(R)) * k, 14, rng, .75, .012, None, (.007, 2.6, .1), (n(260), .6), .75, .020)
         out.append(curves('노아_수염', P, .00040, .00016, mats['white'], c))
     elif key in ('shem', 'ham', 'japheth'):
-        ln, curl, cl, cnt, lay = dict(shem=((.055, .095), (.0085, 2.6, .05), (420, .55), 6500, .030), ham=((.030, .052), (.0060, 2.0, .05), (520, .5), 6500, .018), japheth=((.10, .165), (.0070, 1.5, .1), (330, .74), 6500, .020))[key]
-        R, N = hd.sample(hd.scalp, n(cnt), rng); P = hd.grow(R, N, rng.uniform(*ln, len(R)) * k, 14, rng, .45 if key != 'japheth' else .2, .008, back(.35 if key != 'japheth' else .9), curl, (n(cl[0]), cl[1]), .55 if key != 'japheth' else .9, lay, key == 'japheth')
-        out.append(curves(key + '_머리', P, .00042, .00020, mats['black' if key != 'japheth' else 'brown'], c))
+        ln, curl, cl, cnt, lay = dict(shem=((.055, .095), (.0085, 2.6, .05), (420, .55), 6500, .030), ham=((.030, .052), (.0060, 2.0, .05), (520, .5), 6500, .018), japheth=((.045, .080), (.0080, 2.5, .05), (460, .55), 6500, .026))[key]
+        R, N = hd.sample(hd.scalp, n(cnt), rng); P = hd.grow(R, N, rng.uniform(*ln, len(R)) * k, 14, rng, .45, .008, back(.35), curl, (n(cl[0]), cl[1]), .55, lay, False)
+        out.append(curves(key + '_머리', P, .00042, .00020, mats['black'], c))
         bl, bn = dict(shem=((.045, .075), 3600), ham=((.018, .030), 3000), japheth=((.016, .028), 2600))[key]
         R, N = hd.sample(chin, n(bn), rng); P = hd.grow(R, N, rng.uniform(*bl, len(R)) * k, 9, rng, .8, .006, None, (.004, 1.6, .1), (n(260), .5), .6, .010)
-        out.append(curves(key + '_수염', P, .00040, .00018, mats['black' if key != 'japheth' else 'brown'], c))
+        out.append(curves(key + '_수염', P, .00040, .00018, mats['black'], c))
     elif key == 'ham_w':
         # 뒤로 빗어 넘긴 머리 + 등으로 내려오는 세 갈래 땋은 머리
         nape = np.array([0, hd.cy + .100 * k, ez - .055 * k])
@@ -133,5 +133,5 @@ def braid(name, hd, nape, rng, c, mats, dens):
     P = np.concatenate(sp); P[..., 2] += rng.normal(0, .012, len(P))[:, None] * t[None]; return curves(name, P, .00050, .00034, mats['black'], c)
 
 
-MATS = lambda: dict(silver=hairmat('은빛머리', (.36, .33, .29), (.74, .69, .61), .34, .22), white=hairmat('흰수염', (.60, .56, .50), (.86, .82, .75), .4, .12),
+MATS = lambda: dict(silver=hairmat('은빛머리', (.34, .31, .27), (.90, .86, .78), .34, .36), white=hairmat('흰수염', (.60, .56, .50), (.86, .82, .75), .4, .12),
                     black=hairmat('검은머리', (.012, .009, .008), (.040, .024, .016), .36, .35), brown=hairmat('갈색머리', (.030, .016, .009), (.105, .052, .025), .36, .3))

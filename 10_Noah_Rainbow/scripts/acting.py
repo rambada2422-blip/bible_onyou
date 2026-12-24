@@ -1,11 +1,14 @@
 """연기: 서 있는 자세, 호흡, 체중 이동, 시선, 손잡기. 프레임마다 뼈 회전을 계산해 키로 굽는다."""
+import json
 from common import *
 import humans
 from mathutils import Matrix, Vector, Quaternion
 
-PAIRS = {'noah': ('noah_w', 1), 'shem': ('shem_w', 196), 'ham': ('ham_w', 178), 'japheth': ('japheth_w', 210)}   # 손을 맞잡는 때
+PAIRS = {'noah': ('noah_w', 1), 'shem': ('shem_w', 1), 'ham': ('ham_w', 150), 'japheth': ('japheth_w', 204)}   # 손을 맞잡는 때
 HOLD_T = 26
-LOWER = {'noah_w': .068}       # 키 차이가 큰 부부: 아내는 이만큼 낮은 곳에서 손을 옆으로 내밀어 잡는다 (m)
+SEP = .0285                  # 맞잡은 두 손바닥 사이의 절반 거리(m)
+GRIPS = json.load(open(os.path.join(ASSETS, '손잡기.json'))) if os.path.exists(os.path.join(ASSETS, '손잡기.json')) else {}      # grip.py 가 구한 손가락 각도: 상대의 손에 닿되 파고들지 않는다
+GRIP = Vector((.42, -.90, -.10)).normalized()       # 맞잡은 손바닥의 방향: 남편 손바닥은 뒤(카메라)와 아내 쪽, 아내 손바닥은 그 반대
 #        골짜기를 보다가 (방위, 높이) -> 하늘을 올려다봄, 시작 프레임, 잠깐 돌아보는 구간(시작, 끝, 방위, 높이)
 GAZE = {
     'shem': ((20, -3), (47, 15), 158, (200, 232, 74, -6)), 'shem_w': ((16, -5), (44, 17), 170, (206, 226, -62, 8)),
@@ -60,15 +63,24 @@ def placement(key):
 
 
 def hold_point(a, b, J):
-    """두 사람 사이, 두 어깨의 가운데 아래."""
-    pa, pb = placement(a), placement(b); sa = pa @ Vector(J[a]['upperarm01.R'][0]); sb = pb @ Vector(J[b]['upperarm01.L'][0]); m = (sa + sb) / 2
-    drop = min(humans.PEOPLE[a]['h'], humans.PEOPLE[b]['h']); gz = (pa.translation.z + pb.translation.z) / 2
-    p = Vector((m.x, m.y + .05, gz + drop * .455))
-    def short(k, S, sd, sg):                                  # 팔이 모자라는 길이 (m)
-        q = p + Vector((sg * .020, sg * .018, .086)); L = lambda n, o: (Vector(J[k][n + sd][0]) - Vector(J[k][o + sd][0])).length; return (q - S).length - (L('wrist.', 'lowerarm01.') + L('lowerarm01.', 'upperarm01.')) * .992
-    lift = 0
-    while max(short(a, sa, 'R', -1), short(b, sb, 'L', 1)) > 0 and lift < (.145 if b in LOWER else .20): p.z += .005; lift += .005
+    """맞잡은 두 손바닥의 가운데. 남편이 팔을 편하게 늘어뜨린 높이에서, 두 어깨의 가운데 아래."""
+    pa, pb = placement(a), placement(b); sa = pa @ Vector(J[a]['upperarm01.R'][0]); sb = pb @ Vector(J[b]['upperarm01.L'][0]); L = lambda k, sd, n, o: (Vector(J[k][n + sd][0]) - Vector(J[k][o + sd][0])).length
+    arm = lambda k, sd: L(k, sd, 'wrist.', 'lowerarm01.') + L(k, sd, 'lowerarm01.', 'upperarm01.'); m = (sa + sb) / 2; ha, hb = palm(J, a, 'R')[3], palm(J, b, 'L')[3]
+    p = Vector((m.x, m.y - .015, sa.z - arm(a, 'R') * .955 - ha * .8))
+    while (p + Vector((0, 0, ha * .85)) - sa).length > arm(a, 'R') * .985 or (p + Vector((0, 0, hb * .85)) - sb).length > arm(b, 'L') * .985: p.z += .004
     return p
+
+
+def palm(J, k, sd):
+    """쉬는 자세의 손: 손끝 방향 y, 손바닥 방향 n, 옆 방향, 손목에서 손바닥 가운데까지의 길이."""
+    v = lambda n: Vector(J[k][n + '.' + sd][0]); w = v('wrist'); kn = (v('finger2-1') + v('finger3-1') + v('finger4-1') + v('finger5-1')) / 4; y = (kn - w).normalized(); c = v('finger2-1') - v('finger5-1'); n = y.cross(c).normalized(); n = -n if n.z > 0 else n; return y, n, y.cross(n), (kn - w).length * .86
+
+
+def hand_to(ps, J, k, sd, y1, n1, w):
+    """손끝이 y1, 손바닥이 n1 을 향하도록 돌린다. 비틀림의 절반은 아래팔이 나눠 갖는다."""
+    y0, n0, z0, _ = palm(J, k, sd); y1 = Vector(y1).normalized(); n1 = Vector(n1); n1 = (n1 - y1 * n1.dot(y1)).normalized(); z1 = y1.cross(n1); A = Matrix((y0, n0, z0)).transposed(); B = Matrix((y1, n1, z1)).transposed(); W = 'wrist.' + sd; R = B @ A.transposed() @ ps.rest[W].to_3x3()
+    q = lambda m: (R @ m.to_3x3().inverted()).to_quaternion(); f = 'lowerarm02.' + sd; ax = ps.base(f).to_3x3().col[1].normalized(); Q = q(ps.base(W)); t = 2 * math.atan2(Vector((Q.x, Q.y, Q.z)).dot(ax), Q.w); t = (t + math.pi) % (2 * math.pi) - math.pi
+    ps.P.pop(W, None); ps.rot(f, Matrix.Rotation(t * .55 * w, 3, ax)); ps.rot(W, Quaternion().slerp(q(ps.base(W)), w).to_matrix())
 
 
 def arm_solve(ps, J, sd, wrist, pole):
@@ -78,13 +90,17 @@ def arm_solve(ps, J, sd, wrist, pole):
     E = S + u * x + p * h; ps.aim('upperarm01.' + sd, E - S); ps.pose('upperarm02.' + sd); ps.aim('lowerarm01.' + sd, S + u * L - E); ps.pose('lowerarm02.' + sd)
 
 
-def fingers(ps, J, sd, curl, spread=1.0):
-    k = np.array(J['finger2-1.' + sd][0]) - np.array(J['finger5-1.' + sd][0])
-    for q, m in (('2', .8), ('3', 1.0), ('4', 1.1), ('5', 1.15)):
-        for j, w in (('1', 1.0), ('2', 1.15), ('3', .8)):
-            n = f'finger{q}-{j}.{sd}'; M = ps.base(n) @ ps.rest[n].inverted(); ax = (M.to_3x3() @ Vector(k)).normalized(); ps.rot(n, Matrix.Rotation(rad(-curl * m * w * (1 if sd == 'L' else -1)) * (-1 if sd == 'R' else 1), 3, ax))
-    for j, w in (('1', .3), ('2', .7), ('3', .6)):
-        n = f'finger1-{j}.{sd}'; M = ps.base(n) @ ps.rest[n].inverted(); ax = (M.to_3x3() @ Vector(k)).normalized(); ps.rot(n, Matrix.Rotation(rad(-curl * w), 3, ax))
+def fingers(ps, J, sd, curl, thumb=.45, grip=0.0, own=None):
+    """손가락: 벌어진 쉬는 자세를 모으고, 새끼손가락 쪽으로 갈수록 더 굽힌다. grip 1 = own 에 적힌 각도로 상대의 손을 감싸 쥔다."""
+    v = lambda n: Vector(J[n + '.' + sd][0]); y0, n0, _, _ = palm({0: J}, 0, sd); G = lambda n: (ps.base(n) @ ps.rest[n].inverted()).to_3x3(); side = y0.cross(n0).normalized()                 # side 를 축으로 돌리면 손끝이 손바닥 쪽으로 굽는다
+    mid = v('finger3-2') - v('finger3-1'); mid = (mid - n0 * mid.dot(n0)).normalized(); own = own or {}
+    for q, m, e in (('2', .72, .85), ('3', .92, 0), ('4', 1.06, .85), ('5', 1.20, .9)):
+        d = v(f'finger{q}-2') - v(f'finger{q}-1'); d = (d - n0 * d.dot(n0)).normalized(); s = math.atan2(d.cross(mid).dot(n0), d.dot(mid)) * e; o = own.get(q, (40, 50))
+        for j, w, h in (('1', 1.0, o[0]), ('2', 1.25, o[1]), ('3', .75, o[1] * .6)):
+            n = f'finger{q}-{j}.{sd}'; g = G(n); R = Matrix.Rotation(rad(curl * m * w * (1 - grip) + h * grip), 3, g @ side); ps.rot(n, R @ Matrix.Rotation(s, 3, g @ n0) if j == '1' else R)
+    o = own.get('1', (.5, .3))
+    for j, w in (('1', 1.0), ('2', .35), ('3', .5)):
+        n = f'finger1-{j}.{sd}'; g = G(n); d = (v('finger1-3') - v('finger1-2')).normalized(); goal = (mid * (1 - .45 * grip) + n0 * (.10 + o[1] * grip)).normalized(); ax = d.cross(goal); t = d.angle(goal) * (thumb * (1 - grip) + o[0] * grip) * w; ps.rot(n, Matrix.Rotation(t, 3, (g @ ax).normalized()))
 
 
 def pose_at(ps, key, f, J, settle=1.0):
@@ -108,15 +124,16 @@ def pose_at(ps, key, f, J, settle=1.0):
     for sd in 'LR':
         sg = 1 if sd == 'L' else -1; ps.rot('clavicle.' + sd, ry(sg * (-.7 * br + 2.0 * k))); ps.pose('shoulder01.' + sd); S = ps.head('upperarm01.' + sd)
         full = (Vector(Jk['wrist.' + sd][0]) - Vector(Jk['lowerarm01.' + sd][0])).length + (Vector(Jk['lowerarm01.' + sd][0]) - Vector(Jk['upperarm01.' + sd][0])).length
-        rest = S + Vector((sg * (.115 + .01 * wob(f, sd0 + sg, 6.1)), -.075 + .014 * wob(f, sd0 + 7 * sg, 5.7), -full * .965)); tgt = rest; curl = 17; gp = 0
+        rest = S + Vector((sg * (.062 + .008 * wob(f, sd0 + sg, 6.1)), -.055 + .014 * wob(f, sd0 + 7 * sg, 5.7), -full * .972)); tgt = rest; gp = 0
         for a, (b, t) in PAIRS.items():
             if (key == a and sd == 'R') or (key == b and sd == 'L'):
-                gp = sstep(f, t, t + HOLD_T) if t > 1 else 1.0; hp = hold_point(a, b, J) + Vector((wob(f, 3, 6.0) * .006, wob(f, 8, 5.0) * .008, wob(f, 5, 4.4) * .005))
-                dz = LOWER.get(key, 0); side = dz * .45; off = Vector((-.020 if key == a else .020 + side, -.018 if key == a else .018 - side * .4, .086 - dz)); arc = math.sin(math.pi * gp) * .05
-                tgt = rest.lerp(inv @ (hp + off + Vector((0, arc, arc * .6))), gp); curl = 17 + 30 * gp
-        A = Vector(Jk['wrist.' + sd][0]); tgt = A.lerp(tgt, k); 
-        arm_solve(ps, Jk, sd, tgt, Vector((sg * .35, .9, -.1)))
-        M = ps.base('wrist.' + sd); y = M.to_3x3().col[1].normalized(); reach = min(1, LOWER.get(key, 0) / .068) * gp; want = Vector((sg * (-.05 + .60 * reach), -.10, -1 + .30 * reach)).normalized(); ps.rot('wrist.' + sd, Quaternion().slerp(y.rotation_difference(want), .85 * k).to_matrix()); fingers(ps, Jk, sd, curl * k)
+                gp = sstep(f, t, t + HOLD_T) if t > 1 else 1.0; hp = hold_point(a, b, J) + Vector((wob(f, 3, 6.0) * .006, wob(f, 8, 5.0) * .010, wob(f, 5, 4.4) * .005)); me = 1 if key == a else -1
+                y1 = Vector((me * .50, .06, -.86)).normalized(); n1 = GRIP * me; n1 = (n1 - y1 * n1.dot(y1)).normalized(); ph = palm(J, key, sd)[3]; arc = math.sin(math.pi * gp) * .06; tgt = rest.lerp(inv @ (hp - n1 * SEP - y1 * ph + Vector((0, arc, arc * .5))), gp)
+        A = Vector(Jk['wrist.' + sd][0]); tgt = A.lerp(tgt, k)
+        arm_solve(ps, Jk, sd, tgt, Vector((sg * .30, .9, -.1)))
+        ry_, rn_ = Vector((-sg * .06, -.16, -1)).normalized(), Vector((-sg * .92, .30, 0)); y_, n_ = ry_, rn_
+        if gp > 0: y_ = ry_.lerp(i3 @ y1, gp).normalized(); n_ = rn_.lerp(i3 @ n1, gp)
+        hand_to(ps, J, key, sd, y_, n_, k); grip = sstep(gp, .55, 1.0); fingers(ps, Jk, sd, 17 * k, .45 * k, grip, GRIPS.get(key))
     # 다리: 한쪽 무릎을 살짝 풀고 발은 땅에 붙인다
     for sd in 'LR':
         sg = 1 if sd == 'L' else -1

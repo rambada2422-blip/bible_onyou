@@ -7,7 +7,7 @@ CEN = (0.0, -10.0)          # 극좌표 격자의 중심 (마지막 카메라 �
 WATER_Z = -57.0
 ARK_POS = (405.0, 830.0); ARK_Z = -13.0; ARK_ROT = rad(13)
 PUDDLE = (0.75, -3.55)
-MOUNDS = [(-1.00, -6.55, .74, .62, .55), (2.45, -6.55, .62, .70, .60), (-2.7, -5.6, .52, .95, .8)]   # 앞쪽 꽃 둔덕: x, y, 높이, 너비
+MOUNDS = [(-.80, -5.95, .46, .62, .55), (3.00, -5.95, .44, .70, .60), (-2.7, -5.6, .40, .95, .8)]   # 앞쪽 꽃 둔덕: x, y, 높이, 너비
 FALLS = (264.0, 395.0)       # 폭포가 있는 절벽
 
 
@@ -20,17 +20,29 @@ def river_w(y):
     return 146 - 58 * sstep(y, 170, 420) + 0.030 * np.maximum(y - 420, 0)
 
 
-def hill(x, y):
-    """가족이 선 언덕 (국소 지형)."""
+def slope_(x, y):
+    """가족이 선 언덕의 큰 모양과 잔 굴곡 (웅덩이는 빼고)."""
     d = np.maximum(y - 1.7, 0); r = np.maximum(x - 1.9, 0); l = np.maximum(-x - 9, 0); b = np.maximum(-y - 1.5, 0)
     z = -0.043 * d**2 / (1 + 0.038 * d) - 0.048 * r**2 / (1 + 0.060 * r) - 0.006 * l**2 / (1 + 0.05 * l) - 0.052 * b / (1 + 0.02 * b)
     near = np.exp(-((x + 1.4) / 7)**2 - ((y) / 3.0)**2)
     z += (0.16 * perlin(x / 5.2, y / 5.2, 3)[0] + 0.05 * perlin(x / 1.4, y / 1.4, 5)[0]) * (1 - 0.8 * near)
     z += 0.018 * perlin(x / .35, y / .35, 6)[0]
     for mx, my, h, sx, sy in MOUNDS: z += h * np.exp(-((x - mx) / sx)**2 - ((y - my) / sy)**2)
-    px, py = (x - PUDDLE[0]) / 1.55, (y - PUDDLE[1] + 0.10 * np.sin(x * 2.1)) / 0.52
-    z -= 0.17 * np.exp(-(px**2 + py**2)**1.4)
     return z
+
+
+def puddle_d(x, y):
+    """웅덩이 가운데에서 잰 거리 (1 = 물가). 물가가 들쭉날쭉하도록 잡음을 섞는다."""
+    return np.hypot((x - PUDDLE[0]) / 1.42, (y - PUDDLE[1] + .10 * np.sin(x * 2.1)) / .50) + .22 * perlin(x / .55, y / .30, 9)[0] + .07 * perlin(x / .17, y / .11, 10)[0]
+
+
+def puddle_z(): return float(slope_(np.array(PUDDLE[0]), np.array(PUDDLE[1])))
+
+
+def hill(x, y):
+    """언덕 + 웅덩이. 웅덩이 둘레는 수평으로 고르고 그 안을 얕게 판다."""
+    z = slope_(x, y); d = puddle_d(x, y); z0 = puddle_z(); flat = 1 - sstep(d, 1.05, 2.3); z = z * (1 - flat) + (z0 + .012 * perlin(x / .4, y / .4, 8)[0]) * flat
+    return z + .035 * np.exp(-((d - 1.35) / .28)**2) - .10 * (1 - sstep(d, .35, 1.25))
 
 
 def height(x, y, parts=False):
@@ -57,8 +69,9 @@ def height(x, y, parts=False):
     # 오른쪽 절벽: 층을 이루는 바위
     # 폭포 절벽: 골짜기를 향해 끊어진 바위 벽 (36쪽 오른쪽)
     fx = FALLS[0] + 26 * perlin(y / 70, x / 200, 61)[0] + 5 * perlin(y / 12, x / 60, 62)[0]; wall = sstep(x, fx, fx + 13) * (1 - sstep(np.abs(y - FALLS[1]), 48, 100)) * (1 - sstep(x, fx + 90, fx + 260)); big = np.maximum(big, big * (1 - wall) + wall * (-17 + 6 * fbm(x / 60, y / 60, 4, 63)))
-    cl = np.maximum(m1 * (~lft) * sstep(np.hypot(x - 330, y - 420), 330, 120), wall * .9)
-    st = 17.0; q = big / st + 0.45 * fbm(x / 70, y / 70, 3, 91); fr = q - np.floor(q)
+    bay = (1 - sstep(np.abs(y - FALLS[1] + 4), 34, 62)) * (1 - sstep(x, fx - 1, fx + 3)) * (x > rx) * (y > 200); big = big * (1 - bay) + (WATER_Z - 2.4) * bay                                    # 폭포가 강물로 바로 떨어지는 만
+    cl = np.maximum(m1 * (~lft) * sstep(np.hypot(x - 330, y - 420), 330, 120) * .40, wall * .9)
+    st = 17.0; q = big / st + (0.45 + .75 * (1 - wall)) * fbm(x / 70, y / 70, 3, 91); fr = q - np.floor(q)
     big = big * (1 - cl * .8) + cl * .8 * (np.floor(q) + sstep(fr, 0.56, 0.92)) * st
     # 방주가 놓인 완만한 대지
     ax, ay = x - ARK_POS[0], y - ARK_POS[1]; c, s = np.cos(-ARK_ROT), np.sin(-ARK_ROT)
@@ -80,7 +93,7 @@ def normal_z(x, y, e):
 def _cached(tag, fn):
     """지형 계산은 오래 걸리므로 높이 함수의 내용이 바뀔 때만 다시 한다."""
     import hashlib, inspect
-    src = ''.join(inspect.getsource(f) for f in (hill, height, river_x, river_w, fn)) + repr((ARK_POS, ARK_Z, ARK_ROT, PUDDLE, WATER_Z, MOUNDS, FALLS))
+    src = ''.join(inspect.getsource(f) for f in (slope_, puddle_d, hill, height, river_x, river_w, fn)) + repr((ARK_POS, ARK_Z, ARK_ROT, PUDDLE, WATER_Z, MOUNDS, FALLS))
     f = os.path.join(CACHE, f'terrain_{tag}_{hashlib.md5(src.encode()).hexdigest()[:10]}.npz')
     if os.path.exists(f): return dict(np.load(f))
     d = fn(); np.savez(f, **d); return d

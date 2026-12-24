@@ -17,9 +17,9 @@ def aim(o, loc, tgt, roll=0.0):
 def path():
     hx, hy = meadow.HERO; g0 = float(terrain.height(hx, hy)); G = lambda x, y: float(terrain.height(x, y))
     return [
-        (1,   (hx - .030, hy - .136, g0 + .124), (hx - .027, hy + .000, g0 + .1455), 38, .111, 5.6),       # 풀잎 끝 물방울 접사
-        (34,  (hx - .027, hy - .129, g0 + .124), (hx - .026, hy + .000, g0 + .1450), 38, .104, 5.6),
-        (50,  (hx - .022, hy - .133, g0 + .125), (hx - .025, hy + .000, g0 + .1480), 38, .107, 5.6),       # 52: 물방울이 떨어진다
+        (1,   (hx - .030, hy - .143, g0 + .124), (hx - .025, hy + .000, g0 + .1410), 36.5, .118, 5.6),       # 풀잎 끝 물방울 접사
+        (34,  (hx - .027, hy - .138, g0 + .124), (hx - .025, hy + .000, g0 + .1390), 36.5, .113, 5.6),
+        (50,  (hx - .022, hy - .143, g0 + .125), (hx - .025, hy + .000, g0 + .1385), 37, .117, 5.6),       # 52: 물방울이 떨어진다
         (62,  (hx - .004, hy - .205, g0 + .146), (hx - .022, hy + .060, g0 + .1880), 43, .215, 5.0),       # 초점이 꽃으로 넘어간다
         (72,  (hx + .004, hy - .300, g0 + .200), (hx - .060, hy + .500, g0 + .270), 44, .330, 4.8),
         (84,  (hx - .02, hy - .42, g0 + .36), (hx - .32, hy + 3.0, g0 + .60), 41, 1.6, 5.0),
@@ -91,21 +91,22 @@ def branches(c, M):
 
 
 def waterfall(c):
-    """36쪽 오른쪽 절벽의 폭포 두 줄기: 절벽을 따라 떨어지는 여러 겹의 물 띠 + 바닥 물안개."""
-    r = np.random.default_rng(3); fx, fy = terrain.FALLS; parts = []
+    """36쪽 오른쪽 절벽의 폭포 두 줄기: 고원의 개울이 절벽 끝에서 여러 겹의 물 띠로 떨어져 강물에 닿고, 닿은 자리에 물안개와 물결이 인다."""
+    import landmat
+    r = np.random.default_rng(3); fx, fy = terrain.FALLS; parts, foot, brook = [], [], []; wz = terrain.WATER_Z
     for y0, w in ((fy - 26, 9.0), (fy + 14, 6.0)):
-        xs = np.linspace(fx - 45, fx + 60, 211); z = terrain.height(xs, np.full(211, y0)); k = int(np.argmax(z[:150] > z[:150].max() - 1.5)); top = xs[k] + 3; zt = float(z[k]) + .4; b = int(np.argmax(z > z[:k].min() + 2.0)); zb = float(z[:k].min())
-        for s in range(7):
-            n, m = 9, 40; u = np.linspace(-1, 1, n); t = np.linspace(0, 1, m); off = r.uniform(-.35, .35) * w; wd = w * r.uniform(.25, .60); T, U = np.meshgrid(t, u, indexing='ij'); fall = np.clip((T - .06) / .94, 0, 1); X = top - np.minimum(T / .06, 1) * 3 - 6.5 * np.sqrt(fall) - s * .35; Y = y0 + off + U * wd * (.55 + .5 * fall); Z = np.maximum(zt - (zt - zb) * fall**1.35, terrain.height(X, Y) + .9 + .12 * s)
+        xs = np.linspace(fx - 45, fx + 60, 421); z = terrain.height(xs, np.full(421, y0)); k = int(np.argmax(z > z.max() - 3.0)); top = xs[k] + 1.5; zt = float(np.interp(top, xs, z)) + .5; foot.append((top - 10.5, y0, w))
+        for s in range(8):
+            n, m = 9, 44; u = np.linspace(-1, 1, n); t = np.linspace(0, 1, m); off = r.uniform(-.35, .35) * w; wd = w * r.uniform(.25, .60); T, U = np.meshgrid(t, u, indexing='ij'); fall = np.clip((T - .08) / .92, 0, 1); X = top + 4 * np.clip(1 - T / .08, 0, 1) - 8.5 * np.sqrt(fall) - s * .35; Y = y0 + off + U * wd * (.55 + .5 * fall); Z = zt - (zt - wz) * fall**1.5 + .06 * s * (1 - fall)
             parts.append((np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(n, m), dict(t=T.ravel(), u=U.ravel(), seed=np.full(n * m, r.random()))))
-    V, F, A = merge(parts); m, g = material('폭포'); t, u, sd = attr(g, 't'), attr(g, 'u'), attr(g, 'seed'); T = sec(g); n = g.noise(g.combine(u * 3.0 + sd * 20, t * 5.0 - T * .85, sd * 9), 1.0, 4, .6); a = g.smooth(n, .36, .62) * (1.0 - g.smooth(g.abs(u), .55, 1.0)) * (1.0 - g.smooth(t, .88, 1.0) * .8)
+        n, m = 7, 60; t = np.linspace(0, 1, m); u = np.linspace(-1, 1, n); T, U = np.meshgrid(t, u, indexing='ij'); X = top - 1 + T * 150; Y = y0 + 16 * np.sin(T * 4.2 + y0) * T + U * w * (.62 + .5 * T); Z = np.maximum.accumulate(terrain.height(X[:, 3], Y[:, 3]))[:, None] + .35 + 0 * U; brook.append((np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(n, m), {}))
+    V, F, _ = merge(brook); mesh('폭포개울', V, F, c, mats=[landmat.water('개울물', 3.0)])
+    V, F, A = merge(parts); m, g = material('폭포'); t, u, sd = attr(g, 't'), attr(g, 'u'), attr(g, 'seed'); T = sec(g); n = g.noise(g.combine(u * 3.0 + sd * 20, t * 5.0 - T * .85, sd * 9), 1.0, 4, .6); a = g.smooth(n, .36, .62) * (1.0 - g.smooth(g.abs(u), .55, 1.0)) * (1.0 - g.smooth(t, .92, 1.0) * .5)
     nd = principled(g, (.86, .90, .95), .5, .3); em = g.n('ShaderNodeEmission', {0: (1.0, .93, .84), 1: .42}); sh = g.n('ShaderNodeAddShader', {0: nd, 1: em}); finish(g, g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: sh}), .5); mesh('폭포', V, F, c, mats=[m], attrs=A)
-    m, g = material('폭포물보라'); geo = g.node('ShaderNodeNewGeometry'); P = S(g, geo.outputs['Position']); fc = g.m('POWER', g.abs(g.dot(S(g, geo.outputs['Normal']), S(g, geo.outputs['Incoming']))), 2.2); a = fc * g.smooth(g.noise(P * (1 / 6.0) - g.combine(0, 0, T * .5), 1.0, 5, .62), .34, .72) * .15; g.link(g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: g.n('ShaderNodeEmission', {0: (1.0, .86, .66), 1: .85})}), g.node('ShaderNodeOutputMaterial').inputs[0]); B = []
-    for y0 in (fy - 26, fy + 14):
-        q = V[(np.abs(V[:, 1] - y0) < 12) & (A['t'] > .97)].mean(0)
-        w = 4.0 if y0 < fy else 3.0; eye = np.array([0, -6.0, 6.0]); side = np.array([fy, -fx, 0]) / math.hypot(fx, fy); k = np.linspace(.88, 1.0, 241)[:, None]
-        for i in range(22):                                                                      # 물안개: 카메라에서 볼 때 폭포 바닥을 가운데 두고 양옆으로 옅게, 절벽 겉에 얹힌다
-            h = r.normal(); s = r.uniform(2.4, 4.4) / (1 + .35 * abs(h)); ray = eye + (q + side * h * w + [0, 0, r.uniform(-1.6, 1.4) / (1 + abs(h))] - eye) * k; hit = terrain.height(ray[:, 0], ray[:, 1]) + .2 * s > ray[:, 2]; b = plants.ball(s, 20, 14, .7); B.append((b[0] + ray[max(0, (int(np.argmax(hit)) if hit.any() else 240) - int(s * 1.3 / .24))], b[1], {}))
+    m, g = material('폭포물보라'); geo = g.node('ShaderNodeNewGeometry'); P = S(g, geo.outputs['Position']); fc = g.m('POWER', g.abs(g.dot(S(g, geo.outputs['Normal']), S(g, geo.outputs['Incoming']))), 2.2); a = fc * g.smooth(g.noise(P * (1 / 6.0) - g.combine(0, 0, T * .5), 1.0, 5, .62), .30, .72) * .20; g.link(g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: g.n('ShaderNodeEmission', {0: (1.0, .88, .70), 1: .88})}), g.node('ShaderNodeOutputMaterial').inputs[0]); B = []
+    for x0, y0, w in foot:
+        for i in range(34):                                                                      # 물안개: 떨어진 자리에서 강 쪽으로 낮게 퍼진다
+            h = r.normal(); s = r.uniform(2.2, 4.6) / (1 + .30 * abs(h)); b = plants.ball(s, 20, 14, .75); B.append((b[0] + [x0 - 3 - abs(r.normal()) * 6, y0 + h * w * 1.15, wz + s * r.uniform(.05, .85)], b[1], {}))
     V, F, _ = merge(B); o = mesh('폭포물보라', V, F, c, mats=[m]); o.visible_shadow = False; o.visible_diffuse = False
 
 
@@ -116,7 +117,7 @@ def birds(c):
         ob = None; x = np.linspace(-1, 1, 17); ch = .20 * (1 - np.abs(x)**2.2) + .03; V = np.r_[np.c_[x, ch * .5 - .10 * np.abs(x), np.zeros(17)], np.c_[x, -ch * .5 - .10 * np.abs(x), np.zeros(17)]]; F = grid_faces(17, 2); b = PLb = plants.ball(.10, 8, 7, 1.0); B = b[0] * [.62, 2.6, .62] + [0, -.05, 0]; V2, F2, _ = merge([(V, F), (B, b[1])]); ob = mesh(f'새_{k}', V2, F2, lib, mats=[m]); ob.shape_key_add(name='Basis')
         for nm, a in (('위', .55), ('아래', -.42)):
             s = ob.shape_key_add(name=nm); W = V2.copy(); q = np.abs(W[:34, 0]); W[:34, 2] = a * q**1.25 * (1 - .35 * q); W[:34, 0] *= 1 - .16 * q * abs(a) * 2; s.data.foreach_set('co', W.astype(np.float32).ravel())
-        cx, cy, cz, R0, w, ph = 60 + r.normal(0, 14), 240 + r.normal(0, 25), 4 + r.uniform(-9, 16), r.uniform(26, 55), r.uniform(.16, .24), r.uniform(-.5, .9); fr = r.uniform(2.1, 2.9); ob.scale = (1.15,) * 3; u, d = ob.data.shape_keys.key_blocks[1:3]
+        cx, cy, cz, R0, w, ph = -34 + r.normal(0, 14), 240 + r.normal(0, 25), 4 + r.uniform(-9, 16), r.uniform(26, 55), r.uniform(.16, .24), r.uniform(-.5, .9); fr = r.uniform(2.1, 2.9); ob.scale = (1.15,) * 3; u, d = ob.data.shape_keys.key_blocks[1:3]
         for f in range(F0, F1 + 1, 2):
             t = f / 24; a = ph + w * t; ob.location = (cx + R0 * 1.8 * math.cos(a), cy + R0 * math.sin(a), cz + 3.0 * math.sin(t * .8 + k)); ob.rotation_euler = (0, -.30, a); q = math.sin(6.283 * fr * t + k) * (.35 + .65 * float(sstep(math.sin(t * 1.3 + k * 2), -.3, .3))); u.value, d.value = max(q, 0), max(-q, 0); ob.keyframe_insert('location', frame=f); ob.keyframe_insert('rotation_euler', frame=f); u.keyframe_insert('value', frame=f); d.keyframe_insert('value', frame=f)
 
