@@ -46,6 +46,17 @@ def wet(rng, p, n, r=(.0007, .0020)):
 def zof(x, y): return terrain.height(np.asarray(x), np.asarray(y))
 
 
+ROCKS = [(-5.9, -1.7, .95, .55), (-5.0, -2.3, .42, .6), (-.75, -2.7, .36, .42), (3.6, -1.1, .82, .55), (4.8, -.4, .70, .6), (5.7, .3, .55, .55), (3.5, -4.3, .55, .5), (1.75, -5.35, .46, .5), (2.75, -5.2, .30, .55), (-9.5, .5, 1.3, .6), (8.6, 1.4, 1.1, .6), (-2.2, -5.9, .26, .5), (5.6, -6.8, .60, .5)]          # 바위: x, y, 크기, 납작함
+
+
+def off_rocks(x, y):
+    """바위 자리에 떨어진 꽃을 바위 둘레로 옮긴다."""
+    x, y = np.array(x, float), np.array(y, float)
+    for cx, cy, s, _ in ROCKS:
+        d = np.hypot(x - cx, y - cy); m = d < s * 1.05; k = s * (1.10 + .25 * np.modf(np.abs(x) * 997)[0]) / np.maximum(d, 1e-6); x, y = np.where(m, cx + (x - cx) * k, x), np.where(m, cy + (y - cy) * k, y)
+    return x, y
+
+
 def field(c, M):
     r = np.random.default_rng(21); near = lambda x, y, x0, y0, s: np.exp(-((x - x0)**2 + (y - y0)**2) / (2 * s * s)); wetp = lambda x, y: terrain.puddle_d(x, y) * .98
     fam = lambda x, y: np.exp(-(np.maximum(np.abs(x + 1.5) - 2.9, 0) / .5)**2 - ((y - .05) / .55)**2)
@@ -56,7 +67,7 @@ def field(c, M):
     scatter('들풀', np.c_[x, y, zof(x, y)], r.integers(0, 8, len(x)), sc, c, lib, 1.0, r)
     # 꽃: 36쪽처럼 왼쪽 앞은 백합·보라꽃·노란꽃, 오른쪽 앞은 분홍·노란꽃, 전체에 흰 잔꽃
     def put(name, parts, mat, n, dens, sc0, wind=.8):
-        L_ = library(name + '_원본', parts, [mat]); xx = r.uniform(-14, 14, n * 40); yy = r.uniform(-13.2, 12, n * 40); w = dens(xx, yy) * (wetp(xx, yy) > 1.25) * (np.hypot(xx - HERO[0], yy - HERO[1] + .15) > .40) * (1 - .85 * fam(xx, yy)); i = r.choice(len(xx), n, False, w / w.sum()); return scatter(name, np.c_[xx[i], yy[i], zof(xx[i], yy[i]) - .008], r.integers(0, len(parts), n), r.uniform(*sc0, n), c, L_, wind, r, .10)
+        L_ = library(name + '_원본', parts, [mat]); xx = r.uniform(-14, 14, n * 40); yy = r.uniform(-13.2, 12, n * 40); w = dens(xx, yy) * (wetp(xx, yy) > 1.25) * (np.hypot(xx - HERO[0], yy - HERO[1] + .15) > .40) * (1 - .85 * fam(xx, yy)); i = r.choice(len(xx), n, False, w / w.sum()); fx, fy = off_rocks(xx[i], yy[i]); return scatter(name, np.c_[fx, fy, zof(fx, fy) - .008], r.integers(0, len(parts), n), r.uniform(*sc0, n), c, L_, wind, r, .10)
     L = lambda x, y, k=1.3: near(x, y, -.85, -5.95, k * .48); R = lambda x, y, k=1.2: near(x, y, 3.05, -5.95, k * .52); clus = lambda x, y, s: sstep(perlin(x / 1.6 + s, y / 1.6, s)[0], .05, .55)
     put('백합', [PL.lily(r, h=r.uniform(.30, .44)) for _ in range(5)], M['lily'], 40, lambda x, y: L(x, y, .95) + .10 * near(x, y, -4.2, -3.1, .6) + .006 * clus(x, y, 3), (1.45, 2.05))
     put('보라꽃', [PL.lupine(r, r.uniform(.28, .46)) for _ in range(6)], M['lupine'], 520, lambda x, y: 1.1 * L(x, y, 1.6) + .35 * R(x, y, 1.7) + .16 * clus(x, y, 7), (.95, 1.55))
@@ -64,7 +75,7 @@ def field(c, M):
     put('분홍꽃', [PL.cosmos(r, L=r.uniform(.022, .030), h=r.uniform(.24, .40)) for _ in range(6)], M['cosmos'], 420, lambda x, y: 1.5 * R(x, y, 1.2) + .07 * clus(x, y, 17), (1.15, 1.75))
     put('흰잔꽃', [PL.umbel(r, r.uniform(.18, .30)) for _ in range(5)], M['umbel'], 620, lambda x, y: .4 * L(x, y, 2.2) + .4 * R(x, y, 2.2) + .40 * clus(x, y, 23), (.8, 1.3))
     # 바위 (36쪽: 왼쪽 가족 옆, 가운데, 오른쪽 언덕 끝과 앞)
-    for k, (x, y, s, fl) in enumerate([(-5.9, -1.7, .95, .55), (-5.0, -2.3, .42, .6), (-.75, -2.7, .36, .42), (3.6, -1.1, .82, .55), (4.8, -.4, .70, .6), (5.7, .3, .55, .55), (3.5, -4.3, .55, .5), (1.75, -5.35, .46, .5), (2.75, -5.2, .30, .55), (-9.5, .5, 1.3, .6), (8.6, 1.4, 1.1, .6), (-2.2, -5.9, .26, .5), (5.6, -6.8, .60, .5)]):
+    for k, (x, y, s, fl) in enumerate(ROCKS):
         V, F, _ = PL.rock(np.random.default_rng(40 + k), s, fl, 72); o = mesh(f'바위_{k:02d}', V, F, c, mats=[M['rock']]); o.location = (x, y, float(zof([x], [y])[0]) + s * fl * .18); o.rotation_euler = (0, 0, k * 1.3)
     # 웅덩이
     import landmat; from scipy.ndimage import label; px, py = terrain.PUDDLE; zz = terrain.puddle_z() - .030; gx, gy = np.linspace(px - 3, px + 3, 241), np.linspace(py - 1.4, py + 1.4, 141); X, Y = np.meshgrid(gx, gy); wetc = zof(X, Y) < zz + .006; lab, _ = label(wetc); wetc = lab == lab[70, 120]                 # 땅보다 낮은 곳에만 물을 채운다

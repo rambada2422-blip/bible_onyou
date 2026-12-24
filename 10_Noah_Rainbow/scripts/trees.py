@@ -45,12 +45,15 @@ def framing_branch(rng, c, mat, matf, name, base, d0, L=2.3, r=.045, nleaf=300, 
         for i in range(n):
             if d0 is not None and i < 4: d = d * .62 + goal * .38
             d = d + rng.normal(0, .15, 3) * [1, .6, 1] + np.array([0, 0, -.035]); d /= np.linalg.norm(d); p = p + d * L / n; pts.append(p); tips.append((p, d.copy(), lv)) if lv else None
-        segs.append((np.array(pts), r, r * .16, lv)); D = [np.subtract(b, a) / np.linalg.norm(np.subtract(b, a)) for a, b in zip(pts, pts[1:])]
+        segs.append((np.array(pts), r, r * (.16 if lv else .03), lv)); D = [np.subtract(b, a) / np.linalg.norm(np.subtract(b, a)) for a, b in zip(pts, pts[1:])]
         if lv < 3:
             for k in range(6 if lv == 0 else 4): i = rng.integers(2, n + 1); e = d * .6 + rng.normal(0, .55, 3) * [1, .6, 1]; i = min(i, n - 1); grow(pts[i], e / np.linalg.norm(e), L * rng.uniform(.28, .46), min(r * .42, r * (1 - .84 * i / n) * .9), lv + 1, D[i - 1])
     grow(np.array(base, float), np.array(d0, float) / np.linalg.norm(d0), L, r, 0); parts = [tag(stem(p, a, b, 10 if lv == 0 else 6), part=3, hue=0) for p, a, b, lv in segs]
     for i in rng.integers(0, len(tips), nleaf):
         p, d, lv = tips[i]; a = rng.uniform(0, 6.28); e = d * .5 + rng.normal(0, .6, 3) + [0, 0, -.15]; e /= np.linalg.norm(e); Ln = rng.uniform(.055, .105); q = petal(Ln, Ln * .46, .25, (.15, -.45), 9, 5, 'lily'); y = np.cross([0, 0, 1], e); y /= np.linalg.norm(y); z = np.cross(e, y); M = np.stack([e, y, z], 1) @ rotm((1, 0, 0), rng.normal(0, .5)); parts.append(tag(place(q, M, p + d * .004), part=0, hue=rng.random()))
+    r2 = np.random.default_rng(len(name)); main = segs[0][0]                                          # 어미 가지의 끝에도 잎을 달아 뾰족하게 마무리한다
+    for k in range(9):
+        i = max(len(main) - 1 - k // 3, 1); d = main[i] - main[i - 1]; d /= np.linalg.norm(d); e = d * (1.6 if k == 0 else .8) + r2.normal(0, .5, 3) * (k > 0) + [0, 0, -.12]; e /= np.linalg.norm(e); Ln = r2.uniform(.060, .100); q = petal(Ln, Ln * .46, .25, (.15, -.45), 9, 5, 'lily'); y = np.cross([0, 0, 1], e); y /= np.linalg.norm(y); parts.append(tag(place(q, np.stack([e, y, np.cross(e, y)], 1) @ rotm((1, 0, 0), r2.normal(0, .5)), main[i] - d * r2.uniform(0, .03)), part=0, hue=r2.random()))
     o = mesh(name, *merge(parts)[:2], c, mats=[mat], attrs=merge(parts)[2])
     if flowers:
         F = []

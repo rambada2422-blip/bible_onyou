@@ -10,10 +10,10 @@ PEOPLE = {
     'shem':     dict(ko='셈', g=1, age=.36, mus=.80, wt=.62, h=1.80, x=-3.56, y=0.13, rot=-24, skin=(.40, .215, .125), cloth=(.135, .152, .046), sleeve=0.8),
     'shem_w':   dict(ko='셈의 아내', g=0, age=.30, mus=.45, wt=.42, h=1.71, x=-3.02, y=-0.04, rot=-20, skin=(.47, .27, .165), cloth=(.020, .115, .125), scarf=(.62, .44, .245), sleeve=0.97, tg={'head/head-scale-vert-incr': .5, 'head/head-rectangular': .3}),
     'ham':      dict(ko='함', g=1, age=.34, mus=.92, wt=.60, h=1.74, x=-2.38, y=0.18, rot=-22, skin=(.34, .175, .095), cloth=(.230, .056, .034), sleeve=0.76, tg={'head/head-square': .5}),
-    'ham_w':    dict(ko='함의 아내', g=0, age=.29, mus=.45, wt=.52, h=1.64, x=-1.87, y=0.0, rot=-24, skin=(.43, .235, .135), cloth=(.430, .250, .062), sleeve=0.95, tg={'head/head-round': .7}),
+    'ham_w':    dict(ko='함의 아내', g=0, age=.29, mus=.45, wt=.52, h=1.64, x=-1.87, y=0.0, rot=-24, skin=(.43, .235, .135), cloth=(.430, .250, .062), sleeve=0.95, sleeve_pin=dict(L=.4), tg={'head/head-round': .7}),
     'noah':     dict(ko='노아', g=1, age=.84, mus=.70, wt=.66, h=1.83, x=-1.18, y=-0.1, rot=-20, skin=(.41, .205, .120), cloth=(.640, .520, .345), mantle=(.036, .066, .128), sleeve=0.84,
                      tg={'nose/nose-hump-incr': .55, 'nose/nose-scale-depth-incr': .35, 'eyebrows/eyebrows-angle-down': .2}),
-    'noah_w':   dict(ko='노아의 아내', g=0, age=.74, mus=.42, wt=.60, h=1.59, x=-0.64, y=0.06, rot=-14, skin=(.44, .245, .150), cloth=(.320, .078, .046), scarf=(.560, .320, .080), sleeve=0.98, tg={'head/head-round': .3}),
+    'noah_w':   dict(ko='노아의 아내', g=0, age=.74, mus=.42, wt=.60, h=1.59, x=-0.60, y=-0.10, rot=-14, skin=(.44, .245, .150), cloth=(.320, .078, .046), scarf=(.560, .320, .080), sleeve=0.98, sleeve_pin=dict(L=.5, R=.4), tg={'head/head-round': .3}),
     'japheth':  dict(ko='야벳', g=1, age=.32, mus=.62, wt=.40, h=1.86, x=0.0, y=0.16, rot=-18, skin=(.42, .225, .130), cloth=(.130, .165, .220), sleeve=0.8, tg={'head/head-oval': .4}),
     'japheth_w': dict(ko='야벳의 아내', g=0, age=.29, mus=.42, wt=.42, h=1.60, x=0.53, y=-0.02, rot=-10, skin=(.49, .285, .180), cloth=(.150, .040, .072), scarf=(.420, .300, .420), sleeve=0.97, tg={'head/head-oval': .7}),
 }

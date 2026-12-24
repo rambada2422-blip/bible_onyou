@@ -92,12 +92,13 @@ def branches(c, M):
 
 def waterfall(c):
     """36쪽 오른쪽 절벽의 폭포 두 줄기: 고원의 개울이 절벽 끝에서 여러 겹의 물 띠로 떨어져 강물에 닿고, 닿은 자리에 물안개와 물결이 인다."""
-    import landmat
+    import landmat; from scipy.ndimage import gaussian_filter1d
     r = np.random.default_rng(3); fx, fy = terrain.FALLS; parts, foot, brook = [], [], []; wz = terrain.WATER_Z
     for y0, w in ((fy - 26, 9.0), (fy + 14, 6.0)):
-        xs = np.linspace(fx - 45, fx + 60, 421); z = terrain.height(xs, np.full(421, y0)); k = int(np.argmax(z > z.max() - 3.0)); top = xs[k] + 1.5; zt = float(np.interp(top, xs, z)) + .5; foot.append((top - 10.5, y0, w))
+        xs = np.linspace(fx - 45, fx + 60, 421); z = terrain.height(xs, np.full(421, y0)); k = int(np.argmax(z > z.max() - 3.0)); top = xs[k] + 1.5; zt = float(np.interp(top, xs, z)) + .5
+        gx, gy = np.linspace(top - 34, top + 8, 169), np.linspace(y0 - 1.7 * w, y0 + 1.7 * w, 61); gh = np.maximum.accumulate(terrain.height(*np.meshgrid(gx, gy)), axis=1); face = lambda Y, Z: np.array([np.interp(z_, gh[int(np.clip(round((y_ - gy[0]) / (gy[1] - gy[0])), 0, 60))], gx) for y_, z_ in zip(Y.ravel(), Z.ravel())]).reshape(Y.shape); foot.append((float(np.interp(wz + .5, gh[30], gx)) + .5, y0, w))          # face: 그 높이에서 절벽 면의 x
         for s in range(8):
-            n, m = 9, 44; u = np.linspace(-1, 1, n); t = np.linspace(0, 1, m); off = r.uniform(-.35, .35) * w; wd = w * r.uniform(.25, .60); T, U = np.meshgrid(t, u, indexing='ij'); fall = np.clip((T - .08) / .92, 0, 1); X = top + 4 * np.clip(1 - T / .08, 0, 1) - 8.5 * np.sqrt(fall) - s * .35; Y = y0 + off + U * wd * (.55 + .5 * fall); Z = zt - (zt - wz) * fall**1.5 + .06 * s * (1 - fall)
+            n, m = 9, 44; u = np.linspace(-1, 1, n); t = np.linspace(0, 1, m); off = r.uniform(-.35, .35) * w; wd = w * r.uniform(.25, .60); T, U = np.meshgrid(t, u, indexing='ij'); fall = np.clip((T - .08) / .92, 0, 1); X = top + 4 * np.clip(1 - T / .08, 0, 1) - 8.5 * np.sqrt(fall) - s * .35; Y = y0 + off + U * wd * (.55 + .5 * fall); Z = zt - (zt - wz) * fall**1.5 + .06 * s * (1 - fall); X = np.where(fall > 0, np.minimum(X, face(Y, Z) - .9 - s * .3), X); X = gaussian_filter1d(np.minimum.accumulate(X, axis=0), 1.6, axis=0, mode='nearest')                    # 절벽보다 늘 앞에서 떨어진다
             parts.append((np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(n, m), dict(t=T.ravel(), u=U.ravel(), seed=np.full(n * m, r.random()))))
         n, m = 7, 60; t = np.linspace(0, 1, m); u = np.linspace(-1, 1, n); T, U = np.meshgrid(t, u, indexing='ij'); X = top - 1 + T * 150; Y = y0 + 16 * np.sin(T * 4.2 + y0) * T + U * w * (.62 + .5 * T); Z = np.maximum.accumulate(terrain.height(X[:, 3], Y[:, 3]))[:, None] + .35 + 0 * U; brook.append((np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(n, m), {}))
     V, F, _ = merge(brook); mesh('폭포개울', V, F, c, mats=[landmat.water('개울물', 3.0)])
@@ -137,7 +138,7 @@ def comp(sc):
 
 def settings(sc, w=1920, h=1080, spp=24):
     sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.samples = spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'ACCURATE'
-    cy.max_bounces = 7; cy.diffuse_bounces = 2; cy.glossy_bounces = 3; cy.transmission_bounces = 7; cy.transparent_max_bounces = 24; cy.sample_clamp_indirect = 4.0; cy.sample_clamp_direct = 0; cy.caustics_reflective = False; cy.caustics_refractive = False; cy.blur_glossy = .5
+    cy.max_bounces = 7; cy.diffuse_bounces = 2; cy.glossy_bounces = 3; cy.transmission_bounces = 7; cy.transparent_max_bounces = 48; cy.sample_clamp_indirect = 4.0; cy.sample_clamp_direct = 0; cy.caustics_reflective = False; cy.caustics_refractive = False; cy.blur_glossy = .5
     cy.use_light_tree = True; r = sc.render; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; r.fps = FPS; sc.frame_start, sc.frame_end = F0, F1; r.use_motion_blur = False; r.use_persistent_data = True; r.film_transparent = False; r.hair_type = 'STRIP' if hasattr(r, 'hair_type') else None
     v = sc.view_settings; v.view_transform = 'Standard'; v.look = 'None'; v.exposure = -.18; v.gamma = 1.0
     sc.cycles_curves.shape = 'RIBBONS'; im = r.image_settings; im.file_format = 'PNG'; im.color_depth = '8'; im.compression = 25

@@ -31,18 +31,32 @@ def cloth_parts(key, V, J, body, arm, c, mats):
     return parts, info
 
 
+HUSBAND = {'ham_w': ('ham', 154), 'japheth_w': ('japheth', 9999)}          # 손을 잡기 전 남편의 팔이 소매에 닿는 아내: 남편의 몸도 충돌에 넣는다 (뒤의 수: 두 팔이 가까워져 소매가 끼기 전에 빼는 프레임)
+
+
+def husband(key, J, c, frames):
+    """아내의 좌표로 옮긴 남편의 몸 (연기 자세)."""
+    h = HUSBAND[key][0]; body, arm, _, _ = humans.make_body(h, c, []); acting.bake(arm, h, J, frames, lambda f: 1.0); arm.matrix_world = acting.placement(key).inverted() @ acting.placement(h); return body, arm
+
+
 def simulate(key, f0=PRE, f1=F1, out=None):
     t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; c = coll('시뮬'); sc.frame_start, sc.frame_end = f0, f1; sc.render.fps = FPS
     J = all_joints(); body, arm, V, Jk = humans.make_body(key, c, []); from collections import defaultdict
     acting.bake(arm, key, J, range(f0, f1 + 4, 3), settle); mats = defaultdict(lambda: None); parts, info = cloth_parts(key, V, Jk, body, arm, c, mats)
     male = humans.PEOPLE[key]['g']; GM.collider(body, .006, 14 if male else 5)
+    if key in HUSBAND:                                          # 옷을 입힌 뒤 남편이 옆에서 다가와 소매를 자연스럽게 민다
+        hb, ha = husband(key, J, c, range(f0, f1 + 4, 3)); GM.collider(hb, .006, 5); p0 = ha.location.copy()
+        for f in [*range(f0, 3), *range(140, 200)]: ha.location = p0 + Vector((1.1 * (1 - float(sstep(f, PRE + 40, -4)) + float(sstep(f, HUSBAND[key][1], HUSBAND[key][1] + 24))), 0, 0)); ha.keyframe_insert('location', frame=f)
     for n, ob, i in parts:
         co = np.array([v.co[:] for v in ob.data.vertices]); GM.skin_weights(ob, co, body, n == 'mantle')
         if n == 'tunic':
             ob.shape_key_add(name='Basis'); k = ob.shape_key_add(name='허리띠'); k.data.foreach_set('co', i['belt'].astype(np.float32).ravel())
             for f, v in ((f0, 0), (f0 + 13, 1)): k.value = v; k.keyframe_insert('value', frame=f)
         m = ob.modifiers.new('뼈대', 'ARMATURE'); m.object = arm
-        if n == 'tunic': pin = i['waist'].astype(float); md = GM.cloth(ob, pin, quality=8, dist=.005)
+        if n == 'tunic':
+            pin = i['waist'].astype(float); px = i['pat'][:, 0]
+            for sd, w in humans.PEOPLE[key].get('sleeve_pin', {}).items(): pin = np.maximum(pin, w * (~i['trunk']) * ((px > 0) == (sd == 'L')))          # 팔과 몸 사이에 낀 소매가 튕겨 나가지 않게 약한 힘으로 팔을 따라가게 한다
+            md = GM.cloth(ob, pin, quality=8, dist=.005)
         elif n == 'scarf': md = GM.cloth(ob, i['pin'], quality=8, mass=.16, bend=.08, tension=10, dist=.012); md.settings.effector_weights.wind = .75
         else: md = GM.cloth(ob, i['pin'], quality=7, mass=.80, bend=.30, tension=20, dist=.016); md.settings.effector_weights.wind = .30
         md.point_cache.frame_start, md.point_cache.frame_end = f0, f1
@@ -103,9 +117,12 @@ def under_belt(A, i, bones):
 def posed_bodies(key, body, arm, J, n, st, sr):
     """저장된 프레임마다 자세를 취한 몸의 BVH."""
     from mathutils.bvhtree import BVHTree
-    BONES.clear(); acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); out = []; F = [tuple(p.vertices) for p in body.data.polygons]
+    BONES.clear(); acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); out = []; obs = [body] + ([husband(key, J, body.users_collection[0], range(-2, F1 + 5, 3))[0]] if key in HUSBAND else [])
     for t in range(n):
-        bpy.context.scene.frame_set(st + t * sr); e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); a = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', a); out.append(BVHTree.FromPolygons(a.reshape(-1, 3).tolist(), F)); BONES.append(np.array(arm.pose.bones['spine04'].matrix @ arm.data.bones['spine04'].matrix_local.inverted()))
+        bpy.context.scene.frame_set(st + t * sr); dg = bpy.context.evaluated_depsgraph_get(); P, F = [], []
+        for o in obs[:1 if key in HUSBAND and st + t * sr > HUSBAND[key][1] + 4 else 2]:
+            e = o.evaluated_get(dg); a = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', a); a = a.reshape(-1, 3); M = np.array(o.matrix_world); F += [tuple(v + len(P) for v in p.vertices) for p in o.data.polygons]; P += (a @ M[:3, :3].T + M[:3, 3]).tolist()
+        out.append(BVHTree.FromPolygons(P, F)); BONES.append(np.array(arm.pose.bones['spine04'].matrix @ arm.data.bones['spine04'].matrix_local.inverted()))
     return out
 
 
@@ -204,7 +221,7 @@ def assemble(c, hair_dens=1.0, keys=None):
         inner = bpy.data.objects.new(sp['ko'] + '_속몸', body.data); ck.objects.link(inner); inner.parent = arm; q = inner.modifiers.new('뼈대', 'ARMATURE'); q.object = arm; q = inner.modifiers.new('몸통만', 'MASK'); q.vertex_group = '몸통'; q = inner.modifiers.new('안으로', 'DISPLACE'); q.strength = -.016; q.mid_level = 0; inner.visible_camera = False
         hd = hair.Head(V, Jk, body); sa = body.data.attributes.new('scalp', 'FLOAT', 'POINT'); sc_ = np.zeros(len(body.data.vertices)); co = hd.co; sc_[co[:, 2] > hd.hd[2] + .03] = hd.scalp(co[co[:, 2] > hd.hd[2] + .03], .016 if key == 'noah' else 0); sa.data.foreach_set('value', sc_.astype(np.float32)); hs = hair.head_hair(key, hd, ck, H, hair_dens); mb = Matrix(arm.data.bones['head'].matrix_local)
         for o in hs:
-            if '땋은' in o.name or o.name.startswith('노아_머리'): hang(o, arm, ck, .048 if '땋은' in o.name else .010); continue
+            if '땋은' in o.name or o.name.startswith('노아_머리'): hang(o, arm, ck, *((.048, 1.0) if '땋은' in o.name else (.022, .50))); continue
             o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_parent_inverse = (mb @ Matrix.Translation((0, arm.data.bones['head'].length, 0))).inverted(); hair_wind(o)
         objs[key] = arm
     return objs
@@ -217,8 +234,8 @@ def hide_under(body, V, J, info, sp):
     tv = body.vertex_groups.new(name='몸통'); tv.add([int(i) for i in np.where((co[:, 2] < info['zn'] - .02) & (co[:, 2] > .55) & (np.abs(co[:, 0]) < S[0] + .02))[0]], 1, 'REPLACE'); vg = body.vertex_groups.new(name='가려진몸'); vg.add([int(i) for i in np.where(cut)[0]], 1, 'REPLACE'); m = body.modifiers.new('가려진몸', 'MASK'); m.vertex_group = '가려진몸'; m.invert_vertex_group = True
 
 
-def hang(o, arm, c, away=.048):
-    """땋은 머리: 위쪽은 머리뼈를, 아래쪽은 등뼈를 따라가 고개를 들어도 등에 자연스럽게 늘어진다."""
+def hang(o, arm, c, away=.048, follow=1.0):
+    """땋은 머리: 위쪽은 머리뼈를, 아래쪽은 등뼈를 (follow 만큼) 따라가 고개를 들어도 등에 자연스럽게 늘어진다."""
     from nx import group, S
     E = []
     for b in ('head', 'spine01'):
@@ -228,7 +245,7 @@ def hang(o, arm, c, away=.048):
     gi = next(n for n in t.nodes if n.bl_idname == 'NodeGroupInput')
     for n in ('머리', '등'):
         oi = g.node('GeometryNodeObjectInfo', transform_space='RELATIVE'); t.links.new(gi.outputs[n], oi.inputs['Object']); tp = g.node('FunctionNodeTransformPoint'); t.links.new(p, tp.inputs['Vector']); t.links.new(oi.outputs['Transform'], tp.inputs['Transform']); q.append(S(g, tp.outputs[0], True))
-    sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); off = g.smooth(S(g, at.outputs['Attribute'], False), .30, .70) * away; g.link(q[0] + g.vm('SCALE', q[1] - q[0], scale=w) + g.combine(0, off, 0), sp.inputs['Position']); g.link(sp.outputs[0], out.inputs[0])
+    sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); off = g.smooth(S(g, at.outputs['Attribute'], False), .30, .70) * away; g.link(q[0] + g.vm('SCALE', q[1] - q[0], scale=w * follow) + g.combine(0, off, 0), sp.inputs['Position']); g.link(sp.outputs[0], out.inputs[0])
     o.parent = arm; m = o.modifiers.new('늘어짐', 'NODES'); m.node_group = t; ids = {s_.name: s_.identifier for s_ in t.interface.items_tree if s_.item_type == 'SOCKET' and s_.in_out == 'INPUT'}; m[ids['머리']] = E[0]; m[ids['등']] = E[1]; hair_wind(o)
 
 

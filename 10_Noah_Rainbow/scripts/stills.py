@@ -13,7 +13,7 @@ BRANCH = {
     '배경화면': {},
     '포스터': {'앞가지_왼쪽': ((-3.20, -4.8, 2.90), .85), '앞가지_오른쪽': ((.62, -4.7, 3.14), .85)},
 }
-HIDE = {'배경화면': ('폭포', '폭포물보라'), '포스터': ('폭포', '폭포물보라')}          # 가족의 머리와 겹치거나 화면 끝에 조각만 걸리는 배경은 뺀다
+HIDE = {'배경화면': ('폭포', '폭포물보라', '폭포개울'), '포스터': ('폭포', '폭포물보라', '폭포개울')}          # 가족의 머리와 겹치거나 화면 끝에 조각만 걸리는 배경은 뺀다
 FILE = {'표지': '표지_대표_3840x2160.png', '배경화면': '배경화면_16x9_3840x2160.png', '포스터': '포스터_9x16_2160x3840.png'}
 
 
@@ -37,7 +37,7 @@ def flowers(M):
         r = np.random.default_rng(404 + q); c = coll('09_정지컷꽃_' + shot); c.hide_render = True; c.hide_viewport = False
         make = dict(lily=lambda: PL.lily(r, h=r.uniform(.34, .46), hi=True), daisy=lambda: PL.daisy(r, L=.028, n=13, h=r.uniform(.20, .34), tilt=r.uniform(.4, .9), hi=True), lupine=lambda: PL.lupine(r, r.uniform(.32, .48), True), cosmos=lambda: PL.cosmos(r, L=.028, h=r.uniform(.28, .42)), umbel=lambda: PL.umbel(r, r.uniform(.2, .32)))
         for k, both in plan.items():
-            n, x, y = both[q]; nm = f'{shot}_{k}'; L = meadow.library(nm + '_원본', [make[k]() for _ in range(5)], [M[k]]); X, Y = r.uniform(*x, n), r.uniform(*y, n); dry = np.hypot((X - terrain.PUDDLE[0]) / 2.0, (Y - terrain.PUDDLE[1]) / .95) > 1; dry &= (q != 1) | ~((X > -7.05) & (X < -4.7) & (Y < -.7)); X, Y = X[dry], Y[dry]; n = len(X); meadow.scatter(nm, np.c_[X, Y, terrain.height(X, Y) - .008], r.integers(0, 5, n), r.uniform(*size[k], n) * (1, 1.45, 1.1)[q], c, L, .6, r, .10)
+            n, x, y = both[q]; nm = f'{shot}_{k}'; L = meadow.library(nm + '_원본', [make[k]() for _ in range(5)], [M[k]]); X, Y = r.uniform(*x, n), r.uniform(*y, n); dry = np.hypot((X - terrain.PUDDLE[0]) / 2.0, (Y - terrain.PUDDLE[1]) / .95) > 1; dry &= (q != 1) | ~((X > -7.05) & (X < -4.7) & (Y < -.7)); X, Y = meadow.off_rocks(X[dry], Y[dry]); n = len(X); meadow.scatter(nm, np.c_[X, Y, terrain.height(X, Y) - .008], r.integers(0, 5, n), r.uniform(*size[k], n) * (1, 1.45, 1.1)[q], c, L, .6, r, .10)
 
 
 def apply(sc, n):

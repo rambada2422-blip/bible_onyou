@@ -39,7 +39,7 @@ class Head:
         n = len(R); L = np.broadcast_to(length, n); st = L / (m - 1); P = np.zeros((n, m, 3)); P[:, 0] = R; d = N.copy(); lay = rng.uniform(.25, 1, n) * layer
         if comb is not None: d = d * stiff + comb(R, N) * (1 - stiff); d /= np.linalg.norm(d, axis=1)[:, None]
         for i in range(1, m):
-            d[:, 2] -= drop * (.16 + .34 * min(1, i / 5)); d /= np.linalg.norm(d, axis=1)[:, None]; q = P[:, i - 1] + d * st[:, None]
+            d[:, 2] -= drop * (.16 + .34 * min(1, i / 5)) * (.06 + .94 * sstep((P[:, i - 1, 1] - s.cy) / s.k, .0, .06) if face else 1.0); d[:, 1] += .25 * (1 - sstep((P[:, i - 1, 1] - s.cy) / s.k, .0, .06)) if face else 0; d /= np.linalg.norm(d, axis=1)[:, None]; q = P[:, i - 1] + d * st[:, None]
             rest = np.zeros(n, bool)
             for j in range(n):
                 lo, no, _, ds = s.bvh.find_nearest(Vector(q[j]))
@@ -47,7 +47,7 @@ class Head:
                 v = q[j] - np.array(lo); sg = v @ np.array(no); need = lay[j] + out * min(1, i / 4) + (over * float(sstep(-q[j, 2], -(s.hd[2] + .035), -(s.hd[2] - .06))) if over else 0)
                 if sg < need: q[j] += np.array(no) * (need - sg); rest[j] = over > 0 and q[j, 2] < s.hd[2] + .035 and no[2] > .25
             if face:                                    # 얼굴 앞으로 넘어온 가닥은 옆·뒤로 넘긴다
-                zz = (q[:, 2] - s.eye[2]) / s.k; lim = s.cy + s.k * np.interp(zz, [-.2, -.02, .05, .085, .12], [.012, -.004, -.030, -.066, -.105]); f = q[:, 1] < lim
+                zz = (q[:, 2] - s.eye[2]) / s.k; lim = s.cy + s.k * np.interp(zz, [-.2, -.02, .02, .05, .085, .12], [.066, .060, .046, .004, -.052, -.100]); f = q[:, 1] < lim
                 q[f, 0] += np.sign(R[f, 0] + 1e-4) * np.minimum(lim[f] - q[f, 1], .02) * .5; q[f, 1] += (lim[f] - q[f, 1]) * .8
             d = q - P[:, i - 1]
             if rest.any():                              # 어깨에 닿은 가닥은 옆으로 뻗치지 않고 어깨 뒤로 넘어간다
@@ -84,14 +84,15 @@ def head_hair(key, hd, c, mats, dens=1.0):
         z = (R[:, 2] - ez) / k; y = (R[:, 1] - hd.cy) / k; x = np.abs(R[:, 0]) / k
         hz = np.interp(y, [-.12, -.07, -.03, .0], [-.052, -.050, -.020, .02]); lip = np.exp(-((x / .024)**2 + ((z + .067) / .010)**2))
         return sstep(hz - z, -.004, .008) * sstep(z, -.150, -.125) * sstep(y, .012, -.012) * (1 - lip > .5)
+    temple = lambda q: 1 - sstep(-(q[:, 1] - hd.cy) / k, -.030, -.012) * sstep(-(q[:, 2] - ez) / k, -.062, -.046)          # 귀와 관자놀이를 드러낸다 (36쪽)
     if key == 'noah':
-        R, N = hd.sample(lambda q: hd.scalp(q, .016), n(7000), rng); side = sstep(-(R[:, 1] - hd.cy) / k, .00, .06); P = hd.grow(R, N, rng.uniform(.33, .45, len(R)) * k * (1 - .25 * side), 26, rng, .18, .014, back(1.0), (.0135, 3.2, .06), (n(170), .88), .85, .022, True, .060)
+        R, N = hd.sample(lambda q: hd.scalp(q, .016) * temple(q), n(7000), rng); side = sstep(-(R[:, 1] - hd.cy) / k, .00, .06); P = hd.grow(R, N, rng.uniform(.33, .45, len(R)) * k * (1 - .25 * side), 26, rng, .18, .014, back(1.0), (.0165, 3.6, .10), (n(150), .88), .85, .022, True, .060)
         out.append(curves('노아_머리', P, .00042, .00016, mats['silver'], c))
-        R, N = hd.sample(chin, n(4200), rng); P = hd.grow(R, N, rng.uniform(.09, .165, len(R)) * k, 14, rng, .75, .012, None, (.007, 2.6, .1), (n(260), .6), .75, .020)
+        R, N = hd.sample(chin, n(4200), rng); P = hd.grow(R, N, rng.uniform(.09, .165, len(R)) * k * np.interp((R[:, 1] - hd.cy) / k, [-.075, -.045, -.015, .01], [1, .62, .26, .14]), 14, rng, .75, .012, None, (.007, 2.6, .1), (n(260), .6), .75, .020)
         out.append(curves('노아_수염', P, .00040, .00016, mats['white'], c))
     elif key in ('shem', 'ham', 'japheth'):
-        ln, curl, cl, cnt, lay = dict(shem=((.055, .095), (.0085, 2.6, .05), (420, .55), 6500, .030), ham=((.030, .052), (.0060, 2.0, .05), (520, .5), 6500, .018), japheth=((.045, .080), (.0080, 2.5, .05), (460, .55), 6500, .026))[key]
-        R, N = hd.sample(hd.scalp, n(cnt), rng); P = hd.grow(R, N, rng.uniform(*ln, len(R)) * k, 14, rng, .45, .008, back(.35), curl, (n(cl[0]), cl[1]), .55, lay, False)
+        ln, curl, cl, cnt, lay = dict(shem=((.050, .085), (.0105, 1.7, .05), (230, .80), 7000, .020), ham=((.030, .050), (.0075, 1.4, .05), (300, .75), 7000, .012), japheth=((.038, .066), (.0095, 1.6, .05), (260, .80), 7000, .015))[key]
+        ear = lambda q: 1 - (1 - temple(q)) * sstep((q[:, 2] - ez) / k, .036, .020); R, N = hd.sample(lambda q: hd.scalp(q) * ear(q), n(cnt), rng); P = hd.grow(R, N, rng.uniform(*ln, len(R)) * k, 14, rng, .38, .006, back(.45), curl, (n(cl[0]), cl[1]), .55, lay, False)
         out.append(curves(key + '_머리', P, .00042, .00020, mats['black'], c))
         bl, bn = dict(shem=((.045, .075), 3600), ham=((.018, .030), 3000), japheth=((.016, .028), 2600))[key]
         R, N = hd.sample(chin, n(bn), rng); P = hd.grow(R, N, rng.uniform(*bl, len(R)) * k, 9, rng, .8, .006, None, (.004, 1.6, .1), (n(260), .5), .6, .010)
@@ -117,7 +118,7 @@ def head_hair(key, hd, c, mats, dens=1.0):
         z = (R[:, 2] - ez) / k; x = np.abs(R[:, 0]) / k; y = (R[:, 1] - hd.cy) / k; mid = .0215 + .006 * np.sin(np.clip((x - .012) / .042, 0, 1) * 2.4)
         return (np.abs(z - mid) < .0030) * (x > .012) * (x < .053) * (y < -.03)
     R, N = hd.sample(brow, n(420), rng); sd = lambda R, N: np.c_[np.sign(R[:, 0]) * 1.0, np.full(len(R), .1), np.full(len(R), .15)]
-    P = hd.grow(R, N, rng.uniform(.008, .013, len(R)) * (1.5 if key == 'noah' else 1), 5, rng, .3, .0012, sd, drop=.15, layer=.0012)
+    P = hd.grow(R, N, rng.uniform(.006, .010, len(R)) * (1.4 if key == 'noah' else 1), 5, rng, .04, .0006, sd, drop=.10, layer=.0006)
     out.append(curves(key + '_눈썹', P, .00020, .00009, mats['white' if key == 'noah' else 'silver' if key == 'noah_w' else 'black'], c)); return out
 
 

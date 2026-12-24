@@ -6,15 +6,18 @@ from mathutils import Matrix, Vector, Quaternion
 
 PAIRS = {'noah': ('noah_w', 1), 'shem': ('shem_w', 1), 'ham': ('ham_w', 150), 'japheth': ('japheth_w', 204)}   # 손을 맞잡는 때
 HOLD_T = 26
+SHIFT = {'noah': (-.02, .08)}                       # 두 어깨의 가운데에서 맞잡은 손까지의 보정(m)
+REACH = {('ham_w', 'R'): .100}                    # 늘어뜨린 손이 몸에서 떨어진 거리(m): 바람에 부푼 치마가 손에 걸리지 않게 한다
+ELBOW = {}                    # 팔꿈치를 바깥으로 벌리는 정도 (기본 .30)
 SEP = .0285                  # 맞잡은 두 손바닥 사이의 절반 거리(m)
 GRIPS = json.load(open(os.path.join(ASSETS, '손잡기.json'))) if os.path.exists(os.path.join(ASSETS, '손잡기.json')) else {}      # grip.py 가 구한 손가락 각도: 상대의 손에 닿되 파고들지 않는다
 GRIP = Vector((.42, -.90, -.10)).normalized()       # 맞잡은 손바닥의 방향: 남편 손바닥은 뒤(카메라)와 아내 쪽, 아내 손바닥은 그 반대
 #        골짜기를 보다가 (방위, 높이) -> 하늘을 올려다봄, 시작 프레임, 잠깐 돌아보는 구간(시작, 끝, 방위, 높이)
 GAZE = {
-    'shem': ((20, -3), (47, 15), 158, (200, 232, 74, -6)), 'shem_w': ((16, -5), (44, 17), 170, (206, 226, -62, 8)),
-    'ham': ((24, -4), (46, 14), 152, None), 'ham_w': ((14, -4), (43, 18), 164, (184, 204, -58, 6)),
-    'noah': ((18, -2), (45, 19), 146, None), 'noah_w': ((26, -4), (42, 17), 172, (224, 262, -64, 12)),
-    'japheth': ((12, -4), (40, 14), 160, (214, 236, 78, -8)), 'japheth_w': ((22, -5), (44, 18), 168, None),
+    'shem': ((20, -3), (52, 15), 158, (200, 232, 74, -6)), 'shem_w': ((16, -5), (52, 17), 170, (206, 226, -62, 8)),
+    'ham': ((24, -4), (56, 14), 152, None), 'ham_w': ((14, -4), (58, 18), 164, (184, 204, -58, 6)),
+    'noah': ((22, -2), (66, 20), 146, None), 'noah_w': ((13, -4), (60, 17), 172, (224, 262, -64, 12)),
+    'japheth': ((12, -4), (62, 15), 160, (214, 236, 78, -8)), 'japheth_w': ((22, -5), (60, 18), 168, None),
 }
 
 
@@ -65,7 +68,7 @@ def placement(key):
 def hold_point(a, b, J):
     """맞잡은 두 손바닥의 가운데. 남편이 팔을 편하게 늘어뜨린 높이에서, 두 어깨의 가운데 아래."""
     pa, pb = placement(a), placement(b); sa = pa @ Vector(J[a]['upperarm01.R'][0]); sb = pb @ Vector(J[b]['upperarm01.L'][0]); L = lambda k, sd, n, o: (Vector(J[k][n + sd][0]) - Vector(J[k][o + sd][0])).length
-    arm = lambda k, sd: L(k, sd, 'wrist.', 'lowerarm01.') + L(k, sd, 'lowerarm01.', 'upperarm01.'); m = (sa + sb) / 2; ha, hb = palm(J, a, 'R')[3], palm(J, b, 'L')[3]
+    arm = lambda k, sd: L(k, sd, 'wrist.', 'lowerarm01.') + L(k, sd, 'lowerarm01.', 'upperarm01.'); m = (sa + sb) / 2 + Vector((*SHIFT.get(a, (0, 0)), 0)); ha, hb = palm(J, a, 'R')[3], palm(J, b, 'L')[3]
     p = Vector((m.x, m.y - .015, sa.z - arm(a, 'R') * .955 - ha * .8))
     while (p + Vector((0, 0, ha * .85)) - sa).length > arm(a, 'R') * .985 or (p + Vector((0, 0, hb * .85)) - sb).length > arm(b, 'L') * .985: p.z += .004
     return p
@@ -124,13 +127,13 @@ def pose_at(ps, key, f, J, settle=1.0):
     for sd in 'LR':
         sg = 1 if sd == 'L' else -1; ps.rot('clavicle.' + sd, ry(sg * (-.7 * br + 2.0 * k))); ps.pose('shoulder01.' + sd); S = ps.head('upperarm01.' + sd)
         full = (Vector(Jk['wrist.' + sd][0]) - Vector(Jk['lowerarm01.' + sd][0])).length + (Vector(Jk['lowerarm01.' + sd][0]) - Vector(Jk['upperarm01.' + sd][0])).length
-        rest = S + Vector((sg * (.062 + .008 * wob(f, sd0 + sg, 6.1)), -.055 + .014 * wob(f, sd0 + 7 * sg, 5.7), -full * .972)); tgt = rest; gp = 0
+        rest = S + Vector((sg * (REACH.get((key, sd), .062) + .008 * wob(f, sd0 + sg, 6.1)), -.055 + .014 * wob(f, sd0 + 7 * sg, 5.7), -full * .972)); tgt = rest; gp = 0
         for a, (b, t) in PAIRS.items():
             if (key == a and sd == 'R') or (key == b and sd == 'L'):
                 gp = sstep(f, t, t + HOLD_T) if t > 1 else 1.0; hp = hold_point(a, b, J) + Vector((wob(f, 3, 6.0) * .006, wob(f, 8, 5.0) * .010, wob(f, 5, 4.4) * .005)); me = 1 if key == a else -1
                 y1 = Vector((me * .50, .06, -.86)).normalized(); n1 = GRIP * me; n1 = (n1 - y1 * n1.dot(y1)).normalized(); ph = palm(J, key, sd)[3]; arc = math.sin(math.pi * gp) * .06; tgt = rest.lerp(inv @ (hp - n1 * SEP - y1 * ph + Vector((0, arc, arc * .5))), gp)
         A = Vector(Jk['wrist.' + sd][0]); tgt = A.lerp(tgt, k)
-        arm_solve(ps, Jk, sd, tgt, Vector((sg * .30, .9, -.1)))
+        arm_solve(ps, Jk, sd, tgt, Vector((sg * ELBOW.get((key, sd), .30), .9, -.1)))
         ry_, rn_ = Vector((-sg * .06, -.16, -1)).normalized(), Vector((-sg * .92, .30, 0)); y_, n_ = ry_, rn_
         if gp > 0: y_ = ry_.lerp(i3 @ y1, gp).normalized(); n_ = rn_.lerp(i3 @ n1, gp)
         hand_to(ps, J, key, sd, y_, n_, k); grip = sstep(gp, .55, 1.0); fingers(ps, Jk, sd, 17 * k, .45 * k, grip, GRIPS.get(key))
