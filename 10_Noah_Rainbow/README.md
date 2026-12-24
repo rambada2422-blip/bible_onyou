@@ -47,3 +47,4 @@ python render.py still 표지            # 3840x2160 (배경화면, 포스터도
 | `garments.py` `family.py` | 옷본, 천 시뮬레이션, 다듬기, 가족 조립 |
 | `stills.py` | 표지, 배경화면, 포스터의 별도 구도 |
 | `render.py` `gpulock.py` | 렌더와 GPU 공통 잠금 |
+| `shot.py` | 한 장만 빠르게 찍어 보는 시험 렌더 |
