@@ -118,6 +118,19 @@ def bake(w, spp, out):
     sc.render.filepath = out; bpy.ops.render.render(write_still=True)
 
 
+def clean(path):
+    """구운 하늘의 점 잡음을 지운다: 중앙값 + 경계를 지키는 평활. 잡음이 있는 곳에만 섞는다."""
+    from scipy import ndimage as nd
+    im = bpy.data.images.load(path); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); a = np.maximum(a.reshape(h, w, 4), 0); lum = lambda x: np.log(x[..., :3] @ np.array([.3, .6, .1], np.float32) + .02)
+    rough = lambda x, cap: np.sqrt(nd.gaussian_filter(np.minimum(np.abs(x - nd.median_filter(x, 5)), cap)**2, 9)); noise = np.maximum(rough(lum(a), .5), rough(a[..., 3], 1.0) * 1.5)
+    med = np.stack([nd.median_filter(a[..., k], 7) for k in range(4)], -1); g = nd.gaussian_filter(lum(med), 1.6); al = nd.gaussian_filter(med[..., 3], 1.6); out = np.zeros_like(a); W = np.zeros((h, w), np.float32)
+    for dy in range(-6, 7):
+        for dx in range(-6, 7): s = (dy, dx); q = np.exp(-(dx * dx + dy * dy) / 20.5 - (np.roll(g, s, (0, 1)) - g)**2 / .0512 - (np.roll(al, s, (0, 1)) - al)**2 / .02).astype(np.float32); out += np.roll(med, s, (0, 1)) * q[..., None]; W += q
+    k = nd.gaussian_filter(np.clip((noise - .005) / .010, 0, 1), 4)[..., None]; f = a * (1 - k) + out / W[..., None] * k
+    n = bpy.data.images.new('clean', w, h, alpha=True, float_buffer=True); n.alpha_mode = 'PREMUL'; n.pixels.foreach_set(f.astype(np.float32).ravel()); s = bpy.context.scene.render.image_settings; s.file_format = 'OPEN_EXR'; s.color_mode = 'RGBA'; s.color_depth = '16'; s.exr_codec = 'DWAA'; n.save_render(path); print('구름 점 잡음 정리', path)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'make': [make(int(k)) for k in (sys.argv[2:] or range(N_VAR))]
-    else: bake(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else DOME)
+    elif sys.argv[1] == 'clean': clean(sys.argv[2] if len(sys.argv) > 2 else DOME)
+    else: out = sys.argv[4] if len(sys.argv) > 4 else DOME; bake(int(sys.argv[2]), int(sys.argv[3]), out); clean(out)

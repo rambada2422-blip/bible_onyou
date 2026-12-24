@@ -40,15 +40,19 @@ class Head:
         if comb is not None: d = d * stiff + comb(R, N) * (1 - stiff); d /= np.linalg.norm(d, axis=1)[:, None]
         for i in range(1, m):
             d[:, 2] -= drop * (.16 + .34 * min(1, i / 5)); d /= np.linalg.norm(d, axis=1)[:, None]; q = P[:, i - 1] + d * st[:, None]
+            rest = np.zeros(n, bool)
             for j in range(n):
                 lo, no, _, ds = s.bvh.find_nearest(Vector(q[j]))
                 if lo is None: continue
                 v = q[j] - np.array(lo); sg = v @ np.array(no); need = lay[j] + out * min(1, i / 4) + (over * float(sstep(-q[j, 2], -(s.hd[2] + .035), -(s.hd[2] - .06))) if over else 0)
-                if sg < need: q[j] += np.array(no) * (need - sg)
+                if sg < need: q[j] += np.array(no) * (need - sg); rest[j] = over > 0 and q[j, 2] < s.hd[2] + .035 and no[2] > .25
             if face:                                    # 얼굴 앞으로 넘어온 가닥은 옆·뒤로 넘긴다
                 zz = (q[:, 2] - s.eye[2]) / s.k; lim = s.cy + s.k * np.interp(zz, [-.2, -.02, .05, .085, .12], [.012, -.004, -.030, -.066, -.105]); f = q[:, 1] < lim
                 q[f, 0] += np.sign(R[f, 0] + 1e-4) * np.minimum(lim[f] - q[f, 1], .02) * .5; q[f, 1] += (lim[f] - q[f, 1]) * .8
-            d = q - P[:, i - 1]; d /= np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]; P[:, i] = P[:, i - 1] + d * st[:, None]
+            d = q - P[:, i - 1]
+            if rest.any():                              # 어깨에 닿은 가닥은 옆으로 뻗치지 않고 어깨 뒤로 넘어간다
+                e = d[rest]; ln = np.linalg.norm(e, axis=1); sx = np.sign(R[rest, 0] + 1e-5); e[:, 0] = sx * np.minimum(sx * e[:, 0], -.10 * ln); e[:, 1] = np.maximum(e[:, 1], .55 * ln); e[:, 2] = np.minimum(e[:, 2], -.25 * ln); d[rest] = e
+            d /= np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]; P[:, i] = P[:, i - 1] + d * st[:, None]
         t = np.linspace(0, 1, m)
         if clump[0]:                                    # 가닥을 다발로 모은다
             g = rng.choice(n, clump[0], replace=False); from_ = R[g]; from scipy.spatial import cKDTree
@@ -81,7 +85,7 @@ def head_hair(key, hd, c, mats, dens=1.0):
         hz = np.interp(y, [-.12, -.07, -.03, .0], [-.052, -.050, -.020, .02]); lip = np.exp(-((x / .024)**2 + ((z + .067) / .010)**2))
         return sstep(hz - z, -.004, .008) * sstep(z, -.150, -.125) * sstep(y, .012, -.012) * (1 - lip > .5)
     if key == 'noah':
-        R, N = hd.sample(lambda q: hd.scalp(q, .016), n(7000), rng); P = hd.grow(R, N, rng.uniform(.24, .36, len(R)) * k, 22, rng, .18, .014, back(1.0), (.0095, 2.3, .12), (n(300), .78), .80, .026, True, .060)
+        R, N = hd.sample(lambda q: hd.scalp(q, .016), n(7000), rng); side = sstep(np.abs(R[:, 0]) / k, .045, .070) * sstep(-(R[:, 1] - hd.cy) / k, -.045, -.005); P = hd.grow(R, N, rng.uniform(.24, .36, len(R)) * k * (1 - .30 * side), 22, rng, .18, .014, back(1.0), (.0095, 2.3, .12), (n(300), .78), .80, .026, True, .060)
         out.append(curves('노아_머리', P, .00042, .00016, mats['silver'], c))
         R, N = hd.sample(chin, n(4200), rng); P = hd.grow(R, N, rng.uniform(.09, .165, len(R)) * k, 14, rng, .75, .012, None, (.007, 2.6, .1), (n(260), .6), .75, .020)
         out.append(curves('노아_수염', P, .00040, .00016, mats['white'], c))
