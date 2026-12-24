@@ -27,6 +27,10 @@ def compute(nm):
     # 관절 주름이 찢기듯 접히지 않게 가중치를 표면을 따라 고르게 편다
     from scipy.sparse import coo_matrix,diags; n=b-a; e=np.vstack([Fb[:,[0,1]],Fb[:,[1,2]],Fb[:,[2,0]]])-a; A=coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); A.data[:]=1; A=diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A; w_=W[a:b].astype('f8')
     for _ in range(dict(rabbit=26).get(nm,8)): w_=.35*w_+.65*(A@w_)
+    if nm=='rabbit':   # 토끼 허벅지는 몸통 살갗 속에서 움직인다: 엉덩이 쪽 살은 골반이, 무릎 쪽 살은 다리가 끈다
+        for f in ('.L','.R'):
+            q=rig.b[ix['femur'+f]]; r=q['t']-q['h']; u=((V[a:b]-q['h'])@r)/(r@r); c=.22+.55*(lambda x:x*x*(3-2*x))(np.clip((u-.25)/.95,0,1)); m=w_[:,ix['femur'+f]]*(1-c); w_[:,ix['femur'+f]]-=m; w_[:,ix['pelvis']]+=m
+        for _ in range(10): w_=.35*w_+.65*(A@w_)
     W[a:b]=w_
     Wb=W[a:b].copy(); tb=cKDTree(V[a:b]); rest=np.ones(len(V),bool); rest[a:b]=False
     if rig.J['kind']=='quad':

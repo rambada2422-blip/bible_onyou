@@ -11,3 +11,6 @@ renders/v07_clean/*.png
 renders/pc/
 noah_animals.blend
 assets/*.blend
+renders/v06_rabbit_bug/*.png
+renders/**/log*.txt
+renders/**/ALLDONE

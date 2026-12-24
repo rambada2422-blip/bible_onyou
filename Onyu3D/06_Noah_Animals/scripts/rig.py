@@ -57,7 +57,10 @@ class Rig:
         k=cfg['kf'] if fore else cfg['kh']; Af=cfg['Af'] if fore else cfg['Ah']; ca=la*k+Af*bump+(0 if fore else -.12*ss(.55,.95,sw)*(sw>=0))
         kn=fet+mv(yawR@Ry(ca),B[2]['h']-B[2]['t'])
         L1,L2=B[0]['L'],B[1]['L']; d=kn-hip; D=np.linalg.norm(d,axis=-1); mx=(L1+L2)*.997; over=np.maximum(D-mx,0); s.over=max(getattr(s,'over',0),float(over.max()/mx))
-        pull=-nz(d)*over[:,None]; m_=(ss(0,.12,sw)*(1-ss(.90,1.,sw))*(sw>=0))[:,None]; kn=kn+pull; fet=fet+pull*m_; toe=toe+pull*m_; D=np.minimum(D,mx); D=np.maximum(D,abs(L1-L2)*1.05+1e-4); a=nz(d); n=nz(side-(side*a).sum(-1,keepdims=True)*a); f_=np.cross(n,a); f_*=np.sign((f_*fw).sum(-1,keepdims=True)); x=(L1**2-L2**2+D**2)/(2*D); h=np.sqrt(np.maximum(L1**2-x**2,0)); mid=hip+a*x[:,None]+f_*(h*(-1 if fore else 1))[:,None]
+        pull=-nz(d)*over[:,None]; m_=(ss(0,.12,sw)*(1-ss(.90,1.,sw))*(sw>=0))[:,None]; kn=kn+pull; fet=fet+pull*m_; toe=toe+pull*m_; D=np.minimum(D,mx); D=np.maximum(D,abs(L1-L2)*1.05+1e-4); a=nz(d); n=nz(side-(side*a).sum(-1,keepdims=True)*a); f_=np.cross(a,n); x=(L1**2-L2**2+D**2)/(2*D); h=np.sqrt(np.maximum(L1**2-x**2,0)); mid=hip+a*x[:,None]+f_*(h*(-1 if fore else 1))[:,None]
+        if not fore and cfg.get('flim'):   # 허벅지가 뒤·앞으로 지나치게 돌지 않게 부드럽게 멈춘다(발이 떠 있을 때만)
+            lo,hi=np.radians(cfg['flim']); up=np.broadcast_to(A([0,0,1.]),fw.shape); b0=mv(s.D[:,s.ix['pelvis']],B[0]['t']-B[0]['h']); an=lambda q:np.arctan2(-(q*up).sum(-1),(q*fw).sum(-1)); q=mid-hip; ph=(an(q)-an(b0)+np.pi)%(2*np.pi)-np.pi; w_=.22
+            sft=np.where(ph>hi-w_,hi-w_+w_*np.tanh((ph-hi+w_)/w_),np.where(ph<lo+w_,lo+w_+w_*np.tanh((ph-lo-w_)/w_),ph)); da=(sft-ph)*(ss(0,.16,sw)*(1-ss(.86,1.,sw))*(sw>=0)); mid=hip+mv(yawR@Ry(da)@np.swapaxes(yawR,-1,-2),q); k2=mid+nz(kn-mid)*np.linalg.norm(kn-mid,axis=-1,keepdims=True).clip(L2,L2); sh=k2-kn; kn=k2; fet=fet+sh; toe=toe+sh; low=np.maximum(.010-toe[:,2]+hip[:,2]*0,0)*0; toe=toe+low[:,None]*A([0,0,1]); s.fl=(float(np.degrees(ph.min())),float(np.degrees(ph.max())),float(np.degrees((ph+da).min())),float(np.degrees((ph+da).max())))
         for q,(p0,p1) in zip(nm,((hip,mid),(mid,kn),(kn,fet),(fet,toe))): s.aim(q+f,p0,p1,side)
 
 G={ # 종별 걸음: v 속력, L 보폭(m), beta 디딤 비율, off 앞다리 지연, lift 발 높이, bob, sway
@@ -114,14 +117,14 @@ def hop(rig,t,path,hops,lat=0.,scale=1.,seed=0.,sit=None,look=None):
     sched={(fo,sg):[] for fo in (0,1) for sg in (1,-1)}
     prog=lambda uu: uu-.055*np.sin(2*np.pi*uu)
     from scipy.interpolate import PchipInterpolator as PI
-    kn=[0,.12,.25,.40,.55,.68,.80,.90,1]; Kp=PI(kn,[.000,.010,.040,.058,.056,.050,.036,.014,0]); Kc=PI(kn,[.020,.046,.070,.058,.020,.002,.010,.018,.020]); Kf=PI(kn,[.10,-.18,-.38,-.20,.10,.42,.52,.34,.10]); cdz=np.zeros(T)
+    kn=[0,.12,.25,.40,.55,.68,.80,.90,1]; Kp=PI(kn,[.000,.012,.036,.046,.041,.033,.022,.008,0]); Kc=PI(kn,[.020,.046,.070,.058,.020,.002,.010,.018,.020]); Kf=PI(kn,[.10,-.18,-.38,-.20,.10,.42,.52,.34,.10]); cdz=np.zeros(T)
     for hi,(t0,d,a,l) in enumerate(hops):
         u=(t-t0)/d; uu=np.clip(u,0,1); s=np.where(u>=0,a+l*prog(uu),s); q=(u>=0)&(u<1); z_=(l/.6)**.7
         f0=hi==0 or t0-(hops[hi-1][0]+hops[hi-1][1])>.08; l0=hi==len(hops)-1 or hops[hi+1][0]-(t0+d)>.08; m_=(ss(0,.18,uu) if f0 else 1.)*(1-ss(.78,1.,uu) if l0 else 1.)
         air+=q*Kp(uu)*z_; cdz+=q*Kc(uu)*z_*m_; flex+=q*Kf(uu)*m_; earw+=q*np.sin(2*np.pi*uu-.9); act=np.maximum(act,q*ss(0,.1,uu)*(1-ss(.9,1.,uu)))
         first=hi==0 or t0-(hops[hi-1][0]+hops[hi-1][1])>.08; last=hi==len(hops)-1 or hops[hi+1][0]-(t0+d)>.08
         for sg in (1,-1):
-            j=.018*sg; sched[(0,sg)].append((t0+d*(.13+j*.6),t0+d*(.86+j),a+l)); lf=t0-d*.02+d*j if first else t0-d*.27+d*j
+            j=.018*sg; sched[(0,sg)].append((t0+d*(.065+j*.6),t0+d*(.80+j),a+l)); lf=t0-d*.02+d*j if first else t0-d*.27+d*j
             sched[(1,sg)].append((lf,t0+d*(.55+1.8*j),a+l*prog(.55+1.8*j)+.045))
             if last: sched[(1,sg)].append((t0+d*(.82+1.5*j),t0+d*(1.02+1.5*j),a+l))
     P=lambda q,l=0.: (lambda r:(r[0]*k,r[1]))(path.at(np.asarray(q)*scale,l*scale+lat))
@@ -152,7 +155,7 @@ def hop(rig,t,path,hops,lat=0.,scale=1.,seed=0.,sit=None,look=None):
             fp,_=P(ps+toe0[0],toe0[1]); toe=fp+A([0,0,1])*(toe0[2]+lift)[:,None]
             if fore:
                 rig.fk('scapula'+e,Ry(.12*act*np.sin(2*np.pi*ss(0,1,sw))*(sw>=0))); tuck=rig.pt('chest',A([.115,sg*.020,.062])); toe=toe*(1-sitv[:,None])+tuck*sitv[:,None]; pitch=pitch*(1-sitv)+1.25*sitv
-            rig.leg(e,fore,toe,pitch,sw,yR,dict(kf=.6,kh=.5,Af=.7,Ah=.25))
+            rig.leg(e,fore,toe,pitch,sw,yR,dict(kf=.6,kh=.5,Af=.7,Ah=.25,flim=(-24,30)))
     rig.fk('tail1',Ry(-.25*act+.12*wob(t,seed,.8)));
     for n in range(1,rig.nt): rig.fk(f'tail{n+1}')
     rig.pos*=scale; rig.scale=scale; return rig
