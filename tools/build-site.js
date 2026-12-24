@@ -67,7 +67,7 @@ function build() {
     let html = fs.readFileSync(path.join(dist,file),'utf8');
     if (name === 'expedition') {
       // Both frames already have same-origin site entries. The standalone HTML keeps its embedded copies.
-      for (const id of ['packed-quay','packed-village']) {
+      for (const id of ['packed-trio','packed-quay','packed-village']) {
         const start = html.indexOf('<script type="application/json" id="'+id+'">');
         const end = html.indexOf('</script>', start);
         if (start < 0 || end < 0) throw Error('현장 사본 경계를 찾을 수 없습니다: '+id);

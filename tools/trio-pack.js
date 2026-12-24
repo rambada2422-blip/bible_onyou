@@ -7,5 +7,13 @@ const assets = path.resolve(__dirname, '../web3d/assets');
 const glb = file => 'data:model/gltf-binary;base64,' + fs.readFileSync(path.join(assets, file + '.glb')).toString('base64');
 const trio = () => Object.fromEntries(['choeon', 'hyu', 'onwoo'].map(id => [id, glb('trio/' + id)]));
 // 끼워 넣을 코드. trio-swap.js가 아니면 그대로 돌려준다.
-const withTrio = (file, code) => /(^|\/)trio-swap\.js$/.test(file) ? 'window.OnyouCast = Object.assign(window.OnyouCast || {}, ' + JSON.stringify(trio()) + ');\n' + code : code;
-module.exports = { glb, trio, withTrio };
+const own = 'window.OnyouCast = Object.assign(window.OnyouCast || {}, ';
+const withTrio = (file, code) => /(^|\/)trio-swap\.js$/.test(file) ? own + JSON.stringify(trio()) + ');\n' + code : code;
+/* 원정 한 파일에는 부두와 고센이 창으로 함께 들어 있다. 모델은 바깥 문서에 한 벌만 두고(shelf) 두 창이 빌려 읽는다(borrow). */
+const shelf = () => '<script type="application/json" id="packed-trio">' + JSON.stringify(trio()) + '</script>';
+function borrow(html) {
+  const mine = own + JSON.stringify(trio()) + ');', parts = html.split(mine);
+  if (parts.length !== 2) throw Error('창에 든 세 친구 모델은 한 벌이어야 합니다: ' + (parts.length - 1));
+  return parts.join("window.OnyouCast = JSON.parse(window.parent.document.getElementById('packed-trio').textContent);");
+}
+module.exports = { glb, trio, withTrio, shelf, borrow };

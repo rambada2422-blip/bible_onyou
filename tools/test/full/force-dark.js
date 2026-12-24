@@ -53,7 +53,7 @@ async function shots(mode) {
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
     colorScheme: mode === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' });
   // 원정은 한 파일로 묶은 판을 연다 (게임 서버의 /expedition.html은 원본이다).
-  await context.route('**/expedition.html', route => route.fulfill({ path: path.join(root, 'dist/expedition.html'), contentType: 'text/html; charset=utf-8' }));
+  await context.route('**/expedition.html', route => route.continue({ url: origin + '/dist/expedition.html' })); // 파일이 커서 가로채 보내면(fulfill) 브라우저 도구의 한도 100MiB를 넘는다
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(mode + ' pageerror: ' + error.message));
