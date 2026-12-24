@@ -100,10 +100,12 @@ def waterfall(c):
             parts.append((np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(n, m), dict(t=T.ravel(), u=U.ravel(), seed=np.full(n * m, r.random()))))
     V, F, A = merge(parts); m, g = material('폭포'); t, u, sd = attr(g, 't'), attr(g, 'u'), attr(g, 'seed'); T = sec(g); n = g.noise(g.combine(u * 3.0 + sd * 20, t * 5.0 - T * .85, sd * 9), 1.0, 4, .6); a = g.smooth(n, .36, .62) * (1.0 - g.smooth(g.abs(u), .55, 1.0)) * (1.0 - g.smooth(t, .88, 1.0) * .8)
     nd = principled(g, (.86, .90, .95), .5, .3); em = g.n('ShaderNodeEmission', {0: (1.0, .93, .84), 1: .42}); sh = g.n('ShaderNodeAddShader', {0: nd, 1: em}); finish(g, g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: sh}), .5); mesh('폭포', V, F, c, mats=[m], attrs=A)
-    m, g = material('폭포물보라'); geo = g.node('ShaderNodeNewGeometry'); P = S(g, geo.outputs['Position']); fc = g.m('POWER', g.abs(g.dot(S(g, geo.outputs['Normal']), S(g, geo.outputs['Incoming']))), 2.2); a = fc * g.smooth(g.noise(P * (1 / 9.0) - g.combine(0, 0, T * .5), 1.0, 4, .6), .30, .70) * .42; g.link(g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: g.n('ShaderNodeEmission', {0: (1.0, .86, .66), 1: .85})}), g.node('ShaderNodeOutputMaterial').inputs[0]); B = []
+    m, g = material('폭포물보라'); geo = g.node('ShaderNodeNewGeometry'); P = S(g, geo.outputs['Position']); fc = g.m('POWER', g.abs(g.dot(S(g, geo.outputs['Normal']), S(g, geo.outputs['Incoming']))), 2.2); a = fc * g.smooth(g.noise(P * (1 / 6.0) - g.combine(0, 0, T * .5), 1.0, 5, .62), .34, .72) * .15; g.link(g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: g.n('ShaderNodeEmission', {0: (1.0, .86, .66), 1: .85})}), g.node('ShaderNodeOutputMaterial').inputs[0]); B = []
     for y0 in (fy - 26, fy + 14):
         q = V[(np.abs(V[:, 1] - y0) < 12) & (A['t'] > .97)].mean(0)
-        for i in range(6): b = plants.ball(r.uniform(3.5, 8), 20, 14, .75); B.append((b[0] + q + [-r.uniform(-1, 7), r.uniform(-7, 7), r.uniform(-1, 4)], b[1], {}))
+        w = 4.0 if y0 < fy else 3.0; eye = np.array([0, -6.0, 6.0]); side = np.array([fy, -fx, 0]) / math.hypot(fx, fy); k = np.linspace(.88, 1.0, 241)[:, None]
+        for i in range(22):                                                                      # 물안개: 카메라에서 볼 때 폭포 바닥을 가운데 두고 양옆으로 옅게, 절벽 겉에 얹힌다
+            h = r.normal(); s = r.uniform(2.4, 4.4) / (1 + .35 * abs(h)); ray = eye + (q + side * h * w + [0, 0, r.uniform(-1.6, 1.4) / (1 + abs(h))] - eye) * k; hit = terrain.height(ray[:, 0], ray[:, 1]) + .2 * s > ray[:, 2]; b = plants.ball(s, 20, 14, .7); B.append((b[0] + ray[max(0, (int(np.argmax(hit)) if hit.any() else 240) - int(s * 1.3 / .24))], b[1], {}))
     V, F, _ = merge(B); o = mesh('폭포물보라', V, F, c, mats=[m]); o.visible_shadow = False; o.visible_diffuse = False
 
 
