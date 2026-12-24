@@ -1,0 +1,5 @@
+"""3840×2160 대표 그림: python scripts/still.py 장면.blend 출력.png [표본=28] [폭=3840]  (영상 6.1초 순간을 사진 찍듯 따로 잡은 구도)"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import bpy,grade; from mathutils import Vector
+b,o=sys.argv[1:3]; sp=int(sys.argv[3]) if len(sys.argv)>3 else 28; w=int(sys.argv[4]) if len(sys.argv)>4 else 3840; bpy.ops.wm.open_mainfile(filepath=os.path.abspath(b)); s=bpy.context.scene; s.frame_set(148)
+c=bpy.data.objects.new('대표_카메라',bpy.data.cameras.new('대표_카메라')); s.collection.objects.link(c); c.location=(5.6,-107.5,5.2); c.rotation_euler=(Vector((-.6,-78,4.6))-c.location).to_track_quat('-Z','Y').to_euler(); c.data.lens=29.3; c.data.sensor_width=36; c.data.clip_start=.05; c.data.clip_end=5000; s.camera=c
+s.render.use_motion_blur=False; s.render.resolution_x=w; s.render.resolution_y=w*9//16; s.render.resolution_percentage=100; s.cycles.samples=sp; s.cycles.denoising_prefilter='ACCURATE'; e=os.path.abspath(o)[:-4]+'.exr'; s.render.filepath=e; bpy.ops.render.render(write_still=True); grade.run(e,os.path.abspath(o)); print('대표 그림',o,flush=True)
