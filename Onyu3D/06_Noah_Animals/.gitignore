@@ -1,0 +1,8 @@
+cache/
+__pycache__/
+*.blend1
+*.exr
+renders/v04_motion/*.png
+renders/v05_final/*.png
+renders/**/log.txt
+_inner.py

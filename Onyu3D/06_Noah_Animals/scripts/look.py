@@ -1,0 +1,5 @@
+"""점검용 자유 카메라: python scripts/look.py 장면.blend 출력.png 프레임 x,y,z tx,ty,tz 렌즈 폭 샘플 [+다음 샷...]"""
+import sys,os,bpy; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from mathutils import Vector
+a=sys.argv[1:]; bpy.ops.wm.open_mainfile(filepath=os.path.abspath(a[0])); s=bpy.context.scene; cam=s.camera; cam.animation_data_clear(); cam.data.animation_data_clear(); cam.data.dof.use_dof=False; s.render.use_motion_blur=False; s.cycles.use_animated_seed=False
+for q in ' '.join(a[1:]).split(' + '):
+    o,f,p,t,l,w,sp=q.split()[:7]; s.frame_set(int(f)); s.camera=cam; p=Vector(map(float,p.split(','))); t=Vector(map(float,t.split(','))); cam.location=p; cam.rotation_euler=(t-p).to_track_quat('-Z','Y').to_euler(); cam.data.lens=float(l); s.render.resolution_x=int(w); s.render.resolution_y=int(int(w)*.5625); s.cycles.samples=int(sp); s.render.filepath=os.path.abspath(o)[:-4]+'.exr'; bpy.ops.render.render(write_still=True); import grade; grade.run(s.render.filepath,o); print('ok',o,flush=True)
