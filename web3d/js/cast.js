@@ -19,7 +19,8 @@
   /* ---------------------------------------------------------------- 파일 읽기 */
   function bytes(name, base) {
     const packed = window.OnyouCast && window.OnyouCast[name];
-    if (packed) { const s = atob(packed), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return Promise.resolve(a.buffer); }
+    if (packed && !packed.startsWith('data:')) return fetch(packed).then(r => { if (!r.ok) throw Error(name + ' ' + r.status); return r.arrayBuffer(); }); // 웹에 올린 판은 따로 둔 파일의 주소를 적는다
+    if (packed) { const s = atob(packed.slice(packed.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return Promise.resolve(a.buffer); }
     return fetch(base + FILES[name]).then(r => { if (!r.ok) throw Error(name + ' ' + r.status); return r.arrayBuffer(); });
   }
   function parse(buffer) {
@@ -211,5 +212,7 @@
       return cast;
     });
   }
-  BO3D.cast = { load, FILES };
+  const once = {}; // 같은 파일은 한 번만 받는다
+  // 세 친구 한 사람만 읽는다. 홍해 밖의 장면이 쓴다 (trio-swap.js).
+  BO3D.cast = { load, FILES, light, kid: (id, base) => (once[id] || (once[id] = bytes(id, base))).then(parse).then(gltf => makeKid(id, gltf)) };
 })();

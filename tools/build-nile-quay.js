@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const buildKilnLookout = require('./build-kiln-lookout');
 const root = path.resolve(__dirname, '..');
+const { withTrio } = require('./trio-pack');
 const web = path.join(root, 'web');
 const read = (dir, file) => fs.readFileSync(path.resolve(dir, file), 'utf8');
 const mime = { '.jpg':'image/jpeg', '.mp3':'audio/mpeg', '.mp4':'video/mp4', '.webp':'image/webp' };
@@ -32,7 +33,7 @@ function build(siteDirectory) {
       return '<style>'+css+'</style>';
     })
     .replace(/<script src="([^"]+)"><\/script>/g, (_, file) => {
-      let js = read(web,file).replace(/(['"])(assets\/(?:palace-watch\/[\w-]+\.jpg|char\/nile-1213\/(?:hyu|choeon|onwoo)-(?:full|avatar)\.webp|audio\/(?:nile-quay|frog-court|dust-court|pastures)\/[\w-]+\.mp3))\1/g,
+      let js = withTrio(file, read(web,file)).replace(/(['"])(assets\/(?:palace-watch\/[\w-]+\.jpg|char\/nile-1213\/(?:hyu|choeon|onwoo)-(?:full|avatar)\.webp|audio\/(?:nile-quay|frog-court|dust-court|pastures)\/[\w-]+\.mp3))\1/g,
         (_, quote, ref) => quote + (siteDirectory ? copyAsset(web,ref) : asset(web,ref)) + quote);
       if (!siteDirectory && file === 'js/plague-evidence-film.js') {
         const films = Object.fromEntries(quayFilms.map(ref => [ref, asset(root,ref)]));

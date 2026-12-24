@@ -46,8 +46,8 @@ function build() {
   const crowd = 'assets/red-sea/crowd-21.webp';
   write(crowd,fs.readFileSync(path.join(dist,crowd)));
   // 글꼴, 사진, 낭독과 음악을 내용 해시별로 한 번만 쓴다. 여러 입구에서 같은 파일을 공유한다.
-  const ext = {'image/jpeg':'jpg','image/webp':'webp','image/png':'png','font/woff2':'woff2','audio/mpeg':'mp3','video/mp4':'mp4'};
-  const uri = /data:(image\/(?:jpeg|webp|png)|font\/woff2|audio\/mpeg|video\/mp4);base64,([a-zA-Z0-9+/]+=*)/g;
+  const ext = {'image/jpeg':'jpg','image/webp':'webp','image/png':'png','font/woff2':'woff2','audio/mpeg':'mp3','video/mp4':'mp4','model/gltf-binary':'glb'};
+  const uri = /data:(image\/(?:jpeg|webp|png)|font\/woff2|audio\/mpeg|video\/mp4|model\/gltf-binary);base64,([a-zA-Z0-9+/]+=*)/g;
   function external(original, mime, encoded) {
     if (encoded.length < 64) return original;
     const bytes = Buffer.from(encoded,'base64');

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
+const { withTrio } = require('./trio-pack');
 const web = path.join(root, 'web');
 const types = {'.jpg':'image/jpeg', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.mp4':'video/mp4'};
 
@@ -28,7 +29,7 @@ function build(outputFile, hosted = false) {
       return '<style>' + css + '</style>';
     })
     .replace(/<script src="([^"]+)"><\/script>/g, (_, ref) => {
-      const script = fs.readFileSync(path.join(web,ref),'utf8');
+      const script = withTrio(ref, fs.readFileSync(path.join(web,ref),'utf8'));
       const bundled = script.replace(/(['"])((?:\.\/)?assets\/[\w./-]+\.(?:jpg|mp3)|\.\.\/videos\/(?:exodus-plagues\/plague-06|exodus-palace\/06)\.mp4)\1/g,
         (_, quote, asset) => quote + media(web, asset) + quote);
       return '<script>' + bundled.replace(/<\/script/gi,'<\\/script') + '</script>';

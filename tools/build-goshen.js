@@ -2,13 +2,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+const { withTrio } = require('./trio-pack');
 const source = path.join(root, 'web/goshen');
 const read = file => fs.readFileSync(path.resolve(source, file), 'utf8');
 const script = code => '<script>\n' + code.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 function pack(environment) {
   const html = read('index.html')
     .replace(/<link\b[^>]*\bhref=["'](?:\.\/)?style\.css["'][^>]*>/i, () => '<style>' + read('style.css') + '</style>')
-    .replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*><\/script>/gi, (_, file) => script(read(file)))
+    .replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*><\/script>/gi, (_, file) => script(withTrio(file, read(file))))
     .replace('</head>', () => environment + '</head>');
   if (!html.includes('window.GoshenPacked') || /<(script|link)\b[^>]+(?:src|href)=["'](?:\.\/)?(?:world\.js|style\.css)["']/.test(html)) {
     throw new Error('고센 묶음에 외부 코드 참조가 남았습니다.');
