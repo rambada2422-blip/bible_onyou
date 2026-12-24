@@ -13,7 +13,7 @@ PEOPLE = {
     'ham_w':    dict(ko='함의 아내', g=0, age=.29, mus=.45, wt=.52, h=1.64, x=-2.08, y=.04, rot=-24, skin=(.43, .235, .135), cloth=(.430, .250, .062), sleeve=.92, tg={'head/head-round': .7}),
     'noah':     dict(ko='노아', g=1, age=.84, mus=.70, wt=.66, h=1.83, x=-1.15, y=-.10, rot=-20, skin=(.41, .205, .120), cloth=(.640, .520, .345), mantle=(.024, .046, .110), sleeve=.80,
                      tg={'nose/nose-hump-incr': .55, 'nose/nose-scale-depth-incr': .35, 'eyebrows/eyebrows-angle-down': .2}),
-    'noah_w':   dict(ko='노아의 아내', g=0, age=.74, mus=.42, wt=.60, h=1.59, x=-.45, y=-.02, rot=-14, skin=(.44, .245, .150), cloth=(.320, .078, .046), scarf=(.560, .320, .080), sleeve=.98, tg={'head/head-round': .3}),
+    'noah_w':   dict(ko='노아의 아내', g=0, age=.74, mus=.42, wt=.60, h=1.59, x=-.52, y=-.04, rot=-14, skin=(.44, .245, .150), cloth=(.320, .078, .046), scarf=(.560, .320, .080), sleeve=.98, tg={'head/head-round': .3}),
     'japheth':  dict(ko='야벳', g=1, age=.32, mus=.62, wt=.40, h=1.86, x=.32, y=.14, rot=-18, skin=(.42, .225, .130), cloth=(.130, .165, .220), sleeve=.58, tg={'head/head-oval': .4}),
     'japheth_w': dict(ko='야벳의 아내', g=0, age=.29, mus=.42, wt=.42, h=1.60, x=.95, y=.04, rot=-10, skin=(.49, .285, .180), cloth=(.150, .040, .072), scarf=(.420, .300, .420), sleeve=.96, tg={'head/head-oval': .7}),
 }

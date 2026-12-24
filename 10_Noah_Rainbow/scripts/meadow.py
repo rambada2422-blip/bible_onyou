@@ -97,14 +97,14 @@ def macro(c, M):
     B = PL.blade(.215, .0074, 1.62, math.pi * .97, 44, .25, .42, base=(0, 0, 0), lean=.16, tipw=.10); base = np.array([hx + .098, hy - .040, gz - .002]); bo = mesh('주인공풀잎', B[0], B[1], c, mats=[M['grass']], attrs={**B[2], 'part': np.zeros(len(B[0])), 'hue': np.full(len(B[0]), .35)}); bo.location = base; mid = B[0][1::3]; ups = np.cross(B[0][2::3] - B[0][0::3], np.gradient(mid, axis=0)); ups /= np.linalg.norm(ups, axis=1)[:, None]; ups[ups[:, 2] < 0] *= -1
     FALL = 52; ang = lambda f: (.012 * math.sin(f / 24 * 1.9) + .030 * sstep(f, 6, FALL) if f <= FALL else .012 * math.sin(f / 24 * 1.9) + .030 * math.exp(-(f - FALL) / 9.0) * math.cos((f - FALL) * .72)); ax = np.array([0, -1.0, 0])
     fixed = []
-    for t in (.17, .30, .41, .50, .585, .66, .73): k = t * 44; i = int(k); s = r.uniform(.0012, .0024); V, F = bead(s, .72, 26, 17); fixed.append((V @ np.array(Vector((0, 0, 1)).rotation_difference(Vector(ups[i])).to_matrix()).T + mid[i] + ups[i] * s * .42, F))
+    for t in (.17, .30, .41, .50, .585, .66, .73): k = t * 44; i = int(k); s = r.uniform(.0016, .0029); V, F = bead(s, .80, 26, 17); fixed.append((V @ np.array(Vector((0, 0, 1)).rotation_difference(Vector(ups[i])).to_matrix()).T + mid[i] + ups[i] * s * .42, F))
     V, F, _ = merge(fixed); fb = mesh('잎위물방울', V, F, c, mats=[M['drop']]); fb.location = base
     V, F = bead(1.0, 1.0, 34, 24); V[:, 2] += np.where(V[:, 2] > 0, V[:, 2]**3 * .55, 0); td = mesh('떨어지는물방울', V, F, c, mats=[M['drop']]); V, F = bead(1.0, .74, 26, 17); sl = mesh('흐르는물방울', V, F, c, mats=[M['drop']])
-    tip = mid[-1]; from mathutils import Matrix
+    tip = mid[-1] * .35 + mid[-2] * .65; from mathutils import Matrix
     for f in range(1, 121):
         R = np.array(Matrix.Rotation(ang(f), 3, Vector(ax))); q = Matrix(R).to_euler()
         for o in (bo, fb): o.rotation_euler = q; o.keyframe_insert('rotation_euler', frame=f)
-        grow = .0022 + .0012 * sstep(f, 30, 48); s = grow
+        grow = .0029 + .0010 * sstep(f, 26, 48); s = grow
         if f <= FALL: loc = base + R @ tip + np.array([0, 0, -s * (.52 + .40 * sstep(f, 40, FALL))]); st = 1 + .18 * sstep(f, 42, FALL)
         else: t = (f - FALL) / 24; R0 = np.array(Matrix.Rotation(ang(FALL), 3, Vector(ax))); loc = base + R0 @ tip + np.array([0, 0, -s * 1.2 - 4.9 * t * t]); st = 1 + .10 * math.exp(-t * 14) * math.cos(t * 90)
         td.location = loc; td.scale = (s / math.sqrt(st), s / math.sqrt(st), s * st); td.keyframe_insert('location', frame=f); td.keyframe_insert('scale', frame=f)
@@ -116,7 +116,7 @@ def macro(c, M):
 def macro_light(c, h):
     """접사 전용 조명: 낮은 아침 해의 역광 + 하늘의 부드러운 앞빛. 카메라가 떠오르면 사그라든다."""
     from scene import aim
-    for n, loc, size, e, col in (('접사_역광', (.62, .72, .62), .16, 5.2, (1, .74, .42)), ('접사_앞빛', (-.55, -.75, .60), .55, 1.5, (.86, .92, 1.0)), ('접사_풀빛', (-.75, .85, .55), .30, 2.6, (1, .82, .50))):
+    for n, loc, size, e, col in (('접사_역광', (.62, .72, .62), .12, 8.0, (1, .74, .42)), ('접사_앞빛', (-.55, -.75, .60), .55, 1.5, (.86, .92, 1.0)), ('접사_풀빛', (-.75, .85, .55), .30, 6.0, (1, .82, .50))):
         l = bpy.data.lights.new(n, 'AREA'); l.shape = 'DISK'; l.size = size; l.color = col; o = bpy.data.objects.new(n, l); c.objects.link(o); aim(o, np.array(h) + loc, np.array(h) + (0, .03, .16)); o.visible_camera = False
         for f, v in ((1, e), (62, e), (100, 0)): l.energy = v; l.keyframe_insert('energy', frame=f)
         for f, v in ((1, False), (101, True)): o.hide_render = v; o.keyframe_insert('hide_render', frame=f)

@@ -104,9 +104,9 @@ def head_hair(key, hd, c, mats, dens=1.0):
             P[:, i] = q
         out.append(curves('함의아내_머리', P, .00042, .00034, mats['black'], c)); out.append(braid('함의아내_땋은머리', hd, nape, rng, c, mats, dens))
     if key in ('shem_w', 'noah_w', 'japheth_w'):           # 수건 아래로 살짝 보이는 앞머리
-        def front(R): z = (R[:, 2] - ez) / k; y = (R[:, 1] - hd.cy) / k; return hd.scalp(R) * sstep(y, .0, -.03) * sstep(z, .125, .10)
+        def front(R): z = (R[:, 2] - ez) / k; y = (R[:, 1] - hd.cy) / k; return hd.scalp(R) * sstep(y, -.045, -.065) * sstep(z, .125, .10)
         side = lambda R, N: np.c_[np.sign(R[:, 0]) * .8, np.full(len(R), .5), np.full(len(R), -.1)]
-        R, N = hd.sample(front, n(1500), rng); P = hd.grow(R, N, rng.uniform(.09, .14, len(R)) * k, 12, rng, .12, .001, side, (.002, 1.2, .2), (n(90), .5), .35, .006)
+        R, N = hd.sample(front, n(1500), rng); P = hd.grow(R, N, rng.uniform(.030, .052, len(R)) * k, 12, rng, .12, .001, side, (.001, 1.2, .2), (n(90), .5), .35, .003)
         out.append(curves(key + '_앞머리', P, .00040, .00022, mats[dict(shem_w='black', noah_w='silver', japheth_w='brown')[key]], c))
     # 눈썹
     def brow(R):

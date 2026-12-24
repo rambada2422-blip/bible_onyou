@@ -112,7 +112,11 @@ def polish(key):
         ac = np.zeros(a.shape[:2]); ac[1:-1] = np.linalg.norm(np.diff(base, 2, axis=0), axis=2) * 1e3; w = maximum_filter1d(np.clip((ac - 4) / 8, 0, 1), 9, axis=0)     # 급가속(mm)하는 곳만 더 느리게
         for _ in range(12): w = np.maximum(w, .92 * (W @ w.T).T)
         w = gaussian_filter1d((W @ (W @ w.T)).T, 3.0, axis=0, mode='nearest')[..., None]
+        rim = defaultdict(set); cnt = defaultdict(int); [cnt.__setitem__(k, cnt[k] + 1) for p in me.polygons for k in p.edge_keys]; [(rim[k[0]].add(k[1]), rim[k[1]].add(k[0])) for k, v in cnt.items() if v == 1]
+        ri = np.array([k for k, v in rim.items() if len(v) == 2]); rn = np.array([sorted(rim[k]) for k in ri])
         for p in base * (1 - w) + slow * w:
+            if n != 'tunic':                                                      # 수건·겉옷 모서리의 뾰족한 끝을 둥글린다
+                for _ in range(10): p[ri] += .45 * (p[rn].mean(1) - p[ri])
             for _ in range(4): p = p + .55 * keep * (W @ p - p); p = p - .572 * keep * (W @ p - p)
             out.append(p)
         if bodies is None: bodies = posed_bodies(key, body, arm, JJ, len(a), st, sr)
@@ -171,21 +175,24 @@ def materials():
 
 
 def assemble(c, hair_dens=1.0, keys=None):
-    """렌더용 가족을 만든다 (구운 캐시 사용)."""
+    """렌더용 가족을 만든다 (구운 캐시 사용). use_limit_surface 를 끄는 까닭: 켜면 옷 한 벌에 0.6~0.9GB 를 쓰고 겉보기는 같다."""
     import hair; M = materials(); H = hair.MATS(); J = all_joints(); objs = {}
     for key in keys or humans.PEOPLE:
         sp = humans.PEOPLE[key]; ck = coll(sp['ko'], c); body, arm, V, Jk = humans.make_body(key, ck, [M['skin_' + key], M['eye']]); arm.matrix_world = acting.placement(key)
-        acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); su = body.modifiers.new('매끈', 'SUBSURF'); su.levels = 0; su.render_levels = 1
+        acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); su = body.modifiers.new('매끈', 'SUBSURF'); su.levels = 0; su.render_levels = 1; su.use_limit_surface = False
         # 옷에 가려지는 몸통은 렌더에서 빼서 천을 뚫고 나오지 않게 한다
         parts, info = cloth_parts(key, V, Jk, body, arm, ck, M)
         for n, ob, i in parts:
             ob.parent = arm; f = os.path.join(OUT, f'{key}_{n}.pc2'); m = ob.modifiers.new('천캐시', 'MESH_CACHE'); m.cache_format = 'PC2'; m.filepath = f; m.time_mode = 'FRAME'; m.play_mode = 'SCENE'; m.frame_scale = 1 / STEP; m.frame_start = A0 / STEP;      # Blender 는 PC2 의 저장 간격을 무시한다: 칸 = 프레임*배율 - 시작
             m.forward_axis = 'POS_Y'; m.up_axis = 'POS_Z'; m.interpolation = 'LINEAR'
             if n != 'tunic': so = ob.modifiers.new('두께', 'SOLIDIFY'); so.thickness = .0035 if n == 'mantle' else .0018; so.offset = 0
-            su = ob.modifiers.new('매끈', 'SUBSURF'); su.levels = 0; su.render_levels = 1
+            su = ob.modifiers.new('매끈', 'SUBSURF'); su.levels = 0; su.render_levels = 1; su.use_limit_surface = False
         b = GM.belt(info, sp['ko'] + '_허리띠', ck, M['belt'], arm); b.parent = arm; hide_under(body, V, Jk, info, sp)
+        inner = bpy.data.objects.new(sp['ko'] + '_속몸', body.data); ck.objects.link(inner); inner.parent = arm; q = inner.modifiers.new('뼈대', 'ARMATURE'); q.object = arm; q = inner.modifiers.new('몸통만', 'MASK'); q.vertex_group = '몸통'; q = inner.modifiers.new('안으로', 'DISPLACE'); q.strength = -.016; q.mid_level = 0; inner.visible_camera = False
         hs = hair.head_hair(key, hair.Head(V, Jk, body), ck, H, hair_dens); mb = Matrix(arm.data.bones['head'].matrix_local)
-        for o in hs: o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_parent_inverse = (mb @ Matrix.Translation((0, arm.data.bones['head'].length, 0))).inverted(); hair_wind(o)
+        for o in hs:
+            if '땋은' in o.name: hang(o, arm, ck); continue
+            o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_parent_inverse = (mb @ Matrix.Translation((0, arm.data.bones['head'].length, 0))).inverted(); hair_wind(o)
         objs[key] = arm
     return objs
 
@@ -194,7 +201,22 @@ def hide_under(body, V, J, info, sp):
     """튜닉 안쪽의 몸(어깨 아래 ~ 종아리)을 지우는 마스크."""
     co = np.array([v.co[:] for v in body.data.vertices]); S, W = np.array(J['upperarm01.L'][0]), np.array(J['wrist.L'][0]); a = (W - S); L = np.linalg.norm(a); t = ((np.abs(co[:, 0:1]) * [1, 0, 0] + co * [0, 1, 1] - S) @ (a / L)) / L
     arm_ = (np.abs(co[:, 0]) > S[0]) & (t > 0); cut = np.where(arm_, t < sp['sleeve'] * (.70 if sp['g'] else .45), (co[:, 2] < info['zn'] - .055) & (co[:, 2] > .30))
-    vg = body.vertex_groups.new(name='가려진몸'); vg.add([int(i) for i in np.where(cut)[0]], 1, 'REPLACE'); m = body.modifiers.new('가려진몸', 'MASK'); m.vertex_group = '가려진몸'; m.invert_vertex_group = True
+    tv = body.vertex_groups.new(name='몸통'); tv.add([int(i) for i in np.where((co[:, 2] < info['zn'] - .02) & (co[:, 2] > .55) & (np.abs(co[:, 0]) < S[0] + .02))[0]], 1, 'REPLACE'); vg = body.vertex_groups.new(name='가려진몸'); vg.add([int(i) for i in np.where(cut)[0]], 1, 'REPLACE'); m = body.modifiers.new('가려진몸', 'MASK'); m.vertex_group = '가려진몸'; m.invert_vertex_group = True
+
+
+def hang(o, arm, c):
+    """땋은 머리: 위쪽은 머리뼈를, 아래쪽은 등뼈를 따라가 고개를 들어도 등에 자연스럽게 늘어진다."""
+    from nx import group, S
+    E = []
+    for b in ('head', 'spine01'):
+        e = bpy.data.objects.new(o.name + '_' + b, None); c.objects.link(e); B = arm.data.bones[b]; e.parent = arm; e.parent_type = 'BONE'; e.parent_bone = b; e.matrix_parent_inverse = (Matrix(B.matrix_local) @ Matrix.Translation((0, B.length, 0))).inverted(); e.empty_display_size = .02; E.append(e)
+    t, g, i, out = group('땋은머리늘어짐', 'GeometryNodeTree', [('형상', 'NodeSocketGeometry'), ('머리', 'NodeSocketObject'), ('등', 'NodeSocketObject')], [('형상', 'NodeSocketGeometry')])
+    p = g.node('GeometryNodeInputPosition').outputs[0]; at = g.node('GeometryNodeInputNamedAttribute', data_type='FLOAT'); at.inputs['Name'].default_value = 't'; w = g.smooth(S(g, at.outputs['Attribute'], False), .04, .46); q = []
+    gi = next(n for n in t.nodes if n.bl_idname == 'NodeGroupInput')
+    for n in ('머리', '등'):
+        oi = g.node('GeometryNodeObjectInfo', transform_space='RELATIVE'); t.links.new(gi.outputs[n], oi.inputs['Object']); tp = g.node('FunctionNodeTransformPoint'); t.links.new(p, tp.inputs['Vector']); t.links.new(oi.outputs['Transform'], tp.inputs['Transform']); q.append(S(g, tp.outputs[0], True))
+    sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); off = g.smooth(S(g, at.outputs['Attribute'], False), .30, .70) * .048; g.link(q[0] + g.vm('SCALE', q[1] - q[0], scale=w) + g.combine(0, off, 0), sp.inputs['Position']); g.link(sp.outputs[0], out.inputs[0])
+    o.parent = arm; m = o.modifiers.new('늘어짐', 'NODES'); m.node_group = t; ids = {s_.name: s_.identifier for s_ in t.interface.items_tree if s_.item_type == 'SOCKET' and s_.in_out == 'INPUT'}; m[ids['머리']] = E[0]; m[ids['등']] = E[1]; hair_wind(o)
 
 
 def hair_wind_group():

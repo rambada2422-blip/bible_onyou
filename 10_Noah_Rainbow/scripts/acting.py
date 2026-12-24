@@ -5,6 +5,7 @@ from mathutils import Matrix, Vector, Quaternion
 
 PAIRS = {'noah': ('noah_w', 1), 'shem': ('shem_w', 196), 'ham': ('ham_w', 178), 'japheth': ('japheth_w', 210)}   # 손을 맞잡는 때
 HOLD_T = 26
+LOWER = {'noah_w': .068}       # 키 차이가 큰 부부: 아내는 이만큼 낮은 곳에서 손을 옆으로 내밀어 잡는다 (m)
 #        골짜기를 보다가 (방위, 높이) -> 하늘을 올려다봄, 시작 프레임, 잠깐 돌아보는 구간(시작, 끝, 방위, 높이)
 GAZE = {
     'shem': ((20, -3), (47, 15), 158, (200, 232, 74, -6)), 'shem_w': ((16, -5), (44, 17), 170, (206, 226, -62, 8)),
@@ -62,7 +63,12 @@ def hold_point(a, b, J):
     """두 사람 사이, 두 어깨의 가운데 아래."""
     pa, pb = placement(a), placement(b); sa = pa @ Vector(J[a]['upperarm01.R'][0]); sb = pb @ Vector(J[b]['upperarm01.L'][0]); m = (sa + sb) / 2
     drop = min(humans.PEOPLE[a]['h'], humans.PEOPLE[b]['h']); gz = (pa.translation.z + pb.translation.z) / 2
-    return Vector((m.x, m.y + .05, gz + drop * .455))
+    p = Vector((m.x, m.y + .05, gz + drop * .455))
+    def short(k, S, sd, sg):                                  # 팔이 모자라는 길이 (m)
+        q = p + Vector((sg * .020, sg * .018, .086)); L = lambda n, o: (Vector(J[k][n + sd][0]) - Vector(J[k][o + sd][0])).length; return (q - S).length - (L('wrist.', 'lowerarm01.') + L('lowerarm01.', 'upperarm01.')) * .992
+    lift = 0
+    while max(short(a, sa, 'R', -1), short(b, sb, 'L', 1)) > 0 and lift < (.145 if b in LOWER else .20): p.z += .005; lift += .005
+    return p
 
 
 def arm_solve(ps, J, sd, wrist, pole):
@@ -106,11 +112,11 @@ def pose_at(ps, key, f, J, settle=1.0):
         for a, (b, t) in PAIRS.items():
             if (key == a and sd == 'R') or (key == b and sd == 'L'):
                 gp = sstep(f, t, t + HOLD_T) if t > 1 else 1.0; hp = hold_point(a, b, J) + Vector((wob(f, 3, 6.0) * .006, wob(f, 8, 5.0) * .008, wob(f, 5, 4.4) * .005))
-                off = Vector((-.020 if key == a else .020, -.018 if key == a else .018, .086)); arc = math.sin(math.pi * gp) * .05
+                dz = LOWER.get(key, 0); side = dz * .45; off = Vector((-.020 if key == a else .020 + side, -.018 if key == a else .018 - side * .4, .086 - dz)); arc = math.sin(math.pi * gp) * .05
                 tgt = rest.lerp(inv @ (hp + off + Vector((0, arc, arc * .6))), gp); curl = 17 + 30 * gp
         A = Vector(Jk['wrist.' + sd][0]); tgt = A.lerp(tgt, k); 
         arm_solve(ps, Jk, sd, tgt, Vector((sg * .35, .9, -.1)))
-        M = ps.base('wrist.' + sd); y = M.to_3x3().col[1].normalized(); want = Vector((sg * -.05, -.10, -1)).normalized(); ps.rot('wrist.' + sd, Quaternion().slerp(y.rotation_difference(want), .85 * k).to_matrix()); fingers(ps, Jk, sd, curl * k)
+        M = ps.base('wrist.' + sd); y = M.to_3x3().col[1].normalized(); reach = min(1, LOWER.get(key, 0) / .068) * gp; want = Vector((sg * (-.05 + .60 * reach), -.10, -1 + .30 * reach)).normalized(); ps.rot('wrist.' + sd, Quaternion().slerp(y.rotation_difference(want), .85 * k).to_matrix()); fingers(ps, Jk, sd, curl * k)
     # 다리: 한쪽 무릎을 살짝 풀고 발은 땅에 붙인다
     for sd in 'LR':
         sg = 1 if sd == 'L' else -1
