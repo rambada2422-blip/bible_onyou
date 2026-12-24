@@ -1,0 +1,9 @@
+cache/
+renders/
+__pycache__/
+*.blend1
+# 용량이 커서 저장소에는 올리지 않는다 (납품 묶음에 들어 있고, README 의 명령으로 다시 만들 수 있다)
+*.blend
+assets/cloth_sim/
+assets/mpfb2_cc0/*
+!assets/mpfb2_cc0/LICENSE.md
