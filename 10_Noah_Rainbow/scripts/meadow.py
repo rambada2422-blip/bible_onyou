@@ -104,11 +104,12 @@ def macro(c, M):
     for f in range(1, 121):
         R = np.array(Matrix.Rotation(ang(f), 3, Vector(ax))); q = Matrix(R).to_euler()
         for o in (bo, fb): o.rotation_euler = q; o.keyframe_insert('rotation_euler', frame=f)
-        grow = .0029 + .0010 * sstep(f, 26, 48); s = grow
-        if f <= FALL: loc = base + R @ tip + np.array([0, 0, -s * (.52 + .40 * sstep(f, 40, FALL))]); st = 1 + .18 * sstep(f, 42, FALL)
+        grow = .0029 + .0010 * sstep(f, 26, 48); s = grow if f <= 38 else .0029 + .0010 * (sstep(38, 26, 48) + (1 - sstep(38, 26, 48)) * sstep(f, 38, 43))  # 39: 흘러온 물방울을 삼키며 불어난다
+        wob = .11 * math.exp(-(f - 39) / 4.0) * math.sin((f - 39) * 1.35) * (1 - sstep(f, 47, 51)) if f > 39 else 0.0  # 삼킨 뒤의 출렁임
+        if f <= FALL: loc = base + R @ tip + np.array([0, 0, -s * (.52 + .40 * sstep(f, 40, FALL))]); st = 1 + .18 * sstep(f, 42, FALL) + wob
         else: t = (f - FALL) / 24; R0 = np.array(Matrix.Rotation(ang(FALL), 3, Vector(ax))); loc = base + R0 @ tip + np.array([0, 0, -s * 1.2 - 4.9 * t * t]); st = 1 + .10 * math.exp(-t * 14) * math.cos(t * 90)
         td.location = loc; td.scale = (s / math.sqrt(st), s / math.sqrt(st), s * st); td.keyframe_insert('location', frame=f); td.keyframe_insert('scale', frame=f)
-        u = .60 + .40 * sstep(f, 8, 44)**1.5; k = min(43.0, u * 44); i = int(k); w = k - i; pm = mid[i] * (1 - w) + mid[i + 1] * w; e = ups[i] * (1 - w) + ups[min(44, i + 1)] * w; ss = .00175 * (1 - sstep(f, 41, 46)) + 1e-6; sl.location = base + R @ (pm + e * ss * .4); sl.scale = (ss * 1.25, ss, ss); sl.rotation_euler = Vector((0, 0, 1)).rotation_difference(Vector(R @ e)).to_euler(); [sl.keyframe_insert(kp, frame=f) for kp in ('location', 'scale', 'rotation_euler')]
+        u = .60 + .40 * sstep(min(f, 39), 8, 44)**1.5; k = min(43.0, u * 44); i = int(k); w = k - i; pm = mid[i] * (1 - w) + mid[i + 1] * w; e = ups[i] * (1 - w) + ups[min(44, i + 1)] * w; ss = .00175 * {39: .86, 40: .48, 41: .16}.get(f, float(f < 39)) + 1e-6; sl.location = base + R @ (pm + e * ss * .4); sl.scale = (ss * 1.25, ss, ss); sl.rotation_euler = Vector((0, 0, 1)).rotation_difference(Vector(R @ e)).to_euler(); [sl.keyframe_insert(kp, frame=f) for kp in ('location', 'scale', 'rotation_euler')]
     # 접사 둘레의 젖은 풀 포기
     lib = library('젖은풀', [wet(r, PL.clump(r, 24, (.07, .19), .0044, .045, 9), 26) for _ in range(5)], [M['grass'], M['drop']]); n = 260; a = r.uniform(0, 6.283, n); d = r.uniform(.42, 1.5, n); x = hx + d * np.cos(a); y = hy + .15 + d * np.sin(a); k = ~((np.abs(x - hx) < .28) & (y < hy + .1) & (y > hy - 1.6)); x, y = x[k], y[k]; scatter('젖은풀_심기', np.c_[x, y, zof(x, y)], r.integers(0, 5, len(x)), r.uniform(.8, 1.25, len(x)), c, lib, .7, r)
 
