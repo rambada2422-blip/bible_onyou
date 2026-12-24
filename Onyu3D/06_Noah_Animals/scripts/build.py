@@ -178,7 +178,8 @@ def cast(root,draft):
         for k in (0,1): rows.append((bb['crane'],KC,1.02+.06*rng.random(),-31+3.6*i+1.7*k+rng.normal(0,.4),-94+4.4*i+2.2*k,11.6+1.0*i+rng.normal(0,.5),5.4,5.6,.22,rng.uniform(.92,1.05)*1.15,0.))
     for i in range(7):
         for k in (0,1): rows.append((bb['songbird'],KS,.30+.03*rng.random(),-23.5-1.5*i-.5*k+rng.normal(0,.3),-100.5-1.7*i+k+rng.normal(0,.3),5.0+.28*i+.35*k+rng.normal(0,.25),3.75,4.55,.42,1.5,0.))   # 왼쪽 위에서 들어와 방주 쪽으로 시선을 이끈다
-    A=np.array(rows); at=dict(zip(('base','K','T0','vx','vy','vz','sc','bank'),(A[:,0],A[:,1],A[:,2],A[:,6],A[:,7],A[:,8],A[:,9],A[:,10]))); at['ph']=rng.random(len(A)); o=gn.points('새떼',A[:,3:6],at,root); m=o.modifiers.new('GN','NODES'); m.node_group=gn.flock('새떼_날기',bl)
+    A=np.array(rows); at=dict(zip(('base','K','T0','vx','vy','vz','sc','bank'),(A[:,0],A[:,1],A[:,2],A[:,6],A[:,7],A[:,8],A[:,9],A[:,10]))); at['ph']=rng.random(len(A)); at['on']=np.where(np.arange(len(A))<2,5.,-1.)   # 맨 뒤 학 한 쌍은 4초 무렵 카메라 바로 위를 지나 날개 끝만 걸린다 → 화면 밖에 있는 5초부터 나타난다
+    o=gn.points('새떼',A[:,3:6],at,root); m=o.modifiers.new('GN','NODES'); m.node_group=gn.flock('새떼_날기',bl)
     for l in bpy.context.view_layer.layer_collection.children:
         for m in l.children:
             if m.name.startswith('부품'): m.exclude=True
@@ -241,5 +242,5 @@ def settings(draft):
 ALL=('rabbit elephant elephant_f giraffe zebra sheep camel deer doe goat goatb gazelle donkey ox crane songbird').split()
 def build(out,draft=False,only=None):
     for n in ALL: load(n); weights.get(n)   # 가중치 계산은 장면을 비우므로 먼저 끝낸다
-    reset(); root=env.coll('노아_동물행렬'); env.terrain(root); env.stream(root); env.ark(env.coll('방주',root)); log('무대'); plants(root,draft); log('식생'); H=cast(root,draft); log('출연'); effects(root,H,draft); camera(root); lighting(root,draft); settings(draft); bpy.ops.wm.save_as_mainfile(filepath=out,compress=True); log('저장',out,round(os.path.getsize(out)/1e6,1),'MB')
+    reset(); root=env.coll('노아_동물행렬'); env.terrain(root); env.stream(root); bpy.data.objects['Stream'].hide_render=True; env.ark(env.coll('방주',root)); log('무대'); plants(root,draft); log('식생'); H=cast(root,draft); log('출연'); effects(root,H,draft); camera(root); lighting(root,draft); settings(draft); bpy.ops.wm.save_as_mainfile(filepath=out,compress=True); log('저장',out,round(os.path.getsize(out)/1e6,1),'MB')
 if __name__=='__main__': build(os.path.abspath(sys.argv[1] if len(sys.argv)>1 else f'{ROOT}/noah_animals.blend'),'--draft' in sys.argv)
