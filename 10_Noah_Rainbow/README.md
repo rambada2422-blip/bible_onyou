@@ -8,7 +8,8 @@
 |---|---|
 | `노아_무지개.blend` | 편집용 Blender 파일 (Blender 4.5 LTS 이상). `assets/` 와 같은 폴더에 두어야 한다 |
 | `assets/cloth_sim/` | 옷 12벌의 천 시뮬레이션 결과 (PC2, 2프레임 간격) |
-| `assets/cloud_dome.exr` | 볼륨 구름을 렌더해 만든 하늘 |
+| `assets/cloud_dome.exr` | 부피가 있는 구름을 계산해 구운 하늘 |
+| `assets/손잡기.json` | 부부 네 쌍의 맞잡은 손가락 각도 |
 | `assets/mpfb2_cc0/` | 인체 기본 데이터 (CC0) |
 | `scripts/` | 장면을 만드는 코드 |
 | `final/` | 납품 영상과 그림 |
@@ -22,10 +23,11 @@ GitHub 저장소에는 용량이 큰 `.blend`, `assets/cloth_sim/`, `assets/mpfb
 
 ## 처음부터 다시 만들기
 
-Python 3.11 에 `bpy==4.5.18`, `numpy`, `scipy`, `matplotlib`, `pillow` 를 설치한 환경에서 `scripts/` 안에서 차례로 실행한다.
+Python 3.11 에 `bpy==4.5.18`, `numpy`, `scipy`, `matplotlib`, `pillow`, `numba` 를 설치한 환경에서 `scripts/` 안에서 차례로 실행한다.
 
 ```
-python clouds.py bake 2800 18          # 구름 (4코어 CPU 에서 약 1시간 40분)
+python clouds.py bake 6400             # 구름 하늘 -> assets/cloud_dome.exr
+python grip.py                         # 맞잡은 손의 손가락 각도 -> assets/손잡기.json
 python family.py sim noah              # 옷 시뮬레이션: noah noah_w shem shem_w ham ham_w japheth japheth_w 각각
 python family.py polish noah           # 다듬기: 떨림 제거, 몸 뚫림 밀어내기. 여덟 명 이름을 이어 적어도 된다
 python scene.py build                  # 장면 조립 -> cache/scene.blend
@@ -40,10 +42,11 @@ python render.py still 표지            # 3840x2160 (배경화면, 포스터도
 | `scene.py` | 전체 조립, 카메라 길, 빛, 폭포, 앞가지 |
 | `terrain.py` `landmat.py` | 땅 모양과 땅 재질 |
 | `atmos.py` | 하늘, 해, 구름 배치, 무지개, 안개, 빛줄기 |
-| `clouds.py` | 볼륨 구름 만들기와 굽기 |
+| `clouds.py` | 뭉게구름: 덩이를 쌓은 부피에 빛이 스며드는 것을 직접 계산해 하늘 그림으로 굽는다 |
 | `meadow.py` `plants.py` `trees.py` | 풀, 꽃, 물방울, 바위, 나무와 바람 |
 | `ark.py` | 방주 |
 | `humans.py` `hair.py` `acting.py` | 인체, 머리카락, 자세와 시선 |
+| `grip.py` | 상대의 손에 닿되 파고들지 않는 손가락 굽힘 찾기 |
 | `garments.py` `family.py` | 옷본, 천 시뮬레이션, 다듬기, 가족 조립 |
 | `stills.py` | 표지, 배경화면, 포스터의 별도 구도 |
 | `render.py` `gpulock.py` | 렌더와 GPU 공통 잠금 |
