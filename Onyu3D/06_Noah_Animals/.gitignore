@@ -3,6 +3,11 @@ __pycache__/
 *.blend1
 *.exr
 renders/v04_motion/*.png
-renders/v05_final/*.png
+renders/v05_motion2/*.png
+renders/v06_final/*.png
 renders/**/log.txt
 _inner.py
+renders/v07_clean/*.png
+renders/pc/
+noah_animals.blend
+assets/*.blend

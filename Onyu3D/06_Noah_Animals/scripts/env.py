@@ -134,7 +134,7 @@ def ark(c):
     for k,(x,y,z) in enumerate(((-5.2,4.2,sill+4.2),(5.2,4.2,sill+4.2),(-5.2,9.7,sill+4.2),(5.2,9.7,sill+4.2),(0,15.7,sill+5.))): v,f=sphere((0,0,0),1.,10,8)[:2]; mk(f'등불{k}',v*[.15,.15,.22]+[x,y-.38,z],f,gl,smooth=True,c=c)
     for k,(x,y,z) in enumerate(((-4.2,7,sill+4.6),(4.2,9,sill+4.6),(0,16,sill+5.))): l=bpy.data.lights.new(f'등잔{k}','POINT'); l.energy=(1100,1100,700)[k]; l.color=(1,.60,.26); l.shadow_soft_size=.25; o=bpy.data.objects.new(f'등잔{k}',l); o.location=(x,y,z); c.objects.link(o)
 # ───────── 식물 부품
-def blades(n,spread,h,w,bend,rng,seg=3,c0='#46581c',c1='#a9a83f',dry=.25,cdry='#cdb062'):
+def blades(n,spread,h,w,bend,rng,seg=3,c0='#3f551c',c1='#9fa742',dry=.22,cdry='#cdb062'):
     V=[];F=[];C=[]; c0,c1,cd=rgb(c0),rgb(c1),rgb(cdry)
     for i in range(n):
         p=rng.normal(0,spread,2); a=rng.uniform(0,2*np.pi); hh=h*rng.uniform(.55,1.2); d=np.array([np.cos(a),np.sin(a)]); s=np.array([-d[1],d[0]])*w*rng.uniform(.7,1.25)*.5; b=bend*hh*rng.uniform(.3,1.3); tw=rng.normal(0,.4); col1=cd if rng.random()<dry else c1; k=len(V); g=rng.uniform(.8,1.2)
