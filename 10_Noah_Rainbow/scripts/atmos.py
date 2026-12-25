@@ -12,7 +12,7 @@ GLOW = dirv(12.5, 4.0)       # 화면에 보이는 해의 자리 (36쪽 기준)
 BOW = dirv(1.0, -12.6); BOW_R, BOW_W = 28.0, 3.1   # 무지개 축과 반지름(도)
 KEYS = {                      # 시간에 따라 변하는 값: 이름 -> [(프레임, 값)]
     'sunbreak': [(1, .30), (118, .30), (172, 1.0), (288, 1.0)],
-    'rainbow':  [(1, .0), (196, .0), (258, 1.0), (288, 1.0)],
+    'rainbow':  [(1, .0), (194, .0), (254, 1.0), (288, 1.0)],
     'shafts':   [(1, .0), (138, .0), (178, 1.0), (222, .72), (288, .55)],
 }
 
@@ -118,7 +118,10 @@ def air_group():
     fc = put_bow(g, fc, d, g.smooth(L, 350, 2600) * .9)
     em = g.n('ShaderNodeEmission', {0: fc, 1: 1.0})
     mx = g.n('ShaderNodeMixShader', {0: g.clamp(f, 0, .965) * vis, 1: i['표면'], 2: em})
-    g.link(mx, o.inputs[0]); return t
+    # 하늘의 빛줄기가 산과 골짜기 앞의 공기에도 이어져 부챗살로 내려온다 (36쪽)
+    an = g.m('ARCCOSINE', g.clamp(ang, -1, 1)) * (180 / math.pi); th = g.m('ARCTAN2', dzv - GLOW[2], g.dot(d, dirv(102.5, 0))); ry = g.noise(g.combine(g.m('COSINE', th) * 3.4, g.m('SINE', th) * 3.4, sec(g) * .05), 1.0, 2, .6)
+    ry = g.smooth(ry, .40, .62) * g.exp(an * (-1 / 15.0)) * g.smooth(an, 1.0, 5.0) * g.smooth(L, 220, 1300) * ctl(g, 'shafts') * vis
+    g.link(g.n('ShaderNodeAddShader', {0: mx, 1: g.n('ShaderNodeEmission', {0: (1.0, .72, .38), 1: ry * .62})}), o.inputs[0]); return t
 
 
 def finish(g, shader, fog=1.0, disp=None):

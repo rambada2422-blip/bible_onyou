@@ -23,25 +23,26 @@ def path():
         (62,  (hx - .004, hy - .205, g0 + .146), (hx - .022, hy + .060, g0 + .1880), 43, .215, 5.0),       # 초점이 꽃으로 넘어간다
         (72,  (hx + .004, hy - .300, g0 + .200), (hx - .060, hy + .500, g0 + .270), 44, .330, 4.8),
         (84,  (hx - .02, hy - .42, g0 + .36), (hx - .32, hy + 3.0, g0 + .60), 41, 1.6, 5.0),
-        (106, (.40, -8.05, g0 + .92), (-1.30, 0, 1.02), 35, 7.6, 5.6),
-        (140, (.55, -8.30, g0 + 1.50), (-1.10, 1, 1.24), 31, 8.2, 7.0),
-        (180, (.62, -8.35, g0 + 1.78), (-.30, 12, 1.10), 30, 8.4, 9.0),
-        (216, (.70, -8.50, g0 + 1.88), (.75, 30, .60), 28.5, 8.8, 11.0),
-        (252, (.85, -8.80, g0 + 1.98), (1.45, 60, -.95), 26.0, 9.3, 13.0),
-        (288, (.95, -9.15, g0 + 2.05), (1.35, 60, -1.75), 24.6, 9.7, 13.0)]
+        ]
+
+
+# 가족이 드러난 뒤: 위치, 방향(방위, 높이), 렌즈, 초점거리, 조리개. 방향을 고르게 돌리고 268프레임부터 머문다
+TAIL = [(106, (.40, -8.05, .92), (-11.6, 2.5), 35, 7.6, 5.6), (140, (.53, -8.25, 1.42), (-9.0, .6), 32, 8.1, 7.0), (176, (.64, -8.42, 1.72), (-5.0, -.9), 29.8, 8.5, 9.0),
+        (212, (.76, -8.66, 1.90), (-1.7, -1.8), 27.6, 8.9, 11.0), (244, (.88, -8.95, 2.01), (-.1, -2.55), 25.6, 9.4, 13.0), (268, (.945, -9.12, 2.05), (.33, -2.87), 24.7, 9.7, 13.0), (288, (.955, -9.15, 2.055), (.37, -2.90), 24.6, 9.7, 13.0)]
 
 
 def camera():
     c = bpy.data.cameras.new('카메라'); o = bpy.data.objects.new('카메라', c); bpy.context.scene.collection.objects.link(o); bpy.context.scene.camera = o; c.clip_start, c.clip_end = .008, 40000; c.dof.use_dof = True; c.sensor_width = 36
-    K = path(); F = np.array([k[0] for k in K], float); arr = np.array([[*k[1], *k[2], k[3], math.log(k[4]), k[5]] for k in K]); sp = PchipInterpolator(F, arr); A = sp(np.arange(F0, F1 + 1))
+    K = path(); g0 = float(terrain.height(*meadow.HERO)); F = np.array([k[0] for k in K], float); arr = np.array([[*k[1], *k[2], k[3], math.log(k[4]), k[5]] for k in K]); f1 = np.arange(F0, int(F[-1]) + 1); A = PchipInterpolator(F, arr)(f1)
+    ang = lambda a: np.c_[a[:, :3], np.degrees(np.arctan2(*(a[:, 3:5] - a[:, 0:2]).T)), np.degrees(np.arctan2(a[:, 5] - a[:, 2], np.hypot(*(a[:, 3:5] - a[:, 0:2]).T))), a[:, 6:]]
+    B = np.array([[p[0], p[1], g0 + p[2], *d, l, math.log(fo), st] for _, p, d, l, fo, st in TAIL]); A = PchipInterpolator(np.r_[f1, [k[0] for k in TAIL]], np.r_[ang(A), B])(np.arange(F0, F1 + 1))
     # 가속이 튀지 않도록 시간축으로 부드럽게 한 뒤 사람이 든 듯한 아주 작은 흔들림을 더한다
     from scipy.ndimage import gaussian_filter1d
     A = gaussian_filter1d(A, 5.0, axis=0, mode='nearest'); prev = None
     for i, f in enumerate(range(F0, F1 + 1)):
-        loc, tgt = A[i, :3].copy(), A[i, 3:6].copy(); d = np.linalg.norm(tgt - loc); w = .0011 * min(d, 8) / (1 + .25 * d); tgt += w * np.array([math.sin(f * .061) + .5 * math.sin(f * .143 + 1), 0, .8 * math.sin(f * .079 + 2)]) * 2.2
-        e = aim(o, loc, tgt)
+        w = .030 * (1 - .6 * float(sstep(f, 236, 276))); loc = A[i, :3]; e = aim(o, loc, loc + np.array(dirv(A[i, 3] + w * (math.sin(f * .061) + .5 * math.sin(f * .143 + 1)), A[i, 4] + w * .8 * math.sin(f * .079 + 2))) * 10)
         if prev is not None: e.make_compatible(prev); o.rotation_euler = e
-        prev = e.copy(); c.lens = A[i, 6]; c.dof.focus_distance = math.exp(A[i, 7]); c.dof.aperture_fstop = A[i, 8]; o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f); c.keyframe_insert('lens', frame=f); c.dof.keyframe_insert('focus_distance', frame=f); c.dof.keyframe_insert('aperture_fstop', frame=f)
+        prev = e.copy(); c.lens = A[i, 5]; c.dof.focus_distance = math.exp(A[i, 6]); c.dof.aperture_fstop = A[i, 7]; o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f); c.keyframe_insert('lens', frame=f); c.dof.keyframe_insert('focus_distance', frame=f); c.dof.keyframe_insert('aperture_fstop', frame=f)
     c.dof.aperture_blades = 0; return o
 
 
@@ -67,13 +68,32 @@ def shafts(c):
     """구름 틈에서 골짜기로 내려오는 빛줄기: 가장자리가 부드러운 원뿔 다발."""
     m, g = material('빛줄기'); geo = g.node('ShaderNodeNewGeometry'); N, I, P = (S(g, geo.outputs[k]) for k in ('Normal', 'Incoming', 'Position')); t = attr(g, 't'); sd = attr(g, 'seed'); T = sec(g)
     fac = g.m('POWER', g.abs(g.dot(N, I)), 2.4); ln = g.smooth(t, .02, .20) * (1.0 - g.smooth(t, .50, 1.0)); fl = g.smooth(g.noise(g.combine(sd * 9.0, T * .16, 0), 1.0, 2, .5), .30, .66, .25, 1.0); dn = g.smooth(g.noise(P * (1 / 160.0), 1.0, 3, .5), .25, .7, .55, 1.0)
-    a = fac * ln * fl * dn * ctl(g, 'shafts') * .060; em = g.n('ShaderNodeEmission', {0: (1.0, .74, .40), 1: a}); ad = g.n('ShaderNodeAddShader', {0: em, 1: g.n('ShaderNodeBsdfTransparent')}); lp = g.node('ShaderNodeLightPath'); mx = g.n('ShaderNodeMixShader', {0: S(g, lp.outputs['Is Camera Ray'], False), 1: g.n('ShaderNodeBsdfTransparent'), 2: ad}); out = g.node('ShaderNodeOutputMaterial'); g.link(mx, out.inputs[0])
+    a = fac * ln * fl * dn * ctl(g, 'shafts') * .150; em = g.n('ShaderNodeEmission', {0: (1.0, .74, .40), 1: a}); ad = g.n('ShaderNodeAddShader', {0: em, 1: g.n('ShaderNodeBsdfTransparent')}); lp = g.node('ShaderNodeLightPath'); mx = g.n('ShaderNodeMixShader', {0: S(g, lp.outputs['Is Camera Ray'], False), 1: g.n('ShaderNodeBsdfTransparent'), 2: ad}); out = g.node('ShaderNodeOutputMaterial'); g.link(mx, out.inputs[0])
     r = np.random.default_rng(12); src = np.array(GLOW) * 4300 + [0, -10, 130]; parts = []
     for i in range(13):
         az = rad(-13 + 47 * (i + r.uniform(.1, .9)) / 13); d = r.uniform(620, 1700); e = np.array([math.sin(az) * d, math.cos(az) * d, -60.0]); ax = e - src; L_ = np.linalg.norm(ax); ax /= L_; u = np.cross(ax, [0, 0, 1]); u /= np.linalg.norm(u); v = np.cross(ax, u); n = 28; ts = np.linspace(0, 1, 14); th = np.linspace(0, 6.283, n, endpoint=False); r1 = d * r.uniform(.022, .070); r0 = 26
         V = (src + ax[None] * (ts * L_)[:, None])[:, None] + (u[None, None] * np.cos(th)[None, :, None] + v[None, None] * np.sin(th)[None, :, None]) * (r0 + (r1 - r0) * ts)[:, None, None]; parts.append((V.reshape(-1, 3), grid_faces(n, 14, True), dict(t=np.repeat(ts, n), seed=np.full(14 * n, r.random()))))
     V, F, A = merge(parts); o = mesh('빛줄기', V, F, c, mats=[m], attrs=A)
     for a in ('shadow', 'diffuse', 'glossy', 'transmission'): setattr(o, 'visible_' + a, False)
+
+
+# 물안개 자리 (36쪽: 왼쪽 언덕, 강가, 방주 아래, 먼 산기슭): x, y, 길이, 깊이, 높이, 짙기
+MIST = [(-196, 318, 70, 34, 15, 1.0), (-262, 700, 150, 60, 26, 1.0), (-70, 800, 170, 60, 20, .9), (60, 1450, 330, 100, 38, 1.0), (118, 640, 110, 36, 11, .8), (425, 700, 95, 40, 17, .8), (520, 1180, 200, 70, 34, .9), (-430, 1150, 260, 80, 42, .9), (240, 560, 80, 30, 9, .8)]
+
+
+def mists(c):
+    """골짜기에 낮게 깔린 물안개: 땅에 닿는 곳과 가장자리가 옅어지는 납작한 덩이를 겹친다. 카메라 쪽 반쪽만 만든다."""
+    m, g = material('골짜기물안개'); geo = g.node('ShaderNodeNewGeometry'); P, N, I = (S(g, geo.outputs[k]) for k in ('Position', 'Normal', 'Incoming')); T = sec(g); sz = attr(g, 'size')
+    fc = g.m('POWER', g.abs(g.dot(N, I)), 1.7); n = g.noise(g.vm('SCALE', P * (1, 1, 1.9), scale=1.0 / sz) - g.combine(T * .035, 0, T * .010), 1.0, 5, .60); a = fc * g.smooth(n, .34, .72) * attr(g, 'soft') * attr(g, 'dens') * .42; sb = ctl(g, 'sunbreak')
+    col = g.mixc(g.smooth(attr(g, 'up'), 0, 1), (.80, .66, .56), (1.0, .88, .70)); em = g.n('ShaderNodeEmission', {0: col, 1: .30 + sb * .66}); g.link(g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent'), 2: em}), g.node('ShaderNodeOutputMaterial').inputs[0])
+    r = np.random.default_rng(31); B = []; eye = np.array([.9, -9.0, 1.7])
+    for x, y, lx, ly, h, dn in MIST:
+        yaw = math.atan2(x, y + 9)
+        for i in range(13):
+            u, v = np.clip(r.normal(0, .48), -1, 1), r.normal(0, .5); cx, cy = x + u * lx * math.cos(yaw) + v * ly * math.sin(yaw), y - u * lx * math.sin(yaw) + v * ly * math.cos(yaw); s = lx * r.uniform(.26, .52) * (1 - .35 * abs(u)); hh = h * r.uniform(.55, 1.15) * (1 - .4 * abs(u)); V, F, _ = plants.ball(1.0, 40, 22, 1.0)
+            co, si = math.cos(-yaw), math.sin(-yaw); Q = V * [s, s * .45, hh]; Q = np.c_[Q[:, 0] * co - Q[:, 1] * si, Q[:, 0] * si + Q[:, 1] * co, Q[:, 2]] + [cx, cy, float(terrain.height(cx, cy)) + hh * .30]; q = Q[F]; nn = np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1]); ce = q.mean(1); nn *= np.sign((nn * (ce - Q.mean(0))).sum(1))[:, None]; F = F[(nn * (eye - ce)).sum(1) > 0]
+            soft = sstep(Q[:, 2] - terrain.height(Q[:, 0], Q[:, 1]), 0, h * .55); B.append((Q, F, dict(soft=soft, dens=np.full(len(Q), dn), size=np.full(len(Q), lx * .38), up=(V[:, 2] + 1) / 2)))
+    V, F, A = merge(B); o = mesh('골짜기물안개', V, F, c, mats=[m], attrs=A); o.visible_shadow = False; o.visible_diffuse = False
 
 
 def attr(g, k): return S(g, g.node('ShaderNodeAttribute', attribute_name=k).outputs['Fac'], False)
@@ -114,13 +134,13 @@ def waterfall(c):
 def birds(c):
     """멀리 골짜기 위를 도는 흰 새 몇 마리 (31·35쪽의 새)."""
     m, g = material('새'); finish(g, principled(g, (.80, .78, .72), .6)); r = np.random.default_rng(8); lib = coll('새', c)
-    for k in range(9):
+    for k in range(5):
         ob = None; x = np.linspace(-1, 1, 17); ch = .20 * (1 - np.abs(x)**2.2) + .03; V = np.r_[np.c_[x, ch * .5 - .10 * np.abs(x), np.zeros(17)], np.c_[x, -ch * .5 - .10 * np.abs(x), np.zeros(17)]]; F = grid_faces(17, 2); b = PLb = plants.ball(.10, 8, 7, 1.0); B = b[0] * [.62, 2.6, .62] + [0, -.05, 0]; V2, F2, _ = merge([(V, F), (B, b[1])]); ob = mesh(f'새_{k}', V2, F2, lib, mats=[m]); ob.shape_key_add(name='Basis')
         for nm, a in (('위', .55), ('아래', -.42)):
             s = ob.shape_key_add(name=nm); W = V2.copy(); q = np.abs(W[:34, 0]); W[:34, 2] = a * q**1.25 * (1 - .35 * q); W[:34, 0] *= 1 - .16 * q * abs(a) * 2; s.data.foreach_set('co', W.astype(np.float32).ravel())
-        cx, cy, cz, R0, w, ph = -34 + r.normal(0, 14), 240 + r.normal(0, 25), 4 + r.uniform(-9, 16), r.uniform(26, 55), r.uniform(.16, .24), r.uniform(-.5, .9); fr = r.uniform(2.1, 2.9); ob.scale = (1.15,) * 3; u, d = ob.data.shape_keys.key_blocks[1:3]
+        cx, cy, cz, R0, w, ph = 24 + r.normal(0, 5), 118 + r.normal(0, 12), 1.0 + 2.3 * k + r.uniform(-.8, .8), r.uniform(10, 19), r.uniform(.20, .28), 1.2 + r.uniform(-.8, .8); fr = r.uniform(2.1, 2.9); ob.scale = (1.15,) * 3; u, d = ob.data.shape_keys.key_blocks[1:3]
         for f in range(F0, F1 + 1, 2):
-            t = f / 24; a = ph + w * t; ob.location = (cx + R0 * 1.8 * math.cos(a), cy + R0 * math.sin(a), cz + 3.0 * math.sin(t * .8 + k)); ob.rotation_euler = (0, -.30, a); q = math.sin(6.283 * fr * t + k) * (.35 + .65 * float(sstep(math.sin(t * 1.3 + k * 2), -.3, .3))); u.value, d.value = max(q, 0), max(-q, 0); ob.keyframe_insert('location', frame=f); ob.keyframe_insert('rotation_euler', frame=f); u.keyframe_insert('value', frame=f); d.keyframe_insert('value', frame=f)
+            t = f / 24; a = ph + w * t; ob.location = (cx + R0 * 1.8 * math.cos(a), cy + R0 * math.sin(a), cz + 1.2 * math.sin(t * .8 + k)); ob.rotation_euler = (0, -.30, a); q = math.sin(6.283 * fr * t + k) * (.35 + .65 * float(sstep(math.sin(t * 1.3 + k * 2), -.3, .3))); u.value, d.value = max(q, 0), max(-q, 0); ob.keyframe_insert('location', frame=f); ob.keyframe_insert('rotation_euler', frame=f); u.keyframe_insert('value', frame=f); d.keyframe_insert('value', frame=f)
 
 
 def comp(sc):
@@ -138,7 +158,7 @@ def comp(sc):
 
 def settings(sc, w=1920, h=1080, spp=24):
     sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.samples = spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'ACCURATE'
-    cy.max_bounces = 7; cy.diffuse_bounces = 2; cy.glossy_bounces = 3; cy.transmission_bounces = 7; cy.transparent_max_bounces = 48; cy.sample_clamp_indirect = 4.0; cy.sample_clamp_direct = 0; cy.caustics_reflective = False; cy.caustics_refractive = False; cy.blur_glossy = .5
+    cy.max_bounces = 7; cy.diffuse_bounces = 2; cy.glossy_bounces = 3; cy.transmission_bounces = 7; cy.transparent_max_bounces = 64; cy.sample_clamp_indirect = 4.0; cy.sample_clamp_direct = 0; cy.caustics_reflective = False; cy.caustics_refractive = False; cy.blur_glossy = .5
     cy.use_light_tree = True; r = sc.render; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; r.fps = FPS; sc.frame_start, sc.frame_end = F0, F1; r.use_motion_blur = False; r.use_persistent_data = True; r.film_transparent = False; r.hair_type = 'STRIP' if hasattr(r, 'hair_type') else None
     v = sc.view_settings; v.view_transform = 'Standard'; v.look = 'None'; v.exposure = -.18; v.gamma = 1.0
     sc.cycles_curves.shape = 'RIBBONS'; im = r.image_settings; im.file_format = 'PNG'; im.color_depth = '8'; im.compression = 25
@@ -150,7 +170,7 @@ def build(res=1.0, dens=1.5, fam=True, land=True):
     lc = coll('01_지형'); terrain.build(landmat.near_land(), landmat.far_land(), lc, res); wz = terrain.WATER_Z; mesh('강', [(-3500, 20, wz), (3500, 20, wz), (3500, 12000, wz), (-3500, 12000, wz)], np.array([[0, 1, 2, 3]]), lc, mats=[landmat.water()]); log('지형')
     ark.build(coll('02_방주'), terrain.ARK_POS, terrain.ARK_Z - .2, terrain.ARK_ROT); fc = coll('03_들판'); meadow.field(fc, M); meadow.macro(coll('04_접사세트'), M); log('들판·접사'); waterfall(lc); n = meadow.valley(coll('05_골짜기나무')); log(f'나무 {n}그루')
     if fam: import family; family.assemble(coll('06_노아가족'), dens); log('가족')
-    branches(coll('08_앞가지'), M); ec = coll('07_빛과공기'); lights(ec); shafts(ec); birds(ec); stills.cameras(ec); stills.flowers(M); camera(); comp(sc); log('빛·카메라'); return sc
+    branches(coll('08_앞가지'), M); ec = coll('07_빛과공기'); lights(ec); shafts(ec); mists(ec); birds(ec); stills.cameras(ec); stills.flowers(M); camera(); comp(sc); log('빛·카메라'); return sc
 
 
 if __name__ == '__main__' and sys.argv[1:2] == ['build']:

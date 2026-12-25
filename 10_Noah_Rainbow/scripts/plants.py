@@ -93,7 +93,7 @@ def lily(rng, L=.062, h=.34, hi=False, face=None):
     pth = np.stack([np.zeros(6), np.zeros(6), np.linspace(0, L * .74, 6)], 1) @ M.T + top; parts.append(tag(stem(pth, .0009, .0007, 6), part=0, hue=.9)); parts.append(tag(place(ball(.0017, 7, 5, .7), M, pth[-1]), part=0, hue=.9))
     for i in range(7): q = path[int(rng.uniform(.05, .75) * 9)]; parts.append(tag(blade(L * rng.uniform(1.3, 2.0), L * .20, 1.0, rng.uniform(0, 6.28), 7, base=q, lean=.55), part=0, hue=.3))
     if rng.random() < .7:                                    # 꽃봉오리
-        p2 = bent(h * .8, h * .3, az + 2.2, 7); parts.append(tag(stem(p2, .002, .0014, 6), part=0, hue=0)); parts.append(tag(place(ball(L * .115, 8, 9, 3.2), frame_of(p2, .3, 0), p2[-1] + [0, 0, L * .3]), part=1, hue=.9))
+        p2 = bent(h * .8, h * .3, az + 2.2, 7); parts.append(tag(stem(p2, .002, .0014, 6), part=0, hue=0)); Mb = frame_of(p2, .3, 0); parts.append(tag(place(ball(L * .115, 8, 9, 3.2), Mb, p2[-1] + Mb @ np.array([0, 0, L * .115 * 3.2 * .90])), part=1, hue=.9))
     return merge(parts)
 
 

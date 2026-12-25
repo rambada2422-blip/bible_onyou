@@ -33,8 +33,8 @@ def near_land():
     c = g.mixc(g.smooth(n, .35, .62), (.050, .098, .015), (.105, .138, .030)); c = g.mixc(g.smooth(n2, .48, .74) * .5, c, (.095, .068, .032))
     d = g.length((P - (0.75, -3.55, 0)) * (1 / 1.75, 1 / .78, 0)); wet = 1.0 - g.smooth(d + (n - .5) * .7, .62, 1.05)
     c = g.mixc(wet * .85, c, (.085, .060, .032))
-    b = bump(g, n2 + n * 2.0, .7, .035)
-    finish(g, principled(g, c, g.smooth(wet, 0, 1, .9, .28), .4, b)); return m
+    b = bump(g, n2 * (1.0 - wet * .72) + n * 2.0, g.smooth(wet, 0, 1, .7, .38), .035)                      # 젖은 흙은 매끈하고 어둡다. 금박처럼 번쩍이지 않게 거칠기를 남긴다
+    finish(g, principled(g, c, g.smooth(wet, 0, 1, .9, .60), .24, b)); return m
 
 
 def water(name='강물', scale=1.0, tint=(.030, .070, .075), rough=.045, amp=.35, lift=.06):

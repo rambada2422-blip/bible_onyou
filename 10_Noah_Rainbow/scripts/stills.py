@@ -36,8 +36,9 @@ def flowers(M):
     for q, shot in enumerate(('포스터', '배경화면', '표지')):
         r = np.random.default_rng(404 + q); c = coll('09_정지컷꽃_' + shot); c.hide_render = True; c.hide_viewport = False
         make = dict(lily=lambda: PL.lily(r, h=r.uniform(.34, .46), hi=True), daisy=lambda: PL.daisy(r, L=.028, n=13, h=r.uniform(.20, .34), tilt=r.uniform(.4, .9), hi=True), lupine=lambda: PL.lupine(r, r.uniform(.32, .48), True), cosmos=lambda: PL.cosmos(r, L=.028, h=r.uniform(.28, .42)), umbel=lambda: PL.umbel(r, r.uniform(.2, .32)))
+        taken = {k: list(v) for k, v in meadow.TAKEN.items()}
         for k, both in plan.items():
-            n, x, y = both[q]; nm = f'{shot}_{k}'; L = meadow.library(nm + '_원본', [make[k]() for _ in range(5)], [M[k]]); X, Y = r.uniform(*x, n), r.uniform(*y, n); dry = np.hypot((X - terrain.PUDDLE[0]) / 2.0, (Y - terrain.PUDDLE[1]) / .95) > 1; dry &= (q != 1) | ~((X > -7.05) & (X < -4.7) & (Y < -.7)); X, Y = meadow.off_rocks(X[dry], Y[dry]); n = len(X); meadow.scatter(nm, np.c_[X, Y, terrain.height(X, Y) - .008], r.integers(0, 5, n), r.uniform(*size[k], n) * (1, 1.45, 1.1)[q], c, L, .6, r, .10)
+            n, x, y = both[q]; nm = f'{shot}_{k}'; pt = [make[k]() for _ in range(5)]; L = meadow.library(nm + '_원본', pt, [M[k]]); X, Y = r.uniform(*x, n), r.uniform(*y, n); dry = np.hypot((X - terrain.PUDDLE[0]) / 2.0, (Y - terrain.PUDDLE[1]) / .95) > 1; dry &= (q != 1) | ~((X > -7.05) & (X < -4.7) & (Y < -.7)); X, Y = meadow.off_rocks(X[dry], Y[dry]); n = len(X); meadow.scatter(nm, np.c_[X, Y, terrain.height(X, Y) - .008], r.integers(0, 5, n), r.uniform(*size[k], n) * (1, 1.45, 1.1)[q], c, L, .6, r, .10, heads=(pt, taken))
 
 
 def apply(sc, n):
