@@ -271,7 +271,7 @@ def assemble(c, hair_dens=1.0, keys=None):
     return objs
 
 
-# 몸짓: 몸, 옷, 머리카락, 허리띠를 모두 같은 변형장으로 옮긴다. 함께 움직이므로 새로 뚫리는 곳이 생기지 않는다.
+# 몸짓: 몸, 옷, 머리카락, 허리띠를 모두 같은 변형장으로 옮긴다. 함께 움직이므로 새로 뚫리지 않는다. 옷에만 거는 옷자락 물결은 '다리닿음'이 다리 밖으로 밀어낸다.
 #          부부 위상, 배우자 쪽으로 기대기(m), 시작 프레임, 어깨 돌리기(도), 키 보정
 GESTURE = {'shem': (0.0, .032, 226, -6, 0), 'shem_w': (0.0, -.040, 232, -5, 0), 'ham': (.55, .030, 212, -7, 0), 'ham_w': (.55, -.040, 220, -8, 0),
            'noah': (1.1, .018, 206, -7, .078), 'noah_w': (1.1, -.048, 214, -4, 0), 'japheth': (1.65, .030, 238, -7, -.022), 'japheth_w': (1.65, -.045, 244, -6, 0)}
@@ -292,8 +292,22 @@ def gesture_group():
     gd = 1.0 - g.exp(g.m('POWER', g.length(W - i['손']) * (1 / .25), 2.0) * -1.0); D = g.combine(dx + rx_, dy + ry_, 0) + g.vm('SCALE', q, scale=i['키'] * gd)
     # 옷자락과 머릿수건 끝에 바람 물결이 지나간다
     gu = g.smooth(g.noise(g.combine(T * .62 - W.xyz[0] * .22, 0, 3.0), 1.0, 1, .5), .36, .66, .25, 1.0); n = g.noise(g.vm('MULTIPLY', W, (2.6, 2.6, 1.3)) - g.combine(T * 1.9, 0, T * .5), 1.0, 2, .5, out=1) - (.5, .5, .5)
-    hem = g.smooth(z, .92, .30) * i['자락'] + g.smooth(z, 1.36, 1.02) * i['수건']; wv = g.vm('MULTIPLY', n, (.17, .10, .03)) + (.020, -.006, 0); D = D + g.vm('SCALE', wv, scale=hem * gu)
+    hem = g.smooth(z, .92, .30) * i['자락'] + g.smooth(z, 1.36, 1.02) * i['수건']; wv = g.vm('MULTIPLY', n, (.17, .10, .03)) + (.020, -.006, 0)
+    # 물결의 안쪽 성분은 크게 줄인다: 옷자락은 바람에 부풀 뿐 다리 속으로 들어가지 않는다
+    rd = g.norm(g.combine(x, y, 0)); wv = wv - g.vm('SCALE', rd, scale=g.min(g.dot(wv, rd), 0.0) * (i['자락'] * .85)); D = D + g.vm('SCALE', wv, scale=hem * gu)
     bk = g.node('FunctionNodeTransformPoint'); g.link(W + D, bk.inputs['Vector']); g.t.links.new(inv.outputs[0], bk.inputs['Transform']); sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); g.link(S(g, bk.outputs[0], True), sp.inputs['Position']); g.link(sp.outputs[0], o.inputs[0]); return t
+
+
+def touch_group():
+    """옷자락이 다리에 닿으면 살갗 밖으로 밀려난다 (무릎 아래에서만). 밀어내는 양은 이웃 점과 고르게 나누어 한 점만 튀지 않게 한다."""
+    if bpy.data.node_groups.get('다리닿음'): return bpy.data.node_groups['다리닿음']
+    from nx import group, S
+    t, g, i, o = group('다리닿음', 'GeometryNodeTree', [('형상', 'NodeSocketGeometry'), ('몸', 'NodeSocketObject')], [('형상', 'NodeSocketGeometry')])
+    gi = next(n for n in t.nodes if n.bl_idname == 'NodeGroupInput'); oi = g.node('GeometryNodeObjectInfo', transform_space='RELATIVE'); t.links.new(gi.outputs['몸'], oi.inputs['Object']); p = S(g, g.node('GeometryNodeInputPosition').outputs[0], True); q = []
+    for f in ('GeometryNodeInputPosition', 'GeometryNodeInputNormal'):
+        sn = g.node('GeometryNodeSampleNearestSurface', data_type='FLOAT_VECTOR'); t.links.new(oi.outputs['Geometry'], sn.inputs['Mesh']); t.links.new(g.node(f).outputs[0], sn.inputs['Value']); q.append(S(g, sn.outputs['Value'], True))
+    d = p - q[0]; n = g.norm(q[1]); push = g.max(.010 - g.dot(d, n), 0.0) * g.smooth(g.length(d), .060, .025) * g.smooth(p.xyz[2], .52, .42)
+    sp = g.node('GeometryNodeSetPosition'); g.link(i['형상'], sp.inputs[0]); bl = g.node('GeometryNodeBlurAttribute', data_type='FLOAT_VECTOR'); g.link(g.vm('SCALE', n, scale=push), [k for k in bl.inputs if k.name == 'Value' and k.enabled][0]); bl.inputs['Iterations'].default_value = 5; g.link(S(g, [k for k in bl.outputs if k.enabled][0], True) * 1.3, sp.inputs['Offset']); g.link(sp.outputs[0], o.inputs[0]); return t
 
 
 def gesture(key, objs, J):
@@ -302,12 +316,13 @@ def gesture(key, objs, J):
     for o in objs:
         m = o.modifiers.new('몸짓', 'NODES'); m.node_group = ng; m[ids['중심']] = (sp['x'], sp['y'], acting.ground(sp['x'], sp['y'])); m[ids['손']] = hp[:]
         for n, v in (('위상', ph), ('기대기', lean), ('시작', float(t0)), ('돌리기', float(tw)), ('키', k), ('자락', 1.0 if o.name.endswith(('_tunic', '_mantle', '튜닉', '겉옷')) else 0.0), ('수건', 1.0 if o.name.endswith(('_scarf', '수건')) else 0.0)): m[ids[n]] = v
+        if m[ids['자락']] and key in ('shem', 'ham', 'japheth'): w = o.modifiers.new('다리닿음', 'NODES'); w.node_group = touch_group(); w[[s.identifier for s in w.node_group.interface.items_tree if s.item_type == 'SOCKET' and s.name == '몸'][0]] = next(b for b in objs if b.name.endswith('_몸'))
 
 
 def hide_under(body, V, J, info, sp):
-    """튜닉 안쪽의 몸(어깨 아래 ~ 종아리)을 지우는 마스크."""
+    """튜닉 안쪽의 몸(어깨 아래 ~ 종아리, 긴 옷은 발목 위)을 지우는 마스크."""
     co = np.array([v.co[:] for v in body.data.vertices]); S, W = np.array(J['upperarm01.L'][0]), np.array(J['wrist.L'][0]); a = (W - S); L = np.linalg.norm(a); t = ((np.abs(co[:, 0:1]) * [1, 0, 0] + co * [0, 1, 1] - S) @ (a / L)) / L
-    arm_ = (np.abs(co[:, 0]) > S[0]) & (t > 0); cut = np.where(arm_, t < sp['sleeve'] * (.70 if sp['g'] else .45), (co[:, 2] < info['zn'] - .055) & (co[:, 2] > .30))
+    arm_ = (np.abs(co[:, 0]) > S[0]) & (t > 0); cut = np.where(arm_, t < sp['sleeve'] * (.70 if sp['g'] else .45), (co[:, 2] < info['zn'] - .055) & (co[:, 2] > (.30 if sp['g'] and 'mantle' not in sp else .15)))
     tv = body.vertex_groups.new(name='몸통'); tv.add([int(i) for i in np.where((co[:, 2] < info['zn'] - .02) & (co[:, 2] > .55) & (np.abs(co[:, 0]) < S[0] + .02))[0]], 1, 'REPLACE'); vg = body.vertex_groups.new(name='가려진몸'); vg.add([int(i) for i in np.where(cut)[0]], 1, 'REPLACE'); m = body.modifiers.new('가려진몸', 'MASK'); m.vertex_group = '가려진몸'; m.invert_vertex_group = True
 
 
