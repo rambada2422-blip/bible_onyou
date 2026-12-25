@@ -14,7 +14,7 @@ BRANCH = {
     '포스터': {'앞가지_왼쪽': ((-3.20, -4.8, 2.90), .85), '앞가지_오른쪽': ((.62, -4.7, 3.14), .85)},
 }
 HIDE = {'배경화면': ('폭포', '폭포물보라', '폭포개울'), '포스터': ('폭포', '폭포물보라', '폭포개울')}          # 가족의 머리와 겹치거나 화면 끝에 조각만 걸리는 배경은 뺀다
-SHIFT = {'배경화면': {'노아의 아내_뼈대': (.03, -.09)}}          # 비스듬히 보는 구도라 노아에게 가려지는 아내를 9cm 뒤로 물러 세운다
+SHIFT = {'배경화면': {'노아의 아내_뼈대': (0, -.045, 0)}, '표지': {'바위_03': (0, 0, 4.8)}}          # (옆, 뒤, 회전) 노아에게 가려지는 아내를 조금 물러 세우고, 구멍이 눈처럼 보이는 바위를 돌려 놓는다
 FILE = {'표지': '표지_대표_3840x2160.png', '배경화면': '배경화면_16x9_3840x2160.png', '포스터': '포스터_9x16_2160x3840.png'}
 
 
@@ -48,5 +48,5 @@ def apply(sc, n):
     if c: c.hide_render = False
     for k, (loc, k_) in BRANCH[n].items(): o = bpy.data.objects[k]; o.location = loc; o.scale = (k_,) * 3
     for k in HIDE.get(n, ()): bpy.data.objects[k].hide_render = True
-    for k, (dx, dy) in SHIFT.get(n, {}).items(): bpy.data.objects[k].delta_location = (dx, dy, 0)
+    for k, (dx, dy, rz) in SHIFT.get(n, {}).items(): o = bpy.data.objects[k]; o.delta_location = (dx, dy, 0); o.delta_rotation_euler = (0, 0, rz)
     sc.frame_set(SHOTS[n][1]); return SHOTS[n][0]

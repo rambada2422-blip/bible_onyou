@@ -65,17 +65,17 @@ def frame_of(path, tilt=0.0, az=0.0):
 
 
 # part: 0 잎·줄기, 1 꽃잎, 2 꽃술
-def daisy(rng, L=.024, n=13, h=.22, tilt=.5, hi=False, layers=2):
-    """노란 들국화 (36쪽 앞줄): 겹친 꽃잎과 해바라기 배열의 통꽃."""
-    az = rng.uniform(0, 6.28); path = bent(h, h * rng.uniform(.1, .35), az, 10 if hi else 6); parts = [tag(stem(path, .0016, .0011, 8 if hi else 5), part=0, hue=0)]; M = frame_of(path, tilt, az + 1.57); top = path[-1]
-    nl, nw = (15, 11) if hi else (5, 3)
+def daisy(rng, L=.024, n=13, h=.22, tilt=.5, hi=False, layers=2, fine=False):
+    """노란 들국화 (36쪽 앞줄): 겹친 꽃잎과 해바라기 배열의 통꽃. fine: 난수를 똑같이 쓰면서 면만 촘촘하게 나눈다 (카메라 코앞을 지나는 들꽃용)."""
+    az = rng.uniform(0, 6.28); path = bent(h, h * rng.uniform(.1, .35), az, 10 if hi else 6); parts = [tag(stem(path, .0016, .0011, 8 if hi or fine else 5), part=0, hue=0)]; M = frame_of(path, tilt, az + 1.57); top = path[-1]; dense = hi or fine
+    nl, nw = (15, 11) if dense else (5, 3)
     for l in range(layers):
         for i in range(n):
-            a = (i + .5 * l + rng.normal(0, .10)) / n * 2 * np.pi; c0 = .22 - .20 * l + rng.normal(0, .07); p = petal(L * rng.uniform(.88, 1.1), L * .37, .30 + rng.normal(0, .08), (c0, c0 - .55 + rng.normal(0, .15)), nl, nw, 'daisy', .035 if hi else 0)
+            a = (i + .5 * l + rng.normal(0, .10)) / n * 2 * np.pi; c0 = .22 - .20 * l + rng.normal(0, .07); p = petal(L * rng.uniform(.88, 1.1), L * .37, .30 + rng.normal(0, .08), (c0, c0 - .55 + rng.normal(0, .15)), nl, nw, 'daisy', .035 if dense else 0)
             V, F, A = p; V = V + [L * .16, 0, .0010 * l]; R = rotm((0, 0, 1), a) @ rotm((1, 0, 0), rng.normal(0, .12)); parts.append(tag(place((V, F, A), M @ R, top), part=1, hue=rng.random()))
-    N = 240 if hi else 26; k = np.arange(N); r = np.sqrt((k + .5) / N) * L * .30; a = k * 2.39996
+    N = 240 if dense else 26; k = np.arange(N); r = np.sqrt((k + .5) / N) * L * .30; a = k * 2.39996
     for i in range(N):
-        q = r[i] / (L * .30); z = L * .13 * (1 - q**2) + .0008; b = ball(L * (.030 if hi else .085), 6 if hi else 4, 5 if hi else 3, 1.7); parts.append(tag(place(b, M @ rotm((-math.sin(a[i]), math.cos(a[i]), 0), q * .7), top + M @ [r[i] * math.cos(a[i]), r[i] * math.sin(a[i]), z]), part=2, hue=q))
+        q = r[i] / (L * .30); z = L * .13 * (1 - q**2) + .0008; b = ball(L * (.030 if dense else .085), 6 if dense else 4, 5 if dense else 3, 1.7); parts.append(tag(place(b, M @ rotm((-math.sin(a[i]), math.cos(a[i]), 0), q * .7), top + M @ [r[i] * math.cos(a[i]), r[i] * math.sin(a[i]), z]), part=2, hue=q))
     b = ball(L * .30, 10, 6, .55); parts.append(tag(place(b, M, top + M @ [0, 0, -L * .06]), part=0, hue=.5))
     if hi or rng.random() < .8:
         for s in (.3, .55): q = path[int(s * (len(path) - 1))]; parts.append(tag(blade(L * 2.2, L * .42, .9, rng.uniform(0, 6.28), 6, base=q, lean=.7), part=0, hue=.4))

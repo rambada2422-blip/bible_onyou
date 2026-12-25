@@ -50,6 +50,12 @@ def library(name, parts, mats):
     return c
 
 
+def close_up(ob, x, y, fine, mat):
+    """심은 꽃 가운데 (x, y) 에 가장 가까운 한 송이만 같은 모양의 촘촘한 꽃으로 바꾼다. 심는 자리와 방향, 다른 꽃은 그대로다."""
+    src = next(q for q in ob.modifiers['심기'].items() if isinstance(q[1], bpy.types.Collection))[1]; at = ob.data.attributes['kind'].data; i = min(range(len(ob.data.vertices)), key=lambda k: math.dist(ob.data.vertices[k].co[:2], (x, y))); p = fine[int(at[i].value)]; n = len(src.objects)
+    mesh(f'{src.name}_{n:02d}', p[0], p[1], src, mats=[mat], attrs=p[2]); at[i].value = n
+
+
 def bead(r, flat=.62, nu=14, nv=9): V, F, _ = PL.ball(r, nu, nv, flat); return V, F
 
 
@@ -89,7 +95,9 @@ def field(c, M):
     L = lambda x, y, k=1.3: near(x, y, -.85, -5.95, k * .48); R = lambda x, y, k=1.2: near(x, y, 3.05, -5.95, k * .52); clus = lambda x, y, s: sstep(perlin(x / 1.6 + s, y / 1.6, s)[0], .05, .55)
     put('백합', [PL.lily(r, h=r.uniform(.30, .44)) for _ in range(5)], M['lily'], 40, lambda x, y: L(x, y, .95) + .10 * near(x, y, -4.2, -3.1, .6) + .006 * clus(x, y, 3), (1.45, 2.05))
     put('보라꽃', [PL.lupine(r, r.uniform(.28, .46)) for _ in range(6)], M['lupine'], 520, lambda x, y: 1.1 * L(x, y, 1.6) + .35 * R(x, y, 1.7) + .16 * clus(x, y, 7), (.95, 1.55))
-    put('노란꽃', [PL.daisy(r, L=r.uniform(.022, .032), n=int(r.integers(10, 14)), h=r.uniform(.16, .30), tilt=r.uniform(.2, .8)) for _ in range(7)], M['daisy'], 760, lambda x, y: .9 * near(x, y, -.45, -5.7, .50) + .5 * near(x, y, -3.0, -4.6, .9) + .5 * R(x, y, 1.3) + .28 * clus(x, y, 12), (1.15, 1.95))
+    daisies = lambda q, fine=False: [PL.daisy(q, L=q.uniform(.022, .032), n=int(q.integers(10, 14)), h=q.uniform(.16, .30), tilt=q.uniform(.2, .8), fine=fine) for _ in range(7)]; q = np.random.default_rng(); q.bit_generator.state = r.bit_generator.state
+    yellow = put('노란꽃', daisies(r), M['daisy'], 760, lambda x, y: .9 * near(x, y, -.45, -5.7, .50) + .5 * near(x, y, -3.0, -4.6, .9) + .5 * R(x, y, 1.3) + .28 * clus(x, y, 12), (1.15, 1.95))
+    close_up(yellow, .525, -6.756, daisies(q, True), M['daisy'])                        # 3.3~3.9초에 카메라 바로 앞을 지나는 꽃
     put('분홍꽃', [PL.cosmos(r, L=r.uniform(.022, .030), h=r.uniform(.24, .40)) for _ in range(6)], M['cosmos'], 420, lambda x, y: 1.5 * R(x, y, 1.2) + .07 * clus(x, y, 17), (1.15, 1.75))
     put('흰잔꽃', [PL.umbel(r, r.uniform(.18, .30)) for _ in range(5)], M['umbel'], 620, lambda x, y: .4 * L(x, y, 2.2) + .4 * R(x, y, 2.2) + .40 * clus(x, y, 23), (.8, 1.3))
     # 바위 (36쪽: 왼쪽 가족 옆, 가운데, 오른쪽 언덕 끝과 앞)
