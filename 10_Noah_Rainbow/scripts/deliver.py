@@ -2,7 +2,7 @@
 import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FINAL = os.path.join(ROOT, 'final'); SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'renders', 'final_1080p')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FINAL = os.path.join(ROOT, 'final'); SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'renders', 'final_1080p_steady')
 MP4 = os.path.join(FINAL, '노아_무지개_1080p24.mp4'); CUTS = [(1, '0.0초'), (48, '2.0초'), (84, '3.5초'), (132, '5.5초'), (200, '8.3초'), (288, '12.0초')]
 run = lambda *a: subprocess.run(a, check=True, capture_output=True, text=True).stdout
 

@@ -23,7 +23,7 @@ GitHub 저장소에는 용량이 큰 `.blend`, `assets/cloth_sim/`, `assets/mpfb
 
 ## 처음부터 다시 만들기
 
-Python 3.11 에 `bpy==4.5.18`, `numpy`, `scipy`, `matplotlib`, `pillow`, `numba` 를 설치한 환경에서 `scripts/` 안에서 차례로 실행한다.
+Python 3.11 에 `bpy==4.5.18`, `numpy`, `scipy`, `matplotlib`, `pillow`, `numba`, `opencv-python-headless` 를 설치한 환경에서 `scripts/` 안에서 차례로 실행한다.
 
 ```
 python clouds.py bake 6400             # 구름 하늘 -> assets/cloud_dome.exr
@@ -33,6 +33,8 @@ python family.py polish noah           # 다듬기: 떨림 제거, 몸 뚫림 �
 python scene.py build                  # 장면 조립 -> cache/scene.blend
 python render.py anim --spp 8          # 1920x1080, 1~288프레임. 끊겨도 다시 실행하면 이어서 한다
 python render.py still 표지            # 3840x2160 (배경화면, 포스터도 같은 방법)
+python steady.py                       # 프레임 사이 잔무늬 흔들림 줄이기 -> renders/final_1080p_steady
+python deliver.py                      # MP4 와 주요 6컷을 만들고 규격과 재생을 확인
 ```
 
 ## 코드 안내
@@ -50,4 +52,6 @@ python render.py still 표지            # 3840x2160 (배경화면, 포스터도
 | `garments.py` `family.py` | 옷본, 천 시뮬레이션, 다듬기, 가족 조립 |
 | `stills.py` | 표지, 배경화면, 포스터의 별도 구도 |
 | `render.py` `gpulock.py` | 렌더와 GPU 공통 잠금 |
+| `steady.py` | 앞뒤 프레임을 움직임에 맞춰 겹쳐 흰머리와 먼 풀의 잔무늬 흔들림을 줄인다. 원본 프레임은 그대로 둔다 |
+| `deliver.py` | 영상과 6컷 만들기, 규격과 재생 확인 |
 | `shot.py` | 한 장만 빠르게 찍어 보는 시험 렌더 |
