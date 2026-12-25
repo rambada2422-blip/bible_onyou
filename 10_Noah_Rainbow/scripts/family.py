@@ -235,6 +235,7 @@ def materials():
     M['mantle'] = fabric('노아_겉옷감', humans.PEOPLE['noah']['mantle'], .3, .7, (38.0, (.075, .115, .20)), .06)
     m, g = material('눈'); d = S(g, g.node('ShaderNodeAttribute', attribute_name='iris').outputs['Fac'], False)
     c = g.mixc(g.smooth(d, .0050, .0058), (.055, .022, .010), (.62, .58, .54)); c = g.mixc(g.smooth(d, .0020, .0026), (.002, .002, .002), c); finish(g, principled(g, c, .08, .7)); M['eye'] = m
+    m, g = material('속눈썹'); finish(g, principled(g, (.012, .009, .007), .6, .3)); M['lash'] = m
     m, g = material('가죽띠'); at = lambda k: S(g, g.node('ShaderNodeAttribute', attribute_name=k).outputs['Fac'], False); u, v = at('u'), at('v'); n = g.noise(g.combine(u * 40, v * 1.2, 0), 1.0, 5, .65)
     ed = g.smooth(g.abs(g.abs(v) - .74), .09, .0); st = ed * g.smooth(g.m('SINE', u * 6.283 * 150), -.2, .4); c = g.mixc(g.smooth(n, .3, .7), (.075, .030, .013), (.215, .100, .045)); c = g.mixc(st * .55, c, (.42, .27, .14)); finish(g, principled(g, c, .5, .4, bump(g, n * .8 - ed * .9 + st * .8, .7, .0025))); M['belt'] = m
     return M
@@ -251,7 +252,7 @@ def assemble(c, hair_dens=1.0, keys=None):
     """렌더용 가족을 만든다 (구운 캐시 사용). use_limit_surface 를 끄는 까닭: 켜면 옷 한 벌에 0.6~0.9GB 를 쓰고 겉보기는 같다."""
     import hair; M = materials(); H = hair.MATS(); J = all_joints(); objs = {}
     for key in keys or humans.PEOPLE:
-        sp = humans.PEOPLE[key]; ck = coll(sp['ko'], c); body, arm, V, Jk = humans.make_body(key, ck, [M['skin_' + key], M['eye']]); arm.matrix_world = acting.placement(key)
+        sp = humans.PEOPLE[key]; ck = coll(sp['ko'], c); body, arm, V, Jk = humans.make_body(key, ck, [M['skin_' + key], M['eye'], M['lash']]); arm.matrix_world = acting.placement(key)
         acting.bake(arm, key, J, range(-2, F1 + 5, 3), lambda f: 1.0); su = body.modifiers.new('매끈', 'SUBSURF'); su.levels = 0; su.render_levels = 1; su.use_limit_surface = False
         # 옷에 가려지는 몸통은 렌더에서 빼서 천을 뚫고 나오지 않게 한다
         parts, info = cloth_parts(key, V, Jk, body, arm, ck, M)

@@ -20,7 +20,7 @@ class Head:
         B = V[:13380]; s.V, s.J = V, J; s.hd = np.array(J['head'][0]); s.top = B[:, 2].max()
         me = body_ob.data; me.calc_loop_triangles(); vs = [v.co.copy() for v in me.vertices]; s.bvh = BVHTree.FromPolygons(vs, [tuple(t.vertices) for t in me.loop_triangles])
         H = B[B[:, 2] > s.hd[2] + .03]; s.cy = (H[:, 1].min() + H[:, 1].max()) / 2; s.k = (s.top - s.hd[2]) / .19
-        s.eye = np.array(J['eye.L'][0]); s.tri = np.array([t.vertices for t in me.loop_triangles]); s.co = np.array([v[:] for v in vs])
+        s.eye = np.array(J['eye.L'][0]); s.tri = np.array([t.vertices for t in me.loop_triangles if me.polygons[t.polygon_index].material_index < 2]); s.co = np.array([v[:] for v in vs])
 
     def sample(s, test, n, rng):
         """test(중심점들)->확률. 표면에서 고르게 뿌리를 뽑는다."""
@@ -47,7 +47,7 @@ class Head:
                 v = q[j] - np.array(lo); sg = v @ np.array(no); need = lay[j] + out * min(1, i / 4) + (over * float(sstep(-q[j, 2], -(s.hd[2] + .035), -(s.hd[2] - .06))) if over else 0)
                 if sg < need: q[j] += np.array(no) * (need - sg); rest[j] = over > 0 and q[j, 2] < s.hd[2] + .035 and no[2] > .25
             if face:                                    # 얼굴 앞으로 넘어온 가닥은 옆·뒤로 넘긴다
-                zz = (q[:, 2] - s.eye[2]) / s.k; lim = s.cy + s.k * np.interp(zz, [-.2, -.02, .02, .05, .085, .12], [.066, .060, .046, .004, -.052, -.100]); f = q[:, 1] < lim
+                zz = (q[:, 2] - s.eye[2]) / s.k; lim = s.cy + s.k * np.interp(zz, [-.2, -.02, .02, .05, .085, .12], [.092, .078, .056, .006, -.052, -.100]); f = q[:, 1] < lim
                 q[f, 0] += np.sign(R[f, 0] + 1e-4) * np.minimum(lim[f] - q[f, 1], .02) * .5; q[f, 1] += (lim[f] - q[f, 1]) * .8
             d = q - P[:, i - 1]
             if rest.any():                              # 어깨에 닿은 가닥은 옆으로 뻗치지 않고 어깨 뒤로 넘어간다
@@ -86,9 +86,12 @@ def head_hair(key, hd, c, mats, dens=1.0):
         return sstep(hz - z, -.004, .008) * sstep(z, -.150, -.125) * sstep(y, .012, -.012) * (1 - lip > .5)
     temple = lambda q: 1 - sstep(-(q[:, 1] - hd.cy) / k, -.030, -.012) * sstep(-(q[:, 2] - ez) / k, -.062, -.046)          # 귀와 관자놀이를 드러낸다 (36쪽)
     if key == 'noah':
-        R, N = hd.sample(lambda q: hd.scalp(q, .016) * temple(q), n(7000), rng); side = sstep(-(R[:, 1] - hd.cy) / k, .00, .06); P = hd.grow(R, N, rng.uniform(.33, .45, len(R)) * k * (1 - .25 * side), 26, rng, .18, .014, back(1.0), (.0165, 3.6, .10), (n(150), .88), .85, .022, True, .060)
+        R, N = hd.sample(lambda q: hd.scalp(q, .016) * temple(q), n(9000), rng); side = sstep(-(R[:, 1] - hd.cy) / k, .00, .06); P = hd.grow(R, N, rng.uniform(.32, .43, len(R)) * k * (1 - .52 * side), 26, rng, .18, .013, back(1.0), (.0150, 3.6, .10), (n(170), .84), .85, .021, True, .060)
         out.append(curves('노아_머리', P, .00042, .00016, mats['silver'], c))
-        R, N = hd.sample(chin, n(4200), rng); P = hd.grow(R, N, rng.uniform(.09, .165, len(R)) * k * np.interp((R[:, 1] - hd.cy) / k, [-.075, -.045, -.015, .01], [1, .62, .26, .14]), 14, rng, .75, .012, None, (.007, 2.6, .1), (n(260), .6), .75, .020)
+        # 턱선을 따라 귀 앞까지 이어지고 턱 아래로 늘어지는 짧고 풍성한 수염 (36, 37쪽)
+        fall = lambda R, N: np.c_[N[:, 0] * .45, N[:, 1] * .55 + .10, np.full(len(R), -.95)]
+        R, N = hd.sample(chin, n(5600), rng); P = hd.grow(R, N, rng.uniform(.060, .098, len(R)) * k * np.interp((R[:, 1] - hd.cy) / k, [-.075, -.045, -.015, .01], [1, .74, .46, .30]) * (1 - .55 * sstep((R[:, 2] - ez) / k, -.074, -.062) * sstep(-(R[:, 1] - hd.cy) / k, .045, .060)), 14, rng, .34, .006, fall, (.0065, 2.0, .1), (n(190), .82), .80, .014)
+        nose = hd.V[:13380][np.abs(hd.V[:13380, 2] - ez) < .06 * k, 1].min(); P = P[~((P[:, :, 2] > ez - .078 * k) & (P[:, :, 1] < nose + .012 * k)).any(1)]          # 코앞에 뜨는 콧수염 가닥은 뺀다
         out.append(curves('노아_수염', P, .00040, .00016, mats['white'], c))
     elif key in ('shem', 'ham', 'japheth'):
         ln, curl, cl, cnt, lay = dict(shem=((.050, .085), (.0105, 1.7, .05), (230, .80), 7000, .020), ham=((.030, .050), (.0075, 1.4, .05), (300, .75), 7000, .012), japheth=((.038, .066), (.0095, 1.6, .05), (260, .80), 7000, .015))[key]
@@ -116,10 +119,10 @@ def head_hair(key, hd, c, mats, dens=1.0):
     # 눈썹
     def brow(R):
         z = (R[:, 2] - ez) / k; x = np.abs(R[:, 0]) / k; y = (R[:, 1] - hd.cy) / k; mid = .0215 + .006 * np.sin(np.clip((x - .012) / .042, 0, 1) * 2.4)
-        return (np.abs(z - mid) < .0030) * (x > .012) * (x < .053) * (y < -.03)
-    R, N = hd.sample(brow, n(420), rng); sd = lambda R, N: np.c_[np.sign(R[:, 0]) * 1.0, np.full(len(R), .1), np.full(len(R), .15)]
-    P = hd.grow(R, N, rng.uniform(.006, .010, len(R)) * (1.4 if key == 'noah' else 1), 5, rng, .04, .0006, sd, drop=.10, layer=.0006)
-    out.append(curves(key + '_눈썹', P, .00020, .00009, mats['white' if key == 'noah' else 'silver' if key == 'noah_w' else 'black'], c)); return out
+        return (np.abs(z - mid) < (.0043 if key == 'noah' else .0030 if key.endswith('_w') else .0040)) * (x > .012) * (x < .053) * (y < -.03)
+    R, N = hd.sample(brow, n(950 if key == 'noah' else 420 if key.endswith('_w') else 640), rng); sd = lambda R, N: np.c_[np.sign(R[:, 0]) * 1.0, np.full(len(R), .1), np.full(len(R), .15)]
+    P = hd.grow(R, N, rng.uniform(.006, .010, len(R)) * (1.9 if key == 'noah' else 1), 5, rng, .10 if key == 'noah' else .04, .0006, sd, drop=.10, layer=.0016 if key == 'noah' else .0006)
+    out.append(curves(key + '_눈썹', P, .00030 if key == 'noah' else .00024, .00011, mats['brow' if key == 'noah' else 'silver' if key == 'noah_w' else 'black'], c)); return out
 
 
 def braid(name, hd, nape, rng, c, mats, dens):
@@ -134,5 +137,5 @@ def braid(name, hd, nape, rng, c, mats, dens):
     P = np.concatenate(sp); P[..., 2] += rng.normal(0, .012, len(P))[:, None] * t[None]; return curves(name, P, .00050, .00034, mats['black'], c)
 
 
-MATS = lambda: dict(silver=hairmat('은빛머리', (.34, .31, .27), (.90, .86, .78), .34, .36), white=hairmat('흰수염', (.60, .56, .50), (.86, .82, .75), .4, .12),
+MATS = lambda: dict(silver=hairmat('은빛머리', (.34, .31, .27), (.90, .86, .78), .34, .36), white=hairmat('흰수염', (.36, .32, .27), (.88, .84, .76), .4, .26), brow=hairmat('회색눈썹', (.15, .130, .108), (.40, .365, .320), .45, .30),
                     black=hairmat('검은머리', (.012, .009, .008), (.040, .024, .016), .36, .35), brown=hairmat('갈색머리', (.030, .016, .009), (.105, .052, .025), .36, .3))
