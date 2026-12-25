@@ -8,7 +8,7 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 import acting, humans
 
-ap = argparse.ArgumentParser(); ap.add_argument('--blend', default=os.path.join(CACHE, 'scene.blend')); ap.add_argument('--src', default=os.path.join(RENDERS, 'final_1080p')); ap.add_argument('--out', default=os.path.join(RENDERS, 'final_1080p_hd')); ap.add_argument('--frames', default='84-288'); ap.add_argument('--spp', type=int, default=10); ap.add_argument('--scale', type=int, default=2); ap.add_argument('--keep', action='store_true', help='가족 부분 그림도 남긴다')
+ap = argparse.ArgumentParser(); ap.add_argument('--blend', default=os.path.join(CACHE, 'scene.blend')); ap.add_argument('--src', default=os.path.join(RENDERS, 'final_1080p')); ap.add_argument('--out', default=os.path.join(RENDERS, 'final_1080p_hd')); ap.add_argument('--frames', default='84-288'); ap.add_argument('--spp', type=int, default=10); ap.add_argument('--scale', type=int, default=2); ap.add_argument('--fade', type=int, default=12, help='첫 몇 장에 걸쳐 서서히 섞는다. 한 번에 바꾸면 가족이 갑자기 또렷해져 보인다'); ap.add_argument('--keep', action='store_true', help='가족 부분 그림도 남긴다')
 a = ap.parse_args(); FE = 22                                   # 이음새를 섞는 너비(화소)
 
 
@@ -28,7 +28,7 @@ def main():
         if os.path.exists(dst): continue
         t = time.time(); sc.frame_set(f); x0, y0, x1, y1 = box(sc, w, h); r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / w, x1 / w, 1 - y1 / h, 1 - y0 / h; tmp = os.path.join(a.out, f'{f:04d}.hd.part.png'); r.filepath = tmp; bpy.ops.render.render(write_still=True)
         H = cv2.imdecode(np.fromfile(tmp, np.uint8), cv2.IMREAD_COLOR).astype(np.float32); B = cv2.imdecode(np.fromfile(os.path.join(a.src, f'{f:04d}.png'), np.uint8), cv2.IMREAD_COLOR).astype(np.float32); H = cv2.resize(H, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA); C = B[y0:y1, x0:x1]
-        yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(np.float32); big = 1e6; d = np.minimum.reduce([xx if x0 else xx + big, yy if y0 else yy + big, (x1 - x0 - 1 - xx) if x1 < w else xx + big, (y1 - y0 - 1 - yy) if y1 < h else yy + big]); m = sstep(d, 0, FE)[..., None].astype(np.float32)
+        yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(np.float32); big = 1e6; d = np.minimum.reduce([xx if x0 else xx + big, yy if y0 else yy + big, (x1 - x0 - 1 - xx) if x1 < w else xx + big, (y1 - y0 - 1 - yy) if y1 < h else yy + big]); m = sstep(d, 0, FE)[..., None].astype(np.float32) * (min(1., (f - lo + 1) / (a.fade + 1)) if hi > lo else 1.)
         ring = (d < FE * 2); off = np.median((C - H)[ring], 0); B[y0:y1, x0:x1] = C * (1 - m) + (H + off) * m                          # 화면 전체에 거는 빛 번짐이 부분 렌더에는 빠져 있어 그만큼 더한다
         cv2.imencode('.png', np.clip(B + .5, 0, 255).astype(np.uint8))[1].tofile(dst[:-4] + '.part.png'); os.replace(dst[:-4] + '.part.png', dst)
         if a.keep: os.replace(tmp, dst[:-4] + '.hd.png')
