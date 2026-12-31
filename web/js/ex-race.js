@@ -455,7 +455,7 @@
    if(host.inert||locked||s.cool>0)return;
    if(ride)return chase.jump();
    if(run)return path.leap();
-   if(sea){s.cool=6.8;s.power=2.65;markText('옆길 가족도 모여요!')}
+   if(sea){s.cool=6.8;s.power=2.65;markText('옆길 가족도 모여요!');path.whistle()}
    api.fx('good');spray(9,true);
   }
   function move(k){if(host.inert||locked)return;s.lane=clamp(s.lane+k,-1,1)}
@@ -470,7 +470,7 @@
   keyButton('rw-right','›',()=>move(1),'오른쪽 길');
   const boost=keyButton('rw-action',actionName,action,actionName);
   const light=ride?window.BOExpLight({T,scene,camera,renderer,root,sky,sun,bounce,ambient,flat,s,reduce,segments,basket,scroll,offset,lightTime,bend}):null;
-  const chase=ride?window.BOExpChase.create({s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}):null;
+  const chase=ride?window.BOExpChase.create({makeWings:parade?null:()=>window.BONileWings({T,scene,frame,root,api,s,reduce,bend,markText,spray}),s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}):null;
   const path=!ride?window.BOExpPassage({host,renderer,friend,keyButton,note,objs,segments,label,detail,fill,sky,bar,T,scene,camera,root,run,s,api,add,mesh,shadow,frame,hero,heroId,reduce,bend,prototypes,walls,scroll,lightTime,markText,spray,edge,boost,sun,bounce,ambient}):null;
   function shortcuts(e){
    if(host.inert||locked||e.repeat||e.target.closest?.('.ex-strip,.ex-stop'))return;
@@ -613,7 +613,7 @@
    const lean=(s.x-prevX)/max(.01,dt);
    frame.position.y=jump;
    hero.position.set(s.x,0,0);
-   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t);else friend.update(dt,run?Math.min(4.4,speed*.25):2.07*(s.slow>0?.68:1));
+   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t);else friend.update(dt,run?Math.min(4.4,speed*.25):Math.min(3.85,speed*.33));
    hero.rotation.y=clamp(-lean*.013,-.26,.26);
    frame.rotation.z=clamp(-lean*.008,-.17,.17);
    if(ride){
@@ -652,13 +652,14 @@
     setText(label,level+'구간 · '+assignment()+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
     setText(detail,'함께 '+s.family+'팀 · 도착 '+s.delivered);
     fill.style.width=clamp(s.family*100/3,1,100)+'%';
-    setText(boost,s.cool>0?actionName+' '+Math.ceil(s.cool):actionName);
+    setText(boost,boost.classList.contains('tide-now')?'지금 모여라':s.cool>0?actionName+' '+Math.ceil(s.cool):actionName);
     boost.classList.toggle('rw-cool',s.cool>0);
     edge.style.opacity=s.power>0?'1':'0';
     }
     if(mark<t)note.style.opacity=0;
     lastSpeed=0;
    }
+   if(ride)chase.wings?.render(t,dt,here,ratio);
    samples++;if(dt>.04)slowFrames++;
    if(t-windowStart>3){
     if(quality>1&&samples>8&&slowFrames>samples*.48){quality=1;resize()}

@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const games=window.EX10=window.EX10||{},classic=games[2];
- const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),tau=Math.PI*2,{sin,cos,abs,min,max,hypot,exp}=Math;
+ const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),tau=Math.PI*2,{sin,cos,abs,min,max,hypot,exp,atan2}=Math;
  const near=(a,b)=>hypot(a.x-b.x,a.z-b.z);
  const unpack=a=>({x:(a.x-210)/16,z:(a.y-210)/17});
  const pack=(a,p)=>{a.x=210+p.x*16;a.y=210+p.z*17};
@@ -32,6 +32,7 @@
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    if(!old){
     s.found=0;s.cool=0;s.herd=[];s.gust=0;
+    if(s.dog){s.dog.target=null;s.dog.rest=0}
     const first=s.wave===0;
     const x=first?0:[-6.4,6.4,-4.2,5.3,0][(s.wave+stage)%5];
     s.home={};pack(s.home,{x,z:-6.9+1.2*rand()});
@@ -51,6 +52,7 @@
    }
    s.found=s.found||0;s.cool=s.cool||0;
    hero={...unpack(s.hero),heading:Math.PI,speed:0};home=unpack(s.home);
+   if(!old&&s.dog){s.dog.x=hero.x+1.4;s.dog.z=hero.z+.8;s.dog.yaw=0}
    count=s.herd.length+s.found;
    const used=new Set(s.herd.filter(a=>Number.isInteger(a.id)).map(a=>a.id));
    let serial=0;
@@ -73,6 +75,37 @@
   s.total=s.total||0;s.wave=s.wave||0;
   if(s.done&&!s.herd?.length)s.done=false;
   spawnHerd(s.hero&&s.home&&s.herd?.length);
+  const d=s.dog||(s.dog={x:hero.x-1.15,z:hero.z+.36,yaw:0,target:null,rest:0,saves:0,flash:0,bonuses:0});
+  const target=()=>d.target!=null?free.find(a=>a.id===d.target&&!a.follow):null;
+  function send(){
+   if(wait||d.rest>0||target())return;
+   const goal=free.filter(a=>!a.follow).sort((a,b)=>near(hero,b)-near(hero,a))[0];
+   if(!goal)return;
+   d.target=goal.id;d.rest=6;emit('',hero,'whistle');
+   speak('콩이가 먼 양을 데리러 가!',goal,'guide');
+  }
+  function shepherd(dt){
+   d.rest=max(0,d.rest-dt);d.flash=max(0,d.flash-dt*1.22);
+   const animal=target(),a=hero.heading;
+   const follow=hero.speed>.1?1.67:1.21,span=hero.speed>.1?.98:.29;
+   const out=animal||limit({x:hero.x+follow*cos(a)-span*sin(a),z:hero.z-follow*sin(a)-span*cos(a)});
+   const distance=near(d,out);
+   if(distance>.13){
+    const heading=atan2(out.x-d.x,out.z-d.z);
+    d.yaw+=atan2(sin(heading-d.yaw),cos(heading-d.yaw))*(1-exp(-13*dt));
+    toward(d,out,animal?10.2:9.53,dt);
+   }else if(!animal){
+    const heading=hero.speed<.14?.35*sin(api.time()*2.3):a;
+    d.yaw+=atan2(sin(heading-d.yaw),cos(heading-d.yaw))*(1-exp(-7*dt));
+   }
+   if(!animal){d.target=null;return}
+   if(near(d,animal)<1.28){
+    join(animal);d.saves++;d.flash=1;d.target=null;
+    animal.ref.pupUntil=api.time()+8;
+    if(dest===animal)dest=null;
+    speak('찾았어! 8초 안에 우리로!',animal,'stage');
+   }
+  }
   function join(a){
    a.follow=true;a.ref.follow=true;a.joy=1;emit('',a,'heart');
   }
@@ -99,7 +132,9 @@
    dest=p;
   }
   function deliver(a){
-   const n=s.found,bonus=10+(a.bell?7:0)+min(3,party);
+   const helped=a.ref.pupUntil>=api.time();
+   if(helped){d.bonuses++;d.flash=1}
+   const n=s.found,bonus=10+(helped?25:0)+(a.bell?7:0)+min(3,party);
    party++;s.found++;s.total++;s.minute.value++;
    if(a.bell)s.quest.bells++;
    if(!s.quest.record){
@@ -110,7 +145,7 @@
    a.follow=false;a.home=true;a.joy=1;a.slot=n;a.speed=0;
    s.herd.splice(s.herd.indexOf(a.ref),1);
    free.splice(free.indexOf(a),1);
-   speak((a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
+   speak((helped?'콩이와 함께! ':a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
    if(!free.length){
     const quick=api.time()-s.quest.born<=min(24,12+stage*1.5);
     const bonus=s.quest.perfect?40:s.quest.bells>=2?30:quick?20:0;
@@ -123,7 +158,7 @@
    if(stage!==api.stage()){minute();speak(acts[stage-1],hero,'stage')}
    const now=api.time();s.cool=max(0,s.cool-dt);s.gust=max(0,(s.gust||0)-dt);
    if(wait>0){
-    wait-=dt;hero.speed=0;
+    wait-=dt;hero.speed=0;shepherd(dt);
     for(const a of flock){a.joy=max(0,a.joy-dt*1.24);a.speed=0;toward(a,stall(a.slot??flock.indexOf(a)),4,dt)}
     if(wait<=0){wait=0;spawnHerd(false);speak('다음 무리가 기다려!',hero,'stage')}
     return;
@@ -140,7 +175,7 @@
     }else if(d<.12){dest=null}
     else hero.speed=toward(hero,q,speed,dt)/max(.001,dt);
    }
-   pack(s.hero,hero);
+   pack(s.hero,hero);shepherd(dt);
    s.quest.boost=max(0,s.quest.boost-dt);
    if(s.quest.flower&&near(hero,s.quest.flower)<1.16){
     if(dest===s.quest.flower)dest=null;
@@ -184,7 +219,7 @@
    // Leading a large flock in one journey earns a burst of speed.
    if(followers.length>=3&&!special){special=1;s.gust=4.5;speak('세 마리 동행! 힘차게 달려!',hero,'stage')}
   }
-  return {tick,choose,whistle,lead,next,progress,get hero(){return hero},get home(){return home},get flock(){return flock},
+  return {tick,choose,send,target,whistle,lead,next,progress,get hero(){return hero},get home(){return home},get flock(){return flock},
    get dest(){return dest},get callAt(){return callAt},get wait(){return wait},get count(){return count}};
  }
  function play(host,api,s,preview=false){
@@ -215,6 +250,7 @@
    dot(game.home,19,'#ffbf3a');dot(game.home,11,'#6f9222');
    if(s.quest.flower)dot(s.quest.flower,8,'#fff283');
    for(const a of game.flock)if(!a.home)dot(a,7.4,a.follow?'#68fedc':a.bell?'#ffba4d':'#fff');
+   if(s.dog)dot(s.dog,6,'#4aaaff');
    dot(game.hero,9,'#ef5221');
    marker.strokeStyle='white';marker.lineWidth=3;marker.stroke();
   }
@@ -319,6 +355,7 @@
    until=api.time()+(type==='win'?1.72:1.14);
   }
   const game=meadow(api,s,emit);
+  const pup=window.BOHorebPup({T,scene,reduce,game,s,api,root,preview});
   let focusX=game.hero.x,focusZ=game.hero.z,clock=0;
   const skyA=new T.Color(0xfff3dc),skyB=new T.Color(0x93baff),gold=new T.Color(0xffb367),sunA=new T.Color(0xffefbc),sunB=new T.Color(0xabbdfd),mistA=new T.Color(0xffeac6),mistB=new T.Color(0x464687);
 
@@ -340,6 +377,7 @@
    root.style.setProperty('--hb-sky',night>.5?'99.5%':dusk>.48?'50%':'.5%');
    motes.material.uniforms.now.value=light;motes.material.uniforms.night.value=night;
    land.update(t,dt,night,dusk);pen.update(game.home,t,dt,game.progress(),night,min(1,game.wait));flock.update(game.flock,t,dt);
+   pup.update(t,dt,night);
    const dx=Math.atan2(sin(p.heading-hero.rotation.y),cos(p.heading-hero.rotation.y));
    hero.rotation.y+=dx*(1-exp(-dt*13));hero.position.set(p.x,0,p.z);
    kid.update(dt,min(3.3,p.speed*.49));
@@ -428,7 +466,8 @@
     place(a.el,project(a.p,1.74+age*1.35),6,11,10);a.el.style.opacity=String(min(1,(.94-age)*2));
    }
    const bonusReady=qt.flower&&game.dest!==game.home&&t-qt.born>1.5&&t-qt.born<5.8;
-   say(qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
+   const due=max(0,...game.flock.map(a=>!a.home&&a.ref?.pupUntil>t?a.ref.pupUntil-t:0));
+   say(due>0?'콩이와 함께! '+Math.ceil(due)+'초 안에 우리로 데려가면 +25점!':qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
     missing?'다른 양도 모을까? 우리로 데려갈까?':'모두 모였어! ‘우리로’를 눌러 봐.':
     next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)?'휘파람을 불어 가까운 양을 모아 봐!':'양을 누르면 걸어가. 가까이 가서 휘파람을 불어 봐!');
   }
@@ -491,7 +530,7 @@
   function destroy(){
    if(locked)return;locked=true;check.disconnect();observer.disconnect();clear();
    document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',clear);
-   audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();
+   pup.destroy();audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();
    petals.dispose?.();const res=new Set();
    scene.traverse(m=>{if(m.geometry)res.add(m.geometry);if(m.material)for(const q of [].concat(m.material)){if(q.map)res.add(q.map);res.add(q)}});
    for(const a of res)a.dispose();

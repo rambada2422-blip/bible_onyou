@@ -79,7 +79,7 @@
   return 'safe';
  }
  const scoreNames={logs:'통나무',pit:'함정',stone:'바위'};
- function create({s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}){
+ function create({makeWings,s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}){
   init(s);
   const make=(cls,tag='div')=>{const el=document.createElement(tag);el.className=cls;return el};
   const cue=make('ride-call');cue.hidden=true;cue.setAttribute('aria-live','polite');
@@ -91,6 +91,7 @@
   const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
   const sound=makeSound();
   const sprint=keyButton('rw-sprint','질주',dash,'질주');
+  const wings=makeWings?.();
   const trig=()=>s.rows.find(row=>!row.passed&&row.d-s.d>0);
   // The clock is the saved race time. Pausing, reloading or missing a wave never costs a life.
   let stormLeft=0,nextBeat=0,notice='',until=0;
@@ -134,6 +135,7 @@
   }
   function dash(){
    if(host.inert)return;
+   if(wings?.launch()){sound.rush();return}
    if(s.charge>0){markText('질주를 준비하고 있어!');return}
    s.slow=0;s.stumble='';s.power=2.5;s.charge=7.2;s.gap=Math.max(0,s.gap-3.2);
    markText('질주!  별 점수 두 배');spray(18,true);sound.rush();
@@ -158,7 +160,7 @@
   function pass(row,height){
    row.passed=true;
    const hit=row.items.find(([k])=>Math.abs(s.x-k*2.86)<1.34);
-   const type=hit?.[1],outcome=classify(type,height,s.power>0);
+   const type=hit?.[1],outcome=s.flight?.air>0&&type!=='star'?'safe':classify(type,height,s.power>0);
    const danger=row.items.some(([k,h])=>high.has(h));
    if(['side','trip','bog'].includes(outcome)){
     s.fever=0;until=0;
@@ -190,6 +192,7 @@
     if(!stormLeft||s.stormHits!==2)burst();
    }
    if(outcome!=='safe'||dodge)stormPoint();
+   wings?.take(row,outcome==='stars');
   }
   function catchUp(){
    s.gap=49;s.rescues++;tally('caught');api.add(90);
@@ -210,7 +213,7 @@
    return Math.max(8,s.stride);
   }
   function jump(){
-   if(host.inert||s.cool>0)return;
+   if(host.inert||s.cool>0||s.flight?.air>0)return;
    // A short early press is held through the approach, so a young player can respect the cue.
    const row=trig(),ahead=distanceTime(row);
    const early=row&&row.items.some(([k,h])=>k===s.lane&&jumps.has(h));
@@ -220,6 +223,8 @@
    api.fx('good');sound.leap();
   }
   function jumpHeight(dt){
+   const altitude=wings?.lift(dt)||0;
+   if(s.flight?.air>0){autoJump=0;return altitude}
    if(autoJump>0){autoJump-=dt;s.jump=.94;s.cool=1.02}
    return s.jump>0?Math.sin(Math.PI*s.jump/.94)*2.06:0;
   }
@@ -233,7 +238,8 @@
    const threat=row&&row.items.find(([k,h])=>k===s.lane&&h!=='star')?.[1];
    let icon='',text='',tone='',help='',limit=1.55;
    const boostOk=s.charge<=0||s.power>.13;
-   if(s.stumble==='bog'){
+   if(s.flight?.air>0){help='날개를 펴고 달려! 별길을 따라가 봐.'}
+   else if(s.stumble==='bog'){
     icon='»';text='모래 탈출 · 질주';tone='sand';help='질주를 눌러 모래늪에서 빠져나와!';
    }else if(threat&&seconds<=limit&&seconds>=0){
     if(jumps.has(threat)){
@@ -247,14 +253,14 @@
      help=high.has(threat)?'코브라와 회오리는 옆길로 피해!':'질주를 준비하는 동안 옆길로!';
     }
    }
-   const id=text+icon+(stormLeft>0?'!':s.fever>0?'*':'')+(api.time()>=18?'2':'1');
+   const id=text+icon+(s.flight?.air>0?'air':s.flight?.feathers||0)+(stormLeft>0?'!':s.fever>0?'*':'')+(api.time()>=18?'2':'1');
    if(id!==lastCue){
     lastCue=id;cue.dataset.tone=tone;set(cueName,text);set(cueIcon,icon);
     cue.hidden=!text;
     if(text){
      api.hint(help);
      if(threat==='cobra')sound.hiss();
-    }else api.hint(stormLeft>0?'별 모으기, 점프, 모래 돌파로 3번 성공해!':s.fever>0?'불꽃 질주 중! 성공할 때마다 12점 더!':api.time()<18?'별을 따라가! 나무는 점프, 코브라는 옆길!':'← → 길 바꾸기  ·  ↑ 점프  ·  Shift 질주');
+    }else api.hint(s.flight?.air>0?'날고 있어! 코브라도 뛰어넘어!':s.flight?.feathers>=3?'날아라를 눌러 봐! 잠시 장애물을 뛰어넘어.':stormLeft>0?'별 모으기, 점프, 모래 돌파로 3번 성공해!':s.fever>0?'불꽃 질주 중! 성공할 때마다 12점 더!':api.time()<18?'별을 따라가! 나무는 점프, 코브라는 옆길!':'← → 길 바꾸기  ·  ↑ 점프  ·  Shift 질주');
    }
    if(text)cueLine.style.transform='scaleX('+clamp(seconds/limit,0,1)+')';
    boost.classList.toggle('go-now',tone==='jump'&&seconds<=.93);
@@ -266,7 +272,7 @@
    root.classList.toggle('ride-fever',hot);
    root.classList.toggle('ride-storm',stormy);
    set(label,stormy?'폭풍 '+s.stormHits+'/3 · '+Math.ceil(stormLeft)+'초':step+' · '+stages[step-1][1]+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
-   set(detail,'바구니 '+Math.ceil(s.gap)+'m  ·  '+s.rescues+'회');
+   set(detail,'바구니 '+Math.ceil(s.gap)+'m  ·  '+(s.flight?'깃털 '+s.flight.feathers+'/3':s.rescues+'회'));
    fill.style.width=clamp(100-s.gap*1.21,2,100)+'%';
    set(sprint,s.power>0?'질주 중':s.charge>0?'질주 '+Math.ceil(s.charge):'질주');
    sprint.classList.toggle('rw-cool',s.charge>0);
@@ -331,7 +337,7 @@
    camera.rotation.z=reduce?0:clamp(lean*.0021,-.033,.033)+shake*.016*Math.sin(t*33);
    sound.step(s.d,jump,s.power>0);
   }
-  return {generate:level=>generate(s,level),pass,stageChange,velocity,jump,jumpHeight,dash,hud,catchUp,cameraPose,destroy:()=>sound.close()};
+  return {wings,generate:level=>generate(s,level),pass,stageChange,velocity,jump,jumpHeight,dash,hud,catchUp,cameraPose,destroy:()=>{wings?.destroy();sound.close()}};
  }
  // Hoofbeats and sand are synthesized noises. No recorded audio, music, or network calls.
  function makeSound(){

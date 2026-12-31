@@ -328,3 +328,19 @@ dialog.ex-ten{position:fixed;inset:0;margin:0;border:0;max-width:none;max-height
  .ex-ten .rw4 .esc-tip,.ex-ten .rw4.esc-last .esc-danger{top:6%}
 }
 
+
+/* 양치기 강아지와 함께 */
+.ex-ten .hb3 .hb-go,.ex-ten .hb3 .hb-call,.ex-ten .hb3 .hb-pup{
+ bottom:3%;width:min(31%,184px);height:clamp(46px,8.4vh,67px);border-radius:19px;min-width:0;
+ font-size:clamp(14px,3.8vw,21px);padding:0 3px;cursor:pointer
+}
+.ex-ten .hb3 .hb-go{left:max(1.8%,50% - 291px)}
+.ex-ten .hb3 .hb-call{right:max(1.8%,50% - 291px)}
+.ex-ten .hb3 .hb-pup{left:50%;transform:translateX(-50%);background:linear-gradient(155deg,#ffe7b0,#ffad61);color:#632209;border:2px solid #fff9af;box-shadow:inset 0 3px 3px #fffa,0 4px #783d13}
+.ex-ten .hb3 .hb-pup:disabled{background:#402816ec;color:#fff6d7;opacity:.95;cursor:default}
+.ex-ten .hb3 .hb-pup.lit:active{transform:translate(-50%,3px)}
+@media(max-width:355px){.ex-ten .hb3 .hb-go,.ex-ten .hb3 .hb-call,.ex-ten .hb3 .hb-pup{font-size:12px}}
+
+.ex-ten .rw1 button.rw-key.rw-sprint.wing-ready{background:linear-gradient(150deg,#fff996,#f99412);color:#622217;box-shadow:0 0 0 3px #fff1b7,0 0 25px 7px #ffb62c}
+.ex-ten .rw1 .rw-metric{font-size:clamp(12px,1.45vw,18px)}
+.ex-ten .rw5 button.rw-key.rw-action.tide-now{background:linear-gradient(150deg,#c4ffeb,#4bdacf);color:#042f4d}

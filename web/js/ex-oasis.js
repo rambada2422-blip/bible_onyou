@@ -974,7 +974,7 @@
       if(!s.grid||s.done){s.round=s.round||0;s.total=s.total||0;newMap();}
       else {s.p=pos(s.current);if(stage()>=5)api.hint('대추야자를 주우면 빨라져요. 물방울 장막에 한 동이씩 배달해요.');}
       status();
-    },action,tap:p=>choose(cell(p)),key(d,repeated){
+    },action,tap:p=>choose(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
       if(repeated)return;
       const v=neighbour(next??s.current,d,s.n);
       if(v>=0&&s.grid[v])queue=[v];

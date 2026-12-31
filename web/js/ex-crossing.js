@@ -195,6 +195,7 @@
   for(let i=0;i<2;i++){
    const ring=new T.Mesh(new T.TorusGeometry(1,.039,6,52),shimmer);orbit.add(ring);ring.rotation.x=PI/2;ring.position.y=.13+i*.21;
   }
+  const sea=window.BOExpTides(options);
   let flashed=0,wait=0;
   s.perfect=s.perfect||0;s.chains=s.chains||0;s.gates=s.gates||0;s.safe=s.safe||0;
   function burst(){flashed=.69;spray(33,true);api.fx('win')}
@@ -203,6 +204,7 @@
      s.gates++;flashed=.46;
      if(s.power>0){s.perfect++;s.safe=1;api.add(45);burst();markText('빛의 문!  보호막  +45')}
     }
+    sea.collect(type);
     if(type==='friend'&&s.family===3&&s.cool<=0)markText('문 앞에서 모여라!');
   }
   function shield(){
@@ -247,7 +249,7 @@
     wait=.11;
     const imminent=s.rows.find(r=>!r.passed);
     const gate=imminent?.items[0][1]==='gate',range=imminent?.d-s.d;
-    const msg=run?(rush?'바람 질주  '+s.power.toFixed(1)+'초':imminent?.items[0][1]==='fence'&&range<14?'지금 점프!':'질주까지  '+(3-s.combo%3)+'번'):(gate&&range<21&&s.family&&s.cool===0?'지금 모여라!':s.safe?'보호막  1회':s.family>=1?'빛의 문까지  '+max(0,Math.round((s.rows.find(r=>!r.passed&&r.items[0][1]==='gate')?.d??s.next)-s.d))+'m':'가족을 찾아 줘!');
+    const msg=run?(rush?'바람 질주  '+s.power.toFixed(1)+'초':imminent?.items[0][1]==='fence'&&range<14?'지금 점프!':'질주까지  '+(3-s.combo%3)+'번'):(gate&&range<=speed*1.31&&s.family&&s.cool===0?'지금 모여라!':s.safe?'보호막  1회':s.family>=1?'빛의 문까지  '+max(0,Math.round((s.rows.find(r=>!r.passed&&r.items[0][1]==='gate')?.d??s.next)-s.d))+'m':'가족을 찾아 줘!');
     if(band.textContent!==msg)band.textContent=msg;
     band.style.backgroundColor=msg.startsWith('지금')?'#98350bf2':charged?'#005450ed':'#052740cf';
    }
@@ -270,9 +272,10 @@
     camera.position.set(cx,height+(reduce?0:sin(14.52*t)*.029),dist);
     camera.rotation.set(-pitch,-aim*.017,feel*.00191,'YXZ');
    }
+   sea.update(t,dt,here,speed,aspect);
    camera.updateProjectionMatrix();
    if(!reduce)fx.style.opacity=String(min(.82,flashed*.76+(rush?.53:0)));
   }
-  return {item,shield,reward,animate,destroy(){for(const a of owned)a.dispose();band.remove();fx.remove()}};
+  return {item,shield,reward,animate,whistle:sea.whistle,destroy(){sea.destroy();for(const a of owned)a.dispose();band.remove();fx.remove()}};
  };
 })();
