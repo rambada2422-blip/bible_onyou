@@ -135,7 +135,7 @@
    renderer.setPixelRatio(min(devicePixelRatio||1,quality,Math.sqrt(1650000/(w*h))));
    renderer.setSize(w,h,false);
   }
-  const observer=new ResizeObserver(()=>{resize();renderer.render(scene,camera)});observer.observe(host);resize();
+  const observer=new ResizeObserver(()=>{resize();if(run)path.render();else renderer.render(scene,camera)});observer.observe(host);resize();
   const cloth=[0x26b6ba,0xce432a,0x384071,0xffbb42],boots=0x45282a,skin=0xedab71;
   function person(parent,x,z,mode=0,small=1){
    const g=add(parent,x,0,z),body=add(g),limbs=[],c=cloth[mode%4];
@@ -293,17 +293,9 @@
         p.crag('near',0xc0834d,5.24+rand()*.27,-.06,5.3*j-5.9,m,.42*m,m*1.37,rand());
        }
       }else{
-       for(let k=0;k<3;k++){
-        const x=side*(6.37+rand()*2.31),z=5*k-5.7+rand();
-        p.crag('near',k%2?0x9d452e:0xe79456,x,-.23,z,2.47,1.01+rand()*2.41,2.23,rand()*3);
-       }
        const ht=5+rand()*7;
        p.crag('far',i%3?0xae5132:0x9c4833,side*15,-.6,0,11,ht,16,i);
        p.crag('far',0xd97a40,side*23,-.7,5,16,ht*1.59,21,3.68*i);
-       if((i+(side>0?0:2))%4===0){
-        for(let j=0;j<4;j++)p(tub,j%2?0x185863:0xf1a542,side*7,1.6+j*1.4,1,1.18-j*.1,1.45,1.18-j*.1);
-        p(cone,0xffd56b,side*7,7.11,1,1.14,1.67,1.14);
-       }
       }
       if(ride){
        const x=(12+rand())*side;
@@ -333,10 +325,10 @@
      }
     }
    });
-   if(run)for(const side of [-1,1]){const sh=shadow(g,side*4.98,-3,5,1.91);sh.rotation.z=side*.35}
+
    segments.push(g);
   }
-  for(let i=0;i<11;i++)sector(i);
+  for(let i=0;i<(run?13:11);i++)sector(i);
 
 
   const gulls=[];
@@ -348,7 +340,7 @@
   const ark=ride?window.BOExpArk({T,basket,scene,reduce}):null;
   const prototypes={};
   const traps=ride?window.BOExpTraps({T,shadow,reduce}):null;
-  const nile=!sea?window.BOExpNile({T,scene,bend,shadow,reduce,desert:run}):null;
+  const nile=ride?window.BOExpNile({T,scene,bend,shadow,reduce}):null;
   if(ride)Object.assign(prototypes,traps.prototypes);
   function model(id,fn,lit=false){
    const g=new T.Group();mesh(g,fn,lit);prototypes[id]=g;
@@ -437,6 +429,7 @@
   function random(){return Math.random()}
   function generate(){
    if(ride)return chase.generate(api.stage());
+   if(run)return path.generate(api.stage());
    const i=s.seq++,stage=api.stage(),v=s.next,key=(i*13+stage*7+Math.floor(i/7)*3+s.seed+Math.floor(i/11)*(s.seed%7+1))%17;
    const good=i===0?0:[0,1,-1,0,-1,1,-1,0,1,0,1,-1,1,0,-1,1,0][key];
    const items=[];
@@ -461,7 +454,7 @@
   function action(){
    if(host.inert||locked||s.cool>0)return;
    if(ride)return chase.jump();
-   if(run){s.cool=.97;s.jump=.92}
+   if(run)return path.leap();
    if(sea){s.cool=6.8;s.power=2.65;markText('옆길 가족도 모여요!')}
    api.fx('good');spray(9,true);
   }
@@ -478,29 +471,30 @@
   const boost=keyButton('rw-action',actionName,action,actionName);
   const light=ride?window.BOExpLight({T,scene,camera,renderer,root,sky,sun,bounce,ambient,flat,s,reduce,segments,basket,scroll,offset,lightTime,bend}):null;
   const chase=ride?window.BOExpChase.create({s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}):null;
-  const path=!ride?window.BOExpPassage({T,scene,camera,root,run,s,api,add,mesh,shadow,frame,hero,heroId,reduce,bend,prototypes,walls,scroll,lightTime,markText,spray,edge,boost,sun,bounce,ambient}):null;
+  const path=!ride?window.BOExpPassage({host,renderer,friend,keyButton,note,objs,segments,label,detail,fill,sky,bar,T,scene,camera,root,run,s,api,add,mesh,shadow,frame,hero,heroId,reduce,bend,prototypes,walls,scroll,lightTime,markText,spray,edge,boost,sun,bounce,ambient}):null;
   function shortcuts(e){
    if(host.inert||locked||e.repeat||e.target.closest?.('.ex-strip,.ex-stop'))return;
    const k=e.key.toLowerCase();
    if(k==='arrowleft'||k==='a')move(-1);
    else if(k==='arrowright'||k==='d')move(1);
    else if(k==='arrowup'||k===' '||k==='w')action();
-   else if(ride&&(k==='shift'||k==='arrowdown'||k==='s'))chase.dash();
+   else if((ride||run)&&(k==='shift'||k==='arrowdown'||k==='s'))(run?path:chase).dash();
    else return;
    e.preventDefault();
   }
   if(!parade)document.addEventListener('keydown',shortcuts);
   let touch=null;
-  canvas.addEventListener('pointerdown',e=>{if(host.inert)return;canvas.setPointerCapture(e.pointerId);touch={x:e.clientX,y:e.clientY,id:e.pointerId,changed:false}});
+  canvas.addEventListener('pointerdown',e=>{if(host.inert||touch)return;canvas.setPointerCapture(e.pointerId);touch={x:e.clientX,y:e.clientY,id:e.pointerId,changed:false}});
   canvas.addEventListener('pointermove',e=>{
    if(host.inert||!touch||touch.id!==e.pointerId)return;
    if(touch.y-e.clientY>38){action();touch.changed=true;touch.y=e.clientY}
-   else if(ride&&e.clientY-touch.y>38){chase.dash();touch.changed=true;touch.y=e.clientY}
+   else if((ride||run)&&e.clientY-touch.y>38){(run?path:chase).dash();touch.changed=true;touch.y=e.clientY}
    const dx=e.clientX-touch.x;
    if(abs(dx)>32){move(Math.sign(dx)*(abs(dx)>64?2:1));touch.x=e.clientX;touch.changed=true}
   });
   canvas.addEventListener('pointerup',e=>{
-   if(touch&&!touch.changed&&!host.inert){
+   if(!touch||touch.id!==e.pointerId)return;
+   if(!touch.changed&&!host.inert){
     const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*2/r.width-1;
     let best=1e9;
     for(const k of [-1,0,1]){
@@ -510,7 +504,7 @@
    }
    touch=null;
   });
-  canvas.addEventListener('pointercancel',()=>touch=null);
+  canvas.addEventListener('pointercancel',e=>{if(touch?.id===e.pointerId)touch=null});
   function objective(kind){
    const mode=s.stage%3;
    if(kind==='star'&&mode===1||kind==='special'&&mode===0)s.quest++;
@@ -521,16 +515,17 @@
   }
   function pass(row,jump){
    if(ride)return chase.pass(row,jump);
+   if(run)return path.pass(row,jump);
    row.passed=true;
    const close=row.items.find(([k])=>abs(s.x-k*lane)<1.42);
    let type=row.items[0][1]==='fence'?'fence':close?.[1]||'empty';
    if(type==='fence'&&jump>=.43)type='jump';
    if(sea&&s.power>0&&row.items[0][1]==='friend')type='friend';
    if(type==='wheel')type='stone';
-   if(run&&type==='stone'&&jump>.64)type='jump';
+   
    if((type==='stone'||type==='fence')){
     if(path.shield())return;
-    s.combo=0;s.slow=.85;s.gap=run?s.gap-9:52;
+    s.combo=0;s.slow=.85;s.gap=52;
     api.fx('bad');markText(type==='fence'?'장벽 앞에서 점프!':'바위를 피해 봐!',true);return;
    }
    if(type==='empty'||type==='stone'){s.combo=0;return}
@@ -538,10 +533,7 @@
    s.combo++;s.picks++;
    const extra=min(5,Math.floor(s.combo/3));
    let points=10+extra;
-   if(type==='star'){
-
-    if(run)s.gap+=5;
-   }else if(type==='jump'){points+=6;s.gap+=7;markText('멋진 점프!  +'+points)}
+   if(type==='jump'){points+=6;s.gap+=7;markText('멋진 점프!  +'+points)}
    else if(type==='friend'){s.family=min(9,s.family+1);markText('가족이 모였어!  '+s.family+'팀')}
    else if(type==='gate'){points+=s.family*24;for(let i=0;i<s.family;i++)objective('special');markText(s.family?'가족 '+s.family+'팀 도착!  +'+points:'길을 찾았어!  +'+points);s.delivered+=s.family;s.family=0}
    if(s.combo%5===0&&type==='star')markText('★  '+s.combo+'연속  +'+points);
@@ -551,23 +543,24 @@
   }
   function stageChange(step){
    if(ride)return chase.stageChange(step);
+   if(run)return path.stageChange(step);
    if(s.stage!==step){s.picks=0;s.quest=0;s.spree=0}
    s.stage=step;
    if(!Number.isFinite(s.quest)){s.quest=0;s.spree=0}
-   s.goal=[0,12,4,run?2:6,15,6,run?3:7,19,7,run?4:9,22][step];
+   s.goal=[0,12,4,6,15,6,7,19,7,9,22][step];
    if(step>1){markText(step+'구간  ·  '+assignment()+' '+s.goal+'번');api.fx('win')}
-   api.hint(run?'점프로 장벽과 수레바퀴를 넘어! 3연속이면 질주!':'가족을 모아 푸른 문으로! 문 앞에서 모여라를 눌러 봐.');
+   api.hint('가족을 모아 푸른 문으로! 문 앞에서 모여라를 눌러 봐.');
   }
   let lastSpeed=0,slowFrames=0,samples=0,windowStart=0;
   function setText(elem,str){if(elem.textContent!==str)elem.textContent=str}
   function assignment(){
-   return s.stage%3===2?'연속':s.stage%3===0?(run?'점프 성공':'가족 도착'):(run?'돌파':'안내');
+   return s.stage%3===2?'연속':s.stage%3===0?'가족 도착':'안내';
   }
   function frameTick(dt){
    const t=api.time(),level=api.stage();
    if(s.stage!==level)stageChange(level);
    s.cool=max(0,s.cool-dt);s.slow=max(0,s.slow-dt);s.jump=max(0,s.jump-dt);s.power=max(0,s.power-dt);
-   const speed=parade?7.65:ride?chase.velocity(dt,t,level):(run?10.78+level*.664:8.8+level*.65)*(s.slow>0?.51:s.power>0&&run?1.29:1);
+   const speed=parade?7.65:ride?chase.velocity(dt,t,level):run?path.speed(dt,t,level):(8.8+level*.65)*(s.slow>0?.51:1);
    const ease=clamp((H-7)/15,0,1);
    const prevX=s.x; s.x+=(s.lane*lane-s.x)*(1-Math.exp(-dt*11.2));s.d+=speed*dt;
    const jump=ride?chase.jumpHeight(dt):(s.jump>0?sin(PI*s.jump/.92)*2.24:0);
@@ -592,20 +585,20 @@
      g.visible=!(row.passed&&(type==='star'||type==='friend'));
      g.position.set(bend(row.d)-here+k*lane,type==='star'?1.1+.14*sin(t*4+j):0,s.d-row.d);
      if(type==='star')g.rotation.y=sin(t*3)*.96;
-     if(!ride)path.item(g,type,t,row.d-s.d);
+     if(!ride)path.item(g,type,t,row.d-s.d,row,k);
     if(ride&&traps.prototypes[type])traps.animate(g,type,t,row.d-s.d,clamp(1-(row.d-s.d)/28,0,1));
     }
    }
    for(const wall of walls)wall.update(t,here);
    for(let i=0;i<segments.length;i++){
-    const idx=Math.floor(s.d/16)-2,d=(idx+(i-idx%11+11)%11)*16;
+    const count=segments.length,idx=Math.floor(s.d/16)-(run?4:2),d=(idx+(i-idx%count+count)%count)*16;
     const g=segments[i],left=bend(d-8),right=bend(d+8);
     g.position.set((left+right)/2-here,0,s.d-d);g.rotation.y=-Math.atan2(right-left,16);
     g.scale.z=Math.hypot(16,right-left)/16+.016;
    }
    if(!ride){
     cloudDrift(t,here);
-    if(run){dust?.update(dt,jump,here);nile.update(t,s.d,here,0,.9,speed)}
+    if(run)dust?.update(dt,jump,here);
    }
    if(ride){
     const lightNow=light.weather(t,dt);
@@ -620,7 +613,7 @@
    const lean=(s.x-prevX)/max(.01,dt);
    frame.position.y=jump;
    hero.position.set(s.x,0,0);
-   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t);else friend.update(dt,(run?2.54:2.07)*(s.slow>0?.68:1));
+   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t);else friend.update(dt,run?Math.min(4.4,speed*.25):2.07*(s.slow>0?.68:1));
    hero.rotation.y=clamp(-lean*.013,-.26,.26);
    frame.rotation.z=clamp(-lean*.008,-.17,.17);
    if(ride){
@@ -629,10 +622,6 @@
     if(parade)basket.visible=false;
     else ark.update(t,dt,s,ratio,bend,here);
    }else {
-    if(run){
-     s.gap=clamp(s.gap-dt*(1+.093*level),1,80);
-     if(s.gap<=1){s.combo=0;s.gap=26;s.slow=0;markText('샛길로 피했어! 다시 달리자.',true)}
-    }
     for(let i=0;i<party.length;i++){
      const p=party[i];p.g.visible=i<s.family;
      p.move(s.d*(run?1.01:1.12)+i*.42,jump>0)
@@ -659,11 +648,11 @@
    path?.animate(t,dt,ratio,lean,jump,speed,here);
    lastSpeed+=dt;
    if(lastSpeed>.1||!label.textContent){
-    if(ride){if(!parade)chase.hud(t,level)}else{
+    if(ride){if(!parade)chase.hud(t,level)}else if(run)path.hud(t);else{
     setText(label,level+'구간 · '+assignment()+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
-    setText(detail,run?'추격대 '+Math.ceil(s.gap)+'m 뒤':'함께 '+s.family+'팀 · 도착 '+s.delivered);
-    fill.style.width=clamp(run?s.gap*1.25:s.family*100/3,1,100)+'%';
-    setText(boost,s.cool>0&&(!run||s.cool>.4)?(run?'점프':actionName+' '+Math.ceil(s.cool)):actionName);
+    setText(detail,'함께 '+s.family+'팀 · 도착 '+s.delivered);
+    fill.style.width=clamp(s.family*100/3,1,100)+'%';
+    setText(boost,s.cool>0?actionName+' '+Math.ceil(s.cool):actionName);
     boost.classList.toggle('rw-cool',s.cool>0);
     edge.style.opacity=s.power>0?'1':'0';
     }
@@ -676,11 +665,11 @@
     samples=slowFrames=0;windowStart=t;
    }
    light?.reflect(parade?1:quality);
-   renderer.render(scene,camera);
+   if(run)path.render();else renderer.render(scene,camera);
   }
-  stageChange(api.stage());
-  frameTick(0);
-  return {tick:frameTick,destroy(){
+  try{stageChange(api.stage());frameTick(0)}catch(err){destroy();throw err}
+  return {tick:frameTick,destroy};
+  function destroy(){
    locked=true;observer.disconnect();document.removeEventListener('keydown',shortcuts);
    path?.destroy();ark?.destroy();light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
    const disposed=new Set();
@@ -690,7 +679,7 @@
    for(const o of [...new Set([...unit,...geo,flat,glow,shadowMat,fxMat])])o.dispose();
    for(const wall of walls)wall.mat.dispose();
    renderer.dispose();renderer.forceContextLoss();root.remove();
-  }};
+  }
  }
 })();
 

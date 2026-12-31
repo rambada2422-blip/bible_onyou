@@ -1,11 +1,12 @@
 /* 길 위의 병거와 바닷속 생물. 게임 4·5의 장식, 연속 성공, 호위 규칙. */
 (function(){
  'use strict';
- window.BOExpPassage=function({T,scene,camera,root,run,s,api,add,mesh,shadow,frame,hero,heroId,reduce,bend,prototypes,walls,scroll,lightTime,markText,spray,edge,boost,sun,bounce,ambient}){
+ window.BOExpPassage=function(options){
+  const {T,scene,camera,root,run,s,api,add,mesh,shadow,frame,hero,heroId,reduce,bend,prototypes,walls,scroll,lightTime,markText,spray,edge,boost,sun,bounce,ambient}=options;
   const {PI,sin,cos,max,min,abs,hypot,exp}=Math,clamp=(v,a,b)=>max(a,min(b,v)),tau=2*PI;
   const box=0,stone=1,tube=2,cone=3,orb=4,hoop=5;
   const gold=0xffbf42, pale=0xffe793, blue=0x166076,red=0xbd3021, umber=0x562719,black=0x28161e;
-  const root3=add(scene),owned=[],teams=[],seaLife=[];
+  const root3=add(scene),owned=[],seaLife=[];
   const own=a=>(owned.push(a),a);
   const clock={value:0},joy={value:0};
   const band=document.createElement('div');
@@ -52,93 +53,8 @@
    });
    return pivot;
   }
-  // A horse is articulated at the hip, knee, shoulder, neck and tail, and shares a single chariot axle.
-  function team(side){
-   const base=add(root3),cart=add(base),body=add(base,0,1.28,-2.24),neck=add(body,0,.11,-.69),tail=add(body,0,.04,.86);
-   const skin=side===1?0xb75423:0x63372d,cloth=side===1?blue:red;
-   mesh(body,p=>{
-    p(orb,skin,0,.01,0,.88,.96,2.32);
-    for(const z of [-.68,.68])p(orb,skin,0,-.02,z,.98,1.04,1.1);
-    p(orb,cloth,0,.16,.07,1.08,.85,1.46);
-    for(const a of [-1,1]){
-     p(box,cloth,a*.447,-.05,0,.095,.66,1.24);
-     for(const z of [-.51,.51])p(box,gold,a*.516,0,z,.07,.75,.09);
-     p(box,gold,a*.51,-.25,0,.07,.071,1.1);
-     p(box,pale,a*.519,.046,0,.057,.31,.31,.785);p(orb,red,a*.55,.046,0,.08,.16,.16);
-    }
-   });
-   mesh(neck,p=>{
-    p(orb,skin,0,.52,-.32,.66,1.48,.81,-.51);
-    p(orb,skin,0,1.09,-.74,.68,.74,.87);
-    p(orb,skin,0,.91,-1.04,.56,.6,.88,-.46);
-    p(orb,0x3d2522,0,.75,-1.35,.51,.38,.42);
-    for(let i=0;i<8;i++)p(orb,black,0,1.36-i*.135,-.46+i*.089,.22,.31,.43,-.51);
-    for(const a of [-1,1]){
-     p(cone,skin,a*.21,1.51,-.67,.19,.43,.24,-.2,0,-a*.28);
-     p(orb,black,a*.306,1.12,-.858,.083,.119,.12);
-     p(orb,0xffffed,a*.347,1.15,-.879,.034,.034,.034);
-     p(orb,gold,a*.35,1.14,-.6,.097,.26,.24);
-    }
-    p(orb,cloth,0,1.18,-.718,.739,.228,.907);
-    p(orb,gold,0,.83,-1.21,.6,.127,.32,-.51);
-    p(orb,cloth,0,.31,-.12,.86,.283,1.08,-.55);
-    p(orb,gold,0,.39,-.16,.89,.114,1.09,-.55);
-   });
-   mesh(tail,p=>{for(let j=0;j<5;j++)p(orb,black,(j-2)*.065,-.22,.41,.145,.23,1.27-j*.04,.38)});
-   const legs=[];
-   for(let i=0;i<4;i++){
-    const side=i%2?1:-1;
-    const upper=add(body,.272*side,-.05,i>1?.695:-.695),lower=add(upper,0,-.6,0);
-    mesh(upper,p=>p(orb,skin,0,-.245,0,.369,.83,.397));
-    mesh(lower,p=>{
-     p(tube,skin,0,-.24,0,.173,.56,.172);p(orb,skin,0,0,0,.204,.239,.211);
-     p(tube,pale,0,-.393,0,.212,.136,.212);p(orb,black,0,-.54,-.047,.231,.188,.34);
-    });
-    legs.push({upper,lower});
-   }
-   const wheels=[];
-   mesh(cart,p=>{
-    p(box,0x672b17,0,.779,0,1.59,.23,1.541);
-    for(let i=-5;i<=5;i++)p(box,i%2?0x9f3613:0xb8461d,i*.138,1.15,.664,.136,.722,.141);
-    for(const a of [-1,1]){
-     p(box,cloth,a*.717,1.17,0,.145,.77,1.434);
-     p(box,gold,a*.717,1.543,0,.158,.083,1.458);
-     p(tube,0x7f4223,a*.588,1.137,-1.71,.079,3.2,.083,1.59);
-     p(box,pale,a*.51,1.72,-2.22,.03,.03,3.31,.085);
-     p(box,gold,0,1.15+a*.328,.745,1.56,.102,.095);
-     for(let j=0;j<5;j++)p(box,j%2?blue:gold,a*(.17+j*.11),1.19-(j*.06),.759,.07,.29,.069,0,0,a*.74);
-    }
-    p(orb,pale,0,1.184,.794,.369,.369,.094);
-    p(orb,0xf88612,0,1.184,.839,.267,.267,.081);
-    p(tube,cloth,0,1.77,-.095,.63,1.07,.52);
-    for(let i=0;i<5;i++)p(tube,i%2?gold:cloth,0,1.96+i*.072,-.095,.68+i*.039,.076,.6+i*.024);
-    p(orb,0x955233,0,2.48,-.13,.553,.647,.565);
-    p(orb,blue,0,2.677,-.09,.721,.51,.702);
-    for(let k=-3;k<4;k++)p(box,k%2?gold:cloth,k*.096,2.386,.152,.099,.58,.119,.23,0,k*.041);
-    p(tube,gold,0,2.65,-.09,.749,.081,.75);
-    for(let i=0;i<7;i++)p(orb,red,0,3.16-i*.043,-.16+i*.093,.138,.488,.156,.69+i*.073);
-    for(const a of [-1,1]){
-     p(orb,0xbb7139,a*.389,2,-.251,.176,.213,.65,-.57);
-     p(orb,gold,a*.391,1.857,-.494,.206,.19,.145);
-    }
-   });
-   ribbon(cart,[.22,2.219,.174],1.14,.24,red,.46);
-   for(const a of [-1,1]){
-    const w=wheel(cart,a*.865,.74,0,.72);w.rotation.y=a*PI/2;wheels.push(w);
-   }
-   shadow(base,0,-.82,1.89,5.46);
-   teams.push({base,side,update(t,spd){
-    const u=t*12.9+side*2.1;
-    cart.position.y=abs(sin(u*1.18))*.063;
-    body.position.y=1.28+.092*sin(u);body.rotation.x=.072*cos(u);
-    tail.rotation.x=.14+.3*sin(u*.91);tail.rotation.y=.18*cos(u*.55);
-    neck.rotation.x=.107*cos(u+.492);
-    for(let j=0;j<4;j++){const a=u+j%2*.89+(j>=2?PI:0);legs[j].upper.rotation.x=.68*sin(a);legs[j].lower.rotation.x=(j<2?1:-1)*max(0,.88*cos(a))}
-    for(const w of wheels)w.rotation.z=spd*(-w.rotation.y*.9);
-   }});
-  }
   if(run){
-   team(1);team(-1);
+
    const g=prototypes.wheel=new T.Group();
    wheel(g,0,1.02,0,1.06);shadow(g,0,0,2.2,.79);
    const fence=prototypes.fence=new T.Group();
@@ -154,6 +70,9 @@
     for(let j=-1;j<2;j++)for(const a of [-1,1])p(box,0xc9fff1,j*2.86+a*.24,1.236,.21,.716,.167,.22,0,0,-a*.681);
    });
    shadow(fence,0,0,8.64,.99);
+   band.remove();fx.remove();
+   return window.BOExpPursuit(options,{ribbons,dispose(){for(const a of owned)a.dispose()}});
+
   }
   if(!run){
    // Project the moving crest in world coordinates. Foam, caustics and suspended particles 
@@ -280,18 +199,11 @@
   s.perfect=s.perfect||0;s.chains=s.chains||0;s.gates=s.gates||0;s.safe=s.safe||0;
   function burst(){flashed=.69;spray(33,true);api.fx('win')}
   function reward(type,row,jump){
-   if(run){
-    if(type==='jump'&&jump>1.81){s.perfect++;api.add(9);markText('정확한 점프!  +9');flashed=.47}
-    if(s.combo>0&&s.combo%3===0){
-     s.power=2.85;s.chains++;s.gap=min(80,s.gap+8);api.add(24);burst();markText('3연속!  바람 질주  +24');
-    }
-   }else{
     if(type==='gate'){
      s.gates++;flashed=.46;
      if(s.power>0){s.perfect++;s.safe=1;api.add(45);burst();markText('빛의 문!  보호막  +45')}
     }
     if(type==='friend'&&s.family===3&&s.cool<=0)markText('문 앞에서 모여라!');
-   }
   }
   function shield(){
    if(run?s.power<=0:!s.safe)return false;
@@ -314,14 +226,6 @@
    const rush=run&&s.power>0,charged=run?rush:s.safe||s.power>0;
    joy.value=charged?.7:flashed;
    for(const r of ribbons)r(u,speed,lean);
-   for(const z of teams){
-    const side=z.side,a=clamp((55-s.gap)/58,0,1);
-    z.base.scale.setScalar(.89);
-    const avoid=clamp((s.x*side-1.3)/1.56,0,1);
-    z.base.position.set(side*(3.38+.92*avoid+sin(u*1.54+side)*.135),0,1.43+(1-a)*2+side*.43+sin(u*1.27)*.45);
-    z.base.rotation.y=.047*sin(u*2.28);
-    z.update(u,s.d);
-   }
    for(const f of seaLife){
     if(f.bubbles){f.bubbles(u,here);continue}
     const {fish,k,whale,side}=f;

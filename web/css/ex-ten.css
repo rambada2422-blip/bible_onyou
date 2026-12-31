@@ -291,3 +291,40 @@ dialog.ex-ten{position:fixed;inset:0;margin:0;border:0;max-width:none;max-height
 .ex-ten .rw4 .rw-beads,.ex-ten .rw5 .rw-beads{top:20%;z-index:2}
 @media(min-aspect-ratio:17/10){.ex-ten .rw4 .rw-beads,.ex-ten .rw5 .rw-beads{top:16%;padding:3px 10px}}
 .ex-ten .ex-caption small{font-size:clamp(13px,1.7vh,16px)}
+
+/* 외길 추격전 · 같은 시각의 후방 카메라와 마지막 탈출 */
+.ex-ten .rw4{--esc-w:clamp(63px,22%,123px);--key:clamp(54px,9vh,78px)}
+.ex-ten .rw4 .rw-scene{padding:8px;align-items:flex-start}
+.ex-ten .rw4 :is(.rw-label,.rw-metric){border-radius:12px;padding:6px 11px;font:800 clamp(13px,1.55vw,19px)/1.2 var(--f-display);color:#fff5ce;background:linear-gradient(150deg,#193443fa,#092339e6);border:1px solid #ffd68a}
+.ex-ten .rw4 .rw-metric{background:#432113ed;color:#ffecbb;min-width:122px;text-align:center}
+.ex-ten .rw4 .rw-gauge{height:5px;margin-top:4px}
+.ex-ten .rw4 .rw-beads{top:64%;z-index:4;max-width:94%;padding:6px 13px;font-weight:800;font-size:clamp(14px,1.7vw,21px);border-radius:11px}
+.ex-ten .rw4 .esc-heat,.ex-ten .rw4 .esc-impact{position:absolute;pointer-events:none;inset:0;opacity:0;z-index:1;background:radial-gradient(ellipse,#9e170000 51%,#e1290533 75%,#8f1101b8)}
+.ex-ten .rw4 :is(.esc-glass,.esc-meter,.esc-tip,.esc-prize,.esc-danger){position:absolute;pointer-events:none;z-index:3;color:#fff5c9;text-align:center;white-space:nowrap;font:900 clamp(16px,2.1vw,29px)/1.24 var(--f-display);text-shadow:0 2px 3px #351500}
+.ex-ten .rw4 .esc-glass{outline:2px solid #ffdf90;box-shadow:0 0 0 5px #351d18,0 9px 11px #33120998,inset 0 0 12px 3px #1a050499;border-radius:3px}
+.ex-ten .rw4.esc-critical .esc-glass{outline-color:#ff5a26;box-shadow:0 0 0 4px #581b0e,0 0 21px 4px #ff4b14}
+.ex-ten .rw4 :is(.esc-meter,.esc-tip,.esc-prize,.esc-danger){left:50%;transform:translateX(-50%);padding:.26em .75em;background:#44200edb;border:1px solid #ffda7d;border-radius:10px}
+.ex-ten .rw4 .esc-prize{top:calc(var(--esc-top) + 42px);font-size:clamp(14px,1.65vw,22px);color:#fff198;background:#003b43df}
+.ex-ten .rw4 .esc-tip{top:13%}
+.ex-ten .rw4 .esc-danger{top:var(--esc-top);color:white;background:linear-gradient(120deg,#bc3109f5,#721510f2)}
+.ex-ten .rw4.esc-last .esc-danger{top:13%;font-size:clamp(21px,3.2vw,36px)}
+.ex-ten .rw4 .esc-meter{top:69%;color:white;background:#871d0ef0}
+.ex-ten .rw4 :is(.esc-danger,.esc-tip,.esc-meter,.esc-prize):empty{display:none}
+.ex-ten .rw4 button.rw-key{width:clamp(48px,16vw,78px);height:min(15%,clamp(48px,16vw,78px));font-size:32px;z-index:4}
+.ex-ten .rw4 button.rw-key:is(.rw-action,.esc-dash){bottom:3%;height:min(14%,clamp(52px,9vh,72px));width:var(--esc-w);margin:0;border-radius:20px;font-size:clamp(16px,2.25vw,25px);font-weight:900}
+.ex-ten .rw4 button.rw-key.rw-action{left:calc(50% - var(--esc-w) - 5px)}
+.ex-ten .rw4 button.rw-key.esc-dash{left:calc(50% + 5px);background:linear-gradient(to top,#00928c var(--fuel),#082e40 var(--fuel));color:#fff}
+.ex-ten .rw4 button.rw-key.esc-dash.ready{background:linear-gradient(155deg,#23cbb4,#006361 76%);border-color:#baffef;box-shadow:inset 0 3px 3px #fff4,0 4px 0 #052634}
+.ex-ten .rw4 button.rw-key:is(.esc-now,.urgent){box-shadow:0 0 0 3px white,0 0 19px 6px #ff9f1c}
+.ex-ten .rw4 button.rw-key.esc-dash.urgent{color:white;background:linear-gradient(145deg,#fa7204,#bb1506);border-color:#ffeb6f}
+.ex-ten .rw4.esc-dead button.rw-key{opacity:.4}
+@media(max-height:500px){
+ .ex-ten .rw4 .rw-scene{padding:4px}
+ .ex-ten .rw4 button.rw-key.rw-left{left:3%}
+ .ex-ten .rw4 button.rw-key.rw-right{right:3%}
+ .ex-ten .rw4 .esc-prize{display:none}
+ .ex-ten .rw4 .esc-meter{top:63%}
+ .ex-ten .rw4 .rw-beads{left:4%;transform:none;top:52%;font-size:14px}
+ .ex-ten .rw4 .esc-tip,.ex-ten .rw4.esc-last .esc-danger{top:6%}
+}
+
