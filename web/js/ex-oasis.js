@@ -39,6 +39,11 @@
 .exOasis.eo-wide{flex-direction:row-reverse}
 `;
   function create(host,api,s,id,title,setup) {
+    // 같은 지도 생성기, 저장 좌표와 채점 규칙을 두 화면에서 공유한다.
+    if((id===6||id===8)&&window.BOExpSprings){
+      const play=window.BOExpSprings({host,api,s,id,title,setup});
+      if(play)return play;
+    }
     const root=document.createElement('div');root.className='exOasis';
     root.innerHTML='<style>'+style+'</style><div class="eo-top"><div class="eo-state"><strong class="eo-name"></strong><span class="eo-count"></span><span class="eo-minute"></span></div><button type="button"></button><div class="eo-track"><div></div></div></div><div class="eo-field"><canvas tabindex="0" role="application"></canvas><div class="eo-toast" role="status" hidden></div></div>';
     host.append(root);

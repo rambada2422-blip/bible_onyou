@@ -5,14 +5,14 @@
  const scenes=[null,
   ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 쫓자! 함정·나무는 점프, 모래늪은 질주, 코브라·회오리는 옆길로! 폭풍이 오면 3번 성공해!','낙타 추격과 장애물은 탐험대가 상상한 놀이야.'],
   ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','휘파람으로 가까운 양을 모아 봐! 멀리 있는 양은 손으로 콕 눌러. 다 모이면 ‘우리로’!','목장의 풍경과 휘파람, 금방울 양은 상상한 거야.'],
-  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','그루터기를 모으고 반죽해 틀을 눌러 봐. 10분 동안 몇 장을 만들 수 있을까?','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
-  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','바위를 피하고 낮은 장벽은 뛰어넘자. 별을 모으면 추격대가 멀어져!','달리기 코스와 장애물은 상상한 거야.'],
-  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','길을 바꿔 가족을 만나고 푸른 문에서 함께 건너자. 바위는 피해야 해!','가족을 모으는 길과 빛의 문은 상상한 거야.'],
-  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','조각을 돌려 물이 흐르는 길을 이어 보자.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
-  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','바구니를 움직여 흰 만나를 받아. 갈색 돌은 피하고 쉬는 날도 기억하자.','바구니 조작과 점수는 놀이 규칙이야.'],
-  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','바위에서 물동이를 채워 물방울 표시가 있는 장막으로 가져다주자.','미로와 배달 순서는 상상한 거야.'],
+  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','그루터기와 흙, 물을 모아 반죽해 봐. 반짝이는 번호대로 찍으면 벽돌 한 장 더!','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
+  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','별을 모으고 수레바퀴와 장벽을 뛰어넘어. 세 번 연속 성공하면 바람 질주!','달리기 코스와 장애물은 상상한 거야.'],
+  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','가족을 모아 푸른 문으로 데려가! 문 앞에서 모여라를 누르면 보호막이 생겨.','가족을 모으는 길과 빛의 문은 상상한 거야.'],
+  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','수로를 톡톡 돌려 샘과 나무를 이어 봐. 새싹이 있으면 물도 줘!','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
+  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','하얀 만나가 오는 길을 눌러 받아 봐. 돌은 피하고 황금 만나는 닿을 때 한 번 더 눌러!','바구니 조작과 점수는 놀이 규칙이야.'],
+  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','물방울이 있는 장막을 누르면 물을 담아 배달해. 긴 길에서는 바람 질주!','미로와 배달 순서는 상상한 거야.'],
   ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛나는 그림의 순서를 기억하고, 뒤집힌 카드의 짝도 찾아보자.','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
-  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','본보기의 색과 무늬를 살펴 같은 모습으로 짜 보자.','색실 퍼즐의 모양은 놀이를 위해 그렸어.']
+  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','실타래를 끌어 빈칸에 놓아 봐. 도움 없이 한 판을 완성해 볼까?','색실 퍼즐의 모양은 놀이를 위해 그렸어.']
  ];
  const DURATION=600,ns='bo:ex10:v1:',cache=new Map();
  let volatile=false;
@@ -33,6 +33,7 @@
  function record(n){const r=read('best'+n);return r&&Number.isSafeInteger(r.best)&&r.best>=0?r:null}
  // 별은 성경 지식이나 이스라엘 백성의 성취를 평가하지 않는다. 저장한 최고 점수만 사용한다.
  const goals=[null,[1000,3200],[780,2250],[90,280],[860,2810],[1040,3630],[490,1760],[390,1040],[710,2390],[400,1200],[270,910]];
+ const activities=['','낙타 경주','무리 모으기','반죽과 찍기','병거 추격전','가족 구출','수로 퍼즐','순발력','길 찾기','기억 퍼즐','무늬 짜기'];
  const crew=['choeon','hyu','onwoo'];
  function rank(n,x){return !x?0:x>=goals[n][1]?3:x>=goals[n][0]?2:1}
  function stars(n,x){
@@ -41,7 +42,7 @@
   for(let j=0;j<3;j++)row.append(el('i',{class:j<count?'ex-glint':''}));
   return row;
  }
- function stats(n){const r=saved(n),best=record(n);return r?'이어서 '+clock(DURATION-r.elapsed):best?'완주 · '+best.best+unit(n):'10분'}
+ function stats(n){const r=saved(n),best=record(n);return r?'이어서 '+clock(DURATION-r.elapsed):best?'완주 · '+best.best+unit(n):activities[n]+' · 10분'}
  function done(){return scenes.slice(1).filter((_,i)=>record(i+1)).length}
  function btn(cls,label,click){return el('button',{type:'button',class:cls,text:label,on:{click}})}
  function tile(n){
@@ -100,7 +101,7 @@
   }
   function info(n){
    const [name,verse,bible,goal,note]=scenes[n],r=saved(n);
-   const run=[1,2,4,5].includes(n),names=['최온','휴','온우'];
+   const run=[1,2,4,5,8].includes(n),names=['최온','휴','온우'];
    let chosen=r?.data?.kid??(n===4?1:n===5?2:0);
    const cardArt=tile(n);
    function showcase(){
@@ -140,6 +141,17 @@
     el('div',{class:'ex-actions'},go,btn('ex-nav','목록',menu),r?reset:null)))));
    showcase();
   }
+  function highlights(n,d){
+   switch(n){
+    case 3:return '벽돌 틀 '+(d.batches||0)+'판 완성 · 최고 '+(d.best||0)+'판 연속';
+    case 6:return '샘까지 이어진 물길 '+(d.round||0)+'개';
+    case 7:return '거둔 만나 '+(d.collected||0)+'몫 · 황금 만나 '+(d.bullseye||0)+'번';
+    case 8:return '배달한 물 '+(d.total||0)+'동이 · 야영지 '+(d.round||0)+'곳 완료';
+    case 9:return '기억 여행 '+(d.wins||0)+'판 성공';
+    case 10:return '완성한 직물 '+(d.count||0)+'장';
+    default:return '';
+   }
+  }
   function summary(n,score,prior,who,data){
    const best=record(n);
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre ex-summary'},tile(n),
@@ -147,6 +159,9 @@
     el('strong',{text:prior&&score>prior.best?'최고 기록을 깼어요!':'최고 '+(best?.best||0)+unit(n)+'  ·  완주 '+done()+'/10'}),
     n===1?el('p',{text:'바구니 '+data.rescues+'회 · 점프 '+data.leaps+'회 · 모래 돌파 '+data.dunes+'회 · 최고 '+data.longest+'연속 · 폭풍 탈출 '+(data.escapes||0)+'회 · 아슬아슬 '+(data.narrow||0)+'회'}):null,
     score<goals[n][1]?el('p',{text:'다음 별까지 '+((!score?1:score<goals[n][0]?goals[n][0]:goals[n][1])-score)+unit(n)+' 남았어!'}):null,
+    highlights(n,data)?el('p',{text:highlights(n,data)}):null,
+    n===4&&data.chains!=null?el('p',{text:'바람 질주 '+data.chains+'회 · 정확한 점프 '+data.perfect+'회'}):null,
+    n===5&&data.gates!=null?el('p',{text:'가족 '+data.delivered+'팀 도착 · 빛의 문 보너스 '+data.perfect+'회'}):null,
     n===2?el('p',{text:'돌아온 양 '+(data.total||0)+'마리 · 완성한 목장 '+(data.wave||0)+'곳'}):null,
     done()===10?btn('ex-gold','탐험대 기념사진 보기',postcard):null,
     el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
@@ -230,13 +245,14 @@
    document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pause);
    host.focus({preventScroll:true});stash();raf=requestAnimationFrame(frame);
   }
-  if(first===1||first===2)info(first);else menu();
+  if(first>=1&&first<=10)info(first);else menu();
  }
  BO.exodusTen={entry,open};
  // Open the game shelf directly from the phone link, without creating a saved run.
  const target=new URLSearchParams(location.search).get('adventure');
- if((target==='10'||target==='1'||target==='2')&&!location.hash){
-  window.addEventListener('load',()=>{const b=document.getElementById('ex-open');if(b&&!document.querySelector('dialog[open]'))open(b,Number(target))},{once:true});
+ const focus=new URLSearchParams(location.search).get('play');
+ if((/^(?:[1-9]|10)$/.test(target)||/^(?:[1-9]|10)$/.test(focus))&&!location.hash){
+  window.addEventListener('load',()=>{const b=document.getElementById('ex-open');if(b&&!document.querySelector('dialog[open]'))open(b,/^(?:[1-9]|10)$/.test(focus)?Number(focus):target==='10'?0:Number(target))},{once:true});
  }
 })();
 

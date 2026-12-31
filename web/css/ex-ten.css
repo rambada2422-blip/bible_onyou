@@ -287,3 +287,7 @@ dialog.ex-ten{position:fixed;inset:0;margin:0;border:0;max-width:none;max-height
 .ex-ten .hb3 .hb-sign,.ex-ten .hb3 .hb-target{transition:background-color .18s;line-height:1.25}
 .ex-ten .hb3 .hb-pop{z-index:2}
 @media(max-width:480px){.ex-ten .hb3 .hb-toast{font-size:14px;max-width:94%;white-space:normal}}
+
+.ex-ten .rw4 .rw-beads,.ex-ten .rw5 .rw-beads{top:20%;z-index:2}
+@media(min-aspect-ratio:17/10){.ex-ten .rw4 .rw-beads,.ex-ten .rw5 .rw-beads{top:16%;padding:3px 10px}}
+.ex-ten .ex-caption small{font-size:clamp(13px,1.7vh,16px)}

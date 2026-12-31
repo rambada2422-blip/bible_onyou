@@ -1,7 +1,7 @@
 /* 나일 강둑. 거리에 따라 같은 메시를 순환시킨다. 길과 바구니 쪽은 열린 채로 둔다. */
 (function(){
  'use strict';
- window.BOExpNile=function({T,scene,bend,reduce}){
+ window.BOExpNile=function({T,scene,bend,reduce,desert=false}){
   const root=new T.Group();root.name='Nile banks';scene.add(root);
   const sun=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const {sin,cos,PI}=Math, tau=PI*2;
@@ -338,9 +338,10 @@
     const rnd=()=>((number=Math.imul(number,1664525)+1013904223>>>0)/4294967296);
     const nearX=[-8.95,-7.42,-8.58][seed];
     datePalm(nearX,[5.7,-3.33,.64][seed],[7.33,6.27,8.04][seed],[2.54,1.47,2.13][seed],seed,false,far);
-    datePalm(18.4+seed,[.12,-3.47,1][seed],[7.93,8.35,6.96][seed],-1.6+seed*.37,seed+3,true,far);
-    if(seed===0)datePalm(19.8,-5.95,5.25,1.58,7,true,far);
-    if(seed===2)datePalm(5.25,-4.58,6.81,1.83,8,false,far);
+    if(desert)datePalm(7.76+seed*.63,-1.56+seed*2,7.51-1.27*seed,-1.31,seed+2,false,far);
+    if(!desert)datePalm(18.4+seed,[.12,-3.47,1][seed],[7.93,8.35,6.96][seed],-1.6+seed*.37,seed+3,true,far);
+    if(!desert&&seed===0)datePalm(19.8,-5.95,5.25,1.58,7,true,far);
+    if(!desert&&seed===2)datePalm(5.25,-4.58,6.81,1.83,8,false,far);
     // Side standards behind the shoulder, with carved finials and double staffs.
     const side=seed===0?1:-1,x=5.36*side,z=seed===0?-4.46:4.15;
     if(seed!==2){
@@ -352,6 +353,7 @@
      slab(0xe9a441,x+side*.61,h,z,1.71,.071,.09);
      pennant(x+side*.65,h,z+.086,1.18,2.95,seed===0?0x993226:0x14396d);
     }
+    if(desert)return;
     // Curving leaf blades, with dusky bases and yellow-green lifted tips.
     function flax(x,z,h,shade){
      mark(reed,(u,y)=>Math.min(y*y*.56,1.13));
@@ -584,7 +586,7 @@
    });
   }
   const coast=[edge(0),edge(1),edge(2)],horizon=coast.map((_,i)=>edge(i,true));
-  const sails=palettes.map((p,i)=>vessel(p,i%2===0));
+  const sails=desert?[]:palettes.map((p,i)=>vessel(p,i%2===0));
   const arches=palettes.map(gate), skyline=[monument(0),monument(1),monument(2)];
   const pool=(count,shapes)=>{
    const group=new T.Group();root.add(group);
@@ -594,7 +596,7 @@
    });
   };
   // Retain each geometry in the scene for the race's shared geometry disposal pass.
-  const banks=pool(9,coast),boats=pool(4,sails),gates=pool(4,arches),landmarks=pool(3,skyline);
+  const banks=pool(9,coast),boats=pool(desert?0:4,sails),gates=pool(4,arches),landmarks=pool(3,skyline);
   // One depth-tested additive pass. Light anchors share their owner's transform;
   // the full-size billboards are reserved for the few lamps near the rider.
   const anchors=[...banks,...boats,...gates,...landmarks].filter(m=>m.geometry.userData.lights.length);
