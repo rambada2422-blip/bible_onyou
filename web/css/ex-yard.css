@@ -1,0 +1,47 @@
+/* 나일강가 흙벽돌 일터 */
+.ex-ten .ex-art.yard-photo:before,.ex-ten .ex-card>.ex-art.yard-photo:before{background:url('../assets/yard-dawn.webp') 54% 47%/cover no-repeat}
+.brick-yard{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;isolation:isolate;background:#76cae8;font:clamp(14px,1.45vw,19px)/1.2 var(--f-display)}
+.brick-yard [hidden]{display:none!important}
+.brick-yard .yard-view{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.brick-yard .yard-count,.brick-yard .yard-guide,.brick-yard .yard-toast{position:absolute;top:12px;color:#fff9e0;background:#08244edb;padding:9px 14px;border-radius:23px;border:1px solid #fff9bf99;box-shadow:0 3px 10px #10223539;pointer-events:none;min-height:37px;display:flex;align-items:center;z-index:3;text-shadow:0 1px #071833}
+.brick-yard .yard-count{right:12px;gap:6px;color:#ffeb9b;padding-block:7px}
+.brick-yard .yard-guide{left:12px}
+.brick-yard .yard-toast{left:50%;top:18%;max-width:88%;width:max-content;text-align:center;transform:translateX(-50%);background:#07394fec;color:#fff6d0;border-color:#ffd761;z-index:5;padding:10px 16px}
+.ex-ten .brick-yard button{display:inline-flex;align-items:center;justify-content:center;font-family:inherit;touch-action:manipulation;line-height:1.15;letter-spacing:-.015em;cursor:pointer;box-sizing:border-box}
+.ex-ten .brick-yard button.yard-mark{position:absolute;transform:translate(-50%,-50%);height:44px;min-width:68px;padding:0 13px;gap:6px;background:#082941dd;color:#fffdf4;border:1.5px solid #fffae4df;border-radius:24px;font-size:clamp(14px,1.4vw,18px);white-space:nowrap;box-shadow:0 3px 9px #001a3a66;z-index:2}
+.ex-ten .brick-yard button.yard-mark:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);width:13px;height:10px;background:#fdf7df;clip-path:polygon(0 0,100% 0,50% 100%)}
+.ex-ten .brick-yard button.yard-mark.yard-dest{background:linear-gradient(#fff3ac,#ffbc37);color:#4f280e;border-color:white;box-shadow:0 4px 10px #66320a80,0 0 16px #fff38569}
+.ex-ten .brick-yard button.yard-mark.yard-dest:after{background:#ffcf53}
+.ex-ten .brick-yard button.yard-mark:active{filter:brightness(1.13)}
+.ex-ten .brick-yard .yard-do{position:absolute;bottom:clamp(20px,4vh,48px);right:clamp(16px,4vw,62px);padding:0 clamp(15px,2vw,27px);min-width:128px;height:clamp(58px,8dvh,78px);font-size:clamp(18px,2vw,25px);gap:8px;background:linear-gradient(#fff4a4,#ffb121);color:#492108;border-radius:36px;border:2px solid #fffee2;box-shadow:0 4px 0 #994d16,0 8px 22px #24190065}
+.ex-ten .brick-yard .yard-do.yard-walking{background:#092740ab;color:white;box-shadow:none;border:1px solid #ffe7ac}
+.ex-ten .brick-yard .yard-do strong{font-weight:400}
+.ex-ten .brick-yard .yard-do span{display:flex;align-items:center}
+.ex-ten .brick-yard .yard-do svg{width:26px;height:26px}
+.brick-yard .yard-stick{touch-action:none;position:absolute;left:clamp(15px,3.7vw,54px);bottom:clamp(13px,3dvh,38px);width:clamp(86px,14vh,122px);aspect-ratio:1;border:2px solid #fffde1aa;border-radius:50%;background:radial-gradient(#092b439a,#001d4180);box-shadow:inset 0 0 0 6px #fbffff26,0 3px 14px #06234536;display:grid;place-items:center}
+.brick-yard .yard-stick:before{content:'';position:absolute;inset:3px;background:#fffde5cc;clip-path:polygon(43% 10%,50% 3%,57% 10%,43% 10%,43% 90%,57% 90%,50% 97%,43% 90%);pointer-events:none}
+.brick-yard .yard-stick:after{content:'';position:absolute;inset:3px;background:#fffde5cc;clip-path:polygon(10% 43%,3% 50%,10% 57%,10% 43%,90% 43%,97% 50%,90% 57%,90% 43%);pointer-events:none}
+.brick-yard .yard-nub{width:49%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#fffef1ee,#c6e6ffbc);border:2px solid #f8fffc;box-shadow:0 3px 7px #0621487d,inset 0 -5px #2c506246;pointer-events:none}
+.brick-yard .yard-meter{position:absolute;bottom:calc(clamp(20px,4vh,48px) + clamp(58px,8dvh,78px) + 18px);right:clamp(16px,4vw,62px);width:clamp(141px,24vw,222px);height:17px;border:2px solid white;border-radius:20px;background:linear-gradient(90deg,#102a40e0 31%,#ffcb31 31% 69%,#102a40e0 69%);box-shadow:0 3px 10px #0005}
+.brick-yard .yard-tick{position:absolute;top:-6px;height:25px;width:6px;background:#fff;border-radius:7px;transform:translateX(-50%);box-shadow:0 0 4px #011218}
+.brick-yard .yard-forms{position:absolute;bottom:clamp(22px,4vh,56px);left:50%;transform:translateX(-50%);display:flex;gap:clamp(6px,1vw,14px)}
+.ex-ten .brick-yard .yard-seal{width:clamp(48px,7vw,75px);height:clamp(49px,6vw,68px);border-radius:14px;border:2px solid #fff2c6;background:#0a2f4cda;color:white;font-size:clamp(21px,2.6vw,30px);box-shadow:0 4px 8px #47110065}
+.ex-ten .brick-yard .yard-seal.yard-now{background:linear-gradient(#fff49f,#ffb422);color:#642701;box-shadow:0 0 18px #ffd000,inset 0 -3px #c76408;transform:translateY(-5px)}
+.ex-ten .brick-yard .yard-seal:disabled{background:#136350c7;color:#dbffff;border-color:#94dfc9}
+.ex-ten .ex-wide .brick-yard :is(.yard-count,.yard-guide){display:none}
+@media(max-width:620px){
+ .ex-ten .brick-yard button.yard-mark{font-size:14px;padding:0 10px;gap:4px;min-width:57px;height:44px}
+ .brick-yard .yard-mark svg{width:17px;height:17px}
+ .brick-yard .yard-stick{width:89px}
+ .brick-yard .yard-forms{bottom:24px}
+ .brick-yard:has(.yard-forms:not([hidden])) .yard-stick{width:60px;bottom:88px;opacity:.62}
+}
+@media(max-height:500px){
+ .brick-yard .yard-stick{width:72px;bottom:10px}
+ .ex-ten .brick-yard .yard-do{height:49px;bottom:14px}
+ .brick-yard .yard-toast{top:9%}
+ .brick-yard .yard-guide,.brick-yard .yard-count{top:5px;min-height:32px;padding:5px 10px}
+ .brick-yard .yard-meter{bottom:76px}
+}
+@media(max-width:355px){.brick-yard .yard-mark svg{display:none}}
+

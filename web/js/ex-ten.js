@@ -5,7 +5,7 @@
  const scenes=[null,
   ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 쫓자! 통나무는 점프하고 코브라는 피해. 금빛 문에서 깃털 셋을 모으면 날아갈 수 있어!','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
   ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가까운 양은 휘파람으로, 먼 양은 ‘콩이 출동’으로 불러! 8초 안에 ‘우리로’ 데려가면 보너스!','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
-  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','재료를 모아 반죽하고 번호대로 찍어! 두 번째 판부터 금빛에 맞춰 저으면 벽돌이 더 생겨.','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
+  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','재료 이름을 누르면 그곳으로 달려가! 그루터기와 흙, 물을 모아 반죽하고 나무 틀로 벽돌을 찍어 봐.','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
   ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','병거가 바로 뒤에 있어! 별을 따라 달리고 울타리는 점프해. 가까워지면 질주!','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
   ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','세 가족을 모아 진주를 채워! 빛의 문이 가까워지면 ‘모여라’를 눌러 고래의 응원을 받아.','고래와 진주, 빛의 문은 상상한 거야.'],
   ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 오른쪽 나무까지 물길을 이어! 금빛 연꽃이 피면 눌러서 보너스를 받아.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
@@ -33,7 +33,7 @@
  function record(n){const r=read('best'+n);return r&&Number.isSafeInteger(r.best)&&r.best>=0?r:null}
  // 별은 성경 지식이나 이스라엘 백성의 성취를 평가하지 않는다. 저장한 최고 점수만 사용한다.
  const goals=[null,[1000,3200],[780,2250],[90,280],[860,2810],[1040,3630],[490,1760],[390,1040],[710,2390],[400,1200],[270,910]];
- const activities=['','낙타 경주','무리 모으기','반죽과 찍기','협곡 탈출','가족 구출','수로 퍼즐','순발력','길 찾기','기억 퍼즐','무늬 짜기'];
+ const activities=['','낙타 경주','무리 모으기','마을에서 벽돌 만들기','협곡 탈출','가족 구출','수로 퍼즐','순발력','길 찾기','기억 퍼즐','무늬 짜기'];
  const crew=['choeon','hyu','onwoo'];
  function rank(n,x){return !x?0:x>=goals[n][1]?3:x>=goals[n][0]?2:1}
  function stars(n,x){
@@ -46,7 +46,7 @@
  function done(){return scenes.slice(1).filter((_,i)=>record(i+1)).length}
  function btn(cls,label,click){return el('button',{type:'button',class:cls,text:label,on:{click}})}
  function tile(n){
-  return el('div',{class:n===1?'ex-art ex-camel-art':'ex-art','aria-hidden':'true',style:'--ex-x:'+((n-1)%2*100)+'%;--ex-y:'+Math.floor((n-1)/2)*25+'%'});
+  return el('div',{class:n===1?'ex-art ex-camel-art':n===3?'ex-art yard-photo':'ex-art','aria-hidden':'true',style:'--ex-x:'+((n-1)%2*100)+'%;--ex-y:'+Math.floor((n-1)/2)*25+'%'});
  }
  let soundContext;
  function fx(type){
@@ -190,7 +190,7 @@
    const halt=btn('ex-nav ex-pause','Ⅱ',pause);halt.setAttribute('aria-label','일시정지');
    const strip=el('div',{class:'ex-strip'},el('div',{class:'ex-name',text:n+'  '+scenes[n][0]}),timer,score,sound,halt,bar);
    const screen=el('div',{class:'ex-round'},strip,host,hint);
-   if([1,2,4,5].includes(n)){
+   if([1,2,3,4,5].includes(n)){
     const view=btn('ex-nav ex-lens','',()=>wide(!screen.classList.contains('ex-wide')));
     const label=strip.querySelector('.ex-name');
     const icon='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';

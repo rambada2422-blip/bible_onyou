@@ -62,9 +62,15 @@ const cases=process.argv.slice(4).map(Number);
    await shot('start');
    const tap=async selector=>p.locator(selector).tap();
    if(n===3){
-    for(const i of [0,0,0,1,2])await tap('[data-mat="'+i+'"]');
-    for(let i=0;i<3;i++)await tap('.hv-mix');
-    for(const i of [0,1,2])await tap('[data-form="'+i+'"]');
+    assert.equal(await p.locator('.brick-yard canvas').count(),1);
+    await tap('[data-mat="0"]');await step(24);
+    assert.equal(await p.evaluate(()=>window.state.got[0]),1);
+    for(let i=0;i<2;i++){await tap('.yard-do');await step(5)}
+    for(const k of [1,2]){await tap('[data-mat="'+k+'"]');await step(26)}
+    await tap('.yard-do');await step(24);
+    for(let i=0;i<3;i++){await tap('.yard-do');await step(5)}
+    await tap('.yard-do');await step(22);
+    for(const i of [0,1,2]){await tap('[data-form="'+i+'"]');await step(4)}
     assert.equal((await step(3)).score,4);
    }
    if(n===6)await tap('.sp3-dash');
