@@ -280,26 +280,53 @@
    guidance();
   }
 
-  function cameraPose(t,dt,H,ratio,lean,jump,bend){
+  let tracking,widen=0;
+  function cameraPose(t,dt,H,ratio,lean,jump,bend,target){
    const portrait=ratio<.94;
    const width=clamp((H-7.4)/13,0,1);
-   const dist=Math.max(9.55,H*.76);
-   let height=4.88+width*1.71;
+   const dist=clamp(6.29/ratio,8.25,16.4);
+   let height=4.42+width*.93;
    let intro=reduce?0:clamp(1-(t-.55)/2.6,0,1);
    intro=intro*intro*(3-2*intro);
-   const yaw=-intro*2.13+(reduce?0:(1-intro)*(.139+.073*Math.sin(s.d*.035)));
    const boom=dist*(1-intro)+(portrait?6.92:5.56)*intro;
-   const fov=58+(reduce?0:accelerating*6.2+3.1*Math.min(1,s.fever)+s.storm*2.7-dramatic*7);
-   // Sweep past the near bank without clipping through its torch baskets.
-   const near=.15+Math.min(1,intro*1.9)*(portrait?3.92:3.16);
-   if(Math.abs(camera.fov-fov)>.1||camera.near!==near){camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()}
+   let fov=57+(reduce?0:accelerating*6+2.8*Math.min(1,s.fever)+s.storm*2.4-dramatic*5);
+   const player=s.x*(intro+.54*(1-intro))+(1-intro)*.39;
+   // Frame both targets. A fixed yaw put the basket off the edge on narrow phones.
+   const curve=Math.atan2(bend(s.d+17)-bend(s.d),17);
+   const x=target.x-player,z=Math.max(10,-target.z),r=Math.hypot(x,z);
+   const offset=clamp(ratio*.305,.122,.296);
+   const aim=Math.atan(offset)-Math.atan2(x,z)+Math.asin(clamp(offset*dist/(r*Math.sqrt(1+offset*offset)),0,.46));
+   const goal=clamp(aim,-curve-(portrait?.29:.18),-curve+(portrait?.07:.12));
+   if(tracking===undefined||intro>.91)tracking=goal;
+   tracking+=(goal-tracking)*(1-Math.exp(-dt*6.5));
+   let pan=tracking+(reduce?0:.014*Math.sin(s.d*.035));
+   if(portrait){
+    // Keep all three paths readable before a decision, even in a tight outside turn.
+    const limit=ratio*.478,scale=dist*limit/Math.sqrt(1+limit*limit),alpha=Math.atan(limit);
+    for(const ahead of [6,11,17,25,34]){
+     const left=bend(s.d+ahead)-bend(s.d)-player-2.86;
+     const minYaw=-alpha-Math.atan2(left,ahead)-Math.asin(Math.min(.98,scale/Math.hypot(left,ahead)));
+     pan=Math.max(pan,minYaw);
+    }
+    // The basket has width too. Share any remaining framing error between both
+    // edges and widen a little on a hairpin rather than panning past the target.
+    const rim=ratio*.402;
+    const right=Math.atan(rim)-Math.atan2(x,z)+Math.asin(clamp(rim*dist/(r*Math.sqrt(1+rim*rim)),0,.65));
+    const excess=Math.max(0,pan-right);
+    pan-=.57*excess;
+    const expand=Math.min(11,excess*70);
+    widen+=(expand-widen)*(1-Math.exp(-dt*(widen<expand?14:4)));
+    fov+=widen;
+   }
+   const yaw=-intro*2.13+(1-intro)*pan;
+   const near=.2+Math.min(1,intro*1.9)*(portrait?3.92:3.16)+(1-intro)*Math.max(0,Math.abs(Math.sin(yaw)*boom+player)-2.6)*.72;
+   if(Math.abs(camera.fov-fov)>.1||Math.abs(camera.near-near)>.005){camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()}
    height=height*(1-intro)+1.95*intro;
-   const offset=(reduce?0:Math.sin(s.d*.76)*.027+shake*.32*Math.sin(t*57));
-   const side=Math.sin(yaw)*boom,player=s.x*(intro+.38*(1-intro));
-   camera.position.set(player+side,height+offset+jump*.15,Math.cos(yaw)*boom);
-   const angle=clamp((bend(s.d+15)-bend(s.d))*.021,-.093,.093);
-   const back=(.203-width*.078);
-   camera.rotation.order='YXZ';camera.rotation.y=yaw-angle*(1-intro);
+   const bounce=reduce?0:Math.sin(s.d*.76)*.031+shake*.32*Math.sin(t*57);
+   const side=Math.sin(yaw)*boom;
+   camera.position.set(player+side,height+bounce+jump*.26,Math.cos(yaw)*boom);
+   const back=Math.atan((height-2.59)/dist)+.019*width;
+   camera.rotation.order='YXZ';camera.rotation.y=yaw;
    camera.rotation.x=-back*(1-intro)-.023*intro;
    camera.rotation.z=reduce?0:clamp(lean*.0021,-.033,.033)+shake*.016*Math.sin(t*33);
    sound.step(s.d,jump,s.power>0);

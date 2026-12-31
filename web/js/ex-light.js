@@ -211,8 +211,16 @@
     float edge=1.-smoothstep(.002,.064+.06*crest,min(shoal,1.-shoal));
     water+=vec3(.63,.78,.69)*edge*(.3+.65*wave)*(.96-uLight.z*.54);
     vec2 dist=riverPos.xz-uWake;
-    float wake=abs(abs(dist.x)-(.87+dist.y*.34+.11*sin(4.*dist.y-uTime*5.)));
-    water+=vec3(.98,.9,.76)*(1.-smoothstep(.03,.22+.26*crest,wake))*smoothstep(-1.4,1.,dist.y)*(1.-smoothstep(.4,7.,dist.y))*(.35+wave*.46);
+    // Contact shadow, a foam collar and two breaking trails at the waterline.
+    float radius=length(vec2(dist.x-.08*dist.y,dist.y*.796));
+    float bow=radius+.12*ripple+.11*wave;
+    float wake=abs(abs(dist.x+.046*dist.y)-(1.06+dist.y*.263+.11*sin(4.*dist.y-uTime*5.)));
+    float wrap=1.-smoothstep(.027,.37,abs(bow-1.57));
+    float rim=1.-smoothstep(.03,.32+.26*crest,wake);
+    float trail=rim*smoothstep(-1.12,1.,dist.y)*(1.-smoothstep(1.,9.,dist.y));
+    float rip=.5+.5*cos(16.*bow-6.*uTime);
+    water*=.44+.56*smoothstep(.84,2.12,bow);
+    water+=vec3(.82,.98,1.)*(max(wrap,trail)*(.48+.67*wave)+.34*rip*(1.-smoothstep(1.75,3.95,bow)));
     gl_FragColor=vec4(mix(water,uMist,smoothstep(29.,99.,-riverPos.z)),1.);
    }
   `;

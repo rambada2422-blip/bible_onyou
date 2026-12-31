@@ -68,11 +68,15 @@
  }
  function open(opener,first){
   const d=el('dialog',{class:'ex-ten','aria-label':'출애굽기 열 가지 모험'});
-  let active=null,scroll=0;
+  let active=null,scroll=0,preview,spinner=0;
+  function retire(){
+   if(spinner)cancelAnimationFrame(spinner);
+   spinner=0;preview?.destroy();preview=null;
+  }
   document.body.append(d);d.showModal();
   d.addEventListener('cancel',e=>{e.preventDefault();if(active){if(active.paused)active.resume();else active.pause()}else if(d.querySelector('.ex-hall'))d.close();else menu()});
-  d.addEventListener('close',()=>{active?.stop();d.remove();opener?.focus({preventScroll:true})},{once:true});
-  function swap(...nodes){d.replaceChildren(...nodes);d.scrollTop=0}
+  d.addEventListener('close',()=>{retire();active?.stop();d.remove();opener?.focus({preventScroll:true})},{once:true});
+  function swap(...nodes){retire();d.replaceChildren(...nodes);d.scrollTop=0}
   function menu(){
    const list=el('div',{class:'ex-grid'}),cleared=done();
    const head=el('div',{class:'ex-heading'},el('div',{},el('small',{text:'출애굽기  ·  한 판에 10분'}),el('h2',{text:'열 가지 모험'})),el('strong',{text:'완주 '+cleared+' / 10'}),btn('ex-nav','닫기',()=>d.close()));
@@ -98,9 +102,20 @@
    const [name,verse,bible,goal,note]=scenes[n],r=saved(n);
    const run=[1,4,5].includes(n),names=['최온','휴','온우'];
    let chosen=r?.data?.kid??(n===4?1:n===5?2:0);
+   const cardArt=tile(n);
+   function showcase(){
+    if(n!==1||!window.BOExpParade||!cardArt.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    retire();
+    spinner=requestAnimationFrame(()=>{
+     spinner=0;
+     if(!cardArt.isConnected)return;
+     try{preview=window.BOExpParade(cardArt,chosen,skyMode)}
+     catch(e){cardArt.replaceChildren();console.warn('3D preview unavailable',e.message)}
+    });
+   }
    const choices=el('div',{class:'ex-actors',role:'group','aria-label':'함께 갈 탐험대원'});
    if(run&&!r){
-    const pick=j=>{chosen=j;[...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)))};
+    const pick=j=>{if(j!==chosen){chosen=j;showcase()}[...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)))};
     for(let i=0;i<3;i++){
      const b=btn('ex-actor',names[i],()=>pick(i));
      b.prepend(BO.app2d.pic(['choeon','hyu','onwoo'][i]+'-avatar','ex-face',''));
@@ -112,17 +127,18 @@
    const skies=el('div',{class:'ex-sky-switch',role:'group','aria-label':'나일강 하늘'});
    if(n===1){
     const options=[['auto','하늘 자동'],['dusk','해 질 녘'],['night','별이 뜬 밤']];
-    const select=id=>{skyMode=id;skies.dataset.sky=id;[...skies.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(id===options[i][0])))};
+    const select=id=>{skyMode=id;skies.dataset.sky=id;preview?.light(id);[...skies.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(id===options[i][0])))};
     for(const [id,txt] of options)skies.append(btn('ex-sky',txt,()=>select(id)));
     select(skyMode);
    }
    const go=btn('ex-gold ex-launch',r?'이어서 하기 · '+clock(600-r.elapsed):'10분 도전 시작',()=>play(n,r,chosen,skyMode));
    let ask=false;
    const reset=btn('ex-nav','새로 하기',()=>{if(ask)return play(n,null,chosen,skyMode);ask=true;reset.textContent='기존 판을 지우고 시작할까요?'});
-   swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},tile(n),
+   swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},cardArt,
     el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,n===1?skies:null,
     el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
     el('div',{class:'ex-actions'},go,btn('ex-nav','목록',menu),r?reset:null)))));
+   showcase();
   }
   function summary(n,score,prior,who,data){
    const best=record(n);

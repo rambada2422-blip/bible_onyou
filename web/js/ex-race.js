@@ -3,7 +3,23 @@
  'use strict';
  const games=window.EX10=window.EX10||{};
  for(const n of [1,4,5])games[n]=(host,api,s)=>journey(n,host,api,s);
+ // A silent, isolated attract shot. No game clock, input events or saved data.
+ window.BOExpParade=function(host,kid,sky){
+  let time=0,raf=0,last=0;
+  const s={kid,atmosphere:sky==='auto'?'dusk':sky},idle=()=>{};
+  const view=journey(1,host,{parade:true,time:()=>time,stage:()=>1,add:idle,hint:idle,fx:idle},s);
+  function shot(now){
+   raf=requestAnimationFrame(shot);
+   if(document.hidden||!host.isConnected){last=0;return}
+   if(last&&now-last<40)return;
+   const dt=last?Math.min(.081,(now-last)/1000):0;
+   last=now;time+=dt;view.tick(dt);
+  }
+  raf=requestAnimationFrame(shot);
+  return {light:id=>{s.atmosphere=id==='auto'?'dusk':id},destroy(){cancelAnimationFrame(raf);view.destroy()}};
+ };
  function journey(n,host,api,s){
+  const parade=!!api.parade;
   const T=window.THREE,ride=n===1,run=n===4,sea=n===5;
   const node=(cls,txt='',tag='div')=>{const x=document.createElement(tag);x.className=cls;x.textContent=txt;return x};
   const root=node('runway rw'+n),styles=node('','', 'style');
@@ -13,6 +29,7 @@
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.15,208);
   let renderer;
   try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(_){throw Error('WebGL')}
+  if(parade){root.classList.add('rw-parade');root.inert=true}
   const canvas=renderer.domElement;canvas.setAttribute('aria-label',ride?'나일강 낙타 추격전':run?'사막 달리기':'홍해 길 안내');
   root.append(styles,canvas,edge,hud,note);host.append(root);
   const {sin,cos,PI,abs,min,max}=Math,tau=PI*2,clamp=(x,a,b)=>max(a,min(b,x));
@@ -25,7 +42,7 @@
   const cube=0,rock=1,tub=2,cone=3,ball=4,rim=5;
   const unit=geo.map(g=>g.index?g.toNonIndexed():g);
   const v=new T.Vector3(),mat=new T.Matrix4(),q=new T.Quaternion(),pos=new T.Vector3(),scale=new T.Vector3(),angles=new T.Euler(),ink=new T.Color();
-  const basket=add(scene);
+  const basket=add(scene),crags=ride?window.BOExpCrags():null;
   // Bake static parts into one vertex-coloured draw call per moving assembly.
   function mesh(g,draw,bright=false){
    const xyz=[],rgb=[],areas=[];
@@ -34,8 +51,7 @@
     pos.set(x,y,z);scale.set(w,h,l);q.setFromEuler(angles.set(rx,ry,rz));mat.compose(pos,q,scale);ink.set(color);
     if(ride){
      let region=0;
-     if(g===basket&&y<1.6)region=4;
-     else if(type===0&&y<=.012)region=1;
+     if(type===0&&y<=.012)region=1;
      else if(type===1&&w>2.2&&h>1.1)region=3;
      else if(type===1&&abs(x)>5&&y<.65&&h>.34)region=3;
      else if(type===0&&abs(x)>8&&(h>1||w>1.7))region=2;
@@ -44,6 +60,7 @@
     }
     for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(mat);xyz.push(v.x,v.y,v.z);rgb.push(ink.r,ink.g,ink.b)}
    }
+   if(ride)part.crag=crags.bind(xyz,rgb,areas);
    draw(part);
    const shape=new T.BufferGeometry();
    if(ride)shape.setAttribute('region',new T.Float32BufferAttribute(areas,1));
@@ -59,7 +76,7 @@
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   sun.position.set(run?-12:ride?-9:9,14,-8);sun.intensity=sea?.71:.81;
   sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.mapSize.set(parade?512:1024,parade?512:1024);
   Object.assign(sun.shadow.camera,{left:-22,right:22,bottom:-21,top:21,near:.4,far:79});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias=-.00035;sun.shadow.normalBias=.035;
@@ -163,35 +180,7 @@
   const lane=2.86;
   function bend(d){return (reduce?.55:1)*(sin(d*.028)*4+sin(d*.0125)*8+sin(d*.077)*.51)}
   const segments=[];
-  // Curved pinnate fronds, with darker leaf tips and fruit beneath the crown.
-  const leaf=unit.length;
-  if(ride){
-   const g=new T.BufferGeometry(),xyz=[];
-   const span=(i,k)=>[k*Math.pow(max(.001,sin(PI*i)),.6)*.5,-1.2*i*i+.78*i-abs(k)*.052,i];
-   for(let j=0;j<7;j++){
-    const lo=j/7,hi=(j+1)/7;
-    for(const k of [-1,1]){
-     const mid=span(lo,0),tip=span(hi,0),left=span(lo+.05,k),right=span(hi+.009,k);
-     xyz.push(...mid,...left,...tip,...tip,...left,...right);
-    }
-   }
-   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));unit.push(g);
-  }
   function palm(p,x,z,h){
-   if(ride){
-    const dx=h*.053;
-    p(tub,0x864b31,x,h/2,z,.34,h,.33,0,0,.104);
-    for(let j=1;j<11;j++){
-     const f=j/11;p(tub,j%3?0xb97a46:0xad6a38,x+dx*(1-2*f),h*f,z,.374,.096,.374,0,0,.104)
-    }
-    for(let j=0;j<16;j++){
-     const y=j*2.399+cos(x+z),tier=j%3;
-     const len=2.25+.16*sin(j*x)+.54*(tier===1?1:0);
-     p(leaf,[0x38804b,0x579c36,0x8cb733][tier],x-dx,h-.13+tier*.045,z,tier===0?.72:.92,len*.78,len,.29-.33*tier,y,.08*cos(y));
-    }
-    for(let j=0;j<5;j++)p(rock,j%2?0xa04019:0xcf7627,x-dx+.27*cos(j*2.4),h-.27,z+.27*sin(j*2.4),.23,.46,.23);
-    return;
-   }
    p(tub,0x865433,x,h/2,z,.34,h,.32,0,0,.069);for(let i=1;i<9;i++)p(tub,0xb47739,x-.069*(h*i/10-h*.5),h*i/10,z,.391,.12,.378,0,0,.069);
    for(let k=0;k<8;k++){const y=k*.785;
     p(rock,k%2?0x3c8439:0x73aa36,x+sin(y)*1.04-.13,h+(k%3)*.25,z+cos(y)*1.04,.97,.35,3.45,.25-k%3*.3,y,0);p(cone,k%2?0x499b4e:0x5f962b,x+sin(y)*1.88-.14,h-.155+(k%3)*.12,z+cos(y)*1.88,.63,1.88,.5,PI*.695,y,.125)}
@@ -260,16 +249,16 @@
      p(cube,0xd6a064,49,-.72,0,48,1.12,24);
      for(let j=0;j<2;j++){
       const a=i*1.21+j*3.54;
-      p(rock,j?0xb66e51:0xd39058,54+j*5,.29,3*j,32,9+7*cos(a),35);
+      p.crag('far',j?0xb66e51:0xd39058,54+j*5,-.35,3*j,34,7+4.25*cos(a),34,a);
      }
     }
     p(cube,sea?0xe4b474:run?0xe2a060:0xf2bd79,0,-.064,0,9.6,.15,16.04);
     if(!ride)for(const x of [-4.72,4.72])p(cube,0xffdf9c,x,.021,0,.12,.027,15.95);
     for(const a of [-1,1]){
      if(!ride)p(cube,sea?0x9faca2:0xc98950,a*4.44,.012,0,.52,.008,16);
-     if(ride)for(let j=0;j<6;j++){
-      const x=a*(4.57+.18*sin(j*5.1));
-      p(rock,j%2?0xe4aa60:0xffcd84,x,.022,j*2.5-6,.51,.073,2.32,0,a*.21);
+     if(ride)for(let j=0;j<16;j++){
+      const x=a*(4.74+.19*sin(j*5.1)),w=.22+.18*sin(i+j*4);
+      p(rock,j%2?0xc68548:0xe9ad66,x,.023,j-7.7,w,w*.21,.15+w,.03,a*j*.46);
      }
     }
     for(let j=0;j<31;j++){
@@ -293,7 +282,8 @@
      }else if(ride&&side===1){
       p(cube,0xa6a350,25,-.46,0,16,1.1,16.2);
       for(let j=0;j<9;j++)p(rock,j%3===0?0x66762c:0x84923c,17.8+rand()*1.8,.081,rand()*15-7,1+rand(),.35+rand()*.36,1.21);
-      palm(p,18+rand()*3,0,4+rand()*3);
+      p.crag('near',0xcb9159,18.05,-.1,2.5,2.38,.98,2.21,rand());
+      p.crag('near',0xb07246,17.87,-.11,5.05,1.64,.57,2.26,rand());
       if(i%2)village(p,24,2,i);
       if(i%3===0){
        for(let j=0;j<18;j++){
@@ -303,12 +293,22 @@
       }
      }else{
       const rockColor=run?0xa34636:0xba6836;
-      for(let k=0;k<6;k++){
+      if(ride){
+       for(let j=0;j<4;j++){
+        const x=-(5.98+rand()*1.73),z=-6.5+3.85*j+rand();
+        const size=.7+rand()*1.5;
+        p.crag('near',j%2?0xbb653b:0xd89c61,x,-.045,z,size*1.11,.38+.6*size,size*1.27,rand()*3.);
+       }
+       for(let j=0;j<3;j++){
+        const m=.35+rand()*.76;
+        p.crag('near',0xc0834d,5.24+rand()*.27,-.06,5.3*j-5.9,m,.42*m,m*1.37,rand());
+       }
+      }else for(let k=0;k<6;k++){
        const x=side*(6.25+rand()*3.18),z=rand()*15-7.4;
        p(rock,k%2?0x965232:0xeb9f59,x,.29,z,.67+rand()*1.8,.45+rand()*1.19,1.34,0,rand());
        if(!run||k<2)for(let j=0;j<4;j++)p(cone,j%2?0x4d842f:0x9db331,x+j*.16,.239,z-.45,.33,.97,.42,0,0,j*.39-.72);
       }
-      if(ride||i%3===0)palm(p,6.7*side,-4,3.2+rand()*4.1);
+      if(!ride&&i%3===0)palm(p,6.7*side,-4,3.2+rand()*4.1);
       if(ride||i%4===1){
        const x=(12+rand())*side;
        if(!ride||i%4!==0)village(p,x,1,i);
@@ -325,7 +325,7 @@
       if(run){p(rock,rockColor,side*15,1.5,0,12,7+rand()*11,14);p(rock,0xf59b50,side*14.6,1,2,10,5,11)}
       if(ride){
        const x=side*(25+rand()*15);
-       p(rock,0xd48d56,x,1,0,24,6+rand()*7,22);
+       p.crag('far',0xd48d56,x,-.5,0,22,4.5+rand()*5,24,i*.94);
        if(i%3===0){
         const ht=i%2?16:21;
         for(let k=0;k<22;k++){
@@ -334,7 +334,7 @@
         }
        }
       }else p(rock,0x8e4948,side*(26+rand()*22),2,1,26,15+rand()*27,21);
-      if(i%2===1){
+      if(!ride&&i%2===1){
        p(tub,0x633329,side*5.46,1.9,-6,.112,3.8,.112);
        for(let a=0;a<3;a++)p(cube,a===1?0xf6ca66:0xa82b25,side*(5.85+a*.39),3.3,-6,.41,.88-a*.1,.11,0,0,.03*a);
       }
@@ -353,21 +353,7 @@
    const wings=[-1,1].map(a=>{const wing=add(bird);mesh(wing,p=>{p(rock,0x44334b,a*.56,0,0,1.29,.123,.42,0,a*.29,a*.18);p(rock,0x403148,a*1.43,.05,.08,.91,.091,.275,0,-a*.5,-a*.25)});return wing});
    gulls.push({bird,wings});
   }
-  if(ride){
-   mesh(basket,p=>{
-    for(let i=0;i<8;i++)p(tub,i%2?0xae5d22:0xecaa43,0,i*.128,0,1.43+i*.117,.14,2.27+i*.166);
-    p(rock,0x305d69,0,.96,0,2.21,.26,3.3);
-    p(rock,0xffdad1,0,1,.17,1.68,.32,2.71);
-    for(let i=0;i<3;i++)p(tub,0x9f511e,0,1.12+i*.142,0,2.62-i*.22,.21,3.71-i*.31);
-    for(const a of [-1,1]){
-     p(cube,0xffc653,.75*a,1.037,.04,.18,.89,2.08);
-     p(rock,0xfffbd1,1.04*a,.07,.69,.26,.17,2.83);
-    }
-    p(cone,0xffd238,0,3,0,1.34,.94,1.31,PI);
-    p(rock,0xffeca5,0,3.5,0,1,.56,1);
-   });
-   basket.scale.setScalar(1.45)
-  }
+  const ark=ride?window.BOExpArk({T,basket,scene,reduce}):null;
   if(run){
    for(const side of [-1,1]){
     const team=add(scene);
@@ -408,6 +394,7 @@
    for(let i=0;i<4;i++)p(cone,0xffe985,.29*sin(i*PI/2),.29*cos(i*PI/2),.24,.29,.33,.09,0,0,-i*PI/2);
   },true);
   model('stone',p=>{
+   if(ride)return p.crag('hazard',0x99513a,0,0,0,2.32,1.39,1.82,.05);
    p(rock,0x713f36,0,.49,0,2.14,1.33,1.36,.05,.28,-.322);
    p(rock,0xb2613d,-.29,.68,.1,1.53,1.32,1.37,.15);
    p(rock,0x8f5145,.53,.4,.482,1,.9,.86);
@@ -554,7 +541,7 @@
    else return;
    e.preventDefault();
   }
-  document.addEventListener('keydown',shortcuts);
+  if(!parade)document.addEventListener('keydown',shortcuts);
   let touch=null;
   canvas.addEventListener('pointerdown',e=>{if(host.inert)return;canvas.setPointerCapture(e.pointerId);touch={x:e.clientX,y:e.clientY,id:e.pointerId,changed:false}});
   canvas.addEventListener('pointermove',e=>{
@@ -629,12 +616,12 @@
    const t=api.time(),level=api.stage();
    if(s.stage!==level)stageChange(level);
    s.cool=max(0,s.cool-dt);s.slow=max(0,s.slow-dt);s.jump=max(0,s.jump-dt);s.power=max(0,s.power-dt);
-   const speed=ride?chase.velocity(dt,t,level):(run?10.78+level*.664:8.8+level*.65)*(s.slow>0?.51:1);
+   const speed=parade?7.65:ride?chase.velocity(dt,t,level):(run?10.78+level*.664:8.8+level*.65)*(s.slow>0?.51:1);
    const ease=clamp((H-7)/15,0,1);
    const prevX=s.x; s.x+=(s.lane*lane-s.x)*(1-Math.exp(-dt*11.2));s.d+=speed*dt;
    const jump=ride?chase.jumpHeight(dt):(s.jump>0?sin(PI*s.jump/.92)*2.24:0);
    const here=bend(s.d);scroll.value=s.d;offset.value=here;lightTime.value=reduce?0:t;
-   while(s.next<s.d+119)generate();
+   while(!parade&&s.next<s.d+119)generate();
    while(s.rows.length&&s.rows[0].d<s.d-14){
     const row=s.rows.shift(),a=objs.get(row.id);
     if(a)for(const item of a){item.visible=false;(free[item.name]||(free[item.name]=[])).push(item)}
@@ -668,7 +655,7 @@
    if(ride){
     const lightNow=light.weather(t,dt);
     dust?.update(dt,jump,here);
-    nile.update(t,s.d,here,lightNow.night,lightNow.dusk);
+    nile.update(t,s.d,here,lightNow.night,lightNow.dusk,speed);
    }
    for(let j=0;j<gulls.length;j++){
     const {bird,wings}=gulls[j],u=reduce?0:t;
@@ -678,15 +665,14 @@
    const lean=(s.x-prevX)/max(.01,dt);
    frame.position.y=jump;
    hero.position.set(s.x,0,0);
-   if(ride)mount.update(dt,speed,jump,lean,s.power>0,t);else friend.update(dt,(run?2.54:2.07)*(s.slow>0?.68:1));
+   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t);else friend.update(dt,(run?2.54:2.07)*(s.slow>0?.68:1));
    hero.rotation.y=clamp(-lean*.013,-.26,.26);
    frame.rotation.z=clamp(-lean*.008,-.17,.17);
    if(ride){
     if(s.gap>0)s.gap=clamp(s.gap+dt*(s.power>0?-2.4:.8),0,79);
    if(s.gap<=0)chase.catchUp();
-    const ahead=8+s.gap*.44*(1-s.catchFlash/1.45);
-    basket.position.set(6.89+bend(s.d+ahead)-here,.17+.06*sin(t*3),-ahead);
-    basket.rotation.z=.04*sin(t*2.6);
+    if(parade)basket.visible=false;
+    else ark.update(t,dt,s,ratio,bend,here);
    }else {
     if(run){
      s.gap=clamp(s.gap-dt*(1+.093*level),1,80);
@@ -714,11 +700,17 @@
    camera.position.set(s.x*.15,y,distance);
    camera.rotation.order='YXZ';camera.rotation.x=-(.305-.20*ease);camera.rotation.y=-clamp((bend(s.d+16)-here)*.024,-.097,.097);
    camera.rotation.z=reduce?0:clamp(lean*.0014,-.032,.032);
-   if(ride)chase.cameraPose(t,dt,H,ratio,lean,jump,bend);
+   if(parade){
+    ambient.intensity+=.09;
+    const side=-1.881-.43*cos(t*.685),radius=4.93;
+    camera.position.set(sin(side)*radius,1.57+.31*sin(t*.59),cos(side)*radius);
+    camera.rotation.set(.019,side,0,'YXZ');
+    if(camera.near!==2.62){camera.near=2.62;camera.updateProjectionMatrix()}
+   }else if(ride)chase.cameraPose(t,dt,H,ratio,lean,jump,bend,basket.position);
    if(sea)scene.fog.color.setHSL(.594,.61,.72+.053*sin(t*.13));
    lastSpeed+=dt;
    if(lastSpeed>.1||!label.textContent){
-    if(ride)chase.hud(t,level);else{
+    if(ride){if(!parade)chase.hud(t,level)}else{
     setText(label,level+'구간 · '+assignment()+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
     setText(detail,run?'추격대 '+Math.ceil(s.gap)+'m 뒤':'함께 '+s.family+'팀 · 도착 '+s.delivered);
     fill.style.width=clamp(run?s.gap*1.25:s.family*100/9,1,100)+'%';
@@ -734,14 +726,14 @@
     if(quality>1&&samples>8&&slowFrames>samples*.48){quality=1;resize()}
     samples=slowFrames=0;windowStart=t;
    }
-   light?.reflect(quality);
+   light?.reflect(parade?1:quality);
    renderer.render(scene,camera);
   }
   stageChange(api.stage());
   frameTick(0);
   return {tick:frameTick,destroy(){
    locked=true;observer.disconnect();document.removeEventListener('keydown',shortcuts);
-   light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
+   ark?.destroy();light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
    const disposed=new Set();
    scout.traverse(obj=>{for(const m of [].concat(obj.material||[])){if(!disposed.has(m)){disposed.add(m);m.map?.dispose();m.dispose()}}});
    for(const c of [scene,...Object.values(prototypes)])c.traverse(g=>{if(g.geometry&&!disposed.has(g.geometry)){disposed.add(g.geometry);g.geometry.dispose()}});

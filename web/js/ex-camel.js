@@ -18,6 +18,7 @@
    fibers[i]=rand()*255;fibers[i+1]=rand()*255;
    fibers[i+2]=((x&1)===(y&1)?211:43)+rand()*22;fibers[i+3]=255;
   }
+  const sheen={value:0};
   const grain=new T.DataTexture(fibers,128,128,T.RGBAFormat);
   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.magFilter=T.LinearFilter;
   grain.minFilter=T.LinearMipmapLinearFilter;grain.generateMipmaps=true;grain.needsUpdate=true;
@@ -25,10 +26,10 @@
   const bronze=new Set([gold,light]),dyed=new Set([coral,blue,red,teal]),slick=new Set([ink,0xffffff,0x572a12]);
   const finish=t=>bronze.has(t)?2:slick.has(t)?3:dyed.has(t)?1:t===dark||t===hoof?4:0;
   skin.onBeforeCompile=shader=>{
-   shader.uniforms.nap={value:grain};
+   shader.uniforms.nap={value:grain};shader.uniforms.sheen=sheen;
    shader.vertexShader='attribute vec3 camelSurface; varying vec3 vCamel, vNap;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vCamel=camelSurface;vNap=position;');
-   shader.fragmentShader='uniform sampler2D nap; varying vec3 vCamel, vNap;\n'+shader.fragmentShader
+   shader.fragmentShader='uniform sampler2D nap;uniform float sheen; varying vec3 vCamel, vNap;\n'+shader.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
       vec2 st=vec2(vNap.x*1.27+vNap.z*.81, vNap.y+.34*vNap.z-.14*vNap.x);
       vec3 coat=texture2D(nap,st*vec2(.78,.26)).rgb-.5;
@@ -43,33 +44,48 @@
       }else if(vCamel.x<4.5){
        spec=.115;diffuseColor.rgb*=.97+.14*coat.r;
       }else{
-       // A woven wool blanket with a gold selvedge, a chevron braid and nested lozenges.
+       // Alternating lapis and garnet with a gold beaded piping and stepped inlay.
        vec2 uv=vCamel.yz;
-       float horiz=abs(uv.x-.5), vert=abs(uv.y-.5);
-       float rim=min(.5-horiz,.5-vert);
-       vec2 diamond=abs(vec2(fract(uv.x*5.)-.5,(uv.y-.5)*1.57));
-       float tile=diamond.x+diamond.y;
-       vec3 indigo=vec3(.035,.125,.176),scarlet=vec3(.62,.113,.087);
-       vec3 flax=vec3(.93,.69,.304),jade=vec3(.035,.415,.416);
-       vec3 weave=mix(scarlet,indigo,step(.14,rim));
-       if(vert<.34&&horiz<.478){
-        vec3 heart=mix(jade,scarlet,mod(floor(uv.x*5.),2.));
-        weave=mix(weave,flax,1.-smoothstep(.443,.461,tile));
-        weave=mix(weave,heart,1.-smoothstep(.316,.341,tile));
-        weave=mix(weave,flax,1.-smoothstep(.116,.146,tile));
+       float hem=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+       float side=abs(uv.y-.5);
+       vec2 tile=abs(vec2(fract(uv.x*6.)-.5,uv.y-.5));
+       float lozenge=tile.x+tile.y*1.61;
+       vec3 lapis=vec3(.012,.11,.184),ruby=vec3(.76,.024,.045);
+       vec3 sun=vec3(1.,.707,.201),aqua=vec3(.014,.53,.54);
+       vec3 weave=mix(lapis,aqua,.19+.15*sin(tile.x*32.));
+       if(side<.29){
+        if(lozenge<.469)weave=sun;
+        if(lozenge<.398)weave=lapis;
+        if(lozenge<.32)weave=mix(ruby,aqua,mod(floor(uv.x*6.),2.));
+        if(lozenge<.146)weave=sun;
+       }else{
+        weave=ruby;
+        float zig=abs(fract(uv.x*16.)-.5);
+        if(abs(side-.354-.15*(zig-.25))<.019)weave=sun;
        }
-       if(rim<.121)weave=rim<.022?indigo:rim<.047?flax:rim<.09?scarlet:flax;
+       if(hem<.098)weave=hem<.02?sun:hem<.038?lapis:hem<.074?aqua:sun;
+       if(abs(side-.292)<.016)weave=sun;
        float floss=texture2D(nap,uv*vec2(.61,.32)).b;
-       diffuseColor.rgb=weave*(.89+.27*floss+.16*coat.g);
+       diffuseColor.rgb=weave*(.953+.21*floss+.14*coat.g);
+       if(weave.r>.92)spec=.38;
+
       }
     `)
     .replace('#include <specularmap_fragment>','#include <specularmap_fragment>\n specularStrength=spec;')
     .replace('#include <envmap_fragment>',`#include <envmap_fragment>
       float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      if(vCamel.x>1.5 && vCamel.x<2.5){
+       outgoingLight+=vec3(.41,.22,.05)*(.38+edge*edge);
+       float stripe=pow(max(0.,dot(normal,normalize(vec3(.64,.46,.62)))),18.);
+       outgoingLight+=stripe*vec3(.97,.84,.57);
+       float gleam=max(0.,cos(vNap.x*12.3+vNap.z*5.7-vNap.y*8.4+sheen));
+       outgoingLight+=pow(gleam,48.)*vec3(.86,.61,.31)*(1.-edge);
+
+      }
       if(vCamel.x<.5) outgoingLight+=vec3(1.,.79,.52)*edge*edge*(.085+.23*length(outgoingLight));
     `);
   };
-  const geos=[],sides=[-1,1],legs=[],reins=[],rider=friend.group;
+  const hinges=[],geos=[],sides=[-1,1],legs=[],reins=[],rider=friend.group;
   const shade=shadow(frame,0,-.12,1.35,3.16);
   main.scale.set(.935,1,.924);main.position.z=.188;
   body.add(rider);
@@ -77,8 +93,11 @@
   const color=new T.Color(),v=new T.Vector3(),rot=new T.Euler();
   // 관절이나 천 한 묶음마다 색을 정점에 넣어 한 번에 그린다.
   function part(parent,draw){
-   const p=[],c=[],index=[],surface=[];
+   const p=[],c=[],index=[],surface=[],points=[];
+   let joint='';
+   function mark(value){joint=value}
    function point(x,y,z,tint,k=1,cloth=finish(tint),u=0,w=0){
+    if(joint==='ears'||joint==='mane'||joint==='gems'&&y<.48)points.push({x,y,z,name:joint,index:p.length/3});
     p.push(x,y,z);color.set(tint);
     c.push(color.r*k,color.g*k,color.b*k);surface.push(cloth,u,w);
    }
@@ -91,6 +110,9 @@
     }
    }
    function oval(t,x,y,z,w,h,d,rx=0,ry=0,rz=0,n=12,m=8){
+    const radius=Math.max(w,h,d);
+    if(radius<.054){n=Math.min(n,6);m=Math.min(m,4)}
+    else if(radius<.125){n=Math.min(n,9);m=Math.min(m,5)}
     rot.set(rx,ry,rz);
     strip(n,m+1,(i,j)=>{
      const a=tau*i/n,b=pi*(j/m-.5);
@@ -133,10 +155,14 @@
      point(...map(2*u-1,t),red,1,5,u,t);
     },false);
    }
-   draw(oval,loft,cord,tuft,rug);
+   draw(oval,loft,cord,tuft,rug,mark,strip,point);
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
    g.setAttribute('camelSurface',new T.Float32BufferAttribute(surface,3));
+   if(points.length&&!(reduce===true||reduce?.matches)){
+    const attr=g.getAttribute('position');attr.setUsage(T.DynamicDrawUsage);
+    hinges.push({attr,points});
+   }
    g.setIndex(index);g.computeVertexNormals();geos.push(g);
    const m=new T.Mesh(g,skin);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
   }
@@ -202,6 +228,47 @@
     for(let k=-9;k<=9;k++)pts.push(backPanel(k/9,t));
     r(t>.5?gold:dark,.017,pts,6);
    }
+   // Three layers of a gilded sun disk and cloisonné fan, keyed to the blanket curve.
+   const disk=(x,y,z,size)=>{
+    for(const [k,t,dep] of [[1,blue,.016],[.935,gold,.024],[.817,red,.029],[.703,light,.033],[.57,teal,.043],[.336,gold,.051],[.204,coral,.059]]){
+     o(t,x,y,z+dep,size*k,size*k,dep*.45,0,0,0,18,6);
+    }
+    for(let n=0;n<12;n++){
+     const a=n*pi/6;
+     o(n%2?gold:light,x+C(a)*size*.735,y+S(a)*size*.735,z+.056,.013,.013,.012,0,0,0,6,4);
+    }
+   };
+   for(const side of sides){
+    for(let j=0;j<6;j++){
+     const x=side*(.117+.062*j),y=1.827+.017*j,z=1.18-.016*j-.004*j*j;
+     const angle=side*(.51+.036*j);
+     o(gold,x,y,z,.056,.151,.042,0,side*.26,angle,9,6);
+     o(j%3===0?red:j%3===1?teal:blue,x,y,z+.027,.036,.122,.031,0,side*.26,angle,8,5);
+     o(light,x-side*.062,y+.12,z+.033,.018,.017,.018,0,0,0,6,4);
+    }
+    // Raised sunbursts on the saddle skirts.
+    for(const [y,z,size] of [[1.76,.312,.157],[1.77,-.307,.117]]){
+     for(const [k,t,x] of [[1,blue,.604],[.91,gold,.621],[.734,red,.638],[.55,light,.655],[.402,teal,.67]]){
+      o(t,side*x,y,z,.025,size*k,size*k,0,0,0,13,8);
+     }
+     for(let i=0;i<8;i++){
+      const a=i*pi/4;
+      o(light,side*.654,y+C(a)*size*.802,z+S(a)*size*.802,.014,.016,.015,0,0,0,6,4);
+     }
+    }
+    for(let j=-3;j<=3;j++){
+     const [x,y,z]=sidePanel(j/3,.98,side);
+     o(gold,x,y,z,.018,.023,.024,0,0,0,7,5);
+    }
+    const chain=[];
+    for(let k=0;k<=16;k++){
+     const u=k/16,x=side*(.092+.397*u),z=1.276-.076*u-.24*u**3,y=1.746-.113*S(pi*u);
+     chain.push([x,y,z]);
+     if(k%4===1)o(k%8===1?gold:teal,x,y-.04,z,.026,.054,.026,0,0,0,7,5);
+    }
+    r(gold,.012,chain,6);
+   }
+   disk(0,1.876,1.199,.191);
    // Blankets rolled tightly behind the rider, caught by two broad leather keepers.
    const roll=[];
    for(let k=-6;k<=6;k++)roll.push([.064*k,2.167-.0028*k*k,.946-.0041*k*k,.074]);
@@ -219,13 +286,14 @@
     o(gold,x,2.093,.956,.032,.029,.019,0,0,0,8,5);
    }
   });
-  part(neck,(o,l,r,tuft)=>{
+  part(neck,(o,l,r,tuft,rug,mark)=>{
    l(warm,[[0,-.269,.292,.276,tan],[-.183,-.169,.331,.393,tan],[-.358,-.043,.302,.391],
     [-.536,.126,.268,.375],[-.675,.272,.224,.323],[-.76,.46,.2,.259],
     [-.797,.601,.179,.222],[-.806,.779,.163,.181],[-.78,.938,.147,.161],
     [-.722,1.052,.143,.158],[-.668,1.152,.143,.157],[-.653,1.254,.06,.11]],true,22);
    const mane=[[.191,-.192],[.321,-.376],[.48,-.516],[.652,-.596],[.787,-.623],[.957,-.612],[1.146,-.519]];
    r(hair,.039,mane.map(([y,z])=>[0,y,z]));
+   mark('mane');
    for(let j=0;j<mane.length-1;j++){
     const [y,z]=mane[j],[b,c]=mane[j+1];
     for(let k=0;k<15;k++){
@@ -234,6 +302,7 @@
       .054*(rand()-.5),.073+rand()*.036,.081+rand()*.033,.028+rand()*.022);
     }
    }
+   mark('');
    for(let j=0;j<70;j++){
     const f=rand();
     tuft(j%2?0x8c4e2c:0xb06d35,(rand()-.5)*.136,-.133+f*.36,-.521-.402*f,
@@ -250,13 +319,29 @@
    necklace(.51,.2,.25,blue,.033);
    necklace(.476,.205,.258,gold,.012);
    necklace(.54,.205,.246,teal,.014);
-   for(const s of sides)for(let k=0;k<5;k++){
-    const a=-k*.31,x=s*C(a)*.211,z=-.779+S(a)*.268,y=.443+.044*S(a);
-    if(!(k%2))r(k?teal:red,.018,[[x,y,z],[x,y-.095,z-.022,.034],[x,y-.129,z-.029,.009]],6);
-    o(gold,x,y,z,.027,.03,.027,0,0,0,8,5);
+   mark('gems');
+   // Three separate strands, standing collar and sun pendants.
+   for(const [y,w,h,col] of [[.717,.182,.203,gold],[.669,.191,.211,blue],[.622,.201,.223,teal],[.58,.207,.235,gold]]){
+    const cord=[];
+    for(let j=0;j<=24;j++){const a=j*pi/12;cord.push([w*C(a),y+.051*S(a),-.794+h*S(a)])}
+    r(col,.027,cord,7);
    }
+   for(let j=-6;j<=6;j++){
+    const a=j*.242,x=.258*S(a),z=-.776-.296*C(a),y=.415-.092*C(a);
+    const k=Math.abs(j)%3;
+    r(gold,.01,[[.214*S(a),.51-.061*C(a),-.782-.264*C(a)],[x,y+.042,z],[x,y,z]],5);
+    o(gold,x,y,z,.046,.075,.042,0,0,0,8,6);
+    o(k===0?teal:k===1?red:blue,x+.021*S(a),y,z-.024*C(a),.036,.061,.038,0,0,0,8,6);
+    o(light,x,y-.078,z,.016,.021,.018,0,0,0,6,4);
+   }
+   for(const s of sides){
+    for(const [n,col,x] of [[1,gold,.223],[.83,red,.242],[.71,light,.249],[.55,teal,.266],[.29,gold,.283]]){
+     o(col,s*x,.555,-.815,.023,.108*n,.108*n,0,0,0,10,7);
+    }
+   }
+   mark('');
   });
-  part(head,(o,l,r,tuft)=>{
+  part(head,(o,l,r,tuft,rug,mark)=>{
    // A single tapered profile from the rear of the skull to the split upper lip.
    l(warm,[[.195,.013,.033,.043],[.155,.031,.119,.141],[.079,.044,.159,.188],
     [-.022,.051,.184,.192],[-.099,.051,.189,.181],[-.149,.044,.18,.168],
@@ -268,10 +353,12 @@
     [-.467,-.162,.132,.059],[-.533,-.167,.1,.047],[-.575,-.167,.058,.031],
     [-.583,-.165,.012,.014]],false,18);
    for(const s of sides){
+    mark('ears');
     o(tan,s*.119,.184,.088,.053,.118,.05,.474,0,-s*.383,12,9);
     o(0x8c5640,s*.128,.208,.063,.037,.083,.032,.474,0,-s*.383,10,6);
     for(let j=0;j<7;j++)tuft(j%2?cream:sand,s*(.122+.029*rand()),.239,.076+.046*rand(),
      s*.03,.055+.028*rand(),.04,.012);
+    mark('');
     // Almond eyelids, amber iris, moist cornea, individual guard hairs.
     o(0xa46439,s*.171,.086,-.107,.033,.064,.079,-.173,-s*.26);
     o(0x572a12,s*.189,.079,-.115,.023,.037,.054,-.134,-s*.28);
@@ -302,6 +389,15 @@
     r(gold,.008,ring,6);
     for(let j=0;j<3;j++)o(gold,s*.178,.061-.069*j,.026-.096*j,.013,.013,.011,0,0,0,7,5);
    }
+   for(const s of sides){
+    r(gold,.014,[[s*.172,.133,.028],[s*.131,.192,-.126],[s*.074,.168,-.218],[0,.13,-.253]]);
+    for(let i=0;i<6;i++){
+     o(i%2?gold:teal,s*(.156-i*.026),.156+.031*S(i*.77),-.08-.032*i,.018,.025,.021,0,0,0,7,4);
+    }
+    for(let i=0;i<3;i++)o(i%2?red:gold,s*(.202-i*.016),.036-.056*i,-.017-.055*i,.027,.031,.026,0,0,0,7,5);
+   }
+   o(gold,0,.138,-.254,.066,.072,.024,.38,0,0,12,8);
+   o(teal,0,.142,-.274,.043,.053,.017,.38,0,0,12,8);
    r(hoof,.005,[[0,-.073,-.593],[0,-.115,-.61],[0,-.153,-.595]]);
    for(const [t,z,w] of [[dark,-.349,.022],[red,-.35,.017],[gold,-.374,.005],[gold,-.324,.005]]){
     const pts=[];
@@ -414,6 +510,114 @@
     tie(bits[0],start,mid);tie(bits[1],mid,low);tie(bits[2],low,end);
    }
   }
+  // The long scarf, a second silk tail, and split coat hem share one draw call.
+  const palette=friend.id==='hyu'?[teal,0xf2b82f,0x164a44]:friend.id==='onwoo'?[0x174282,red,0x13295e]:[0xdb1a31,teal,0xa62322];
+  const neckRoot=new T.Vector3(),beltRoot=new T.Vector3(),pack=parts.chest.getObjectByName('trio-pack');
+  const hairMesh=parts.core.head.frame.children[2];
+  const strips=18,across=9,cloth=[],collar=[];
+  const silk=part(body,(o,l,r,tuft,rug,mark,strip,point)=>{
+   for(let k=0;k<4;k++){
+    strip(across,strips+1,(i,j)=>{
+     const u=i/4-1,t=j/strips,edge=Math.abs(u);
+     const thread=edge===1||j===strips-2?gold:edge>.5?palette[Math.min(k,2)]:j===strips-4?light:palette[Math.min(k,2)];
+     point(u*.14,2.89,k*.1+t,thread,1,bronze.has(thread)?2:1);
+     if(!i)cloth.push({t,k});
+    },false);
+   }
+   // Anchor the scarf in a folded knot encircling the shoulders.
+   strip(21,5,(i,j)=>{
+    const a=i*tau/21,k=j*.25,w=.184-.078*k+.008*S(4*a);
+    const x=w*C(a),y=-.122+.105*k+.023*S(a*2),z=.013+w*S(a)*.87;
+    collar.push([x,y,z]);
+    point(x,y,z,j===0?gold:palette[0],1,j===0?2:1);
+   });
+  });
+  silk.frustumCulled=false;
+  const silkVertices=silk.geometry.getAttribute('position');
+  silkVertices.setUsage(T.DynamicDrawUsage);
+  const silkNormals=silk.geometry.getAttribute('normal');
+  silkNormals.setUsage(T.DynamicDrawUsage);
+  const prevLean={x:0,v:0},lift={x:0,v:0},flutter={x:0,v:0};
+  function spring(state,target,dt,strength){
+   const steps=Math.ceil(dt/.016);
+   for(let i=0;i<steps;i++){
+    const h=dt/steps;
+    state.v+=((target-state.x)*strength-1.43*Math.sqrt(strength)*state.v)*h;
+    state.x+=state.v*h;
+   }
+   return state.x;
+  }
+  function silkMotion(dt,t,air,turn,fast,pulse,soft){
+   const moving=soft===1;
+   const wind=moving?t:0;
+   const hitch=spring(lift,air,dt,84),bend=spring(prevLean,turn,dt,67);
+   const lash=spring(flutter,pressure,dt,49),kick=moving?(air-hitch)*.53:0;
+   const yaw=moving?(.43*bend+.106*turn):0;
+   const drag=moving?lash:0;
+   sheen.value=wind*3.4+(moving?1.35*drag:0);
+   if(pack){
+    pack.rotation.x+=moving?-.062*pulse-.14*kick:0;
+    pack.rotation.z+=moving?.108*(bend-turn)+.037*C(wind*8):0;
+    pack.position.y+=moving?friend.size.height*(.006*pulse-.029*kick):0;
+   }
+   if(hairMesh){
+    hairMesh.rotation.x=moving?.047*S(wind*9)+.15*kick+.077*drag:0;
+    hairMesh.rotation.z=moving?.101*(bend-turn)+.028*S(13*wind):0;
+   }
+   parts.chest.updateWorldMatrix(true,false);
+   neckRoot.copy(parts.head.position).applyMatrix4(parts.chest.matrixWorld).applyMatrix4(inv);
+   beltRoot.set(0,0,0).applyMatrix4(parts.chest.matrixWorld).applyMatrix4(inv);
+   let index=0;
+   for(const {k,t:q} of cloth){
+    const sign=k%2?1:-1,top=k<2;
+    const root=top?neckRoot:beltRoot,span=k===0?1.74:k===1?1.29:.65;
+    const a=wind*(10.1+drag*1.6)-q*7.35+sign*1.9;
+    const wave=S(a),width=top?(k===0?.117:.084):.091;
+    const sweep=sign*(top?.113+.38*S(q*2.42):.178+.278*q);
+    const rise=top?-.051+.052*S(4*q)-(k===0?.392:.301)*q:-.051-.167*q;
+    const amp=top?.159:.069;
+    const drift=moving?.163*wave:0;
+    const x=root.x+sweep+q*(top?yaw+drift+(k===0?-.258:.035)*q:.57*yaw+drift*.34);
+    const y=root.y+rise+q*((moving?amp*C(a):0)+.226*drag-kick*.62);
+    const z=root.z+(top?.05:.073)+q*span;
+    const curl=q**8;
+    for(let j=0;j<across;j++){
+     const u=j*.25-1;
+     silkVertices.setXYZ(index++,
+      x+.058*q*u+.047*wave*u,
+      y+width*u*(.995+.19*wave)-.021*S(pi*u),
+      z-.091*(1-Math.abs(u))*curl+.023*u*wave);
+    }
+   }
+   for(const [x,y,z] of collar)silkVertices.setXYZ(index++,neckRoot.x+x,neckRoot.y+y,neckRoot.z+z);
+   silkVertices.needsUpdate=true;
+   silk.geometry.computeVertexNormals();
+   // Lightweight secondary motion is limited to marked wisps, ears and pendants.
+   for(const {attr,points} of hinges){
+    for(const v of points){
+     let x=v.x,y=v.y,z=v.z;
+     if(v.name==='ears'){
+      const side=x>0?1:-1,w=clamp((y-.144)*6);
+      const flick=clamp((S(wind*3.64+side*.49)-.66)*3);
+      z+=w*(.077*flick+.042*drag-.062*kick);
+      x+=side*w*(.041*flick+.017*drag);
+      y-=w*.024*flick;
+     }else if(v.name==='mane'){
+      const w=clamp((z+.89-.5*(y-.69)**2)*3.1);
+      x+=w*(.059*S(19*wind-9*y)+.109*(turn-bend));
+      z+=w*(.046*S(11*wind-y*8)+.074*drag);
+     }else{
+      const w=clamp((.472-y)*4.7);
+      x+=w*(.027*S(14*wind+6*x)+.081*(turn-bend));
+      z+=w*(.044*S(11*wind+5*x)+.056*drag);
+      y+=w*(.019*pulse+.058*kick);
+     }
+     attr.setXYZ(v.index,x,y,z);
+    }
+    attr.needsUpdate=true;
+   }
+  }
+
   const rotQ=new T.Quaternion();
   let phase=.17,drive=0,pressure=0;
   function update(dt,speed,jump,lean,boost,t){
@@ -426,8 +630,8 @@
    body.position.set(.018*sway,bob,0);
    body.rotation.set((.033*C(a*2)+run*.046*S(a))*soft-.064*air,0,.017*sway);
    neck.rotation.set(-.107-.17*fast+.037*sway-.096*pressure+.094*air,.318-.153*drive+.048*sway,.104+.031*drive);
-   head.rotation.set(-.024+.019*pulse-.055*fast+.025*pressure,-.144-.124*drive,-.084+.021*sway);
-   tail.rotation.set(-.247-.198*fast+.123*pulse-.232*air,0,.22*sway+.16*S(t*2.7)*soft+.18*drive);
+   head.rotation.set(-.024+.019*pulse-.055*fast+.025*pressure,-.144-.124*drive+.086*soft*S(2.71*t),-.084+.021*sway);
+   tail.rotation.set(-.247-.198*fast+.123*pulse-.232*air,0,.33*sway+.228*S(t*2.7)*soft+.35*prevLean.x*soft);
    tassels.rotation.x=-.029-.037*fast+.042*soft*S(2*a-.44);
    if(shade)shade.visible=jump<.04;
    for(const {s,fore,upper,lower,pad} of legs){
@@ -454,9 +658,11 @@
    }
    const glance=soft===1?clamp(1-(t-.57)/1.06):0;
    mount(dt,sway,pulse,air,drive,fast,glance*glance*(3-2*glance));
+   silkMotion(dt,t,air,drive,fast,pulse,soft);
   }
   update(0,8,0,0,false,0);
   return {update,destroy(){
+   if(hairMesh)hairMesh.rotation.set(0,0,0);
    for(const iron of irons)iron.parent.remove(iron);
    for(const p of Object.values(parts.props))p.visible=true;
    frame.add(rider);frame.remove(main);if(shade)frame.remove(shade);

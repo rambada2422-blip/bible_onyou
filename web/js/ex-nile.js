@@ -9,40 +9,61 @@
   const palettes=[[0x155963,0xbd4523,0xe6b35e],[0x8c2a20,0x237570,0xffda90],[0x25456e,0xe29b35,0x96c7b6],[0x1c5344,0xbe4027,0xe4b76a]];
   // One common shader for monuments, shoreline and rigging. Wind is evaluated in
   // local coordinates so the moving origin cannot make cloth or leaves flicker.
-  const clock={value:0},lamps={value:0};
-  const solid=0,reed=1,linenWind=2,banner=3,fire=4,lit=5,wet=6;
+  const clock={value:0},lamps={value:0},gust={value:0};
+  const solid=0,reed=1,linenWind=2,banner=3,fire=4,lit=5,wet=6,frond=7,bark=8,silk=9;
   sun.onBeforeCompile=shader=>{
-   shader.uniforms.nileClock=clock;shader.uniforms.nileLamp=lamps;
-   shader.vertexShader=`attribute vec2 river;
-   uniform float nileClock;
+   shader.uniforms.nileClock=clock;shader.uniforms.nileLamp=lamps;shader.uniforms.nileGust=gust;
+   shader.vertexShader=`attribute vec2 river;attribute vec2 thread;
+   uniform float nileClock,nileGust;varying vec2 vThread;
    varying vec3 vBank;varying vec2 vPigment;
    `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    float f=river.x,w=river.y;
    float ph=position.z*1.52+position.x*.36;
    float wind=.62*sin(nileClock*2.21+ph)+.38*sin(nileClock*4.2-ph*2.);
-   vPigment=vec2(f,1.);
+   vPigment=vec2(f,1.);vThread=thread;
    if(f>.5&&f<1.5){
      transformed.x+=w*(.059+.095*wind);
      transformed.z+=w*.032*sin(nileClock*1.75+position.x*1.22);
      vPigment.y=.66+.38*min(w,1.)+.09*wind;
    }else if(f>1.5&&f<3.5){
      float roll=sin(nileClock*3.8-position.x*3.9-position.y*1.15);
-     transformed.z+=w*(.20*roll+.082*wind);
+     transformed.z+=w*(.25*roll+.102*wind)*(1.+nileGust*.47);
      transformed.y+=w*.052*wind;
      vPigment.y=.96+.102*roll+.055*wind;
    }else if(f>3.5&&f<4.5){
      transformed.x+=w*(.089*sin(nileClock*8.+ph)+.049*wind);
      transformed.y+=w*.112*sin(nileClock*11.-position.z*1.1);
      vPigment.y=.89+.084*sin(nileClock*10.+ph);
-   }else if(f>5.5){
+   }else if(f>5.5&&f<6.5){
      transformed.z+=.13*wind;
      vPigment.y=.82+.18*wind;
+   }else if(f>6.5&&f<7.5){
+     float breeze=sin(nileClock*2.44+position.x*.62-position.y*.16);
+     float sway=(.6*breeze+.4*wind)*(.88+nileGust*.48);
+     transformed.x+=w*(.111+.235*sway);
+     transformed.y+=w*(.134*wind+.074*sway);
+     transformed.z+=w*.254*sway;
+     vPigment.y=.82+.24*w+.116*sway;
+   }else if(f>8.5){
+     float u=thread.x,v=thread.y;
+     float phase=nileClock*5.94-7.5*v+position.x*.94+position.z*.22;
+     float whip=sin(phase)*.56+sin(phase*1.62+u*3.18)*.23+sin(phase*.43)*.21;
+     float billow=w*v*(.74+nileGust*.52);
+     transformed.x+=billow*(.23+.26*whip);
+     transformed.y+=billow*(.19+.14*whip+.08*sin(u*4.7+nileClock*5.2));
+     transformed.z+=billow*(.41+.55*whip+.13*sin(u*11.+phase));
+     vPigment.y=.90+.25*whip+.16*sin(phase+u*12.);
    }
    vBank=position;`);
-   shader.fragmentShader=`varying vec3 vBank;varying vec2 vPigment;
+   shader.fragmentShader=`varying vec3 vBank;varying vec2 vPigment;varying vec2 vThread;
    uniform float nileLamp;
    `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float mat=vPigment.x;
+   // Delicate leaflets should dissolve as they approach the tracking camera.
+   if(mat>6.5&&mat<7.5){
+    float fade=smoothstep(4.1,7.35,gl_FragCoord.w>0.?1./gl_FragCoord.w:40.);
+    if(fade<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
+   }
    diffuseColor.rgb*=vPigment.y;
    if(mat<.5){
     // Sandstone courses and mottled weathering; slight darkening under cornices.
@@ -59,12 +80,39 @@
     totalEmissiveRadiance+=diffuseColor.rgb*.075;
    }else if(mat>3.5&&mat<5.5){
     totalEmissiveRadiance+=vec3(1.,.343,.084)*nileLamp*1.46*vPigment.y;
+   }else if(mat>6.5&&mat<7.5){
+    diffuseColor.rgb*=.95+.055*sin(vBank.z*65.+vBank.y*121.);
+    totalEmissiveRadiance+=diffuseColor.rgb*.083;
+   }else if(mat>7.5&&mat<8.5){
+    float ridges=acos(cos(vThread.x*50.265))*.318;
+    float relief=fract(vThread.y*17.+ridges*.49);
+    float grain=fract(47.3*fract(dot(floor(vThread*vec2(111.,261.)),vec2(.0341,.098))));
+    diffuseColor.rgb*=.63+.23*relief+.20*grain+.19*smoothstep(.82,.97,relief);
+   }else if(mat>8.5){
+    // Woven gold: border, mirrored chevrons, solar disc and feathered wings.
+    vec2 q=vec2(abs(vThread.x-.5),vThread.y);
+    float bullion=step(.447,q.x)+step(.95,q.y)+step(q.y,.044);
+    bullion+=1.-smoothstep(.007,.013,abs(q.x-.41));
+    float radius=length((q-vec2(0.,.308))*vec2(1.,2.15));
+    bullion+=step(radius,.109)+step(abs(radius-.134),.009);
+    float wing=q.y+.18*q.x;
+    bullion+=step(.14,q.x)*step(q.x,.397)*step(.273,wing)*step(wing,.375)*
+             step(.19,fract((q.x+.43*q.y)*23.));
+    for(int k=0;k<3;k++)
+     bullion+=step(abs(q.y+.32*q.x-(.73+float(k)*.053)),.014);
+    float petal=abs(length((q-vec2(.0,.52))*vec2(1.,1.7))-.107);
+    bullion+=step(petal,.017)+step(q.x,.021)*step(.397,q.y)*step(q.y,.638);
+    float g=min(1.,bullion);
+    vec3 leafGold=mix(vec3(.94,.48,.093),vec3(1.,.94,.55),smoothstep(.74,1.16,vPigment.y));
+    diffuseColor.rgb=mix(diffuseColor.rgb,leafGold,g);
+    diffuseColor.rgb*=.965+.035*sin(vThread.y*290.);
+    totalEmissiveRadiance+=diffuseColor.rgb*(.10+g*.26);
    }`);
   };
   const ink=new T.Color();
   // A boat, shoreline segment or gate stays a single draw, including its lamps.
   function bake(draw){
-   const xyz=[],rgb=[],details=[],lights=[];
+   const xyz=[],rgb=[],details=[],lights=[],uv=[];
    let type=solid,weight=1;
    const mark=(k=solid,w=1)=>{type=k;weight=w};
    const light=(x,y,z)=>lights.push(new T.Vector3(x,y,z));
@@ -73,6 +121,7 @@
     for(const p of [a,b,d]){
      rgb.push(ink.r,ink.g,ink.b);
      details.push(type,typeof weight==='function'?weight(...p):weight);
+     uv.push(Math.round(255*(p.u||0)),Math.round(255*(p.v||0)));
     }
    }
    const face=(c,a,b,d,e)=>{tri(c,a,b,d);tri(c,a,d,e);};
@@ -103,12 +152,112 @@
     }
     mark();
    };
-   draw({tri,face,slab,column,oval,gem,mark,bowl,light});
+   const textile=(p,u,v)=>{p.u=u;p.v=v;return p};
+   function pennant(x,y,z,width,length,clr,skew=0,mini=false){
+    const cols=mini?4:8,rows=mini?5:11;
+    const point=(i,j)=>{
+     const u=i/cols,v=j/rows,a=u-.5;
+     const taper=1-(mini?.55:.14)*v;
+     const fork=Math.max(0,(v-.67)*3.03)*(mini?(.126-.42*Math.abs(a)):(.39*Math.abs(a)-.15));
+     const folds=.092*sin(a*11+v*2.3)+v*.16*sin(v*7+a*2);
+     return textile([x+width*a*taper+.13*v,y-length*(v+fork)-skew*a,z+width*folds+.21*v],u,v);
+    };
+    mark(silk,mini?.48:1.08);
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)
+     face(clr,point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1));
+    mark();
+   }
+   // A palm is part of its shoreline batch. Bent annular trunk, braided leaf
+   // scars, drooping date clusters and individual leaflets share one mesh.
+   function datePalm(x,z,H,lean,seed,small=false,far=false){
+    let rng=((seed+131)*6563)>>>0;
+    const rnd=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
+    const A=sin(seed*3.94),R=.245+.013*H;
+    const centre=t=>[x+lean*(1.36*t-.36*t*t)+A*.29*sin(t*PI),H*t,z+A*.72*t*t];
+    const ring=(u,v,r=1)=>{
+     const [px,py,pz]=centre(v);
+     const w=R*r*(.84+.18*cos(PI*v)+.15*Math.pow(1-v,8)+.23*Math.pow(v,6));
+     return textile([px+w*cos(tau*u),py,pz+w*sin(tau*u)],u,v);
+    };
+    const n=far?5:small?7:9,m=far?5:small?9:15;
+    mark(bark);
+    for(let j=0;j<m;j++){
+     const v=j/m,t=(j+1)/m;
+     for(let i=0;i<n;i++){
+      const a=i/n,b=(i+1)/n;
+      const c=[0x975935,0xb57548,0x92502d,0x955c3e,0x9f623c][(j*5+i+seed)%5];
+      face(c,ring(a,v),ring(a,t),ring(b,t),ring(b,v));
+      if(!far&&(!small||j>5)){
+       const p=ring((i+.5)/n,t-.2/m,1.18);
+       const l=ring(a,v+.45/m,1.02),r=ring(b,v+.45/m,1.02);
+       tri(0xcb9359,l,p,r);
+       tri(0x754329,l,ring((i+.5)/n,v+.15/m,1.04),r);
+      }
+     }
+    }
+    mark();
+    const [cx,cy,cz]=centre(1);
+    const canopy=(small?2.69:3.72)+rnd()*.45;
+    // Curved rachis runs from the crown to the tip. The two rows of pinnae
+    // sweep outwards and droop below it; the young fronds stay nearly vertical.
+    const arms=small?13:19;
+    mark(frond,(px,py,pz)=>Math.min(1.13,Math.hypot(px-cx,pz-cz)/canopy));
+    for(let k=0;k<arms;k++){
+     rng=((seed+217)*317+8179*k)>>>0;
+     const a=k*2.39996+seed*.97+(.16*rnd()),u=cos(a),v=sin(a);
+     const tier=k/arms,L=canopy*(.94+.13*rnd())*(1-.55*tier*tier*tier);
+     const lift=-.4+3.28*tier+.35*rnd(),fall=2.06+1.16*(1-tier)+.35*rnd();
+     const point=(q,w=0,drop=0)=>[
+      cx+u*L*q-v*w,cy+lift*q+fall*q*(.57-q)-drop,cz+v*L*q+u*w
+     ];
+     const tone=tier<.25?[0x35502a,0x486333,0x41612e]:tier<.68?
+       [0x3e7536,0x6b8b37,0x578335]:[0x7b9b3f,0x9fae49,0x709141];
+     const N=far?6:small?15:22;
+     for(let j=0;j<N;j++){
+      const p=j/N,q=(j+1)/N;
+      if(j%3===0){
+       const r=Math.min(1,p+3/N),w=.046*(1-p*.82);
+       face(0x98a146,point(p,-w),point(r,-w*.65),point(r,w*.65),point(p,w));
+      }
+      if(j===0)continue;
+      const span=(small?.46:.61)*Math.pow(sin(PI*(p+.014)),.58)*(.87+.25*rnd());
+      for(const side of [-1,1]){
+       const w=side*span*(.95+.2*rnd()),dip=.12+span*(.3+.47*rnd());
+       const tip=point(Math.min(1.12,q+.068+.044*rnd()),w,dip);
+       const root1=point(p,side*.008),root2=point(p+.84/N,side*.008);
+       const leaf=tone[(j+k+side+2)%3];
+       if(!far&&!small&&j%5===1){
+        const vein=point(q,w*.58,dip*.21);
+        tri(leaf,root1,vein,root2);tri(leaf,vein,tip,root2);
+       }else tri(leaf,root1,tip,root2);
+      }
+     }
+    }
+    mark();
+    if(far)return;
+    for(let j=0;j<(small?3:5);j++){
+     const a=j*2.4+seed,dx=.47*cos(a),dz=.47*sin(a);
+     tri(0x8f6c2c,[cx,cy,cz],[cx+dx+.06,cy-.57,cz+dz],[cx+dx-.06,cy-.57,cz+dz]);
+     for(let k=0;k<(small?4:8);k++){
+      const b=k*2.4,v=k/(small?4:8);
+      const px=cx+dx+.127*cos(b)*(1-v*.67),pz=cz+dz+.127*sin(b)*(1-v*.67);
+      const py=cy-.25-v*.63+.065*cos(a);
+      const top=[px,py+.139,pz],btm=[px,py-.14,pz];
+      const c=[0xb04d1a,0xcd6220,0x873415,0xea902b][(k+j)%4];
+      const ring=i=>[px+.089*cos(i*tau/3),py,pz+.093*sin(i*tau/3)];
+      for(let i=0;i<3;i++){
+       tri(c,top,ring(i),ring(i+1));tri(c,btm,ring(i+1),ring(i));
+      }
+     }
+    }
+   }
+   draw({tri,face,slab,column,oval,gem,mark,bowl,light,datePalm,pennant});
    const shape=new T.BufferGeometry();
    shape.userData.lights=lights;
    shape.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
    shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
    shape.setAttribute('river',new T.Float32BufferAttribute(details,2));
+   shape.setAttribute('thread',new T.Uint8BufferAttribute(uv,2,true));
    shape.computeVertexNormals();shape.computeBoundingSphere();return shape;
   }
   function vessel([a,b,c],tall){
@@ -183,10 +332,26 @@
     }
    });
   }
-  function edge(seed){
-   return bake(({tri,face,oval,column,slab,mark,bowl})=>{
+  function edge(seed,far=false){
+   return bake(({tri,face,oval,column,slab,mark,bowl,datePalm,pennant})=>{
     let number=14+seed*473;
     const rnd=()=>((number=Math.imul(number,1664525)+1013904223>>>0)/4294967296);
+    const nearX=[-8.95,-7.42,-8.58][seed];
+    datePalm(nearX,[5.7,-3.33,.64][seed],[7.33,6.27,8.04][seed],[2.54,1.47,2.13][seed],seed,false,far);
+    datePalm(18.4+seed,[.12,-3.47,1][seed],[7.93,8.35,6.96][seed],-1.6+seed*.37,seed+3,true,far);
+    if(seed===0)datePalm(19.8,-5.95,5.25,1.58,7,true,far);
+    if(seed===2)datePalm(5.25,-4.58,6.81,1.83,8,false,far);
+    // Side standards behind the shoulder, with carved finials and double staffs.
+    const side=seed===0?1:-1,x=5.36*side,z=seed===0?-4.46:4.15;
+    if(seed!==2){
+     const h=seed===0?5.76:5.15;
+     slab(0x73452a,x,.04,z,.48,.29,.46,.33,.34);
+     column(0x71442b,x,.26,z,.086,h+.18,.054);
+     for(const y of [.38,1.35,h-2.6,h-.29,h+.22])column(gold,x,y,z,.111,.132,.11);
+     column(gold,x,h+.33,z,.15,.42,.006);
+     slab(0xe9a441,x+side*.61,h,z,1.71,.071,.09);
+     pennant(x+side*.65,h,z+.086,1.18,2.95,seed===0?0x993226:0x14396d);
+    }
     // Curving leaf blades, with dusky bases and yellow-green lifted tips.
     function flax(x,z,h,shade){
      mark(reed,(u,y)=>Math.min(y*y*.56,1.13));
@@ -274,7 +439,7 @@
    });
   }
   function gate([a,b,c],kind){
-   return bake(({tri,face,slab,column,oval,gem,mark,bowl})=>{
+   return bake(({tri,face,slab,column,oval,gem,mark,bowl,pennant})=>{
     const h=kind===0?6.77:5.77;
     for(const side of [-1,1]){
      const x=5.48*side;
@@ -301,29 +466,19 @@
      }
      gem(b,x,3.5,.39,.21,.24);
      const xf=x-side*.53;
-     const at=(u,v,k=0)=>[xf-side*u,h+.43-v,.16+.08*sin(u*4)+k];
-     mark(banner,(x,y)=>Math.max(0,(h+.31-y)*.59));
-     for(let j=0;j<5;j++){
-      const left=j*.236,right=left+.236;
-      const height=1.14+.24*cos((j-2)*1.3);
-      face(j%2?b:a,at(left,.13),at(right,.13),at(right,height),at(left,height));
-      tri(c,at(left,height),at(right,height),at((left+right)*.5,height+.33));
-     }
-     const edge=xf-side*.58;
-     gem(c,edge,h-.28,.281,.31,.38);
-     gem(a,edge,h-.28,.29,.182,.225);
-     mark();
-     slab(gold,edge,h+.28,.15,1.37,.106,.103);
+     const edge=xf-side*.57;
+     slab(gold,edge,h+.28,.15,1.46,.096,.112);
+     pennant(edge,h+.28,.17,1.24,2.48,kind%2?0x1f4676:0xa43224);
     }
     // Thin, high-slung pennants keep the vanishing point, baskets and lanes visible.
-    const p=(u,v)=>[u,h+.78-1.25*(1-u*u/30)-v,.01];
-    for(let i=0;i<18;i++){
-     const l=10.96*i/18-5.48,r=l+10.96/18;
-     face(0x865132,p(l,0),p(r,0),p(r,.045),p(l,.045));
-     mark(banner,(x,y)=>Math.max(0,h+.78-1.25*(1-x*x/30)-y)*1.8);
-     if(kind%2===0||i<5||i>12)
-      tri([a,b,c][i%3],p(l+.023,.044),p(r-.023,.044),p((l+r)/2,i%2?.43:.56));
-     mark();
+    const p=(u,v)=>[u,h+.86-.53*(1-u*u/30)-v,.11];
+    for(let i=0;i<13;i++){
+     const l=10.96*i/13-5.48,r=l+10.96/13;
+     face(0xb08a43,p(l,0),p(r,0),p(r,.046),p(l,.046));
+     if(i<2||i>10||kind%2===1&&i>3&&i<9)continue;
+     const y=(p(l,0)[1]+p(r,0)[1])*.5;
+     pennant((l+r)/2,y,.14,.698,.86+.35*Math.abs(i-6)/4,
+      [0x113768,0x962122,0x08635a][(i+kind)%3],p(l,0)[1]-p(r,0)[1],true);
     }
     if(kind===1||kind===3){
      // Carved lintel on alternate gateways. Keep its soffit above a mounted jump.
@@ -428,7 +583,7 @@
     }
    });
   }
-  const coast=[edge(0),edge(1),edge(2)];
+  const coast=[edge(0),edge(1),edge(2)],horizon=coast.map((_,i)=>edge(i,true));
   const sails=palettes.map((p,i)=>vessel(p,i%2===0));
   const arches=palettes.map(gate), skyline=[monument(0),monument(1),monument(2)];
   const pool=(count,shapes)=>{
@@ -500,13 +655,17 @@
    }
   }
   const banksByReach=[42,64,50,36,64,42,54,36,52,44];
-  function update(t,d,here,night=0,dusk=0){
+  function update(t,d,here,night=0,dusk=0,speed=16){
    const now=reduce?0:t;
    clock.value=now;
+   gust.value=reduce?0:Math.min(1.3,Math.max(.04,(speed-10)/14));
    lamps.value=Math.min(1,.045+night+.76*dusk);
-   each(banks,d,16,0,(m,u)=>{
+   each(banks,d,16,0,(m,u,k)=>{
     const lo=bend(u-8),hi=bend(u+8);
+    // A stable silhouette at distance without submitting each individual date.
+    m.geometry=(u-d>41?horizon:coast)[mod(k,3)];
     m.position.set((lo+hi)/2-here,0,d-u);m.rotation.y=-Math.atan2(hi-lo,16);
+    m.castShadow=Math.abs(d-u)<17;
    });
    each(boats,d,44,30,(m,u,k)=>{
     const reach=mod(Math.floor(u/640),10);
@@ -534,6 +693,9 @@
    });
    lanterns(now);
   }
-  return {update,destroy(){sun.dispose();glow.dispose();}};
+  return {update,destroy(){
+   for(const shape of [...coast,...horizon])if(!banks.some(m=>m.geometry===shape))shape.dispose();
+   sun.dispose();glow.dispose();
+  }};
  };
 })();
