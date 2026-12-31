@@ -3,16 +3,16 @@
  'use strict';
  const el=BO.app2d.el;
  const scenes=[null,
-  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 쫓자! 통나무는 점프하고 코브라는 피해. 금빛 문에서 깃털 셋을 모으면 날아갈 수 있어!','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
+  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타를 타고 바구니를 따라가! 태양 고리 앞에서 점프하고 깃털 세 개로 날아 봐.','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
   ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가까운 양은 휘파람으로, 먼 양은 ‘콩이 출동’으로 불러! 8초 안에 ‘우리로’ 데려가면 보너스!','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
   ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','일터에서 벽돌을 만들고 나일강에서 배를 몰아 봐! 금빛 연꽃을 모으고 두 깃발 사이로 지나가자.','배로 운반하기와 창고 짓기는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
-  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','병거가 바로 뒤에 있어! 별을 따라 달리고 울타리는 점프해. 가까워지면 질주!','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
-  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','세 가족을 모아 진주를 채워! 빛의 문이 가까워지면 ‘모여라’를 눌러 고래의 응원을 받아.','고래와 진주, 빛의 문은 상상한 거야.'],
-  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 오른쪽 나무까지 물길을 이어! 금빛 연꽃이 피면 눌러서 보너스를 받아.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
-  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','흰 만나는 받고 돌은 피해! 황금 만나가 바구니에 닿을 때 한 번 더 누르면 보호막이 생겨.','바구니 조작과 점수는 놀이 규칙이야.'],
-  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','물방울 표시가 있는 장막을 눌러 배달해! 모래 회오리가 다가오면 바람 질주로 뚫어 봐.','미로와 배달 순서는 상상한 거야.'],
-  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','반짝인 순서대로 누르거나 같은 그림을 찾아! 번개 도전은 시간 안에 틀리지 않고 맞혀 봐.','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
-  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','실타래를 끌어 본보기와 같은 칸을 짜! 금빛 매듭이 있는 칸을 먼저 짜면 점수를 더 받아.','색실 퍼즐의 모양은 놀이를 위해 그렸어.']
+  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','발판을 잇달아 밟아 뒤쪽 문을 닫아! 울타리를 뛰어넘고 병거가 다가오면 질주해.','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
+  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','가족을 모아 빛의 문을 통과해! 분홍 아기 가오리도 엄마에게 데려다줘.','가오리와 고래, 진주, 빛의 문은 상상한 거야.'],
+  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 오른쪽 나무까지 물길을 이어! 물레방아와 금빛 연꽃을 눌러 봐.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
+  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','광야에서는 흰 만나를 따라가며 ‘날개 톡!’을 눌러 봐. 들판에서는 반짝이는 만나를 모아 가족에게 가져다줘.','달리기와 바람 질주, 가족에게 배달하는 모험은 놀이로 꾸몄어.'],
+  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','장막을 눌러 물을 배달해! 모래바람은 질주로 뚫고 멀리 있는 장막엔 매를 보내 봐.','미로와 매, 배달 순서는 상상한 거야.'],
+  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛난 순서대로 누르거나 그림 짝을 찾아! 별이 고리에 오면 점프해서 보너스를 노려 봐.','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
+  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','실타래를 끌어 본보기와 같은 칸을 짜! 실 감기를 꾹 눌렀다가 금빛 칸에서 손을 떼 봐.','색실 퍼즐의 모양은 놀이를 위해 그렸어.']
  ];
  const DURATION=600,ns='bo:ex10:v1:',cache=new Map();
  let volatile=false;
@@ -107,10 +107,15 @@
   function info(n){
    const [name,verse,bible,goal,note]=scenes[n],r=saved(n);
    window.BOSummer?.warm(n);
-   const run=[1,2,3,4,5,7,8].includes(n),names=['최온','휴','온우'];
+   const run=[1,2,3,4,5,7,8,9,10].includes(n),names=['최온','휴','온우'];
    let chosen=r?.data?.kid??(n===4?1:n===5?2:0);
    const cardArt=tile(n);
    function showcase(){
+    if(n===7&&cardArt.isConnected&&window.BOMannaPreview&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     retire();spinner=requestAnimationFrame(()=>{spinner=0;if(!cardArt.isConnected)return;
+      try{preview=window.BOMannaPreview(cardArt,chosen)}catch(e){cardArt.replaceChildren();console.warn('Dawn preview unavailable',e.message)}
+     });return
+    }
     if(n===3&&cardArt.isConnected&&window.BOYardPier&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
      retire();spinner=requestAnimationFrame(()=>{spinner=0;if(!cardArt.isConnected)return;
       try{preview=window.BOYardPier(cardArt,chosen)}catch(e){cardArt.replaceChildren();console.warn('River preview unavailable',e.message)}
@@ -144,6 +149,11 @@
     select(skyMode);
    }
    const go=btn('ex-gold ex-launch',r?'이어서 하기 · '+clock(600-r.elapsed):'10분 도전 시작',()=>play(n,r,chosen,skyMode));
+   let valley=null;
+   if(n===7){
+    go.textContent=(r?.data?.scouting?'들판 탐험':'광야 달리기')+(r?' · '+clock(600-r.elapsed):'');
+    valley=btn('ex-sail ex-meadow',r?.data?.scouting?'광야 달리기':'들판 탐험',()=>play(n,r,chosen,skyMode,false,!r?.data?.scouting));
+   }
    const sail=n===3&&!r?.data?.onRiver?btn('ex-sail',r?.data?.sailing?'항해 이어가기':'나일강 배 타기',()=>play(n,r,chosen,skyMode,true)):null;
    if(n===3&&r?.data?.onRiver)go.textContent='항해 이어서 하기 · '+clock(600-r.elapsed);
    let ask=false;
@@ -151,14 +161,14 @@
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},cardArt,
     el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,n===1?skies:null,
     el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
-    el('div',{class:'ex-actions'},go,sail,btn('ex-nav','목록',menu),r?reset:null)))));
+    el('div',{class:'ex-actions'},go,valley,sail,btn('ex-nav','목록',menu),r?reset:null)))));
    showcase();
   }
   function highlights(n,d){
    switch(n){
     case 3:return '벽돌 틀 '+(d.batches||0)+'판 완성 · 최고 '+(d.best||0)+'판 연속'+(d.nav?.done?' · 나일강 '+d.nav.done+'회 도착 · 항해 최고 '+d.nav.best+'/9':'');
     case 6:return '샘까지 이어진 물길 '+(d.round||0)+'개';
-    case 7:return '거둔 만나 '+(d.collected||0)+'몫 · 황금 만나 '+(d.bullseye||0)+'번';
+    case 7:return '거둔 만나 '+((d.collected||0)+(d.grove?.total||0))+'몫 · '+(d.grove?'나눈 만나 '+d.grove.delivered+'몫':'황금 만나 '+(d.bullseye||0)+'번');
     case 8:return '배달한 물 '+(d.total||0)+'동이 · 야영지 '+(d.round||0)+'곳 완료';
     case 9:return '기억 여행 '+(d.wins||0)+'판 성공';
     case 10:return '완성한 직물 '+(d.count||0)+'장';
@@ -180,7 +190,7 @@
     el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
     el('div',{class:'ex-actions'},btn('ex-gold','다시 도전',()=>play(n,null,who,data.atmosphere)),n<10?btn('ex-nav','다음 모험',()=>info(n+1)):null,btn('ex-nav','목록',menu))))));
   }
-  function play(n,prior,who,skyMode,toRiver=false){
+  function play(n,prior,who,skyMode,toRiver=false,scouting=prior?.data?.scouting){
    const r=prior||{scene:n,elapsed:0,score:0,data:{kid:who??((n-1)%3)}};
    if(n===1&&skyMode)r.data.atmosphere=skyMode;
    const host=el('div',{class:'ex-host',tabindex:'-1'});
@@ -197,7 +207,7 @@
    const halt=btn('ex-nav ex-pause','Ⅱ',pause);halt.setAttribute('aria-label','일시정지');
    const strip=el('div',{class:'ex-strip'},el('div',{class:'ex-name',text:n+'  '+scenes[n][0]}),timer,score,sound,halt,bar);
    const screen=el('div',{class:'ex-round'},strip,host,hint);
-   if([1,2,3,4,5].includes(n)){
+   if([1,2,3,4,5,6,7,8,9,10].includes(n)){
     const view=btn('ex-nav ex-lens','',()=>wide(!screen.classList.contains('ex-wide')));
     const label=strip.querySelector('.ex-name');
     const icon='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
@@ -264,7 +274,8 @@
    }
    update();
    try{
-    game=window.EX10[n](host,api,r.data);
+    if(n===7)r.data.scouting=!!scouting;
+    game=(n===7&&scouting?window.BOMeadow:window.EX10[n])(host,api,r.data);
     if(!game||!game.tick)throw Error('준비 중');
    }catch(e){
     stop();swap(el('div',{class:'ex-center'},el('div',{class:'ex-error'},el('h2',{text:'화면을 준비하지 못했어요.'}),el('p',{text:e.message==='WebGL'?'이 브라우저에서는 3D를 켜야 해요.':'다시 시도하거나 다른 모험을 골라 봐요.'}),btn('ex-nav','목록',menu))));console.error(e);return;

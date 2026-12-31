@@ -212,6 +212,11 @@
    if(charge&&!r.warning)sound.event('alert');
    r.warning=charge?1:0;
    let horse=normalSpeed+diff;
+   if(r.barrier>0){
+    // The falling lattice checks the chariot's stride, then the team regains full speed.
+    r.barrier=max(0,r.barrier-dt);
+    horse*=1-.67*ease(min((1.19-r.barrier)*3.2,r.barrier*2.4));
+   }
    // The chariot cannot overtake the hero. One final, player-controlled escape window.
    const next=clamp(s.gap+dt*(velocity-horse),.72,20);
    if(dt>0)horse=velocity-(next-s.gap)/dt;

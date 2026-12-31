@@ -204,7 +204,14 @@
     const feed=(quiet?0:sat(t-1.43)*still*sat((S(.988*time)+.17)*2.7))*(1-leap)*(a.follow&&!a.home?.17:1);
     const nod=motion*(.047*side*walk+.021*S(time*2.58)*still);
     const bound=motion*walk*(.055+pace*.102)*Math.max(0,-pulse);
-    const up=(quiet?.065:.369)*leap+bound;
+    // A whistle lifts the forelegs first. The limbs trail the body on takeoff
+    // and fold into the landing instead of sliding level above the turf.
+    const htime=quiet?1:sat((t-(a.answerAt??-4))/.716);
+    const vault=4*htime*(1-htime),pitch=vault*(htime-.52);
+    const land=quiet?0:sat((t-(a.answerAt??-4)-.68)/.224);
+    const squash=.081*S(pi*land),turn=a.heading-h.actor.rotation.y;
+    const bank=Math.atan2(S(turn),C(turn))*.146*pace*motion;
+    const up=(quiet?.065:.369)*leap*(1-vault)+bound+.595*vault;
     h.actor.visible=true;
     h.actor.position.set(a.x,0,a.z);
      if(!h.turned||quiet){h.actor.rotation.y=a.heading;h.turned=true}
@@ -215,26 +222,26 @@
     h.shade.position.y=.029;
     h.shade.scale.set(1-.26*up,1-.33*up,1);
     h.sheep.position.y=up;
-    h.body.position.y=.777+motion*(.017*S(time*3.72)*still-.031*pulse*walk);
-    h.body.rotation.set(.106*feed+.052*side*motion*walk-.09*leap,0,.041*side*motion*walk);
+    h.body.position.y=.777-squash+motion*(.017*S(time*3.72)*still-.031*pulse*walk);
+    h.body.rotation.set(.106*feed+.052*side*motion*walk-.09*leap+pitch*1.11,0,.041*side*motion*walk+bank+.071*S(2*pi*htime));
     h.neck.position.y=.144-.137*feed;
-    h.neck.rotation.set(1.342*feed+nod-.151*leap-.025*pace,0,0);
+    h.neck.rotation.set(1.342*feed+nod-.151*leap-.025*pace-.22*vault,.153*S(pi*htime*2),0);
     h.head.rotation.set(-.104+.14*feed+.67*nod-.087*walk-.097*leap,
      motion*(.262*S(1.33*time)*still+.043*side*walk),motion*(.094*S(1.18*time)*still-.04*side));
     const blink=quiet?1:Math.max(.072,sat(Math.abs((time+50)%4.87-2.411)*15));
     for(const eye of h.eyes)eye.scale.y=blink;
     const bleat=sat((S(time*1.71)-.852)*6.8);
-    h.jaw.rotation.x=motion*(.17*bleat+.117*feed*(1+S(time*14))+.237*leap);
+    h.jaw.rotation.x=motion*(.17*bleat+.117*feed*(1+S(time*14))+.237*leap+.23*vault);
     h.tail.rotation.set(-.147-.49*pace-.12*motion*S(time*5),motion*(.37*S(time*8)+walk*.408*side),0);
-    h.pendant.rotation.set(motion*.39*pulse*walk-feed*1.12,0,motion*.231*side*walk);
+    h.pendant.rotation.set(motion*.39*pulse*walk-feed*1.12+1.18*pitch,0,motion*.231*side*walk);
     for(const {side:s,b} of h.ears){
      const flick=sat((S(time*3.45+s*.86)-.76)*4);
-     b.rotation.set(-.094*feed,s*(.089+pace*.41+.072*motion*side),s*motion*(.29*flick+.119*pulse*walk+.246*leap+.049*S(time*4)));
+     b.rotation.set(-.094*feed,s*(.089+pace*.41+.072*motion*side),s*motion*(.29*flick+.119*pulse*walk+.246*leap+.049*S(time*4)+.62*vault-.32*S(2*pi*htime)));
     }
     for(const {hip,shin,fore,side:s} of h.legs){
      const phase=w+(fore?0:pi)+(s<0?pi:0),flight=Math.max(0,S(phase))*walk;
-     const stride=walk*(.268+.374*pace)*C(phase),fold=.76*flight+.44*leap;
-     hip.rotation.x=stride-(fore?1:-1)*fold*.54;
+     const stride=walk*(.268+.374*pace)*C(phase),fold=.76*flight+.44*leap+(fore?.92:.69)*vault+3*squash;
+     hip.rotation.x=stride*(1-vault)-(fore?1:-1)*fold*.54+pitch*(fore?1.34:-1.06);
      shin.rotation.x=(fore?1:-1)*fold;
      hip.position.y=.622-.083*Math.abs(stride)+.045*flight;
     }

@@ -146,6 +146,16 @@
      diffuseColor.rgb*=.783+.17*grain+.17*rough+.062*band;
      diffuseColor.rgb*=.73+.27*smoothstep(0.,1.6,p.y);
      diffuseColor.rgb+=vec3(.096,.072,.046)*smoothstep(.82,.96,band);
+     if(p.z < -21.){
+      vec2 rock=vec2(p.x+p.z*.61,p.y);
+      float b=rock.y*1.7+grain*.94+rough*.22+.37*sin(rock.x*.87);
+      float fleck=valueH(rock*vec2(4.6,16.));
+      diffuseColor.rgb*=.79+.29*fleck+.135*rough-.35*smoothstep(.84,.976,fract(b));
+      diffuseColor.rgb+=vec3(.147,.113,.053)*(1.-smoothstep(.0,.127,fract(b)));
+      float wet=valueH(rock*vec2(1.74,.34));
+      float moss=smoothstep(.55,.84,wet+.217*fleck)*smoothstep(.66,.96,clamp((rock.y-6.)*.2,0.,1.)+.12*rough);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.156,.276,.06)+vec3(.235,.38,.154)*fleck,moss*.94);
+     }
     }else if(id<2.5){
      float hbShade=valueH(p.xz*.47+vec2(-hbTime*.24,hbTime*.12));
      float blade=smoothstep(.01,.27,p.y);
@@ -263,6 +273,82 @@
    for(let j=0;j<6;j++)massif(s*(7.52+j*2.14),-17.8-rand()*1.67,2.88,3.48,1.75+rand()*3.21);
   }
   batch('Stratified granite escarpment',false,false);
+  // Tiers of granite and mist follow the spring down to the existing pool.
+  const stableSeed=seed;
+  for(const d of [-1,1]){
+   for(let j=0;j<5;j++)massif(d*(7.2+j*4.07),-39+j*1.08,6+rand()*3,8,13.8+j*1.25+rand()*3.14,true);
+  }
+  for(const [x,z,w,h] of [[-10.2,-34,6.2,16.2],[-4.1,-31,5.3,11.6],[-7.1,-33,6.68,13.4],
+                            [8.81,-32,6.44,15.14],[4.1,-32,5.49,10.32],[14.36,-30,5.2,13.81]]){
+   massif(x,z,w,5.17,h);
+  }
+  // Worn horizontal ledges at the top of both chutes.
+  for(const [x,h,w,z] of [[-6.99,11.87,1.55,-25.74],[5.82,9.72,1.36,-25.1]]){
+   for(let k=-3;k<=3;k++){
+    const s=h+cos(k*3.74)*.35-.16;
+    const cx=x+k*1.284,cz=z-.816+rand()*.37,r=1.148+rand()*.27;
+    mark(1);
+    const cliff=[[-.4,r*1.972,0x695245],[s*.34,r*1.41,0x88624a],[s*.73,r*1.222,0x986947],
+                 [s*.765,r*1.14,0x693b31],[s*.794,r*1.28,0xb79067],[s*.966,r*1.26,0xa47253],[s,r,0xd3a063]];
+    for(let i=1;i<cliff.length;i++){
+     const [y0,a]=cliff[i-1],[y1,b,c]=cliff[i];
+     beam(c,[cx,y0,cz],[cx,y1,cz],a,b,9)
+    }
+    mark(2);
+    lump(k%2?0x66ad45:0x548138,cx,s-.034,cz,1.67,.349,1.46,7);
+    for(let i=0;i<6;i++){
+     const xx=cx+rand()*1.67-.72,zz=cz+rand()*1.49-.55;
+     mark(1);lump(0x735440,xx,s-.053,zz,.547,.46,.482);
+     if(abs(k)<2&&i%2)continue;
+     const crown=s+.461+rand()*.493;
+     mark(2);
+     for(let q=0;q<4;q++)lump(choose([0x5a9340,0x3c7b54,0x377455,0x93b24a]),xx+cos(q*1.56)*.28,crown+rand()*.224,zz+sin(q*1.56)*.271,.528,.327+rand()*.283,.484);
+     mark(1);beam(0x614629,[xx,s-.023,zz],[xx,crown,zz],.087,.056,5)
+    }
+   }
+   for(let k=0;k<37;k++){
+    const xx=x-4.67+k*.266,zz=z+.982+rand()*.197;
+    if(abs(x-xx)<w*1.1)continue;
+    mark(2);const len=2.44*rand()+.33;
+    lump(0x557738,xx,h-.164,z+.174,.67,.361,1.046);
+    for(let j=0;j<9;j++){
+     const a=j/9,f=xx+.06*cos(k+a*7),y=h-.146-len*a;
+     const r=(1-a)*.154+.05,b=j%2?-1:1,p=[f,y,zz-.22*a];
+     tri(choose([0x295c39,0x95ae49,0x719031]),[f-.096,y,zz],[f+.096,y,zz],[f+r*b,y-r*2.3,zz+.09]);
+     if(j>0)tri(0x6d742e,p,[f-.062,y+.05,zz],[xx,y+len/8,zz+.062])
+    }
+   }
+   const pos=(i,j)=>{
+    const u=i/24,v=j/20;
+    return [x+(u-.5)*(1.91+v*v*.82)*w+.12*cos(62*u),h*(1-v*v)-.18+.162*sin(u*12),z+1.11+3.346*v+.296*sin(v*PI)+.146*sin(38*u)];
+   };
+   mark(3,1);
+   for(let i=0;i<24;i++)for(let j=0;j<20;j++)if(i!==2&&i!==21)panel(0x8cdbff,pos(i,j),pos(i+1,j),pos(i+1,j+1),pos(i,j+1));
+  }
+  seed=stableSeed;
+  batch('Sunlit cascades',false,false);
+  // A fine spray diffracts sun and moonlight over the valley. The arc is fixed in the world.
+  const prismMat=new T.ShaderMaterial({
+   uniforms:shaders,side:T.DoubleSide,transparent:true,depthWrite:false,
+   vertexShader:`varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`uniform float hbTime,hbNight,hbDusk;varying vec2 v;
+    void main(){
+     vec2 p=v-vec2(0.,-6.58);
+     float r=length(p),a=atan(p.x,p.y);
+     float m=.48+.5*sin(a*39.+hbTime*.72);
+     float x=(16.35-r)*1.84;
+     vec3 tint=.54+.50*cos(x+vec3(0.,-2.05,-4.31));
+     tint=mix(tint,vec3(.37,.684,1.),hbNight*.67);
+     vec3 c=mix(tint,vec3(1.,1.,.92),.27+.068*m);
+     float core=1.-smoothstep(.31,1.71,abs(r-15.05));
+     float second=1.-smoothstep(0.,1.291,abs(r-18.56));
+     float sheen=.118*exp(-.213*abs(r-14.41))+.064*second;
+     float arc=smoothstep(.63,4.86,p.y)*(.594*core+sheen)*(.95+.05*m);
+     gl_FragColor=vec4(mix(c,vec3(.99,.79,.63),.23*hbDusk),arc*(1.-.48*hbNight));
+    }`
+  });
+  const prism=new T.Mesh(new T.PlaneGeometry(44,30),prismMat);
+  prism.position.set(0,6.58,-22.28);prism.renderOrder=-1;land.add(prism);
   // A hanging spring and two chutes, foam, turquoise plunge pool and slick stones.
   for(let j=-3;j<=3;j++)massif(-6+j*1.43,-19.4,2.15,2.27,4.65+.69*cos(j*1.27));
   batch('Spring ledge');
@@ -591,7 +677,7 @@
   function destroy(){
    scene.remove(land);
    land.traverse(o=>{if(o.geometry)o.geometry.dispose()});
-   material.dispose();contact.dispose();bright.dispose();waterMaterial.dispose();leafMat.dispose();leafMap.dispose();flockMaterial.dispose();
+   material.dispose();contact.dispose();bright.dispose();waterMaterial.dispose();leafMat.dispose();leafMap.dispose();flockMaterial.dispose();prismMat.dispose();
   }
  };
 })();

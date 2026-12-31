@@ -382,7 +382,8 @@
    const lane=star?.[0]*2.86||0,dist=row?.d-s.d;
    const flight=state.air>0;
    const u=reduce?0:t;
-   arch.visible=!!star&&dist>1&&dist<55&&!flight&&state.feathers<3;
+   // Alternate feather pickups are already framed by the playable solar ring.
+   arch.visible=!!star&&(!s.courier||row.id%4!==0)&&dist>1&&dist<55&&!flight&&state.feathers<3;
    if(arch.visible){
     arch.position.set(bend(row.d)-here+lane,0,-dist);
     arch.rotation.y=-atan2(bend(row.d+.5)-bend(row.d-.5),1);

@@ -109,14 +109,30 @@
   function join(a){
    a.follow=true;a.ref.follow=true;a.joy=1;emit('',a,'heart');
   }
+  // The second call is available only in the original whistle cooldown.
+  // Its phase lives in the existing quest, so a pause cannot reset the window.
+  let chord=null;
+  const echoReady=()=>!wait&&s.quest.echo===1&&s.cool>=.31&&s.cool<=1.82;
+  function answer(){
+   if(!echoReady())return;
+   const stray=free.filter(a=>!a.follow&&near(hero,a)<13.8).sort((a,b)=>near(hero,b)-near(hero,a))[0];
+   if(stray){join(stray);if(dest===stray)dest=null}
+   chord={x:hero.x,z:hero.z,t:api.time()};
+   callAt=chord;
+   for(const a of free)if(a.follow)a.answerAt=chord.t+min(.55,near(hero,a)*.042);
+   s.quest.echo=2;s.gust=max(4.4,s.gust||0);s.cool=.76;
+   special=1;
+   api.add(18);emit('',hero,'whistle');speak(stray?'먼 양이 대답했어! +18':'메아리 달리기! +18',hero,'stage')
+  }
   function whistle(){
-   if(wait||s.cool>0)return;
+   if(wait)return;if(s.cool>0){answer();return}
+   if(s.quest.echo===1)s.quest.echo=0;
    callAt={x:hero.x,z:hero.z,t:api.time()};emit('',hero,'whistle');
    const range=s.quest.boost>0?12.8:stage===1?6.6:5.75;
    const arrived=free.filter(a=>!a.follow&&near(hero,a)<range);
    for(const a of arrived)join(a);
    if(arrived.length){
-    s.cool=2.45;s.quest.boost=0;
+    s.cool=2.45;s.quest.boost=0;if(s.quest.echo!==2)s.quest.echo=1;
     if(dest?.follow)dest=null;
     speak(arrived.length+'마리가 따라와!',hero);
    }else if(lead()){
@@ -219,7 +235,7 @@
    // Leading a large flock in one journey earns a burst of speed.
    if(followers.length>=3&&!special){special=1;s.gust=4.5;speak('세 마리 동행! 힘차게 달려!',hero,'stage')}
   }
-  return {tick,choose,send,target,whistle,lead,next,progress,get hero(){return hero},get home(){return home},get flock(){return flock},
+  return {tick,choose,send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
    get dest(){return dest},get callAt(){return callAt},get wait(){return wait},get count(){return count}};
  }
  function play(host,api,s,preview=false){
@@ -342,6 +358,58 @@
    m.rotation.x=-Math.PI/2;scene.add(m);return m;
   }
   const shade=disk(circle,0x321a0d,.31),signal=disk(ring,0xfff8ac,1),pointer=disk(ring,0xfff8c2,.9);
+  // The response draws a low, prismatic wave across the pasture. Staggered
+  // beacons travel from the shepherd to each ear and die out at the animal.
+  const wave=new T.Mesh(new T.RingGeometry(.58,1,84,7),new T.ShaderMaterial({
+   side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{age:{value:0}},
+   vertexShader:`varying vec2 st;uniform float age;
+    void main(){
+      st=position.xy;vec3 p=position;
+      p.z+=.84*sin(3.14159*(1.-length(st))/.42)*sin(3.14159*age);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+   fragmentShader:`varying vec2 st;uniform float age;void main(){
+    float u=(length(st)-.58)/.42;
+    vec3 hue=.61+.385*cos(4.95*(1.-u)+vec3(0.,-2.,-4.1));
+    float band=pow(max(0.,cos(24.9*u)),10.);
+    float spark=pow(max(0.,sin(61.*atan(st.x,st.y)+age*14.)),12.);
+    float alpha=(.315+.29*band+.166*spark)*sin(3.14159*u)*(1.-age*age);
+    gl_FragColor=vec4(hue+vec3(.25,.23,.1)*(spark+band),alpha);
+   }`
+  }));wave.rotation.x=-Math.PI*.5;wave.visible=false;scene.add(wave);
+  const gleamGeo=new T.BufferGeometry(),gleamV=new T.BufferAttribute(new Float32Array(96*3),3);
+  gleamGeo.setAttribute('position',gleamV);
+  const gleam=new T.Points(gleamGeo,new T.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:`void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    gl_Position=projectionMatrix*p;gl_PointSize=clamp(154./max(1.,-p.z),1.5,37.);
+   }`,
+   fragmentShader:`void main(){
+    vec2 uv=abs(gl_PointCoord-.5);
+    float a=exp(-16.*dot(uv,uv))+.95*exp(-46.*min(uv.x,uv.y)-max(uv.x,uv.y)*4.);
+    gl_FragColor=vec4(1.,.87,.31,a);
+   }`
+  }));gleam.frustumCulled=false;scene.add(gleam);
+  function flash(t){
+   const e=game.chord,u=e?t-e.t:10;wave.visible=gleam.visible=!reduce&&u>=0&&u<1.22;
+   if(!wave.visible)return;
+   const age=u/1.22;
+   wave.material.uniforms.age.value=age;
+   wave.position.set(e.x,.12,e.z);const r=.51+13.84*age;
+   wave.scale.set(r,r,1);
+   let n=0;
+   for(const a of game.flock)if(a.answerAt){
+    for(let j=0;j<12;j++){
+     const k=(t-a.answerAt+.34-j*.017)/.71;if(k<=0||k>=1)continue;
+     const phi=k*8.2+.88*j;
+     gleamV.setXYZ(n++,e.x+(a.x-e.x)*k+.147*cos(phi),1.37+sin(Math.PI*k)*1.27+.13*sin(phi),e.z+(a.z-e.z)*k+.15*cos(phi))
+    }
+   }
+   gleamGeo.setDrawRange(0,n);gleamV.needsUpdate=true;
+   const hop=clamp(u/.58,0,1);
+   hero.position.y=.337*sin(Math.PI*hop);hero.rotation.z=.074*sin(tau*hop);
+  }
   const halos=Array.from({length:8},()=>disk(ring,0xffef7c,.85));
   const dots=new T.InstancedMesh(circle,new T.MeshBasicMaterial({color:0xfff5a1,transparent:true,opacity:.93,depthWrite:false,side:T.DoubleSide}),26);
   const pebble=new T.Object3D();pebble.rotation.x=-Math.PI/2;dots.frustumCulled=false;scene.add(dots);
@@ -451,7 +519,7 @@
    const dx=Math.atan2(sin(p.heading-hero.rotation.y),cos(p.heading-hero.rotation.y));
    hero.rotation.y+=dx*(1-exp(-dt*13));hero.position.set(p.x,0,p.z);
    breeze.value=light;speed.value=reduce?0:min(1,p.speed*.16);
-   kid.update(dt,min(3.3,p.speed*.49));
+   kid.update(dt,min(3.3,p.speed*.49));hero.rotation.z=0;flash(t);
    for(const tail of tails)tail(light,speed.value);
    shade.position.set(p.x,.036,p.z);shade.scale.set(.64,.44,1);
    const pulse=game.callAt?(t-game.callAt.t)/.89:2;
@@ -522,8 +590,18 @@
    set(sign,(out?(signPoint.x>w?'→ ':signPoint.x<0?'← ':'↑ '):'')+'우리'+(f?'  '+f+'마리':''));
    sign.classList.toggle('lit',!!f);homeKey.classList.toggle('lit',!!f);
    set(homeKey,f?'우리로  '+f+'마리':'양 찾기');
-   set(callKey,s.cool>0?'휘파람 '+Math.ceil(s.cool):'휘파람');
-   callKey.disabled=s.cool>0;callKey.classList.toggle('ready',!!next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)&&s.cool<=0);
+   const armed=qt.echo===1&&s.cool>0&&!game.wait,windowOpen=game.echoReady();
+   set(callKey,armed?(windowOpen?'메아리 톡!':s.cool<.31?'다시 준비':'메아리 준비'):s.cool>0?'휘파람 '+Math.ceil(s.cool):'휘파람');
+   callKey.disabled=s.cool>0&&!windowOpen;
+   callKey.classList.toggle('ready',windowOpen||!!next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)&&s.cool<=0);
+   if(armed){
+    const p=reduce?50:100-100*clamp(s.cool/2.45,0,1);
+    callKey.style.cssText='opacity:1;color:white;padding:0 2px 7px;background:linear-gradient('+(windowOpen?'#0bbfa0,#005744':'#234971,#09293d')+');border-color:'+(windowOpen?'#fff8b2':'#9edfd9')+';box-shadow:0 3px 0 #0d3850,0 0 11px #88ffec85';
+    callKey.style.backgroundImage='linear-gradient(90deg,white,white),linear-gradient(90deg,#112f48 0% 25.7%,#ffb622 25.7% 87.35%,#112f48 87.35% 100%),'+callKey.style.backgroundImage;
+    callKey.style.backgroundSize='4px 11px,88% 6px,100% 100%';
+    callKey.style.backgroundRepeat='no-repeat';callKey.style.backgroundPosition=(reduce?'50%':(6+.88*p)+'%')+' calc(100% - 3px),center calc(100% - 5px),center';
+   }else if(callKey.style.length)callKey.removeAttribute('style');
+
    const focus=game.dest?.ref?game.dest:next;
    tag.hidden=!focus||!!game.wait||!!f&&!game.dest?.ref;
    if(!tag.hidden){
@@ -544,7 +622,7 @@
    }
    const bonusReady=qt.flower&&game.dest!==game.home&&t-qt.born>1.5&&t-qt.born<5.8;
    const due=max(0,...game.flock.map(a=>!a.home&&a.ref?.pupUntil>t?a.ref.pupUntil-t:0));
-   say(due>0?'콩이와 함께! '+Math.ceil(due)+'초 안에 우리로 데려가면 +25점!':qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
+   say(armed?(windowOpen?'지금 메아리를 눌러! 먼 양도 들을 수 있어.':'초록색으로 바뀌면 한 번 더 눌러 봐!'):due>0?'콩이와 함께! '+Math.ceil(due)+'초 안에 우리로 데려가면 +25점!':qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
     missing?'다른 양도 모을까? 우리로 데려갈까?':'모두 모였어! ‘우리로’를 눌러 봐.':
     next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)?'휘파람을 불어 가까운 양을 모아 봐!':'양을 누르면 걸어가. 가까이 가서 휘파람을 불어 봐!');
   }

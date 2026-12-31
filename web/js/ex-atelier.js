@@ -85,6 +85,49 @@
  .exCamp.atelier3d .ecPalette{gap:4px}
  .exCamp.atelier3d .ecSwatch b{margin-bottom:4px}
 }
+
+.exCamp.atelier3d .atPeak{position:relative;flex:1 0 0;width:100%;min-height:0;align-self:stretch;isolation:isolate;cursor:pointer;touch-action:none;user-select:none}
+.exCamp.atelier3d .ecMemory .atPeak{flex:none;height:clamp(86px,28cqh,360px)}
+.exCamp.atelier3d .ecBench .atPeak{grid-area:peak}
+.exCamp.atelier3d .ecBench,.exCamp.atelier3d .ecBench:has(.ecPalette > :nth-child(4)){grid-template-rows:auto minmax(0,26fr) minmax(0,25fr) minmax(0,49fr);grid-template-areas:"top top" "peak peak" "sample palette" "warp warp";gap:clamp(4px,1.3cqh,12px)}
+.exCamp.atelier3d .atPeak .atTrick{position:absolute;right:0;bottom:5%;width:42%;max-width:245px;background:linear-gradient(145deg,#13375bfa,#081532f5);padding:6px 8px;border:1px solid #ffefba;border-radius:16px;min-height:44px;display:flex;flex-direction:column;gap:5px;justify-content:center;align-items:center;box-shadow:inset 0 0 7px #62f7ff60,0 3px 1px #220f2c9c;color:#fff3c8;font-size:clamp(12px,3.6cqw,19px);font-weight:900;white-space:nowrap;touch-action:none;line-height:1.23;transform:none}
+.exCamp.atelier3d .atPeak .atTrick.gilt{background:linear-gradient(#fff6ba,#ffbc37);color:#381e27;box-shadow:0 2px 3px #48113a,0 0 18px #fff5c5aa}
+.exCamp.atelier3d .atPeak .atTrick.lock{background:linear-gradient(#147367,#083447);color:#fff7cb}
+.atTrick i{position:relative;background:#051531;border-radius:10px;width:94%;height:9px;display:block;box-shadow:inset 0 1px 2px #000,0 0 0 1px #fff4}
+.atTrick i:before{content:'';position:absolute;left:51%;width:34%;top:0;bottom:0;background:linear-gradient(120deg,#ff9b22,#fff894,#ff9b22);border-radius:6px}
+.atTrick i:after{content:'';position:absolute;left:var(--rod,0%);top:50%;height:15px;width:5px;transform:translate(-50%,-50%);background:#fff;border-radius:3px;box-shadow:0 0 0 1px #352300,0 1px 4px #13235b}
+.atTrick.lock i{display:none}
+.exCamp.atelier3d .atPeak .atPrize{position:absolute;top:8%;left:3%;padding:3px 9px;border-radius:22px;text-shadow:0 2px 3px #20071f;background:#162642d9;color:#ffe483;border:1px solid #ffe1a288;font-size:clamp(12px,3.2cqw,17px);font-weight:900;pointer-events:none}
+.exCamp.atelier3d .ecPane{gap:8px}
+.exCamp.atelier3d .atCount{left:69%}
+.exCamp.atelier3d .ecBench .atPeak .atPrize{top:1%;left:1%}
+.exCamp.atelier3d .ecPrompt{min-height:48px}
+@container (min-aspect-ratio:1/1) {
+ .exCamp.atelier3d .ecMemory{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);grid-template-rows:auto 1fr;gap:8px 14px;inset:2% 2.5% 3%}
+ .exCamp.atelier3d .ecPrompt{justify-content:center;gap:5px;flex-wrap:wrap;padding:6px}
+ .exCamp.atelier3d .ecMemory .atPeak{height:auto;grid-column:1;grid-row:2}
+ .exCamp.atelier3d .ecPane{grid-column:2;grid-row:1/3;height:100%;justify-content:center}
+ .exCamp.atelier3d .ecBench,.exCamp.atelier3d .ecBench:has(.ecPalette > :nth-child(4)){grid-template-areas:"top warp palette" "peak warp palette" "sample warp palette";grid-template-columns:minmax(0,1.36fr) minmax(0,1.80fr) minmax(0,.82fr);grid-template-rows:auto minmax(0,44fr) minmax(0,56fr);gap:7px;inset:1.5% 2% 2%}
+ .exCamp.atelier3d .ecWeaveTop{display:flex;flex-wrap:wrap;gap:3px;padding:4px;justify-content:space-evenly}
+ .exCamp.atelier3d .atCount{display:none}
+ .exCamp.atelier3d .ecPalette:has(> :last-child:nth-child(2)){height:min(100%,320px);grid-template-columns:1fr;grid-template-rows:repeat(2,1fr)}
+ .exCamp.atelier3d .ecPalette:has(> :last-child:nth-child(3)){height:min(100%,390px);grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
+ .exCamp.atelier3d .atPeak .atTrick{font-size:clamp(12px,1.83cqw,18px);width:60%;min-height:40px;bottom:1%}
+ .exCamp.atelier3d .atPeak .atPrize{font-size:13px}
+}
+@container (max-height:460px){
+ .exCamp.atelier3d .atPeak .atPrize{display:none}
+ .exCamp.atelier3d .ecPrompt{min-height:35px;flex-direction:row}
+ .exCamp.atelier3d .ecMode span{display:none}
+ .exCamp.atelier3d .ecPane{gap:5px}
+ .exCamp.atelier3d .ecSwatch b{display:none}
+ .exCamp.atelier3d .ecPalette{gap:4px}
+}
+@container (max-height:600px) and (max-aspect-ratio:1/1){
+ .exCamp.atelier3d .ecMemory .atPeak{height:22cqh}
+ .exCamp.atelier3d .atCount{display:none}
+}
+
 @media(prefers-reduced-motion:reduce){.exCamp.atelier3d button.atStorm.on:before{transition:none}}
 
 
@@ -956,6 +999,306 @@
     attr.needsUpdate=true;
    }
   }
+  // The upper stage is built in the same 3D scene as the tiles. The child and
+  // the physical props share the puzzle's ten-minute clock and reward budget.
+  const dais=document.createElement('div');dais.className='atPeak';
+  dais.innerHTML='<span class="atPrize"></span><button type="button" class="atTrick"><span></span><i aria-hidden="true"></i></button>';
+  (loom?$('.ecWeaveTop'):$('.ecPrompt')).after(dais);
+  const trigger=dais.lastChild,sign=trigger.firstChild,prize=dais.firstChild;
+  const crew=['choeon','hyu','onwoo'],hero=window.BO3D.models.trioKid(crew[s.kid]||crew[0],{lite:false});
+  const body=hero.group,parts=hero.parts,bodyHeight=hero.size.height;
+  for(const p of Object.values(parts.props))p.visible=false;
+  const actor=group(scene,0,0,48);actor.add(body);
+  const faces=body.getObjectByName('trio-face'),heroMats=new Set(),heroGeo=new Set();
+  body.traverse(o=>{if(o.isMesh){heroGeo.add(o.geometry);[o.material].flat().forEach(m=>heroMats.add(m))}});
+  const yarnM=new T.MeshPhongMaterial({color:cream,shininess:38});
+  const flameM=new T.MeshBasicMaterial({color:0xffec8a});
+  let stageView,charge=false,held=-1,started=0,gauge=.02,pulse=0,leap=0,catchTime=0,
+      pinch=0,slip=0,locked=0,flight=0,lastMood='',used=false,latch=false,spin=0;
+  const challengeKey=()=>loom?s.round:s.turn;
+  function quest(){
+   if(!s.peak||s.peak.round!==challengeKey()){
+    s.peak={round:challengeKey(),won:false,extra:false};charge=false;held=-1;used=false;locked=0;catchTime=0;
+   }
+   return s.peak;
+  }
+  function canTry(){return !root.closest('[inert]')&&s.phase!=='won'&&!quest().won&&locked<=0}
+  const inBand=()=>gauge>=.51&&gauge<=.85;
+  function attempt(){
+   if(!canTry())return;
+   const q=quest();
+   charge=false;held=-1;used=false;latch=false;
+   if(!loom)leap=.72;
+   if(inBand()){
+    q.won=true;q.extra=true;catchTime=.93;pulse=1.02;sparkPower=.92;
+    api.fx('good');api.hint(loom?'금실을 감았어! 다음 칸을 맞히면 10점 더!':'별을 잡았어! 다음 정답은 10점 더!');
+   }else{
+    locked=.64;slip=.45;
+    api.hint(loom?'금빛 칸에서 손을 떼어 봐. 다시 할 수 있어!':'별이 반짝일 때 뛰어 봐. 다시 할 수 있어!');
+   }
+  }
+  function prepare(){
+   if(!canTry())return;
+   charge=true;started=t;gauge=.015;
+  }
+  function control(){
+   if(!loom||reduced){attempt();return}
+   if(charge)attempt();else prepare();
+  }
+  dais.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!e.isPrimary||!canTry()||!loom||reduced)return;
+   e.preventDefault();held=e.pointerId;dais.setPointerCapture(e.pointerId);used=true;
+   if(charge)latch=true;else prepare()
+  });
+  dais.addEventListener('pointerup',e=>{
+   if(held!==e.pointerId)return;
+   held=-1;
+   if(latch||t-started>=.21)attempt();
+  });
+  dais.addEventListener('pointercancel',()=>{charge=false;held=-1;used=latch=false});
+  dais.addEventListener('click',e=>{
+   if(e.detail>0&&loom&&!reduced)return;
+   control()
+  });
+  function peakResult(tag){
+   if(tag==='bad'){slip=.45;return}
+   if(tag!=='win'&&tag!=='good')return;
+   if(!loom){flight=.71;s.ledges=1+(s.ledges||0)}else pinch=.65;
+   if(tag==='win')pulse=1.32;
+   const q=quest();
+   if(!q.extra)return;
+   q.extra=false;api.add(10);s.shineCount=1+(s.shineCount||0);
+   catchTime=.8;
+  }
+  function skill(dt){
+   const q=quest();slip=max(0,slip-dt);locked=max(0,locked-dt);
+   pulse=max(0,pulse-dt);catchTime=max(0,catchTime-dt);pinch=max(0,pinch-dt);
+   flight=max(0,flight-dt);leap=max(0,leap-dt);
+   if(q.won)gauge=.68;
+   else if(reduced)gauge=.66;
+   else if(loom){
+    if(charge)gauge=.5-.5*cos((t-started)*2.52);
+    else if(!locked)gauge=0;
+   }else gauge=.5-.5*cos(t*2.11-.55);
+   spin+=reduced?0:dt*(charge?9.2:pinch?6.5:1.14);
+   trigger.style.setProperty('--rod',(gauge*97+1.5)+'%');
+   trigger.classList.toggle('gilt',!q.won&&!locked&&inBand());
+   trigger.classList.toggle('lock',q.won);
+   nameTag(sign,q.won?(q.extra?'다음 정답 +10':loom?'금실 성공! +10':'별 잡기 성공! +10'):
+    locked?'한 번 더!':loom?(reduced?'금실 감기':charge?inBand?(held!==-1?'지금 떼기!':'지금 멈춰!'):'금빛에서 멈춰':'꾹 눌러 실 감기'):
+    inBand()?'지금 점프!':'금빛에서 점프');
+   nameTag(prize,(loom?'금실  ':'별  ')+(s.shineCount||0)+'개');
+  }
+  // Each route is anchored to a measured gap, so that it never covers a puzzle target.
+  function buildPeak(){
+   const r=bounds(dais),p=group(world,r.x,r.y,-109),w=r.w,h=r.h,unit=min(w*.52,h);
+   const compact=w/h<1.46,wide=W>H;
+   const level=-h*.37,ax=-w*(compact?.205:.212);
+   const stat=group(p),cliffs=[],wings=[],tethers=[];
+   const ledge=group(p),sunny=0xffce57,turquoise=0x19b6b7;
+   const cap=(parent,color,x,y,z,rad,thick)=>{
+    const rock=rod(parent,color,x,y,z,rad,thick);rock.rotation.x=.19;return rock
+   };
+   const jewel=(parent,x,y,z,r,c)=>{
+    obj(parent,gem,c,x,y,z,r,r*1.42,r*.91);
+    obj(parent,ring,sunny,x,y,z-.3*r,r*1.47,r*1.47,r*.75);
+   };
+   const scarf=(parent,x,y,z,scale,c)=>{
+    const flag=new T.PlaneGeometry(1,1,10,3),m=new T.MeshPhongMaterial({color:c,side:T.DoubleSide,shininess:24});
+    scratch.push(flag,m);
+    const f=obj(parent,flag,m,x,y,z,scale,scale*.59,scale);f.frustumCulled=false;
+    tethers.push(flag)
+   };
+   if(!loom){
+    // A rope bridge crosses the basalt pinnacles. Amber crystals mark each landing.
+    for(let i=0;i<5;i++){
+     const plinth=group(ledge);
+     const size=w*.144,k=Math.min(size,h*.29);
+     for(let j=0;j<8;j++){
+      const a=j*TAU/8;
+      const m=obj(plinth,rock,[0x272642,0x765071,0x4a426c,0x835670][j%4],size*cos(a)*.72,-k*.68,k*.57*sin(a),size*(.34+random()*.18),k*(.81+random()*.47),k*.65);
+      m.rotation.z=(random()-.5)*.37;
+     }
+     cap(plinth,0x512436,0,-k*.134,0,size,9);
+     cap(plinth,0xd49745,0,-2,0,size,5);
+     cap(plinth,0x177688,0,0,0,size*.95,5);
+     cap(plinth,0x42455c,0,1,0,size*.84,4);
+     for(let j=-2;j<=2;j++){
+      const m=obj(plinth,gem,j%2?0xffa245:0x27f1ff,size*j*.39,-k*(.4+.1*cos(j)),k*.96,k*.089,k*(.19+.11*cos(j)),k*.13);
+      m.rotation.z=j*.22
+     }
+     for(let dir of [-1,1]){
+      rod(plinth,bronze,dir*size*.86,k*.19,-k*.22,k*.057,k*.51);
+      obj(plinth,gem,0xffdf74,dir*size*.86,k*.49,-k*.22,k*.1,k*.19,k*.1)
+     }
+     bake(plinth);cliffs.push(plinth);
+    }
+    const mast=group(stat,w*.395,h*.12);
+    rod(mast,bronze,0,0,0,unit*.008,unit*.61);
+    jewel(mast,0,unit*.31,1,unit*.031,0xefa641);
+    scarf(p,w*.395-unit*.142,h*.12+unit*.17,3,unit*.287,0x13869b);
+    const bird=group(p,0,0,38);bird.scale.setScalar(unit*.135);
+    orb(bird,0xefbb78,0,0,0,.55,.17,.22);orb(bird,cream,.43,.07,.13,.21,.19,.19);
+    obj(bird,spire,0xffb32a,.65,.04,.14,.11,.29,.11).rotation.z=-1.76;
+    orb(bird,0x20203a,.51,.1,.32,.037,.046,.046);
+    for(let j=0;j<6;j++)obj(bird,rock,0x66402f,-.56,-.11+j*.04,0,.38,.053,.085).rotation.z=-.09+j*.038;
+    bake(bird);
+    for(const side of [-1,1]){
+     const a=group(bird,0,.04,0);
+     for(let i=0;i<9;i++){
+      const f=obj(a,rock,i%2?0x392135:0x854932,-i*.089,.29+i*.053,0,.105,.62-i*.019,.115);
+      f.rotation.z=.3+i*.076;
+     }
+     bake(a);wings.push(a)
+    }
+    const halo=group(p,w*.178,h*.08,64),pickup=group(p,0,0,72);
+    obj(halo,ring,0xffde53,0,0,0,unit*.143,unit*.143,unit*.143);
+    for(let i=0;i<12;i++)obj(halo,gem,cream,unit*.153*cos(TAU*i/12),unit*.153*sin(TAU*i/12),0,unit*.015,unit*.015,2);
+    bake(halo);obj(pickup,star,flameM,0,0,0,unit*.107,unit*.107,unit*.107);
+    obj(pickup,gem,0xff8a19,0,0,1,unit*.045,unit*.06,unit*.034);
+    const gl=light(pickup,0,0,-2,unit*.6,unit*.6,0xffcf53,.74);
+    stageView={bird,halo,pickup,gl}
+   }else{
+    // Working wheel, gold axle, spun fibre and a pair of court columns.
+    const wx=w*.182,wy=level+h*.485,radius=unit*.288;
+    box(stat,0x581a31,0,level,0,w,unit*.155,unit*.35);
+    box(stat,0x177b83,0,level-.011*unit,unit*.181,w,unit*.082,2);
+    for(let i=0;i<33;i++)obj(stat,gem,i%2?0xffdc72:0x67f3df,w*(i/34-.47),level-.008*unit,unit*.19,w*.012,h*.031,1);
+    for(const side of [-1,1]){
+     const x=side*w*.45;
+     rod(stat,wood,x,0,-12,unit*.043,h*.92);
+     for(let j=0;j<7;j++){
+      const y=level+(j*.118+.119)*h;
+      rod(stat,j%2?gold:cream,x,y,-12,unit*.047,h*.031);
+      if(j===5||j===0)jewel(stat,x,y,2,h*.034,0x2bd5cb);
+     }
+     obj(stat,spire,gold,x,h*.448,-12,unit*.081,unit*.142,unit*.081);
+     for(let i=0;i<6;i++){
+      const p=group(stat,x,level+unit*.13,1);
+      const a=obj(p,rock,[0x387c69,0x269e75,0x70b955][i%3],0,0,0,unit*.038,unit*(.108+.032*i),unit*.026);
+      a.rotation.z=(i-3)*.38
+     }
+     for(let i=0;i<2;i++){
+      const col=[0xbf2862,0x008faf,0x5d3799,0x8e1b46][i+(side<0?0:2)],x0=x-side*unit*(.074+.155*i);
+      const bolt=group(stat,x0,level+unit*.167,10);
+      bolt.rotation.z=side*.115;
+      rod(bolt,col,0,0,0,unit*.058,unit*.185);
+      for(let k of [-1,1])rod(bolt,sunny,0,k*unit*.091,0,unit*.065,unit*.029);
+      for(let k=-3;k<=3;k++)rod(bolt,k%3?col:cream,0,k*unit*.021,0,unit*.061,unit*.008)
+     }
+    }
+    for(let side of [-1,1]){
+     const mast=box(stat,bronze,wx+side*radius*.46,wy-radius*.66,-22,unit*.052,radius*1.76,unit*.09);mast.rotation.z=side*.49;
+    }
+    const wheel=group(p,wx,wy,-8);wheel.scale.setScalar(radius);
+    const hoops=group(wheel);
+    for(let i=0;i<14;i++){
+     const a=TAU*i/14,spoke=group(hoops);spoke.rotation.z=a;
+     rod(spoke,i%2?0xe2ac52:0xfbda95,0,.54,0,.027,.85);
+     obj(spoke,gem,i%2?0x46ead3:0x982546,0,.79,.056,.087,.156,.1);
+     obj(spoke,gem,cream,0,.99,.066,.042,.06,.043)
+    }
+    for(const [radius,c] of [[1.034,wood],[.97,gold],[.894,0x893257],[.68,cream],[.22,gold]]){
+      obj(hoops,ring,c,0,0,0,radius,radius,.85)
+    }
+    obj(hoops,disk,0xb43a64,0,0,0,.2,.31,.2).rotation.x=PI*.5;
+    jewel(hoops,0,0,.16,.152,0x46ead3);
+    bake(hoops);
+    const yarn=range(21).map((_,i)=>orb(p,i%6?yarnM:0xffe386,0,0,12,1,1,1));
+    stageView={wx,wy,radius,wheel,yarn}
+   }
+   bake(stat);
+   const shade=light(p,ax,level+unit*.075,62,unit*.61,unit*.131,0x1f1217,.91,true);
+   const aura=light(p,ax,level+unit*.45,9,unit*.98,unit*1.13,0xffc358,.27);
+   const flakes=range(18).map((_,i)=>obj(p,gem,i%3?0xffe462:0x9afcf8,0,0,116));
+   Object.assign(stageView,{r,ax,level,unit,cliffs,wings,tethers,shade,aura,flakes});
+   actor.scale.setScalar(unit*(loom?.707:.693)/bodyHeight);
+  }
+  function perform(dt){
+   if(!stageView)return;
+   const {r,ax,level,unit,cliffs,wings,tethers,shade,aura,flakes}=stageView;
+   const w=r.w,h=r.h,now=playing;
+   const pop=reduced?0:sin(PI*clamp(leap/.72)),hop=reduced?0:sin(PI*clamp(flight/.71)),cheer=reduced?0:sin(PI*clamp(pulse/1.32));
+   const jump=max(pop,hop),reach=loom?(charge?1:pinch/.65):jump;
+   let x=ax,ground=level;
+   if(!loom){
+    const {bird,halo,pickup,gl}=stageView;
+    const across=(s.ledges||0)%3;
+    const shift=reduced?0:flight/.71;
+    for(const [i,stone] of cliffs.entries()){
+     const dist=i-1+shift;
+     stone.position.set(ax+dist*w*.337,level+sin((dist+across)*1.27)*unit*.044,0);
+     stone.visible=i>0||shift>.03;
+    }
+    ground+=sin(across*1.27)*unit*.044;
+    x+=hop*w*.092+pop*w*.142;
+    const a=sin(now*1.54);
+    bird.position.set(w*.152+w*.17*a,h*.296+cos(now*1.83)*unit*.038,35);
+    bird.rotation.y=a<0?.35:0;bird.rotation.z=.16*cos(now*1.54);
+    for(const [i,wing] of wings.entries())wing.rotation.x=(i===0?1:-1)*(1+.59*sin(now*6.87));
+    pickup.position.x=halo.position.x+(gauge-.68)*.51*w;pickup.position.y=halo.position.y+.043*unit*sin(now*3);
+    halo.rotation.z=now*.51;pickup.rotation.z=-now*.85;gl.material.opacity=inBand()?1:.44;
+    if(quest().won){
+     const q=clamp(catchTime/.93);
+     pickup.position.x=x+(halo.position.x-x)*q;
+     pickup.position.y=ground+unit*(.763+pop*.14);
+     pickup.scale.setScalar(.56+.53*q);pickup.visible=catchTime>0;
+    }else {pickup.visible=true;pickup.scale.setScalar(1)}
+    for(const geo of tethers){
+     const p=geo.attributes.position,uv=geo.attributes.uv;
+     for(let i=0;i<p.count;i++){
+      const u=uv.getX(i),v=uv.getY(i),a=sin(11*u+now*5.5);
+      p.setXYZ(i,u-.5,v-.5+(1-u)*(.065*a-.149),(1-u)*.13*a)
+     }
+     p.needsUpdate=true;geo.computeVertexNormals()
+    }
+   }else{
+    const {wx,wy,wheel,yarn,radius}=stageView;
+    ground+=unit*.08;
+    wheel.rotation.z=spin;
+    yarnM.color.setHex(quest().won?0xffc84a:colors[s.picked]||cream);
+    for(const [i,d] of yarn.entries()){
+     const u=i/(yarn.length-1),sway=sin(u*PI),tx=x+.136*unit;
+     d.position.set(tx+(wx-tx)*u,ground+unit*(.408+.095*reach)*(1-u)+wy*u-sway*unit*(charge?.028:.105)+sway*.021*unit*sin(now*7+u*TAU),27);
+     d.scale.set(.011*unit,.0095*unit,.0095*unit);
+    }
+   }
+   aura.material.opacity=.22+.4*cheer+.26*jump;
+   shade.position.set(x,ground+2,54);shade.material.opacity=.83-jump*.44;
+   const mood=slip>0?'wonder':pulse>0?'smile':reach>.1?'attentive':'base';
+   if(lastMood!==mood){lastMood=mood;hero.express(mood);if(faces?.material)heroMats.add(faces.material)}
+   const {head,chest,legs,arms}=parts;
+   hero.update(reduced?0:dt,hop*2);
+   actor.position.set(r.x+x,r.y+ground+unit*(.187*jump+.023*cheer),22);
+   actor.rotation.y=loom?.57+.13*reach:.41+.42*jump+.12*sin(now*.89);
+   actor.rotation.z=-.075*jump+.09*slip*sin(now*21);
+   chest.rotation.x=(loom?.064:.02)+.103*reach-.047*cheer;
+   head.rotation.y=-.21+.18*reach+.083*sin(now*1.65);head.rotation.x=-.07+.086*cos(now*2.9)+.21*pinch;
+   head.rotation.z=.063*sin(now*1.8);
+   for(const arm of arms){
+    const k=arm.side;
+    arm.sh.rotation.z=k*(.22+.82*jump+.61*cheer+.038*cos(now*3.1));
+    arm.sh.rotation.x=-(loom?(k>0?.85+reach*.45:.45+.19*sin(spin*1.71)):.18+pop*.92+cheer*.66);
+    arm.el.rotation.x=-(loom?(k>0?.44+.17*sin(spin*2):.72):.31+.27*jump);
+   }
+   if(leap>0)for(const leg of legs){
+    leg.hip.rotation.x=-pop*(leg.hip.position.x>0?.99:.37);leg.knee.rotation.x=pop*1.21;
+    leg.foot.rotation.x=-pop*.37;
+   }
+   for(let i=0;i<flakes.length;i++){
+    const f=flakes[i],a=i*2.4,q=(now*.42+i*.414)%1,power=max(cheer,jump,reach*.5);
+    f.visible=!reduced&&power>0;
+    if(!f.visible)continue;
+    f.position.set(x+unit*(.2+.21*q)*cos(a),ground+unit*(q*.74+.07),86);
+    const size=unit*.021*sin(PI*q)*power;
+    f.rotation.z=a+now*3;f.scale.set(size,size*1.78,size)
+   }
+  }
+  function closePeak(){
+   dais.remove();scene.remove(actor);heroGeo.forEach(g=>g.dispose());heroMats.forEach(m=>m.dispose());
+   flameM.dispose();yarnM.dispose()
+  }
+
   function clear(){
    for(const p of [world,board,fx])p.clear();
    horizon.length=drapes.length=lightningBands.length=0;
@@ -973,7 +1316,7 @@
    camera.left=-W/2;camera.right=W/2;camera.top=H/2;camera.bottom=-H/2;camera.updateProjectionMatrix();
    renderer.setPixelRatio(min(window.devicePixelRatio||1,1.85,Math.sqrt(1460000/(W*H))));
    renderer.setSize(W,H,false);clear();
-   landscape();
+   landscape();buildPeak();
    if(loom)makeLoom();else makeTablets();
    ornaments();
    last=target.firstElementChild;
@@ -981,7 +1324,7 @@
   }
   function award(tag){
    if(!live)return;
-   result(tag);
+   result(tag);peakResult(tag);
    if(tag==='bad'){s.atRun=0;boost=0;label.hidden=true;return}
    if(tag!=='good'&&tag!=='win')return;
    const win=tag==='win';
@@ -1033,7 +1376,7 @@
   function tick(dt){
    if(!live)return;
    t+=dt;playing=reduced?0:t;
-   bonusTick(dt);
+   bonusTick(dt);skill(dt);
    if(last!==target.firstElementChild||rebuild)layout();
    if(rebuild)return;
    draw+=dt;
@@ -1068,14 +1411,14 @@
    world.position.x=sin(playing*.56)*min(W*.01,7);
    for(let i=0;i<lights.length;i++)lights[i].material.opacity=.87+.11*sin(playing*4+i);
    sun.position.x=-3.9+sin(playing*.8)*1.14;
-   scenic();lightPath(dt);present();
+   scenic();lightPath(dt);present();perform(dt);
    burnish.value=playing;noon?.update(playing);
    renderer.render(scene,camera);
   }
   tick(0);
   return {award,tick,destroy(){
    badge.removeEventListener('click',activate);call.remove();badge.remove();
-   live=false;noon?.dispose();stop.abort();observe.disconnect();clear();geom.forEach(g=>g.dispose());textures.forEach(g=>g.dispose());
+   live=false;closePeak();noon?.dispose();stop.abort();observe.disconnect();clear();geom.forEach(g=>g.dispose());textures.forEach(g=>g.dispose());
    materials.forEach(m=>m.dispose());porcelain.dispose();scene.clear();style.remove();label.remove();bubble.remove();
   }};
  }

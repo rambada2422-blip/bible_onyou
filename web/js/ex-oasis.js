@@ -827,6 +827,10 @@
     function choose(i){
       if(i<0||s.done)return;
       if(!s.grid[i]){notice('바위가 있어요. 밝은 길을 짚어요.',1);return;}
+      // A bird can empty the last jar while the player is already standing at the spring.
+      // Refilling by a zero-length walk would otherwise never call arrive().
+      if(s.jars<s.capacity&&s.current===s.spring&&next===null&&
+         (i===s.spring||(!s.jars&&s.waiting.includes(i))))arrive(s.spring);
       if(!s.jars&&s.waiting.includes(i)){
         const first=route(next??s.current,s.spring);
         queue=first.concat(route(s.spring,i));notice('바위에서 물을 담고 갈게요.');
@@ -848,6 +852,13 @@
         s.grid[i]=1;s.boost=3.5;reward(4,p);notice('대추야자! 잠깐 더 빨라져요.',1.2);
       }else if(s.waiting.includes(i)){
         if(!s.jars){notice('가운데 바위에서 물을 채워요.');return;}
+        deliver(i,p);
+      }
+      status();
+    }
+    // The falcon carries a real jar. Use exactly the same tent, minute, completion and
+    // streak accounting as walking, without teleporting the explorer to the tent.
+    function deliver(i,p){
         const quick=s.since<7,star=i===s.star;
         s.jars--;s.total++;s.since=0;tools.minute(1);
         s.waiting.splice(s.waiting.indexOf(i),1);
@@ -858,8 +869,12 @@
         }else if(star)notice('금별 장막에 도착! 5점 보너스',1.3);
         else if(!s.jars)notice('물이 비었어요. 바위로 돌아가요.',1.3);
         else notice(quick?'빠른 배달! 다음 장막을 골라요.':'한 동이 배달했어요!',1.1);
-      }
-      status();
+    }
+    function airDrop(i){
+      if(s.done||!s.jars||!s.waiting.includes(i))return false;
+      next=null;queue=[];walk=false;s.p=pos(s.current);
+      deliver(i,pos(i));
+      status();return true;
     }
     function step(dt){
       s.since+=dt;s.boost=Math.max(0,s.boost-dt);
@@ -974,7 +989,7 @@
       if(!s.grid||s.done){s.round=s.round||0;s.total=s.total||0;newMap();}
       else {s.p=pos(s.current);if(stage()>=5)api.hint('대추야자를 주우면 빨라져요. 물방울 장막에 한 동이씩 배달해요.');}
       status();
-    },action,tap:p=>choose(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
+    },action,airDrop,tap:p=>choose(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
       if(repeated)return;
       const v=neighbour(next??s.current,d,s.n);
       if(v>=0&&s.grid[v])queue=[v];
