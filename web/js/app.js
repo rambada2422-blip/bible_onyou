@@ -632,7 +632,8 @@
   }
   function renderTitle() {
     var resume = titleResume();
-    var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '이야기 모드')
+    var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', title: '기존 이야기 모드', on: { click: renderSetup } },
+          el('span', { class:'ex-book', 'aria-hidden':'true', html:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20Z M12 6V21"/></svg>' }), '탐험 시작')
       : resume.campaign ? campaignButton()
       : el('button', { class: 'btn wide', id: 'title-main', 'aria-describedby': 'title-where', on: { click: function () { resume.go(); } } }, '이어서 탐험하기');
     var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '지난번 · ' + resume.where }) : null;
