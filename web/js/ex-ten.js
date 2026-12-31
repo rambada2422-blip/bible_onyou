@@ -70,6 +70,7 @@
  function open(opener,first){
   const d=el('dialog',{class:'ex-ten','aria-label':'출애굽기 열 가지 모험'});
   let active=null,scroll=0,preview,spinner=0;
+  window.BOSummer?.warm(1);
   function retire(){
    if(spinner)cancelAnimationFrame(spinner);
    spinner=0;preview?.destroy();preview=null;
@@ -80,6 +81,10 @@
   function swap(...nodes){retire();d.replaceChildren(...nodes);d.scrollTop=0}
   function menu(){
    const list=el('div',{class:'ex-grid'}),cleared=done();
+   const hero=el('div',{class:'ex-summer-poster'},el('div',{class:'ex-series'},el('span',{text:'성경 탐험대'}),el('h2',{text:'바이블 온유'})));
+   const breeze=el('div',{class:'ex-breeze','aria-hidden':'true'});
+   for(let i=0;i<12;i++)breeze.append(el('i',{style:'--x:'+(4+((i*23)%90))+'%;--lag:-'+(i*1.15)+'s;--span:'+(7+i%6)+'s;--petal:'+(4+i%5*1.5)+'px'}));
+   hero.append(breeze);
    const head=el('div',{class:'ex-heading'},el('div',{},el('small',{text:'출애굽기  ·  한 판에 10분'}),el('h2',{text:'열 가지 모험'})),el('strong',{text:'완주 '+cleared+' / 10'}),btn('ex-nav','닫기',()=>d.close()));
    for(let n=1;n<=10;n++){
     const b=btn('ex-card','',()=>{scroll=d.scrollTop;info(n)});
@@ -88,7 +93,7 @@
     if(record(n)){b.classList.add('ex-clear');b.firstChild.append(stars(n,record(n).best))}
     list.append(b);
    }
-   swap(el('div',{class:'ex-hall'},head,list,cleared===10?btn('ex-gold ex-postcard','열 장면을 모두 완주했어!  기념사진 보기',postcard):null,el('div',{class:'ex-note',text:volatile?'이 브라우저에서는 창을 닫으면 도전 기록이 사라져요.':'성경에서 떠올린 창작 놀이 · 어느 장면부터 시작해도 좋아요.'})));
+   swap(el('div',{class:'ex-hall'},hero,el('div',{class:'ex-shelf'},head,list,cleared===10?btn('ex-gold ex-postcard','열 장면을 모두 완주했어!  기념사진 보기',postcard):null,el('div',{class:'ex-note',text:volatile?'이 브라우저에서는 창을 닫으면 도전 기록이 사라져요.':'성경에서 떠올린 창작 놀이 · 어느 장면부터 시작해도 좋아요.'}))));
    d.scrollTop=scroll;
   }
   function postcard(){
@@ -101,6 +106,7 @@
   }
   function info(n){
    const [name,verse,bible,goal,note]=scenes[n],r=saved(n);
+   window.BOSummer?.warm(n);
    const run=[1,2,3,4,5,7,8].includes(n),names=['최온','휴','온우'];
    let chosen=r?.data?.kid??(n===4?1:n===5?2:0);
    const cardArt=tile(n);
@@ -184,6 +190,20 @@
    const halt=btn('ex-nav ex-pause','Ⅱ',pause);halt.setAttribute('aria-label','일시정지');
    const strip=el('div',{class:'ex-strip'},el('div',{class:'ex-name',text:n+'  '+scenes[n][0]}),timer,score,sound,halt,bar);
    const screen=el('div',{class:'ex-round'},strip,host,hint);
+   if([1,2,4,5].includes(n)){
+    const view=btn('ex-nav ex-lens','',()=>wide(!screen.classList.contains('ex-wide')));
+    const label=strip.querySelector('.ex-name');
+    const icon='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
+    function wide(on){
+     const text=on?'기본 화면 보기':'풍경 크게 보기';
+     screen.classList.toggle('ex-wide',on);view.setAttribute('aria-pressed',String(on));
+     view.setAttribute('aria-label',text);view.title=text;
+     view.innerHTML=icon+(on?'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')+'"/></svg>';
+     if(on)host.focus({preventScroll:true});
+     if(screen.isConnected)requestAnimationFrame(()=>{if(screen.isConnected)window.dispatchEvent(new Event('resize'))});
+    }
+    label.title=scenes[n][0];strip.insertBefore(view,sound);wide(false);
+   }
    swap(screen);
    let raf=0,last=0,checkpoint=r.elapsed,game,stopped=false,overlay,tickSec=-1;
    const session=active={paused:false,stop,pause,resume};

@@ -22,7 +22,7 @@
   const teams=[0,1,2].map(variant=>window.BOExpWarhorse({T,add,mesh,shadow,root:troop,reduce,variant}));
   const world=window.BOExpCanyon({T,scene,bend,reduce,add,mesh,shadow,s,root});
   const look=new T.PerspectiveCamera(30,2.4,.14,69);
-  const c1=new T.Color(0xffcd9d),c2=new T.Color(0xbf6442),c3=new T.Color(0xffd59d);
+  const c1=new T.Color(0xd7e9f7),c2=new T.Color(0xec9560),c3=new T.Color(0xffecce);
   const pop=(name,text='')=>{const el=document.createElement('div');el.className='esc-'+name;el.textContent=text;root.append(el);return el};
   const halo=pop('heat'),mirror=pop('glass'),meter=pop('meter'),danger=pop('danger'),notice=pop('tip'),impact=pop('impact');
   const token=pop('prize'),rush=keyButton('esc-dash','질주',dash,'질주');
@@ -350,7 +350,7 @@
    const portrait=ease((1.25-aspect)*1.46);
    const shakeFx=reduce?0:shake;
    const leanFx=reduce?0:clamp(lean,-17,17);
-   const fov=backwards?(intro?48+7*portrait:52+5*portrait):55.5+5.6*portrait+5*zoom;
+   const fov=backwards?(intro?48+7*portrait:52+5*portrait):58.5+5.9*portrait+5*zoom;
    camera.fov=fov;
    camera.near=.16;
    if(backwards){
@@ -365,10 +365,10 @@
     camera.lookAt(side+(intro?.32:side>0?-.43:.43),1.53+portrait*.063,0);
     if(backwards&&!intro)camera.rotation.z=.015*sin(31*u);
    }else{
-    const back=blend(5.82,10.63,portrait)+pressure*(portrait*2.1+.72);
-    eyeX=blend(eyeX,s.x*blend(.37,.51,portrait),1-exp(-dt*7.8));
-    const tilt=.196-.072*portrait+.153*pressure;
-    const elevation=3.08+portrait*.75+pressure*2.09+.136*jump;
+    const back=blend(5.26,8.35,portrait)+pressure*(portrait*2.52+.95);
+    eyeX=blend(eyeX,s.x*blend(.43,.59,portrait),1-exp(-dt*7.8));
+    const tilt=.176-.116*portrait+.12*pressure;
+    const elevation=2.82+portrait*.61+pressure*1.63+.136*jump;
     const rock=reduce?0:.027*sin(t*14.85)+shakeFx*.21*cos(43*t);
     const far=clamp((bend(s.d+16)-here)*.021,-.095,.095);
     camera.position.set(eyeX-.012*leanFx+shakeFx*.2*sin(t*52),elevation+rock,back);
@@ -378,7 +378,7 @@
    const nearFog=.64*urgency+.15*zoom;
    scene.fog.color.copy(c1).lerp(c2,nearFog*.31);
    sun.color.copy(c3);sun.intensity=.963+.056*sin(t*.11);
-   ambient.intensity=.695;bounce.intensity=.53;
+   ambient.color.set(0xc4ddff);ambient.groundColor.set(0xe49563);ambient.intensity=.63;bounce.intensity=.25;
    if(!reduce){
     halo.style.opacity=String(clamp(.11+.54*urgency+.24*pressure*sin(t*7.5)+flash));
     impact.style.opacity=String(clamp(flash*.57+glow*.25));

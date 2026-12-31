@@ -126,19 +126,27 @@
    mesh(group,p=>{
     for(const a of [-1,1]){
      const x=a*.37,k=a<0?.82:1.05,c=a===1?0xbc4226:0x126b88;
-     p(tube,c,x,.795*k,0,.7,1.256*k,.607);p(orb,c,x,1.294*k,0,.807,.543*k,.63);
-     p(tube,gold,x,.782*k,0,.73,.079*k,.627);
-     p(tube,pale,x,.22*k,0,.749,.096*k,.652);
+      p(orb,c,x,.871*k,0,.675,1.145*k,.575);p(orb,c,x,1.246*k,0,.782,.556*k,.537);
+      for(let j=0;j<8;j++)p(tube,j===1?0xffe2a7:c,x,(.29+j*.071)*k,0,.769-j*.024,.09*k,.635-j*.016);
+      p(tube,0x764132,x,.803*k,0,.691,.103*k,.593);
+      p(box,gold,x,.803*k,.308,.16,.106,.032);
+      p(tube,0xffcb6b,x,1.43*k,0,.673,.091*k,.488);
+      p(orb,red,x,1.418*k,.194,.224,.177*k,.176);
+      for(const d of [-1,1]){p(orb,0x713a24,x+d*.286,1.674*k,.039,.102,.308*k,.432,.15);p(orb,0x65311f,x+d*.185,1.825*k,.198,.271,.222*k,.298)}
+      
      p(orb,0x863b1c,x,1.69*k,-.074,.765,.767*k,.69);
      p(orb,0xeb9b5d,x,1.65*k,.07,.676,.639*k,.645);
      p(orb,0xffe2b8,x,1.87*k,-.011,.786,.462*k,.74);
      p(tube,a===1?blue:red,x,1.839*k,0,.785,.088*k,.785);
+      p(orb,gold,x,1.849*k,.384,.093,.089,.055);
      for(const d of [-1,1]){
       p(orb,black,x+d*.127,1.667*k,.369,.066,.091,.043);
       p(orb,0xfff6c6,x+d*.138,1.68*k,.388,.022,.024,.021);
-      p(orb,umber,x+d*.185,.095,.01,.234,.184,.346);
+       p(orb,umber,x+d*.185,.095,.01,.234,.184,.346);
+       p(orb,0xd99a6d,x+d*.185,.241,.01,.183,.326,.163);
      }
-     p(orb,0x933818,x,1.524*k,.359,.132,.043,.035);
+      p(orb,0x933818,x,1.542*k,.368,.098,.032,.032);
+      for(const d of [-1,1])p(orb,0xf38763,x+d*.186,1.599*k,.329,.079,.052,.043);
      p(orb,c,x+a*.411,1.35*k,.02,.221,.473,.272,0,0,-a*.59);
      p(orb,0xf2b16c,x+a*.529,1.585*k,.029,.16,.253,.185,0,0,-a*.359);
     }
@@ -220,7 +228,7 @@
     g.position.y=.057*abs(sin(t*12));
    }
    if(type==='gate')g.scale.y=1+.039*sin(t*4.1);
-   if(type==='friend')g.position.y=.073*abs(sin(t*5+ahead*.3));
+   if(type==='friend'){g.position.y=.044*abs(sin(t*5+ahead*.3));g.rotation.y=.127*sin(t*3+ahead*.2);g.rotation.z=.038*cos(t*5.3+ahead*.14)}
    if(type==='star')g.scale.setScalar(1.18+.082*cos(t*4));
   }
   function animate(t,dt,aspect,lean,jump,speed,here){
@@ -257,17 +265,17 @@
    const portrait=clamp((1.23-aspect)*1.67,0,1);
    const intro=reduce?0:clamp((1.86-t)/1.5,0,1);
    const turn=intro*intro*(3-2*intro);
-   const dist=5.35+portrait*6.79;
+   const dist=5.02+portrait*3.54;
    const feel=reduce?0:clamp(lean,-17,17);
    const aim=clamp(bend(s.d+16)-here,-4.6,4.6);
-   const height=2.85+portrait*1.35+.16*jump;
-   const pitch=.203-portrait*.074;
-   const cx=s.x*(.28+.13*portrait)-.038*feel;
-   camera.fov=(run?58:61)+(reduce?0:rush?4.5:0);
+   const height=2.62+portrait*.76+.16*jump;
+   const pitch=.146-portrait*.092;
+   const cx=s.x*(.39+.17*portrait)-.027*feel+.27;
+   camera.fov=(run?58:65)+(reduce?0:rush?4.5:0);
    if(turn>0){
-    const arc=turn*2.63,wide=dist*(1-turn)+(3.6+portrait*2.51)*turn;
-    camera.position.set(cx+sin(arc)*wide,height-(height-1.6)*turn,cos(arc)*wide);
-    camera.rotation.set(-pitch*(1-turn)-.033*turn,arc-(1-turn)*aim*.017,0,'YXZ');
+    const arc=turn*2.63,wide=dist*(1-turn)+(3.18+portrait*1.16)*turn;
+    camera.position.set(cx+sin(arc)*wide,height-(height-1.15)*turn,cos(arc)*wide);
+    camera.rotation.set(-pitch*(1-turn)+.066*turn,arc-(1-turn)*aim*.017,0,'YXZ');
    }else{
     camera.position.set(cx,height+(reduce?0:sin(14.52*t)*.029),dist);
     camera.rotation.set(-pitch,-aim*.017,feel*.00191,'YXZ');

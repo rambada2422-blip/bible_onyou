@@ -1,11 +1,12 @@
 /* 빛과 물은 1번 도전에서만 사용한다. Three r128, 모든 자원은 게임 내부 파일. */
 (function(){
  'use strict';
- window.BOExpLight=function({T,scene,camera,renderer,root,sky,sun,bounce,ambient,flat,s,reduce,segments,basket,scroll,offset,lightTime,bend}){
+ window.BOExpLight=function({summer,T,scene,camera,renderer,root,sky,sun,bounce,ambient,flat,s,reduce,segments,basket,scroll,offset,lightTime,bend}){
   const {min,max,sin,cos,abs,PI}=Math,clamp=x=>max(0,min(1,x));
   const u=v=>({value:v}),loader=new T.TextureLoader(),owned=[];
   const uniform={uTime:lightTime,uDist:scroll,uX:offset,uSky:u(null),uStone:u(null),uHasSky:u(0),uHasStone:u(0),
    uHorizon:u(.4),uRatio:u(1),uPan:u(0),uLight:u(new T.Vector3(0,1,0)),uMist:u(scene.fog.color),
+   uBlue:u(summer?.texture||null),uRect:summer?.uniforms?.skyRect||u(new T.Vector4(0,0,1,1)),uDayMap:u(0),
    uWind:u(0),uFast:u(0),uFlare:u(0),uShimmer:u(1),uMirrored:u(0),uVP:u(new T.Matrix4()),uRef:u(null),uWake:u(new T.Vector2())};
   const own=v=>(owned.push(v),v);
   const tex=(el,key,flag)=>{
@@ -177,6 +178,7 @@
    }`.replace('BEND_FACTOR',reduce?'0.55':'1.0');
   const waterFrag=shared+`
    uniform sampler2D uRef;uniform float uMirrored;uniform vec2 uWake;
+   uniform sampler2D uBlue;uniform vec4 uRect;uniform float uDayMap;
    varying vec4 riverClip;varying vec3 riverPos;varying float shoal;
    void main(){
     vec3 eye=normalize(cameraPosition-riverPos);
@@ -195,6 +197,7 @@
     float valid=step(.001,min(min(warped.x,warped.y),min(1.-warped.x,1.-warped.y)))*uMirrored;
     float glance=pow(sat(1.-dot(eye,norm)),2.);
     vec3 air=atlasSky(vec2(1.-warped.x,clamp(1.-reflected.y*1.17,.13,.92)));
+    if(uDayMap>.0)air=mix(air,texture2D(uBlue,clamp(uRect.xy+vec2(warped.x,clamp(1.-warped.y,.56,.996))*uRect.zw,.003,.997)).rgb,uDayMap);
     vec3 reflection=mix(air,silhouettes.rgb,.82*silhouettes.a*valid);
     vec3 tint=mix(vec3(.015,.26,.39),vec3(.09,.754,.749),.45+.43*wave);
     tint*=vec3(1.,1.,1.)-uLight.z*vec3(.66,.64,.46);
@@ -291,14 +294,14 @@
   const fillLight=new T.DirectionalLight(0xffefc7,.28);
   fillLight.position.set(3.5,3,6);scene.add(fillLight);
   const preset={
-   haze:[0xffedc8,0xffb185,0x606b9f],key:[0xffecc7,0xffb269,0x97c9ff],
-   sky:[0xc9e9ff,0xdbb3ee,0x879be6],ground:[0xe6a86b,0xf8916c,0x927998],
+   haze:[0xc3e4f7,0xffb185,0x606b9f],key:[0xfff6dc,0xffb269,0x97c9ff],
+   sky:[0xc6e7ff,0xdbb3ee,0x879be6],ground:[0xe4ae7a,0xf8916c,0x927998],
    fill:[0xffedcd,0xffedcc,0xabcdef]
   };
   for(const key of Object.keys(preset))preset[key]=preset[key].map(c=>new T.Color(c));
   const clock=uniform.uLight.value;
   const mix=(o,[a,b,c])=>o.setRGB(a.r*clock.x+b.r*clock.y+c.r*clock.z,a.g*clock.x+b.g*clock.y+c.g*clock.z,a.b*clock.x+b.b*clock.y+c.b*clock.z);
-  const cycle=[[0,1],[13,1],[20,2],[39,2],[49,0],[65,0],[78,1],[101,1],[114,2],[138,2],[150,1]];
+  const cycle=[[0,0],[78,0],[92,1],[109,1],[119,2],[136,2],[150,0]];
   let countFrames=0,first=true;
   const out={night:0,dusk:1};
   function weather(t,dt){
@@ -309,6 +312,8 @@
    if(s.atmosphere==='night')clock.set(0,0,1);
    if(s.atmosphere==='dusk')clock.set(0,1,0);
    const night=clock.z,dusk=clock.y;
+   if(summer){summer.opacity=clock.x;backdrop.visible=clock.x<.999 || !summer.texture?.image}
+   uniform.uDayMap.value=summer?.texture?.image?clock.x:0;
    out.night=night;out.dusk=dusk;
    const storm=clamp(s.storm||0);
    uniform.uWind.value=storm*(reduce?.28:1);
@@ -320,7 +325,7 @@
    mix(ambient.color,preset.sky);mix(ambient.groundColor,preset.ground);
    mix(sun.color,preset.key);mix(fillLight.color,preset.fill);
    sun.position.set(-9+night*15,15-7.2*dusk,-18);
-   sun.intensity=.76+.04*dusk-.13*night;ambient.intensity=.57+.03*night;
+   sun.intensity=.93-.13*dusk-.31*night;ambient.intensity=.57+.03*night;
    fillLight.intensity=.165+.043*night;bounce.intensity=.165+.022*dusk-.025*night;
    return out;
   }
@@ -350,7 +355,7 @@
    finally{renderer.setRenderTarget(dest);renderer.shadowMap.autoUpdate=shadows}
    uniform.uMirrored.value=1;
   }
-  return {weather,reflect,destroy(){for(const o of owned)o.dispose()}};
+  return {phase:out,weather,reflect,destroy(){for(const o of owned)o.dispose()}};
  };
 })();
 

@@ -82,7 +82,7 @@
     totalEmissiveRadiance+=vec3(1.,.343,.084)*nileLamp*1.46*vPigment.y;
    }else if(mat>6.5&&mat<7.5){
     diffuseColor.rgb*=.95+.055*sin(vBank.z*65.+vBank.y*121.);
-    totalEmissiveRadiance+=diffuseColor.rgb*.083;
+    totalEmissiveRadiance+=vec3(.035,.076,.016)+diffuseColor.rgb*.126;
    }else if(mat>7.5&&mat<8.5){
     float ridges=acos(cos(vThread.x*50.265))*.318;
     float relief=fract(vThread.y*17.+ridges*.49);
@@ -354,6 +354,40 @@
      pennant(x+side*.65,h,z+.086,1.18,2.95,seed===0?0x993226:0x14396d);
     }
     if(desert)return;
+    if(!far)for(const side of [-1,1]){
+     // Wet margins: separate blade clusters at multiple scales give real parallax.
+     // Everything shares the bank batch, including the blue Egyptian lotus blooms.
+     for(let cl=0;cl<23;cl++){
+      const z=-8+(cl+rnd())*.69,x=side*(4.44+.68*rnd()),rise=.22+.75*rnd();
+      oval(side===1?0x4e7127:0x736d30,x,.037,z,.44,.72,6);
+      mark(reed,(u,y)=>Math.min(y*1.42,1.04));
+      for(let k=0;k<19;k++){
+       const a=k*2.394+cl,q=.53*rnd(),r=.13+.25*rnd();
+       const dx=cos(a),dz=sin(a),bx=x+q*dx,bz=z+q*dz,h=rise*(.38+.69*rnd());
+       const width=.022+.061*rnd(),m=[bx+r*dx,.015+h,bz+r*dz];
+       const stem=[bx+width*dz,.011,bz-width*dx],rail=[bx-width*dz,.011,bz+width*dx];
+       const c=[0x518524,0x77952b,0x204e29,0x97b632,0x246b2b,0x87bc43,0x315f2b][k%7];
+       if(k%3){
+        tri(c,stem,rail,m);
+       }else{
+        const bend=[bx+r*.38*dx,.01+h*.89,bz+r*.38*dz];
+        const l=[bend[0]+width*dz,bend[1],bend[2]-width*dx],rgt=[bend[0]-width*dz,bend[1],bend[2]+width*dx];
+        face(c,stem,rail,rgt,l);
+        tri(k%2?0x90bf40:0xb5cb45,l,rgt,[m[0]+dx*.14,m[1]*.87,m[2]+dz*.14]);
+       }
+      }
+      if(cl%3===1){
+       const pos=[x-.23*side,rise+.06,z],d=.021;
+       face(0x447129,[pos[0]-d,0,z],[pos[0]+d,0,z],[pos[0]+d,pos[1],z],[pos[0]-d,pos[1],z]);
+       for(let k=0;k<8;k++){
+        const u=cos(k*.7854),v=sin(k*.7854),x0=pos[0],y=pos[1];
+        tri(k%2?0xadd4ff:0x856dff,[x0-.083*v,y,z+.083*u],[x0+.083*v,y,z-.083*u],[x0+u*.15,y+.068+(k%2)*.057,z+v*.15]);
+       }
+       oval(0xffc523,pos[0],pos[1]+.019,z,.071,.071,6);
+      }
+      mark();
+     }
+    }
     // Curving leaf blades, with dusky bases and yellow-green lifted tips.
     function flax(x,z,h,shade){
      mark(reed,(u,y)=>Math.min(y*y*.56,1.13));

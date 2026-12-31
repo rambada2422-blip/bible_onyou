@@ -290,13 +290,13 @@
   function cameraPose(t,dt,H,ratio,lean,jump,bend,target){
    const portrait=ratio<.94;
    const width=clamp((H-7.4)/13,0,1);
-   const dist=clamp(6.29/ratio,8.25,16.4);
-   let height=4.42+width*.93;
-   let intro=reduce?0:clamp(1-(t-.55)/2.6,0,1);
+   const dist=clamp(4.05/ratio,6.15,10.35);
+   let height=3.33+width*.81;
+   let intro=reduce?0:clamp(1-(t-.44)/2.09,0,1);
    intro=intro*intro*(3-2*intro);
-   const boom=dist*(1-intro)+(portrait?6.92:5.56)*intro;
-   let fov=57+(reduce?0:accelerating*6+2.8*Math.min(1,s.fever)+s.storm*2.4-dramatic*5);
-   const player=s.x*(intro+.54*(1-intro))+(1-intro)*.39;
+   const boom=dist*(1-intro)+(portrait?5.33:4.94)*intro;
+   let fov=62+(reduce?0:accelerating*6+2.8*Math.min(1,s.fever)+s.storm*2.4-dramatic*5);
+   const player=s.x*(intro+.635*(1-intro))+(1-intro)*.50;
    // Frame both targets. A fixed yaw put the basket off the edge on narrow phones.
    const curve=Math.atan2(bend(s.d+17)-bend(s.d),17);
    const x=target.x-player,z=Math.max(10,-target.z),r=Math.hypot(x,z);
@@ -308,7 +308,7 @@
    let pan=tracking+(reduce?0:.014*Math.sin(s.d*.035));
    if(portrait){
     // Keep all three paths readable before a decision, even in a tight outside turn.
-    const limit=ratio*.478,scale=dist*limit/Math.sqrt(1+limit*limit),alpha=Math.atan(limit);
+    const limit=ratio*.562,scale=dist*limit/Math.sqrt(1+limit*limit),alpha=Math.atan(limit);
     for(const ahead of [6,11,17,25,34]){
      const left=bend(s.d+ahead)-bend(s.d)-player-2.86;
      const minYaw=-alpha-Math.atan2(left,ahead)-Math.asin(Math.min(.98,scale/Math.hypot(left,ahead)));
@@ -316,7 +316,7 @@
     }
     // The basket has width too. Share any remaining framing error between both
     // edges and widen a little on a hairpin rather than panning past the target.
-    const rim=ratio*.402;
+    const rim=ratio*.477;
     const right=Math.atan(rim)-Math.atan2(x,z)+Math.asin(clamp(rim*dist/(r*Math.sqrt(1+rim*rim)),0,.65));
     const excess=Math.max(0,pan-right);
     pan-=.57*excess;
@@ -324,17 +324,17 @@
     widen+=(expand-widen)*(1-Math.exp(-dt*(widen<expand?14:4)));
     fov+=widen;
    }
-   const yaw=-intro*2.13+(1-intro)*pan;
-   const near=.2+Math.min(1,intro*1.9)*(portrait?3.92:3.16)+(1-intro)*Math.max(0,Math.abs(Math.sin(yaw)*boom+player)-2.6)*.72;
+   const yaw=-intro*2.31+(1-intro)*pan;
+   const near=.2+Math.min(1,intro*1.9)*(portrait?2.3:2.04)+(1-intro)*Math.max(0,Math.abs(Math.sin(yaw)*boom+player)-2.6)*.72;
    if(Math.abs(camera.fov-fov)>.1||Math.abs(camera.near-near)>.005){camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()}
-   height=height*(1-intro)+1.95*intro;
+   height=height*(1-intro)+1.42*intro;
    const bounce=reduce?0:Math.sin(s.d*.76)*.031+shake*.32*Math.sin(t*57);
    const side=Math.sin(yaw)*boom;
    camera.position.set(player+side,height+bounce+jump*.26,Math.cos(yaw)*boom);
-   const back=Math.atan((height-2.59)/dist)+.019*width;
+   const back=Math.atan((height-3.38)/dist)+.014*width;
    camera.rotation.order='YXZ';camera.rotation.y=yaw;
-   camera.rotation.x=-back*(1-intro)-.023*intro;
-   camera.rotation.z=reduce?0:clamp(lean*.0021,-.033,.033)+shake*.016*Math.sin(t*33);
+   camera.rotation.x=-back*(1-intro)+.096*intro;
+   camera.rotation.z=reduce?0:clamp(lean*.0031,-.049,.049)+shake*.016*Math.sin(t*33);
    sound.step(s.d,jump,s.power>0);
   }
   return {wings,generate:level=>generate(s,level),pass,stageChange,velocity,jump,jumpHeight,dash,hud,catchUp,cameraPose,destroy:()=>{wings?.destroy();sound.close()}};

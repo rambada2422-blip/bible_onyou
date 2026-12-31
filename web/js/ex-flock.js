@@ -201,12 +201,17 @@
     const leap=sat(a.joy||0),time=t*h.tempo+id*2.31;
     h.phase=(h.phase+dt*walk*(7.7+pace*8.5)*h.tempo)%tau;
     const w=h.phase,side=S(w),pulse=C(w*2),motion=quiet?.13:1;
-    const feed=(quiet?0:still*sat((S(.988*time)+.17)*2.7))*(1-leap)*(a.follow&&!a.home?.17:1);
+    const feed=(quiet?0:sat(t-1.43)*still*sat((S(.988*time)+.17)*2.7))*(1-leap)*(a.follow&&!a.home?.17:1);
     const nod=motion*(.047*side*walk+.021*S(time*2.58)*still);
     const bound=motion*walk*(.055+pace*.102)*Math.max(0,-pulse);
     const up=(quiet?.065:.369)*leap+bound;
     h.actor.visible=true;
-    h.actor.position.set(a.x,0,a.z);h.actor.rotation.y=a.heading;
+    h.actor.position.set(a.x,0,a.z);
+     if(!h.turned||quiet){h.actor.rotation.y=a.heading;h.turned=true}
+     else{
+      const delta=a.heading-h.actor.rotation.y;
+      h.actor.rotation.y+=Math.atan2(S(delta),C(delta))*(1-Math.exp(-dt*14));
+     }
     h.shade.position.y=.029;
     h.shade.scale.set(1-.26*up,1-.33*up,1);
     h.sheep.position.y=up;

@@ -7,12 +7,12 @@
   many=(n,f)=>Array.from({length:n},(_,i)=>f(i)),pick=n=>floor(Math.random()*n),deg=PI/180;
  const CSS=`
 .ex-ten .hv{position:absolute;inset:0;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;color:#fff6de;background:#f6ae65;container-type:size}
-.hv>.rw-sky{position:absolute;left:-6%;width:112%;top:0;height:27%;background-size:100% 305%;background-position:50% 0%}
+.hv>.rw-sky{position:absolute;left:-6%;width:112%;top:0;height:32%;background-size:100% 305%;background-position:50% 0%}
 .hv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .hv .hv-head,.hv .hv-sub,.hv .hv-msg,.hv button span,.hv .hv-step{display:flex;align-items:center;justify-content:center;gap:.45em;white-space:nowrap;position:absolute;line-height:1.12;pointer-events:none;box-shadow:0 2px 3px #26111859,inset 0 1px 0 #fff3;color:#ffefce;background:#291b23e8;border:1px solid #ffd58995;border-radius:18px;font:clamp(13px,min(4cqw,3.5cqh),21px)/1.12 var(--f-display),sans-serif;padding:.47em .83em;letter-spacing:0}
 .hv .hv-head{top:2%;left:3%}.hv .hv-sub{top:2%;right:3%;background:#133937ec;border-color:#72e6d3;color:#eeffde}
-.hv .hv-msg,.hv .hv-step{left:50%;top:16%;transform:translate(-50%,-50%);font-size:clamp(16px,min(5cqw,4.4cqh),24px);color:#fff7d5;background:linear-gradient(#227770,#083630);border:1px solid #ffdc76}
-.hv .hv-msg{z-index:3;top:16%;color:#502514;background:linear-gradient(#fff9af,#ffb22d);border:2px solid #fff5cf;box-shadow:0 3px 0 #77320b,0 4px 14px #70351666}
+.hv .hv-msg,.hv .hv-step{left:50%;top:24.2%;transform:translate(-50%,-50%);font-size:clamp(16px,min(5cqw,4.4cqh),24px);color:#fff7d5;background:linear-gradient(#227770,#083630);border:1px solid #ffdc76}
+.hv .hv-msg{z-index:3;top:24.2%;color:#502514;background:linear-gradient(#fff9af,#ffb22d);border:2px solid #fff5cf;box-shadow:0 3px 0 #77320b,0 4px 14px #70351666}
 .ex-ten .hv button{border:0;padding:0;margin:0;box-shadow:none;position:absolute;transform:translate(-50%,-50%);background:none;border-radius:30px;touch-action:none}
 .ex-ten .hv button[disabled]{opacity:1;pointer-events:none}.hv button span{font-size:clamp(12px,min(3.6cqw,3.9cqh),19px);border-radius:13px;padding:.32em .58em;left:50%;transform:translate(-50%,-50%);top:92%;min-height:1.9em}
 .hv button:not([disabled]) span{background:linear-gradient(#fff3b0,#ffbb44);border:1.5px solid #fff9de;color:#632d13;box-shadow:0 2px 0 #7b3016,0 3px 6px #48131977}
@@ -20,7 +20,7 @@
 .hv button[data-form] span{font-size:clamp(14px,min(5cqw,5cqh),22px);top:50%;padding:.2em;min-width:1.7em;min-height:1.7em;border-radius:50%}
 .hv button[data-form]:not([data-now]):not([disabled]) span{background:#56270fd1;color:#ffdcad;border:1px solid #df9d56;box-shadow:none}
 .hv .hv-drop{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);font:clamp(12px,min(3.5cqw,4cqh),19px)/1 var(--f-display),sans-serif;color:#fffbdb;pointer-events:none;text-shadow:0 2px 3px #39182c}
-.hv .hv-pips{position:absolute;left:50%;top:10%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
+.hv .hv-pips{position:absolute;left:50%;top:2.8%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
 .hv .hv-pips b{width:clamp(13px,4.3cqw,26px);height:8px;background:#1a283cad;border-radius:99px;border:1px solid #fff3ce}
 .hv .hv-pips b.full{background:#ffcb48;box-shadow:0 0 9px #ffcc3d}
 .hv7 .hv-msg{top:34%}.hv [hidden]{display:none!important}
@@ -68,6 +68,9 @@
   const sun=new T.DirectionalLight(0xffe5bf,.714),skyLight=new T.HemisphereLight(0xfff4e7,0xe79878,.47),rim=new T.DirectionalLight(0xffc472,.37);
   sun.position.set(-4,7,5);rim.position.set(4,3,-6);scene.add(sun,skyLight,rim);
   scene.fog=new T.FogExp2(0xffd794,bench?.012:.016);
+  const noon=window.BOSummer?.sky(scene,cam,no);
+  if(noon)noon.fraction=bench?.221:.216;
+  const wind={value:0};
   let seed=bench?19111:90211;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const cache=new Map(),geos=new Set(),mats=new Set(),maps=new Set();
   const keep=g=>(geos.add(g),g),own=m=>(mats.add(m),m);
@@ -116,7 +119,7 @@
   function surface(type){
    const wood=type==='wood',carpet=type==='rug';
    const map=texture((g,w)=>{
-    g.fillStyle=wood?'#633520':carpet?'#842113':'#d49255';g.fillRect(0,0,w,w);
+    g.fillStyle=wood?'#6a3927':carpet?'#842113':'#d49255';g.fillRect(0,0,w,w);
     const num=wood?660:7200;
     for(let i=0;i<num;i++){
      const x=rnd()*w,y=rnd()*w;
@@ -171,7 +174,7 @@
   const ground=mesh(scene,planeG,surface(bench?'wood':'sand'));ground.rotation.x=-PI/2;
   if(!bench)ground.material.color.setHex(0xc9b69d);
   const band=mesh(scene,planeG,surface('rug'));band.rotation.x=-PI/2;
-  const horizon=bench?.262:.229;
+  const horizon=bench?.318:.283;
   // Palm shadows and hand-dyed runner. The bevelled gold border stays on the actual board.
   function artisans(){
    const frame=group(),edges=group(frame),scales=bench?[0x14343d,0x1c6e75,0x80432c]:[0x7a3617,0xab531a,0xa96e20];
@@ -240,16 +243,16 @@
     frame.scale.set(across,1,end.z-begin.z);
     if(!bench)frame.visible=false;
     const height=Math.min(.42,.56*cam.aspect)*2*f*(dist*.39);
-    skyLock(disk,wide?.235:.261,wide?.07:.12,dist*.39);
+    skyLock(disk,wide?.235:.176,wide?.07:.091,dist*.39);
     disk.scale.setScalar(height);
     for(const [i,b] of beams.entries()){
-     skyLock(b,(wide?.235:.261)+.03*(i-3)+.158/max(cam.aspect,.8),.334,dist*.405);
+     skyLock(b,(wide?.235:.261)+.03*(i-3)+.158/max(cam.aspect,.8),.26,dist*.405);
      b.scale.set(height*(.178+i*.017),height*1.84,1);
     }
    }
    function step(t,stage){
     const night=bench?stage>=9:stage===8||stage===9;
-    disk.material.opacity=night?.39:.67+.09*sin(.96*t);
+    disk.material.opacity=noon?.10:night?.39:.67+.09*sin(.96*t);
     for(const [i,b] of beams.entries())b.material.opacity=night?.018:.043+.022*sin(t*.7+i*3)
    }
    return {layout,step}
@@ -266,7 +269,7 @@
    for(let i=0;i<12;i++){
     const a=i*2.4,blade=group(leaves);
     blade.rotation.y=a;blade.rotation.z=.49-(i%4)*.223;
-    const shade=[0x1c5428,0x507c26,0x356828,0x7d9c2d][i%4];
+    const shade=[0x0a5240,0x269d55,0x537f24,0xa5c926][i%4];
     for(let j=0;j<10;j++){
      const t=j/10,y=.21*t-.54*t*t,x=.63*t;
      const stem=box(blade,0x929339,x,y,0,.103,.009,.012);
@@ -300,17 +303,94 @@
    box(h,0x68331a,0,1.02,0,.025,.5,.025);box(h,c,.15,1.18,0,.31,.142,.01);
   }
   for(let j=0;j<82;j++){
-   const x=rnd()*27-13.5,h=.22+rnd()*.95+abs(sin(x*1.2))*.46;
-   const r=.59+rnd()*.61,d=-1.4-rnd();
+   const x=rnd()*27-13.5,h=.12+rnd()*.34+abs(sin(x*1.2))*.19;
+   const r=.84+rnd()*.54,d=-1.4-rnd();
    const mountain=group(back,x*.73,-.26,d);mountain.rotation.z=rnd()*.5-.25;
    for(let k=0;k<5;k++){
     const rr=r*(1-.11*k);
-    const b=rock(mountain,[0xac6241,0xc07048,0xd77a40,0xc57744,0xdf9357][k],0,h*(.056+k*.207),0,rr,h*(k===4?.17:.24),rr*.83);b.rotation.y=rnd()*.38
+    const b=rock(mountain,[0x467585,0x356c76,0x4c8d87,0x668d52,0x8aaa49][k],0,h*(.056+k*.207),0,rr,h*(k===4?.17:.24),rr*.83);b.rotation.y=rnd()*.38
    }
   }
-  for(let j=-13;j<=13;j++)camp(j*.61+rnd()*.12,.15-rnd()*.43,.35+rnd()*.34);
-  for(const x of [-6,-4,-2.73,-1.65,-1.34,-.82,.74,1.36,1.91,2.63,3.2,4.44,6.2])palm(x,.15,.74+rnd()*.71,x<0?.22:-.19);
+  for(let j=-13;j<=13;j++)if(abs(j)>2)camp(j*.61+rnd()*.12,-.3-rnd()*.26,.27+rnd()*.26);
+  for(const x of [-6,-4,-2.73,-1.65,-1.36,1.31,1.91,2.63,3.2,4.44,6.2])palm(x,-.28,.67+rnd()*.72,x<0?.22:-.19);
   freeze(back);
+  // A shallow inlet separates the workbench from the village. The reflection
+  // uses the same crop of the summer sky as the background, with moving ripples.
+  const inlet=group();
+  const shimmer=own(new T.ShaderMaterial({
+   side:T.DoubleSide, uniforms:{wind,cloud:{value:noon?.texture||soft},crop:noon?.uniforms?.skyRect||{value:new T.Vector4(0,0,1,1)}},
+   vertexShader:`varying vec2 p;
+   void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 p;
+   uniform sampler2D cloud;uniform vec4 crop;uniform float wind;
+   void main(){
+    vec2 u=vec2(p.x,1.-p.y);
+    float t=wind*1.26;
+    float r=sin(54.*u.y+9.1*u.x+t)+.55*cos(134.*u.y+27.*u.x+t*1.7)+.46*sin(93.*u.y-13.*u.x-t);
+    float s=sin(192.*u.y+28.*u.x+t)+cos(107.*u.y-14.*u.x+t);
+    vec2 uv=crop.xy+crop.zw*vec2(u.x+.014*r,.79+.168*u.y+.016*r);
+    vec3 reflection=texture2D(cloud,clamp(uv,.01,.99)).rgb;
+    vec3 blue=mix(vec3(.02,.32,.47),vec3(.035,.69,.72),u.y);
+    blue=mix(blue,reflection,.33+.08*r);
+    float gleam=exp(-24.*pow(abs(u.x-.20+.071*r),2.));
+    blue+=smoothstep(1.51,1.97,r)*vec3(.28,.37,.41)+(.89*gleam+.16)*smoothstep(1.34,1.8,s);
+    gl_FragColor=vec4(blue,1.);
+   }`
+  }));
+  const pool=mesh(inlet,planeG,shimmer);pool.rotation.x=-PI/2;
+  const sails=many(3,i=>{
+   const p=group(inlet);
+   ball(p,0x4c3033,0,0,0,.39,.046,.08);
+   box(p,0x854934,0,.24,0,.012,.49,.012);
+   const sail=keep(new T.BufferGeometry());
+   sail.setAttribute('position',new T.Float32BufferAttribute([-.286,.063,0,-.017,.449,0,-.017,.052,0,.015,.315,0,.211,.059,0,.015,.055,0],3));
+   sail.computeVertexNormals();mesh(p,sail,glint(i===2?0xffc779:0xfffdf2));
+   p.rotation.x=-beta*.6;return p
+  });
+  // A batched stand of shoreline reeds, lit by the water. The upper blades
+  // and palm fronds move in travelling gusts. No per-plant frame calls.
+  const lush=group(scenery);
+  for(let i=0;i<112;i++){
+   const x=(i%2?1:-1)*(.63+rnd()*4.33),z=.02+rnd()*.32;
+   for(let j=0;j<4;j++){
+    const y=.039+rnd()*.085;
+    const a=rock(lush,[0x1c634a,0x519f37,0x89bd28,0xd0d749][j],x,y*.42,z,.014,y,.021);
+    a.rotation.set(.14+rnd()*.98,0,(rnd()-.5)*1.64);
+   }
+   if(i%3===0)rock(lush,i%2?0xffeffe:0xffc13b,x,.122,z,.029,.019,.027)
+  }
+  freeze(lush);
+  // Each swallow banks as its joined primaries lift above the head.
+  const tips=keep(new T.BufferGeometry());
+  tips.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.49,.27,0,.49,.018,0,.49,.018,0,.49,.27,0,1,.17,.17,.49,.018,0,.76,.138,.08,.89,.083,.126],3));
+  const feathers=glint(0x143f5b),belly=glint(0xd2f7ff);
+  const birds=many(6,i=>{
+   const o=group();
+   ball(o,feathers,0,0,0,.097,.092,.286);
+   ball(o,belly,0,-.051,.078,.082,.064,.139);
+   const wings=[-1,1].map(side=>mesh(o,tips,feathers,0,0,0,side,1,1));
+   return {o,wings}
+  });
+  const fly=new T.Vector3();
+  for(const node of [back,lush]){
+   const material=node.children.find(m=>m.isMesh&&m.material.vertexColors).material;
+   material.onBeforeCompile=shader=>{
+    shader.uniforms.wind=wind;shader.uniforms.breeze={value:node===back?.84:.015};
+    shader.vertexShader='uniform float wind,breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+     #include <begin_vertex>
+     float sw=smoothstep(breeze,breeze+.32,position.y);
+     transformed.x+=sw*(.024*sin(2.45*wind+position.x*4.)+.012*sin(6.*wind+position.z*24.));`);
+   }
+  }
+  ground.material.onBeforeCompile=shader=>{
+   shader.uniforms.wind=wind;
+   shader.vertexShader='varying vec2 hvUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n hvUv=uv;');
+   shader.fragmentShader='uniform float wind;varying vec2 hvUv;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    float x=hvUv.x,y=hvUv.y;
+    float shade=smoothstep(.1,.94,.55+.37*sin(12.*x-9.*y+.61*wind)+.22*sin(23.*x+17.*y+.96*wind));
+    diffuseColor.rgb*=mix(vec3(.56,.69,.92),vec3(1.25,1.18,1.),.33+.67*shade);`);
+  };
   // Tiny chimney smoke and pollen traverse the shade. These never enter saved state.
   const flecks=many(42,i=>{const m=mesh(decor,rockG,i%2?spark:light);m.scale.setScalar(.012+rnd()*.016);return m});
   const track=group(),sides=group(track);
@@ -336,10 +416,15 @@
   function place(){
    const a=point(.5,horizon),b=point(.5,1.2),v=span(horizon);
    ground.position.set(0,0,(b.z+a.z)/2);ground.scale.set(v*1.07,b.z-a.z,1);
-   const q=point(.5,bench?.29:.924);
+   const q=point(.5,bench?.332:.924);
    band.position.set(0,.012,q.z);band.scale.set(v*1.08,bench?.65:.85,1);
    band.material.map.repeat.x=max(2,round(cam.aspect*4));
-   scenery.position.copy(a);scenery.scale.setScalar((bench?.883:1.48)*clamp(cam.aspect+.53,.97,1.77));
+   scenery.position.copy(a);scenery.scale.setScalar((bench?.596:.683)*clamp(cam.aspect+.61,.97,1.26));
+   const bank=point(.5,horizon-(bench?.063:.058));
+   scenery.position.copy(bank);
+   pool.position.set(0,-.011,(a.z+bank.z)/2);
+   pool.scale.set(span(horizon-.08)*1.06,a.z-bank.z+.16,1);
+   for(const [i,p] of sails.entries())p.scale.setScalar(span(horizon)*[.114,.071,.068][i]);
    finish.layout();
    // Plant both borders beside the visible lanes instead of past the edges of a portrait viewport.
    for(let i=0;i<coords.count;i++){
@@ -355,12 +440,19 @@
    sky.style.backgroundPosition='50% '+(night?'100%':dusk?'50%':'0%');
    skyLight.color.setHex(night?0x9fb8fc:0xfff7e9);rim.color.setHex(night?0x8de1ff:0xffcf83);
    sun.color.setHex(night?0xf9dba7:dusk?0xffd1a4:0xffe7c4);
-   sun.position.x=stage-5.5;scene.fog.color.setHex(night?0x514a87:dusk?0xff935b:0xffcf88);
+   sun.position.x=stage-5.5;scene.fog.color.setHex(night?0x514a87:dusk?0xff935b:0xc6faff);
+   if(noon){
+    skyLight.color.setHex(0xdceeff);skyLight.groundColor.setHex(0xc78e72);
+    rim.color.setHex(0xffface);skyLight.intensity=.56;
+    sun.color.setHex(0xfff7e9);scene.fog.color.setHex(0xa4e1f4);
+    scene.fog.density=bench?.010:.012;
+   }
   }
   const tools={root,canvas,head,sub,msg,tag,on,toast,reduce,scene,group,mesh,box,ball,rock,tube,hoop,shadow,glow,spray,mat,own,glint,texture,freeze,point,span,light,spark,rnd,planeG,rockG,sky};
   let game;
   function destroy(){
    events.abort();watch.disconnect();game?.destroy?.();
+   noon?.dispose();
    for(const list of [geos,mats,maps])for(const x of list)x.dispose();
    renderer.dispose();renderer.forceContextLoss();root.remove()
   }
@@ -369,6 +461,22 @@
    if(host.inert)return;
    age+=dt;shift(api.stage());game.update(dt,age);finish.step(reduce?0:age,api.stage());
    if(dt>0&&age-lastDraw<1/49)return;lastDraw=age;
+   wind.value=reduce?0:age;noon?.update(wind.value);
+   for(const [i,{o,wings}] of birds.entries()){
+    const t=wind.value,phase=i*2.431,d=dist*.41;
+    const u=((t*.055+i*.077+.16)%1.58)-.14;
+    const v=(wide?.102:.127)+.015*sin(t*.86+phase)+.013*cos(phase);
+    fly.set((2*u-1)*f*cam.aspect*d,(1-2*v)*f*d,-d);
+    o.position.copy(cam.position).add(fly.applyQuaternion(cam.quaternion));
+    o.quaternion.copy(cam.quaternion);o.rotateZ(.146*sin(t*.84+phase));
+    o.scale.setScalar(min(.019,.032*cam.aspect)*f*d*(i%3===0?1.52:.91));
+    for(const [j,p] of wings.entries())p.rotation.z=(j?1:-1)*(.275*sin(t*5.3+phase)+.084)
+   }
+   for(const [i,p] of sails.entries()){
+    const v=horizon-(bench?.026:.028)-i*.01;
+    p.position.copy(point([.69,.28,.54][i]+.085*sin(.137*wind.value+i),v));p.position.y=.007;
+    p.rotation.z=.039*sin(wind.value*1.7+i*3)
+   }
    for(const m of dots){
     if(!m.visible)continue;
     const d=m.userData;d.age+=dt;d.vy-=dt*8;
@@ -508,15 +616,15 @@
   const glow=many(13,i=>{let a=new T.Sprite(fire);root.add(a);return a});
   function layout(w,h,wide){
    for(const [i,{pole,side}] of waves.entries()){
-    const pos=g.point(.5+side*(wide?.398:.411),workshop?.303:.257),k=g.span(.28);
-    pole.position.copy(pos);pole.scale.setScalar(k*(wide?.084:.373));
+    const pos=g.point(.5+side*(wide?.398:.411),workshop?.335:.292),k=g.span(.28);
+    pole.position.copy(pos);pole.scale.setScalar(k*(wide?.071:.286));
     const shade=shadows[i];
     shade.position.copy(g.point(.5+.49*side,.47,.046));shade.scale.setScalar(k*(wide?.51:1.02));
    }
    actor.position.copy(g.point(workshop?(wide?.344:.16):.5,workshop?(wide?.77:.743):.931));
    actor.scale.setScalar(workshop?min(g.span(.728)*(wide?.141:.399),3.36):min(g.span(.91)*.247,2.08));
    for(const [i,f] of glow.entries()){
-    f.position.copy(g.point((i*.618+.073)%1,.224+.048*sin(i*1.7),.13));
+    f.position.copy(g.point((i*.618+.073)%1,.26+.03*sin(i*1.7),.13));
     f.scale.setScalar(.68)
    }
   }
@@ -972,7 +1080,7 @@
   const amber=g.own(new T.MeshBasicMaterial({color:0xffdf39,transparent:true,opacity:.84,depthWrite:false}));
   const scarlet=g.glint(0xf75721),cadet=g.own(new T.MeshBasicMaterial({color:0x7ef5fa,transparent:true,opacity:.51,depthWrite:false}));
   const band=g.texture((ctx,n)=>{
-   ctx.fillStyle='#15454e';ctx.fillRect(0,0,n,n);
+   ctx.fillStyle='#0b4873';ctx.fillRect(0,0,n,n);
    for(let i=0;i<6800;i++){
     ctx.fillStyle=g.rnd()<.45?'#fff5d116':'#07303622';ctx.fillRect(n*g.rnd(),n*g.rnd(),1+g.rnd()*5,.9)
    }
@@ -988,13 +1096,24 @@
    }
    for(let j=0;j<2;j++){
     const y=64+j*128;
-    diamond(128,y,52,'#0c3439');diamond(128,y,44,'#116469');diamond(128,y,39,'#104853');
-    diamond(128,y,27,'#133c43');diamond(128,y,16,'#1c5a61');
+    diamond(128,y,52,'#0e4269');diamond(128,y,44,'#116469');diamond(128,y,39,'#104674');
+    diamond(128,y,27,'#113f69');diamond(128,y,16,'#1c5a61');
     for(const x of [50,206]){diamond(x,y,14,'#08616d');diamond(x,y,8,'#0e434e')}
    }
   },256);
   band.wrapT=T.RepeatWrapping;
   const dyed=g.own(new T.MeshLambertMaterial({map:band,side:T.DoubleSide}));
+  // Blue silk is iridescent when viewed along the weave.
+  const loomTime={value:0};
+  dyed.onBeforeCompile=shader=>{
+   shader.uniforms.loomTime=loomTime;
+   shader.fragmentShader='uniform float loomTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    float ripple=.42*sin(vUv.x*6.+vUv.y*5.+loomTime*.8)+.33*cos(vUv.y*9.-vUv.x*2.+.69*loomTime);
+    float warp=sin(321.*vUv.x+1.44*sin(vUv.y*139.));
+    diffuseColor.rgb*=.976+.074*warp;
+    diffuseColor.rgb+=vec3(.024,.162,.184)*(.85+ripple)*smoothstep(.04,.23,vUv.x)*smoothstep(.04,.23,1.-vUv.x);`);
+  };
   const pad=many(5,i=>{
    const root=g.group(sea);
    const mesh=new T.Mesh(new T.PlaneGeometry(1,1,1,22),dyed);root.add(mesh);
@@ -1036,7 +1155,7 @@
     p.root.visible=i<n();if(!p.root.visible)continue;
     const attr=p.mesh.geometry.attributes.position;
     for(let j=0;j<=22;j++){
-     const y=.245+.64*j/22;
+     const y=.287+.598*j/22;
      for(let k=0;k<2;k++){
       const sxy=g.point(u(lane(i))+(k-.5)*.802/n(),y,.033);
       attr.setXYZ(j*2+k,sxy.x,sxy.y,sxy.z)
@@ -1165,7 +1284,7 @@
    if(!g.canvas.hasPointerCapture(e.pointerId))return;
    const r=g.canvas.getBoundingClientRect();
    const y=clamp((e.clientY-r.top)/r.height,.32,.84),x=(e.clientX-r.left)/r.width;
-   const item=s.items.find(i=>abs(u(drift(i))-x)<.41/n()&&abs(.27+.55*i.p-y)<.17);
+   const item=s.items.find(i=>abs(u(drift(i))-x)<.41/n()&&abs(.294+.526*i.p-y)<.17);
    target(item?item.x:.5+(x-.5)/span,e.type==='pointerdown')
   }
   g.on(g.canvas,'pointerdown',pointer);g.on(g.canvas,'pointermove',pointer);
@@ -1183,7 +1302,7 @@
     p.visible=i<n();if(!p.visible)continue;
     const x=u(lane(i));
     for(let j=0;j<tiles.length;j++){
-     const y=.287+j*.0375,tile=tiles[j],a=g.point(x,y,.041),b=g.point(x,y+.036,.041);
+     const y=.312+j*.0359,tile=tiles[j],a=g.point(x,y,.041),b=g.point(x,y+.034,.041);
      tile.position.lerpVectors(a,b,.5);
      tile.scale.set(g.span(y)*.656/n(),b.distanceTo(a)*.941,1);
      tile.rotation.order='YXZ';tile.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);tile.rotation.x=-PI/2
@@ -1239,6 +1358,7 @@
     }
    }else if((s.delay-=dt)<=0)nextDay();
    if(g.reduce)t=0;
+   loomTime.value=t;
    basket.position.copy(g.point(u(s.x),.846));basket.position.y=.176*size+.056+sin(PI*burst/.36)*.18;
    glade(dt,t);
    basket.rotation.z=g.reduce?0:tilt+sin(t*59)*bump*.33;
@@ -1254,7 +1374,7 @@
    for(const [i,piece] of pieces.entries()){
     const item=s.items[i],{p,m,dark,sparkles,z,aura}=piece;
     p.visible=!!item;if(!item)continue;
-    const progress=item.p,y=.301+.523*progress,x=u(drift(item)),rad=min(g.span(y)*.252/n(),.65);
+    const progress=item.p,y=.323+.501*progress,x=u(drift(item)),rad=min(g.span(y)*.252/n(),.65);
     piece.bonus.visible=!!item.gold;piece.bonus.rotation.y=t*1.83;
     aura.material.color.setHex(item.gold?0xffc41c:0x9de8ff);aura.material.opacity=item.gold?.9:.46;
     const v=g.point(x,y),hover=item.stone?.57:1+.54*sin(PI*progress)+.11*sin(5*t);

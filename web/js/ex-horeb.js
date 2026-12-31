@@ -37,7 +37,7 @@
     const x=first?0:[-6.4,6.4,-4.2,5.3,0][(s.wave+stage)%5];
     s.home={};pack(s.home,{x,z:-6.9+1.2*rand()});
     s.hero={};pack(s.hero,{x:first?0:-x*.65,z:7.2});
-    const n=min(8,4+Math.floor((stage-1)/2)),spots=[[-2,4.3],[2.45,3.9],[-4.68,-.65],[4.3,-1.3]];
+    const n=min(8,4+Math.floor((stage-1)/2)),spots=[[-2.43,3.69],[2.19,3.42],[-4.68,-.65],[4.3,-1.3]];
     for(let i=0;i<n;i++){
      let p;
      for(let j=0;j<56;j++){
@@ -58,7 +58,7 @@
    let serial=0;
    free=s.herd.map(v=>{
     if(!Number.isInteger(v.id)){while(used.has(serial))serial++;v.id=serial++}
-    return {...unpack(v),id:v.id,speed:0,heading:v.phase*.32-.82,bell:!!v.bell,joy:0,follow:!!v.follow,home:false,ref:v,base:unpack(v)};
+    return {...unpack(v),id:v.id,speed:0,heading:!old&&s.wave===0?(unpack(v).x<0?.24:-.35):v.phase*.32-.82,bell:!!v.bell,joy:0,follow:!!v.follow,home:false,ref:v,base:unpack(v)};
    });
    flock=[...free];
    for(let k=0;k<s.found;k++){
@@ -87,7 +87,7 @@
   function shepherd(dt){
    d.rest=max(0,d.rest-dt);d.flash=max(0,d.flash-dt*1.22);
    const animal=target(),a=hero.heading;
-   const follow=hero.speed>.1?1.67:1.21,span=hero.speed>.1?.98:.29;
+   const follow=hero.speed>.1?1.47:1.11,span=hero.speed>.1?.73:.23;
    const out=animal||limit({x:hero.x+follow*cos(a)-span*sin(a),z:hero.z-follow*sin(a)-span*cos(a)});
    const distance=near(d,out);
    if(distance>.13){
@@ -263,21 +263,78 @@
   };
   root.querySelectorAll('button').forEach(n=>n.type='button');
   host.append(root);
-  scene.fog=new T.Fog(0xffe4a5,25,87);
+  scene.fog=new T.Fog(0xc2eeff,18,74);
+  const summer=window.BOSummer?.sky(scene,camera,2);
   const sky=new T.HemisphereLight(0xfff7ed,0xffd1ac,.77),sun=new T.DirectionalLight(0xffe2ab,.88);
-  const rim=new T.DirectionalLight(0xc1ddff,.21);
-  rim.position.set(2,3,8);sun.position.set(-7.4,14.4,-6.5);
+  const rim=new T.DirectionalLight(0xffecde,.28);
+  rim.position.set(2,3,8);sun.position.set(-9.5,13.1,-4.5);
   scene.add(sky,sun,rim);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   sun.castShadow=true;sun.shadow.mapSize.set(preview?512:1024,preview?512:1024);
   Object.assign(sun.shadow.camera,{left:-17,right:17,bottom:-15,top:15,near:.2,far:50});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;
-  const land=window.BOExpHorebLand({T,scene,root,reduce});
+  const land=window.BOExpHorebLand({T,scene,root,reduce,summer});
   const flock=window.BOExpFlock({T,scene,reduce});
   const pen=window.BOExpPen({T,scene,reduce});
   const kid=window.BO3D.models.trioKid(['choeon','hyu','onwoo'][s.kid]||'choeon',{lite:true});
+  // Let only the free ends move, keeping the front hairline, eyes and hat clips attached.
+  const breeze={value:0},speed={value:0};
+  let animatedHair=null;
   const hero=kid.group;hero.scale.setScalar(2.43/kid.size.height);hero.rotation.y=0;
-  hero.traverse(m=>{if(m.isMesh)m.castShadow=true});
+  hero.traverse(m=>{
+   if(!m.isMesh)return;
+   m.castShadow=true;
+   if(m.material.name!=='trio-hair')return;
+   if(animatedHair){m.material=animatedHair;return}
+   const setup=m.material.onBeforeCompile;
+   const mat=m.material=animatedHair=m.material.clone();
+   mat.customProgramCacheKey=()=> 'bo-horeb-hair-2026';
+   mat.onBeforeCompile=function(shader,device){
+    setup.call(mat,shader,device);
+    Object.assign(shader.uniforms,{hbBreeze:breeze,hbRun:speed});
+    shader.vertexShader='uniform float hbBreeze,hbRun;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+     float hem=smoothstep(-.025,.158,-position.y)*smoothstep(-.021,.113,-position.z+abs(position.x)*.45);
+     float bend=hbBreeze*4.1+position.x*22.+position.y*9.;
+     transformed.x+=hem*(.019+.018*sin(bend)+.007*sin(bend*2.4));
+     transformed.z-=hem*(.013+.058*hbRun+.013*cos(bend));
+     transformed.y+=hem*(.015+.026*hbRun+.009*sin(bend*1.74));
+    `);
+   };
+  });
+  // A short, two-tailed signal scarf sits on the shoulder strap. The furthest
+  // seam samples earlier wind, delaying each crest as the child accelerates.
+  const tails=[];
+  for(let row=0;row<2;row++){
+   const geo=new T.BufferGeometry(),count=21,across=5;
+   const points=new T.BufferAttribute(new Float32Array(3*across*count),3).setUsage(T.DynamicDrawUsage);
+   const colors=[],indices=[];
+   for(let i=0;i<count;i++)for(let j=0;j<across;j++){
+    const k=i*across+j;
+    const col=new T.Color(i===17||j===0||j===4?0xffc755:(row?0xd62921:0xff411f));
+    colors.push(col.r,col.g,col.b);
+    if(i>0&&j>0)indices.push(k-across-1,k-across,k-1,k-across,k,k-1);
+   }
+   geo.setAttribute('position',points);geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);
+   const strip=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x270406}));
+   strip.frustumCulled=false;
+   const H=kid.size.height;
+   strip.position.set(-.074*H,kid.parts.head.position.y-.027*H,-.044*H);
+   kid.parts.chest.add(strip);
+   tails.push((t,k)=>{
+    for(let i=0;i<count;i++){
+     const u=i/(count-1),span=u*(row?.74:1),ph=t*(3.65+row*.27)-u*5.45+row*.84;
+     const twist=sin(ph*.86)*.59+.43;
+     for(let j=0;j<across;j++){
+      const v=[-.034,-.029,.0,.029,.034][j]*(row?.74:1)*(.81+.2*sin(u*2.4));
+      const x=-span*(.233-.104*k+.066*sin(ph)+row*.03);
+      const y=span*((row?-.21:-.14)+.13*k+.073*sin(ph+.42));
+      const z=-span*(.21+.172*k+.027*cos(ph))+.024*u**6*(j===2?1:.0);
+      points.setXYZ(i*across+j,H*(x+v*sin(twist)),H*(y+v*cos(twist)),H*(z+.013*cos(j*.84)*sin(ph)));
+     }
+    }
+    points.needsUpdate=true;geo.computeVertexNormals();
+   });
+  }
   scene.add(hero);
   const circle=new T.CircleGeometry(1,36),ring=new T.RingGeometry(.95,1,72);
   function disk(g,c,opacity){
@@ -323,7 +380,13 @@
   let w=0,h=0,aspect=1,quality=preview?1.09:1.48,slow=0,frames=0;
   function size(){
    w=host.clientWidth||390;h=host.clientHeight||690;aspect=w/h;
-   camera.aspect=aspect;camera.updateProjectionMatrix();
+   // Keep the high sun unobscured in portrait. In landscape leave the right thumb map.
+   const tall=aspect<.95&&h>490;
+   map.style.left=tall?'13px':'';
+   map.style.right=tall?'auto':'';
+   map.style.top=tall?'86px':'';
+   map.style.width=tall?'clamp(62px,9.7vh,82px)':'';
+   camera.aspect=aspect;camera.fov=67-14*clamp((aspect-.51)/1.31,0,1);camera.updateProjectionMatrix();
    renderer.setPixelRatio(min(quality,devicePixelRatio||1,Math.sqrt(1390000/(w*h))));
    renderer.setSize(w,h,false);
   }
@@ -356,8 +419,9 @@
   }
   const game=meadow(api,s,emit);
   const pup=window.BOHorebPup({T,scene,reduce,game,s,api,root,preview});
-  let focusX=game.hero.x,focusZ=game.hero.z,clock=0;
-  const skyA=new T.Color(0xfff3dc),skyB=new T.Color(0x93baff),gold=new T.Color(0xffb367),sunA=new T.Color(0xffefbc),sunB=new T.Color(0xabbdfd),mistA=new T.Color(0xffeac6),mistB=new T.Color(0x464687);
+  let nextSplash=0;
+  let focusX=game.hero.x,focusZ=game.hero.z,clock=0,bank=0,pullback=0;
+  const skyA=new T.Color(0xb1d8ff),skyB=new T.Color(0x93baff),gold=new T.Color(0xffb367),sunA=new T.Color(0xfff0d2),sunB=new T.Color(0xabbdfd),mistA=new T.Color(0xc2eaff),mistB=new T.Color(0x464687);
 
   function render(dt){
    const t=api.time(),p=game.hero,cycle=t%136;
@@ -368,19 +432,27 @@
     bloom.rotation.set(-.49,.41*sin(3.2*beat),.58*beat);
     pollen.position.set(f.x,.091,f.z);pollen.scale.setScalar(.94+.13*sin(beat*5));
    }
-   const dusk=clamp(min((cycle-31)/16,(96-cycle)/19),0,1);
+   const dusk=clamp(min((cycle-43)/12,(96-cycle)/19),0,1);
    const night=api.stage()===10?clamp((t-540)/12,0,1):clamp(min((cycle-71)/18,(136-cycle)/16),0,1);
    const light=reduce?0:t;
-   sky.color.copy(skyA).lerp(skyB,night);sky.intensity=.693-.086*night-.034*dusk;
-   sun.color.copy(sunA).lerp(gold,dusk).lerp(sunB,night);sun.intensity=.735-.29*night;
+   sky.color.copy(skyA).lerp(skyB,night);sky.intensity=.604-.083*night-.041*dusk;
+   sun.color.copy(sunA).lerp(gold,dusk).lerp(sunB,night);sun.intensity=.989-.51*night-.15*dusk;
    scene.fog.color.copy(mistA).lerp(gold,.55*dusk).lerp(mistB,night);
    root.style.setProperty('--hb-sky',night>.5?'99.5%':dusk>.48?'50%':'.5%');
    motes.material.uniforms.now.value=light;motes.material.uniforms.night.value=night;
+   if(t>nextSplash){
+    if(p.speed>.16)land.step(p,t);
+    if(s.dog)land.step(s.dog,t,.63);
+    for(const a of game.flock)if(!a.home)land.step(a,t,.69);
+    nextSplash=t+.31;
+   }
    land.update(t,dt,night,dusk);pen.update(game.home,t,dt,game.progress(),night,min(1,game.wait));flock.update(game.flock,t,dt);
    pup.update(t,dt,night);
    const dx=Math.atan2(sin(p.heading-hero.rotation.y),cos(p.heading-hero.rotation.y));
    hero.rotation.y+=dx*(1-exp(-dt*13));hero.position.set(p.x,0,p.z);
+   breeze.value=light;speed.value=reduce?0:min(1,p.speed*.16);
    kid.update(dt,min(3.3,p.speed*.49));
+   for(const tail of tails)tail(light,speed.value);
    shade.position.set(p.x,.036,p.z);shade.scale.set(.64,.44,1);
    const pulse=game.callAt?(t-game.callAt.t)/.89:2;
    signal.visible=pulse<1&&!reduce;
@@ -407,21 +479,25 @@
      dots.setMatrixAt(dots.count++,pebble.matrix);
     }dots.instanceMatrix.needsUpdate=true;
    }
-   const cut=reduce?0:max(0,1-clock/2.4);
-   const pull=preview?1:cut*cut;
-   const wide=clamp((aspect-.52)/1.1,0,1);
-   focusX+=(p.x-focusX)*(1-exp(-dt*6.2));focusZ+=(p.z-focusZ)*(1-exp(-dt*6.2));
-   const cz=max(-3,focusZ),cx=focusX*(.84-.53*wide);
-   const distance=12.6-.96*wide,high=8.8+.23*wide;
-   if(preview){
-    camera.position.set(.26+sin(light*.48)*.94,2.74,12.11);
-    look.set(0,1.26,4.65);
-   }else{
-    const intro=pull;
-    camera.position.set(cx+.75*intro,(high-5.37*intro),cz+distance-4.81*intro);
-    look.set(cx*.92,1.15,cz-3.25+.68*intro);
-   }
-   camera.lookAt(look);camera.updateMatrixWorld();
+   // A low tracking shot with enough headroom to see the sky and the opposite shore.
+   const cut=reduce?0:max(0,1-clock/4.8);
+   const intro=preview?1:cut*cut;
+   const wide=clamp((aspect-.54)/1.31,0,1);
+   const retreat=max(game.lead()?.34:0,clamp((2.9-p.z)/7.1,0,1));
+   const a=1-exp(-dt*8.8);
+   focusX+=(p.x-focusX)*a;focusZ+=(p.z-focusZ)*a;
+   bank+=((reduce?0:clamp((p.x-focusX)*.068,-.034,.034))-bank)*(1-exp(-dt*4));
+   pullback+=(max(retreat,game.wait?1:0)-pullback)*(1-exp(-dt*4));
+   const x=focusX,z=focusZ;
+   const distance=6.77+1.11*wide+2.62*pullback-.39*intro;
+   const high=3.19+.81*wide+4.31*pullback-.33*intro;
+   const drift=(reduce?0:sin(light*.45)*.22)+.59*intro;
+   const offset=drift-.19*x;
+   camera.position.set(x+offset,high,z+distance);
+   look.set(x-.54*offset,2.19-1.11*pullback+.37*wide,z-3.6);
+   camera.lookAt(look);camera.rotateZ(bank);
+   camera.updateMatrixWorld();
+   if(summer){summer.opacity=1-max(dusk,night);summer.update(light)}
    renderer.render(scene,camera);
    if(!preview)hud(t);
   }
@@ -452,7 +528,8 @@
    tag.hidden=!focus||!!game.wait||!!f&&!game.dest?.ref;
    if(!tag.hidden){
     const u=project(focus,2.03);
-    if(u.y<140&&u.x>w-102)u.y=146;
+    if(aspect<.95&&h>490){if(u.y<179&&u.x<119)u.y=184}
+    else if(u.y<140&&u.x>w-102)u.y=146;
     if(!title.hidden&&abs(u.y-h*.23)<48&&abs(u.x-w/2)<143)u.y=h*.23+54;
     if(!sign.hidden&&abs(u.x-signPoint.x)<100&&abs(u.y-signPoint.y)<42)u.y=signPoint.y+48;
     const edge=place(tag,u,43,h<340?53:86,h<340?66:100);
@@ -530,7 +607,7 @@
   function destroy(){
    if(locked)return;locked=true;check.disconnect();observer.disconnect();clear();
    document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',clear);
-   pup.destroy();audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();
+   pup.destroy();audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();summer?.dispose();
    petals.dispose?.();const res=new Set();
    scene.traverse(m=>{if(m.geometry)res.add(m.geometry);if(m.material)for(const q of [].concat(m.material)){if(q.map)res.add(q.map);res.add(q)}});
    for(const a of res)a.dispose();
