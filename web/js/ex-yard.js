@@ -173,6 +173,7 @@
   const beat=()=>.5+.488*sin((api.time()-(s.mixStart||0))*(2.34+stage*.09)-PI/2);
   const arrived=k=>distance(k)<.23&&travel<0;
   function refresh(){
+   trip.updateButton();
    const k=work(),near=arrived(k),mix=s.phase===1,stamping=s.phase===2&&near;
    const a=lv();
    if(!view)updateTour();
@@ -292,7 +293,7 @@
    }
    const out=[end];for(let k=prev[1];k>0;k=prev[k])out.unshift(nodes[k]);return out;
   }
-  const ready=()=>!host.inert&&api.time()<600;
+  const ready=()=>!trip.active&&!host.inert&&api.time()<600;
   function stop(){travel=-1;goal=null;route=[];}
   function arrive(k){
    stop();active=k;if(k>=0){face=0;
@@ -526,8 +527,22 @@
    }
    persist();
   }
+  const trip=window.BOYardTrip(T,root,renderer,host,api,s,bonus=>{
+   resetInput();initialized=false;
+   if(!s.phase&&!s.got.some(Boolean)&&api.stage()!==stage){stage=api.stage();reset()}
+   refresh();
+   if(bonus)say('무사히 도착! 벽돌 +'+bonus+'장',1.52)
+  },sounds);
+  function launch(){
+   if(!ready())return;
+   if(view)displayHut();
+   delayed=0;notice=0;msg.hidden=true;showCart=false;
+   stop();resetInput();persist();trip.open()
+  }
+  on(trip.enter,'click',launch);
   function tick(dt){
    if(w!==root.clientWidth||h!==root.clientHeight)layout();
+   if(trip.active){trip.tick(dt);return}
    const t=api.time();
    prevTime=t;life=max(0,life-dt);notice=max(0,notice-dt);ship=max(0,ship-dt);
    if(notice<=0)msg.hidden=true;
@@ -554,11 +569,11 @@
    msg.style.top=showCart?'65%':'';
    project();flutter(t);renderer.render(scene,cam);
   }
-  layout();refresh();persist();tick(0);
+  layout();refresh();persist();if(api.toRiver||s.onRiver)launch();tick(0);
   return {tick,destroy(){
    events.abort();watchPause.disconnect();ro.disconnect();resetInput();
    shade.material.dispose();shade.geometry.dispose();sun.shadow.dispose?.();
-   wing.dispose();sounds.dispose();day.dispose();hut.dispose();people.dispose();
+   trip.destroy();wing.dispose();sounds.dispose();day.dispose();hut.dispose();people.dispose();
    hero.dispose();tools.dispose();land.dispose();sky.dispose();
    sparkGeo.dispose();gold.dispose();clay.dispose();drop.dispose();renderer.dispose();root.remove()
   }}

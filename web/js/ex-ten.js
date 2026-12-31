@@ -5,7 +5,7 @@
  const scenes=[null,
   ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 쫓자! 통나무는 점프하고 코브라는 피해. 금빛 문에서 깃털 셋을 모으면 날아갈 수 있어!','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
   ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가까운 양은 휘파람으로, 먼 양은 ‘콩이 출동’으로 불러! 8초 안에 ‘우리로’ 데려가면 보너스!','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
-  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','재료 이름을 눌러 달려가자! 그루터기와 흙, 물로 벽돌을 만들면 마을 창고가 조금씩 자라.','창고 짓기와 점수는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
+  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','일터에서 벽돌을 만들고 나일강에서 배를 몰아 봐! 금빛 연꽃을 모으고 두 깃발 사이로 지나가자.','배로 운반하기와 창고 짓기는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
   ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','병거가 바로 뒤에 있어! 별을 따라 달리고 울타리는 점프해. 가까워지면 질주!','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
   ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','세 가족을 모아 진주를 채워! 빛의 문이 가까워지면 ‘모여라’를 눌러 고래의 응원을 받아.','고래와 진주, 빛의 문은 상상한 거야.'],
   ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 오른쪽 나무까지 물길을 이어! 금빛 연꽃이 피면 눌러서 보너스를 받아.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
@@ -111,6 +111,11 @@
    let chosen=r?.data?.kid??(n===4?1:n===5?2:0);
    const cardArt=tile(n);
    function showcase(){
+    if(n===3&&cardArt.isConnected&&window.BOYardPier&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     retire();spinner=requestAnimationFrame(()=>{spinner=0;if(!cardArt.isConnected)return;
+      try{preview=window.BOYardPier(cardArt,chosen)}catch(e){cardArt.replaceChildren();console.warn('River preview unavailable',e.message)}
+     });return
+    }
     if((n!==1&&n!==2)||!window.BOExpParade||!cardArt.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     retire();
     spinner=requestAnimationFrame(()=>{
@@ -139,17 +144,19 @@
     select(skyMode);
    }
    const go=btn('ex-gold ex-launch',r?'이어서 하기 · '+clock(600-r.elapsed):'10분 도전 시작',()=>play(n,r,chosen,skyMode));
+   const sail=n===3&&!r?.data?.onRiver?btn('ex-sail',r?.data?.sailing?'항해 이어가기':'나일강 배 타기',()=>play(n,r,chosen,skyMode,true)):null;
+   if(n===3&&r?.data?.onRiver)go.textContent='항해 이어서 하기 · '+clock(600-r.elapsed);
    let ask=false;
    const reset=btn('ex-nav','새로 하기',()=>{if(ask)return play(n,null,chosen,skyMode);ask=true;reset.textContent='기존 판을 지우고 시작할까요?'});
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},cardArt,
     el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,n===1?skies:null,
     el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
-    el('div',{class:'ex-actions'},go,btn('ex-nav','목록',menu),r?reset:null)))));
+    el('div',{class:'ex-actions'},go,sail,btn('ex-nav','목록',menu),r?reset:null)))));
    showcase();
   }
   function highlights(n,d){
    switch(n){
-    case 3:return '벽돌 틀 '+(d.batches||0)+'판 완성 · 최고 '+(d.best||0)+'판 연속';
+    case 3:return '벽돌 틀 '+(d.batches||0)+'판 완성 · 최고 '+(d.best||0)+'판 연속'+(d.nav?.done?' · 나일강 '+d.nav.done+'회 도착 · 항해 최고 '+d.nav.best+'/9':'');
     case 6:return '샘까지 이어진 물길 '+(d.round||0)+'개';
     case 7:return '거둔 만나 '+(d.collected||0)+'몫 · 황금 만나 '+(d.bullseye||0)+'번';
     case 8:return '배달한 물 '+(d.total||0)+'동이 · 야영지 '+(d.round||0)+'곳 완료';
@@ -173,7 +180,7 @@
     el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
     el('div',{class:'ex-actions'},btn('ex-gold','다시 도전',()=>play(n,null,who,data.atmosphere)),n<10?btn('ex-nav','다음 모험',()=>info(n+1)):null,btn('ex-nav','목록',menu))))));
   }
-  function play(n,prior,who,skyMode){
+  function play(n,prior,who,skyMode,toRiver=false){
    const r=prior||{scene:n,elapsed:0,score:0,data:{kid:who??((n-1)%3)}};
    if(n===1&&skyMode)r.data.atmosphere=skyMode;
    const host=el('div',{class:'ex-host',tabindex:'-1'});
@@ -211,7 +218,7 @@
     time:()=>r.elapsed,stage:()=>Math.min(10,1+Math.floor(r.elapsed/60)),score:()=>r.score,
     add:k=>{if(stopped||session.paused||!Number.isSafeInteger(k)||k<=0)return;r.score+=k;score.textContent=r.score+unit(n);
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)score.animate?.([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:210})},
-    fx,hint:text=>{if(hint.textContent!==text)hint.textContent=text}
+    toRiver,fx,hint:text=>{if(hint.textContent!==text)hint.textContent=text}
    };
    function stash(){if(!stopped&&r.elapsed<600){set('run'+n,r);checkpoint=r.elapsed}}
    function update(){
