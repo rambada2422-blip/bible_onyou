@@ -3,7 +3,7 @@
  'use strict';
  const el=BO.app2d.el;
  const scenes=[null,
-  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','강둑에서 자동차를 몰아 바구니를 따라잡자. 좌우로 별을 모으고 가속을 눌러!','자동차와 움직이는 바구니를 쫓는 경주는 상상 속 놀이야.'],
+  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타를 타고 바구니를 따라잡자! 함정과 나무는 점프, 모래늪은 질주, 코브라와 회오리는 옆으로 피해!','낙타 추격과 장애물은 탐험대가 상상한 놀이야.'],
   ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가고 싶은 곳을 누르고 휘파람을 불어 양들을 풀밭으로 이끌자.','양을 모으는 방법과 풀밭은 상상한 거야.'],
   ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','그루터기를 모으고 반죽해 틀을 눌러 봐. 10분 동안 몇 장을 만들 수 있을까?','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
   ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','바위를 피하고 낮은 장벽은 뛰어넘자. 별을 모으면 추격대가 멀어져!','달리기 코스와 장애물은 상상한 거야.'],
@@ -45,7 +45,7 @@
  function done(){return scenes.slice(1).filter((_,i)=>record(i+1)).length}
  function btn(cls,label,click){return el('button',{type:'button',class:cls,text:label,on:{click}})}
  function tile(n){
-  return el('div',{class:'ex-art','aria-hidden':'true',style:'--ex-x:'+((n-1)%2*100)+'%;--ex-y:'+Math.floor((n-1)/2)*25+'%'});
+  return el('div',{class:n===1?'ex-art ex-camel-art':'ex-art','aria-hidden':'true',style:'--ex-x:'+((n-1)%2*100)+'%;--ex-y:'+Math.floor((n-1)/2)*25+'%'});
  }
  let soundContext;
  function fx(type){
@@ -66,7 +66,7 @@
   b.append(el('span',{text:'10가지 모험 시작'}),el('span',{class:'ex-count',text:'한 판 10분'}));
   return b;
  }
- function open(opener){
+ function open(opener,first){
   const d=el('dialog',{class:'ex-ten','aria-label':'출애굽기 열 가지 모험'});
   let active=null,scroll=0;
   document.body.append(d);d.showModal();
@@ -116,11 +116,12 @@
     el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
     el('div',{class:'ex-actions'},go,btn('ex-nav','목록',menu),r?reset:null)))));
   }
-  function summary(n,score,prior,who){
+  function summary(n,score,prior,who,data){
    const best=record(n);
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre ex-summary'},tile(n),
     el('div',{class:'ex-txt'},stars(n,score),el('small',{text:scenes[n][0]+'  ·  10분 완주'}),el('h2',{text:score.toLocaleString('ko')+unit(n)}),
     el('strong',{text:prior&&score>prior.best?'최고 기록을 깼어요!':'최고 '+(best?.best||0)+unit(n)+'  ·  완주 '+done()+'/10'}),
+    n===1?el('p',{text:'바구니 '+data.rescues+'회 · 점프 '+data.leaps+'회 · 모래 돌파 '+data.dunes+'회 · 최고 '+data.longest+'연속'}):null,
     score<goals[n][1]?el('p',{text:'다음 별까지 '+((!score?1:score<goals[n][0]?goals[n][0]:goals[n][1])-score)+unit(n)+' 남았어!'}):null,
     done()===10?btn('ex-gold','탐험대 기념사진 보기',postcard):null,
     el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
@@ -168,7 +169,7 @@
     if(r.elapsed>=600){
      const best=record(n);
      set('best'+n,{best:Math.max(best?.best||0,r.score),plays:(best?.plays||0)+1});
-     set('run'+n,null);stop();fx('win');summary(n,r.score,best,r.data.kid);return;
+     set('run'+n,null);stop();fx('win');summary(n,r.score,best,r.data.kid,r.data);return;
     }
     if(r.elapsed-checkpoint>=5)stash();
     raf=requestAnimationFrame(frame);
@@ -203,12 +204,13 @@
    document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pause);
    host.focus({preventScroll:true});stash();raf=requestAnimationFrame(frame);
   }
-  menu();
+  if(first===1)info(1);else menu();
  }
  BO.exodusTen={entry,open};
  // Open the game shelf directly from the phone link, without creating a saved run.
- if(new URLSearchParams(location.search).get('adventure')==='10'&&!location.hash){
-  window.addEventListener('load',()=>{const b=document.getElementById('ex-open');if(b&&!document.querySelector('dialog[open]'))open(b)},{once:true});
+ const target=new URLSearchParams(location.search).get('adventure');
+ if((target==='10'||target==='1')&&!location.hash){
+  window.addEventListener('load',()=>{const b=document.getElementById('ex-open');if(b&&!document.querySelector('dialog[open]'))open(b,Number(target))},{once:true});
  }
 })();
 

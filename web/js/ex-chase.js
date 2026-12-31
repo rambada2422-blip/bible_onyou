@@ -1,0 +1,301 @@
+/* 출 2장의 상황에서 착안한 창작 경주. 성경 본편과 분리된 1번 도전 전용 규칙. */
+(function(){
+ 'use strict';
+ const names={logs:'쓰러진 나무',sand:'모래늪',pit:'함정',cobra:'코브라',wind:'모래 회오리',stone:'바위'};
+ const high=new Set(['cobra','wind']);
+ const jumps=new Set(['logs','pit','stone']);
+ const stages=[
+  ['갈대밭 입구','별',14,'stars','logs cobra pit sand wind stone'],
+  ['야자수 숲','점프',5,'jump','logs pit logs stone sand cobra wind'],
+  ['강가의 모래톱','따라잡기',2,'caught','sand logs sand pit wind cobra stone'],
+  ['코브라의 고개','옆으로 피하기',8,'dodge','cobra sand wind cobra pit logs'],
+  ['모래바람 길','연속',6,'chain','sand wind logs sand pit wind cobra'],
+  ['무너진 옛길','점프',8,'jump','pit logs stone pit sand cobra logs'],
+  ['갈대숲 굽이','따라잡기',3,'caught','sand cobra pit wind logs stone'],
+  ['바람의 절벽','옆으로 피하기',11,'dodge','wind cobra sand logs wind cobra pit'],
+  ['피라미드 너머','연속',8,'chain','cobra logs pit sand wind stone'],
+  ['마지막 강둑','따라잡기',4,'caught','logs cobra pit wind sand stone']
+ ];
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const choose=(s,id,k)=>{const t=Math.sin((id+1)*12.9898+(s.seed+31)*73.243+k*17.377)*43758.5453;return t-Math.floor(t)};
+ const opening=[
+  [[0,'star']],[[0,'logs'],[1,'star']],[[1,'cobra'],[-1,'star']],
+  [[-1,'pit'],[0,'star']],[[0,'sand'],[1,'star']],[[1,'wind'],[0,'star']],
+  [[0,'cobra'],[1,'star'],[-1,'logs']],[[1,'pit'],[0,'logs'],[-1,'star']],
+  [[0,'star'],[-1,'sand'],[1,'wind']],[[0,'logs'],[1,'star']],
+  [[-1,'star'],[0,'wind'],[1,'stone']],[[1,'star'],[-1,'cobra']]
+ ];
+ function generate(s,level){
+  const id=s.seq++,stage=stages[level-1],items=[];
+  if(id<opening.length)for(const item of opening[id])items.push([...item]);
+  else{
+   const pool=stage[4].split(' ');
+   const pos=choose(s,id,0),prev=s.prevSafe??0;
+   const safe=prev===0?(pos<.4?-1:pos<.8?1:0):pos<.65?0:pos<.91?prev:-prev;
+   const lanes=[-1,0,1].filter(k=>k!==safe);
+   const a=lanes[choose(s,id,1)>.5?1:0],b=lanes.find(k=>k!==a);
+   let type=pool[Math.floor(choose(s,id,2)*pool.length)];
+   if(s.lastThreat===type)type=pool[(pool.indexOf(type)+1)%pool.length];
+   // A single clear line even in the last chapter. Every twelfth row is a breather.
+   if(id%12===0){for(const k of [-1,0,1])items.push([k,'star'])}
+   else if(id%9===5&&level>=2){
+    items.push([safe,'star'],[a,'logs'],[b,'logs']);
+   }else{
+    items.push([safe,'star'],[a,type]);
+    if(choose(s,id,3)<.35+level*.056){
+     let second=high.has(type)?(id%2===0?'pit':'logs'):type==='sand'?'cobra':id%2===0?'sand':'wind';
+     items.push([b,second]);
+    }
+   }
+   s.lastThreat=type;
+  }
+  const safe=items.find(p=>p[1]==='star')[0];
+  const row={id,d:s.next,items,passed:false};
+  s.rows.push(row);
+  const cross=Math.abs(safe-(s.prevSafe??0));
+  s.prevSafe=safe;
+  const extra=cross===2?5:0;
+  const gap=id<6?32:level<3?30:level<6?28:27;
+  s.next+=gap+extra+(id%12===11?8:0)+choose(s,id,5)*3;
+  return row;
+ }
+ function init(s){
+  // An older race may contain car-only pickups. Keep time, character, score, distance and records.
+  if(s.rideVersion!==1){
+   s.rows=[];s.next=s.d+(s.d>0?35:44);s.rideVersion=1;s.cool=0;s.jump=0;
+   s.power=0;s.slow=0;s.charge=0;s.leaps=0;s.avoided=0;s.dunes=0;s.longest=s.combo||0;
+   s.gap=clamp(s.gap,5,72);s.spree=0;s.quest=0;s.stage=0;s.prevSafe=0;s.stride=0;
+  }
+ }
+ function classify(type,jump,fast){
+  if(type==='star')return 'stars';
+  if(!type)return 'safe';
+  if(type==='sand')return fast?'skim':'bog';
+  if(high.has(type))return 'side';
+  if(jumps.has(type))return jump>.27?'jump':'trip';
+  return 'safe';
+ }
+ const scoreNames={logs:'통나무',pit:'함정',stone:'바위'};
+ function create({s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}){
+  init(s);
+  const make=(cls,tag='div')=>{const el=document.createElement(tag);el.className=cls;return el};
+  const cue=make('ride-call');cue.hidden=true;cue.setAttribute('aria-live','polite');
+  const cueIcon=make('ride-sign','span'),cueName=make('ride-name','span'),cueLine=make('ride-line','b');
+  cue.append(cueIcon,cueName,cueLine);
+  const streak=make('ride-chain'),trail=make('ride-trail'),kick=make('ride-kick');
+  streak.hidden=true;root.append(trail,kick,cue,streak);
+  const nextSky=make('rw-sky ride-fade');root.insertBefore(nextSky,sky.nextSibling);
+  let lastCue='',hurt=0,accelerating=0,dramatic=0,shake=0,autoJump=0;
+  const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
+  const sound=makeSound();
+  const sprint=keyButton('rw-sprint','질주',dash,'질주');
+  const trig=()=>s.rows.find(row=>!row.passed&&row.d-s.d>0);
+  function dash(){
+   if(host.inert)return;
+   if(s.charge>0){markText('질주를 준비하고 있어!');return}
+   s.slow=0;s.stumble='';s.power=2.5;s.charge=7.2;s.gap=Math.max(0,s.gap-3.2);
+   markText('질주!  별 점수 두 배');spray(18,true);sound.rush();
+  }
+  function stageChange(step){
+   const meta=stages[step-1];
+   if(s.stage!==step){
+    s.quest=0;s.spree=0;s.stage=step;s.picks=0;
+    if(step>1){markText(meta[0]+'  ·  '+meta[1]+' '+meta[2]);api.fx('win')}
+   }
+   s.goal=meta[2];s.chapter=meta[0];
+   api.hint('좌우로 별을 모아! 나무와 함정 앞에서 점프!');
+  }
+  function tally(event){
+   const task=stages[s.stage-1][3];
+   if(task===event)s.quest++;
+   if(task==='chain')s.quest=Math.max(s.quest,s.combo);
+   if(s.quest>=s.goal&&!s.spree){
+    s.spree=1;api.add(70);markText('구간 목표 달성!  +70');api.fx('win');spray(27,true);
+   }
+  }
+  function pass(row,height){
+   row.passed=true;
+   const hit=row.items.find(([k])=>Math.abs(s.x-k*2.86)<1.34);
+   const type=hit?.[1],outcome=classify(type,height,s.power>0);
+   const danger=row.items.some(([k,h])=>high.has(h));
+   if(['side','trip','bog'].includes(outcome)){
+    s.combo=0;s.slow=outcome==='bog'?1.53:.92;s.power=0;s.gap=Math.min(76,s.gap+(outcome==='trip'?3.8:5));
+    if(outcome==='bog')s.charge=0;
+    s.stumble=outcome;shake=.34;hurt=.46;
+    markText(outcome==='side'?names[type]+'! 옆길로 피해':outcome==='bog'?'모래에 빠졌어! 질주!':names[type]+'! 조금 먼저 점프해 봐',true);
+    sound.hit();api.fx('bad');return;
+   }
+   if(outcome==='safe'&&!danger)return;
+   s.combo++;s.longest=Math.max(s.longest,s.combo);s.picks++;
+   let gain=outcome==='stars'?12:outcome==='jump'?16:outcome==='skim'?18:7;
+   if(outcome==='jump'){s.leaps++;markText(scoreNames[type]+' 넘기 성공!');dramatic=.29}
+   if(outcome==='skim'){s.dunes++;markText('모래 위를 질주했어!')}
+   if(danger){s.avoided++;tally('dodge')}
+   if(s.power>0&&outcome==='stars')gain*=2;
+   gain+=Math.min(8,Math.floor(s.combo/3));
+   s.gap=Math.max(0,s.gap-(outcome==='safe'?2.2:4.8));s.charge=Math.max(0,s.charge-.32);
+   api.add(gain);api.fx(s.combo%5===0?'win':'good');spray(17,true);tally(outcome);
+   if(s.combo%5===0){markText(s.combo+'연속!  +'+gain);s.charge=0}
+  }
+  function catchUp(){
+   s.gap=49;s.rescues++;tally('caught');api.add(90);
+   markText('바구니를 따라잡았어!  +90');api.fx('win');spray(38,true);
+   s.catchFlash=1.45;dramatic=.47;
+  }
+  function velocity(dt,t,level){
+   s.charge=Math.max(0,s.charge-dt);
+   s.catchFlash=Math.max(0,(s.catchFlash||0)-dt);
+   if(s.slow<=0)s.stumble='';
+   shake=Math.max(0,shake-dt);hurt=Math.max(0,hurt-dt);dramatic=Math.max(0,dramatic-dt);
+   accelerating+=((s.power>0?1:0)-accelerating)*(1-Math.exp(-dt*7));
+   const target=13.1+.68*level+Math.sin(t*.81)*.47;
+   const speed=target*(s.slow>0?.44:1+.32*accelerating)*(t<2?.69:1);
+   s.stride+=(speed-s.stride)*(1-Math.exp(-dt*11));
+   return Math.max(8,s.stride);
+  }
+  function jump(){
+   if(host.inert||s.cool>0)return;
+   // A short early press is held through the approach, so a young player can respect the cue.
+   const row=trig(),ahead=row?(row.d-s.d-.86)/Math.max(8,s.stride):9;
+   const early=row&&row.items.some(([k,h])=>k===s.lane&&jumps.has(h));
+   s.cool=1.02;s.jump=.94;
+   autoJump=early?clamp(ahead-.71,0,.27):0;
+   api.fx('good');sound.leap();
+  }
+  function jumpHeight(dt){
+   if(autoJump>0){autoJump-=dt;s.jump=.94;s.cool=1.02}
+   return s.jump>0?Math.sin(Math.PI*s.jump/.94)*2.06:0;
+  }
+  function direction(row){
+   let d=row.items.find(([k,h])=>h==='star')?.[0];
+   if(d===undefined||d===s.lane)return '↔';
+   return d>s.lane?'→':'←';
+  }
+  function guidance(){
+   const row=trig(),seconds=row?(row.d-s.d-.86)/Math.max(8,s.stride):9;
+   const threat=row&&row.items.find(([k,h])=>k===s.lane&&h!=='star')?.[1];
+   let icon='',text='',tone='',help='',limit=1.55;
+   const boostOk=s.charge<=0||s.power>.13;
+   if(s.stumble==='bog'){
+    icon='»';text='모래 탈출 · 질주';tone='sand';help='질주를 눌러 모래늪에서 빠져나와!';
+   }else if(threat&&seconds<=limit&&seconds>=0){
+    if(jumps.has(threat)){
+     icon='↑';tone='jump';text=names[threat]+(seconds>.93?' · 준비':' · 점프!');
+     help='노란 신호에 점프! 옆길로 피할 수도 있어.';
+    }else if(threat==='sand'&&boostOk){
+     icon='»';tone='sand';text=s.power>0?'모래늪 · 질주 중':'모래늪 · 질주!';
+     help='질주로 모래 위를 건너거나 옆길로 피해!';
+    }else{
+     icon=direction(row);tone='avoid';text=names[threat]+' · 옆길!';
+     help=high.has(threat)?'코브라와 회오리는 옆길로 피해!':'질주를 준비하는 동안 옆길로!';
+    }
+   }
+   const id=text+icon;
+   if(id!==lastCue){
+    lastCue=id;cue.dataset.tone=tone;set(cueName,text);set(cueIcon,icon);
+    cue.hidden=!text;
+    if(text){
+     api.hint(help);
+     if(threat==='cobra')sound.hiss();
+    }else api.hint(api.time()<18?'별을 따라가! 나무는 점프, 코브라는 옆길!':'← → 길 바꾸기  ·  ↑ 점프  ·  Shift 질주');
+   }
+   if(text)cueLine.style.transform='scaleX('+clamp(seconds/limit,0,1)+')';
+   boost.classList.toggle('go-now',tone==='jump'&&seconds<=.93);
+   sprint.classList.toggle('go-now',tone==='sand'&&s.charge<=0);
+   root.classList.toggle('ride-danger',tone==='avoid');
+  }
+  const skies=[0,0,1,0,1,1,0,1,2,1,0];
+  const colours=[[0xffeabe,0xffedd0,0xd7eaff],[0xffc296,0xffd39f,0xffdae0],[0x93acda,0xabcafc,0xbabfff]];
+  const hue=new T.Color();
+  let prevStage=-1;
+  function weather(t,step,ratio){
+   const from=skies[step-1],to=skies[step],p=clamp((t-(step-1)*60)*.23,0,1);
+   if(prevStage!==step){
+    prevStage=step;
+    sky.style.backgroundPositionY=from*50+'%';nextSky.style.backgroundPositionY=to*50+'%';
+   }
+   nextSky.style.opacity=String(p);
+   const night=from===2?1-p:to===2?p:0;
+   scene.fog.color.setHex(colours[from][0]).lerp(hue.setHex(colours[to][0]),p);
+   sun.color.setHex(colours[from][1]).lerp(hue.setHex(colours[to][1]),p);
+   ambient.color.setHex(colours[from][2]).lerp(hue.setHex(colours[to][2]),p);
+   sun.intensity=.745-night*.27;ambient.intensity=.59-night*.035;
+   const gust=reduce?0:(step===5||step===8)?.5+.5*Math.sin(t*.63):0;
+   scene.fog.far=107-gust*38;
+   nextSky.style.height=sky.style.height;
+   nextSky.style.transform=sky.style.transform;
+   nextSky.style.backgroundSize=sky.style.backgroundSize=ratio<.76?'auto 305%':'100% 305%';
+   nextSky.style.backgroundPositionX=to===2?'74%':to===1?'40%':'50%';
+  }
+  function hud(t,step){
+   set(label,step+' · '+stages[step-1][1]+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
+   set(detail,'바구니 '+Math.ceil(s.gap)+'m  ·  '+s.rescues+'회');
+   fill.style.width=clamp(100-s.gap*1.21,2,100)+'%';
+   set(sprint,s.power>0?'질주 중':s.charge>0?'질주 '+Math.ceil(s.charge):'질주');
+   sprint.classList.toggle('rw-cool',s.charge>0);
+   set(boost,'점프');boost.classList.toggle('rw-cool',s.cool>0);
+   edge.style.opacity=String(accelerating);
+   kick.style.opacity=String(hurt*1.5);
+   trail.style.opacity=String(reduce?0:accelerating*.88);
+   set(streak,s.combo>=2?s.combo+' 연속':'');streak.hidden=s.combo<2;
+   guidance();
+  }
+
+  function cameraPose(t,dt,H,ratio,lean,jump,bend){
+   const portrait=ratio<.94;
+   const width=clamp((H-7.4)/13,0,1);
+   const dist=Math.max(9.4,H*.77);
+   let height=5.32+width*1.72;
+   let intro=reduce?0:clamp(1-(t-.55)/2.6,0,1);
+   intro=intro*intro*(3-2*intro);
+   const yaw=-intro*2.04+(reduce?0:(1-intro)*(.139+.073*Math.sin(s.d*.035)));
+   const boom=dist*(1-intro)+(portrait?6.92:5.56)*intro;
+   const fov=58+accelerating*5.8-(reduce?0:dramatic*6);
+   if(Math.abs(camera.fov-fov)>.1){camera.fov=fov;camera.updateProjectionMatrix()}
+   height=height*(1-intro)+2.12*intro;
+   const offset=(reduce?0:Math.sin(s.d*.76)*.027+shake*.32*Math.sin(t*57));
+   const side=Math.sin(yaw)*boom,player=s.x*(intro+.27*(1-intro));
+   camera.position.set(player+side,height+offset+jump*.15,Math.cos(yaw)*boom);
+   const angle=clamp((bend(s.d+15)-bend(s.d))*.021,-.093,.093);
+   const back=(.243-width*.097);
+   camera.rotation.order='YXZ';camera.rotation.y=yaw-angle*(1-intro);
+   camera.rotation.x=-back*(1-intro)-.023*intro;
+   camera.rotation.z=reduce?0:clamp(lean*.0021,-.033,.033)+shake*.016*Math.sin(t*33);
+   sound.step(s.d,jump,s.power>0);
+  }
+  return {generate:level=>generate(s,level),pass,stageChange,velocity,jump,jumpHeight,dash,hud,weather,catchUp,cameraPose,destroy:()=>sound.close()};
+ }
+ // Hoofbeats and sand are synthesized noises. No recorded audio, music, or network calls.
+ function makeSound(){
+  let a,buf,last=-1;
+  function play(k,hz,span,loud,sharp=1){
+   if(!window.OnyouCampaign?.sound())return;
+   try{
+    if(!a){
+     a=new (window.AudioContext||window.webkitAudioContext)();
+     buf=a.createBuffer(1,a.sampleRate*.6|0,a.sampleRate);
+     const data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    }
+    if(a.state==='suspended')a.resume().catch(()=>{});
+    const src=a.createBufferSource(),filter=a.createBiquadFilter(),amp=a.createGain(),start=a.currentTime;
+    src.buffer=buf;filter.type=k;filter.frequency.value=hz;filter.Q.value=sharp;
+    amp.gain.setValueAtTime(.00001,start);amp.gain.exponentialRampToValueAtTime(loud,start+.009);
+    amp.gain.exponentialRampToValueAtTime(.00001,start+span);
+    src.connect(filter).connect(amp).connect(a.destination);src.start(start);src.stop(start+span+.004);
+   }catch(e){}
+  }
+  return {
+   step(d,jump,fast){
+    const k=Math.floor(d/2.95);
+    if(k!==last&&jump<.09){last=k;play('lowpass',k%2?310:410,.13,fast?.45:.34,2.7)}
+   },
+   hiss:()=>play('bandpass',5800,.42,.116,1.25),
+   rush:()=>play('lowpass',1500,.49,.156,1.7),
+   leap:()=>play('lowpass',840,.22,.104),
+   hit:()=>play('lowpass',225,.37,.51,3),
+   close:()=>{a?.close().catch(()=>{})}
+  }
+ }
+ window.BOExpChase={create,classify,generate,init};
+})();
+
