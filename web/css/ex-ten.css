@@ -118,3 +118,13 @@ dialog.ex-ten{position:fixed;inset:0;margin:0;border:0;max-width:none;max-height
 #app .entry-title .title-actions:has(.ex-story#campaign-open) .ex-story{font-size:13px;max-width:min(38vw,164px);white-space:normal}
 
 #app .entry-title .title-actions .ex-story{display:flex;gap:4px;justify-content:center;align-items:center}#app .ex-book{display:flex}@media(max-width:365px),(max-height:370px){#app .ex-book{display:none}}
+
+.ex-ten .runway:after{content:'';pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse 82% 73% at 50% 43%,transparent 49%,#2c122349 99%);mix-blend-mode:multiply}
+.ex-ten .runway canvas{filter:saturate(1.13) contrast(1.04)}
+.ex-ten .rw-key,.ex-ten .rw-scene,.ex-ten .rw-beads{z-index:2}
+.ex-ten .rw-label,.ex-ten .rw-metric{border:1.5px solid #ffd18c;box-shadow:0 4px 0 #091d32a6,inset 0 0 0 3px #1126406e,0 7px 14px #14202945}
+.ex-ten .ex-hall .ex-card{border-color:#fbc876;box-shadow:0 4px 0 #844625,0 8px 14px #011323b3,inset 0 0 17px #fff3}
+.ex-ten .ex-card .ex-caption{background:linear-gradient(115deg,#125366,#0a2849 86%);border-top:1px solid #f7c58380}
+.ex-ten .ex-card .ex-art:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -8px 20px #42192f38,inset 0 2px 0 #ffecb89c}
+.ex-ten .ex-hall .ex-card i:not(.ex-glint){color:#ffecaa}
+.ex-ten .ex-hall .ex-card>i{background:radial-gradient(circle at 35% 18%,#35778a,#092439 77%);border:2px solid #ffe6a0}

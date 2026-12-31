@@ -27,13 +27,49 @@
 .exCamp button:active{filter:brightness(1.12)}
 .exCamp button[disabled]{opacity:1;cursor:default}
 .exCamp canvas{display:block}
-.exCamp .ecSky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.exCamp .ecSky{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
 .exCamp .ecCard{background:linear-gradient(140deg,#233952f2,#101a33ed);border:1px solid #ffecad6b;border-radius:17px;
   box-shadow:inset 0 1px #fff1,0 5px 16px #2813252b;color:#fff7df}
 .exCamp b,.exCamp strong{font-weight:800}
 .exCamp .ecWarm{color:#ffda83}
 .exCamp .ecSR{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
 .exCamp [hidden]{display:none!important}
+/* 아침의 역광과 산의 달빛, 공방의 금빛 가장자리 */
+.exCamp.ecManna::before,.exCamp.ecSinai::before,.exCamp.ecLoom::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.exCamp.ecManna::before{background:
+ radial-gradient(ellipse at 32% 22%,#fffbd777,transparent 22%),
+ linear-gradient(114deg,transparent 28%,#ffe48429 33%,transparent 39%,#ffeb971c 42%,transparent 53%),
+ radial-gradient(ellipse at 52% 50%,transparent 47%,#872e3040 100%)}
+.exCamp.ecSinai::before{background:
+ radial-gradient(ellipse at 74% 28%,#fff6c740,transparent 24%),
+ radial-gradient(ellipse at 41% 41%,transparent 37%,#080f38a1 98%),
+ linear-gradient(160deg,#779de71f 25%,transparent 56%,#63327d59)}
+.exCamp.ecLoom::before{background:
+ repeating-linear-gradient(45deg,#f5b86c0d 0 1px,transparent 1px 4px),
+ repeating-linear-gradient(-45deg,#2a0b2a18 0 1px,transparent 1px 4px),
+ radial-gradient(ellipse at 48% 44%,#ffd78b35,transparent 53%,#1b092879 100%)}
+.exCamp.ecManna .ecField{filter:drop-shadow(0 3px 2px #64273442)}
+.exCamp.ecSinai button.ecTile::before{border:1px solid #aa64244d;
+ box-shadow:inset 0 2px #fff9,0 1px #fff7;pointer-events:none}
+.exCamp.ecSinai button.ecTile:not(.ecDone)::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(136deg,#fff5,transparent 32%,transparent 69%,#b2612117);
+ border-radius:inherit;pointer-events:none}
+.exCamp.ecSinai button.ecBack::before{border:1.5px solid #f2c88e99;
+ background:repeating-linear-gradient(-45deg,#ffedbe0e 0 2px,transparent 2px 12px);
+ box-shadow:inset 0 0 0 3px #14203d40,inset 0 0 0 4px #efd38a45}
+.exCamp.ecSinai .ecTile svg{filter:drop-shadow(0 4px 1px #6d331c30) drop-shadow(0 -1px #fffa)}
+.exCamp.ecLoom .ecCloth .ecCell:not(.ecBlank)::before{content:"";position:absolute;inset:0;
+ pointer-events:none;background:
+ repeating-linear-gradient(135deg,#fff2 0 1px,transparent 1px 4px,#31052c1a 4px 5px,transparent 5px 8px),
+ linear-gradient(115deg,#fff2,transparent 40%,#2a092520);
+ box-shadow:inset 1px 2px #fff3,inset -1px -2px #2c0a282b}
+.exCamp.ecLoom .ecRod{box-shadow:0 3px 5px #20061494,inset 0 2px 2px #ffdc7ca1,inset 0 -2px #3a102180}
+.exCamp.ecLoom .ecSpool svg{filter:drop-shadow(0 4px 2px #16091d80)}
+.exCamp.ecLoom button.ecSpool:not([aria-pressed=true]){
+ background:radial-gradient(ellipse at 42% 28%,#824857,#43253cee 67%,#2c162e);
+ box-shadow:inset 0 2px #ffd99d47,inset 0 -4px #25102270,0 4px 5px #24102554}
+
 @media(prefers-reduced-motion:reduce){.exCamp *{transition:none!important;animation:none!important}}`+css;
     root.innerHTML=html;
     root.append(style); host.append(root);
