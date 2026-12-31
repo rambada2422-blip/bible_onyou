@@ -104,5 +104,55 @@ for (let stage = 1; stage <= 10; stage++) {
   patterns.add(JSON.stringify(Array.from({length: 72}, () => generate(s, stage).items)));
 }
 assert.equal(patterns.size, 10);
+
+// Trigger the same row at two input times and compare scores, including after reload.
+const noop = () => {};
+const stub = () => ({append: noop, setAttribute: noop});
+sandbox.document = {createElement: stub};
+function trial(saved = start(73)) {
+  const s = {x: 0, lane: 0, stride: 10, ...saved};
+  let t = 0, score = 0;
+  const api = {time: () => t, add: n => {score += n}, hint: noop, fx: noop};
+  const race = sandbox.window.BOExpChase.create({
+    s, api, root: stub(), host: {}, keyButton: stub, markText: noop, spray: noop,
+  });
+  race.stageChange(1);
+  const step = time => {t = time; race.velocity(.02, t, 1)};
+  const row = (type, lead) => {
+    s.stride = 10;
+    s.rows = [{items: [[0, type]], d: s.d + .86 + lead * s.stride}];
+    return s.rows[0];
+  };
+  return {s, race, step, row, score: () => score};
+}
+for (const type of ['logs', 'cobra']) {
+  const scores = [.52, .25].map((lead, index) => {
+    const {s, race, row, step, score} = trial();
+    const r = row(type, lead);
+    if (type === 'logs') race.jump();
+    else {s.lane = 1; step(4); s.x = 2.86}
+    race.pass(r, type === 'logs' ? 1 : 0);
+    assert.equal(s.narrow, index, type);
+    return score();
+  });
+  assert.equal(scores[1] - scores[0], 30);
+}
+{
+  const a = trial();
+  const star = game => game.race.pass(game.row('star', .1), 0);
+  a.step(17.99); star(a); assert.equal(a.s.stormHits, 0);
+  a.step(18.1); star(a); star(a); assert.equal(a.s.stormHits, 2);
+  const b = trial(copy(a.s));
+  b.step(22); star(b);
+  assert.equal(b.s.escapes, 1);
+  assert.equal(b.score(), 12 + 1 + 80);
+  b.step(23); star(b);
+  assert.equal(b.s.escapes, 1);
+  assert.equal(b.s.fever, 4.5);
+  b.race.pass(b.row('cobra', .1), 0);
+  assert.equal(b.s.combo, 0); assert.equal(b.s.fever, 0);
+  b.step(48.1); assert.equal(b.s.stormHits, 0);
+  b.step(60); star(b); assert.equal(b.s.stormHits, 0);
+}
 console.log('Nile chase OK: migration, reload, collisions, 147 seeds, 10 stages, ' +
   count + ' rows. First/last hazards: ' + hazards[0] + '/' + hazards[9]);
