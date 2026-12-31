@@ -22,6 +22,7 @@
 .dew-bottom .dew-reach,.dew-bottom .dew-scout,.dew-bottom .dew-wind{pointer-events:auto;min-height:56px;padding:10px 17px;border-radius:22px;border:2px solid #fff2ac;background:linear-gradient(165deg,#fffea6,#ffb231);box-shadow:0 4px #97491d,0 7px 16px #47271366;color:#542917;font-size:clamp(16px,4.4vw,21px);font-weight:900}
 .dew-bottom .dew-wind{color:#edffff;border-color:#beffff;background:linear-gradient(161deg,#0b9c9e,#06314b);box-shadow:0 4px #13292e,0 6px 16px #47271366}
 .dew-bottom .dew-wind:disabled{opacity:.75}
+.dew-bottom .dew-wind.ready{color:#143847;background:linear-gradient(#fff9b8,#88ffec);border-color:white;box-shadow:0 4px #056e72,0 0 15px #9efffd}
 .dew-bottom .dew-scout{background:linear-gradient(155deg,#bcf6ff,#87d5ff 44%,#58aae7);color:#11335a;border-color:#eafffa;box-shadow:0 4px #0d4878,0 7px 16px #47271366}
 .dew-bottom .dew-scout:disabled{color:#e8f9ff;background:linear-gradient(155deg,#2c6993,#144267)}
 @media(max-width:460px){.dew-bottom{gap:4px}.dew .dew-bottom button{font-size:clamp(13px,3.96vw,17px);flex:1;padding:7px 0;white-space:nowrap;border-radius:16px}.dew .dew-bottom .dew-reach{flex:1.12}}
@@ -392,7 +393,7 @@
    marker.textContent=done?'나눠 주기':'여기!';
    reach.textContent=dancing?'잘했어!':rest?'함께 쉬어요':done?'가족에게 가기':'만나로 달려!';
    reach.disabled=rest||a.mode==='dance';
-   api.hint(dancing?'다 함께 먹을 만큼 모았어요!':rest?'일곱째 날은 만나를 거두지 않고 함께 쉬어요.':done?'천막 앞 가족에게 가서 만나를 나눠요.':a.day===6?'여섯째 날! 내일 몫까지 두 배로 모아요.':'만나를 누르고 토끼도 보내서 함께 모아요!')
+   api.hint(dancing?'다 함께 먹을 만큼 모았어요!':rest?'일곱째 날은 만나를 거두지 않고 함께 쉬어요.':done?'천막 앞 가족에게 가서 만나를 나눠요.':a.day===6?'여섯째 날! 내일 몫까지 두 배로 모아요.':'바람 질주를 두 번 톡! 토끼와 만나를 모아요.')
   }
   function arrange(){
    for(const [i,p] of piles.entries()){
@@ -466,7 +467,55 @@
    scout.textContent=a.mode!=='pick'?'함께 가요':out?'달리는 중':buddy.cd>0?'토끼 '+Math.ceil(buddy.cd)+'초':'토끼 출동'
   }
   function go(){if(blocked())return;const q=near();target(q.x,q.z)}
-  function dash(){if(blocked()||a.cd>0)return;a.boost=2.15;a.cd=5.8;if(hypot(a.x-a.tx,a.z-a.tz)<.3)go();say('이슬바람! · 더 멀리 줍기');api.fx('good')}
+  const canFly=()=>a.boost>.14&&a.jumpReady;
+  function dash(){
+   if(blocked())return;
+   if(canFly()){
+    a.jumpReady=false;a.chain=0;a.glideAt=api.time();a.glides=(a.glides||0)+1;
+    a.boost=max(a.boost,1.35);pick=0;
+    if(hypot(a.x-a.tx,a.z-a.tz)<.3)go();
+    a.glideDir=a.tx<a.x?-1:1;
+    say('날개 점프! 옆의 만나도 모아요',1.13);api.fx('good');return
+   }
+   if(a.cd>0||airTime()<1.29)return;
+   a.boost=2.15;a.cd=5.8;a.jumpReady=true;
+   if(hypot(a.x-a.tx,a.z-a.tz)<.3)go();
+   say('한 번 더 누르면 날개 점프!',1.16);api.fx('good')
+  }
+  const airTime=()=>api.time()-(a.glideAt??-10);
+  const soaring=()=>airTime()<1.29&&a.mode==='pick';
+  // Layered primaries and short coverts pivot separately. One mesh is used
+  // for both wings so the whole jump costs only two extra draws on mobile.
+  const plumage=own(new T.InstancedMesh(egg,own(new T.MeshPhongMaterial({color:0xffffff,shininess:18})),32));
+  const comets=own(new T.InstancedMesh(gem,own(new T.MeshBasicMaterial({color:0xffffff})),42));
+  for(let i=0;i<32;i++)plumage.setColorAt(i,new T.Color(i%8===0?0xffbf39:i%16<8?(i%2?0x76dbf8:0x53b2e6):(i%2?0xfffcdd:0xffedb9)));
+  for(let i=0;i<42;i++)comets.setColorAt(i,i%3?ice.color:pollen.color);
+  plumage.frustumCulled=comets.frustumCulled=false;scene.add(plumage,comets);
+  let bank=0,drive=0,zoom=0;
+  function glide(t,age,h){
+   const u=clamp((age-.07)/1.12,0,1),q=4*u*(1-u);
+   const open=min(1,q*3.3),dir=a.glideDir||1;
+   plumage.visible=comets.visible=q>0&&!rm;
+   if(!plumage.visible)return;
+   const yaw=held.root.rotation.y;
+   for(let j=0;j<32;j++){
+    const side=j<16?-1:1,k=(j%8)/7,row=(j%16)<8?0:1;
+    const angle=.74-1.32*k+.26*sin(12.5*u-k*.81);
+    const len=(row?.73:1.2)*(1-.398*k)*open;
+    const x=side*(.125+cos(angle)*len*.65),z=.141+.21*k*open+.057*row;
+    dummy.position.set(a.x+x*cos(yaw)+z*sin(yaw),h+.965+sin(angle)*len*.61+.075*row,a.z-x*sin(yaw)+z*cos(yaw));
+    dummy.rotation.set(.12,yaw,side*angle,'YXZ');
+    dummy.scale.set(.58*len,.132*open,.041*open);
+    dummy.updateMatrix();plumage.setMatrixAt(j,dummy.matrix)
+   }
+   for(let j=0;j<42;j++){
+    const side=j%2?1:-1,p=(j/42+u*2.42)%1,rad=(1-p)*.055*open;
+    dummy.position.set(a.x+side*(.91+.38*sin(7*t+j)+.63*p)+dir*p*.35,h+.92-1.63*p+.11*sin(j*8+t),a.z+.48*p+1.78*p*cos(a.yaw));
+    dummy.rotation.set(p*3.41,j,1.12);dummy.scale.set(rad*.72,rad*2.11,rad);
+    dummy.updateMatrix();comets.setMatrixAt(j,dummy.matrix)
+   }
+   plumage.instanceMatrix.needsUpdate=comets.instanceMatrix.needsUpdate=true
+  }
   function move(e,press=false){
    if(blocked())return;
    const b=canvas.getBoundingClientRect(),u=(e.clientX-b.left)/w,y=(e.clientY-b.top)/h;
@@ -507,13 +556,22 @@
   function flare(x,z){fly=.72;wx=x;wz=z}
   function take(i,p,help=false){
    a.mask|=1<<i;a.count++;a.total++;a.streak=api.time()-a.last<3.25?a.streak+1:1;a.last=api.time();
-   const gold=i===shining(),bonus=(help?4:0)+(gold?6:0)+(a.streak%3===0?4:0);
+   const glidePick=soaring()&&!help;
+   if(glidePick)a.chain=(a.chain||0)+1;
+   const gold=i===shining(),bonus=(glidePick?5:0)+(help?4:0)+(gold?6:0)+(a.streak%3===0?4:0);
    if(gold)a.cd=0;
    api.add(4+bonus);api.fx('good');flare(p.x,p.z);
-   if(help)buddy.score++;else{pick=.54;target(a.x,a.z)}
+   if(help)buddy.score++;
+   else if(glidePick){a.glidePicks=(a.glidePicks||0)+1;pick=.16}
+   else{pick=.54;target(a.x,a.z)}
    if(a.count===count()){a.mode='share';buddy.job=-1;say('다 모았다! 가족에게 달려가자',1.6)}
-   else say((help?'토끼와 한 팀! ':gold?'금빛 이슬! ':bonus?'세 번 연속! ':'만나 한 몫! ')+'+'+(4+bonus),.68);
-   arrange()
+   else say((help?'토끼와 한 팀! ':glidePick?'날개로 잡았다! ':gold?'금빛 이슬! ':bonus?'세 번 연속! ':'만나 한 몫! ')+'+'+(4+bonus),.68);
+   arrange();
+   if(glidePick){
+    // Chain the take into the next unclaimed pile. A new pointer/key can
+    // change course immediately. The player still chooses when to deliver.
+    if(a.mode==='pick'&&a.chain===1)go();else target(a.x,a.z)
+   }
   }
   function share(){
    a.mode='dance';a.delay=2.05;cheer=1.89;a.delivered+=a.count;target(a.x,a.z);
@@ -524,7 +582,7 @@
    if(a.day===7){
     a.mode='rest';a.delay=4.8;say('일곱째 날 · 함께 쉬어요',4.6)
    }else{
-    a.mode='pick';a.need=null;a.mask=0;a.count=0;a.yaw=PI;a.x=px=0;a.z=pz=3.7;a.streak=0;a.cd=a.boost=0;target(0,a.z);
+    a.mode='pick';a.need=null;a.mask=0;a.count=0;a.yaw=PI;a.x=px=0;a.z=pz=3.7;a.streak=0;a.cd=a.boost=drive=0;a.jumpReady=false;target(0,a.z);
     Object.assign(buddy,{x:a.x+.87,z:a.z-.32,face:-.51,job:-1,cd:0})
     say(a.day===6?'여섯째 날 · 두 배로 모아요!':family()+' 가족의 만나를 찾자!',1.28)
    }
@@ -536,15 +594,19 @@
    const x=heldKey('arrowright','d')-heldKey('arrowleft','a'),z=heldKey('arrowdown','s')-heldKey('arrowup','w');
    if(x||z)target(a.x+x*.54,a.z+z*.54);
    const u=a.tx-a.x,v=a.tz-a.z,d=hypot(u,v);
-   const speed=(a.boost>0?6.85:3.75)*(pick>.16?.1:1);
+   const top=soaring()?7.55:a.boost>0?6.85:3.75;
+   drive=d<.04?0:min(top,max(top*.71,drive+dt*14));
+   const speed=min(max(2.31,drive),x||z?top:2.71+7.8*d)*(pick>.16?.1:1);
+   const heading=atan2(-u,-v),turn=d>.06?atan2(sin(heading-a.yaw),cos(heading-a.yaw)):0;
+   bank+=(clamp(turn,-.79,.79)-bank)*(1-exp(-dt*9.5));
    const f=d>.008?min(1,dt*speed/d):0;
    a.x+=u*f;a.z+=v*f;
-   if(d>.06){const aim=atan2(-u,-v);a.yaw+=atan2(sin(aim-a.yaw),cos(aim-a.yaw))*(1-exp(-dt*12))}
+   a.yaw+=turn*(1-exp(-dt*12));
    if(a.mode==='share'&&hypot(a.x-campX(),a.z+7.03)<1.21)share();
    else if(a.mode==='pick'&&pick<=0){
     for(let i=0;i<piles.length;i++){
      const p=piles[i].root.position;
-     if(piles[i].root.visible&&hypot(a.x-p.x,a.z-p.z)<(a.boost>0?1.29:.746)){take(i,p);break}
+     if(piles[i].root.visible&&hypot(a.x-p.x,a.z-p.z)<(soaring()&&(a.chain<2||d>.01)?1.74:a.boost>0?1.29:.746)){take(i,p);break}
     }
    }
    return d>.018?min(1,speed/3.7):0
@@ -556,16 +618,26 @@
    for(const [i,x] of drapes.entries())x.position.y=3.97+.044*sin(t*4.86+i*.51);
    for(const [i,x] of baubles.entries())x.scale.setScalar(1.42+.245*cos(t*5+i*17.2));
    held.root.position.set(a.x,0,a.z);held.root.rotation.y=a.yaw;
+   const age=airTime(),u=rm?0:clamp((age-.07)/1.12,0,1),arc=4*u*(1-u);
+   const bend=rm?0:max(0,1-abs(age-.07)/.071,1-abs(age-1.22)/.164);
    if(!rm){
     const spring=(a.boost>0?.084:.033)*run*abs(sin(t*9.61));
-    held.root.position.y=spring;held.root.rotation.z=-.045*run*sin(t*9.61);held.root.rotation.x=-.065*run;
+    held.root.position.y=spring+1.13*arc-.081*bend;
+    held.root.rotation.order='YXZ';
+    held.root.rotation.z=-.045*run*sin(t*9.61)-.33*bank*run+.18*arc*sin(u*tau);
+    held.root.rotation.x=-.085*run-.16*arc-.21*bend;
+    // Open the wings towards the camera for a beat around the apex.
+    const flightTurn=u<.44?.5*(1-(1-u/.44)**2):u<.56?.5:.5+.5*((u-.56)/.44)**2;
+    held.root.rotation.y+=(a.glideDir||1)*tau*flightTurn;
     if(cheer>0)other.root.rotation.z=.08*sin(t*14);else other.root.rotation.z=0
    }
    ash.position.set(a.x+.11,.018,a.z);
-   held.update(dt,t,{speed:run,action:cheer>0?'cheer':pick>0?'take':run?'run':'idle',phase:cheer>0?1-cheer/1.89:1-pick/.54,wind:a.boost>0?1:.08,greeting:api.time()<2});
+   held.update(dt,t,{speed:run,action:cheer>0||arc>0?'cheer':pick>0?'take':run?'run':'idle',phase:cheer>0?1-cheer/1.89:arc>0?u:1-pick/.54,wind:a.boost>0?1:.08,greeting:api.time()<2&&a.boost<=0});
+   glide(t,age,held.root.position.y);
    other.update(dt,t,{speed:0,action:cheer>0?'cheer':'idle',phase:cheer>0?1-cheer/1.89:0,greeting:a.mode==='share'||a.mode==='rest'});
-   wind.textContent=a.boost>0?'질주 중!':a.cd>0?'질주 '+Math.ceil(a.cd)+'초':'바람 질주';
-   wind.disabled=a.cd>0||blocked();
+   wind.textContent=canFly()?'날개 점프':age<1.29?'활강 중!':a.boost>0&&a.cd>0?'질주 중!':a.cd>0?'질주 '+Math.ceil(a.cd)+'초':'바람 질주';
+   wind.classList.toggle('ready',!!canFly()&&!blocked());
+   wind.disabled=age<1.29||a.cd>0&&!canFly()||blocked();
    for(const [i,p] of piles.entries())if(p.root.visible){
     p.jewels.rotation.y=t*1.12+i;p.jewels.position.y=.069+.04*sin(t*3.11+i);
     p.ray.scale.setScalar((i===shining()?1.66:1.14)+.23*cos(t*3+i));
@@ -610,14 +682,16 @@
    }
    const wide=w/h>1.32,follow=rm?1:1-exp(-dt*6);
    px+=(a.x-px)*follow;pz+=(a.z-pz)*follow;
-   cam.fov=(wide?49:62)+(rm?0:a.boost>0?3:0);
+   zoom+=((rm?0:a.boost>0?3:0)-zoom)*(1-exp(-dt*8));
+   cam.fov=(wide?49:62)+zoom;
    cam.updateProjectionMatrix();
-   cam.position.set(px*.95,wide?3.24:2.68,pz+(wide?4.86:3.79));
-   cam.lookAt(px*.98,.78,pz-(wide?1.97:2.68));
+   cam.position.set(px*.95+.77*arc*(a.glideDir||1),(wide?3.24:2.68)+.59*arc,pz+(wide?4.86:3.79)+arc*.41);
+   cam.lookAt(px*.98,.78+.79*arc,pz-(wide?1.97:2.68));
+   if(!rm)cam.rotateZ(.043*bank*run);
    cam.updateMatrixWorld();sky.update(t);butterflies(t);
    v.copy(dest);v.y=a.mode==='share'?1.89:.88;v.project(cam);
    const left=(.5+v.x*.5)*w,top=(.5-v.y*.5)*h;
-   marker.hidden=blocked()||v.z>1||top>h*.81||left<16||left>w-16||top<45;
+   marker.hidden=arc>.03||blocked()||v.z>1||top>h*.81||left<16||left>w-16||top<45;
    marker.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px) translate(-50%,-100%)';
    for(const updateBatch of compact)updateBatch();
    renderer.render(scene,cam)

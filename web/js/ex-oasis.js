@@ -641,13 +641,13 @@
       const status=s.sprouts.length?'싹 '+s.sprouts.filter(i=>water[i]).length+'/'+s.sprouts.length:'물길 '+wet.length+'칸';
       hud(names[stage()-1]+' · '+(won?s.round:s.round+1)+'판',status+'  ·  '+s.turns+'번 돌림','한 칸 도움',won?1:Math.min(.95,wet.length/s.route.length));
     }
-    function rotate(i,suggest=false){
+    function rotate(i,suggest=false,perfect=false){
       if(won||i<0||i>=s.tiles.length)return;
       cursor=i;s.turns++;mark=i;shine=.5;
       spin=1;
-      if(suggest){
+      if(suggest||perfect){
         while(turn(s.tiles[i])!==s.want[i]){s.tiles[i]=turn(s.tiles[i]);spin++;}
-        s.assists++;
+        if(suggest)s.assists++;
       }
       s.tiles[i]=turn(s.tiles[i]);
       flow();
@@ -742,6 +742,12 @@
       if(!s.route||s.done){s.round=s.round||0;roll();}
       else {flow();if(s.sprouts.length)api.hint('싹을 모두 적시고 오른쪽 나무까지 물을 보내요.');}
     },paint,draw,tap,action:help,next:roll,
+    // A timed kick uses the same connectivity, reward and victory checks as a tap.
+    kick(i,perfect){
+      if(!s.want[i]||s.tiles[i]===s.want[i]||won)return false;
+      rotate(i,false,perfect);
+      return true;
+    },
     key(d){if(cursor<0){cursor=startId();return;}const j=neighbour(cursor,d,s.n);if(j>=0)cursor=j;},
     enter(){rotate(cursor<0?startId():cursor);},step(dt){shine=Math.max(0,shine-dt);},
     advance(){notice('다음 판은 '+names[stage()-1]+'!');}};

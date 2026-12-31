@@ -128,6 +128,20 @@
    special=1;
    api.add(18);emit('',hero,'whistle');speak(stray?'먼 양이 대답했어! +18':'메아리 달리기! +18',hero,'stage')
   }
+  // A lead shepherd can turn a stray on either side, then steer through a gate.
+  function whirl(){
+   const t=api.time();
+   if(wait||t-(s.whirlAt??-10)<5)return;
+   s.whirls=(s.whirls||0)+1;s.whirlAt=t;s.whirlSide=sin(hero.heading)<-.1?-1:1;
+   const linked=free.filter(a=>!a.follow&&near(a,hero)<6.23);
+   for(const a of linked)join(a);
+   if(dest?.follow)dest=null;
+   for(const [i,a] of free.filter(a=>a.follow).entries())a.archAt=t+.12+.105*i;
+   s.gust=max(s.gust||0,2.63);callAt={x:hero.x,z:hero.z,t};
+   emit('',hero,'whistle');
+   if(linked.length)api.add(4*linked.length);
+   speak(linked.length?'회전 몰이! '+linked.length+'마리 +'+4*linked.length:'바람 타고 달려!',hero,'stage')
+  }
   function whistle(){
    if(wait)return;if(s.cool>0){answer();return}
    if(s.quest.echo===1)s.quest.echo=0;
@@ -204,7 +218,9 @@
    if(dx||dz){dest=null;s.quest.road=0;s.quest.runHome=false}
    const q=dx||dz?{x:hero.x+dx*6,z:hero.z+dz*6}:dest;
    const crossing=now-(s.quest.jumped??-10);
-   const speed=((s.gust>0?9.6:6.71)+.083*stage)*(crossing>=0&&crossing<1.19?.664:1);
+   const topSpeed=((s.gust>0?9.6:6.71)+.083*stage)*(crossing>=0&&crossing<1.19?.664:1);
+   const drive=hero.speed;
+   const speed=min(topSpeed,max(.67*topSpeed,drive+dt*18.5));
    hero.speed=0;
    if(q){
     const x=q.x-hero.x,z=q.z-hero.z,d=hypot(x,z);
@@ -212,7 +228,7 @@
     if(q.ref&&!q.follow&&d<1.95){
      join(q);speak(q.bell?'금방울 양을 찾았어!':'같이 갈래!',q);dest=null;
     }else if(d<.12){dest=null}
-    else hero.speed=toward(hero,q,speed,dt)/max(.001,dt);
+    else hero.speed=toward(hero,q,min(speed,3.1+5.1*d),dt)/max(.001,dt);
    }
    if(q?.side&&near(hero,q)<1.02)cross(q);
    if(s.quest.road&&!dest?.side)s.quest.road=0;
@@ -233,7 +249,8 @@
     if(a.home){
      toward(a,stall(a.slot??flock.indexOf(a)),3.75,dt);
     }else if(a.follow){
-     const i=f++,angle=hero.heading+Math.PI+(i%2?1:-1)*(.61+.08*sin(i*2)),len=1.95+Math.floor(i/2)*1.74;
+     const whirlPhase=clamp((now-(s.whirlAt??-10))/1.22,0,1),circle=sin(whirlPhase*Math.PI);
+     const i=f++,angle=hero.heading+Math.PI+(i%2?1:-1)*(.61+.08*sin(i*2)+circle*1.31)+circle*.36*(s.whirlSide||1),len=1.95+Math.floor(i/2)*1.74+circle*.44;
      const aim=atHome?home:limit({x:hero.x+sin(angle)*len,z:hero.z+cos(angle)*len});
      if(atHome||near(a,aim)>.17)toward(a,aim,max(6.94,hero.speed+.4)+min(4,near(a,aim)*.58),dt);
      if(atHome&&near(a,home)<3.31)deliver(a);
@@ -261,7 +278,7 @@
    // Leading a large flock in one journey earns a burst of speed.
    if(followers.length>=3&&!special){special=1;s.gust=4.5;speak('세 마리 동행! 힘차게 달려!',hero,'stage')}
   }
-  return {tick,choose,archOpen,get arches(){return arches},send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
+  return {tick,whirl,choose,archOpen,get arches(){return arches},send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
    get dest(){return dest},get callAt(){return callAt},get wait(){return wait},get count(){return count}};
  }
  function play(host,api,s,preview=false){
@@ -273,13 +290,15 @@
   try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:true})}
   catch(e){if(preview)throw e;return classic(host,api,s)}
   const canvas=renderer.domElement;
-  canvas.setAttribute('aria-label','호렙의 양 떼. 양이나 땅을 누르거나 방향키로 이동, 스페이스로 휘파람.');
+  canvas.setAttribute('aria-label','호렙의 양 떼. 양이나 땅을 누르거나 방향키로 이동, 스페이스로 휘파람, R로 회전 몰이.');
   root.append(canvas);
   const add=(tag,cls,txt='')=>{const o=document.createElement(tag);o.className=cls;o.textContent=txt;root.append(o);return o};
   const stage=add('div','hb-stage'),score=add('div','hb-counter');
   const title=add('div','hb-toast');title.setAttribute('role','status');
   const sign=add('button','hb-sign','우리'),tag=add('button','hb-target','양 찾기');
   const homeKey=add('button','hb-go','우리로'),callKey=add('button','hb-call','휘파람');
+  const spin=add('button','hb-spin','회전 몰이');
+  spin.style.cssText='bottom:calc(3% + clamp(46px,8.4vh,67px) + 9px);left:max(1.8%,50% - 291px);z-index:2;width:min(31%,184px);height:clamp(40px,6.8vh,58px);padding:0 2px;border:2px solid #ffefb2;border-radius:19px;color:#fffce7;background:linear-gradient(#048881,#01525a);box-shadow:0 3px #103548,0 0 17px #88ffe957;font-size:clamp(13px,3.7vw,19px)';
   const map=add('canvas','hb-map'),marker=map.getContext('2d'),mission=add('div','hb-goal');
   map.width=map.height=180;map.setAttribute('aria-label','양과 우리의 위치. 지도를 눌러 이동');
   function mapPoint(p){return [90+6.25*p.x,90+6.25*p.z]}
@@ -605,6 +624,45 @@
    }
    confetti.instanceMatrix.needsUpdate=true
   }
+  // Keep steering yaw separate from take-off, turn and landing, even when the
+  // player changes destination during the jump. The flock fans around the leap.
+  let yaw=hero.rotation.y,lean=0,pace=0;
+  const swirl=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xffffff}),56);
+  for(let i=0;i<56;i++)swirl.setColorAt(i,new T.Color([0xffe765,0xb8fff0,0xffed96,0x5dfff9][i%4]));
+  swirl.frustumCulled=false;scene.add(swirl);
+  function turn(t,p,dt,dx){
+   const age=t-(s.whirlAt??-10),dir=s.whirlSide||1;
+   const u=clamp((age-.09)/.87,0,1),arc=4*u*(1-u),spin=u*u*(3-2*u);
+   const crouch=max(0,1-abs(age-.09)/.093,1-abs(age-1)/.149);
+   const parts=kid.parts;
+   lean+=(clamp(dx,-.65,.65)*min(1,p.speed/6)-lean)*(1-exp(-14*dt));
+   pace+=(p.speed-pace)*(1-exp(-10*dt));
+   const brake=clamp((pace-p.speed)/7,0,1);
+   swirl.visible=!reduce&&age>0&&age<1.19;
+   if(reduce)return 0;
+   hero.rotation.y=yaw+tau*dir*(spin+.112*sin(spin*tau));
+   hero.rotation.z+=-.32*lean+arc*dir*(.17-.34*u);
+   hero.position.y+=1.07*arc-.123*crouch-.062*brake;
+   parts.head.rotation.y+=lean*.44-dir*.26*sin(u*tau);
+   parts.head.rotation.x-=.19*arc;
+   parts.chest.rotation.x+=crouch*.3+brake*.16-.2*arc;
+   for(const arm of parts.arms)arm.sh.rotation.z+=(arm.side*(1.59+dir*arm.side*.26)-arm.sh.rotation.z)*arc;
+   for(const [i,l] of parts.legs.entries()){
+    const knee=(i===Number(dir>0)?1:.36)*arc;
+    l.hip.rotation.x+=(-1.38-l.hip.rotation.x)*knee-.47*crouch;
+    l.knee.rotation.x+=(1.63-l.knee.rotation.x)*knee+.85*crouch
+   }
+   if(swirl.visible){
+    for(let i=0;i<56;i++){
+     const a=i>>1,life=clamp((age-a*.008)/.95,0,1),b=sin(life*Math.PI),az=(i%2)*Math.PI+dir*(life*8.9+a*.043);
+     const r=1.08+a*.026+.16*b;
+     scratch.position.set(p.x+cos(az)*r,.18+b*(1.2+.61*(i%2))+.1*cos(i*5),p.z+r*sin(az));
+     scratch.rotation.set(.2,-az,life*7);scratch.scale.set(.064*b,.057*b,.177*b);scratch.updateMatrix();swirl.setMatrixAt(i,scratch.matrix);
+    }
+    swirl.instanceMatrix.needsUpdate=true;
+   }
+   return arc;
+  }
   let nextSplash=0;
   let focusX=game.hero.x,focusZ=game.hero.z,clock=0,bank=0,pullback=0;
   const skyA=new T.Color(0xb1d8ff),skyB=new T.Color(0x93baff),gold=new T.Color(0xffb367),sunA=new T.Color(0xfff0d2),sunB=new T.Color(0xabbdfd),mistA=new T.Color(0xc2eaff),mistB=new T.Color(0x464687);
@@ -634,10 +692,11 @@
    }
    land.update(t,dt,night,dusk);pen.update(game.home,t,dt,game.progress(),night,min(1,game.wait));flock.update(game.flock,t,dt);
    pup.update(t,dt,night);
-   const dx=Math.atan2(sin(p.heading-hero.rotation.y),cos(p.heading-hero.rotation.y));
-   hero.rotation.y+=dx*(1-exp(-dt*13));hero.position.set(p.x,0,p.z);
+   const dx=Math.atan2(sin(p.heading-yaw),cos(p.heading-yaw));
+   yaw+=dx*(1-exp(-dt*13));hero.rotation.y=yaw;hero.position.set(p.x,0,p.z);
    breeze.value=light;speed.value=reduce?0:min(1,p.speed*.16);
    kid.update(dt,min(3.3,p.speed*.49));hero.rotation.z=0;flash(t);garden(t,dt);
+   const flying=turn(t,p,dt,dx);
    for(const tail of tails)tail(light,speed.value);
    shade.position.set(p.x,.036,p.z);shade.scale.set(.64,.44,1);
    const pulse=game.callAt?(t-game.callAt.t)/.89:2;
@@ -677,12 +736,12 @@
    const x=focusX,z=focusZ;
    const vaultTime=clamp((t-(s.quest.jumped??-5))/1.44,0,1);
    const vaultCam=reduce?0:sin(vaultTime*Math.PI);
-   const distance=6.77+1.11*wide+2.62*pullback-.39*intro-.69*vaultCam;
+   const distance=6.77+1.11*wide+2.62*pullback-.39*intro-.69*vaultCam-.53*flying;
    const high=3.19+.81*wide+4.31*pullback-.33*intro;
    const drift=(reduce?0:sin(light*.45)*.22)+.59*intro+1.57*vaultCam*(s.quest.crossed||0);
-   const offset=drift-.19*x;
+   const offset=drift-.19*x+flying*.92*(s.whirlSide||1);
    camera.position.set(x+offset,high,z+distance);
-   look.set(x-.54*offset,2.19-1.11*pullback+.37*wide,z-3.6);
+   look.set(x-.54*offset,2.19-1.11*pullback+.37*wide+.47*flying,z-3.6);
    camera.lookAt(look);camera.rotateZ(bank);
    camera.updateMatrixWorld();
    if(summer){summer.opacity=1-max(dusk,night);summer.update(light)}
@@ -710,6 +769,9 @@
    set(sign,(out?(signPoint.x>w?'→ ':signPoint.x<0?'← ':'↑ '):'')+'우리'+(f?'  '+f+'마리':''));
    sign.classList.toggle('lit',!!f);homeKey.classList.toggle('lit',!!f);
    set(homeKey,f?'우리로  '+f+'마리':'양 찾기');
+   const cooldown=5-(t-(s.whirlAt??-10));
+   spin.disabled=cooldown>0||!!game.wait;
+   set(spin,cooldown>0?'회전 '+Math.ceil(cooldown)+'초':'회전 몰이');
    const armed=qt.echo===1&&s.cool>0&&!game.wait,windowOpen=game.echoReady();
    set(callKey,armed?(windowOpen?'메아리 톡!':s.cool<.31?'다시 준비':'메아리 준비'):s.cool>0?'휘파람 '+Math.ceil(s.cool):'휘파람');
    callKey.disabled=s.cool>0&&!windowOpen;
@@ -732,6 +794,7 @@
      pt.x=clamp(pt.x,52,w-52);pt.y=clamp(pt.y,h<350?68:136,h-(h<350?81:132));
      if(!sign.hidden&&abs(clamp(signPoint.x,52,w-52)-pt.x)<96&&abs(signPoint.y-pt.y)<45)sign.hidden=true;
      if(!title.hidden&&abs(pt.x-w*.5)<150&&abs(pt.y-(h<350?.02:.23)*h)<46)pt.y=max(pt.y,(h<350?.02:.23)*h+48);
+     if(w>500&&h<350&&i===0)pt.x=max(pt.x,w*.5-78);
      place(o.key,pt,52,h<350?66:135,h<350?77:132)
     }
    }
@@ -743,7 +806,7 @@
     else if(u.y<140&&u.x>w-102)u.y=146;
     if(!title.hidden&&abs(u.y-h*.23)<48&&abs(u.x-w/2)<143)u.y=h*.23+54;
     if(!sign.hidden&&abs(u.x-signPoint.x)<100&&abs(u.y-signPoint.y)<42)u.y=signPoint.y+48;
-    const edge=place(tag,u,43,h<340?53:86,h<340?81:103);
+    const edge=place(tag,u,43,h<340?53:86,u.x<w*.4?(h<340?126:159):(h<340?81:103));
     const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
     const arrow=arrows[(Math.round(Math.atan2(u.y-h*.52,u.x-w*.5)*4/Math.PI)+8)%8];
     set(tag,edge?arrow+' 양 찾기':focus.bell?'금방울 ↓':'여기 ↓');
@@ -789,6 +852,11 @@
   canvas.onpointerdown=e=>{if(able()){e.preventDefault();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId};tap(e)}};
   canvas.onpointermove=e=>{if(drag?.id===e.pointerId&&hypot(drag.x-e.clientX,drag.y-e.clientY)>10)tap(e,true)};
   canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=()=>{drag=null};
+  function doSpin(){
+   if(!able()||api.time()-(s.whirlAt??-10)<5)return;
+   game.whirl();kid.express?.('smile',1.24)
+  }
+  spin.onclick=doSpin;
   callKey.onclick=()=>{if(able())game.whistle()};
   homeKey.onclick=()=>{if(able())game.choose(game.lead()?game.home:game.next()||game.home)};
   sign.onclick=()=>{if(able())game.choose(game.home)};
@@ -798,6 +866,7 @@
    if(!able()||e.metaKey||e.ctrlKey||e.altKey)return;
    if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)game.whistle()}
    else if((k==='1'||k==='2')&&game.archOpen()){e.preventDefault();game.choose(game.arches[Number(k)-1])}
+   else if(k==='r'){e.preventDefault();if(!e.repeat)doSpin()}
    else if(k==='h'){e.preventDefault();game.choose(game.home)}
    else if(['arrowright','arrowleft','arrowup','arrowdown','a','s','d','w'].includes(k)){
     keys.add(k);e.preventDefault();
@@ -826,7 +895,7 @@
    document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',clear);
    pup.destroy();audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();summer?.dispose();
    for(const o of gates){o.flowers.dispose?.();o.dust.dispose?.()}
-   confetti.dispose?.();petals.dispose?.();const res=new Set();
+   swirl.dispose?.();confetti.dispose?.();petals.dispose?.();const res=new Set();
    scene.traverse(m=>{if(m.geometry)res.add(m.geometry);if(m.material)for(const q of [].concat(m.material)){if(q.map)res.add(q.map);res.add(q)}});
    for(const a of res)a.dispose();
    sun.shadow.map?.dispose();dots.dispose?.();renderer.dispose();renderer.forceContextLoss();root.remove();

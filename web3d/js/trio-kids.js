@@ -1340,6 +1340,10 @@
     var st = { t: rnd() * 10, ph: 0, spd: 0, w: 0, run: 0, yaw: null, yawRate: 0, act: null, actT: 0, actLen: 0.9,
       blink: 1.5 + rnd() * 2, blinkOn: 0, expr: 'base', exprUntil: 0, hipH: 0, gait: 0, stepIdle: 0 };
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    // The adventure rigs are also used on static menus. Follow-through is
+    // local to this instance and never changes cached face/cloth geometry.
+    var inAdventure=!!document.querySelector('.ex-round');
+    var lastVelocity=0, lagTip=0, tipSpeed=0, lagSide=0, sideSpeed=0;
     var attention = 0, waiting = 0, bagSlide = 0, bagPitch = 0;
     var beatStart = id==='choeon' ? 2.85 : id==='hyu' ? 1.32 : 4.78;
     var beatCycle = id==='choeon' ? 8.32 : id==='hyu' ? 6.87 : 9.74;
@@ -1568,12 +1572,31 @@
         _qb.copy(pq.walk).slerp(pq.idle, k);
         aimProp(g, g.parent.parent, _qb);
       });
+      if(inAdventure && dt>0){
+        var force=clamp((speed-lastVelocity)/(dt*24),-1,1);
+        lastVelocity=speed;
+        var windPitch=motion*(.055*force+.048*rebound+.011*breath+.024*w);
+        var windSide=motion*(clamp(-st.yawRate*.022,-.092,.092)+.023*sway*w);
+        // Damped secondary motion, integrated below 1/90 s even at low frame rates.
+        var ticks=Math.ceil(dt*90),sub=dt/ticks;
+        for(var ii=0;ii<ticks;ii++){
+          tipSpeed+=sub*(248*(windPitch-lagTip)-16*tipSpeed);lagTip+=sub*tipSpeed;
+          sideSpeed+=sub*(212*(windSide-lagSide)-15*sideSpeed);lagSide+=sub*sideSpeed
+        }
+        hairMesh.rotation.set(-lagTip*.56,lagSide*.21,lagSide*.52);
+        hairMesh.position.y=motion*Math.max(0,lagTip)*.105;
+        chestMeshes[1].rotation.z=lagSide*.29;
+        packMesh.rotation.x+=lagTip*.77;packMesh.rotation.z+=lagSide*.72;
+        headG.rotation.x-=lagTip*.61;headG.rotation.z+=lagSide*.44;
+        chest.rotation.x+=motion*.047*force;
+      }
       // 표정과 깜빡임
       st.blink -= dt;
       if (st.blink < 0) { st.blinkOn = 0.13; st.blink = 2.2 + rnd() * 3.2; }
       if (st.blinkOn > 0) st.blinkOn -= dt;
       if (st.exprUntil && st.t > st.exprUntil) { st.expr = 'base'; st.exprUntil = 0; }
       var expression = focus > .18 && st.expr==='base' ? 'attentive' : st.expr;
+      if(inAdventure && motion && expression==='base' && (st.run>.63 || Math.abs(st.yawRate)>2.6))expression='attentive';
       setExpr(st.blinkOn > 0 && st.expr === 'base' ? 'blink' : expression);
     }
     function act(kind) { st.act = kind || 'reach'; st.actT = 0; st.actLen = kind === 'wave' ? 1.4 : 0.9; }

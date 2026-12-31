@@ -289,6 +289,10 @@
    if(k<3){
     if(powered())s.got[k]=(1<<lv()[k])-1;
     else s.got[k]|=1<<seq(lv()[k]).find(i=>!(s.got[k]&(1<<i)));
+    if(Number.isInteger(s.boundCredit)&&s.boundCredit===s.batches&&need(k)>0){
+     s.got[k]|=1<<seq(lv()[k]).find(i=>!(s.got[k]&(1<<i)));s.boundCredit=-1;
+     puff(0,12,pos.x,1,pos.z);say('두 줌을 모았어!',1)
+    }
     pose('take',.61);carry=k;api.fx('good');
     puff(k,13,pos.x,.53,pos.z-.65);
     if(!need(k)){say(names[k]+' 완료');}
@@ -382,6 +386,56 @@
     if(k<4)collect(k);else stamp(next());
    }else walkTo(sitePos(k),k);
   }
+  // A running vault keeps the ground collision path. Its timed second press
+  // earns one extra handful on the next eligible pickup, never a free brick.
+  const bound=element('yard-bound',root,'button');
+  const hop={age:-1,start:-1,land:0,boost:0,air:0,spin:0};
+  let drive=0;
+  const vaultSpan=.96;
+  function boundLabel(label){
+   if(bound.textContent!==label)bound.textContent=label
+  }
+  boundLabel('도약 ↑');
+  function vault(){
+   if(!ready()||view||showCart||s.phase===2&&arrived(4))return;
+   if(hop.age>=0){
+    if(hop.start<0&&hop.age>=.105&&hop.age<=.58){
+     hop.start=hop.age;api.fx('good');boundLabel('회전!');
+     puff(0,10,pos.x,.8,pos.z)
+    }
+    return
+   }
+   if(hop.land>.06)return;
+   welcome=false;hop.age=0;hop.start=-1;life=0;delayed=0;
+   if(!goal&&joy===-1&&!keys.size){
+    const k=work();if(eligible(k))walkTo(sitePos(k),k)
+   }
+   boundLabel('한 번 더');puff(1,7,pos.x,.09,pos.z);sounds.play('step');
+  }
+  on(bound,'click',vault);
+  function flight(dt){
+   hop.boost=max(0,hop.boost-dt);hop.land=max(0,hop.land-dt);
+   if(hop.age>=0){
+    hop.age+=dt;
+    if(hop.age>=vaultSpan){
+     const perfect=hop.start>=0;
+     hop.age=-1;hop.land=.24;hop.boost=perfect?2.1:.34;
+     if(perfect){
+      s.boundCount=(s.boundCount||0)+1;
+      if(s.phase===0)s.boundCredit=s.batches;
+      say(s.phase===0?'회전 착지! 한 줌 더':'회전 착지! 가속',1.12);api.fx('good')
+     }
+     puff(1,perfect?19:8,pos.x,.04,pos.z);sounds.play('step')
+    }
+   }
+   const u=clamp(hop.age/vaultSpan,0,1);
+   hop.air=4*u*(1-u);
+   hop.spin=hop.start>=0?clamp((hop.age-hop.start)/(vaultSpan-hop.start),0,1):0;
+   bound.hidden=showCart||s.phase===2&&arrived(4);
+   bound.classList.toggle('ready',hop.age>=.105&&hop.age<=.58&&hop.start<0);
+   if(hop.age<0)boundLabel(hop.boost>.4?'가속 ↑':'도약 ↑');
+   else if(hop.age>.58&&hop.start<0)boundLabel('착지 ↓')
+  }
   // A short tap still takes one. Holding never auto-selects the next task or material.
   on(action,'pointerdown',e=>{
    heldClick=false;if(!ready()||!e.isPrimary||e.button!==0)return;
@@ -409,6 +463,7 @@
    if(view&&(moveKeys.includes(k)||k==='escape'||k===' '||k==='enter')){displayHut();e.preventDefault();return}
    if(moveKeys.includes(k)){e.preventDefault();keys.add(k);return}
    if(e.repeat||e.target.closest?.('.ex-strip'))return;
+   if(k==='f'){e.preventDefault();vault();return}
    if(k===' '||k==='enter'){if(e.target.tagName==='BUTTON')return;e.preventDefault();select(work())}
    if(/^[1-5]$/.test(k)){
     if(s.phase===2&&arrived(4)){const id=s.orderMold[+k-1];if(id!==undefined)stamp(id)}
@@ -477,12 +532,12 @@
    focus+=((want-focus)*(rm?1:ease));
    const intro=rm||restored?0:1-clamp((t-.15)/2.64,0,1);
    const sweep=intro*intro*(3-2*intro);
-   let fov=56+narrow*12-wide*5+(rm?0:walkSpeed*2.35);
+   let fov=56+narrow*12-wide*5+(rm?0:walkSpeed*2.35+hop.air*4.1+min(1,hop.boost)*2);
    cam.fov=fov;cam.updateProjectionMatrix();
    const d=4.05+narrow*.18+wide*.4,look=clamp(pos.x*.93,-5,5);
    desired.set(look+(.49+.5*sweep)*portrait,2.17-(.39+.24*sweep)*portrait+(rm?0:.024*sin(t*11)*walkSpeed),pos.z+d-(.68+.21*narrow+.74*sweep)*portrait);
    target.set(pos.x+(.23-.09*sweep)*portrait,.93+narrow*.04+.055*sweep*portrait,pos.z-3.1+1.44*portrait);
-   if(!rm){desired.x+=sin(t*.49)*.062;target.x+=sin(t*.52)*.083}
+   if(!rm){desired.x+=sin(t*.49)*.062+hop.air*.32;target.y+=hop.air*.45;desired.y+=hop.air*.16;target.x+=sin(t*.52)*.083}
    if(focus>.002){
     const arc=focus*(2.04+.07*narrow),radius=d+(2.64+narrow*.68-d)*focus;
     desired.x+=(pos.x-desired.x)*focus+pivot*radius*sin(arc);
@@ -547,9 +602,11 @@
     }
     visible.push({b,i,x:px,y:py,half})
    }
+   tagPos.set(pos.x,.88+hop.air,pos.z).project(cam);
+   const kidX=(tagPos.x*.5+.5)*w,kidY=(.5-.5*tagPos.y)*h;
    const tight=w<=445&&h>300,placed=[],top=tight?(msg.hidden?126:172):63,bottom=max(top,h-(tight?128:106));
    for(const b of visible){
-    const fit=(x,y)=>y>=top&&y<=bottom&&!placed.some(e=>abs(e.x-x)<e.half+b.half&&abs(e.y-y)<52);
+    const fit=(x,y)=>y>=top&&y<=bottom&&!(hop.age>=0&&abs(x-kidX)<b.half+48&&abs(y-kidY)<h*.16)&&!(x<119+b.half&&y>h-(h<400?151:205))&&!placed.some(e=>abs(e.x-x)<e.half+b.half&&abs(e.y-y)<52);
     const candidates=[b.x,clamp(b.x-133,b.half,w-b.half),clamp(b.x+133,b.half,w-b.half),b.half,w-b.half,w*.5];
     const rows=[clamp(b.y,top,bottom),b.y-54,b.y+54,b.y-108,b.y+108,top,bottom];
     pick:for(const x of candidates)for(const y of rows)if(fit(x,y)){b.x=x;b.y=y;break pick}
@@ -561,6 +618,8 @@
    let x=axis.x+Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('a')),
        z=axis.z+Number(keys.has('arrowdown')||keys.has('s'))-Number(keys.has('arrowup')||keys.has('w'));
    let d=hypot(x,z),speed=0;
+   drive+=((goal||d>.12?1:0)-drive)*(1-Math.exp(-dt*14));
+   const rate=(.62+.38*drive)*(1+.54*hop.air+.51*min(1,hop.boost*2));
    if(d>.12){
     if(goal){stop();refresh()}
     if(view)displayHut();delayed=0;welcome=false;life=0;active=-1;speed=min(1,d);
@@ -571,22 +630,23 @@
      const angle=atan2(-forward.x,-forward.z);
      const xx=x*cos(angle)+z*sin(angle);z=-x*sin(angle)+z*cos(angle);x=xx
     }
-    pos.x+=x*dt*4.28*speed;pos.z+=z*dt*4.28*speed;clampStep(pos)
+    pos.x+=x*dt*4.28*speed*rate;pos.z+=z*dt*4.28*speed*rate;clampStep(pos)
    }else if(goal){
     x=goal.x-pos.x;z=goal.z-pos.z;d=hypot(x,z);
-    if(d<max(.03,dt*4.48)){
+    if(d<max(.03,dt*4.48*rate)){
+     if(!route.length&&hop.age>=0){pos.x=goal.x;pos.z=goal.z;persist();return}
      pos.x=goal.x;pos.z=goal.z;goal=route.shift()||null;
      if(!goal)arrive(travel);
     }else{
      speed=1;x/=d;z/=d;
-     pos.x+=x*dt*4.48;pos.z+=z*dt*4.48
+     pos.x+=x*dt*4.48*rate;pos.z+=z*dt*4.48*rate
     }
    }
    if(speed>0){
     const yaw=atan2(-x,-z);
     face+=atan2(sin(yaw-face),cos(yaw-face))*(1-Math.exp(-dt*16));
     footTimer-=dt;
-    if(footTimer<0){sounds.play('step');puff(1,3,pos.x,.03,pos.z);footTimer=.16}
+    if(footTimer<0&&hop.age<0){sounds.play('step');puff(1,3,pos.x,.03,pos.z);footTimer=.16}
    }else if(life>0)face=0;
    walkSpeed+=(speed-walkSpeed)*(1-Math.exp(-dt*12));body.rotation.y=face;
    if(travel<0){
@@ -652,7 +712,7 @@
    if(!ready())return;
    if(view)displayHut();
    delayed=0;notice=0;msg.hidden=true;showCart=false;
-   stop();resetInput();persist();trip.open()
+   stop();resetInput();Object.assign(hop,{age:-1,start:-1,air:0,boost:0,land:0});persist();trip.open()
   }
   on(trip.enter,'click',launch);
   function tick(dt){
@@ -666,9 +726,9 @@
    }
    if(delayed>0&&(delayed-=dt)<=0&&!goal&&!s.phase)displayHut(1.95);
    if(view){viewTime+=dt;view=max(0,view-dt);if(!view)displayHut()}
-   walk(dt);repeatGather(dt);
+   flight(dt);walk(dt);if(hop.age<0)repeatGather(dt);
    if(!meter.hidden)needle.style.left=beat()*100+'%';
-   const state={speed:walkSpeed,action:life>0?mode:walkSpeed>.09?'run':'idle',phase:life>0?1-life/duration:0,carry,wind:.58+.23*sin(t*1.8),
+   const state={hop,speed:walkSpeed,action:life>0?mode:walkSpeed>.09?'run':'idle',phase:life>0?1-life/duration:0,carry,wind:.58+.23*sin(t*1.8),
     active:life>0?active:travel,straw:count(0)/lv()[0],what:carry,wet:(count(2)+count(1))/(lv()[1]+lv()[2]),mix:s.knead/lv()[4],pressed:bits(s.done),total:api.score(),dispatch:ship>0?1-ship/2.8:0};
    aimCamera(dt,t);
    state.greeting=welcome;state.sunset=day.update(t,cam);state.x=pos.x;state.z=pos.z;

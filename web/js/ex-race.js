@@ -511,6 +511,7 @@
   const actionName=sea?'모여라':'점프';
   function action(){
    if(host.inert||locked||s.cool>0)return;
+   if(s.airStep?.left>0&&!sea)return vault?.go();
    if(ride)return chase.jump();
    if(run)return path.leap();
    if(sea){s.cool=6.8;s.power=2.65;markText('옆길 가족도 모여요!');path.whistle()}
@@ -1186,7 +1187,7 @@
     mesh(beacon,p=>{
      for(const k of [-1,1])p(cube,0xffe487,.08*k,0,0,.276,.068,.04,0,0,k*.63);
     },true);
-    let crossing=-1,reins=0,flank=-1;
+    let crossing=1,reins=0,flank=1;
     pose=(dt,t,here,jump,lean,speed,u,b)=>{
      for(const [i,m] of sails.entries()){
       const dz=((i*67+61+134-s.d%134)%134)-6.5;
@@ -1201,7 +1202,7 @@
      satchel.visible=beacon.visible=buddy.visible;
      if(!buddy.visible)return;
      // Split wide when the hero switches lanes to keep the children distinct.
-     if(s.lane>0)crossing=-1;else if(s.lane<0)crossing=1;
+     if(s.lane>0)crossing=-1;else if(s.lane<0)crossing=1;else if(t>2.44)crossing=-1;
      flank+=(crossing-flank)*(1-Math.exp(-dt*6.6));
      const lateral=clamp(s.x+flank*(1.92+.26*cos(u*2.54)),-3.51,3.51);
      const depth=-(1.81-1.27*approach+.53*cos(u*1.84)+.42*b)+9*(1-on)-3.07*(1-Math.abs(flank))+3.7*(1-approach);
@@ -1222,7 +1223,12 @@
      beacon.position.copy(buddy.position);beacon.position.y+=3.89+.15*sin(u*3.57);
      beacon.rotation.z=PI;
      if(!reduce){
-      if(t<2.4){const pull=1-ease((t-.91)/1.49);camera.position.z-=1.84*pull;camera.position.x-=1.43*pull}
+      if(t<2.4){
+       // Pull along the lens, not the road. Otherwise the orbit cuts the rider out on phones.
+       const pull=1-ease((t-1.32)/1.08);
+       camera.position.z+=cos(camera.rotation.y)*1.72*pull;
+       camera.position.x+=sin(camera.rotation.y)*1.72*pull;
+      }
       friend.parts.head.rotation.y-=crossing*.21*(1-b);
       frame.rotation.z+=.044*sin(u*6.2)*b;
       const reveal=ease((t-1.71)/1.14)*sat(on);
@@ -1530,10 +1536,180 @@
 
   const trialGame=parade?null:trials();
   const feat=parade?null:feature();
+  // A two-beat, steerable vault. Timers live in the run so suspending the page cannot
+  // complete a landing. The tuck, countersteer, camera and trail only read this state.
+  function aerial(){
+   const a=s.airStep||(s.airStep={left:0,wait:0,press:0,spring:0,clean:0,chain:0,best:0,stunt:0,precision:0,bank:0});
+   const duration=1.16,readyAt=.19,until=.79;
+   const sat=x=>clamp(x,0,1),ease=x=>sat(x)**2*(3-2*sat(x)),mix=(a,b,t)=>a+(b-a)*t;
+   const title=ride?'낙타 묘기':run?'앞구르기':'물살 회전';
+   const key=keyButton('rw-air','',go,title+' (E), 빛날 때 한 번 더');
+   const face=node('rw-move',title),line=node('rw-tempo'),meter=node('rw-arc');
+   key.append(face,line,meter);
+   styles.textContent+=`
+    .ex-ten .runway .rw-key.rw-air{left:3%;bottom:calc(3% + var(--key) + 13px);border-radius:16px;width:clamp(83px,23vw,116px);height:62px;min-height:46px;display:flex;flex-direction:column;justify-content:center;gap:3px;font:clamp(14px,3.6vw,18px)/1.05 var(--f-display);letter-spacing:-.3px;z-index:6;color:#fff6df;background:linear-gradient(150deg,#7b3560,#271537ef);border:1.7px solid #ffe7a6;padding:2px 1px;box-shadow:inset 0 0 0 2px #fffbce30,0 3px 0 #250d2c}
+    .ex-ten .runway .rw-key.rw-air .rw-tempo{font-size:12px;color:#ffdda0}
+    .ex-ten .runway .rw-key.rw-air .rw-arc{position:relative;width:77%;height:4px;border-radius:6px;background:#160e26;overflow:hidden}
+    .ex-ten .rw-key.rw-air .rw-arc:before{content:"";display:block;position:absolute;inset:0 auto 0 0;width:var(--count,100%);background:#ffce60}
+    .ex-ten .runway .rw-key.rw-air.ready{background:linear-gradient(#fff7b9,#ffc451);border-color:#fff;box-shadow:0 2px 0 #77221a,0 0 15px #ffb600b8;color:#421923}
+    .ex-ten .runway .rw-key.rw-air.ready .rw-tempo{color:#542518}
+    .ex-ten .runway .rw-key.rw-air.ready .rw-arc{background:linear-gradient(90deg,#784223 0 27%,#028876 27% 73%,#784223 73%)}
+    .ex-ten .rw-key.rw-air.ready .rw-arc:before{width:5px;left:var(--count);background:#fff}
+    @media(hover:hover){.ex-ten .rw-key.rw-air .rw-tempo:before{content:"E · "}}
+    @media(max-height:500px){.ex-ten .runway .rw-key.rw-air{bottom:calc(3% + 64px);font-size:14px;width:89px;height:46px;gap:2px}}
+   `;
+   const stopped=()=>run&&(s.runaway.fail||s.runaway.catch)||ride&&s.flight?.air>0;
+   function go(){
+    if(locked||host.inert||stopped())return;
+    if(a.left>0){
+     const elapsed=duration-a.left;
+     if(!a.press&&elapsed>=readyAt&&elapsed<=until){
+      a.press=elapsed;a.direction=s.x<-.3?1:-1;
+      a.clean=+(abs(elapsed-.49)<=.142);
+      friend.express('smile',.8);api.fx('good');
+      markText(a.clean?'정확해!':ride?'균형을 잡아!':run?'몸을 둥글게!':'빙글빙글!');
+     }
+     return;
+    }
+    if(a.wait>0||s.jump>.01||s.slow>.02)return;
+    a.left=duration;a.wait=3.5;a.press=0;a.start=s.lane;a.clean=0;a.clear=0;a.bonk=0;
+    friend.express('wonder',.39);api.fx('good');
+    if(!reduce)spray(8,false);
+    markText('빛날 때 한 번 더!');
+   }
+   function land(){
+    a.spring=.36;
+    if(!reduce)spray(a.press?21:8,false);
+    if(!a.press||a.bonk||stopped()){
+     a.chain=0;
+     if(!a.press&&!a.bonk&&!stopped())markText('뛰고, 빛날 때 한 번 더!');
+     return
+    }
+    a.stunt++;a.precision+=a.clean;
+    a.chain++;a.best=max(a.best,a.chain);
+    const switched=abs(a.start*lane-s.x)>2.1;
+    const gain=7+a.clean*6+min(5,a.chain)+4*switched+6*a.clear;
+    a.bank+=gain;api.add(gain);
+    if(ride)s.gap=max(0,s.gap-(a.clean?3.8:1.8));
+    if(run)s.runaway.fast=max(s.runaway.fast,a.clean?1.04:.56);
+    if(sea)s.cool=max(0,s.cool-(a.clean?2.6:1.2));
+    friend.express('smile',.7);api.fx('win');
+    markText((a.clear?'훌쩍 넘었어':switched?'옆길 착지':ride?'바구니 추격':run?'착지 가속':s.cool?'모여라 충전':'회전 착지')+(a.chain>1?' ×'+a.chain:'!')+'  +'+gain);
+   }
+   let wave=0,turn=0,coil=0,shock=0,arc=0,steer=0,actual=0,slide=0;
+   const motion={};
+   function height(dt){
+    a.spring=max(0,a.spring-dt);a.wait=max(0,a.wait-dt);
+    if(stopped()||s.slow>.02){a.chain=0;a.bonk=1}
+    if(a.left>0){
+     a.left=max(0,a.left-dt);
+     if(!a.left)land()
+    }
+    const age=duration-a.left,p=age/duration;
+    arc=a.left?sin(PI*p):0;
+    turn=a.press&&a.left?ease((age-a.press)/(duration-a.press)):0;
+    coil=sin(PI*turn);
+    wave=arc*(1-p*2);
+    shock=a.spring?sin(PI*(1-a.spring/.36))**2:0;
+    Object.assign(motion,{arc,wave,coil,shock});
+    const once=a.left>0&&!a.press&&age>=readyAt&&age<=until;
+    key.classList.toggle('ready',once);
+    setText(face,once?'한 번 더!':a.left&&a.press?'착지 준비':title);
+    setText(line,once?'초록에 맞춰':a.left?(a.press?(a.clean?'완벽!':'좋아!'):'기다려'):a.wait>0?Math.ceil(a.wait)+'초':stopped()||s.slow>.02||s.jump>.01?'잠깐!':'두 번 눌러');
+    const fraction=once?sat((age-readyAt)/(until-readyAt)):sat(1-a.wait/3.5);
+    key.style.setProperty('--count',Math.round(97*fraction)+'%');
+    actual=(ride?2.14:run?2.6:2.25)*arc+.23*coil;
+    return actual;
+   }
+   function crossed(row,jump){
+    if(!a.left||jump<.45)return;
+    const hit=row.items.find(([k])=>abs(s.x-k*lane)<(ride?1.34:1.42))?.[1];
+    if(hit&&['stone','logs','pit','wheel','fence','fall'].includes(hit))a.clear=1
+   }
+   // A pair of tapered, broken sun ribbons swept around the moving body.
+   const N=36,points=new T.BufferAttribute(new Float32Array((N+1)*2*3),3),indices=[];
+   for(let j=0;j<N;j++){const i=j*2;indices.push(i,i+1,i+2,i+2,i+1,i+3)}
+   const strip=new T.BufferGeometry();strip.setAttribute('position',points);strip.setIndex(indices);
+   const silk=new T.MeshBasicMaterial({color:sea?0xbefeff:ride?0xffea83:0xffb54f,transparent:true,depthWrite:false,side:T.DoubleSide});
+   const ribbon=new T.Mesh(strip,silk);scene.add(ribbon);ribbon.frustumCulled=false;
+   const ring=new T.Mesh(new T.RingGeometry(.896,1,48),silk);scene.add(ring);ring.rotation.x=-PI/2;
+   // Pivot at the hips. World-space contacts still use the lane and feet.
+   const roll=ride?null:add(frame,0,1.18);
+   if(roll)add(roll,0,-1.18).add(scout);
+   function animate(dt,t,jump,lean){
+    const soft=reduce?.2:1;
+    steer=mix(steer,clamp(lean/19,-1,1),1-Math.exp(-dt*12));
+    // Countersteer over a planted outside leg, then let the shoulders catch up.
+    slide=mix(slide,steer,1-Math.exp(-dt*7));
+    if(!ride){
+     const {arms,legs,chest,head}=friend.parts,b=max(arc,shock*.83);
+     const plant=soft*abs(slide)*(1-b);
+     if(plant>.015){
+      const outside=legs[slide<0?1:0],inside=legs[slide<0?0:1];
+      outside.hip.rotation.z+=.43*slide*soft;
+      inside.knee.rotation.x+=.51*plant;
+      chest.rotation.y-=.53*slide*soft;
+      head.rotation.y-=.39*steer*soft;
+      chest.rotation.x+=.23*plant;
+     }
+     if(sea)for(const [i,p] of party.entries()){
+      // The families follow in small delayed skips, without being attached to the vault.
+      const h=sat((duration-a.left-.085*(i+1))/.67);
+      p.g.position.y=-(actual||0)+(a.left>0?.38*sin(PI*h):0);
+     }
+     const tuck=run?coil:0,curl=sea?coil:0;
+     roll.rotation.set(run&&!reduce?-tau*turn:0,sea&&!reduce?tau*turn*(a.direction||1):0,-(.134*arc+.059)*steer*soft);
+     if(b>.001){
+      chest.rotation.x=mix(chest.rotation.x,.21+1.04*tuck+.47*shock-.24*curl,b);
+      chest.rotation.y=mix(chest.rotation.y,sea?.44*curl:.34*wave,b);
+      head.rotation.y=mix(head.rotation.y,-.51*steer+(sea?.33*curl:.15),b);
+      head.rotation.x=mix(head.rotation.x,-.12+.72*tuck+.22*curl,b);
+      for(let i=0;i<2;i++){
+       const leg=legs[i],arm=arms[i];
+       leg.hip.rotation.x=mix(leg.hip.rotation.x,(i?-1.05:-.09)-1.35*tuck-.59*shock+(i?-.44:.36)*curl,b);
+       leg.knee.rotation.x=mix(leg.knee.rotation.x,(i?.86:1.15)+.71*tuck+.3*shock+.41*curl,b);
+       leg.foot.rotation.x=mix(leg.foot.rotation.x,-.38+.21*shock,b);
+       arm.sh.rotation.x=mix(arm.sh.rotation.x,(i?.32:-.63)-1.19*tuck,b);
+       arm.sh.rotation.z=mix(arm.sh.rotation.z,arm.side*(1.21-.91*tuck+(i?1.03:-.48)*curl),b);
+       arm.el.rotation.x=mix(arm.el.rotation.x,-.32-1.11*tuck,b);
+      }
+      roll.position.y=1.18-.17*shock-.12*plant
+     }else roll.position.y=1.18-.12*plant
+    }
+    if(reduce){ribbon.visible=ring.visible=false;return}
+    camera.position.y+=.23*arc-.135*shock;
+    camera.position.x+=.27*steer+.17*coil-(ride&&t<2.4?0:.31*slide);
+    camera.position.z-=.36*coil-.23*arc;
+    camera.rotation.z+=.021*steer-.026*wave;
+    camera.rotation.x+=.035*arc-.012*shock;
+    ribbon.visible=coil>.01&&actual>.02;
+    ring.visible=a.spring>0;
+    silk.opacity=.69*(ring.visible?a.spring/.36:coil);
+    if(ribbon.visible){
+     ribbon.position.set(s.x,jump+(ride?2.39:1.12),0);
+     for(let i=0;i<=N;i++){
+      const k=i/N,angle=tau*(turn*1.34-.91*k),size=.12*sin(PI*k);
+      for(let side=0;side<2;side++){
+       const r=(ride?1.39:1.17)+(side*2-1)*size+.33*k;
+       const x=cos(angle)*r,z=sin(angle)*r;
+       points.setXYZ(i*2+side,run?.41+.61*k:x,run?x:(.54-k)*1.7,run?z:z+.3*k)
+      }
+     }
+     points.needsUpdate=true
+    }
+    if(ring.visible){
+     ring.position.set(s.x,.078,0);const r=.62+(1-a.spring/.36)*1.95;
+     ring.scale.set(r,r*(ride?1.27:.86),1)
+    }
+   }
+   return {go,height,crossed,animate,motion,destroy(){silk.dispose()}};
+  }
+  const vault=parade?null:aerial();
   function shortcuts(e){
    if(host.inert||locked||e.repeat||e.target.closest?.('.ex-strip,.ex-stop'))return;
    const k=e.key.toLowerCase();
-   if(k==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)feat?.use();
+   if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)vault?.go();
+   else if(k==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)feat?.use();
    else if(k==='arrowleft'||k==='a')move(-1);
    else if(k==='arrowright'||k==='d')move(1);
    else if(k==='arrowup'||k===' '||k==='w')action();
@@ -1581,6 +1757,7 @@
    if(type==='fence'&&jump>=.43)type='jump';
    if(sea&&s.power>0&&row.items[0][1]==='friend')type='friend';
    if(type==='wheel')type='stone';
+   if(type==='stone'&&jump>.54)type='jump';
    
    if((type==='stone'||type==='fence')){
     if(path.shield())return;
@@ -1622,7 +1799,7 @@
    const speed=parade?7.65:ride?chase.velocity(dt,t,level):run?path.speed(dt,t,level):(8.8+level*.65)*(s.slow>0?.51:1);
    const ease=clamp((H-7)/15,0,1);
    const prevX=s.x; s.x+=(s.lane*lane-s.x)*(1-Math.exp(-dt*11.2));s.d+=speed*dt;
-   const jump=ride?chase.jumpHeight(dt):(s.jump>0?sin(PI*s.jump/.92)*2.24:0);
+   const jump=max(ride?chase.jumpHeight(dt):(s.jump>0?sin(PI*s.jump/.92)*2.24:0),vault?.height(dt)||0);
    const here=bend(s.d);scroll.value=s.d;offset.value=here;lightTime.value=reduce?0:t;
    while(!parade&&s.next<s.d+119)generate();
    while(s.rows.length&&s.rows[0].d<s.d-14){
@@ -1634,6 +1811,7 @@
     if(!row.passed&&row.d-s.d<(ride?.86:.54)){
      const bonus=trialGame?.relevant(row);
      if(!feat?.impact(row,jump))pass(row,jump);
+     vault?.crossed(row,jump);
      if(bonus)trialGame.check(row,jump);
     }
     let objects=objs.get(row.id);
@@ -1688,7 +1866,7 @@
    const lean=(s.x-prevX)/max(.01,dt);
    frame.position.y=jump;
    hero.position.set(s.x,0,0);
-   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t);
+   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t,vault?.motion);
    else{
     // Keep the foot-plant solver continuous even on the longest allowed frame.
     const steps=max(1,Math.ceil(dt*72)),pace=run?min(3.88,speed*.25):min(3.72,speed*.33);
@@ -1747,6 +1925,7 @@
    }
    trialGame?.animate(dt,t,here,jump,speed,lean);
    feat?.update(dt,t,here,jump,lean,speed);
+   vault?.animate(dt,t,jump,lean);
    if(ride)chase.wings?.render(t,dt,here,ratio);
    samples++;if(dt>.04)slowFrames++;
    if(t-windowStart>3){
@@ -1761,7 +1940,7 @@
   return {tick:frameTick,destroy};
   function destroy(){
    locked=true;observer.disconnect();document.removeEventListener('keydown',shortcuts);
-   feat?.destroy();trialGame?.destroy();pools?.destroy();
+   vault?.destroy();feat?.destroy();trialGame?.destroy();pools?.destroy();
    summer?.dispose();
    path?.destroy();ark?.destroy();light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
    const disposed=new Set();

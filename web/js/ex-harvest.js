@@ -1429,7 +1429,10 @@
   if(!Number.isInteger(s.bullseye))s.bullseye=0;
   if(!Number.isFinite(s.march))s.march=0;if(!Number.isFinite(s.wings))s.wings=0;
   if(!Number.isInteger(s.skies))s.skies=0;
-  s.landIn??=0;s.vaults??=0;
+  s.landIn??=0;s.vaults??=0;s.twists??=0;
+  const canTwist=o=>!!o?.sky&&!o.twirl&&o.p<.917;
+  const inReach=i=>abs(drift(i)-s.x)<(i.twirl?1.26:.455)/n();
+  let lean=0,driving=0;
   const canVault=o=>o?.stone&&!o.soar&&o.p<=.911;
   const pips=g.tag('hv-pips'),drop=g.tag('hv-drop');
   const basket=g.group(),food=g.group(basket);vessel(g,basket,'basket');
@@ -1599,18 +1602,25 @@
    hop=max(0,hop-dt);bump=max(0,bump-dt);
    const flight=first?.soar?clamp((first.p-.633)/.3,0,1):0;
    const loft=max(sin(1.571*flight),s.landIn>0?sin(1.571*s.landIn/.479):0);
-   const open=max(loft,s.wings>0?min(1,s.wings*3.1):first?.sky ? .41:0);
-   const lift=g.reduce?0:max(.473*sin(PI*hop/.62),1.624*loft);
+   // A timed second tap sets up a wider scoop. The hero turns on the
+   // running axis while the basket arcs around the same hand.
+   const age=api.time()-(s.twirlAt??-10);
+   const coil=g.reduce?0:clamp((age-.055)/.87,0,1),spin=coil*coil*(3-2*coil);
+   const roll=4*coil*(1-coil),turnAngle=(s.twirlSide||1)*(spin+.12*sin(spin*tau))*tau;
+   const brace=g.reduce?0:max(0,1-abs(age-.073)/.076,1-abs(age-.964)/.154);
+   const open=max(roll,loft,s.wings>0?min(1,s.wings*3.1):first?.sky ? .41:0);
+   const lift=g.reduce?0:max(1.32*roll,.473*sin(PI*hop/.62),1.624*loft)-.125*brace;
    const stride=g.reduce?0:abs(sin(8.147*t))*.108*run;
    const turn=clamp((routeX(s.aim)-shift)*.76,-1,1);
    const party=shift*.888;
    player.position.set(party-.414,.035+lift+stride,wide?.412:2.491);
    const wave=s.mode==='share'&&!g.reduce;
    backward+=((wave?.948:0)-backward)*(1-Math.exp(-dt*8.4));
-   player.rotation.y=PI*(1.-backward)-.498*turn;
-   player.rotation.z=.098*turn;
+   lean+=((g.reduce?0:turn)-lean)*(1-Math.exp(-dt*15.1));
+   player.rotation.y=PI*(1.-backward)-.52*lean+turnAngle;
+   player.rotation.z=.24*lean-.23*sin(PI*spin*2);
    footShade.position.set(player.position.x,.042,player.position.z);
-   footShade.scale.set(1.46-.45*loft,.92-.24*loft,1);
+   footShade.scale.set(1.46-.45*max(roll,loft),.92-.24*max(loft,roll),1);
    for(const {rig,side,outer,flare} of fans){
     rig.visible=open>.01&&!idle;
     const size=.152+.867*open;
@@ -1630,22 +1640,26 @@
     arm.sh.rotation.z=-.87;arm.sh.rotation.x=-.173;arm.el.rotation.x=-.316;
    }
    if(!g.reduce){
-    const pose=loft;
+    const pose=max(loft,roll);
     for(const [i,leg] of explorer.parts.legs.entries()){
      leg.hip.rotation.x+=( (i?-.993:-.398)-leg.hip.rotation.x)*pose;
      leg.knee.rotation.x+=( (i?1.31:1.67)-leg.knee.rotation.x)*pose;
+     leg.hip.rotation.x-=.53*brace;leg.knee.rotation.x+=.89*brace;
+     leg.hip.rotation.z+=(i?1:-1)*roll*.21;
     }
     const arm=explorer.parts.arms.find(a=>a.side===1);
     if(arm)arm.sh.rotation.z+=(1.681-arm.sh.rotation.z)*pose;
-    explorer.parts.chest.rotation.x+=.173*pose;
-    explorer.parts.head.rotation.y+=turn*.125;
+    explorer.parts.chest.rotation.x+=.173*loft-.18*roll+.28*brace;
+    explorer.parts.head.rotation.x-=.26*roll;
+    explorer.parts.chest.rotation.z+=lean*.16;
+    explorer.parts.head.rotation.y+=turn*.24+.19*sin(tau*coil);
     for(const [j,a] of silk.entries()){
      const p=j/10;
      a.position.set(-p*(.116+.043*sin(t*5.39-p*2)),-p*(.137+.049*sin(t*5.61-p*6)),p*-.202);
      a.rotation.set(.462+.313*sin(t*7.1-5*p),.481+.17*cos(t*4+p*3),.27*sin(t*5.-p*3.44))
     }
    }else scarf.visible=false;
-   basket.position.set(party+.615+.068*turn,.638+lift+stride+sin(PI*burst/.36)*.231,wide?.621:2.57);
+   basket.position.set(player.position.x+1.029*cos(turnAngle)+.068*turn,.638+lift+stride+.36*roll+sin(PI*burst/.36)*.231,(wide?.621:2.57)-sin(turnAngle));
    basket.rotation.set(.334,0,g.reduce?0:tilt+sin(t*51)*bump*.361);
    streak.visible=s.combo>=3;streak.scale.setScalar(1+.072*sin(t*7));
    dome.visible=!!s.ward&&!idle;
@@ -1656,9 +1670,9 @@
    shield.visible=!!s.ward;aid.hidden=!s.ward||!move;
    if(!g.reduce)camX+=(shift*(wide?.883:.38)-camX)*(1-Math.exp(-dt*5.41));
    const bob=g.reduce?0:.047*sin(6.48*t)*run;
-   cam.position.set(camX,baseY+bob,dist);
-   cam.lookAt(camX*.58,baseY-Math.tan(tiltCam)*16,dist-16);
-   if(!g.reduce)cam.rotateZ(tilt*.069);
+   cam.position.set(camX,baseY+bob+.39*roll,dist-1.06*roll);
+   cam.lookAt(camX*.58,baseY-Math.tan(tiltCam)*16+.66*roll,dist-16);
+   if(!g.reduce)cam.rotateZ(tilt*.069+.035*sin(spin*tau));
    cam.updateMatrixWorld();
    const canTime=show&&!first.stone&&!first.gold&&!first.sky&&first.p>=.368&&first.p<=.757;
    const goldTime=show&&first.gold&&!first.timed&&first.p>=.69&&first.p<.95;
@@ -1667,8 +1681,8 @@
     const b=buttons[i];
     b.classList.toggle('chosen',index(s.aim)===i);
     b.classList.toggle('alert',i===arriving&&first.stone&&!canVault(first)&&!first.soar);
-    b.classList.toggle('match',i===arriving&&(canTime||goldTime||canVault(first)));
-    const text=i===arriving?(first.soar?'비행!':canVault(first)?'점프!':first.stone?'피해!':goldTime?'지금 톡!':canTime?'날개 톡!':first.sky?'날개!':'만나'):n()===3?buttonsText[i]:String(i+1);
+    b.classList.toggle('match',i===arriving&&(canTime||goldTime||canVault(first)||canTwist(first)));
+    const text=i===arriving?(first.soar?'비행!':canVault(first)?'점프!':first.stone?'피해!':goldTime?'지금 톡!':canTime?'날개 톡!':canTwist(first)?'회전 톡!':first.twirl?'회전!':first.sky?'날개!':'만나'):n()===3?buttonsText[i]:String(i+1);
     if(b.textContent!==text)b.textContent=text;
    }
    keys.hidden=!move;
@@ -1696,13 +1710,13 @@
    if(!storm.hidden)storm.textContent=first.wind>0?'바람  →':'←  바람';
    windWake.visible=!g.reduce&&!!s.wings&&move;windWake.material.opacity=.42+.15*cos(t*8.72);
    medallion.hidden=!s.wings||!move;
-   if(s.wings>0)medallion.textContent='날개 질주  '+Math.ceil(s.wings)+'초';
-   tapNow.hidden=!!first?.soar||!(canTime||goldTime||first?.stone)&&!first?.sky;
+   if(s.wings>0)medallion.textContent=first?.twirl?'옆길까지 잡아!':'날개 질주  '+Math.ceil(s.wings)+'초';
+   tapNow.hidden=!!first?.twirl||!!first?.soar||!(canTime||goldTime||first?.stone)&&!first?.sky;
    if(show&&!tapNow.hidden){
     const point=projected.set(routeX(drift(first)),1.422,itemZ(first)).project(cam);
     tapNow.style.left=100*clamp(.5+.5*point.x,.162,.838)+'%';
     tapNow.style.top=100*clamp(.5-.5*point.y-.054,.262,.478)+'%';
-    tapNow.textContent=canVault(first)?'점프!':first.stone?'옆길로!':first.sky?'새와 함께':goldTime?'방패 톡!':'날개 톡!';
+    tapNow.textContent=canVault(first)?'점프!':first.stone?'옆길로!':canTwist(first)?'한 번 더!':first.sky?'새와 함께':goldTime?'방패 톡!':'날개 톡!';
     tapNow.classList.toggle('danger',!!first.stone&&!first.soar&&!canVault(first));
    }
    const swoop=first&&first.sky?clamp((first.p-.437)/.563,0,1):0;
@@ -1727,7 +1741,7 @@
     const item=s.items[i],{p,m,dark,sparkles,aura}=piece;
     p.visible=!!item;if(!item)continue;
     const z=itemZ(item),y=item.stone?.597:.552+.267*sin(3.27*t+3*i)+.371*item.p;
-    const hook=!item.stone&&abs(drift(item)-s.x)<.455/n()?clamp((item.p-.719)/.218,0,1):0;
+    const hook=!item.stone&&inReach(item)?clamp((item.p-.719)/.218,0,1):0;
     const slip=hook*hook*(3-2*hook);
     const rad=(item.stone?1.022:(item.gold?.729:.698))*(1-slip*.348);
     const foodY=y+(basket.position.y+size*.87-y)*slip+(g.reduce?0:1.13*sin(PI*hook));
@@ -1774,7 +1788,7 @@
    pips.replaceChildren();for(let i=0;i<s.need&&!rest;i++)g.tag(i<s.count?'full':'','','b',pips);
    api.hint(rest?'일곱째 날은 만나를 거두지 않아요.':double?'여섯째 날은 내일 먹을 몫까지 두 배로!':
     s.items[0]?.soar?'날개가 펼쳐지면 바위를 훌쩍 넘어요!':s.items[0]?.stone?'옆길로 피하거나, 노란 점프를 눌러 넘어요!':s.items[0]?.wind?'바람이 불어! 화살표가 빛나는 길로 옮겨요.':s.items[0]?.gold?'금빛 만나가 바구니에 닿을 때 한 번 더 톡!':
-    s.mode==='share'?'가족이 먹을 만큼 모았어요!':s.ward?'이슬 방패가 돌을 한 번 막아 줘요!':s.collected<2?'노란 ‘날개 톡!’을 눌러 새와 함께 만나를 받아요.':'바위는 피하고 만나를 받아요. 5연속이면 보너스!');
+    s.mode==='share'?'가족이 먹을 만큼 모았어요!':s.ward?'이슬 방패가 돌을 한 번 막아 줘요!':s.collected<2?'노란 길을 두 번 톡톡! 회전하면 옆길 만나도 받아요.':'바위는 피하고 만나를 받아요. 5연속이면 보너스!');
    if(rest)g.toast('일곱째 날  ·  함께 쉬어요',s.delay||4.2);
    if(s.mode==='share')g.toast(double?'내일 몫까지 모았어요!':names[s.house]+' 가족에게 '+s.need+'몫!',s.delay||1.2);
    for(const [i,b] of pile.entries())b.visible=s.mode!=='rest'&&i<26*(s.count/max(s.need,1));
@@ -1795,6 +1809,11 @@
    const item=s.items[0];
    if(tap&&canVault(item)&&index(item.x)===index(s.aim)){
     item.soar=true;explorer.express('smile',1.09);api.fx('good');display()
+   }
+   if(tap&&canTwist(item)&&index(item.x)===index(s.aim)){
+    item.twirl=true;s.twirlAt=api.time();s.twirlSide=s.aim<s.x?-1:1;s.wings=max(1.17,s.wings);
+    explorer.express('smile',1.2);api.fx('good');
+    g.spray(player.position.x,.71,player.position.z,18,.83);
    }
    if(tap&&item&&!item.gold&&!item.stone&&item.p>=.368&&item.p<=.757&&abs(item.x-s.aim)<.47/n()&&!item.sky){
     item.sky=true;explorer.act('wave');api.fx('good');g.spray(player.position.x,1.5,1.14,9,.45);
@@ -1818,7 +1837,7 @@
    if(e.key.toLowerCase()==='f'&&ready()&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&canVault(s.items[0])){
     e.preventDefault();target(s.items[0].x,true);return
    }
-   if(!ready()||e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight','a','A','d','D',' '].includes(e.key))return;
+   if(!ready()||e.altKey||e.metaKey||e.ctrlKey||e.repeat&&e.key===' '||!['ArrowLeft','ArrowRight','a','A','d','D',' '].includes(e.key))return;
    e.preventDefault();target(s.aim+(e.key===' '?0:/Left|^a$/i.test(e.key)?-1:1)/n(),true)
   });
   if(s.mode==='field'&&s.lastLane===-1&&!s.items.length)spawn(true);
@@ -1830,14 +1849,16 @@
    }
    swipe=max(0,swipe-dt);burst=max(0,burst-dt);s.wings=max(0,s.wings-dt);s.landIn=max(0,s.landIn-dt);
    if(s.mode==='field'){
-    const d=s.aim-s.x,step=dt*(s.wings>0?4.22:2.76);s.x+=clamp(d,-step,step);
+    const d=s.aim-s.x,top=s.wings>0?4.41:3.24;
+    driving=abs(d)<.002?0:min(top,driving+dt*17,1.54+12*abs(d));
+    const step=dt*max(1.62,driving);s.x+=clamp(d,-step,step);
     tilt+=(clamp(-d*1.7,-.28,.28)-tilt)*min(1,dt*10);
     s.next-=dt;
     if(s.next<=0){s.next+=config()[2];spawn();display()}
     for(const item of s.items)item.p+=dt/config()[1];
     const item=s.items[0];
     if(item&&item.p>=.933){
-     const caught=abs(drift(item)-s.x)<.455/n();
+     const caught=inReach(item);
      if(caught||item.p>1.056){
       s.items.shift();
       if(item.stone&&item.soar&&caught){
@@ -1848,13 +1869,14 @@
        s.count++;s.combo++;s.collected++;burst=.36;
        if(item.timed){s.bullseye++;s.ward=true;s.wards++}
        if(item.sky){s.skies++;s.wings=2.4}
+       if(item.twirl)s.twists++;
        joy(item.timed||item.sky||s.count===s.need);
-       const bonus=(s.combo%5===0?2:0)+(item.timed?4:0)+(item.wind?3:0)+(item.sky?3:0);
+       const bonus=(s.combo%5===0?2:0)+(item.timed?4:0)+(item.wind?3:0)+(item.sky?3:0)+(item.twirl?5:0);
        api.add(3+bonus);
        const v=basket.position;
        g.spray(v.x,1.74,v.z,item.timed||item.sky?26:16,1.14);
        if(s.count===s.need){api.add(7);s.mode='share';s.delay=1.32;s.items=[];api.fx('win')}
-       else{api.fx('good');g.toast(item.sky?'새와 함께! +'+(3+bonus):item.timed?'이슬 방패! +'+(3+bonus):item.wind?'바람 돌파! +'+(3+bonus):s.combo%5===0?'5연속! +5':'한 몫! +3',.69)}
+       else{api.fx('good');g.toast(item.twirl?'회전 받기! +'+(3+bonus):item.sky?'새와 함께! +'+(3+bonus):item.timed?'이슬 방패! +'+(3+bonus):item.wind?'바람 돌파! +'+(3+bonus):s.combo%5===0?'5연속! +5':'한 몫! +3',.69)}
        display()
       }else if(caught||!item.stone){
        if(caught&&s.ward){

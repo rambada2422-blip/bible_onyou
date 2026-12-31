@@ -483,28 +483,36 @@
    bit.scale.y=aim.length()+.01;
    bit.quaternion.setFromUnitVectors(up,aim.normalize());
   }
-  function mount(dt,sway,pulse,air,turn,fast,glance){
+  function mount(dt,sway,pulse,air,turn,fast,glance,pose,brace){
    friend.update(dt,0);
    parts.rig.position.y=0;
-   rider.position.set(.015*sway,2.287-parts.legs[0].hip.position.y*scale-.012*pulse+.04*air,-.079);
-   parts.chest.rotation.set(.218+fast*.158+.042*pulse+.113*air,.04*turn,-.09*turn-.023*sway);
-   parts.head.rotation.set(-.157-.099*fast-.077*air+.095*glance,.688*glance-.176*turn,-.064*turn+.028*sway+.068*glance);
+   rider.position.set(.015*sway-.09*pose,2.287-parts.legs[0].hip.position.y*scale-.012*pulse+.04*air+.232*pose-.037*brace,-.079-.066*pose);
+   parts.chest.rotation.set(.218+fast*.158+.042*pulse+.113*air-.39*pose+.31*brace,.04*turn+.91*pose,-.09*turn-.023*sway+.19*pose);
+   parts.head.rotation.set(-.157-.099*fast-.077*air+.095*glance-.12*pose-.16*brace,.63*glance*(1-pose)-.176*turn+.96*pose,-.064*turn+.028*sway+.068*glance-.16*pose);
    for(const {hip,knee,foot,side} of parts.legs){
     hip.visible=true;
-    hip.rotation.set(-.56-.043*air,0,side*1.226,'ZXY');
+    hip.rotation.set(-.56-.043*air+.25*pose,0,side*(1.226-.31*pose),'ZXY');
     knee.quaternion.copy(hip.quaternion).invert().multiply(rotQ.setFromEuler(rot.set(.143+.052*pulse+.16*air,0,side*.148)));
     foot.rotation.set(-.075,-side*.077,0);
    }
    for(const {arm} of reins){
-    arm.sh.rotation.set(-.581-.044*fast+.043*pulse,0,arm.side*.184);
-    arm.el.rotation.set(-1.264-.083*pulse,0,-arm.side*.32);
+    const reach=arm.side>0?pose:0;
+    arm.sh.rotation.set(-.581-.044*fast+.043*pulse+.93*reach,0,arm.side*(.184+1.96*reach));
+    arm.el.rotation.set(-1.264-.083*pulse+.985*reach,0,-arm.side*.32);
     arm.wr.rotation.set(.11,0,0);arm.wr.scale.setScalar(1);
    }
    body.updateWorldMatrix(true,false);inv.copy(body.matrixWorld).invert();
    head.updateWorldMatrix(false,false);
+   // Transfer the slack rein into the planted hand before raising the other arm.
+   const planted=reins.find(({arm})=>arm.side<0);
+   if(pose>0){
+    planted.arm.wr.updateWorldMatrix(true,false);
+    planted.start.set(0,-.051,0).applyMatrix4(planted.arm.wr.matrixWorld).applyMatrix4(inv)
+   }
    for(const {arm,bits,start,mid,low,end} of reins){
     arm.wr.updateWorldMatrix(true,false);
     start.set(0,-.051,0).applyMatrix4(arm.wr.matrixWorld).applyMatrix4(inv);
+    if(pose>0&&arm.side>0)start.lerp(planted.start,Math.min(1,pose*2.5));
     end.set(-arm.side*.17,-.104,-.267).applyMatrix4(head.matrixWorld).applyMatrix4(inv);
     mid.copy(start).lerp(end,.38);mid.y-=.111+.025*pulse;mid.x-=arm.side*.058;
     low.copy(start).lerp(end,.74);low.y-=.086+.02*pulse;low.x-=arm.side*.041;
@@ -621,16 +629,17 @@
 
   const rotQ=new T.Quaternion();
   let phase=.17,drive=0,pressure=0;
-  function update(dt,speed,jump,lean,boost,t){
+  function update(dt,speed,jump,lean,boost,t,motion){
    const fast=clamp((speed-8)/24),air=clamp(jump/.79),soft=(reduce===true||reduce?.matches) ? 0.29:1;
    drive+=(Math.min(1,Math.max(-1,lean/22))-drive)*(1-Math.exp(-dt*9));
    pressure+=((boost?1:0)-pressure)*(1-Math.exp(-dt*7));
    const run=clamp((speed-9)/5+.42*pressure);
+   const pose=(motion?.coil||0)*soft,brace=(motion?.shock||0)*soft,reach=(motion?.wave||0)*soft;
    phase=(phase+dt*(1.55+.71*fast+.22*pressure)*(1-air*.78))%1;
-   const a=phase*tau,sway=S(a)*soft,pulse=(S(a*2-.81)+.34*run*C(a-.21))*soft*(1-air),bob=.048*pulse;
+   const a=phase*tau,sway=S(a)*soft,pulse=(S(a*2-.81)+.34*run*C(a-.21))*soft*(1-air),bob=.048*pulse-.179*brace;
    body.position.set(.018*sway,bob,0);
-   body.rotation.set((.033*C(a*2)+run*.046*S(a))*soft-.064*air,0,.017*sway);
-   neck.rotation.set(-.107-.17*fast+.037*sway-.096*pressure+.094*air,.318-.153*drive+.048*sway,.104+.031*drive);
+   body.rotation.set((.033*C(a*2)+run*.046*S(a))*soft-.064*air+.48*reach-.128*brace,0,.017*sway+.082*pose-.055*drive*soft);
+   neck.rotation.set(-.107-.17*fast+.037*sway-.096*pressure+.094*air-.242*reach+.194*brace,.318-.153*drive+.048*sway,.104+.031*drive);
    head.rotation.set(-.024+.019*pulse-.055*fast+.025*pressure,-.144-.124*drive+.086*soft*S(2.71*t),-.084+.021*sway);
    tail.rotation.set(-.247-.198*fast+.123*pulse-.232*air,0,.33*sway+.228*S(t*2.7)*soft+.35*prevLean.x*soft);
    tassels.rotation.x=-.029-.037*fast+.042*soft*S(2*a-.44);
@@ -643,8 +652,8 @@
     const reach=(.435+.166*fast+.088*run)*(f<contact?2*f/contact-1:C(pi*travel));
     const z=fore?-.657:.699,x=s*(fore ? .259:.272)+body.position.x*.8;
     const hip=1.435+bob-z*body.rotation.x;
-    const footY=.107+swing*(.272+.124*fast+run*(fore?.074:.032))*(1-air)+air*(fore ? 0.58:.32);
-    const delta=(1-air)*reach+air*(fore ? 0.186:.43);
+    const footY=.107+swing*(.272+.124*fast+run*(fore?.074:.032))*(1-air)+air*(fore ? 0.58:.32)+pose*(fore?.13:.21);
+    const delta=(1-air)*reach+air*(fore ? 0.186:.43)-.53*reach+(fore?-.114:.121)*pose;
     const dy=hip-footY;
     const bend=Math.sqrt(Math.max(.004,(.683+.037*swing)**2-(dy*dy+delta*delta)*.25));
     const k=(fore?-1:1)*bend;
@@ -658,7 +667,7 @@
     pad.rotation.x=swing*(.65*travel-.44)-.392*air;
    }
    const glance=soft===1?clamp(1-(t-.57)/1.06):0;
-   mount(dt,sway,pulse,air,drive,fast,glance*glance*(3-2*glance));
+   mount(dt,sway,pulse,air,drive,fast,glance*glance*(3-2*glance),pose,brace);
    silkMotion(dt,t,air,drive,fast,pulse,soft);
   }
   update(0,8,0,0,false,0);

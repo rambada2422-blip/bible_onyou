@@ -254,7 +254,13 @@
    head.rotation.x-=hello*.07;
    chest.rotation.z-=hello*.046;
    const knee=.310*lift+.117*reach+.091*impact+.036*swinging*wave(p)+.075*happy*max(0,cos(dial));
-   crouch(knee,knee*.41);
+   const flight=state.hop||{},jump=flight.air||0,settle=sin(PI*(flight.land||0)/.24),arc=smooth(flight.spin||0);
+   const fold=quiet?0:sin(PI*arc);
+   crouch(knee+.19*settle+.21*jump,knee*.41+settle*.078);
+   if(jump>0){
+    for(const limb of legs){limb.hip.rotation.x-=jump*(limb===legs[0]?.83:.29)+fold*.36;limb.knee.rotation.x+=jump*.51}
+    head.rotation.x+=fold*.32;chest.rotation.x+=.12*jump+.23*fold
+   }
    if(cheer&&!quiet)rig.position.y+=.18*wave(p)**3/scale;
    chestOrigin.copy(chest.position).add(rig.position);
    chestInv.copy(chest.quaternion).invert();
@@ -280,6 +286,7 @@
      if(side<0)point.lerp(aim.set(-.357+.121*sin(t*10.6),1.517+.046*cos(t*10.6),.15),hello);
      else point.lerp(aim.set(.163,.874,.195),hello*.9);
     }
+    if(jump>0&&!work&&!take)point.lerp(aim.set(side*(.61-.28*fold),1.19+side*.25-.48*fold,.14+.13*side),jump);
     pose(arm,point,max(happy,hello),running*(arm.side<0&&carry?.16:1));
    }
    const left=arms[0].side>0?hands[0]:hands[1],right=arms[0].side<0?hands[0]:hands[1];
@@ -309,6 +316,11 @@
     shadow.position.set(footPos.x,.012,footPos.z+.033);
     shadow.material.uniforms.alpha.value=.5*sat((.27-footPos.y)/.17);
    }
+   const angleX=quiet?0:2*PI*arc,center=.77;
+   body.rotation.set(angleX,PI,.15*jump*turn,'YXZ');
+   body.position.set(0,center*(1-cos(angleX))+jump*(quiet?.25:1.13),center*sin(angleX));
+   for(const shadow of bootShade)shadow.visible=jump<.01;
+   baseShade.visible=jump<.01;
    baseShade.material.uniforms.alpha.value=.3-.1*happy;
   }
   function dispose(){

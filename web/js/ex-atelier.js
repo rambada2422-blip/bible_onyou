@@ -8,6 +8,12 @@
    clamp=(x,a=0,b=1)=>min(b,max(a,x)),range=n=>Array.from({length:n},(_,i)=>i);
  const colors=[0x1486bc,0xde3644,0x9a4abd,0xffe3a3],marks=['○','▲','◆','✚'];
  const css=`
+.exCamp.atelier3d .atPeak button.atFly{position:absolute;left:0;top:0;z-index:4;white-space:nowrap;color:#fff2c8;min-height:41px;font-size:clamp(13px,3.9cqw,17px);font-weight:900;padding:5px 12px;line-height:1.1;border:1.5px solid #ffe3a0;border-radius:22px;background:linear-gradient(#186f79,#0d3652);box-shadow:inset 0 2px 0 #c4fdf625,0 3px 6px #14112550;touch-action:none}
+.exCamp.atelier3d .atPeak button.atFly.atGold{color:#271234;background:linear-gradient(#fffabe,#ffbe44);box-shadow:0 0 12px #ffef80}
+.exCamp.atelier3d .atPeak button.atFly.won{color:#ffefb1;background:#083b4ed4}
+.exCamp.atelier3d .atPeak .atPrize{visibility:hidden}
+.exCamp.atelier3d .ecTile[data-beacon]{outline:4px solid #fff481;outline-offset:-3px;box-shadow:inset 0 0 10px #ffca32,0 0 12px #ffc636}
+@container(max-height:462px){.exCamp.atelier3d .atPeak button.atFly{min-height:33px;padding:4px 8px;font-size:13px}}
 .exCamp.atelier3d .atPeak button.atNeedle{position:absolute;z-index:3;bottom:4%;left:0;max-width:42%;font-size:clamp(13px,3.54cqw,17px);font-weight:900;white-space:nowrap;border:1px solid #fdf3ae;border-radius:18px;padding:6px 12px;background:linear-gradient(#107775,#0c3042);color:#fff2b6;box-shadow:0 3px #08253b,inset 0 1px #a5ffff99;min-height:38px}
 .exCamp.atelier3d .atPeak button.atNeedle:disabled{background:#143351c9;color:#fff4dc;opacity:.95}
 .exCamp.atelier3d.ecLoom .atPeak .atPrize{display:none}
@@ -1126,6 +1132,82 @@
    if(e.detail>0&&loom&&!reduced)return;
    control()
   });
+  // Direct control of the hero. Tap twice or hold, sweep and release.
+  // A weave must still go through the board's validation, including colour.
+  const fly=document.createElement('button');fly.className='atFly';fly.type='button';dais.append(fly);
+  const jumpSpan=1.22;
+  let stunt=null,grip=null,beacon=(!loom&&s.flyBeacon?.key===challengeKey()&&Number.isFinite(s.flyBeacon.left)&&s.flyBeacon.left>0)?s.flyBeacon:null,highlight=null,skipClick=false;
+  const sweet=()=>stunt&&!stunt.hit&&stunt.u>=.20&&stunt.u<=.64;
+  function beginFly(){
+   if(root.closest('[inert]')||s.phase==='won'||grip)return;
+   if(stunt){
+    if(!sweet())return;
+    stunt.hit=true;stunt.at=stunt.u;api.fx('good');sparkPower=.78;
+    return
+   }
+   stunt={key:challengeKey(),u:0,at:0,hit:false,pull:0,colour:s.picked};
+  }
+  function finishFly(a){
+   if(!a.hit){slip=.28;api.hint('금빛으로 바뀔 때 한 번 더 눌러 봐!');return}
+   if(a.key!==challengeKey()||s.phase==='won')return;
+   flourish=.86;sparkPower=.69;
+   if(s.flyRound===a.key){api.hint('착지 성공! 다음 판에서 또 도전해 봐.');return}
+   if(loom){
+    if(s.phase!=='work'||shuttleTrip||s.picked!==a.colour)return;
+    const i=s.pattern.findIndex((c,j)=>!s.filled[j]&&c===a.colour);
+    if(i<0){api.hint('다른 색 실을 고르고 도전해 봐!');return}
+    const b=target.querySelector('[data-cell="'+i+'"]');
+    if(!b)return;
+    b.click();if(!s.filled[i])return;
+    announce('회전 매듭! 한 칸 완성',1.1)
+   }else{
+    s.flyBeacon=beacon={key:a.key,hits:s.hits,left:3.6};
+    api.hint('별빛 착지! 빛나는 그림을 찾아봐.');
+    announce('별빛 길잡이!',1.08)
+   }
+   s.flyRound=a.key;s.landings=(s.landings||0)+1;
+  }
+  fly.addEventListener('pointerdown',e=>{
+   e.stopPropagation();if(!e.isPrimary||e.button!==0||grip)return;
+   skipClick=true;const fresh=!stunt;beginFly();
+   if(fresh&&stunt){grip={id:e.pointerId,x:e.clientX,y:e.clientY};fly.setPointerCapture(e.pointerId)}
+  });
+  fly.addEventListener('pointermove',e=>{
+   if(grip?.id!==e.pointerId||!stunt)return;
+   stunt.pull=clamp(Math.hypot(e.clientX-grip.x,e.clientY-grip.y)/max(52,dais.clientWidth*.33));
+  });
+  fly.addEventListener('pointerup',e=>{
+   if(grip?.id!==e.pointerId)return;
+   grip=null;if(sweet())beginFly()
+  });
+  for(const kind of ['lostpointercapture','pointercancel'])fly.addEventListener(kind,e=>{if(grip?.id===e.pointerId)grip=null});
+  fly.addEventListener('click',e=>{e.stopPropagation();if(!e.detail||!skipClick)beginFly();skipClick=false});
+  function directMotion(dt){
+   if(stunt){
+    stunt.u+=dt/jumpSpan;
+    if(stunt.key!==challengeKey()||s.phase==='won'){stunt=null;grip=null}
+    else if(stunt.u>=1){
+     const a=stunt;stunt=null;grip=null;finishFly(a);
+    }
+   }
+   const win=s.flyRound===challengeKey(),hot=sweet();
+   fly.classList.toggle('atGold',!!hot);fly.classList.toggle('won',win&&!stunt);
+   nameTag(fly,stunt?(stunt.hit?'회전!':hot?(grip?'지금 떼기':'한 번 더!'):stunt.u>.64?'착지':'준비…'):
+    win?(loom?'매듭 ✓':'길잡이 ✓'):(loom?'회전 매듭':'별빛 도약'));
+   let next=null;
+   if(beacon){
+    if(beacon.hits!==s.hits||beacon.key!==challengeKey()||beacon.left<=0){beacon=null;delete s.flyBeacon}
+    else if(s.phase==='play'){
+     beacon.left-=dt;
+     const i=s.pairs?s.board.findIndex((v,j)=>!s.done.includes(j)&&!s.open.includes(j)&&(!s.open.length||s.board[s.open[0]]===v)):s.seq[s.hits];
+     next=target.querySelector('[data-index="'+i+'"]')
+    }
+   }
+   if(next!==highlight){
+    highlight?.removeAttribute('data-beacon');highlight=next;
+    next?.setAttribute('data-beacon','')
+   }
+  }
   function peakResult(tag){
    if(tag==='bad'){slip=.45;return}
    if(tag!=='win'&&tag!=='good')return;
@@ -1137,6 +1219,7 @@
    catchTime=.8;
   }
   function skill(dt){
+   directMotion(dt);
    const q=quest();slip=max(0,slip-dt);locked=max(0,locked-dt);
    pulse=max(0,pulse-dt);catchTime=max(0,catchTime-dt);pinch=max(0,pinch-dt);
    flight=max(0,flight-dt);leap=max(0,leap-dt);
@@ -1287,7 +1370,12 @@
    const pop=reduced?0:sin(PI*clamp(leap/.72)),hop=reduced?0:sin(PI*clamp(flight/.71)),cheer=reduced?0:sin(PI*clamp(pulse/1.32));
    const threadReach=reduced?0:shuttleTrip?sin(PI*clamp(1-shuttleTrip.left/.92)):glide/.65;
    const jump=max(pop,hop),reach=loom?(charge?1:max(threadReach,pinch/.65)):max(threadReach,jump);
-   let x=ax,ground=level;
+   const cycle=stunt?clamp(stunt.u):0,windup=sin(PI*clamp(cycle/.12));
+   const v=clamp((cycle-.085)/.80),sail=sin(PI*v),lifted=reduced?0:sail;
+   const ease=stunt?.hit?clamp((cycle-stunt.at)/(.94-stunt.at)):0;
+   const flip=reduced?0:ease*ease*(3-2*ease),tuck=sin(PI*flip);
+   const dip=sin(PI*clamp((cycle-.84)/.16)),pull=stunt?.pull||0;
+   let x=ax+lifted*w*(loom?.195+.064*pull:.337+.04*pull),ground=level;
    if(!loom){
     const {bird,halo,pickup,gl}=stageView;
     const across=(s.ledges||0)%3;
@@ -1322,20 +1410,21 @@
    }else{
     const {wx,wy,wheel,yarn,radius}=stageView;
     ground+=unit*.08;
-    wheel.rotation.z=spin;
-    yarnM.color.setHex(quest().won?0xffc84a:colors[s.picked]||cream);
+    wheel.rotation.z=spin+TAU*flip+lifted*(pull*4+1.68);
+    yarnM.color.setHex(quest().won||stunt?.hit?0xffc84a:colors[s.picked]||cream);
     for(const [i,d] of yarn.entries()){
      const u=i/(yarn.length-1),sway=sin(u*PI),tx=x+.136*unit;
-     d.position.set(tx+(wx-tx)*u,ground+unit*(.408+.095*reach)*(1-u)+wy*u-sway*unit*(charge?.028:.105)+sway*.021*unit*sin(now*7+u*TAU),27);
+     d.position.set(tx+(wx-tx)*u,ground+unit*(.408+.095*reach+.21*lifted)*(1-u)+wy*u-sway*unit*(charge?.028:.105)+sway*.021*unit*sin(now*7+u*TAU),27);
      d.scale.set(.011*unit,.0095*unit,.0095*unit);
     }
    }
-   aura.material.opacity=.22+.4*cheer+.26*jump;
-   shade.position.set(x,ground+2,54);shade.material.opacity=.83-jump*.44;
-   const mood=slip>0?'wonder':pulse>0?'smile':reach>.1?'attentive':'base';
+   aura.position.x=x;
+   aura.material.opacity=.22+.4*cheer+.26*jump+.35*lifted;
+   shade.position.set(x,ground+2,54);shade.material.opacity=.83-jump*.44-.41*lifted;
+   const mood=slip>0?'wonder':pulse>0||stunt?.hit?'smile':reach>.1?'attentive':'base';
    if(lastMood!==mood){lastMood=mood;hero.express(mood);if(faces?.material)heroMats.add(faces.material)}
    const {head,chest,legs,arms}=parts;
-   hero.update(reduced?0:dt,hop*2);
+   hero.update(reduced?0:dt,hop*2+lifted*2.4);
    actor.position.set(r.x+x,r.y+ground+unit*(.187*jump+.023*cheer),22);
    actor.rotation.y=loom?.57+.13*reach:.41+.42*jump+.12*sin(now*.89);
    actor.rotation.z=-.075*jump+.09*slip*sin(now*21);
@@ -1357,8 +1446,26 @@
     leg.hip.rotation.x=-pop*(leg.hip.position.x>0?.99:.37);leg.knee.rotation.x=pop*1.21;
     leg.foot.rotation.x=-pop*.37;
    }
+   const uniform=unit*(loom?.707:.693)/bodyHeight;
+   actor.scale.set(uniform*(1+.08*dip),uniform*(1-.165*dip-.085*windup),uniform);
+   if(stunt&&!reduced){
+    actor.position.y+=unit*((loom?.107:.176)*lifted-.042*windup);
+    actor.rotation.y+=TAU*flip+lifted*.78;
+    actor.rotation.z+=.23*lifted*(v*2-1);
+    chest.rotation.x+=.35*windup+.29*dip+.17*tuck;head.rotation.x-=.14*lifted;
+    for(const leg of legs){
+     leg.hip.rotation.x-=lifted*(leg.hip.position.x>0?.96:.24)+dip*.32;
+     leg.knee.rotation.x+=.99*lifted+.53*dip;
+     leg.foot.rotation.x-=lifted*.45
+    }
+    for(const arm of arms){
+     arm.sh.rotation.z+=arm.side*lifted*(1.25-.85*tuck);
+     arm.sh.rotation.x-=lifted*(arm.side>0?1.21:.21)+windup*.29;
+     arm.el.rotation.x-=tuck*.72
+    }
+   }
    for(let i=0;i<flakes.length;i++){
-    const f=flakes[i],a=i*2.4,q=(now*.42+i*.414)%1,power=max(cheer,jump,reach*.5);
+    const f=flakes[i],a=i*2.4,q=(now*.42+i*.414)%1,power=max(cheer,jump,reach*.5,lifted);
     f.visible=!reduced&&power>0;
     if(!f.visible)continue;
     f.position.set(x+unit*(.2+.21*q)*cos(a),ground+unit*(q*.74+.07),86);
