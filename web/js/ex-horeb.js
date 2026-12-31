@@ -182,11 +182,31 @@
    if(p.home){dest=home;return}
    dest=p;
   }
+  // The string joins the actual sheep under the finger, in stroke order.
+  // Each animal can earn its ribbon once, and only after entering its pen.
+  function braid(list,homeward){
+   const animals=list.filter(a=>free.includes(a)&&!a.follow);
+   if(wait||!animals.length)return;
+   const t=api.time();
+   for(const [i,a] of animals.entries()){
+    join(a);a.archAt=t+.13*i;
+    if(animals.length>=2)a.ref.ribbon=3+min(animals.length,5)
+   }
+   s.links=(s.links||0)+1;s.strung=max(s.strung||0,animals.length);
+   s.weaveAt=t;callAt={x:hero.x,z:hero.z,t};s.gust=max(s.gust||0,2.33);
+   if(!target())d.flash=1;
+   if(dest?.follow)dest=null;
+   if(homeward){
+    choose(home);s.quest.runHome=true;
+   }
+   emit('',hero,'whistle');
+   speak(animals.length+'마리 연결! '+(homeward?'우리로!':'꽃문을 골라 봐!'),hero,'stage')
+  }
   function deliver(a){
    const helped=a.ref.pupUntil>=api.time();
    if(helped){d.bonuses++;d.flash=1}
    const sprint=s.quest.crossed===1&&s.quest.until>api.time();
-   const n=s.found,bonus=10+(sprint?10:0)+(helped?25:0)+(a.bell?7:0)+min(3,party);
+   const n=s.found,bonus=10+(sprint?10:0)+(helped?25:0)+(a.bell?7:0)+min(3,party)+(a.ref.ribbon||0);
    party++;s.found++;s.total++;s.minute.value++;
    if(a.bell)s.quest.bells++;
    if(!s.quest.record){
@@ -197,7 +217,7 @@
    a.follow=false;a.home=true;a.joy=1;a.slot=n;a.speed=0;
    s.herd.splice(s.herd.indexOf(a.ref),1);
    free.splice(free.indexOf(a),1);
-   speak((sprint?'황금 질주! ':helped?'콩이와 함께! ':a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
+   speak((sprint?'황금 질주! ':a.ref.ribbon?'한 줄 몰이! ':helped?'콩이와 함께! ':a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
    if(!free.length){
     const quick=api.time()-s.quest.born<=min(24,12+stage*1.5);
     const bonus=s.quest.perfect?40:s.quest.bells>=2?30:quick?20:0;
@@ -278,7 +298,7 @@
    // Leading a large flock in one journey earns a burst of speed.
    if(followers.length>=3&&!special){special=1;s.gust=4.5;speak('세 마리 동행! 힘차게 달려!',hero,'stage')}
   }
-  return {tick,whirl,choose,archOpen,get arches(){return arches},send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
+  return {tick,whirl,braid,choose,archOpen,get arches(){return arches},send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
    get dest(){return dest},get callAt(){return callAt},get wait(){return wait},get count(){return count}};
  }
  function play(host,api,s,preview=false){
@@ -290,7 +310,7 @@
   try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:true})}
   catch(e){if(preview)throw e;return classic(host,api,s)}
   const canvas=renderer.domElement;
-  canvas.setAttribute('aria-label','호렙의 양 떼. 양이나 땅을 누르거나 방향키로 이동, 스페이스로 휘파람, R로 회전 몰이.');
+  canvas.setAttribute('aria-label','호렙의 양 떼. 여러 양을 손으로 이어 우리까지 긋기. 양이나 땅을 누르거나 방향키로 이동, 스페이스로 휘파람, R로 회전 몰이.');
   root.append(canvas);
   const add=(tag,cls,txt='')=>{const o=document.createElement(tag);o.className=cls;o.textContent=txt;root.append(o);return o};
   const stage=add('div','hb-stage'),score=add('div','hb-counter');
@@ -697,6 +717,14 @@
    breeze.value=light;speed.value=reduce?0:min(1,p.speed*.16);
    kid.update(dt,min(3.3,p.speed*.49));hero.rotation.z=0;flash(t);garden(t,dt);
    const flying=turn(t,p,dt,dx);
+   if(!reduce&&drag?.lasso){
+    const v=clamp((drag.x/w-.5)*2,-1,1);
+    kid.parts.chest.rotation.z=-v*.23;kid.parts.head.rotation.y=.54*v;
+    for(const arm of kid.parts.arms){
+     arm.sh.rotation.z=arm.side*(arm.side*v>0?1.77:.59);
+     arm.sh.rotation.x=-1.14;arm.el.rotation.x=-.27;
+    }
+   }
    for(const tail of tails)tail(light,speed.value);
    shade.position.set(p.x,.036,p.z);shade.scale.set(.64,.44,1);
    const pulse=game.callAt?(t-game.callAt.t)/.89:2;
@@ -706,8 +734,8 @@
     signal.scale.setScalar(.3+pulse*6);signal.material.opacity=.97*(1-pulse*pulse);
    }
    for(let i=0;i<halos.length;i++){
-    const a=game.flock[i],o=halos[i];o.visible=!!(a&&!a.home&&(a.follow||a.bell||a===game.dest));
-    if(o.visible){o.material.color.setHex(a.follow?0x9affdb:0xffdb36);o.position.set(a.x,.078,a.z);o.scale.setScalar(.93+.046*sin(5*light))}
+    const a=game.flock[i],o=halos[i];o.visible=!!(a&&!a.home&&(a.follow||a.bell||a===game.dest||drag?.targets?.includes(a)));
+    if(o.visible){o.material.color.setHex(a.follow?0x9affdb:drag?.targets?.includes(a)?0x5ff6ff:0xffdb36);o.position.set(a.x,.078,a.z);o.scale.setScalar(.93+.046*sin(5*light))}
    }
    const aim=game.dest;
    pointer.visible=!!aim&&aim!==game.home;
@@ -746,7 +774,7 @@
    camera.updateMatrixWorld();
    if(summer){summer.opacity=1-max(dusk,night);summer.update(light)}
    renderer.render(scene,camera);
-   if(!preview)hud(t);
+   if(!preview){hud(t);paintRope(t)}
   }
   function place(node,p,pad=42,top=54,bottom=101){
    const x=clamp(p.x,pad,w-pad),y=clamp(p.y,top,h-bottom);
@@ -818,6 +846,8 @@
    }
    const bonusReady=qt.flower&&game.dest!==game.home&&t-qt.born>1.5&&t-qt.born<5.8;
    const due=max(0,...game.flock.map(a=>!a.home&&a.ref?.pupUntil>t?a.ref.pupUntil-t:0));
+   if(drag?.lasso){say(drag.targets.length+'마리! 다른 양을 이은 뒤 우리에서 손을 떼 봐.');return}
+   if(!f&&!game.wait&&!game.dest&&!s.links&&t-qt.born<8){say('양을 손으로 쭉 이어서 우리까지 끌어 봐!');return}
    say(armed?(windowOpen?'지금 메아리를 눌러! 먼 양도 들을 수 있어.':'초록색으로 바뀌면 한 번 더 눌러 봐!'):due>0?'콩이와 함께! '+Math.ceil(due)+'초 안에 우리로 데려가면 +25점!':qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':qt.road?'꽃문으로 달려가요!':qt.until>t&&inside?'금빛 질주! 5초 안에 우리로 가면 한 마리에 +10점!':branching?(missing?'파란 문은 양을 불러요. 금빛 문은 빨리 가면 보너스!':'금빛 문으로 달려가서 5초 안에 도착해 봐요!'):inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
     missing?'다른 양도 모을까? 우리로 데려갈까?':'모두 모였어! ‘우리로’를 눌러 봐.':
     next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)?'휘파람을 불어 가까운 양을 모아 봐!':'양을 누르면 걸어가. 가까이 가서 휘파람을 불어 봐!');
@@ -849,9 +879,74 @@
     const p=limit({x:pt.x,z:pt.z});game.choose(near(p,game.home)<3.9?game.home:p);
    }
   }
-  canvas.onpointerdown=e=>{if(able()){e.preventDefault();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId};tap(e)}};
-  canvas.onpointermove=e=>{if(drag?.id===e.pointerId&&hypot(drag.x-e.clientX,drag.y-e.clientY)>10)tap(e,true)};
-  canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=()=>{drag=null};
+  const rope=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  rope.setAttribute('aria-hidden','true');
+  rope.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:1';
+  rope.innerHTML='<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#134c54" stroke-width="8"/><path stroke="#f5ffce" stroke-width="5"/><path stroke="#30cfbd" stroke-dasharray="5 10" stroke-width="3"/></g><g fill="none" stroke="#fff796" stroke-width="3"></g>';
+  const rings=rope.lastChild;
+  for(let j=0;j<9;j++)rings.append(document.createElementNS(rope.namespaceURI,'circle'));
+  if(!preview)root.append(rope);
+  let shown=null;
+  function paintRope(t){
+   if(shown&&t>shown.until)shown=null;
+   const trace=drag?.lasso?drag:shown;
+   if(!trace){rope.style.display='none';return}
+   rope.style.display='';rope.style.opacity=trace===shown?clamp((trace.until-t)*2,0,1):1;
+   const path=trace.targets.map(a=>project(a,1.11));
+   if(trace===shown)path.push(project(trace.homeward?game.home:game.hero,1.01));
+   else path.push(trace);
+   let cmd='M'+path[0].x+' '+path[0].y;
+   for(const [i,c] of [...rings.children].entries()){
+    const p=path[i];c.style.display=p?'':'none';if(!p)continue;
+    c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',i===path.length-1?13:23);
+    if(i){const q=path[i-1];cmd+=' Q'+(p.x+q.x)*.5+' '+((p.y+q.y)*.5+31)+' '+p.x+' '+p.y}
+   }
+   for(const e of rope.firstChild.children)e.setAttribute('d',cmd);
+   if(!reduce)rope.firstChild.lastChild.setAttribute('stroke-dashoffset',-t*43)
+  }
+  function strand(x,y){
+   const vx=x-drag.x,vy=y-drag.y;
+   const matches=[];
+   for(const a of game.flock){
+    if(a.follow||a.home||drag.targets.includes(a))continue;
+    const p=project(a,.87);
+    if(p.back||p.x<0||p.y<0||p.x>w||p.y>h)continue;
+    const lam=clamp(((p.x-drag.x)*vx+(p.y-drag.y)*vy)/(vx*vx+vy*vy||1),0,1);
+    if(hypot(drag.x+lam*vx-p.x,drag.y+lam*vy-p.y)<clamp(h*.065,26,48))matches.push({a,lam});
+   }
+   for(const {a} of matches.sort((a,b)=>a.lam-b.lam))drag.targets.push(a);
+   drag.x=x;drag.y=y
+  }
+  canvas.onpointerdown=e=>{
+   if(!able()||!e.isPrimary||e.button!==0)return;
+   e.preventDefault();canvas.setPointerCapture(e.pointerId);
+   const b=canvas.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+   drag={x,y,id:e.pointerId,targets:[],startX:x,startY:y};strand(x,y);
+   if(!drag.targets.length)tap(e)
+  };
+  canvas.onpointermove=e=>{
+   if(drag?.id!==e.pointerId||!able())return;
+   const b=canvas.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+   if(hypot(drag.startX-x,drag.startY-y)>10){
+    if(drag.targets.length){drag.lasso=true;strand(x,y)}
+    else tap(e,true)
+   }
+  };
+  canvas.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return;
+   if(able()&&drag.targets.length){
+    if(drag.lasso){
+     const b=canvas.getBoundingClientRect();strand(e.clientX-b.left,e.clientY-b.top);
+     const nearSign=sign.getBoundingClientRect(),goal=project(game.home,1.62);
+     const homeward=(!sign.hidden&&hypot(e.clientX-nearSign.x-nearSign.width*.5,e.clientY-nearSign.y-nearSign.height*.5)<69)||
+      (!goal.back&&hypot(goal.x-drag.x,goal.y-drag.y)<max(61,h*.096));
+     shown={targets:drag.targets,until:api.time()+.83,homeward};
+     game.braid(drag.targets,homeward);
+    }else tap(e)
+   }
+   drag=null
+  };
+  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null};
   function doSpin(){
    if(!able()||api.time()-(s.whirlAt??-10)<5)return;
    game.whirl();kid.express?.('smile',1.24)

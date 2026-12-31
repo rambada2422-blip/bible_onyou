@@ -1431,7 +1431,7 @@
   if(!Number.isInteger(s.skies))s.skies=0;
   s.landIn??=0;s.vaults??=0;s.twists??=0;
   const canTwist=o=>!!o?.sky&&!o.twirl&&o.p<.917;
-  const inReach=i=>abs(drift(i)-s.x)<(i.twirl?1.26:.455)/n();
+  const inReach=i=>!!i.laced||abs(drift(i)-s.x)<(i.twirl?1.26:.455)/n();
   let lean=0,driving=0;
   const canVault=o=>o?.stone&&!o.soar&&o.p<=.911;
   const pips=g.tag('hv-pips'),drop=g.tag('hv-drop');
@@ -1658,6 +1658,12 @@
      a.position.set(-p*(.116+.043*sin(t*5.39-p*2)),-p*(.137+.049*sin(t*5.61-p*6)),p*-.202);
      a.rotation.set(.462+.313*sin(t*7.1-5*p),.481+.17*cos(t*4+p*3),.27*sin(t*5.-p*3.44))
     }
+    if(drawNet?.dragging&&drawNet.item===first){
+     const hand=explorer.parts.arms.find(a=>a.side===1);
+     hand.sh.rotation.x=-1.08;hand.sh.rotation.z=.55+abs(drawNet.x-.5)*1.78;
+     hand.el.rotation.x=-.22;explorer.parts.chest.rotation.z+=(drawNet.x-.5)*.61;
+     explorer.parts.head.rotation.y+=clamp(.5-drawNet.x,-.4,.4)
+    }
    }else scarf.visible=false;
    basket.position.set(player.position.x+1.029*cos(turnAngle)+.068*turn,.638+lift+stride+.36*roll+sin(PI*burst/.36)*.231,(wide?.621:2.57)-sin(turnAngle));
    basket.rotation.set(.334,0,g.reduce?0:tilt+sin(t*51)*bump*.361);
@@ -1756,6 +1762,7 @@
     m.rotation.y=t*1.4;dark.rotation.x=item.p*2;dark.rotation.y=item.p*1.73;
     sparkles.rotation.y=t*2;aura.scale.setScalar((item.gold?4.7:3.13)+.29*sin(t*6));
    }
+   liftNet(t);
   }
   function cleanup(){
    env.dispose();
@@ -1788,7 +1795,7 @@
    pips.replaceChildren();for(let i=0;i<s.need&&!rest;i++)g.tag(i<s.count?'full':'','','b',pips);
    api.hint(rest?'일곱째 날은 만나를 거두지 않아요.':double?'여섯째 날은 내일 먹을 몫까지 두 배로!':
     s.items[0]?.soar?'날개가 펼쳐지면 바위를 훌쩍 넘어요!':s.items[0]?.stone?'옆길로 피하거나, 노란 점프를 눌러 넘어요!':s.items[0]?.wind?'바람이 불어! 화살표가 빛나는 길로 옮겨요.':s.items[0]?.gold?'금빛 만나가 바구니에 닿을 때 한 번 더 톡!':
-    s.mode==='share'?'가족이 먹을 만큼 모았어요!':s.ward?'이슬 방패가 돌을 한 번 막아 줘요!':s.collected<2?'노란 길을 두 번 톡톡! 회전하면 옆길 만나도 받아요.':'바위는 피하고 만나를 받아요. 5연속이면 보너스!');
+    s.mode==='share'?'가족이 먹을 만큼 모았어요!':s.ward?'이슬 방패가 돌을 한 번 막아 줘요!':s.collected<2?'만나를 손으로 끌어서 아이의 바구니에 담아요!':'바위는 피하고 만나를 받아요. 5연속이면 보너스!');
    if(rest)g.toast('일곱째 날  ·  함께 쉬어요',s.delay||4.2);
    if(s.mode==='share')g.toast(double?'내일 몫까지 모았어요!':names[s.house]+' 가족에게 '+s.need+'몫!',s.delay||1.2);
    for(const [i,b] of pile.entries())b.visible=s.mode!=='rest'&&i<26*(s.count/max(s.need,1));
@@ -1820,6 +1827,47 @@
    }
    if(tap&&item?.gold&&item.p>=.69&&item.p<=1.04&&abs(drift(item)-s.aim)<.47/n())item.timed=true;
   }
+  // A falling portion may also be caught by hand. The glowing braid is
+  // bound to the moving basket, never to a fixed lane or a saved pointer.
+  let drawNet=null;
+  const net=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  net.setAttribute('aria-hidden','true');
+  net.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;display:none';
+  net.innerHTML='<g fill="none" stroke-linecap="round"><path stroke="#0c4b55" stroke-width="6"/><path stroke="#a6fff9" stroke-width="4" stroke-dasharray="9 7"/><circle r="28" stroke="#fff3a1" stroke-width="4"/><ellipse rx="42" ry="23" stroke="#fffc9c" stroke-width="4"/></g>';
+  g.root.append(net);
+  const [strand,cord,finger,mouth]=net.firstChild.children;
+  const mouthAt=()=>{
+   const b=basket.position;
+   projected.set(b.x,b.y+.41,b.z).project(cam);
+   return {x:.5+.5*projected.x,y:.5-.5*projected.y}
+  };
+  const onBasket=(q,b)=>Math.hypot((q.x-b.x)*w,(q.y-b.y)*h)<clamp(h*.112,45,86);
+  function liftNet(t){
+   const q=drawNet;
+   if(!q||!q.dragging||q.item!==s.items[0]||!ready()){net.style.display='none';return}
+   const b=mouthAt(),p=pieces[0],X=q.x*w,Y=q.y*h;
+   net.style.display='';
+   const path='M'+p.ux*w+' '+p.uy*h+' Q'+(X+p.ux*w)/2+' '+((Y+p.uy*h)/2-41)+' '+X+' '+Y+' L'+b.x*w+' '+b.y*h;
+   strand.setAttribute('d',path);cord.setAttribute('d',path);cord.setAttribute('stroke-dashoffset',-t*81);
+   finger.setAttribute('cx',X);finger.setAttribute('cy',Y);
+   mouth.setAttribute('cx',b.x*w);mouth.setAttribute('cy',b.y*h);
+   mouth.setAttribute('fill',onBasket(q,b)?'#66ffb866':'#ff9e1430')
+  }
+  function unhook(){drawNet=null;net.style.display='none'}
+  g.on(g.canvas,'pointercancel',unhook);g.on(g.canvas,'lostpointercapture',unhook);
+  g.on(g.canvas,'pointerup',e=>{
+   const q=drawNet;
+   if(!q||e.pointerId!==q.id)return;
+   const box=g.canvas.getBoundingClientRect();
+   q.x=(e.clientX-box.x)/box.width;q.y=(e.clientY-box.y)/box.height;
+   const item=s.items[0];
+   unhook();
+   if(!q.dragging||!ready()||item!==q.item||item.stone||item.laced||item.p>.932)return;
+   if(!onBasket(q,mouthAt())){g.toast('바구니 위에서 손을 떼요!',.76);return}
+   item.laced=true;item.p=max(.78,item.p);swipe=.25;
+   explorer.express('smile',.83);explorer.act('reach');api.fx('good');
+   g.spray(basket.position.x,.99,basket.position.z,16,.64)
+  });
   function pointer(e){
    if(!e.isPrimary||!ready())return;
    if(e.type==='pointerdown')g.canvas.setPointerCapture(e.pointerId);
@@ -1827,6 +1875,16 @@
    const r=g.canvas.getBoundingClientRect();
    const y=(e.clientY-r.top)/r.height,x=(e.clientX-r.left)/r.width;
    const item=s.items.find((q,i)=>pieces[i]&&abs(pieces[i].ux-x)<min(.135,.49/n())&&abs(pieces[i].uy-y)<.157);
+   const first=s.items[0];
+   if(e.type==='pointerdown'&&first&&!first.stone&&!first.laced&&first.p<.868&&
+      (item===first||!tapNow.hidden&&abs(x-parseFloat(tapNow.style.left)/100)<.119&&abs(y-parseFloat(tapNow.style.top)/100)<.057)){
+    drawNet={item:first,id:e.pointerId,x,y,bx:x,by:y,dragging:false};
+   }
+   if(e.type==='pointermove'&&drawNet?.id===e.pointerId&&drawNet.item===first){
+    const q=drawNet;q.x=x;q.y=y;
+    if(Math.hypot((q.bx-x)*w,(q.by-y)*h)>12)q.dragging=true;
+    if(q.dragging)return
+   }
    if(e.type==='pointerdown'&&!tapNow.hidden&&abs(x-parseFloat(tapNow.style.left)/100)<.129&&abs(y-parseFloat(tapNow.style.top)/100)<.062){
     target(s.items[0]?.x??x,true);return
    }
@@ -1855,7 +1913,7 @@
     tilt+=(clamp(-d*1.7,-.28,.28)-tilt)*min(1,dt*10);
     s.next-=dt;
     if(s.next<=0){s.next+=config()[2];spawn();display()}
-    for(const item of s.items)item.p+=dt/config()[1];
+    for(const item of s.items)item.p+=dt/config()[1]*(drawNet?.dragging&&item===drawNet.item&&item.p<.773?.47:1);
     const item=s.items[0];
     if(item&&item.p>=.933){
      const caught=inReach(item);
@@ -1870,13 +1928,14 @@
        if(item.timed){s.bullseye++;s.ward=true;s.wards++}
        if(item.sky){s.skies++;s.wings=2.4}
        if(item.twirl)s.twists++;
+       if(item.laced)s.nets=(s.nets||0)+1;
        joy(item.timed||item.sky||s.count===s.need);
-       const bonus=(s.combo%5===0?2:0)+(item.timed?4:0)+(item.wind?3:0)+(item.sky?3:0)+(item.twirl?5:0);
+       const bonus=(s.combo%5===0?2:0)+(item.timed?4:0)+(item.wind?3:0)+(item.sky?3:0)+(item.twirl?5:0)+(item.laced?8:0);
        api.add(3+bonus);
        const v=basket.position;
        g.spray(v.x,1.74,v.z,item.timed||item.sky?26:16,1.14);
        if(s.count===s.need){api.add(7);s.mode='share';s.delay=1.32;s.items=[];api.fx('win')}
-       else{api.fx('good');g.toast(item.twirl?'회전 받기! +'+(3+bonus):item.sky?'새와 함께! +'+(3+bonus):item.timed?'이슬 방패! +'+(3+bonus):item.wind?'바람 돌파! +'+(3+bonus):s.combo%5===0?'5연속! +5':'한 몫! +3',.69)}
+       else{api.fx('good');g.toast(item.laced?'손으로 잡았어! +'+(3+bonus):item.twirl?'회전 받기! +'+(3+bonus):item.sky?'새와 함께! +'+(3+bonus):item.timed?'이슬 방패! +'+(3+bonus):item.wind?'바람 돌파! +'+(3+bonus):s.combo%5===0?'5연속! +5':'한 몫! +3',.69)}
        display()
       }else if(caught||!item.stone){
        if(caught&&s.ward){

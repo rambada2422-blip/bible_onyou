@@ -134,6 +134,8 @@
 .ex-ten .brick-yard button.yard-bound.ready{background:#ffdf71;color:#3f2109;box-shadow:0 0 15px #ffdf71}
 .ex-ten .brick-yard button.yard-bound[hidden],.brick-yard:has(.yard-forms:not([hidden])) .yard-bound{display:none}
 @media(max-height:500px){.ex-ten .brick-yard button.yard-bound{bottom:87px;min-height:40px;min-width:76px;font-size:15px}}
+.ex-ten .brick-yard button.yard-mark.yard-linked{background:linear-gradient(#fffce1,#ffc244);border:2px solid #fff7bd;color:#522009;text-shadow:none;box-shadow:0 0 0 4px #1f7e70,0 0 18px #ffdb42}
+
 
 
 

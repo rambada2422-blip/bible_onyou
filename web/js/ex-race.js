@@ -1705,6 +1705,300 @@
    return {go,height,crossed,animate,motion,destroy(){silk.dispose()}};
   }
   const vault=parade?null:aerial();
+  // Three gestures with independent rules. Only gameplay data expires on the
+  // 600-second clock. Pointer coordinates and held inputs never survive a pause.
+  function makeGesture(){
+   const root3=add(scene),sat=x=>clamp(x,0,1),mix=(a,b,q)=>a+(b-a)*q;
+   const mode=s.routeSkill||(s.routeSkill={wins:0,cool:0,side:1});
+   const pt3=new T.Vector3(),w3=new T.Vector3(),z3=new T.Vector3();
+   let pulling=0,shift=0;
+   const quiet=reduce?.2:1;
+   const emit=(message)=>{mode.wins++;api.fx('win');markText(message);spray(26,true);friend.express('smile',.95)};
+   if(ride){
+    // Cross the trail under the falcon, then bank back under the other wing.
+    // The player can adjust position continuously between lane centres.
+    const gilded=add(root3),hawk=add(gilded),wings=[];
+    mesh(hawk,p=>{
+     p(ball,0xa9481c,0,.04,0,.37,.32,.75);
+     p(ball,0xfff1cd,0,.105,-.32,.29,.27,.28);
+     p(cone,0xf29521,0,.093,-.49,.12,.15,.16,-PI/2);
+     for(const side of [-1,1]){
+      p(ball,0x23102a,side*.123,.123,-.388,.052,.051,.053);
+      for(let j=1;j<4;j++)p(ball,0xf9b132,j*.033*side,.013,.36,.115,.054,.63,.09,.11*j*side)
+     }
+    });
+    for(const side of [-1,1]){
+     const wing=add(hawk,.073*side,.086,0);wings.push(wing);
+     mesh(wing,p=>{
+      for(let j=0;j<10;j++){
+       const x=.115*j+.062;
+       p(ball,j%3===0?0xdd6b13:j<7?0xffc238:0xf2ead0,x*side,.087*sin(j*.36),.072*cos(j*.59),.237,.096,.73-j*.017,-.1,side*(-.28-j*.063));
+       p(ball,0x643327,(x-.052)*side,.087*sin(j*.36),-.096+.075*cos(j*.59),.18,.13,.34,-.15,side*-.49)
+      }
+     })
+    }
+    const totem=add(gilded);
+    mesh(totem,p=>{
+     for(let j=0;j<9;j++){
+      const a=j*tau/9;
+      p(rock,j%2?0xffde51:0xafffff,.86*cos(a),.81*sin(a),0,.13,.23,.115,0,0,a-.47);
+     }
+     p(rim,0xffb616,0,0,0,1.61,1.61,1);
+     p(rim,0xffefaa,0,0,0,1.43,1.43,.85);
+     for(let k=-1;k<=1;k+=2)for(let j=0;j<5;j++){
+      const h=.27-j*.04;
+      p(ball,j%2?0xeded9d:0x47cede,k*(.34-j*.052),.16-j*.12,0,h,.065,.08,0,0,.57*k);
+     }
+     p(rock,0x42fff6,0,.1,.1,.31,.73,.2);
+    },true);
+    const rays=Array.from({length:13},(_,i)=>{
+     const gem=add(root3);mesh(gem,p=>{for(const k of [-1,1])p(rock,i%3===1?0xfcffb1:0xffbb28,.145*k,0,0,.43,.08,.14,0,.68*k)},true);return gem
+    });
+    let bank=0,flight=0;
+    function steer(e,touch){
+     if(touch.axis)return;
+     const delta=e.clientX-touch.x;
+     if(abs(delta)<6&&!touch.rein)return;
+     touch.rein=clamp(touch.startX+delta*lane/(touch.w*.235),-lane,lane);
+     touch.changed=true;
+     s.lane=clamp(Math.round(touch.rein/lane),-1,1);
+    }
+    return {steer,goal:(g)=>g?.rein??lane*s.lane,offset:()=>shift,bank:()=>bank,
+     update(dt,t,here,jump){
+      mode.cool=max(0,mode.cool-dt);mode.left=max(0,(mode.left||0)-dt);
+      if(!mode.left)mode.first=0;
+      const active=touch?.rein!=null;
+      flight=min(1,flight+dt*(active?3.6:0));
+      shift=flight*1.92;
+      bank+=((active?touch.rein/lane:0)-bank)*(1-Math.exp(-dt*8));
+      const side=mode.first?-mode.first:mode.side;
+      const contact=side*s.x>lane*.66&&active&&mode.cool===0;
+      if(contact){
+       if(!mode.first){
+        mode.first=side;mode.left=3.8;markText('첫 깃털! 반대로 꺾어!');spray(9,true);api.fx('good');
+       }else{
+        mode.side=-mode.side;mode.first=mode.left=0;mode.cool=7;
+        s.power=max(s.power,1.5);s.gap=max(0,s.gap-5.5);s.charge=max(0,s.charge-2);
+        api.add(28);emit('매의 날개!  질주 +28')
+       }
+      }
+      root3.visible=mode.cool<=0&&!(s.flight?.air>0);
+      if(!root3.visible)return;
+      const u=reduce?0:t;
+      const distance=5.6+.69*sin(2.12*u),destination=bend(s.d+distance)-here+side*lane*.91;
+      gilded.position.set(destination,1.69+.13*sin(3*u),-distance);
+      hawk.position.set(-side*.75+.22*sin(u*2),2.11+.18*cos(u*3.61),-.17);hawk.scale.setScalar(1.31);
+      hawk.rotation.set(.09*sin(3*u),.24*cos(u*2.3),-.29*side+.13*sin(u*2));
+      for(let i=0;i<2;i++)wings[i].rotation.z=(i?1:-1)*(.18+.67*sin(8.12*u));
+      totem.rotation.z=-.27*u;
+      const turn=mode.first?mode.left/3.8:1;
+      totem.scale.setScalar(.84+.25*turn+.044*cos(u*7));
+      for(let i=0;i<rays.length;i++){
+       const a=rays[i],p=(i+1-(s.d*1.44)%1)/rays.length,z=p*distance;
+       a.position.set(mix(s.x,side*lane*.91,p*p*(3-2*p))+bend(s.d+z)-here,.063+.06*p,-z);
+       a.rotation.y=-.54*sin(p*PI)*side;a.scale.setScalar(1+.39*cos(19*p-6.3*u))
+      }
+      if(t<7||active||mode.first)challengeHint(mode.first?(side>0?'오른쪽':'왼쪽')+'으로 밀어!  '+mode.left.toFixed(1)+'초':(side>0?'오른쪽':'왼쪽')+'으로 밀고 반대로 꺾어 매를 따라가!');
+     }};
+   }
+   if(run){
+    // Toss a decoy scarf into an empty lane. Choose the opposite lane before
+    // the cloth touches down. The actual chariot follows it and loses speed.
+    const r=s.runaway;
+    const gem=add(root3);
+    mesh(gem,p=>{
+     p(ball,0xebb35b,0,0,0,.37,.34,.26);
+     p(rim,0xffd731,0,0,0,.54,.54,.43);
+     p(rock,0x35fff2,0,0,.096,.17,.34,.2)
+    });
+    // A continuous, double-sided silk sheet with woven edges. Its arc follows
+    // the moving chariot even while the view cuts to the rear mirror.
+    const N=32,cols=[-.55,-.46,-.39,.39,.46,.55],colors=[0xffbf21,0xfff088,0xd71623,0xe4251b,0xffed71,0xff9922];
+    const clothShape=new T.BufferGeometry(),pts=new T.BufferAttribute(new Float32Array((N+1)*cols.length*3),3);
+    const index=[],rgb=[];
+    for(let i=0;i<=N;i++)for(let j=0;j<cols.length;j++){
+     const u=i*cols.length+j,m=u+cols.length;
+     if(i<N&&j<cols.length-1)index.push(u,m,m+1,m+1,u+1,u);
+     ink.set(i===1||i===N-1||i===N-3?0xffed96:colors[j]);rgb.push(ink.r,ink.g,ink.b)
+    }
+    clothShape.setAttribute('position',pts);clothShape.setAttribute('color',new T.Float32BufferAttribute(rgb,3));clothShape.setIndex(index);
+    const silk=new T.Mesh(clothShape,glow);silk.frustumCulled=false;root3.add(silk);
+    function cast(side){
+     if(mode.cool>0||r.fail||r.catch)return false;
+     mode.cool=8;mode.cast=2.28;mode.aim=side;mode.start=s.x;
+     r.lure=side;r.lureTime=2.34;api.fx('good');
+     markText(side>0?'왼쪽으로 피해!':'오른쪽으로 피해!');friend.express('attentive',1.5);
+     return true
+    }
+    return {cast,update(dt,t,here,jump){
+     mode.cool=max(0,mode.cool-dt);const before=mode.cast||0;
+     mode.cast=max(0,before-dt);
+     const drag=touch?.cast||0,side=before>0?mode.aim:drag;
+     if(mode.cast>0&&r.fail){mode.cast=r.lureTime=0}
+     const h=1-mode.cast/2.28,flight=sat(h*1.73);
+     root3.visible=!!side;
+     if(!before&&!drag){
+      if(t<4&&!r.fail&&!r.catch)challengeHint('화면을 길게 옆으로 쓸어 빨간 천을 던져!');
+      return
+     }
+     const wind=reduce?0:t;
+     if(mode.cast>0||drag){
+      const {chest,head,arms}=friend.parts;
+      const coil=drag?.73:sin(PI*sat(flight*1.8));
+      chest.rotation.y-=side*coil*.92*quiet;head.rotation.y-=side*coil*.55*quiet;
+      const arm=arms.find(a=>a.side===-side);
+      arm.sh.rotation.z-=1.6*side*coil;arm.sh.rotation.x+=1.12*coil;
+      arm.el.rotation.x-=.44*coil;
+     }
+     for(let i=0;i<=N;i++){
+      const v=i/N;
+      const u=drag?0:sat(flight-.31*v);
+      const x=mix(drag?s.x:mode.start,side*lane,u);
+      const z=drag?1+v*2.6:.62+u*(r.horse>0?s.gap+1.5:6)+v*(.91-4*flight);
+      const y=1.83+jump*(1-u)+sin(PI*u)*2.68-.49*v+.18*sin(9*wind+v*12);
+      const xx=x+side*(.68+.38*sin(PI*v))+.32*sin(6*wind-v*6)+bend(s.d-z)-here;
+      if(i===0)gem.position.set(xx,y,z);
+      const angle=1.29*cos(5*wind-v*6)+side*.39;
+      for(let j=0;j<cols.length;j++){
+       const q=cols[j]*(.68+.23*sin(v*PI));
+       pts.setXYZ(i*cols.length+j,xx+q*sin(angle),y+q*cos(angle),z+.14*q)
+      }
+     }
+     pts.needsUpdate=true;
+     challengeHint(drag?'손을 떼고 반대쪽으로 피하자!':(side>0?'왼쪽':'오른쪽')+' 길로!  '+mode.cast.toFixed(1)+'초');
+     if(before>0&&mode.cast===0){
+      if(!r.fail&&!r.catch&&s.x*side<-.57*lane){
+       r.barrier=1.19;r.fast=max(r.fast,1.1);r.energy=min(1,r.energy+.45);
+       s.gap=min(20,s.gap+3.5);api.add(35);emit('병거가 속았어! +35');
+      }else if(!r.fail&&!r.catch)markText('다음엔 던진 쪽 반대로!',true)
+     }
+    }};
+   }
+   // A child drifting beside the wall offers a rope. The anchor points
+   // actually project from the raft and shoulder in the active chase camera.
+   const ferry=add(root3),rider=person(ferry,0,0,1,.99),tow=add(root3);
+   mesh(ferry,p=>{
+    for(let i=-2;i<=2;i++){
+     p(tub,i%2?0x98411c:0xbd6a23,.267*i,.024,0,.29,1.88-.171*abs(i),.27,PI*.5);
+     for(let j=-1;j<=1;j+=2)p(tub,0xf5ce7e,.267*i,.024,.49*j,.318,.13,.31,PI*.5)
+    }
+    for(let j=0;j<8;j++){
+     const a=j*PI/4;
+     p(ball,j%2?0xfff0be:0xd83e21,0,.593+.346*sin(a),.59+.346*cos(a),.22,.25,.26)
+    }
+    p(tub,0x583724,.48,.62,0,.068,1.75,.068);
+    for(let i=0;i<6;i++)p(cube,i%2?0xf76317:0xfdc339,.48+.056*i,1.3-.021*i,.041*sin(i),.09,.36,.08)
+   });
+   rider.g.position.y=.094;rider.g.rotation.y=PI;
+   mesh(rider.g,p=>{
+    for(const k of [-1,1]){
+     p(ball,0x391a1a,k*.12,1.566,-.354,.068,.091,.062);
+     p(ball,0xffefd7,k*.12+.013,1.585,-.381,.029,.03,.016);
+     p(ball,0x853d20,k*.125,1.651,-.342,.097,.026,.036,0,0,.16*k);
+     p(ball,0xe97755,k*.153,1.494,-.334,.082,.051,.039);
+    }
+    p(ball,0x7c2414,0,1.466,-.34,.086,.056,.041);
+    p(ball,0xfce8ce,0,1.48,-.36,.056,.021,.019);
+   });
+   const lifeRing=add(ferry);
+   mesh(lifeRing,p=>{
+    p(rim,0x22dfec,0,0,0,2,2,1,PI*.5);
+    for(let i=0;i<24;i++){
+     const a=i*tau/24;
+     p(rock,i%3?0xd3ffff:0x57cffb,cos(a),0,sin(a),.22,.13,.19)
+    }
+   },true);
+   const cords=Array.from({length:22},(_,i)=>{
+    const o=add(tow);
+    mesh(o,p=>p(tub,i%4===0?0x3d9f89:0xffe090,0,0,0,.06,1,.06),true);return o
+   });
+   styles.textContent+='.runway .rw-line-target,.runway .rw-line-home{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;color:#ffe8a5;width:clamp(56px,10vmin,85px);aspect-ratio:1;border:2px solid #fff2b8;box-shadow:0 0 11px #006497,inset 0 0 11px #ffce4a92;text-shadow:0 0 4px #002658;font-size:16px;font-family:var(--f-display)}.runway .rw-line-target:after{content:"구조";position:absolute;top:100%;background:#062b4ce6;padding:4px 10px;border-radius:17px;white-space:nowrap;border:1px solid #ffd060;font-size:14px}.runway .rw-line-home{border-style:dashed;color:#fff;border-color:#b2fff6;box-shadow:0 0 12px #26ffed,inset 0 0 15px #2ffeefbd}.runway .rw-line-home.active{background:#0f4d67ac;box-shadow:0 0 17px #fff78e,inset 0 0 15px #2ffeefbd}.runway .rw-line-target[hidden],.runway .rw-line-home[hidden]{display:none}';
+   const knot=node('rw-line-target'),home=node('rw-line-home');
+   knot.hidden=home.hidden=true;root.append(knot,home);
+   const childPoint={x:0,y:0},goalPoint={x:0,y:0},screen=new T.Vector3();
+   const unitY=new T.Vector3(0,1,0),offset=new T.Vector3(),startPoint=new T.Vector3();
+   let line=null;
+   function locate(o,world,x,y){
+    const p=screen.copy(world).project(camera);
+    o.x=(.5+p.x*.5)*x;o.y=(.5-p.y*.5)*y;
+   }
+   function put(k,p){
+    k.style.left=p.x+'px';k.style.top=p.y+'px'
+   }
+   function grab(e,r){
+    if(knot.hidden||line||host.inert||mode.cool>0)return false;
+    const gap=Math.hypot(e.clientX-r.left-childPoint.x,e.clientY-r.top-childPoint.y);
+    if(gap>max(52,knot.offsetWidth*.78))return false;
+    line={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
+    friend.express('attentive',1.4);return true
+   }
+   function drag(e,r,drop=false){
+    if(!line||line.id!==e.pointerId)return;
+    line.x=e.clientX-r.left;line.y=e.clientY-r.top;
+    if(!drop)return;
+    const won=Math.hypot(line.x-goalPoint.x,line.y-goalPoint.y)<max(74,home.offsetWidth);
+    line=null;
+    if(won){
+     s.family=min(9,s.family+1);mode.cool=6.9;mode.sail=.72;mode.side=-mode.side;
+     api.add(18);emit('손을 잡았어! 가족 +1팀  +18');
+    }else markText('아이까지 이어 봐!',true)
+   }
+   return {grab,drag,cancel(){line=null},update(dt,t,here,jump){
+    mode.cool=max(0,mode.cool-dt);mode.sail=max(0,(mode.sail||0)-dt);
+    root3.visible=t>=1.86&&(mode.cool<=0||mode.sail>0)&&s.family<9;
+    if(!root3.visible){line=null;knot.hidden=home.hidden=true;return}
+    if(!touch||host.inert)line=null;
+    const w=canvas.clientWidth,h=canvas.clientHeight,returning=mode.sail>0;
+    const side=returning?-mode.side:mode.side;
+    const u=reduce?0:t;
+    const a=returning?1-mode.sail/.72:0;
+    const b=a*a*(3-2*a);
+    camera.updateMatrixWorld();
+    const atX=side*clamp(ratio*.83+.33,.63,.74);
+    // Clamp to the visible water's edge even when the player changes lanes.
+    const anchor=pt3.set(atX,-.046+.061*sin(u*1.42),.4).unproject(camera).sub(camera.position).normalize();
+    anchor.multiplyScalar((-3.84-camera.position.z)/min(-.1,anchor.z)).add(camera.position);
+    const border=bend(s.d+3.84)-here;
+    anchor.x=clamp(anchor.x,border-4.34,border+4.34);
+    ferry.position.set(mix(anchor.x,s.x+side*.84,b),.19+.103*sin(u*4)+.67*sin(a*PI),mix(-3.84,.44,b));
+    ferry.rotation.set(.09*cos(u*3.9),-.49*side,.113*sin(u*4.1));
+    ferry.scale.setScalar((1.42-.25*sat((ratio-.63)*2))*(1-b*b));
+    rider.move(t*7,true);
+    lifeRing.position.y=.018;lifeRing.rotation.y=u*.75;
+    w3.copy(ferry.position);w3.y+=1.52*(1-b);
+    locate(childPoint,w3,w,h);
+    z3.set(s.x,1.57+jump,0);
+    locate(goalPoint,z3,w,h);
+    goalPoint.x=clamp(goalPoint.x,.19*w,.81*w);goalPoint.y=clamp(goalPoint.y,.39*h,.73*h);
+    childPoint.y=clamp(childPoint.y,.28*h,.67*h);
+    put(knot,childPoint);put(home,goalPoint);
+    knot.hidden=home.hidden=returning;
+    if(!returning)challengeHint(line?'내 캐릭터 동그라미에 놓아 줘!':'구조 원을 내 캐릭터까지 끌어와!');
+    if(line){
+     z3.set(line.x*2/w-1,1-line.y*2/h,.42).unproject(camera).sub(camera.position).normalize();
+     z3.multiplyScalar(-camera.position.z/min(-.1,z3.z)).add(camera.position)
+    }
+    const near=line&&Math.hypot(line.x-goalPoint.x,line.y-goalPoint.y)<max(74,home.offsetWidth);
+    home.classList.toggle('active',!!near);home.textContent=near?'놔!':'';
+    tow.visible=!!line||returning;
+    if(!tow.visible)return;
+    const {arms,chest,head}=friend.parts;
+    const arm=arms.find(p=>p.side===-side);
+    const cast=returning?1-b:1;
+    arm.sh.rotation.z=-side*(.46+cast);arm.sh.rotation.x=-1.23*cast;arm.el.rotation.x=-1.45+.97*cast;
+    chest.rotation.y-=side*.61*cast;head.rotation.y-=side*.34*cast;
+    if(returning)z3.x+=side*.71;
+    startPoint.copy(w3);
+    for(let i=0;i<cords.length;i++){
+     const v=(i+1)/cords.length,p=cords[i];
+     pt3.lerpVectors(w3,z3,v);pt3.y-=sin(PI*v)*(.49+.084*sin(u*8+v*7));
+     offset.subVectors(pt3,startPoint);p.position.copy(pt3).lerp(startPoint,.5);
+     p.scale.y=offset.length()+.019;p.quaternion.setFromUnitVectors(unitY,offset.normalize());
+     startPoint.copy(pt3)
+    }
+   }}
+  }
+  const gesture=parade?null:makeGesture();
   function shortcuts(e){
    if(host.inert||locked||e.repeat||e.target.closest?.('.ex-strip,.ex-stop'))return;
    const k=e.key.toLowerCase();
@@ -1719,16 +2013,38 @@
   }
   if(!parade)document.addEventListener('keydown',shortcuts);
   let touch=null;
-  canvas.addEventListener('pointerdown',e=>{if(host.inert||touch)return;canvas.setPointerCapture(e.pointerId);touch={x:e.clientX,y:e.clientY,id:e.pointerId,changed:false}});
+  canvas.addEventListener('pointerdown',e=>{
+   if(parade||host.inert||touch||e.button!==0)return;
+   canvas.setPointerCapture(e.pointerId);
+   const r=canvas.getBoundingClientRect();
+   touch={x:e.clientX,y:e.clientY,id:e.pointerId,changed:false,w:r.width,startX:s.x,rope:sea&&gesture.grab(e,r)};
+  });
   canvas.addEventListener('pointermove',e=>{
    if(host.inert||!touch||touch.id!==e.pointerId)return;
+   if(touch.rope){gesture.drag(e,canvas.getBoundingClientRect());return}
+   if(ride)gesture.steer(e,touch);
+   if(run){
+    const dx=e.clientX-touch.x;
+    if(!touch.axis&&!s.routeSkill.cool&&abs(dx)>min(106,canvas.clientWidth*.18)&&abs(dx)>abs(touch.y-e.clientY)){
+     touch.cast=Math.sign(dx);touch.changed=true;return
+    }
+    if(touch.cast){touch.cast=0;touch.changed=false}
+   }
    if(touch.y-e.clientY>38){action();touch.changed=true;touch.y=e.clientY}
    else if((ride||run)&&e.clientY-touch.y>38){(run?path:chase).dash();touch.changed=true;touch.y=e.clientY}
    const dx=e.clientX-touch.x;
-   if(abs(dx)>32){move(Math.sign(dx)*(abs(dx)>64?2:1));touch.x=e.clientX;touch.changed=true}
+   if(!ride&&!run&&abs(dx)>32){move(Math.sign(dx)*(abs(dx)>64?2:1));touch.x=e.clientX;touch.changed=true}
   });
   canvas.addEventListener('pointerup',e=>{
    if(!touch||touch.id!==e.pointerId)return;
+   if(!host.inert&&touch.rope){
+    gesture.drag(e,canvas.getBoundingClientRect(),true);touch.changed=true
+   }
+   if(run&&!host.inert){
+    const dx=e.clientX-touch.x;
+    if(abs(dx)>min(106,touch.w*.18)&&abs(dx)>abs(touch.y-e.clientY)&&gesture.cast(Math.sign(dx)))touch.changed=true;
+    else if(abs(dx)>32){move(Math.sign(dx)*(abs(dx)>64?2:1));touch.changed=true}
+   }
    if(!touch.changed&&!host.inert){
     const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*2/r.width-1;
     let best=1e9;
@@ -1739,7 +2055,9 @@
    }
    touch=null;
   });
-  canvas.addEventListener('pointercancel',e=>{if(touch?.id===e.pointerId)touch=null});
+  function release(e){if(!e||touch?.id===e.pointerId){touch=null;gesture?.cancel?.()}}
+  canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
+  const pauseCheck=new MutationObserver(()=>{if(host.inert)release()});pauseCheck.observe(host,{attributes:true,attributeFilter:['inert']});
   function objective(kind){
    const mode=s.stage%3;
    if(kind==='star'&&mode===1||kind==='special'&&mode===0)s.quest++;
@@ -1798,7 +2116,7 @@
    s.cool=max(0,s.cool-dt);s.slow=max(0,s.slow-dt);s.jump=max(0,s.jump-dt);s.power=max(0,s.power-dt);
    const speed=parade?7.65:ride?chase.velocity(dt,t,level):run?path.speed(dt,t,level):(8.8+level*.65)*(s.slow>0?.51:1);
    const ease=clamp((H-7)/15,0,1);
-   const prevX=s.x; s.x+=(s.lane*lane-s.x)*(1-Math.exp(-dt*11.2));s.d+=speed*dt;
+   const prevX=s.x,targetX=ride&&!parade?gesture.goal(touch):s.lane*lane; s.x+=(targetX-s.x)*(1-Math.exp(-dt*(touch?.rein!=null?16:11.2)));s.d+=speed*dt;
    const jump=max(ride?chase.jumpHeight(dt):(s.jump>0?sin(PI*s.jump/.92)*2.24:0),vault?.height(dt)||0);
    const here=bend(s.d);scroll.value=s.d;offset.value=here;lightTime.value=reduce?0:t;
    while(!parade&&s.next<s.d+119)generate();
@@ -1866,7 +2184,7 @@
    const lean=(s.x-prevX)/max(.01,dt);
    frame.position.y=jump;
    hero.position.set(s.x,0,0);
-   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t,vault?.motion);
+   if(ride)mount.update(dt,speed,jump,lean,s.power>0||s.fever>0,t,vault?.motion,gesture?.bank?.()||0);
    else{
     // Keep the foot-plant solver continuous even on the longest allowed frame.
     const steps=max(1,Math.ceil(dt*72)),pace=run?min(3.88,speed*.25):min(3.72,speed*.33);
@@ -1902,7 +2220,7 @@
     camera.position.set(sin(side)*radius,1.57+.31*sin(t*.59),cos(side)*radius);
     camera.rotation.set(.019,side,0,'YXZ');
     if(camera.near!==2.62){camera.near=2.62;camera.updateProjectionMatrix()}
-   }else if(ride)chase.cameraPose(t,dt,H,ratio,lean,jump,bend,basket.position);
+   }else if(ride)chase.cameraPose(t+gesture.offset(),dt,H,ratio,lean,jump,bend,basket.position);
    path?.animate(t,dt,ratio,lean,jump,speed,here);
    if(summer){
     const line=clamp(.518+.5*Math.tan(camera.rotation.x)/Math.tan(camera.fov*PI/360),.335,.544);
@@ -1926,6 +2244,7 @@
    trialGame?.animate(dt,t,here,jump,speed,lean);
    feat?.update(dt,t,here,jump,lean,speed);
    vault?.animate(dt,t,jump,lean);
+   gesture?.update(dt,t,here,jump);
    if(ride)chase.wings?.render(t,dt,here,ratio);
    samples++;if(dt>.04)slowFrames++;
    if(t-windowStart>3){
@@ -1939,7 +2258,7 @@
   try{stageChange(api.stage());frameTick(0)}catch(err){destroy();throw err}
   return {tick:frameTick,destroy};
   function destroy(){
-   locked=true;observer.disconnect();document.removeEventListener('keydown',shortcuts);
+   locked=true;pauseCheck.disconnect();observer.disconnect();document.removeEventListener('keydown',shortcuts);
    vault?.destroy();feat?.destroy();trialGame?.destroy();pools?.destroy();
    summer?.dispose();
    path?.destroy();ark?.destroy();light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();

@@ -393,7 +393,7 @@
    marker.textContent=done?'나눠 주기':'여기!';
    reach.textContent=dancing?'잘했어!':rest?'함께 쉬어요':done?'가족에게 가기':'만나로 달려!';
    reach.disabled=rest||a.mode==='dance';
-   api.hint(dancing?'다 함께 먹을 만큼 모았어요!':rest?'일곱째 날은 만나를 거두지 않고 함께 쉬어요.':done?'천막 앞 가족에게 가서 만나를 나눠요.':a.day===6?'여섯째 날! 내일 몫까지 두 배로 모아요.':'바람 질주를 두 번 톡! 토끼와 만나를 모아요.')
+   api.hint(dancing?'다 함께 먹을 만큼 모았어요!':rest?'일곱째 날은 만나를 거두지 않고 함께 쉬어요.':done?'가족에게 달려가거나 아이에게서 가족까지 그어 전달해요.':a.day===6?'여섯째 날! 내일 몫까지 두 배로 모아요.':'아이에게서 만나까지 쭉 그어 바구니를 던져요!')
   }
   function arrange(){
    for(const [i,p] of piles.entries()){
@@ -538,10 +538,103 @@
    raycast.setFromCamera({x:u*2-1,y:1-2*y},cam);
    if(raycast.ray.intersectPlane(flat,way))target(way.x,way.z)
   }
-  on(canvas,'pointerdown',e=>{if(e.button||!e.isPrimary)return;pointer=e.pointerId;canvas.setPointerCapture(pointer);move(e,true)});
-  on(canvas,'pointermove',e=>{if(e.pointerId===pointer)move(e)});
-  const stop=()=>{key.clear();pointer=null};
-  on(canvas,'lostpointercapture',stop);on(window,'blur',stop);
+  // Aim from the child's body to a live portion (or to the family).
+  // Project only visible targets. A miss always flies out and comes back empty.
+  const disc=gp(),payload=gp(disc),plumes=[];
+  mesh(disc,stick,0xb85824,0,0,0,.445,.24,.445);
+  for(let j=0;j<5;j++)mesh(disc,hoop,[0x773419,0xffb42a,0x18706e,0xe69429,0xffdc71][j],0,-.105+j*.058,0,.423+j*.014,.423+j*.014,.43).rotation.x=PI*.5;
+  for(let j=0;j<7;j++)mesh(payload,rock,j===2?pollen:frost,.245*cos(j*2.4),.16+.037*(j%3),.245*sin(j*2.4),.15,.091,.14);
+  for(const dir of [-1,1])for(let i=0;i<4;i++){
+   const q=mesh(disc,egg,i%2?ice:pollen,dir*(.65-.064*i),.077*i,-.067*i,.37,.083,.121);
+   plumes.push({q,dir,i})
+  }
+  const dots=own(new T.InstancedMesh(egg,plain,19));scene.add(dots);dots.frustumCulled=false;
+  const goalRim=mesh(scene,hoop,ice,0,.08,0,.82,.82,.82);goalRim.rotation.x=-PI*.5;
+  const arcAt=(o,u)=>new T.Vector3(
+   (a.x+.41)*(1-u)+o.x*u+.52*sin(u*PI),
+   1.08*(1-u)+(o.gift?1.1:.38)*u+(rm?.2:1.71)*4*u*(1-u),
+   a.z*(1-u)+o.z*u);
+  let aim=null;
+  function sight(e){
+   const b=canvas.getBoundingClientRect(),x=e.clientX-b.x,y=e.clientY-b.y;
+   if(!aim||blocked())return;
+   if(!aim.active&&hypot(x-aim.sx,y-aim.sy)<14)return;
+   aim.active=true;
+   let reach=min(47,max(27,h*.069)),hit=null;
+   const gift=a.mode==='share';
+   for(let i=0;i<(gift?1:piles.length);i++){
+    const q=gift?other.root:piles[i].root;
+    if(!q.visible)continue;
+    v.copy(q.position);v.y=gift?.87:.34;v.project(cam);
+    const d=hypot(x-w*(.5+v.x*.5),y-h*(.5-v.y*.5));
+    if(v.z<1&&d<reach){hit={x:q.position.x,z:q.position.z,i,gift,valid:true};reach=d}
+   }
+   raycast.setFromCamera({x:x/w*2-1,y:1-y/h*2},cam);
+   const hitFloor=raycast.ray.intersectPlane(flat,way);
+   aim.shot=hit||{x:hitFloor?clamp(way.x,-5,5):0,z:hitFloor?clamp(way.z,-8,4):-8,i:-1,valid:false}
+  }
+  on(canvas,'pointerdown',e=>{
+   if(e.button||!e.isPrimary||blocked())return;
+   pointer=e.pointerId;canvas.setPointerCapture(pointer);
+   const b=canvas.getBoundingClientRect(),x=e.clientX-b.x,y=e.clientY-b.y;
+   v.set(a.x,.93,a.z).project(cam);
+   if(!a.cast&&!soaring()&&v.z<1&&abs(x-w*(.5+v.x*.5))<clamp(h*.071,24,49)&&abs(y-h*(.5-v.y*.5))<clamp(h*.147,44,110)){
+    aim={sx:x,sy:y};target(a.x,a.z);return
+   }
+   move(e,true)
+  });
+  on(canvas,'pointermove',e=>{if(e.pointerId===pointer){if(aim)sight(e);else move(e)}});
+  on(canvas,'pointerup',e=>{
+   if(e.pointerId!==pointer||!aim||blocked())return;
+   sight(e);
+   if(aim.active&&aim.shot){
+    a.cast={...aim.shot,age:0};a.yaw=atan2(a.x-a.cast.x,a.z-a.cast.z);hold=0;
+    say(a.cast.valid?'바구니 출발!':'한 번 더 겨눠 봐!',.68);
+   }else move(e,true);
+   aim=null
+  });
+  const stop=()=>{key.clear();pointer=null;aim=null};
+  on(canvas,'lostpointercapture',stop);on(canvas,'pointercancel',stop);on(window,'blur',stop);
+  function casting(dt){
+   const c=a.cast;if(!c)return;
+   if(blocked()){delete a.cast;return}
+   c.age+=dt;
+   if(c.age>=.59&&!c.passed){
+    c.passed=true;
+    if(c.valid&&c.gift&&a.mode==='share'){
+     a.tosses=(a.tosses||0)+1;api.add(9);delete a.cast;share();say('바구니 나눔! +21',1.6);return
+    }
+    const p=piles[c.i]?.root;
+    if(!c.gift&&p?.visible&&a.mode==='pick'){
+     c.caught=true;a.tosses=(a.tosses||0)+1;
+     take(c.i,p.position);api.add(5);pick=0;
+     if(a.mode==='pick')say('공중 회수! 추가 +5',.8)
+    }
+   }
+   if(c.age>=1.23)delete a.cast
+  }
+  function sail(t){
+   const c=a.cast||aim?.shot;
+   disc.visible=!!a.cast;dots.visible=!!c;goalRim.visible=!!aim?.shot;
+   if(!c)return;
+   const u=a.cast?clamp(c.age/.59,0,1)-clamp((c.age-.59)/.64,0,1):1;
+   if(a.cast){
+    disc.position.copy(arcAt(c,u));disc.rotation.set(.21,rm?0:c.age*9,.22*sin(PI*u));payload.visible=!!(c.caught||c.gift);
+    for(const {q,dir,i} of plumes)q.rotation.z=dir*(.17+.25*sin(t*13-i*.6)+i*.09);
+    if(!rm)held.root.rotation.x+=.24*sin(PI*clamp(c.age/.51,0,1));
+   }else{
+    goalRim.position.set(c.x,.106,c.z);goalRim.material=c.valid?pollen:ice;
+    goalRim.scale.setScalar(.61+.06*sin(t*7));if(!rm)held.root.rotation.z-=.14
+   }
+   const colour=c.valid?ice.color:pollen.color;
+   for(let i=0;i<19;i++){
+    const v=a.cast?clamp(u+(c.passed?1:-1)*i*.019,0,1):i/18;
+    dummy.position.copy(arcAt(c,v));dummy.rotation.set(0,0,0);
+    dummy.scale.setScalar(a.cast?.088*(1-i/19):.058+.017*sin(t*4+i));
+    dummy.updateMatrix();dots.setMatrixAt(i,dummy.matrix);dots.setColorAt(i,i%3===0?frost.color:colour)
+   }
+   dots.instanceMatrix.needsUpdate=dots.instanceColor.needsUpdate=true
+  }
   on(scout,'click',scoutRun);on(reach,'click',go);on(wind,'click',dash);
   on(window,'keydown',e=>{
    if(host.inert||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -614,7 +707,7 @@
   function tick(dt){
    const t=rm?0:api.time();hold=max(0,hold-dt);toast.hidden=hold<=0;
    pick=max(0,pick-dt);cheer=max(0,cheer-dt);fly=max(0,fly-dt);a.boost=max(0,a.boost-dt);a.cd=max(0,a.cd-dt);
-   const run=update(dt);rabbitStep(dt,t);
+   casting(dt);const run=update(dt);rabbitStep(dt,t);
    for(const [i,x] of drapes.entries())x.position.y=3.97+.044*sin(t*4.86+i*.51);
    for(const [i,x] of baubles.entries())x.scale.setScalar(1.42+.245*cos(t*5+i*17.2));
    held.root.position.set(a.x,0,a.z);held.root.rotation.y=a.yaw;
@@ -632,8 +725,8 @@
     if(cheer>0)other.root.rotation.z=.08*sin(t*14);else other.root.rotation.z=0
    }
    ash.position.set(a.x+.11,.018,a.z);
-   held.update(dt,t,{speed:run,action:cheer>0||arc>0?'cheer':pick>0?'take':run?'run':'idle',phase:cheer>0?1-cheer/1.89:arc>0?u:1-pick/.54,wind:a.boost>0?1:.08,greeting:api.time()<2&&a.boost<=0});
-   glide(t,age,held.root.position.y);
+   held.update(dt,t,{speed:run,action:a.cast||aim?.active?'cheer':cheer>0||arc>0?'cheer':pick>0?'take':run?'run':'idle',phase:a.cast?clamp(a.cast.age/.81,0,1):aim?.active?.31:cheer>0?1-cheer/1.89:arc>0?u:1-pick/.54,wind:a.boost>0?1:.08,greeting:api.time()<2&&a.boost<=0});
+   glide(t,age,held.root.position.y);sail(t);
    other.update(dt,t,{speed:0,action:cheer>0?'cheer':'idle',phase:cheer>0?1-cheer/1.89:0,greeting:a.mode==='share'||a.mode==='rest'});
    wind.textContent=canFly()?'날개 점프':age<1.29?'활강 중!':a.boost>0&&a.cd>0?'질주 중!':a.cd>0?'질주 '+Math.ceil(a.cd)+'초':'바람 질주';
    wind.classList.toggle('ready',!!canFly()&&!blocked());
@@ -691,7 +784,7 @@
    cam.updateMatrixWorld();sky.update(t);butterflies(t);
    v.copy(dest);v.y=a.mode==='share'?1.89:.88;v.project(cam);
    const left=(.5+v.x*.5)*w,top=(.5-v.y*.5)*h;
-   marker.hidden=arc>.03||blocked()||v.z>1||top>h*.81||left<16||left>w-16||top<45;
+   marker.hidden=!!aim?.active||!!a.cast||arc>.03||blocked()||v.z>1||top>h*.81||left<16||left>w-16||top<45;
    marker.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px) translate(-50%,-100%)';
    for(const updateBatch of compact)updateBatch();
    renderer.render(scene,cam)

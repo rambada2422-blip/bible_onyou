@@ -643,8 +643,15 @@
     a.scale.setScalar(size);
     a.rotation.set(.52-.14*blend-.18*air-.13*l.cast,
      PI+.186*sin(t*1.53)+(l.quiet?0:turn*TAU)+l.aim*.82*l.cast,.30*air*(f>0?1:-1)-l.aim*l.cast*.25,'YXZ');
-    passenger.update(dt,t,{hop:{air:.43*air},speed:air*.84,action:air>.12?'cheer':blend>.91?'take':joy>0||victory?'cheer':l.cast>0||gesture>0?'take':'idle',
-     greeting:t<2.32&&!kick&&!l.cast,phase:air>.12?.4:blend>.91?.4:l.cast?1-l.cast:joy>0?1-joy/1.4:victory?prize:gesture>0?1-gesture/1.11:.5,wind:.64+.36*air});
+    if(l.ride&&!l.quiet){
+     const {x:sx,z:sz,l:lift,u,angle}=l.ride;
+     const v=clamp(min(u,1-u)*7,0,1);
+     a.position.lerp(new T.Vector3(sx,.67+.26*lift,sz),v);
+     a.rotation.set(.48-.13*lift,PI+.46*sin(angle)*v,.21*lift*cos(t*5),'YXZ');
+     a.scale.setScalar(home+v*(1.71-home))
+    }
+    passenger.update(dt,t,{hop:{air:.43*air},speed:l.ride?.23:air*.84,action:l.ride?'cheer':air>.12?'cheer':blend>.91?'take':joy>0||victory?'cheer':l.cast>0||gesture>0?'take':'idle',
+     greeting:t<2.32&&!kick&&!l.cast&&!l.ride,phase:l.ride?.21+.67*l.ride.u:air>.12?.4:blend>.91?.4:l.cast?1-l.cast:joy>0?1-joy/1.4:victory?prize:gesture>0?1-gesture/1.11:.5,wind:.64+.36*air});
     l.lead.copy(a.position);l.lead.y+=.79*size;
    }
    for(const [j,w] of [wave,other].entries()){
@@ -1998,6 +2005,15 @@
      api.hint(camp?'장막을 누르고 공중제비! 빛날 때 한 번 더!':'점프 킥으로 물길 돌리기! 빛날 때 한 번 더!');
     }
    }
+   if(!s.done&&(swipe?.drag||(!ride&&!steering&&!motor.jump&&!inAir()&&!aimed&&
+     (camp?tether()&&time<14:!s.turns&&course<=3)))){
+    const instructions=swipe?.drag?(swipe.legal?(camp?'지금 놓으면 밧줄 출발!':'손을 떼면 물이 흘러요!'):
+     camp?'가운데 샘까지 당겨 봐!':'옆 칸으로! 꺾이는 모양을 봐!'):
+     camp?'장막을 샘으로 당겨 밧줄 타기!':'왼쪽에서 시작해 빛을 따라 그려!';
+    api.hint(instructions);
+    if(swipe?.drag)quest(instructions,swipe.legal?1:.43,swipe.legal);
+   }
+   if(motor.ride)api.hint(camp?'밧줄을 타고 바위를 넘어!':'파도를 타고 나무까지!');
    gesture=max(0,gesture-dt);
    const message=faceNow()?null:!prompt.hidden?prompt:!toast.hidden?toast:null;
    const line=message?message.textContent:guideText.textContent;
@@ -2022,7 +2038,7 @@
   const inAir=()=>camp&&!!s.falcon?.air;
   const level=()=>reduced?.5:.5+.488*sin(2.087*api.time()-.96);
   function usePower(){
-   if(poison()||freeze||s.done||inAir()||(camp&&faceNow()))return;
+   if(poison()||freeze||s.done||inAir()||(camp&&faceNow())||swipe||ride)return;
    if(camp){
     if(s.falcon.used||!s.jars)return;
     aimed=!aimed;
@@ -2198,7 +2214,7 @@
    targetPos.set(x,.28,z);
   }
   function tryJump(){
-   if(poison()||freeze||s.done||inAir()||aimed)return;
+   if(poison()||freeze||s.done||inAir()||aimed||swipe||ride)return;
    const j=motor.jump;
    if(j){
     if(j.age>=.21&&!j.landed&&!j.perfect){
@@ -2291,11 +2307,13 @@
   }
   const ro=new ResizeObserver(size);ro.observe(root);size();
   function look(){
+   const glide=motor.ride&&!reduced?motor.ride.l:0;
    const orbit=reduced?0:(s.done?.135*sin(PI*min(1,freeze/1.35)):.025*sin(time*.36))+motor.bank;
-   const incline=angle+(reduced?0:.009*sin(time*.76))-.41*Math.abs(orbit)-motor.follow*.039;
-   const y=camp?.36:.12;
-   const zoom=1+(s.done&&!reduced?.06*sin(PI*min(1,freeze/1.35)):0)+motor.follow*(camp?.072:.083);
-   const track=shiftX+motor.follow*clamp(motor.lead.x*.112,-.49,.49),depth=shiftZ+motor.follow*clamp(motor.lead.z*.086,-.49,.49);
+   const incline=angle+(reduced?0:.009*sin(time*.76))-.41*Math.abs(orbit)-motor.follow*.039-glide*.319;
+   const y=(camp?.36:.12)+glide*(camp?1.68:1.11);
+   const zoom=1+(s.done&&!reduced?.06*sin(PI*min(1,freeze/1.35)):0)+motor.follow*(camp?.072:.083)+glide*(camp?.77:.59);
+   let track=shiftX+motor.follow*clamp(motor.lead.x*.112,-.49,.49),depth=shiftZ+motor.follow*clamp(motor.lead.z*.086,-.49,.49);
+   if(glide){track+=(motor.ride.x-track)*glide*.86;depth+=(motor.ride.z-depth)*glide*.83}
    if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
    camera.position.set(track+30*cos(incline)*sin(orbit),30*sin(incline)+y,30*cos(incline)*cos(orbit)+depth);
    camera.lookAt(track,y,depth);
@@ -2355,8 +2373,174 @@
    wheel.style.setProperty('--reach','0px');wheel.hidden=false;
    return true;
   }
+  // 6 traces a physical watercourse. 8 pulls a tent line and rides it once.
+  // The projected line lies in the scene and stays anchored across resizes.
+  const guidePath=group(scene),inkPath=group(scene),cord=group(scene);
+  const stream=new T.MeshBasicMaterial({color:0x53ffff,side:T.DoubleSide,transparent:true,opacity:.86,depthWrite:false});
+  const bands=new T.BufferGeometry(),strand=new T.BufferAttribute(new Float32Array(96*6),3),faces=[];
+  for(let k=0;k<190;k+=2)faces.push(k,k+1,k+2,k+1,k+3,k+2);
+  bands.setAttribute('position',strand);bands.setIndex(faces);
+  const glowTrack=new T.Mesh(bands,stream);glowTrack.frustumCulled=false;glowTrack.renderOrder=3;
+  inkPath.add(glowTrack);
+  const jewel=make(),inner=make(),curl=make();
+  for(let i=0;i<6;i++){
+   const a=i*PI/3;
+   jewel.nug(i%2?'#f69a29':'#ffe079',.26*sin(a),0,.26*cos(a),.15,.08,.19,0,a);
+  }
+  jewel.hoop('#ffe574',0,.04,0,.384,.029);
+  jewel.nug('#fffbcb',0,.07,0,.16,.24,.16);
+  inner.hoop('#0e4351',0,0,0,.49,.094);
+  inner.hoop('#61ffff',0,.035,0,.48,.048);
+  const compass=inner.mesh(guidePath),tip=jewel.mesh(inkPath);
+  const links=Array.from({length:9},(_,i)=>dot(inkPath,i%3?white:gem));
+  curl.hoop('#effffc',0,0,0,.54,.062);
+  curl.hoop('#25dddd',0,.055,0,.43,.08);
+  curl.nug('#0292b0',0,0,0,.61,.09,.63);
+  for(let i=-2;i<=2;i++)curl.nug('#f6ffdd',i*.16,.13,-.22,.09,.13+.085*cos(i),.24);
+  const surfer=curl.mesh(cord);
+  const pulley=make();pulley.rod('#a64b17',[-.55,0,0],[.55,0,0],.084);
+  for(const d of [-1,1]){
+   pulley.rod('#fff08d',[d*.51,0,0],[0,.33,0],.035);
+   pulley.rod('#d09835',[d*.34,0,0],[d*.34,-.51,0],.03);
+   pulley.nug('#09a7bb',d*.47,.012,0,.118,.125,.119);
+  }
+  const trolley=pulley.mesh(cord);
+  let swipe=null,ride=null;
+  const tether=()=>camp&&s.jars>0&&!s.done&&!s.falcon?.air&&!aimed&&s.cableRound!==s.round&&!faceNow()&&!keys.size&&!game.routePath().length;
+  function prepareStroke(e,i){
+   if(swipe||ride||motor.jump||aimed||inAir()||!e.isPrimary||s.done)return false;
+   if(camp?(!tether()||!s.waiting.includes(i)):i!==s.route[0])return false;
+   swipe={id:e.pointerId,round:s.round,route:[i],x:e.clientX,y:e.clientY,drag:false,legal:false,at:board.center(i)};
+   canvas.setPointerCapture(e.pointerId);
+   return true;
+  }
+  function traceDrag(e){
+   const a=swipe;if(!a||a.id!==e.pointerId)return;
+   if(poison()||s.done||freeze||inAir()||aimed||a.round!==s.round||motor.jump){swipe=null;return}
+   if(!a.drag&&hypot(e.clientX-a.x,e.clientY-a.y)<10)return;
+   a.drag=true;
+   const r=canvas.getBoundingClientRect();
+   vector.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+   ray.setFromCamera(vector,camera);ray.ray.intersectPlane(ground,point);
+   const v=board.size;
+   if(camp){
+    const x=clamp(point.x,-5.3,5.3),z=clamp(point.z,-5.3,5.3);
+    a.at=[x,z];a.legal=hypot(x,z)<v*1.15;return;
+   }
+   const route=a.route,dx=point.x-a.at[0],dz=point.z-a.at[1];
+   const steps=clamp(Math.ceil(hypot(dx,dz)/v*3),1,30);
+   for(let j=1;j<=steps;j++){
+    const x=floor((a.at[0]+j/steps*dx)/v+s.n/2),z=floor((a.at[1]+j/steps*dz)/v+s.n/2);
+    if(x<0||x>=s.n||z<0||z>=s.n)continue;
+    const dest=x+z*s.n,prev=route.at(-1);if(prev===dest)continue;
+    if(route.at(-2)===dest){route.pop();continue}
+    if(route.includes(dest)||Math.abs(prev%s.n-x)+Math.abs(floor(prev/s.n)-z)!==1)continue;
+    route.push(dest);
+   }
+   a.at=[point.x,point.z];a.legal=game.drawChannel(route,true);
+  }
+  function releaseStroke(e){
+   traceDrag(e);
+   const a=swipe;if(!a||a.id!==e.pointerId)return;
+   swipe=null;
+   const dest=a.route[0];
+   if(!a.drag){dropOn(dest);return}
+   if(!a.legal){
+    feedback(camp?'장막에서 가운데 샘까지 당겨 봐!':'직선과 꺾인 길의 모양을 따라가 봐!',1.4);return
+   }
+   if(camp){
+    if(!tether())return;
+    const start=board.pos(s.p.x,s.p.y);
+    ride={age:0,duration:reduced?.1:1.36,dest,path:[start,board.center(dest)]};
+    keys.clear();s.gale.at=-1;s.gale.slow=0;feedback('밧줄 타고 물 배달!',1.26);api.fx('good');
+   }else{
+    const cut=s.petals.cut;
+    if(!game.drawChannel(a.route,false)){feedback('다음 굽이까지 더 이어 봐!',.87);return}
+    bonus.after(true);koiGrowth(cut);
+    const earned=s.done?18:0;
+    if(earned){s.waves=(s.waves||0)+1;api.add(earned)}
+    const path=a.route.map(i=>board.center(i));
+    path.unshift([-4.81,path[0][1]]);
+    if(earned)path.push([4.8,path.at(-1)[1]]);
+    ride={age:0,duration:reduced?.1:clamp(.23*path.length,1.28,2.48),path};
+    if(s.done)freeze=max(freeze,ride.duration+.34);
+    winFlow=ride.duration;pulse=1;api.fx('win');
+    feedback(earned?'한붓 물길! 파도 타기 +18점':'여기까지 연결! 이어서 그려 봐!',1.24);
+   }
+  }
+  function cancelStroke(e){if(!e||e.pointerId===undefined||e.pointerId===swipe?.id)swipe=null}
+  on(canvas,'pointermove',traceDrag);on(canvas,'pointerup',releaseStroke);
+  on(canvas,'lostpointercapture',cancelStroke);on(canvas,'pointercancel',cancelStroke);on(window,'blur',cancelStroke);
+  function pointAlong(path,u){
+   const g=clamp(u,0,1)*(path.length-1),i=min(path.length-2,floor(g)),f=g-i;
+   const a=path[i],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1];
+   return [a[0]+dx*f,a[1]+dz*f,Math.atan2(dx,dz)];
+  }
+  function channelTick(t,dt){
+   const active=swipe?.drag;
+   const guideOn=!ride&&!active&&!s.done&&!motor.jump&&!aimed&&!inAir()&&
+      (camp?tether():!s.turns&&course<4);
+   guidePath.visible=guideOn;inkPath.visible=!!(guideOn||ride||active);
+   surfer.visible=trolley.visible=false;motor.ride=null;
+   if(!inkPath.visible)return;
+   let path;
+   if(ride)path=ride.path;
+   else if(camp){
+    path=[board.center(active?swipe.route[0]:s.waiting[0]),active?swipe.at:[0,0]];
+   }else{
+    path=(active?swipe.route:s.route.slice(0,course>1?2:s.route.length)).map(i=>board.center(i));
+    if(path.length===1)path.push(swipe?.at||path[0]);
+   }
+   const span=path.length-1,valid=!active||swipe.legal;
+   const count=min(96,max(25,span*4+1)),rope=camp&&!!ride;
+   const curve=u=>rope?3.13+1.57*sin(PI*u):camp?.84+.37*sin(PI*u):.38;
+   const lineWidth=rope?.058:guideOn?.063:.091;
+   stream.color.setHex(valid?camp?0xffc140:0x3bfff6:0xff694e);
+   stream.opacity=guideOn?.82:.94;
+   for(let i=0;i<count;i++){
+    const u=i/(count-1),[x,z,a]=pointAlong(path,u);
+    const d=lineWidth*cos(a),b=lineWidth*sin(a),y=curve(u);
+    strand.setXYZ(2*i,x+d,y+.58*lineWidth,z-b);
+    strand.setXYZ(2*i+1,x-d,y-.58*lineWidth,z+b);
+   }
+   strand.needsUpdate=true;bands.setDrawRange(0,(count-1)*6);
+   const [gx,gz]=path[camp?span:0];
+   compass.position.set(gx,camp?.93:.372,gz);compass.scale.setScalar((camp?1.75:1.62)+.074*sin(t*5));
+   const u=ride?clamp(ride.age/ride.duration,0,1):guideOn?(reduced?.71:(t*.58)%1):1;
+   const [x,z,angle]=pointAlong(path,u);
+   tip.position.set(x,curve(u)+.09,z);tip.rotation.y=t*2;tip.scale.setScalar(guideOn?.73:1);
+   tip.visible=!ride;
+   for(const [i,obj] of links.entries()){
+    const f=guideOn?u-i*.023:active?i/8:u-i*.046;
+    obj.visible=f>0;if(!obj.visible)continue;
+    const [a,b]=pointAlong(path,f);
+    obj.position.set(a,curve(f)+.12,b);obj.scale.setScalar((guideOn?.117:.192)*(1-i*.064));obj.rotation.y=t*3+i;
+   }
+   if(!ride)return;
+   const q=sin(PI*u),l=reduced?0:q;
+   if(rope){
+    trolley.visible=true;trolley.position.set(x,curve(u)-.33,z);
+    trolley.rotation.y=.52*sin(angle);
+   }else{
+    surfer.visible=true;surfer.position.set(x,.55+.28*l,z);surfer.rotation.set(.14*l,angle,l*.21*sin(7*t),'YXZ');
+    surfer.scale.setScalar(1.35);
+   }
+   motor.ride={x,z,l,u,angle};
+   if(!reduced&&floor(ride.age*14)!==floor((ride.age+dt)*14)){
+    const p=camp?404/10.35:342/8.8;
+    burst(210+x*p,210+z*p,2)
+   }
+   ride.age+=dt;
+   if(ride.age>=ride.duration){
+    const dest=ride.dest;ride=null;
+    if(camp&&game.zipTo(dest)){
+     api.add(14);hitSpark(dest,26);pulse=1;joy=1.19;api.fx('win');
+     feedback('밧줄 배달 성공! +14점',1.42);impactAt(x,z);
+    }
+   }
+  }
   function pick(e){
-   if(poison()||freeze||e.button!==0)return;
+   if(poison()||freeze||e.button!==0||swipe||ride)return;
    e.preventDefault();canvas.focus({preventScroll:true});
    const r=canvas.getBoundingClientRect();
    vector.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
@@ -2375,16 +2559,16 @@
       if(d<best&&d<max(19,min(54,board.size*h/worldH*.55))){best=d;choice=icon.i}
      }
     }
-    if(choice>=0){dropOn(choice);return}
+    if(choice>=0){if(!prepareStroke(e,choice))dropOn(choice);return}
     if(grabExplorer(e,r))return;
    }
    ray.setFromCamera(vector,camera);ray.ray.intersectPlane(ground,point);
    const x=floor(point.x/board.size+s.n/2),z=floor(point.z/board.size+s.n/2);
    if(x<0||z<0||x>=s.n||z>=s.n)return;
-   dropOn(x+z*s.n);
+   if(!prepareStroke(e,x+z*s.n))dropOn(x+z*s.n);
   }
   function special(){
-   if(poison()||freeze||cool>0||inAir())return;
+   if(poison()||freeze||cool>0||inAir()||swipe||ride)return;
    if(camp){
     dashLife=s.gale.dash=3.5;cool=s.gale.cool=8.5;actor.act?.('reach');leap=.561;burst(s.p.x,s.p.y,12);notice('바람 질주! 3.5초',1.1);api.fx('good');
    }else{
@@ -2397,7 +2581,7 @@
    }
   }
   const assist=()=>{
-   if(poison()||freeze||inAir())return;
+   if(poison()||freeze||inAir()||swipe||ride)return;
    if(aimed&&s.waiting.length){fly(s.waiting[0]);return}
    if(!camp){cursor=s.route.find(k=>s.want[k]!==s.tiles[k])??-1;ramp=.77;focus=0;s.currentKoi.chain=0;s.currentKoi.deadline=0}
    if(!camp&&cursor>=0)castAt(cursor);
@@ -2407,7 +2591,7 @@
   on(canvas,'pointerdown',pick);on(action,'click',assist);on(dash,'click',special);
   const directions={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,KeyW:0,KeyD:1,KeyS:2,KeyA:3};
   on(window,'keydown',e=>{
-   if(poison()||freeze||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(poison()||freeze||e.altKey||e.ctrlKey||e.metaKey||swipe||ride)return;
    if(inAir())return;
    if(e.code==='KeyJ'&&!e.repeat){e.preventDefault();tryJump();return}
    if(e.code==='KeyF'&&!e.repeat){e.preventDefault();if(camp||!s.sluice.used)usePower();return}
@@ -2432,7 +2616,7 @@
    else if(e.code==='ShiftLeft'&&!e.repeat)special();
   });
   on(window,'keyup',e=>keys.delete(directions[e.code]));on(window,'blur',()=>keys.clear());
-  const lock=new MutationObserver(()=>{if(host.inert){keys.clear();stopSteering()}});lock.observe(host,{attributes:true,attributeFilter:['inert']});
+  const lock=new MutationObserver(()=>{if(host.inert){keys.clear();stopSteering();cancelStroke()}});lock.observe(host,{attributes:true,attributeFilter:['inert']});
   function animateTiles(t,dt){
    const tag=s.tiles.join('.');
    if(tag!==snapshot){
@@ -2529,7 +2713,16 @@
     point.set(0,radius,0).applyQuaternion(hero.quaternion);
     hero.position.y+=radius;hero.position.sub(point);
    }
-   motor.lead.set(x,y+size*.72,z);
+   const cable=motor.ride;
+   if(cable&&!reduced){
+    const {x:sx,z:sz,l,u,angle}=cable;
+    const scale=1.69+.11*l;
+    hero.scale.setScalar(scale);
+    hero.position.set(sx,.12+1.27*l,sz);
+    hero.rotation.set(.43-.24*l,(actor.root?PI:0)+.52*sin(angle),.22*l*sin(u*TAU),'YXZ');
+    ring.position.set(sx,.075,sz);
+    motor.lead.set(sx,1.1+1.27*l,sz);
+   }else motor.lead.set(x,y+size*.72,z);
    shield.visible=trick.guard>0&&!s.done;
    if(shield.visible){
     shield.position.set(x,y+.03,z);shield.scale.setScalar(.84*scale);
@@ -2538,8 +2731,8 @@
    }
    if(actor.root){
     actor.update(reduced?0:dt,t,{hop:{air:arc*.82,spin:turn,land:reduced?0:.24*finish},speed:run*(fast?1:.82)*(1-.72*arc),
-     action:arc>.01?'run':joy>0&&!active?'cheer':active?'run':'idle',
-     phase:1-joy/1.4,greeting:!active&&t<2.22,
+     action:cable?'cheer':arc>.01?'run':joy>0&&!active?'cheer':active?'run':'idle',
+     phase:cable?.35+.22*cable.l:1-joy/1.4,greeting:!active&&t<2.22&&!cable,
      wind:fast?1:.46,carry:s.jars&&!inAir()?2:-1});
    }else{
     actor.update(reduced?0:dt,run*(fast?3.45:2.15));bag.visible=s.jars>0;
@@ -2557,11 +2750,12 @@
    if(course!==api.stage()){course=api.stage();minute();game.advance?.();label()}
    if(ttl>0&&(ttl-=dt)<=0)toast.hidden=true;
    if(freeze>0){freeze-=dt;if(freeze<=0){freeze=0;game.next();rebuild()}}
-   else if(!inAir()&&!aimed)game.step(dt);
+   else if(!inAir()&&!aimed&&!ride)game.step(dt);
    pulse=max(0,pulse-dt);cool=max(0,cool-dt);dashLife=max(0,dashLife-dt);ramp=max(0,ramp-dt);focus=max(0,focus-dt);
    dash.disabled=cool>0;
    tell(dash,dashLife>0?'질주 '+Math.ceil(dashLife)+'초':cool>0?'충전 '+Math.ceil(cool)+'초':camp?'바람 질주':'다음 칸 비추기');
    const t=reduced?0:time;
+   channelTick(t,dt);
    if(camp)animateHero(t,dt);else animateTiles(t,dt);
    bonus.step(t,dt);tickPower(t,dt);animateStreak(t,dt);terraceLight(t,max(pulse,winFlow/2.8));
    for(let i=0;i<droplets.length;i++){
@@ -2583,7 +2777,7 @@
    scenic(t,reduced?0:dt,s.done,max(pulse,winFlow/2.8),joy,gesture,w/h>1.985,compact&&!sideView,camp?0:board.center(s.route[0])[1],motor);accent(t);sky(t,tint);dust(t,pulse+.65*Number(dashLife>0));
    sweep(t,dt);
    if(!reduced){
-    const strength=faceNow()?1:camp?.29*motor.run:.22*motor.cast;
+    const strength=motor.ride?.88:faceNow()?1:camp?.29*motor.run:.22*motor.cast;
     motor.follow+=(strength-motor.follow)*(1-exp(-dt*6.8));
     motor.bank+=((camp?motor.lean*.066:motor.aim*motor.cast*.037)-motor.bank)*(1-exp(-dt*6));
    }

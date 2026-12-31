@@ -8,6 +8,8 @@
    clamp=(x,a=0,b=1)=>min(b,max(a,x)),range=n=>Array.from({length:n},(_,i)=>i);
  const colors=[0x1486bc,0xde3644,0x9a4abd,0xffe3a3],marks=['○','▲','◆','✚'];
  const css=`
+.exCamp.atelier3d .atLanding{pointer-events:none;position:absolute;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);z-index:7;background:conic-gradient(#fff59b var(--arc,0deg),#2c173a7d 0);mask:radial-gradient(closest-side,transparent 89%,#000 90%);filter:drop-shadow(0 1px 4px #fa5)}
+.exCamp.atelier3d button.ecTile[data-landing]{outline:5px solid #9effe9;outline-offset:-5px;filter:drop-shadow(0 0 10px #79ffee)}
 .exCamp.atelier3d .atPeak button.atFly{position:absolute;left:0;top:0;z-index:4;white-space:nowrap;color:#fff2c8;min-height:41px;font-size:clamp(13px,3.9cqw,17px);font-weight:900;padding:5px 12px;line-height:1.1;border:1.5px solid #ffe3a0;border-radius:22px;background:linear-gradient(#186f79,#0d3652);box-shadow:inset 0 2px 0 #c4fdf625,0 3px 6px #14112550;touch-action:none}
 .exCamp.atelier3d .atPeak button.atFly.atGold{color:#271234;background:linear-gradient(#fffabe,#ffbe44);box-shadow:0 0 12px #ffef80}
 .exCamp.atelier3d .atPeak button.atFly.won{color:#ffefb1;background:#083b4ed4}
@@ -1208,6 +1210,134 @@
     next?.setAttribute('data-beacon','')
    }
   }
+  // Drag the actual explorer from the cliff to a tablet. On the loom the
+  // physical wheel has a crank. Only signed travel around its axle winds yarn.
+  const haloGuide=document.createElement('div');
+  haloGuide.className='atLanding';haloGuide.hidden=true;root.append(haloGuide);
+  let direct=null,returning=null,dropCell=null,ignoreUntil=-1,workSpin=0,winding=0;
+  function aimDrop(cell){
+   if(dropCell===cell)return;
+   dropCell?.removeAttribute('data-landing');dropCell=cell;
+   dropCell?.setAttribute('data-landing','')
+  }
+  function endDirect(){
+   direct=null;aimDrop(null);haloGuide.hidden=true
+  }
+  function releaseDirect(e){
+   if(!direct||direct.id!==e.pointerId)return;
+   const d=direct;
+   const tile=dropCell;endDirect();
+   ignoreUntil=t+.5;
+   if(e.type!=='pointerup'||root.closest('[inert]')||d.key!==challengeKey())return;
+   if(!d.drag){control();return}
+   if(loom){
+    if(!d.score)api.hint('물레 테두리를 따라 둥글게 한 바퀴 돌려 봐!');
+    return
+   }
+   returning={x:d.x,y:d.y,left:.57};
+   if(!tile||tile.disabled||s.phase!=='play')return;
+   const before=s.hits;
+   tile.click();
+   if(s.hits>before){
+    s.soaring=(s.soaring||0)+1;
+    if(s.skyKey!==d.key){s.skyKey=d.key;s.skyMarks=[]}
+    if(!Array.isArray(s.skyMarks))s.skyMarks=[];
+    if(!s.skyMarks.includes(before)){
+     s.skyMarks.push(before);api.add(3);
+     announce('별빛 착지! +3',.74);sparkPower=.8
+    }
+   }
+  }
+  function takeDirect(e){
+   if(!stageView||!e.isPrimary||e.button!==0||e.target.closest('button')||stunt||root.closest('[inert]'))return;
+   if(loom?s.phase!=='work'||!!shuttleTrip:s.phase!=='play')return;
+   const box=dais.getBoundingClientRect(),a=stageView;
+   const cx=box.left+box.width*.5+(loom?a.wx:a.ax);
+   const cy=box.top+box.height*.5-(loom?a.wy:a.level+a.unit*.345);
+   const dx=e.clientX-cx,dy=e.clientY-cy;
+   if(loom?Math.hypot(dx,dy)>a.radius*1.53:abs(dx)>max(36,a.unit*.26)||abs(dy)>a.unit*.46)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   charge=false;held=-1;latch=false;returning=null;
+   direct={key:challengeKey(),id:e.pointerId,drag:false,startX:e.clientX,startY:e.clientY,cx,cy,
+    last:Math.atan2(dy,dx),radius:Math.hypot(dx,dy),turn:0,score:0,colour:s.picked};
+   dais.setPointerCapture(e.pointerId)
+  }
+  dais.addEventListener('pointerdown',takeDirect,true);
+  dais.addEventListener('click',e=>{
+   if(!e.target.closest('button')&&e.detail&&t<ignoreUntil)e.stopImmediatePropagation()
+  },true);
+  dais.addEventListener('pointermove',e=>{
+   const d=direct;
+   if(!d||e.pointerId!==d.id||!stageView)return;
+   if(root.closest('[inert]')||d.key!==challengeKey()){endDirect();return}
+   if(!d.drag&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)<6)return;
+   d.drag=true;
+   const a=stageView;
+   if(loom){
+    if(s.phase!=='work'||shuttleTrip||s.picked!==d.colour)return;
+    const dx=e.clientX-d.cx,dy=e.clientY-d.cy,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
+    const delta=Math.atan2(sin(angle-d.last),cos(angle-d.last));d.last=angle;
+    const old=d.radius;d.radius=len;
+    if(min(old,len)<a.radius*.26||len>a.radius*2.25||abs(delta)>1.7)return;
+    d.turn+=delta;workSpin-=delta;winding=.43;
+    haloGuide.hidden=false;
+    haloGuide.style.left=(d.cx-rootBox.left)+'px';haloGuide.style.top=(d.cy-rootBox.top)+'px';
+    const width=a.radius*2.32;haloGuide.style.width=width+'px';
+    haloGuide.style.setProperty('--arc',min(360,abs(d.turn)*360/(TAU*.91))+'deg');
+    if(abs(d.turn)>=TAU*.91){
+     d.turn=0;haloGuide.style.setProperty('--arc','0deg');
+     const i=s.pattern.findIndex((c,j)=>c===d.colour&&!s.filled[j]);
+     if(i<0){api.hint('다 감았어! 다른 실을 골라 봐.');return}
+     const cell=target.querySelector('[data-cell="'+i+'"]');
+     cell?.click();if(!s.filled[i])return;
+     d.score++;s.windWins=1+(s.windWins||0);
+     api.add(2);sparkPower=.82;pinch=.65;
+     announce((d.score>1?d.score+'바퀴 연속!':'물레 한 바퀴!')+' +2',1)
+    }
+   }else{
+    d.x=clamp((e.clientX-rootBox.left)/W)*W-W*.5;
+    d.y=H*(.5-clamp((e.clientY-rootBox.top)/H));
+    let tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ecTile');
+    aimDrop(tile&&!tile.disabled&&target.contains(tile)?tile:null)
+   }
+  });
+  for(const q of ['pointerup','pointercancel','lostpointercapture'])dais.addEventListener(q,releaseDirect,true);
+  function handleBody(dt,unit){
+   winding=max(0,winding-dt);
+   if(direct?.key!==undefined&&(direct.key!==challengeKey()||root.closest('[inert]')))endDirect();
+   if(!loom&&returning){returning.left-=dt;if(returning.left<=0)returning=null}
+   if(reduced)return;
+   const {head,chest,legs,arms}=parts;
+   if(loom){
+    if(winding<=0)return;
+    const strength=min(1,winding*6);
+    actor.position.x+=strength*unit*.07;
+    chest.rotation.y+=strength*.36*cos(workSpin);
+    chest.rotation.z+=strength*.12*sin(workSpin);
+    head.rotation.y+=.28*strength;
+    for(const a of arms){
+     const phase=workSpin+(a.side>0?0:PI);
+     a.sh.rotation.x-=strength*(.44+.79*sin(phase));
+     a.sh.rotation.z+=a.side*strength*(.55+.29*cos(phase));
+     a.el.rotation.x-=strength*(.41+.36*cos(phase))
+    }
+   }else{
+    const a=direct?.drag?direct:returning;
+    if(!a)return;
+    const q=a===direct?1:clamp(a.left/.57),amount=q*q*(3-2*q);
+    const drift=(a.x-actor.position.x)/W;
+    actor.position.x+=(a.x-actor.position.x)*amount;
+    actor.position.y+=(a.y-actor.position.y)*amount+unit*(.23*sin(q*PI)+.044*amount);
+    actor.position.z+=amount*495;
+    actor.scale.multiplyScalar(1-.29*amount);
+    actor.rotation.y=drift*1.46;actor.rotation.z=-drift*.5;
+    chest.rotation.x+=amount*.23;head.rotation.x+=amount*.19;
+    for(const arm of arms){
+     arm.sh.rotation.z=arm.side*(1.35+.18*sin(t*4));arm.sh.rotation.x=-.32
+    }
+    for(const leg of legs){leg.hip.rotation.x=leg.hip.position.x>0?-.84:.13;leg.knee.rotation.x=1.03}
+   }
+  }
   function peakResult(tag){
    if(tag==='bad'){slip=.45;return}
    if(tag!=='win'&&tag!=='good')return;
@@ -1229,7 +1359,7 @@
     if(charge)gauge=.5-.5*cos((t-started)*2.52);
     else if(!locked)gauge=0;
    }else gauge=.5-.5*cos(t*2.11-.55);
-   spin+=reduced?0:dt*(charge?9.2:pinch?6.5:1.14);
+   spin+=reduced||direct?.drag?0:dt*(charge?9.2:pinch?6.5:1.14);
    trigger.style.setProperty('--rod',(gauge*97+1.5)+'%');
    trigger.classList.toggle('gilt',!q.won&&!locked&&inBand());
    trigger.classList.toggle('lock',q.won);
@@ -1410,7 +1540,7 @@
    }else{
     const {wx,wy,wheel,yarn,radius}=stageView;
     ground+=unit*.08;
-    wheel.rotation.z=spin+TAU*flip+lifted*(pull*4+1.68);
+    wheel.rotation.z=spin+workSpin+TAU*flip+lifted*(pull*4+1.68);
     yarnM.color.setHex(quest().won||stunt?.hit?0xffc84a:colors[s.picked]||cream);
     for(const [i,d] of yarn.entries()){
      const u=i/(yarn.length-1),sway=sin(u*PI),tx=x+.136*unit;
@@ -1740,12 +1870,13 @@
    for(let i=0;i<lights.length;i++)lights[i].material.opacity=.87+.11*sin(playing*4+i);
    sun.position.x=-3.9+sin(playing*.8)*1.14;
    scenic();lightPath(dt);present();weaveFlight(dt);perform(dt);
+   handleBody(dt,stageView.unit);
    burnish.value=playing;noon?.update(playing);
    renderer.render(scene,camera);
   }
   tick(0);
   return {award,tick,destroy(){
-   badge.removeEventListener('click',activate);call.remove();badge.remove();
+   haloGuide.remove();endDirect();badge.removeEventListener('click',activate);call.remove();badge.remove();
    live=false;closePeak();noon?.dispose();stop.abort();observe.disconnect();clear();geom.forEach(g=>g.dispose());textures.forEach(g=>g.dispose());
    materials.forEach(m=>m.dispose());porcelain.dispose();scene.clear();style.remove();label.remove();bubble.remove();
   }};

@@ -483,12 +483,13 @@
    bit.scale.y=aim.length()+.01;
    bit.quaternion.setFromUnitVectors(up,aim.normalize());
   }
-  function mount(dt,sway,pulse,air,turn,fast,glance,pose,brace){
+  function mount(dt,sway,pulse,air,turn,fast,glance,pose,brace,bank){
    friend.update(dt,0);
    parts.rig.position.y=0;
    rider.position.set(.015*sway-.09*pose,2.287-parts.legs[0].hip.position.y*scale-.012*pulse+.04*air+.232*pose-.037*brace,-.079-.066*pose);
    parts.chest.rotation.set(.218+fast*.158+.042*pulse+.113*air-.39*pose+.31*brace,.04*turn+.91*pose,-.09*turn-.023*sway+.19*pose);
    parts.head.rotation.set(-.157-.099*fast-.077*air+.095*glance-.12*pose-.16*brace,.63*glance*(1-pose)-.176*turn+.96*pose,-.064*turn+.028*sway+.068*glance-.16*pose);
+   parts.chest.rotation.z+=bank*.31;parts.chest.rotation.y-=bank*.32;parts.head.rotation.y-=bank*.26;
    for(const {hip,knee,foot,side} of parts.legs){
     hip.visible=true;
     hip.rotation.set(-.56-.043*air+.25*pose,0,side*(1.226-.31*pose),'ZXY');
@@ -499,6 +500,9 @@
     const reach=arm.side>0?pose:0;
     arm.sh.rotation.set(-.581-.044*fast+.043*pulse+.93*reach,0,arm.side*(.184+1.96*reach));
     arm.el.rotation.set(-1.264-.083*pulse+.985*reach,0,-arm.side*.32);
+    const tug=Math.max(0,-bank*arm.side);
+    arm.sh.rotation.x+=tug*.61;arm.el.rotation.x-=tug*.47;
+    arm.sh.rotation.z+=tug*.42*arm.side;
     arm.wr.rotation.set(.11,0,0);arm.wr.scale.setScalar(1);
    }
    body.updateWorldMatrix(true,false);inv.copy(body.matrixWorld).invert();
@@ -629,7 +633,7 @@
 
   const rotQ=new T.Quaternion();
   let phase=.17,drive=0,pressure=0;
-  function update(dt,speed,jump,lean,boost,t,motion){
+  function update(dt,speed,jump,lean,boost,t,motion,bank=0){
    const fast=clamp((speed-8)/24),air=clamp(jump/.79),soft=(reduce===true||reduce?.matches) ? 0.29:1;
    drive+=(Math.min(1,Math.max(-1,lean/22))-drive)*(1-Math.exp(-dt*9));
    pressure+=((boost?1:0)-pressure)*(1-Math.exp(-dt*7));
@@ -641,6 +645,7 @@
    body.rotation.set((.033*C(a*2)+run*.046*S(a))*soft-.064*air+.48*reach-.128*brace,0,.017*sway+.082*pose-.055*drive*soft);
    neck.rotation.set(-.107-.17*fast+.037*sway-.096*pressure+.094*air-.242*reach+.194*brace,.318-.153*drive+.048*sway,.104+.031*drive);
    head.rotation.set(-.024+.019*pulse-.055*fast+.025*pressure,-.144-.124*drive+.086*soft*S(2.71*t),-.084+.021*sway);
+   bank*=soft;neck.rotation.y-=.25*bank;head.rotation.y-=.16*bank;
    tail.rotation.set(-.247-.198*fast+.123*pulse-.232*air,0,.33*sway+.228*S(t*2.7)*soft+.35*prevLean.x*soft);
    tassels.rotation.x=-.029-.037*fast+.042*soft*S(2*a-.44);
    if(shade)shade.visible=jump<.04;
@@ -667,7 +672,7 @@
     pad.rotation.x=swing*(.65*travel-.44)-.392*air;
    }
    const glance=soft===1?clamp(1-(t-.57)/1.06):0;
-   mount(dt,sway,pulse,air,drive,fast,glance*glance*(3-2*glance),pose,brace);
+   mount(dt,sway,pulse,air,drive,fast,glance*glance*(3-2*glance),pose,brace,bank);
    silkMotion(dt,t,air,drive,fast,pulse,soft);
   }
   update(0,8,0,0,false,0);

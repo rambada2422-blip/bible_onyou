@@ -3,16 +3,16 @@
  'use strict';
  const el=BO.app2d.el;
  const scenes=[null,
-  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 따라가! ‘낙타 묘기’를 누르고 빛날 때 다시 눌러 봐.','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
-  ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','‘회전 몰이’로 양을 불러 모아! 꽃문을 골라 함께 뛰어넘자.','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
-  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','‘도약’으로 재료를 향해 뛰어! 공중에서 한 번 더 누르면 두 줌을 모아. 흙과 물을 섞어 벽돌을 만들자.','고양이와 배 운반, 창고 짓기는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
-  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','분홍 장막은 숙이고 울타리는 뛰어넘어! ‘앞구르기’가 빛날 때 다시 누르면 멋지게 착지해.','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
-  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','가족을 모아 빛의 문으로 달려! ‘물살 회전’을 누르고 빛날 때 다시 눌러 봐.','가오리와 고래, 진주, 빛의 문은 상상한 거야.'],
-  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','샘에서 나무까지 물길을 이어! ‘점프 킥’을 누르고 빛날 때 다시 누르면 물길이 맞아.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
-  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','광야에서는 ‘날개 톡!’ 다음에 ‘회전 톡!’을 눌러 봐. 들판에서는 ‘바람 질주’ 다음 ‘날개 점프’로 만나를 모아!','달리기와 토끼, 가족에게 전하는 장면은 놀이로 꾸몄어.'],
-  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','장막을 눌러 물을 배달해! 회오리 앞에서 ‘공중제비’를 누르고 빛날 때 다시 눌러 봐.','미로와 매, 배달 순서는 상상한 거야.'],
-  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛난 순서대로 그림을 눌러! ‘별빛 도약’을 누르고 금빛일 때 다시 누르면 별이 길을 비춰 줘.','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
-  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','실을 골라 본보기와 똑같이 짜 봐! ‘회전 매듭’을 누르고 금빛일 때 다시 누르면 한 칸 완성!','나비와 색실 퍼즐은 놀이를 위해 꾸몄어.']
+  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','매를 따라 한쪽으로 고삐를 당겨! 손을 떼지 않고 반대로 확 꺾으면 추격이 빨라져.','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
+  ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','양들을 손으로 쭉 이어 우리까지 끌어 봐! 길을 다 그린 뒤 손을 떼면 함께 달려.','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
+  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','그루터기 · 흙 · 물을 손으로 이어 봐. 그 길을 달리면서 ‘도약’을 두 번 눌러 한 줌 더 모아!','고양이와 배 운반, 창고 짓기는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
+  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','옆으로 쓸어 천을 던져! 병거가 따라오면 반대쪽으로 재빨리 빠져나가.','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
+  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','물 위의 뗏목에서 내 쪽으로 구조 줄을 끌어 봐. 가족을 데리고 빛의 문을 통과하자!','가오리와 고래, 진주, 빛의 문은 상상한 거야.'],
+  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 오른쪽 나무까지 손으로 물길을 그려 봐. 길이 맞으면 파도를 타!','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
+  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','들판에서는 아이에게서 만나까지 그어 바구니를 던져! 광야에서는 만나를 아이에게 끌어와.','달리기와 토끼, 가족에게 전하는 장면은 놀이로 꾸몄어.'],
+  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','장막의 물방울을 가운데 샘까지 끌었다 놓아 봐! 밧줄을 타고 물을 배달할 수 있어.','미로와 매, 배달 순서는 상상한 거야.'],
+  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛나는 순서를 기억해. 그림을 고를 때 절벽 위 아이를 그 그림까지 끌어 내려 봐!','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
+  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','색실을 고르고 위쪽 물레를 빙글빙글 돌려 봐. 한 바퀴마다 그 색을 한 칸씩 짤 수 있어!','나비와 색실 퍼즐은 놀이를 위해 꾸몄어.']
  ];
  const DURATION=600,ns='bo:ex10:v1:',cache=new Map();
  let volatile=false;
@@ -280,19 +280,32 @@
    let ask=false;
    const reset=btn('ex-nav','새로 하기',()=>{if(ask)return play(n,null,chosen,skyMode,false,!!r?.data?.scouting);ask=true;reset.textContent='기존 판을 지우고 시작할까요?'});
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},cardArt,
-    el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,n===1?skies:null,
+    el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),demo(n,goal),run&&!r?choices:null,n===1?skies:null,
     el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
     el('div',{class:'ex-actions'},go,valley,sail,btn('ex-nav','목록',menu),r?reset:null)))));
    showcase();
   }
+  // Explain the gesture before play. The strokes and moving fingertip use
+  // local SVG paths so the demonstration also works on offline tablets.
+  function demo(n,text){
+   const outlines=['','M9 21 Q28 3 56 13 Q39 34 16 28','M9 26 Q18 12 31 25 T56 17 L46 6','M8 26 L32 9 56 26','M29 13 H56 M44 25 H8','M51 8 Q49 25 15 29','M7 8 H52 V28','M13 29 Q23 -5 55 20','M53 30 L26 13','M16 6 Q48 8 48 29','M48 19 A14 14 0 1 1 20 19 A14 14 0 1 1 48 19'];
+   const a=el('strong',{text}),d=outlines[n],motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   glyph.style.cssText='display:inline-block;vertical-align:middle;width:3.3em;height:1.85em;background:#07394f;border-radius:.65em;margin-right:.5em';
+   glyph.setAttribute('viewBox','0 0 64 38');glyph.setAttribute('aria-hidden','true');
+   glyph.innerHTML='<path d="'+d+'" stroke-width="3" fill="none" stroke="#6cead8" stroke-linecap="round" stroke-dasharray="1 5"/><circle r="5.7" fill="#ffe791" stroke="#ffad5c" stroke-width="1.6">'+(motion?'<animateMotion dur="2.1s" repeatCount="indefinite" path="'+d+'"/>':'')+'</circle>';
+   if(!motion){glyph.lastChild.setAttribute('cx','32');glyph.lastChild.setAttribute('cy','19')}
+   a.prepend(glyph);return a
+  }
   function highlights(n,d){
    switch(n){
-    case 3:return '벽돌 틀 '+(d.batches||0)+'판 완성 · 최고 '+(d.best||0)+'판 연속'+(d.nav?.done?' · 나일강 '+d.nav.done+'회 도착 · 항해 최고 '+d.nav.best+'/9':'');
-    case 6:return '샘까지 이어진 물길 '+(d.round||0)+'개';
+    case 3:return '재료 잇기 '+(d.relayRuns||0)+'회 · 벽돌 틀 '+(d.batches||0)+'판 완성 · 최고 '+(d.best||0)+'판 연속'+(d.nav?.done?' · 나일강 '+d.nav.done+'회 도착 · 항해 최고 '+d.nav.best+'/9':'');
+    case 6:return '파도 타기 '+(d.waves||0)+'회 · 샘까지 이어진 물길 '+(d.round||0)+'개';
     case 7:return '거둔 만나 '+((d.collected||0)+(d.grove?.total||0))+'몫 · '+(d.grove?'나눈 만나 '+d.grove.delivered+'몫':'황금 만나 '+(d.bullseye||0)+'번');
-    case 8:return '배달한 물 '+(d.total||0)+'동이 · 야영지 '+(d.round||0)+'곳 완료';
-    case 9:return '기억 여행 '+(d.wins||0)+'판 성공';
-    case 10:return '완성한 직물 '+(d.count||0)+'장';
+    case 8:return '밧줄 타기 '+(d.cables||0)+'회 · 배달한 물 '+(d.total||0)+'동이 · 야영지 '+(d.round||0)+'곳 완료';
+    case 9:return '별빛 착지 '+(d.soaring||0)+'회 · 기억 여행 '+(d.wins||0)+'판 성공';
+    case 10:return '물레로 짠 칸 '+(d.windWins||0)+'개 · 완성한 직물 '+(d.count||0)+'장';
+    case 1:case 4:case 5:return (n===1?'고삐 전환 ':n===4?'병거 유인 ':'뗏목 구조 ')+(d.routeSkill?.wins||0)+'회';
     default:return '';
    }
   }

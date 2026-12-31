@@ -742,6 +742,30 @@
       if(!s.route||s.done){s.round=s.round||0;roll();}
       else {flow();if(s.sprouts.length)api.hint('싹을 모두 적시고 오른쪽 나무까지 물을 보내요.');}
     },paint,draw,tap,action:help,next:roll,
+    // A stroke must really fit every straight and elbow. Backtracking is handled
+    // in the gesture preview; no changes are made until the entire stroke is legal.
+    drawChannel(path,preview){
+      if(won||path.length<2||path.length>s.tiles.length||path[0]!==startId()||
+        path.some(i=>!Number.isInteger(i)||i<0||i>=s.tiles.length)||new Set(path).size!==path.length)return false;
+      const full=path.at(-1)===endId(),replacements=[];
+      if(full&&s.sprouts.some(i=>!path.includes(i)))return false;
+      for(let k=0;k<path.length;k++){
+        const i=path[k],dir=j=>dirs.findIndex((_,d)=>neighbour(i,d,s.n)===j);
+        const from=k?dir(path[k-1]):3,to=k+1<path.length?dir(path[k+1]):full?1:-1;
+        if(from<0||from===to)return false;
+        // The last tile on an unfinished route can still turn either way.
+        if(to===-1&&k===path.length-1)break;
+        if(to<0)return false;
+        const mask=(1<<from)|(1<<to),old=s.tiles[i];
+        if(old!==mask&&turn(old)!==mask&&turn(turn(old))!==mask&&turn(turn(turn(old)))!==mask)return false;
+        if(mask!==old)replacements.push([i,mask]);
+      }
+      if(preview)return true;
+      if(!replacements.length)return false;
+      for(const [i,mask] of replacements){s.tiles[i]=mask;s.turns++}
+      flow();
+      return true;
+    },
     // A timed kick uses the same connectivity, reward and victory checks as a tap.
     kick(i,perfect){
       if(!s.want[i]||s.tiles[i]===s.want[i]||won)return false;
@@ -912,6 +936,12 @@
         else if(!s.jars)notice('물이 비었어요. 바위로 돌아가요.',1.3);
         else notice(quick?'빠른 배달! 다음 장막을 골라요.':'한 동이 배달했어요!',1.1);
     }
+    function zipTo(i){
+      if(s.done||!s.jars||!s.waiting.includes(i)||s.cableRound===s.round)return false;
+      stopRelay();queue=[];next=null;walk=false;
+      s.cableRound=s.round;s.cables=(s.cables||0)+1;
+      s.current=i;s.p=pos(i);deliver(i,s.p);status();return true;
+    }
     function airDrop(i){
       if(s.done||!s.jars||!s.waiting.includes(i))return false;
       stopRelay();next=null;queue=[];walk=false;s.p=pos(s.current);
@@ -1034,7 +1064,7 @@
       if(s.waiting.includes(s.relay.dest)&&!s.falcon?.air)choose(s.relay.dest);
       else stopRelay();
       status();
-    },action,airDrop,tap:p=>dispatch(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
+    },action,airDrop,zipTo,tap:p=>dispatch(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
       if(repeated)return;
       const v=neighbour(next??s.current,d,s.n);
       if(v>=0&&s.grid[v]){stopRelay();queue=[v]}

@@ -292,7 +292,9 @@
    const rush=s.power>0,air=jump>.16;
    if(!displayed){sound.event('open');displayed=true}
    zoom=blend(zoom,rush?1:0,1-exp(-dt*6));
-   r.x=clamp(blend(r.x,s.x*.87,1-exp(-dt*(.84+urgency*2.95))),-2.28,2.28);
+   r.lureTime=max(0,(r.lureTime||0)-dt);
+   const chaseX=r.lureTime>0?2.28*r.lure:s.x*.87;
+   r.x=clamp(blend(r.x,chaseX,1-exp(-dt*(r.lureTime>0?3.82:.84+urgency*2.95))),-2.28,2.28);
    const lag=sin(u*.96)*.22*(1-urgency);
    const nose=s.gap+4.12;
    for(let i=0;i<3;i++){
