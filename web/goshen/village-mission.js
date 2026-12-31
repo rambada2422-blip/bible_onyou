@@ -86,6 +86,97 @@
       panel = ''; ui.closePanel(); world.setPaused(false); sound.pause?.(document.hidden);
       idle = performance.now(); lastHud = ''; paint();
     }
+    // 탐험대 수첩 속 퍼즐. 마을 3~7열, 3~5행을 본뜬 5×3 그림이며 청록 천 집(8)은 항상 막혀 있다.
+    // 짐을 진 사람이 가는 실제 골목은 첫 판이다. 다음 판들은 친구들이 그린 다른 길이다.
+    const trails = [
+      {id:'choeon', name:'최온', cells:[5,6,7,2,3,4], turns:[0,1,3,3,0,0]},
+      {id:'hyu', name:'휴', cells:[5,10,11,6,7,2,3,4], turns:[0,3,2,0,3,0,1,0]},
+      {id:'onwoo', name:'온우', cells:[5,0,1,6,11,12,7,2,3,4], turns:[0,2,3,1,3,1,0,2,1,0]}
+    ];
+    // 방향 비트는 위에서부터 시계 방향. 배열과 별도로 이웃 타일 양쪽이 맞닿는지 검사한다.
+    const steps = [-5,1,5,-1];
+    const rotate = (mask,n) => ((mask << n) | (mask >> (4-n))) & 15;
+    function layTrail({cells, turns}) {
+      const ports = Array(15).fill(0);
+      for (let i=1; i<cells.length; ++i) {
+        const dir = steps.indexOf(cells[i]-cells[i-1]);
+        ports[cells[i-1]] |= 1 << dir;
+        ports[cells[i]] |= 1 << ((dir+2)%4);
+      }
+      const angles = Array(15).fill(0);
+      cells.forEach((cell,i) => { angles[cell] = turns[i]; });
+      return {ports, angles};
+    }
+    const trailState = trails.map(layTrail);
+    function traceTrail({ports, angles}) {
+      const current = ports.map((mask,i) => rotate(mask,angles[i]%4));
+      const connected = new Set([5]);
+      for (const id of connected) {
+        for (let dir=0; dir<4; dir++) {
+          if (!(current[id] & (1 << dir))) continue;
+          if ((dir===1 && id%5===4) || (dir===3 && id%5===0)) continue;
+          const next = id+steps[dir];
+          if (current[next] & (1 << ((dir+2)%4))) connected.add(next);
+        }
+      }
+      return {current, connected, won:connected.has(4)};
+    }
+    // 기존 v1 저장에서 고른 나이의 도장 수만 보관한다. 본편 단계·사진·관찰 위치에는 손대지 않는다.
+    const medalKey = 'routeStamps_' + band;
+    const trophies = () => Number.isInteger(saved[medalKey]) ? Math.max(0,Math.min(trails.length,saved[medalKey])) : 0;
+    let lastRound = null, earned = false, repeat = 0;
+    function trailExit() {
+      back();
+      if (!earned) return;
+      earned=false;
+      sound.effect?.('done');
+      if (!full) say(trophies()===3 ? '세 친구의 길잡이 도장을 모두 모았어요!' : '골목 잇기 도장을 수첩에 담았어요!', 3000);
+    }
+    function playTrail(round, exit = back) {
+      if (disposed || conflict) return;
+      round ??= lastRound ?? trophies()%trails.length;
+      lastRound = round;
+      const state = trailState[round], trail = trails[round];
+      const status = () => traceTrail(state);
+      function turn(id) {
+        if (disposed || conflict || panel !== 'trail' || !state.ports[id] || id===4 || id===5 || status().won) return;
+        ++state.angles[id];
+        const next = status();
+        if (next.won && trophies() < round+1) {
+          saved[medalKey] = round+1; earned=true;
+          if (!save()) return;
+        }
+        return {...next, stamps:trophies(), unsaved:full};
+      }
+      function hint() {
+        const {current} = status();
+        return trail.cells.find(id => current[id] !== state.ports[id]);
+      }
+      function next() {
+        if (!status().won || panel!=='trail') return;
+        const upcoming = (round+1)%trails.length;
+        if (upcoming===0) {
+          // 새 판은 전과 다르게 섞되, 시작 길이 처음부터 완성되지 않게 한다.
+          repeat++;
+          trails.forEach((path,i) => {
+            const fresh=layTrail(path);
+            path.cells.slice(1,-1).forEach((id,k) => {
+              fresh.angles[id] = k===0 ? 1 : (fresh.angles[id]+repeat*(1+k%3))%4;
+            });
+            trailState[i]=fresh;
+          });
+        }
+        playTrail(upcoming, exit);
+      }
+      const leave=exit===back?trailExit:exit;
+      show('trail', {
+        eyebrow:tale + ' · 선택 놀이',
+        title:'골목 잇기 · ' + (round+1) + ' / ' + trails.length,
+        mount:box => ui.trailBoard(box, {state, round, name:trail.name, portrait:faceOf(trail.id),
+          initial:{...status(),stamps:trophies(),unsaved:full}, turn, hint, next, final:round===trails.length-1}),
+        choices:[choose(exit===back?'마을로':'수첩으로',leave)], onClose:leave
+      });
+    }
     const words = {
       objective: {
         young: '짐을 진 사람을 따라 벽돌 마당까지 가 보자',
@@ -106,13 +197,10 @@
       if (info?.near === 'yard') return words.atYard[band];
       return words.objective[band];
     }
-    function goals() {
-      const spot = V().goalSpots;
-      return [spot.yard];
-    }
+    const goalList = [V().goalSpots.yard];
     const guide = V().yardGuide();
     function nextTurn() {
-      return info && band === 'young' ? guide(info.x,info.z) : goals()[0];
+      return info && band === 'young' ? guide(info.x,info.z) : goalList[0];
     }
     function showWay(seconds) {
       const goal = nextTurn();
@@ -133,17 +221,27 @@
     function paint() {
       if (panel || conflict) return;
       const now = performance.now(), label = action();
-      const list = goals(), sig = JSON.stringify(list);
-      if (sig !== goalKey) { goalKey = sig; world.setGoals(list); }
+      const list = goalList;
+      if (!goalKey) { goalKey = 'yard'; world.setGoals(list); }
       const turn = band === 'young' && saved.step === 'explore' && info?.near !== 'yard' && info ? nextTurn() : null;
       const edges = info?.pointing ? [] : (turn ? [turn] : list).map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
-      const patch = {visible: true, edges, tier: band, actor: '고센 마을', objective: objective(),
+      const patch = {visible: true, edges, trailStamps:trophies(), tier: band, actor: '고센 마을', objective: objective(),
         coach: walked || saved.step !== 'explore' ? '' : words.coach,
         way: turn ? Math.round(world.stickAngle(turn) / 3) * 3 : null,
         action: label || '어디로?', actionDisabled: false, near: !!label, muted: sound.muted,
         bagGlow: now - idle >= {young: 20000, middle: 25000, older: 30000}[band],
         feedback: full ? '이 기기의 저장 공간이 부족해요. 지금 탐험은 계속할 수 있어요.' : now < until ? feedback : '', timing: null};
-      const signature = JSON.stringify(patch);
+      // 첫걸음: 기존 길 찾기의 다음 모퉁이까지만 발자국을 그린다. 집으로 곧장 가로지르지 않는다.
+      if (turn && !info.pointing) {
+        const dx=turn.x-info.x, dz=turn.z-info.z, d=Math.hypot(dx,dz);
+        if (d > .8) {
+          const v=world.project(info.x,info.z,.04);
+          const dest=world.project(info.x+dx/d*Math.min(2.05,d),info.z+dz/d*Math.min(2.05,d),.04);
+          ui.trailFeet(v, dest);
+        } else ui.trailFeet();
+      } else ui.trailFeet();
+      const signature = [patch.way,label,patch.objective,patch.coach,patch.feedback,+patch.muted,+patch.bagGlow,patch.trailStamps,
+        ...edges.map(e=>e.x+' '+e.y)].join('|');
       if (signature !== lastHud) { ui.hud({...patch, me: portrait}); lastHud = signature; }
     }
     function note(id) {
@@ -180,7 +278,9 @@
       if (conflict) return;
       const photo = album()?.[id];
       show(id, {eyebrow: tale + ' · ' + caption, title: placeTitle[id], body: seenText[id][band],
-        mount: picture(photo) ? box => {
+        mount: box => {
+          ui.observation(box, ['family','corner','cloth'].filter(k=>saved.seen.includes(k)).length);
+          if (!picture(photo)) return;
           const receipt = document.createElement('figure');
           receipt.className = 'gs-field-photo';
           const image = document.createElement('img');
@@ -188,8 +288,8 @@
           const label = document.createElement('figcaption');
           label.textContent = '내 수첩에 담긴 사진';
           receipt.append(image, label); box.append(receipt);
-        } : undefined,
-        choices: [choose(onward, back)], onClose: back});
+        },
+        choices: [choose(onward, back), choose('골목 잇기', () => playTrail())], onClose: back});
     }
     // 내가 본 장소의 작은 사진 (GPT 최종 품질 검증 P1-4, 12-17). 살펴보기를 누른 순간의 장면을 오려 마을 기록과 다른 열쇠에 둔다.
     // 장소마다 처음 한 번만 찍는다. 못 읽는 사진 기록은 덮어쓰지 않고, 저장 공간이 모자라면 사진 없이 이름만 남는다.
@@ -268,8 +368,11 @@
       const seen = ['family', 'corner', 'cloth'].filter(id => saved.seen.includes(id)).length;
       if (seen) body.push('마을에서 남긴 기록 ' + seen + '개가 수첩에 함께 있어요.');
       show('record', {eyebrow: '『탐험대 이야기』 · 수첩 기록', title: '수첩 모형과 벽돌 마당',
-        mount: box => { body.forEach(line => para(box, line)); stamps(box, record); },
-        choices: [choose('다음 현장 준비하기', nextSite), choose('마을 다시 둘러보기', back)], onClose: back});
+        mount: box => {
+          body.forEach(line => para(box, line)); stamps(box, record);
+          if (trophies()) ui.trailLink(box,trophies(),()=>playTrail(undefined,record));
+        },
+        choices: [choose('다음 현장 준비하기', nextSite), choose('마을 다시 둘러보기', trailExit)], onClose: trailExit});
     }
     function nextSite() {
       saved.step = 'done';
@@ -279,10 +382,14 @@
     }
     function notes() {
       const any = saved.seen.some(id => placeTitle[id] || id === 'yard');
-      show('notes', {eyebrow: '탐험 수첩 · 고센 마을', title: any ? '마을에서 남긴 기록' : '아직 기록이 없어요',
-        mount: any ? box => { stamps(box, notes); if (saved.seen.includes('yard')) para(box, '벽돌 마당에서 수첩 모형을 폈어요.'); } : undefined,
+      show('notes', {eyebrow: '탐험 수첩 · 고센 마을', title: any ? '마을에서 남긴 기록' : trophies() ? '내가 모은 길잡이 도장' : '아직 기록이 없어요',
+        mount: box => {
+          stamps(box, notes);
+          if (saved.seen.includes('yard')) para(box, '벽돌 마당에서 수첩 모형을 폈어요.');
+          ui.trailLink(box, trophies(), () => playTrail(undefined,notes));
+        },
         body: any ? undefined : ['가까이 가면 오른쪽 아래 단추가 바뀌어요. 눌러서 기록해요.'],
-        choices: [choose('현장으로', back)], onClose: back});
+        choices: [choose('현장으로', trailExit)], onClose: trailExit});
     }
     function hints() {
       show('help', {eyebrow: '『탐험대 이야기』 · 샤론의 가방', title: '길을 같이 볼까요?',
@@ -330,7 +437,7 @@
       if (embedded) { post({step: 'close'}); return; }
       location.assign((window.GoshenPacked ? './' : '../') + 'expedition.html#road-goshen');
     }
-    ui.bind({inspect, move: (x, y) => world.move(x, y), hide() {}, act, notes, hint: hints, home,
+    ui.bind({trail:()=>playTrail(),inspect, move: (x, y) => world.move(x, y), hide() {}, act, notes, hint: hints, home,
       mute() { sound.setMuted(!sound.muted); window.OnyouCampaign?.enter(null, {sound: !sound.muted}); paint(); }});
     const events = new AbortController(), options = {signal: events.signal};
     document.addEventListener('visibilitychange', () => { world.move(0, 0); sound.pause?.(document.hidden || !!panel); if (document.hidden) save(); }, options);

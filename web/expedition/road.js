@@ -454,7 +454,48 @@
     return map.id === 'kiln' && s.cart ? [s.cart.x, s.cart.y, s.loaded ? 1 : 0].join(',') : '';
   }
   // 도움 단추, 막힘 판정, 단추 강조. refresh()가 지금 할 일을 쓰기 전에 부른다.
+  // 수첩에 실제 발자국을 찍는다. 예전 저장에 걸음이 빠져 있으면 길을 짐작해서 그리지 않는다.
+  function showKilnRoute() {
+    const card = $('rd-kiln-route');
+    if (map.id !== 'kiln' || !s.delivered || game.finished || s.wrap !== undefined) {
+      card?.remove();
+      return;
+    }
+    if (card) return;
+    const stamp = newEl('div', undefined, 'rd-kiln-route');
+    stamp.id = 'rd-kiln-route';
+    const caption = newEl('div');
+    const best = game.bestKiln?.steps;
+    caption.append(newEl('strong', game.practice && best === s.steps ? '내 최단 기록!' : '말림터 도착!'));
+    if (Number.isInteger(s.steps) && Number.isInteger(s.pushes))
+      caption.append(newEl('span', s.steps + '걸음 · ' + s.pushes + '번 밀기'));
+    const start = sites['@'];
+    if (start && s.steps > 0 && Array.isArray(s.trail) && s.trail.length === s.steps &&
+        s.trail.every(p => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]))) {
+      // 지도와 같은 방향으로 기울인 길. 하늘색 출발점부터 마지막 걸음까지 순서대로 잇는다.
+      const path = [[start.x, start.y], ...s.trail].map(([x,y]) => [x-y, (x+y)*0.65]);
+      const xs = path.map(p => p[0]), ys = path.map(p => p[1]);
+      const left = Math.min(...xs), top = Math.min(...ys);
+      const w = Math.max(...xs) - left, h = Math.max(...ys) - top;
+      const scale = 34 / Math.max(w, h, 1);
+      const points = path.map(([x,y]) => [24 + (x-left-w/2)*scale, 24 + (y-top-h/2)*scale]);
+      function svg(tag, attrs) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+        return el;
+      }
+      const maplet = svg('svg', {viewBox:'0 0 48 48', role:'img', 'aria-label':'내가 걸어온 길'});
+      const line = svg('polyline', {points:points.join(' '), fill:'none', stroke:'#ffdf9d',
+        'stroke-width':3, 'stroke-linejoin':'round', pathLength:1});
+      maplet.append(line, svg('circle', {cx:points[0][0], cy:points[0][1], r:4, fill:'#8be2d7'}),
+        svg('circle', {cx:points.at(-1)[0], cy:points.at(-1)[1], r:4, fill:'#efa855', stroke:'#ffefba','stroke-width':2}));
+      stamp.append(maplet);
+    }
+    stamp.append(caption);
+    $('rd-env').after(stamp);
+  }
   function kilnRefresh() {
+    showKilnRoute();
     const on = map.id === 'kiln' && !!kilnSolver && !!s.cart && !game.finished && !s.delivered && s.wrap === undefined;
     // 밀기·흙 다지기·되돌리기·다시 시작으로 수레가 바뀌면 도움은 1단계부터 다시. 걷기와 막힌 밀기는 단계를 그대로 둔다 (GPT 검토 1-5).
     if (kilnHelp && (!on || kilnHelp.key !== kilnKey())) kilnHelp = null;
@@ -1665,26 +1706,60 @@
       [],
       (box, ops) => {
         box.prepend(newEl('p', $('rd-model').textContent, 'rd-model'));
-        const track = newEl('div', undefined, 'rd-gauge'),
+        // 같은 흙을 다지거나 손으로 누른다. 연출은 창 안에서만 살고 판정·저장은 원래 수레가 맡는다.
+        const workshop = newEl('div', undefined, 'rd-workshop'),
+          tray = newEl('div', undefined, 'rd-clay-tray'),
+          mold = newEl('div', undefined, 'rd-clay-mold'),
+          cue = newEl('span', '', 'rd-clay-cue'),
+          track = newEl('div', undefined, 'rd-gauge'),
           needle = newEl('i');
+        const clods = Array.from({length:3}, () => newEl('span', undefined, 'rd-clod'));
+        mold.append(...clods);
+        tray.append(mold, cue);
+        tray.setAttribute('aria-hidden', 'true');
         track.append(needle);
-        box.insertBefore(track, ops);
+        workshop.append(tray, track);
+        box.insertBefore(workshop, ops);
+
         const value = () => Math.min(1, (performance.now() - start) / 1450);
+        const ready = amount => amount >= 0.47 && amount <= 0.82;
+        function showClay(amount, state) {
+          needle.style.left = amount * 100 + '%';
+          const fill = Math.min(1, amount / 0.47);
+          mold.style.setProperty('--rd-gap', (1 - fill) * 11 + '%');
+          mold.style.setProperty('--rd-round', (1 - fill) * 47 + 3 + '%');
+          if (tray.dataset.clay === state) return;
+          tray.dataset.clay = state;
+          cue.textContent = {waiting:'', early:'조금 더!', firm:'지금 놓기!', late:'너무 꾹!', short:'다음엔 조금 더!', cracked:'조금 일찍 놓자!'}[state];
+        }
+        showClay(0, 'waiting');
+        function tamp() {
+          const amount = value();
+          showClay(amount, ready(amount) ? 'firm' : amount < 0.47 ? 'early' : 'late');
+          if (amount === 1) clearInterval(timer);
+        }
+        function pack(words) {
+          snapshot();
+          s.loaded = true;
+          glowLoad();
+          spendTurn();
+          close();
+          save();
+          refresh();
+          say(words);
+          const brick = newEl('span', undefined, 'rd-brick-made');
+          brick.setAttribute('aria-hidden', 'true');
+          $('rd-toast').prepend(brick);
+        }
         const fire = () => {
           clearInterval(timer);
           timer = 0;
           const amount = value();
-          if (amount >= 0.47 && amount <= 0.82) {
-            snapshot();
-            s.loaded = true;
-            glowLoad();
-            spendTurn();
-            close();
-            save();
-            refresh();
-            say('형태가 잡혔다. 벽돌을 수레에 실었다.');
+          if (ready(amount)) {
+            pack('형태가 잡혔다. 벽돌을 수레에 실었다.');
           } else {
             start = 0;
+            showClay(amount, amount < 0.47 ? 'short' : 'cracked');
             needle.style.left = '0%';
             press.textContent = '다지기 시작';
             label.textContent =
@@ -1701,9 +1776,9 @@
         const begin = () => {
           start = performance.now();
           press.textContent = '지금 놓기';
-          timer = setInterval(() => {
-            needle.style.left = value() * 100 + '%';
-          }, 20);
+          label.textContent = '';
+          tamp();
+          timer = setInterval(tamp, 20);
         };
         let suppressClick = false,
           pressedAt = 0;
@@ -1733,11 +1808,16 @@
           down();
         });
         press.addEventListener('pointerup', up);
+        // 다지기에 성공하면 pointerdown/up 중 창이 닫힌다. 같은 손가락의 합성 클릭이
+        // 뒤에 있던 지도로 새어 나가 걷거나 되돌리기를 누르지 않도록 이 단추에서만 막는다.
+        press.addEventListener('touchend', e => {
+          if (!dialog.open && e.cancelable) e.preventDefault();
+        }, {passive:false});
         press.addEventListener('pointercancel', () => {
           clearInterval(timer);
           start = 0;
           pressedAt = 0;
-          needle.style.left = '0%';
+          showClay(0, 'waiting');
           press.textContent = '다지기 시작';
         });
         press.addEventListener('keydown', (e) => {
@@ -1759,15 +1839,23 @@
           () => {
             clearInterval(timer);
             start = 0;
-            const mold = newEl('div', undefined, 'rd-clay-mold');
+            tray.removeAttribute('aria-hidden');
+            tray.removeAttribute('data-clay');
+            mold.removeAttribute('style');
+            mold.replaceChildren();
+            cue.remove();
+            track.remove();
             mold.setAttribute('role', 'group');
             mold.setAttribute('aria-label', '나무틀 속 흙');
             box.querySelector('h2').textContent = '나무틀 속 흙';
             box.querySelector('h2 + p').textContent = '볼록한 흙 세 곳을 손으로 눌러 보자.';
-            track.replaceWith(mold);
             const cells = ['왼쪽', '가운데', '오른쪽'].map((side, index) => {
               const cell = btn('', () => flatten(index));
               cell.type = 'button';
+              cell.className = 'rd-clod';
+              const palm = newEl('span', undefined, 'rd-clay-palm');
+              palm.setAttribute('aria-hidden', 'true');
+              cell.append(palm);
               cell.setAttribute('aria-label', side + ' 흙 누르기');
               mold.append(cell);
               return cell;
@@ -1785,14 +1873,7 @@
                 if (moveFocus) cells[next].focus({preventScroll:true});
                 return;
               }
-              snapshot();
-              s.loaded = true;
-              glowLoad();
-              spendTurn();
-              close();
-              save();
-              refresh();
-              say('세 겹을 눌러 벽돌을 실었다.');
+              pack('세 겹을 눌러 벽돌을 실었다.');
             }
             ops.replaceChildren(btn('흙을 한 겹 누르기', () => flatten(cells.findIndex(cell => !cell.disabled))));
             cells[0].focus({preventScroll:true});

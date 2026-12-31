@@ -623,7 +623,9 @@
         on: { click: function () { renderSetup(id); } } }, pic(id + '-full', '', ''));
     });
     return el('div', { class: 'launch-art' },
-      pic('plague-goshen', 'launch-landscape', ''),
+      el('div', { class: 'day-sparks', 'aria-hidden':'true' }, Array.from({length:12},function(_,i){
+        return el('i',{style:'--n:'+i+';left:'+((i*29+4)%98)+'%;top:'+((i*37+12)%86)+'%'});
+      })),
       el('button', { class: 'launch-clock', 'aria-label': '타임머신 타기', on: { click: function () { main.click(); } } },
         pic('timemachine', 'tm-hero', '')),
       el('div', { class: 'trio' }, trio));
@@ -643,11 +645,13 @@
       app.state.tier && app.state.char ? el('button', {class:'btn wide', on:{click:renderHub}}, '출애굽기 시간표') : null
     ].filter(Boolean);
     more.forEach(function (b) { b.classList.add('quiet'); });
-    show(el('div', { class: 'screen sky title-screen pad entry-title' },
-      el('div', { class: 'entry-mast' }, el('span', {}, '바이블 온유'), soundButton()),
+    show(el('div', { class: 'screen sky title-screen pad entry-title', 'data-sky':BO.starTrails.sky() },
+      el('div', { class: 'entry-mast' }, el('span', {class:'day-brand'},
+        el('span',{'aria-hidden':'true',html:'<svg width="32" height="32" viewBox="0 0 40 40" fill="none"><path d="M3 12 17 17v17L3 29zM37 12 23 17v17l14-5z" fill="#ffce69"/><path d="m6 8 14 6 14-6v18l-14 6-14-6z" stroke="#fff0bc" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 0 22 6 28 8 22 10 20 16 18 10 12 8 18 6Z" fill="#fff4be"/></svg>'}), '바이블 온유'), BO.starTrails.skyButton(), soundButton()),
       el('div', { class: 'title-top' },
         el('div', { class: 'eyebrow', text: '출애굽기 편' }),
-        el('h1', { class: 'game-title', text: '성경 탐험대' }),
+        el('h1', { class: 'game-title', 'aria-label':'성경 탐험대' },
+          el('span',{'data-ink':'성경',text:'성경'}),' ',el('span',{'data-ink':'탐험대',text:'탐험대'})),
         el('p', { class: 'game-sub', text: '타임머신을 타고 성경의 그 자리로' })),
       launchArt(main),
       el('div', { class: 'title-actions' },
@@ -784,16 +788,7 @@
           done ? el('span', { class: 'entry-done', role: 'img', 'aria-label': '기록 있음' }, icon('check')) : null),
         el('span', { text: title }));
     }
-    var landscape = el('div', { class: 'entry-trail', 'aria-hidden': 'true', html:
-      '<svg viewBox="0 0 360 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
-      '<path d="M0 68Q40 55 112 82T265 52T380 37V220H0" fill="#edc883"/>' +
-      '<path d="M0 108Q55 83 114 119T243 87T372 106V220H0" fill="#f6d9a0"/>' +
-      '<path d="M218 -8 Q254 22 234 66 T258 140 T288 231" stroke="#fcf2ce" stroke-width="30" fill="none"/>' +
-      '<path d="M218 -8 Q254 22 234 66 T258 140 T288 231" stroke="#54acae" stroke-width="24" fill="none"/>' +
-      '<g fill="#b77646"><path d="M90 195l22-38 26 38z M114 190l22-31 20 31z M5 133l21-37 24 37z M305 33l15-26 29 26z"/></g>' +
-      '<path d="M90 195l22-38 5 38M114 190l22-31 -1 31M5 133l21-37 2 37M305 33l15-26 3 26" fill="#d99553"/>' +
-      '<path d="M60 44Q115 3 180 44T300 44C356 13 361 133 300 153Q240 199 180 153T60 153" fill="none" stroke="#804329" stroke-linecap="round" stroke-width="3" stroke-dasharray="5 7"/>' +
-      '<path d="M22 180q12-10 22 0m103-70q12-10 22 0m-51-85q8-6 13 0m143 173q12-10 19 0" stroke="#fff3cb" stroke-width="3" fill="none"/></svg>' });
+    var landscape = el('div', { class: 'entry-trail', 'aria-hidden':'true' });
     return el('section', { class: 'entry-atlas', 'aria-labelledby': 'atlas-label' },
       el('h3', { id: 'atlas-label', class: 'hub-kicker', text: '가고 싶은 곳을 눌러 봐요' }),
       el('div', { class: 'entry-chart' }, landscape,
@@ -803,7 +798,8 @@
         pin('desert', '광야', icon('fruit'), earned('marah'), function () { app.openWilderness(); }),
         pin('sinai', '시내산', icon('cloud'), earned('sinai'), function () { app.openSinai(); }),
         pin('lab', '연구실', pic('timemachine', '', ''), campaign?.roadStatus().done.lab, function () { renderLab(renderHub); })),
-      el('p',{class:'entry-signal',text:kitSignal(kitRecord(app.state.tier))}));
+      el('p',{class:'entry-signal',text:kitSignal(kitRecord(app.state.tier))}),
+      BO.starTrails.button(app.state.tier,app.state.char));
   }
   // 모형 시험표는 나이별로 남긴다. 원정 부품·도감과 다음 목적지는 건드리지 않는다.
   var equipment = [
@@ -1323,7 +1319,7 @@
     var progress = campaign?.status();
     var road = campaign?.roadStatus();
     var hint = progress?.started ? (progress.note || (road?.open && road.note) || '사진과 조각은 연구실에서 확인해요.')
-      : '휴와 함께 강기슭을 걸으며 사진을 찍어요.';
+      : '강기슭에서 첫 사진을 찍거나, 고센에서 수레를 밀어 봐요.';
     show(el('div', { class: 'screen sky hub entry-map' },
       el('div', { class: 'hub-head pad' },
         pic(app.state.char + '-avatar', 'avatar', ''),

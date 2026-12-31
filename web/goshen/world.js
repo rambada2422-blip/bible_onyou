@@ -346,15 +346,31 @@
     Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-11,top:11,near:.5,far:47});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.0005;
     const landscape=field ? field.build(helpers) : scenery();landscape.receiveShadow=true;scene.add(landscape);
-    const ground=new T.Mesh(new T.PlaneGeometry(40,30),new T.MeshLambertMaterial({map:field ? field.terrain() : terrainTexture()}));
-    ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+    const ground=new T.Mesh(new T.PlaneGeometry(...(field?.terrainSize||[40,30])),new T.MeshLambertMaterial({map:field ? field.terrain(landscape) : terrainTexture()}));
+    ground.rotation.x=-Math.PI/2;ground.receiveShadow=!tone.bakedFloor;scene.add(ground);
     // Soft shadows are small decals; no depth-map pass on a mobile GPU.
     const stamp=document.createElement('canvas');stamp.width=stamp.height=64;
     const g=stamp.getContext('2d'),shade=g.createRadialGradient(32,32,2,32,32,31);
     shade.addColorStop(0,'rgba(48,44,32,.52)');shade.addColorStop(.58,'rgba(59,50,33,.26)');shade.addColorStop(1,'rgba(59,50,33,0)');
     g.fillStyle=shade;g.fillRect(0,0,64,64);
+    if (tone.bakedFloor) {
+      // A small directional shadow plus contact under both feet in one draw, shared by the village.
+      stamp.width=128; stamp.height=96;
+      const contact=g.createRadialGradient(36,63,0,36,63,29);
+      contact.addColorStop(0,'rgba(46,28,40,.58)');
+      contact.addColorStop(.62,'rgba(72,34,48,.26)');
+      contact.addColorStop(1,'rgba(60,31,52,0)');
+      g.fillStyle=contact;g.fillRect(0,0,128,96);
+      g.filter='blur(3px)';g.fillStyle='rgba(60,35,63,.34)';
+      g.beginPath();g.ellipse(65,46,37,18,-.54,0,tau);
+      g.ellipse(96,26,12,14,-.54,0,tau);g.fill();
+    }
     const shadowMaterial=new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp),transparent:true,depthWrite:false});
     const tile=new T.PlaneGeometry(1,1);
+    if(tone.bakedFloor){
+      tile.scale(2.2,2.25,1).translate(.48125,.3515625,0);
+      helpers.footShade={tile,shade:shadowMaterial};
+    }
     function shadow(x,z,w,d) {
       const m=new T.Mesh(tile,shadowMaterial);m.rotation.x=-Math.PI/2;m.scale.set(w,d,1);m.position.set(x,.016,z);scene.add(m);return m;
     }
@@ -405,12 +421,16 @@
     edgeRing.rotation.x=-Math.PI/2;edgeRing.visible=false;scene.add(edgeRing);
     let edgeAt=-10,gestureUntil=-10;
     // 2차-01: 강 현장에서만 쓰는 길잡이. 다음 장소 바닥의 금빛 고리, 인물 앞 방향 화살표, 감시 시야 경고.
+    const compass=field?.compass?.(T);
     const goalRings=field ? Array.from({length:3},()=>{
-      const ring=new T.Mesh(new T.RingGeometry(.70,1,48),new T.MeshBasicMaterial({color:'#ffc933',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      const ring=compass
+        ?new T.Mesh(new T.PlaneGeometry(2.52,2.52),new T.MeshBasicMaterial({map:compass.map,transparent:true,opacity:0,depthWrite:false}))
+        :new T.Mesh(new T.RingGeometry(.70,1,48),new T.MeshBasicMaterial({color:'#ffc933',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
       const rim=new T.Mesh(new T.RingGeometry(1,1.07,48),new T.MeshBasicMaterial({color:'#6b3d0c',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
       const glow=new T.Mesh(new T.CircleGeometry(.70,48),new T.MeshBasicMaterial({color:'#fff1b8',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
       // 멀리서도 보이게 고리 위로 옅은 빛기둥을 세운다.
       const beam=new T.Mesh(new T.CylinderGeometry(1,1,1.5,40,1,true),new T.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+      if(compass)beam.material.map=compass.beam;
       ring.rotation.x=rim.rotation.x=glow.rotation.x=-Math.PI/2;
       for(const m of [ring,rim,glow,beam]){m.visible=false;m.renderOrder=2;scene.add(m);}
       return {ring,rim,glow,beam};
@@ -707,11 +727,12 @@
         goalRings.forEach(({ring,rim,glow,beam},i)=>{
           const goal=goals[i];ring.visible=rim.visible=glow.visible=beam.visible=Boolean(goal);
           if(!goal)return;
+          if(compass)rim.visible=false;
           ring.position.set(goal.x,.034,goal.z);rim.position.set(goal.x,.033,goal.z);glow.position.set(goal.x,.03,goal.z);
           beam.position.set(goal.x,.75,goal.z);
           const sx=(goal.rx||goal.r||.9)*(1+.06*pulse),sz=(goal.rz||goal.r||.9)*(1+.06*pulse);
           ring.scale.set(sx,sz,1);rim.scale.set(sx,sz,1);glow.scale.set(sx,sz,1);beam.scale.set(sx,1,sz);
-          ring.material.opacity=.7+.3*pulse;rim.material.opacity=.55;glow.material.opacity=.14+.14*pulse;beam.material.opacity=.10+.08*pulse;
+          ring.material.opacity=compass ? .9+.1*pulse : .7+.3*pulse;rim.material.opacity=.55;glow.material.opacity=.14+.14*pulse;beam.material.opacity=.10+.08*pulse;
         });
       }
       pointer.visible=pointing();

@@ -151,32 +151,111 @@
   let leader = {x: start.x, z: start.z};
 
   // 땅 그림: 모래길이 가장 넓고 (#E8C995), 집 자리는 조금 어둡게, 벽돌 마당은 붉은 흙빛.
-  function terrain() {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 768;
+  function terrain(land) {
+    const c = document.createElement('canvas'); c.width = 1350; c.height = 1200;
     const g = c.getContext('2d', {willReadFrequently: true}), rnd = window.BO3D._modelKit.rng(51);
-    const px = x => (x + 20) * c.width / 40, py = z => (z + 15) * c.height / 30, s = c.width / 40;
-    g.fillStyle = '#d7bd8f'; g.fillRect(0, 0, c.width, c.height);
-    // 마을 밖 남쪽과 동쪽은 밭, 먼 북서쪽에는 좁은 물빛 띠 하나 (GPT A).
-    g.fillStyle = '#9aa36e'; g.fillRect(0, py(7.4), c.width, c.height - py(7.4));
-    for (let z = 7.6; z < 15; z += .36) { g.fillStyle = z % .72 < .36 ? '#8b9763' : '#a5ad77'; g.fillRect(0, py(z), c.width, .16 * s); }
-    g.fillStyle = '#789C9C'; g.fillRect(0, py(-12.6), c.width, .55 * s);
-    g.fillStyle = '#a9c2bd'; g.fillRect(0, py(-12.45), c.width, .12 * s);
-    // 마을 바닥
-    g.fillStyle = '#e8c995'; g.fillRect(px(X(0) - .9), py(Z(0) - .9), 10 * CELL * s, 8 * CELL * s);
-    for (let r = 0; r < 8; r++) for (let col = 0; col < 10; col++) {
-      const ch = cellAt(col, r), x0 = px(X(col) - .9), y0 = py(Z(r) - .9), w = CELL * s;
-      if (ch === '#') { g.fillStyle = '#b99064'; g.fillRect(x0, y0, w, w); }
-      else if (ch === 'P') { g.fillStyle = '#a99a6a'; g.fillRect(x0 + 3, y0 + 3, w - 6, w - 6); }
+    const s=25, px=x=>(x+27)*s, py=z=>(z+24)*s;
+    // Fields outside the playable footprint. The channels meander instead of ending at the map edge.
+    function stain(x, z, w, d, color) {
+      g.save(); g.translate(px(x),py(z)); g.scale(w*s,d*s);
+      const ink = g.createRadialGradient(0,0,0,0,0,1);
+      ink.addColorStop(0,color); ink.addColorStop(1,'transparent');
+      g.fillStyle=ink; g.fillRect(-1,-1,2,2); g.restore();
     }
-    // 벽돌 마당과 그 동쪽 말리는 자리: 붉은 흙먼지
-    g.fillStyle = 'rgba(174,96,69,.20)'; g.beginPath(); g.ellipse(px(X(7) + .4), py(Z(3) - .3), 1.6 * s, 1.3 * s, 0, 0, tau); g.fill();
-    g.fillStyle = 'rgba(174,96,69,.14)'; g.fillRect(px(8.3), py(-6.2), 4.4 * s, 6.8 * s);
-    // 짐을 진 사람이 다닌 길: 밟혀 다져진 밝은 띠
-    g.lineJoin = 'round'; g.lineCap = 'round';
+    const base = g.createLinearGradient(0,0,c.width,c.height);
+    base.addColorStop(0,'#b38d62'); base.addColorStop(.5,'#ebc98d'); base.addColorStop(1,'#a78758');
+    g.fillStyle=base; g.fillRect(0,0,c.width,c.height);
+    const edge = -12.55;
+    const water = (z, ax) => edge + .62*Math.sin(z*.4) + .14*Math.sin(z*1.3) + ax;
+    const bank = (dx,tone) => {
+      g.beginPath(); g.moveTo(0,0);
+      for(let y=-24;y<=24;y+=.25)g.lineTo(px(water(y,dx)),py(y));
+      g.lineTo(0,c.height); g.closePath(); g.fillStyle=tone; g.fill();
+    };
+    bank(1,'#939250'); bank(.55,'#7e804c'); bank(.27,'#d6b680'); bank(.13,'#efdaab');
+    bank(0,'#76b6a3'); bank(-.4,'#45968d'); bank(-1,'#317e7b');
+    // Across the irrigation channel: banks and crop beds visible on tall screens.
+    bank(-4.7,'#73a689');bank(-5.2,'#dab473');bank(-5.7,'#91a860');
+    for(let i=0;i<420;i++) {
+      const z=rnd()*48-24;
+      g.fillStyle=i%3?'rgba(183,246,215,.28)':'rgba(229,220,152,.5)';
+      g.fillRect(px(water(z,-rnd()*5-.4)),py(z),2+rnd()*11,.6+rnd());
+    }
+    for(let k=0;k<3;k++) {
+      const left=-11.8+k*7.1; g.fillStyle='#837340';g.fillRect(px(left),py(7.4),s*6.5,s*8);
+      for(let i=0;i<17;i++) {
+        g.fillStyle=['#abb65c','#87a060','#9b9d48','#a8b665'][(i+k)%4];
+        g.fillRect(px(left+.12),py(7.52+i*.48),s*6.24,s*.37);
+      }
+    }
+    // Reflected highlights close to the hull.
+    for(let i=0;i<16;i++){
+      const a=i/8-1;
+      g.strokeStyle=i%2?'#a9ddb39e':'#207874a6';g.lineWidth=1.6;
+      for(let sign of [-1,1]){
+        const u=-14.42+sign*(.89-.57*a*a)+.23*a,v=-6.62+1.59*a;
+        g.beginPath();g.moveTo(px(u),py(v));g.lineTo(px(u+.04),py(v+.14));g.stroke();
+      }
+    }
+    // Distant terraces fill the extra view above and below the village on tall screens.
+    const horizon=window.BO3D._modelKit.rng(229);
+    for(const [x,z,w,d] of [[-11,-23,8,8],[-2,-24,6,9],[6,-24,11,8],[11,5.5,9,6],[5,13,10,6]]){
+      g.fillStyle='#967340';g.fillRect(px(x),py(z),w*s,d*s);
+      for(let i=0;i<Math.floor(d/.32);i++){
+        const tone=['#829b54','#91a653','#91a653','#93ad65'][i%4];
+        g.fillStyle=tone;g.fillRect(px(x+.1),py(z+.08+i*.32),(w-.2)*s,.25*s);
+      }
+    }
+    for(const [z,tone] of [[-15,'#bc955b'],[-14.6,'#507d65'],[-14.2,'#559d86'],[-13.9,'#83ba96']]){
+      g.beginPath();g.moveTo(px(-13.6),py(z));
+      g.bezierCurveTo(px(-6),py(z+.95),px(-3),py(z-.65),px(15),py(z));
+      g.strokeStyle=tone;g.lineWidth=.75*s;g.stroke();
+    }
+    for(let i=0;i<210;i++){
+      const x=-12+horizon()*25,z=horizon()-.5;
+      g.fillStyle=i%2?'#c0d58a77':'#a9eaba99';
+      g.fillRect(px(x),py(-14.28+z*.38),horizon()*10+2,horizon()+.73);
+    }
+    for(let i=0;i<3;i++){
+      const x=10+i*.33;
+      g.strokeStyle=i===1?'#3f9386':'#6ca280';g.lineWidth=.4*s;g.beginPath();
+      g.moveTo(px(x),py(4));g.lineTo(px(x),py(12));g.lineTo(px(4.8),py(12));g.stroke();
+    }
+    for(let i=0;i<47;i++){
+      const x=9+horizon()*.77,z=3+horizon()*9.3;
+      stain(x,z,.54,.29,'rgba(122,85,45,.32)');
+      g.fillStyle=horizon()>.52?'#777d45':'#919442';g.beginPath();g.ellipse(px(x),py(z),.16*s,.1*s,1.8,0,tau);g.fill();
+    }
+    // Pale foot-worn sand, silt and reddish brick dust, with cooler soil near the river.
+    for(let i=0;i<360;i++) {
+      const x=-10+rnd()*20, z=-8.8+rnd()*15;
+      stain(x,z,.6+1.8*rnd(),.2+1.1*rnd(),i%3?'rgba(179,89,66,.17)':'rgba(255,250,201,.28)');
+    }
+    stain(3.75,-1.96,3.4,2.5,'rgba(165,65,46,.54)');
+    stain(10,-3,4.6,6,'rgba(166,88,50,.65)');
+    g.lineJoin='round'; g.lineCap='round';
     g.beginPath();
-    route.forEach(([x, z], i) => i ? g.lineTo(px(x), py(z)) : g.moveTo(px(x), py(z)));
-    for (const [width, tone] of [[1.3, 'rgba(158,111,69,.24)'], [1.10, '#d6b482'], [.80, '#e2c397']]) {
-      g.lineWidth = width * s; g.strokeStyle = tone; g.stroke();
+    route.forEach(([x, z], i) => i ? g.lineTo(px(x),py(z)) : g.moveTo(px(x),py(z)));
+    for(const [w,t] of [[1.54,'#b5725226'],[1.25,'#a862462f'],[1.08,'#f4cf99be'],[.64,'#f5d6a17e']]){
+      g.lineWidth=w*s; g.strokeStyle=t; g.stroke();
+    }
+    for (let i=0;i<4600;i++) {
+      const x=px(-11+rnd()*23),y=py(-9+rnd()*16),d=i%17===0?2.1:.9;
+      g.fillStyle=i%3?'#ffefb43b':'#8e553533';
+      g.beginPath();g.ellipse(x,y,d*(.4+rnd()*1.6),d*.54,rnd()*.6,0,tau);g.fill();
+    }
+    for (const o of occluders) {
+      const {minX:l,minZ:u,maxX:r,maxZ:v}=o;
+      // Contact darkening hugs the foundation, without a separate plane or extra draw call.
+      for(const [d,alpha] of [[.28,.06],[.14,.11],[0,.24]]) {
+        g.fillStyle='rgba(87,49,41,'+alpha+')';
+        if(g.roundRect){
+          g.beginPath();g.roundRect(px(l-d),py(u-d),(r-l+d*2)*s,(v-u+d*2)*s,s*(d+.08));g.fill();
+        }else g.fillRect(px(l-d),py(u-d),(r-l+d*2)*s,(v-u+d*2)*s);
+      }
+    }
+    for (const [x,z] of [[-6.05,1.25],[2.98,.62],[3,-.7],[-.68,-3.05],[4,2.98],[-7.6,3.2],[4.5,-2.3],[-1.65,5.2]]) {
+      stain(x,z,.73,.72,'rgba(82,42,29,.52)');
     }
     // Small alternating impressions continue round the house where the worker turns.
     for (let k = 1; k < route.length; k++) {
@@ -189,20 +268,153 @@
         g.ellipse(u, v, .105*s, .044*s, angle, 0, tau); g.fill();
       }
     }
-    // 흙 결과 성긴 금 (걷는 길을 가리지 않게 옅게)
-    for (let i = 0; i < 9000; i++) {
-      const x = rnd() * c.width, y = rnd() * c.height;
-      g.fillStyle = i % 3 ? 'rgba(255,244,206,.10)' : 'rgba(92,70,40,.08)';
-      g.beginPath(); g.ellipse(x, y, .8 + rnd() * 3.6, .4 + rnd() * 1.2, rnd() * .4, 0, tau); g.fill();
-    }
-    g.strokeStyle = 'rgba(120,88,56,.22)'; g.lineWidth = 1;
-    for (let i = 0; i < 90; i++) {
-      let x = px(X(0) - .6 + rnd() * 17.4), y = py(Z(0) - .6 + rnd() * 13.6);
-      g.beginPath(); g.moveTo(x, y);
-      for (let k = 0; k < 4; k++) { x += (rnd() - .5) * 14; y += (rnd() - .5) * 10; g.lineTo(x, y); }
-      g.stroke();
+    // One soft silhouette of the static scene for hardware and software renderers.
+    // Rasterize the projected triangles into a single alpha plane; overlapping roofs darken only once.
+    if(land){
+      const mask=document.createElement('canvas');mask.width=c.width;mask.height=c.height;
+      const m=mask.getContext('2d'), [sx,sy,sz]=light.sun[2];
+      const raster=m.createImageData(mask.width,mask.height);
+      const pixels=new Uint32Array(raster.data.buffer), width=mask.width, height=mask.height;
+      // This is a mask only. A solid source-in colour is applied after coverage.
+      const scan=(u,v,p,q,a,b)=>{
+        if(b<=a) return;
+        const start=Math.max(0,Math.ceil(a-.5)),end=Math.min(height,Math.ceil(b-.5));
+        const dy=start+.5-a;
+        u+=dy*p;v+=dy*q;
+        for(let y=start;y<end;y++,u+=p,v+=q){
+          const left=Math.max(0,Math.floor(Math.min(u,v))),right=Math.min(width,Math.ceil(Math.max(u,v)));
+          if(left<right) pixels.fill(0xffffffff,y*width+left,y*width+right);
+        }
+      };
+      land.traverse(node=>{
+        if(!node.isMesh || !node.castShadow)return;
+        // All village builders supply world-space, non-indexed triangles.
+        const v=node.geometry.attributes.position.array;
+        for(let i=0;i<v.length;i+=9){
+          if(Math.max(v[i+1],v[i+4],v[i+7])<.05)continue;
+          let x0=px(v[i]-v[i+1]*sx/sy), y0=py(v[i+2]-v[i+1]*sz/sy);
+          let x1=px(v[i+3]-v[i+4]*sx/sy), y1=py(v[i+5]-v[i+4]*sz/sy);
+          let x2=px(v[i+6]-v[i+7]*sx/sy), y2=py(v[i+8]-v[i+7]*sz/sy);
+          if(Math.abs((x1-x0)*(y2-y0)-(y1-y0)*(x2-x0))<.32)continue;
+          if(y0>y1){[x0,x1]=[x1,x0];[y0,y1]=[y1,y0];}
+          if(y1>y2){[x1,x2]=[x2,x1];[y1,y2]=[y2,y1];}
+          if(y0>y1){[x0,x1]=[x1,x0];[y0,y1]=[y1,y0];}
+          const p=(x2-x0)/(y2-y0);
+          if(y1>y0)scan(x0,x0,p,(x1-x0)/(y1-y0),y0,y1);
+          if(y2>y1)scan(x0+(y1-y0)*p,x1,p,(x2-x1)/(y2-y1),y1,y2);
+        }
+      });
+      m.putImageData(raster,0,0);
+      m.globalCompositeOperation='source-in';m.fillStyle='#463448';m.fillRect(0,0,width,height);
+      g.save();g.globalAlpha=.33;g.filter='blur(1.1px)';g.drawImage(mask,0,0);g.restore();
     }
     const tex = new window.THREE.CanvasTexture(c); tex.encoding = window.THREE.sRGBEncoding; return tex;
+  }
+
+  // 집마다 바탕색은 달리하되 흙손 자국과 모래알은 작은 공용 타일 한 장을 쓴다.
+  function plasterTile(T, kit) {
+    const stamp = document.createElement('canvas'); stamp.width=stamp.height=128;
+    const g=stamp.getContext('2d',{willReadFrequently:true}), rnd=kit.rng(19);
+    g.fillStyle='#f4f5fa'; g.fillRect(0,0,128,128);
+    for(let i=0;i<950;i++){
+      g.fillStyle=i%2?'#40202a13':'#fffeeede';
+      g.fillRect(rnd()*128,rnd()*128,i<100?2+14*rnd():1+rnd()*2,i<100?2+rnd()*4:1);
+    }
+    const tile=new T.CanvasTexture(stamp);tile.wrapS=tile.wrapT=T.RepeatWrapping;
+    return tile;
+  }
+  // 한 집의 모든 부속물을 묶어도 가리는 순간에는 집 전체를 함께 옅게 한다.
+  function earthenFinish(builder,T,tile,height) {
+    const uv=new Float32Array(builder.pos.length/3*2);
+    for(let i=0,j=0;i<builder.pos.length;i+=3,j+=2){
+      const x=builder.pos[i],y=builder.pos[i+1],z=builder.pos[i+2];
+      const nx=Math.abs(builder.nor[i]),ny=Math.abs(builder.nor[i+1]);
+      uv[j]=.6*(nx>.7?z:x); uv[j+1]=.6*(ny>.7?z:y);
+      // 짙은 하단부, 창턱과 처마 아래의 움푹 팬 그늘
+      const wash=.77+.23*Math.min(1,y/.86), eave=ny<.2&&y>height-.23&&y<=height?.82:1;
+      builder.col[i]*=wash*eave;
+      builder.col[i+1]*=wash*eave;
+      builder.col[i+2]*=(.89+wash*.11)*eave;
+    }
+    const mesh=builder.mesh(new T.MeshLambertMaterial({vertexColors:true,map:tile}));
+    mesh.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+    return mesh;
+  }
+  function sunshade(h,b,east,x,z,y,width,tones) {
+    const {point,tri,box}=h;
+    // 문밖으로 기울어지는 천막과 손으로 짠 배색 끝단.
+    const at=(u,dy,d)=>east?point(x+d,y+dy,z+u):point(x+u,y+dy,z+d);
+    const face=(color,a,b1,c,d)=>{
+      if(east){tri(b,color,a,b1,c);tri(b,color,a,c,d);}
+      else {tri(b,color,c,b1,a);tri(b,color,d,c,a);}
+    };
+    const fall=u=>-.15-.044*Math.cos(Math.PI*u/width);
+    for(let j=0;j<9;j++){
+      const l=width*(j/9-.5),r=width*((j+1)/9-.5);
+      const hi=j%4===0?tones[2]:tones[j%2],lo=tones[j%2];
+      const a=at(l,fall(l),.68),c=at(r,fall(r),.68);
+      face(hi,at(l,0,.035),at(r,0,.035),c,a);
+      const p=at(l,fall(l)-.12,.69),q=at(r,fall(r)-.12,.69);
+      face(lo,a,c,q,p);
+      face(tones[2],p,q,at(r,fall(r)-.15,.69),at(l,fall(l)-.15,.69));
+      const tail=at((r+l)/2,fall((r+l)/2)-.255,.695);
+      tri(b,lo,...(east?[p,q,tail]:[q,p,tail]));
+    }
+    for(const t of [-1,1]){
+      const u=t*width*.47,p=at(u,-.14,.36);
+      box(b,'#71472f',p.x,p.y,p.z,east?.74:.041,.045,east?.041:.74,east?0:.21,0,east?-.21:0);
+    }
+  }
+
+  // A single tapered trunk, two crowns of folded fronds and two bunches of dates.
+  // The ringed trunk is open between segments, avoiding seven internal cylinder caps.
+  function datePalm(h,b,x,z,height,seed,turn=0) {
+    const {kit,point,tri}=h,rnd=kit.rng(seed);
+    const bend=.18+rnd()*.28,dx=bend*Math.cos(turn),dz=bend*Math.sin(turn);
+    const tx=x+dx,tz=z+dz;
+    function ring(i){
+      const t=i/8,r=.168-.086*t;
+      return Array.from({length:7},(_,k)=>{
+        const a=k*tau/7;
+        return point(x+dx*t*t+r*Math.cos(a),height*t,z+dz*t*t+r*Math.sin(a));
+      });
+    }
+    let start=ring(0);
+    for(let i=1;i<=8;i++){
+      const end=ring(i);
+      for(let j=0;j<7;j++){
+        const q=(j+1)%7, tone=i%2?'#9f633f':'#b87c4e';
+        tri(b,tone,start[j],end[j],end[q]);tri(b,tone,start[j],end[q],start[q]);
+      }
+      start=end;
+    }
+    const inks=['#174d40','#237152','#508944','#68a340','#a4b940'];
+    for(let k=0;k<13;k++){
+      const high=k>=8, a=(high?(k-8)/5+.07:k/8)*tau+turn+.15*rnd();
+      const lx=Math.cos(a),lz=Math.sin(a),span=height*(high ? .25+.055*rnd() : .36+.08*rnd());
+      const rise=high ? .66 : .44,tip=high ? .14 : -.415;
+      const spine=(t,side)=>point(
+        tx+span*lx*t-side*lz,height+rise*Math.sin(Math.PI*t)+tip*t*t,tz+span*lz*t+side*lx);
+      const shade=(high?2:0)+(k%2);
+      for(let j=0;j<5;j++){
+        const t=j/5, u=(j+1)/5, a=spine(t,0), e=spine(u,0);
+        for(const sign of [-1,1]){
+          const edge=s=>.166*span*Math.sin(Math.PI*s)**.68;
+          const v=spine(t+.13,sign*edge(t)),w=spine(u+.08,sign*edge(u));
+          v.y-=.14; w.y-=.16;
+          const col=inks[shade+(sign>0?1:0)];
+          tri(b,col,a,e,w);tri(b,col,a,w,v);
+        }
+      }
+    }
+    for(let k=0;k<2;k++){
+      const v=point(tx+.14-k*.21,height-.49,tz+.14);
+      for(let i=0;i<6;i++){
+        const a=i*tau/6,bx=tx+.14-k*.21;
+        tri(b,i%2?'#c36e2f':'#9e481c',v,point(bx+.12*Math.cos(a),height-.2,v.z+.10*Math.sin(a)),
+          point(bx+.12*Math.cos(a+tau/6),height-.2,v.z+.10*Math.sin(a+tau/6)));
+      }
+    }
   }
 
   // 흙집 한 채. 화면에 보이는 남(+Z)·동(+X) 면에만 문과 창을 단다. door: 'e' 또는 's', at: 그 면 위의 자리.
@@ -210,14 +422,22 @@
     const {T, kit, box, rod, pot} = h;
     const b = new kit.Builder(), rnd = kit.rng(seed);
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const tones = ['#c48d62', '#bb845a', '#cc976b'];
-    box(b, '#a87650', cx, .14, cz, w + .05, .28, d + .05);
-    box(b, tones[seed % 3], cx, height / 2 + .1, cz, w, height - .2, d);
-    // 벽의 2~3톤 얼룩과 얕은 흙손 자국
-    for (let i = 0; i < Math.ceil((w + d) * 2.2); i++) {
-      const onEast = rnd() < d / (w + d), y = .45 + rnd() * (height - .8), tone = tones[(i + seed) % 3];
-      if (onEast) box(b, tone, x1 + .006, y, z0 + .2 + rnd() * (d - .4), .012, .2 + rnd() * .35, .3 + rnd() * .6);
-      else box(b, tone, x0 + .2 + rnd() * (w - .4), y, z1 + .006, .3 + rnd() * .6, .2 + rnd() * .35, .012);
+    const tones=['#dc9b68','#e6ad79','#f2c68c','#ce805b'];
+    const base=tones[(seed+1)%tones.length];
+    box(b,'#a56448',cx,.19,cz,w+.07,.38,d+.07);
+    box(b,base,cx,height/2+.135,cz,w,height-.27,d);
+    const trim=seed===7?'#51938a':seed%2?'#bc6241':'#a45e45';
+    box(b,trim,cx,.39,cz,w+.025,.12,d+.025);
+    box(b,'#f4d193',cx,.48,cz,w+.025,.046,d+.025);
+    box(b,'#905b43',cx,height-.055,cz,w+.04,.08,d+.04);
+    // 벽토가 닳아 드러난 작은 벽돌. 앞·옆면만 그리며 문은 침범하지 않는다.
+    for (const east of [false,true]){
+      const start=east?z0:x0,len=east?d:w;
+      for(let k=0;k<Math.ceil(len*2);k++){
+        const u=start+.17+rnd()*(len-.34),v=.62+.145*Math.floor(rnd()*4);
+        if(door && (door.face==='e')===east && Math.abs(door.at-u)<.54) continue;
+        box(b,k%3?'#bd7753':'#e8ad73',east?x1+.008:u,v,east?u:z1+.008,east?.016:.21,.081,east?.21:.016);
+      }
     }
     // 지붕: 윗면은 밝게, 낮은 난간과 나무 들보 끝
     box(b, '#d9b48a', cx, height + .02, cz, w + .1, .12, d + .1);
@@ -259,29 +479,54 @@
           east ? win.at+i*.10 : z1+.035, east ? .025 : .021, .29, east ? .021 : .025);
       }
     }
-    if (door && seed % 3 !== 1) {
-      const east = door.face === 'e', width = dw + .30;
-      for (let i = 0; i < 6; i++) {
-        const side = (i - 2.5) * width / 6;
-        box(b, i % 2 ? '#b89b66' : '#ceb780', east ? x1+.24 : door.at+side, dh+.19,
-          east ? door.at+side : z1+.24, east ? .50 : width/6, .047, east ? width/6 : .50,
-          east ? 0 : .13, 0, east ? -.13 : 0);
+    for(const win of extra?.windows||[]){
+      const e=win.face==='e';
+      box(b,trim,e?x1+.044:win.at,win.y+.22,e?win.at:z1+.044,e?.14:.6,.07,e?.6:.14);
+      for(const side of [-1,1]){
+        const l=win.at+side*.255;
+        box(b,'#c99161',e?x1+.045:l,win.y,e?l:z1+.045,e?.08:.066,.37,e?.066:.08);
       }
     }
-    // 지붕 위 생활 흔적: 말리는 거적과 항아리
-    if (extra?.roof) {
-      const mx = cx - w * .15;
-      box(b, '#b79966', mx, height + .155, cz, w * .40, .035, d * .48);
-      for (let i = -2; i <= 2; i++)
-        box(b, '#dcc698', mx + i*w*.075, height+.177, cz, .028, .012, d*.47);
-      for (const side of [-1, 1])
-        box(b, '#886c48', mx, height+.185, cz+side*d*.17, w*.40, .013, .025);
-      pot(b, x0 + .35, z0 + .4, .5, '#a96c4d');
+    if(door&&seed!==7){
+      const east=door.face==='e',x=east?x1:door.at,z=east?door.at:z1;
+      const inks=seed===9?['#b23c34','#db5c40','#ffe5a4']:
+                 seed===6?['#285b72','#337884','#fddd8d']:['#b9753d','#e1a75b','#fbe4ae'];
+      sunshade(h,b,east,x,z,Math.min(dh+.26,height-.13),dw+.48,inks);
+      for(let j=-2;j<=2;j++){
+        const f=door.at+j*.148;
+        box(b,j%2?'#765037':'#624433',east?x1+.05:f,1.13,east?f:z1+.05,east?.014:.14,1.78,east?.14:.014);
+      }
+      for(const level of [.48,1.48])
+        box(b,'#956d47',east?x1+.07:door.at,level,east?door.at:z1+.07,east?.044:.745,.065,east?.745:.044);
     }
-    const mesh = b.mesh(new T.MeshLambertMaterial({vertexColors: true}));
+    // 지붕에 펼친 거적과 작은 항아리. 통로를 침범하거나 이동 판정을 바꾸지 않는다.
+    if(extra?.roof || seed===9 || seed===6){
+      const mx=cx-w*.08, y=height+.15, mw=Math.min(w*.62,1.48),md=d*.62;
+      const cloth=seed%2?'#b44f36':'#328483';
+      box(b,cloth,mx,y,cz,mw,.035,md);
+      for(const f of [-1,1]) {
+        box(b,'#fde0a5',mx+f*mw*.39,y+.021,cz,.055,.007,md);
+        box(b,'#ffb755',mx+f*mw*.31,y+.022,cz,.034,.008,md);
+        box(b,'#f7bb70',mx,y+.021,cz+f*md*.426,mw*.72,.009,.024);
+      }
+      for(let j=-1;j<=1;j++){
+        box(b,'#ffe0a0',mx,y+.024,cz+j*.254,.17,.007,.17,0,.785);
+        box(b,cloth,mx,y+.03,cz+j*.254,.091,.007,.091,0,.785);
+      }
+      // 물항아리를 지면이 아닌 지붕 높이에 놓는다.
+      const offset=b.pos.length;
+      pot(b,x0+.39,z0+.39,.485,'#b05e42');
+      for(let i=offset+1;i<b.pos.length;i+=3)b.pos[i]+=height+.135;
+      for(let i=0;i<2;i++){
+        const sideX=x1-.34,sideZ=z0+.42+i*.25;
+        h.add(b,h.unitRod,i%2?'#ffca71':'#9a5c36',sideX,y+.045,sideZ,.117,.11,.117);
+        h.add(b,h.unitRod,'#915839',sideX,y+.11,sideZ,.093,.019,.093);
+      }
+    }
+    const mesh = earthenFinish(b,T,h.plaster,height);
     mesh.receiveShadow = true;
     occluders.push({id: extra?.id || ('house-' + seed), mesh, minX: x0 - .1, maxX: x1 + .1, minZ: z0 - .1, maxZ: z1 + .1, h: height + .3});
-    shadows.push([cx + .55, cz + .55, w + 1.1, d + 1.1]);
+
     return mesh;
   }
 
@@ -291,13 +536,13 @@
   const palmLook = {'2,2': {h: 4.15, turn: -.6, dx: 0, dz: 0}, '4,6': {h: 2.45, turn: Math.PI / 4, dx: .38, dz: .38}};
   function planter(h, b, c, r, seed) {
     // 지나갈 수 없는 초목 칸: 낮은 흙 둔덕 + 종려 한 그루 + 덤불 (칸 전체를 채워 막힌 칸으로 읽히게)
-    const {box, orb, palm, tri, point, kit} = h, x = X(c), z = Z(r), rnd = kit.rng(seed);
+    const {box, orb, tri, point, kit} = h, x = X(c), z = Z(r), rnd = kit.rng(seed);
     for (const [ax, az, lw, ld] of [[x, z + .82, 1.7, .16], [x, z - .82, 1.7, .16], [x + .82, z, .16, 1.7], [x - .82, z, .16, 1.7]])
       box(b, '#b08960', ax, .14, az, lw, .28, ld);
     box(b, '#8d7a52', x, .06, z, 1.5, .1, 1.5);
     const px = x + (rnd() - .5) * .3, pz = z + (rnd() - .5) * .3, ph = 3.1 + rnd() * .7, look = palmLook[c + ',' + r];
-    if (look) palm(b, px + look.dx, pz + look.dz, look.h, seed, look.turn);
-    else palm(b, px, pz, ph, seed);
+    if (look) datePalm(h,b, px + look.dx, pz + look.dz, look.h, seed, look.turn);
+    else datePalm(h,b, px, pz, ph, seed);
     for (let i = 0; i < 9; i++) {
       const bx = x + (rnd() - .5) * 1.3, bz = z + (rnd() - .5) * 1.3, s = .16 + rnd() * .16;
       if (i % 3 === 0) orb(b, ['#6f8459', '#7f9461', '#5e7550'][i % 3], bx, s * .8, bz, s * 1.3, s * .9, s * 1.2);
@@ -324,7 +569,7 @@
     occluders.length = 0; shadows.length = 0;
     const b = new kit.Builder(), rnd = kit.rng(77);
     // 바깥 경계: 먼 쪽(북·서)에 낮은 흙담. 4행 서쪽은 입구로 비운다. 가까운 쪽(남·동)은 화면을 가리지 않게 비운다.
-    // 먼 북쪽 담과 담 너머 원경은 저녁 안개 색(#d9b07e) 쪽으로 조금 옮겨 명암을 낮춘다 (P2-3: 배경이 물러나고 중경의 일꾼이 먼저 보이게).
+    // 먼 북쪽 담과 담 너머에는 낮은 대비의 흙빛을 쓴다.
     const wallNorth = Z(0) - 1.15, wallWest = X(0) - 1.15;
     box(b, '#c69b6e', (wallWest + X(9) + 1.2) / 2, .45, wallNorth, X(9) + 1.2 - wallWest, .9, .32);
     box(b, '#dbb789', (wallWest + X(9) + 1.2) / 2, .93, wallNorth, X(9) + 1.25 - wallWest, .08, .38);
@@ -335,20 +580,98 @@
     // 입구 기둥 두 개
     for (const zz of [Z(4) - 1.05, Z(4) + 1.05]) { box(b, '#b98a5f', wallWest, .7, zz, .5, 1.4, .5); box(b, '#e5c79c', wallWest, 1.45, zz, .58, .1, .58); }
     // 담 너머 먼 집과 종려: 수평선과 깊이 (원경)
-    for (let i = 0; i < 9; i++) {
-      const fx = -14 + i * 3.1, fz = -10.6 - rnd() * 1.4, fw = 1.6 + rnd() * 1.4, fh = 1.4 + rnd() * 1.1;
+    for (let i = 0; i < 8; i++) {
+      const fx = -9.8 + i * 2.94, fz = -10.6 - rnd() * 1.4, fw = 1.6 + rnd() * 1.4, fh = 1.4 + rnd() * 1.1;
       box(b, i % 2 ? '#cfa477' : '#c79b6e', fx, fh / 2, fz, fw, fh, 1.4);
       box(b, '#e0bd8e', fx, fh + .05, fz, fw + .08, .1, 1.48);
+      box(b, '#86553c',fx-.31,.62,fz+.71,.56,1.24,.04);
+      box(b,'#99644b',fx+.49,1.1,fz+.71,.33,.38,.04);
+      box(b,i%2?'#b2794e':'#659389',fx-.31,1.33,fz+.85,.81,.055,.47,.12);
+      box(b,'#d1a472',fx,fh+.18,fz+.68,fw,.19,.12);
     }
-    for (const [px, pz, ph, ps] of [[-12.6, -9.6, 3.6, 3], [-8.2, -11.8, 3.2, 5], [-2.2, -10.2, 3.9, 7], [3.6, -11.6, 3.3, 9], [-13.2, -3.5, 3.4, 11], [-13, 3.6, 3, 13]]) h.palm(b, px, pz, ph, ps);
+    for (const [px, pz, ph, ps] of [[-11.6, -9.6, 3.6, 3], [-8.2, -11.8, 3.2, 5], [-2.2, -10.2, 3.9, 7], [3.6, -11.6, 3.3, 9], [-11.6, -3.5, 3.4, 11], [-11.2, 3.6, 3, 13]]) datePalm(h,b, px, pz, ph, ps);
+    // Mud-brick tile facing on the long west wall.
+    for (const [a,c] of [[-8,-1.5],[1.4,6.45]]) {
+      box(b,'#996645',wallWest+.17,.19,(a+c)/2,.019,.3,c-a);
+      for(let i=0;i<Math.floor(c-a);i++)
+        box(b,'#b38660',wallWest+.18,.55,a+i+.44,.025,.11,.38);
+    }
+    // A low path edge beside the irrigation bed, outside the traversable rectangle.
+    for(let j=0;j<8;j++){
+      const x=8.93,z=3.92+j*.78;
+      box(b,'#916444',x,.22,z,.087,.44,.085,.055*j);
+      box(b,'#a77c56',x,.27,z+.32,.069,.063,.83);
+    }
+    // Outside the western wall, a reed skiff at rest. Its shallow hull rises at both ends.
+    {
+      const rib=(t,u,dy)=>{
+        const lift=Math.pow(Math.abs(t),2.4);
+        return point(-14.42+u*(.47-.44*t*t)+.21*t,.18+.32*lift+dy,-6.62+t*1.46);
+      };
+      for(let i=0;i<10;i++){
+        const a=i/5-1,c=a+.2;
+        const side=(sgn,t,v)=>rib(t,sgn,v);
+        for(const sign of [-1,1]){
+          const l=side(sign,a,0),r=side(sign,c,0),p=rib(a,.41*sign,-.22),q=rib(c,.41*sign,-.22);
+          tri(b,'#904f32',l,r,p);tri(b,'#a86a45',r,p,q);
+          tri(b,'#f0c078',l,r,side(sign,a,.045));tri(b,'#f0c078',r,side(sign,a,.045),side(sign,c,.045));
+        }
+        tri(b,i%2?'#b67d48':'#a67542',rib(a,-1,0),rib(a,1,0),rib(c,-1,0));
+        tri(b,i%2?'#b67d48':'#a67542',rib(c,1,0),rib(a,1,0),rib(c,-1,0));
+      }
+      for(const i of [-1,0,1]) {
+        box(b,'#e1b35f',-14.42+i*.035,.32,-6.62+i*.18,.73,.18,.174,0,.13);
+        box(b,'#a85133',-14.42+i*.035,.32,-6.62+i*.18,.05,.2,.2,0,.13);
+      }
+      for(const side of [-1,1])box(b,'#f2cf84',-14.42+side*.11,.305,-6.62+side*.78,.74,.085,.16,0,.13);
+      rod(b,'#a47748',rib(-.92,1,.02),point(-12.62,.08,-7.85),.019);
+    }
+    // The irrigation channel outside the wall marks the west bank. Keep all props off the walk grid.
+    const reeds=kit.rng(47);
+    for(let group=0;group<19;group++){
+      const z=-12.3+group*1.27;
+      const x=-12.55+.62*Math.sin(z*.4)+.14*Math.sin(z*1.3)+.4;
+      const height=.42+reeds()*.47;
+      for(let i=0;i<9;i++){
+        const u=x+reeds()*.31,v=z+(reeds()-.5)*.64,a=reeds()*tau;
+        const end=point(u+.33*Math.cos(a),height*(.5+reeds()*.5),v+.33*Math.sin(a));
+        tri(b,i%3?'#527a46':'#9fa642',point(u,0,v),point(u+.11,0,v-.08),end);
+        if(i%3===0)tri(b,'#b49241',end,point(end.x+.05,end.y+.14,end.z),point(end.x+.054,end.y-.05,end.z-.08));
+      }
+      if (group%4===0)for(let j=0;j<4;j++)
+        box(b,j%2?'#b99762':'#cdad74',x+.28,.064,z+j*.23,1.43,.113,.20,0,.013*j);
+    }
+    // Straw sheaves and a row of barley beds beyond the southern boundary.
+    for (let i=0;i<13;i++){
+      const x=-10.65+i*1.14;
+      for(let j=0;j<9;j++) {
+        const z=7.6+j*.48;
+        for(let k=0;k<5;k++){
+          const u=x+k*.193, y=.18+.17*reeds();
+          tri(b,k%3?'#658845':'#97ae58',point(u,0,z),point(u+.125,0,z-.05),point(u-.05,y,z-.1));
+          tri(b,k%2?'#9ca944':'#708a38',point(u+.03,0,z),point(u+.145,0,z-.07),point(u+.165,y*.92,z+.015));
+        }
+      }
+    }
+    // Bundles on the outside bank. Pegs and rafters never project into the street.
+    for(const z of [-7.9,-6.5,-2.1,2.2,5.6]){
+      for(let i=0;i<4;i++){
+        const x=-10.25-.28*(i%2),v=z+.24*Math.floor(i/2),y=.55+i*.08;
+        box(b,i%2?'#e7b768':'#d28e49',x,y*.5,v,.2,y,.22,.08,i*.16,-.09);
+        box(b,'#92613d',x,y*.53,v,.23,.05,.25,.08,i*.16,-.09);
+      }
+    }
     // 지나갈 수 없는 초목 칸 (P)
     rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'P') planter(h, b, c, r, 30 + c * 7 + r); }));
     // 차양 (4,7)·(5,7): 아래를 지나갈 수 있다. 네 기둥 위에 엮은 갈대 거적을 얹는다. 그늘에 생활 도구.
     {
       const cx = (X(4) + X(5)) / 2, cz = Z(7) + .05, w = 3.3, d = 1.5, y = 2.05, strips = 11;
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rod(b, '#7d5a40', point(cx + sx * (w / 2 - .1), 0, cz + sz * (d / 2 - .1)), point(cx + sx * (w / 2 - .1), y, cz + sz * (d / 2 - .1)), .05);
-      for (let i = 0; i < strips; i++) box(b, i % 2 ? '#b49a63' : '#c8ae76', cx - w / 2 + w * (i + .5) / strips, y + .05 + .02 * Math.sin(i * 1.7), cz, w / strips + .012, .05, d + .14);
-      for (const zz of [cz - d / 2 - .02, cz + d / 2 + .02]) box(b, '#8f7347', cx, y, zz, w + .08, .07, .07);
+      for (let i = 0; i < strips; i++) box(b, i%5===0?'#b66346':i % 2 ? '#e1bf7d' : '#e7cd8c', cx - w / 2 + w * (i + .5) / strips, y + .05 + .02 * Math.sin(i * 1.7), cz, w / strips + .012, .05, d + .14);
+      for (const zz of [cz - d / 2 - .02, cz + d / 2 + .02]) {
+        box(b, '#8f7347', cx, y, zz, w + .08, .07, .07);
+        box(b, '#8f7347', cx, y+.12, cz+(zz-cz)*.69, w, .024, .033);
+      }
     }
     box(b, '#b9a06e', (X(4) + X(5)) / 2, .03, Z(7) + .05, 2.8, .04, 1.2);
     for (const [x, z, s, col] of [[X(4) - .7, Z(7) - .2, .72, '#ad6549'], [X(4) - .25, Z(7) + .25, .55, '#ca8e5f'], [X(5) + .55, Z(7) + .3, .8, '#985f46']]) pot(b, x, z, s, col);
@@ -369,8 +692,16 @@
       brick(X(9) + 1.35 + i * .58, .07, Z(1) - .4 + j * .52, (rnd() - .5) * .08);
     }
     // 아궁이 (흙 화덕) · 물 항아리 · 바구니
-    orb(b, '#b5835c', oven.x, .32, oven.z, .44, .42, .44); orb(b, '#3a2d27', oven.x + .3, .32, oven.z + .25, .12, .14, .06);
-    box(b, '#8c6a4a', oven.x - .1, .62, oven.z, .3, .05, .3);
+    {
+      const {x,z}=oven;
+      h.add(b,h.unitRod,'#93553e',x,.1,z,.455,.2,.455);
+      orb(b,'#be6842',x,.22,z,.445,.43,.445);
+      h.add(b,h.unitRod,'#e6a568',x,.59,z,.21,.13,.21);
+      h.add(b,h.unitRod,'#502d26',x,.662,z,.15,.012,.15);
+      h.add(b,h.unitRod,'#864734',x+.24,.225,z+.24,.204,.2,.204,Math.PI/2,.0,-.7854);
+      h.add(b,h.unitRod,'#3e2729',x+.31,.215,z+.31,.155,.035,.155,Math.PI/2,0,-.7854);
+      for(let i=0;i<3;i++)box(b,'#8a4a2a',x+.355+(i-1)*.045,.12,z+.355-(i-1)*.045,.05,.045,.33,0,.74);
+    }
     for (const [x, z, s, col] of [[X(1) + 1.15, Z(5) - .55, .62, '#a96c4d'], [X(6) + 1.18, Z(4) + .62, .58, '#b0714f'], [X(6) + 1.2, Z(4) - .7, .5, '#9a5f44'], [X(4) + 1.12, Z(2) + .55, .56, '#ad7350'], [X(7) + .4, Z(5) + 1.18, .6, '#a5694a']]) pot(b, x, z, s, col);
     for (const [x, z] of [[X(2) - .55, Z(1) + .6], [X(5) + .6, Z(1) + .55]]) { box(b, '#8f7350', x, .2, z, .32, .4, .32); box(b, '#b89a6c', x, .41, z, .34, .04, .34); }
     // 빨랫줄 기둥과 줄 (천은 바람에 움직이므로 animate에서 단다)
@@ -380,6 +711,7 @@
     box(b, '#c9ad83', X(2) + .35, .03, Z(5) + .2, .9, .05, .6);
     const land = b.mesh(new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}));
     // 집은 한 채씩 따로 그린다. 인물을 가린 집 한 채만 옅게 할 수 있다 (world.js field.occluders).
+    h.plaster=plasterTile(T,kit);
     const houses = [
       house(h, X(0) - .85, Z(0) - .85, X(2) + .85, Z(0) + .85, 2.6, {face: 's', at: X(2)}, 3, {windows: [{face: 's', at: X(0) + .1, y: 1.7}], roof: true, id: 'house-nw'}),
       house(h, X(0) - .85, Z(1) - .85, X(1) + .85, Z(1) + .85, 2.3, {face: 'e', at: Z(1)}, 4, {windows: [{face: 's', at: X(0) + .4, y: 1.5}], id: 'house-nw2'}),
@@ -393,20 +725,13 @@
     return land;
   }
 
-  function softShadow(T) {
-    const stamp = document.createElement('canvas'); stamp.width = stamp.height = 64;
-    const g = stamp.getContext('2d'), shade = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-    shade.addColorStop(0, 'rgba(48,44,32,.5)'); shade.addColorStop(.6, 'rgba(59,50,33,.24)'); shade.addColorStop(1, 'rgba(59,50,33,0)');
-    g.fillStyle = shade; g.fillRect(0, 0, 64, 64);
-    return new T.MeshBasicMaterial({map: new T.CanvasTexture(stamp), transparent: true, depthWrite: false});
-  }
 
   function animate(scene, h) {
     const {T, kit, box, point} = h;
     const BO3D = window.BO3D, people = BO3D.models2 && BO3D.models2.israelite;
     // 마을 사람 모형이 없으면(파일을 못 읽은 경우) 사람 없이 집·천·빨래만 움직인다.
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const shade = softShadow(T), tile = new T.PlaneGeometry(1, 1);
+    const {shade,tile}=h.footShade;
     const footShadow = (w, d) => { const m = new T.Mesh(tile, shade); m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); scene.add(m); return m; };
     function person(seed) {
       const m = people(seed);
@@ -416,17 +741,51 @@
     }
     // 청록 천 (GPT A·C): 집 (6,4)의 동쪽 문 옆에 한 장. 아랫단만 ±2° / 3.2초로 흔들린다. 멈춘 그림에서도 같은 집을 알아본다.
     const clothB = new kit.Builder();
-    box(clothB, '#245B58', .03, -.62, 0, .035, 1.24, .74);
-    for (const zz of [-.22, .06, .3]) box(clothB, '#2f6e69', .05, -.62, zz, .008, 1.16, .05);
-    box(clothB, '#1b4744', .03, -1.25, 0, .045, .05, .76);
+    for(let i=0;i<10;i++){
+      const z=(i-4.5)*.076, back=.04+.017*Math.cos(i*1.25);
+      box(clothB, i%4<2?'#187d77':'#256969',back,-.62,z,.032,1.23,.078);
+      for (const y of [-.08,-1.16]) box(clothB,'#ecbb57',back+.019,y,z,.01,.041,.078);
+      box(clothB,'#86d1b6',back+.02,-1.06,z,.009,.014,.078);
+      box(clothB,'#d3994e',back,-1.245,z,.018,.094,.024);
+    }
+    for(const side of [-1,1]){
+      box(clothB,'#f1df95',.063,-.61,.315*side,.018,1.055,.019);
+      for (const direction of [-1,1])
+        box(clothB,'#ebd481',.071,-.61+side*.124,direction*.106,.013,.328,.028,-.704*side*direction);
+    }
     const cloth = clothB.mesh(new T.MeshLambertMaterial({vertexColors: true}), null, true);
-    cloth.position.set(X(6) + .85 + .05, 2.12, Z(4)); scene.add(cloth);
+    cloth.position.set(X(6) + .90, 2.12, Z(4)); scene.add(cloth);
+
+    // Lazy stream of sunlit motes, one small dynamic buffer; serve a still version for reduced motion.
+    const wind=(()=>{
+      if(reduced)return ()=>{};
+      const rnd=kit.rng(92), count=64, anchors=[];
+      const pos=new T.BufferAttribute(new Float32Array(count*3),3);
+      pos.setUsage(T.DynamicDrawUsage);
+      const geo=new T.BufferGeometry(); geo.setAttribute('position',pos);
+      const soft=document.createElement('canvas');soft.width=soft.height=16;
+      const g=soft.getContext('2d'),shine=g.createRadialGradient(8,8,0,8,8,8);
+      shine.addColorStop(0,'#fffde3');shine.addColorStop(.42,'rgba(255,230,149,.63)');shine.addColorStop(1,'rgba(255,226,99,0)');
+      g.fillStyle=shine;g.fillRect(0,0,16,16);
+      const flecks=new T.Points(geo,new T.PointsMaterial({map:new T.CanvasTexture(soft),size:3.7,
+        sizeAttenuation:false,transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending}));
+      flecks.frustumCulled=false;scene.add(flecks);
+      for(let i=0;i<count;i++) anchors.push({x:-10+rnd()*18,z:-7+rnd()*13,y:rnd()*2.55,phase:rnd()*tau});
+      return t=>{
+        for(let i=0;i<count;i++) {
+          const p=anchors[i],a=t*.38+p.phase;
+          pos.setXYZ(i,p.x+.66*Math.cos(a)+.2*Math.sin(2*a),p.y+.27*Math.sin(2*a),p.z+.28*Math.cos(a*1.7));
+        }
+        pos.needsUpdate=true;flecks.material.opacity=.59+.21*Math.sin(t*1.18);
+      };
+    })();
     const peg = new kit.Builder(); h.rod(peg, '#6b4b33', point(0, 0, -.5), point(0, 0, .5), .035);
     const pegMesh = peg.mesh(new T.MeshLambertMaterial({vertexColors: true}), null, true);
     pegMesh.position.set(X(6) + .93, 2.14, Z(4)); scene.add(pegMesh);
     // 빨랫줄의 천 세 장
-    const washing = [['#e9cea1', .7], ['#bb7566', .58], ['#8fa38a', .66]].map(([col, len], i) => {
+    const washing = [['#f2dcad', .7], ['#c35542', .58], ['#4a8885', .66]].map(([col, len], i) => {
       const wb = new kit.Builder(); box(wb, col, 0, -len / 2, 0, .5, len, .025);
+      for(const f of [.05,.10])box(wb,i===0?'#cb613e':'#ffe1a0',0,-len+f,.017,.5,.022,.01);
       const m = wb.mesh(new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}), null, true);
       const t = (i + 1) / 4;
       m.position.set(posts[0][0] + (posts[1][0] - posts[0][0]) * t, 1.79, posts[0][1]); scene.add(m);
@@ -565,6 +924,7 @@
         // 동작 줄이기: 사람은 제자리에서 숨만 쉬고 천은 멈춘다. 짐은 정지 그림으로도 읽힌다.
         const live = reduced ? 0 : dt;
         cloth.rotation.z = reduced ? 0 : (2 * Math.PI / 180) * (.5 + .5 * Math.sin(t * tau / 3.2));
+        wind(t);
         washing.forEach((m, i) => { m.rotation.x = reduced ? 0 : (3.5 * Math.PI / 180) * Math.sin(t * tau / (2.6 + i * .4) + i); });
         for (const {m, f} of folk) {
           m.update(dt, 0);
@@ -580,6 +940,40 @@
     };
   }
 
+  // Children follow the same gold on the earth, the compass rim and the tiny navigation marks.
+  // One material atlas is shared by all goals, so the emblem does not need extra draw calls.
+  function compass(T) {
+    const stamp=document.createElement('canvas');stamp.width=stamp.height=256;
+    const g=stamp.getContext('2d');
+    g.translate(128,128);
+    const band=(r,w,ink)=>{
+      g.beginPath();g.arc(0,0,r,0,tau);g.strokeStyle=ink;g.lineWidth=w;g.stroke();
+    };
+    g.shadowColor='#65312480';g.shadowBlur=8;g.shadowOffsetY=4;
+    band(93,25,'#17514b');
+    g.shadowColor='transparent';band(93,17,'#d98b2d');band(94,12,'#ffd454');
+    band(98,4,'#ffef96');band(86,3,'#fff6c5');
+    for(let i=0;i<8;i++){
+      const main=i%2===0;
+      if(main){
+        g.beginPath();g.moveTo(0,-124);g.lineTo(14,-94);g.lineTo(0,-76);g.lineTo(-14,-94);g.closePath();
+        g.fillStyle='#fff0ad';g.fill();g.lineWidth=4;g.strokeStyle='#13443f';g.stroke();
+        g.beginPath();g.moveTo(0,-117);g.lineTo(0,-83);g.lineTo(9,-94);g.closePath();
+        g.fillStyle='#f1a72c';g.fill();
+      }else{
+        g.beginPath();g.arc(0,-93,5,0,tau);g.fillStyle='#fff9c3';g.fill();
+      }
+      g.rotate(tau/8);
+    }
+    const map=new T.CanvasTexture(stamp);map.encoding=T.sRGBEncoding;
+    const sheen=document.createElement('canvas');sheen.width=4;sheen.height=64;
+    const y=sheen.getContext('2d'),color=y.createLinearGradient(0,0,0,64);
+    color.addColorStop(0,'rgba(255,255,255,0)');
+    color.addColorStop(.78,'rgba(255,255,255,.54)');
+    color.addColorStop(1,'white');y.fillStyle=color;y.fillRect(0,0,4,64);
+    return {map, beam:new T.CanvasTexture(sheen)};
+  }
+
   // 마을 이야기(village-mission.js)가 매 프레임 탐험대 위치를 알려 준다. 일꾼이 비켜 갈 때 쓴다.
   function follow(x, z) { leader.x = x; leader.z = z; }
 
@@ -588,11 +982,14 @@
     limits: {minX: X(0) - .2, maxX: X(9) + .4, minZ: Z(0) + .2, maxZ: Z(7)}
   };
   const motion = {speed: 2.7, accel: .2, decel: .14};
-  // 해 질 녘 빛 (GPT 미술안 A '광원·그림자', '카메라·시간'): 해는 그대로 화면 왼쪽 위에 두고 조금 낮추어
-  // 집 그림자를 길게 눕힌다. 빛은 금빛, 하늘빛 채움은 줄여 밝은 모래 위에서 금빛 표식이 더 또렷하게 보이게 한다.
-  const light = {background: '#e2b98a', fog: ['#d9b07e', .012], sky: [0xffd79a, 0x7a6050, .62], sun: [0xffb870, 1.15, [-10, 9.6, -5]]};
+  // 낮게 비치는 서쪽 햇빛과 그늘의 연보라색 반사광. 지면에만 정적 그림자를 미리 그린다.
+  const light = {
+    background: '#e8bc89', fog: ['#FFDBA9', .012],
+    sky: [0xfff6f0, 0xceb3af, .72], sun: [0xffc68c, .98, [-8.5, 11.5, 3.75]],
+    bakedFloor: true
+  };
   window.VillageScenery = {
-    build, terrain, animate, places, goalSpots, start, allows, yardGuide, region, shadows, landmarks, occluders,
-    bounds, camera, motion, light, guard: false, follow, cell: {X, Z, rows, size: CELL}, route
+    build, terrain, animate, compass, places, goalSpots, start, allows, yardGuide, region, shadows, landmarks, occluders,
+    bounds, camera, motion, light, terrainSize: [54,48], guard: false, follow, cell: {X, Z, rows, size: CELL}, route
   };
 })();

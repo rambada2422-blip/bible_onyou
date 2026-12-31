@@ -146,9 +146,259 @@
         mark.style.setProperty('--edge-turn',angle+'rad');
       });
     }
+    // 그림지도의 종이 결, 눌러 돌릴 수 있는 목판, 출발점에서 이어진 금빛 길.
+    const TRAIL_STYLE=`
+.gs-village .gs-topbar .gs-atlas {margin-right:auto;background:#fff0bd;color:#5b361b;font-weight:800;border:2px solid #fffbdd;border-radius:12px;box-shadow:0 2px 0 #9e5b2c,0 3px 9px #37210e44}
+.gs-village .gs-atlas svg {width:25px;height:25px;stroke:none}
+.gs-village .gs-atlas.done {background:#ffdb78}
+.gs-village .gs-atlas {position:relative}
+.gs-village .gs-atlas[data-count="1"]:after,.gs-village .gs-atlas[data-count="2"]:after {content:attr(data-count);position:absolute;right:-5px;top:-5px;background:#a33f22;color:#fff9e9;border:1px solid #ffeab1;width:19px;height:19px;border-radius:50%;line-height:17px;font-size:12px}
+.gs-village .gs-tracks {position:absolute;height:0;transform-origin:0 0;pointer-events:none}
+.gs-village .gs-tracks i {position:absolute;top:-5px;left:calc(34% + var(--step)*26%);width:10px;height:10px;transform:rotate(45deg);border-top:4px solid #ffef83;border-right:4px solid #ffef83;filter:drop-shadow(1px 1px 1px #79421d) drop-shadow(-1px -1px 1px #8d5527)}
+.gs-village .gs-tracks i:first-child {opacity:.74}
+.gs-village #gs-action[data-near=true] {background:linear-gradient(#ffe9ab,#f5bc53);border-color:#fff7df}
+.gs-village #gs-action[data-near=true] svg {stroke-width:2.5}
+.gs-village #gs-stick[data-way]:after {background:#fed764}
+@media(max-width:380px) {
+  .gs-village .gs-topbar .gs-atlas {flex-direction:column;font-size:12px;line-height:1.15;padding:2px 5px;gap:1px}
+  .gs-village .gs-topbar .gs-atlas svg {width:20px;height:20px}
+}
+@media(max-width:309px) {.gs-village .gs-topbar .gs-atlas {display:none}}
+.gs-seals,.gs-trail-entry {display:flex;align-items:center;gap:.4rem}
+.gs-seals {padding:.2rem 0 .4rem;color:#82551c;font-size:.9rem}
+.gs-seals b {margin-right:auto}
+.gs-seals svg {display:block;width:26px;height:26px}
+.gs-seals .empty {opacity:.33;filter:grayscale(.8)}
+.gs-trail-entry {min-height:50px;width:100%;margin-top:.65rem;border:1px solid #d8b278;background:#fff0c7;color:#613615;border-radius:13px;padding:.42rem .68rem;touch-action:manipulation}
+.gs-trail-entry svg {width:36px;height:36px;display:block}
+.gs-trail-entry small {margin-left:auto;font-weight:750}
+.gs-village #gs-panel:has(.gs-alley) {margin:auto;max-height:96dvh;width:min(97vw,28rem);border:2px solid #fff8df;box-shadow:0 0 0 2px #92632e,0 14px 40px #17241973}
+.gs-village #gs-panel:has(.gs-alley)::backdrop {background:#172a27a1}
+.gs-village .gs-sheet:has(.gs-alley) {padding:clamp(10px,3vmin,18px);background:radial-gradient(ellipse at top left,#fff9e8,#f9eaca)}
+.gs-alley {display:grid;gap:.55rem}
+.gs-alley-brief,.gs-alley-status {display:flex;align-items:center;gap:.58rem;line-height:1.34}
+.gs-alley-brief {min-height:50px;padding:.28rem .58rem;box-shadow:0 2px 0 #183c36;border-radius:12px;background:linear-gradient(112deg,#174940,#26705e);color:#fffae7}
+.gs-alley-brief img {width:42px;height:42px;border:2px solid #fcd690;border-radius:50%;background:#f8e0b9;object-fit:cover}
+.gs-alley-brief b {font-size:clamp(.9rem,3.95vw,1.04rem);text-wrap:balance}
+.gs-alley-status {font-weight:750;min-height:2.15rem;font-size:.94rem}
+.gs-alley-badge svg {display:block;width:32px;height:32px}
+.gs-road-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;min-width:0;max-width:100%;padding:clamp(6px,1.8vw,10px);border-radius:16px;background:radial-gradient(#a9763b4a 1px,transparent 1.3px) 4px 2px/21px 28px,radial-gradient(#fffc 1px,transparent 1.5px) 11px 7px/29px 19px,linear-gradient(125deg,#f6d38d,#edbe74 50%,#e6aa62);border:2px solid #bd804b;box-shadow:0 2px 0 #85502b,inset 0 0 0 3px #ffe7a5}
+.gs-road-grid .gs-tile {min-width:0;width:100%;aspect-ratio:1;position:relative;display:block;background:none;padding:0;border:none;--path:#d59f6a;--dot:#694629;--angle:0deg}
+.gs-road-grid .gs-tile svg {position:absolute;width:100%;height:100%;top:0;left:0;transform:rotate(var(--angle));pointer-events:none}
+.gs-road-grid .gs-tile svg+svg {inset:7%;height:86%;width:86%;filter:drop-shadow(0 2px 1px #743f2280)}
+.gs-road-grid .gs-tile.sand:after {content:"";position:absolute;inset:30% 28%;background:radial-gradient(ellipse at 32% 62%,#b0834d 0 9%,transparent 11%),radial-gradient(ellipse at 58% 67%,#b0834d 0 6%,transparent 8%),radial-gradient(ellipse at 52% 42%,#ffe9aa 0 6%,transparent 8%);opacity:.7}
+.gs-road-grid button.gs-tile {border-radius:16%;box-shadow:0 2px 0 #70452a,0 3px 3px #844c1ebb,inset 0 0 0 2px #fff1b3;background:linear-gradient(130deg,#fff8d9,#ffe3a7);touch-action:manipulation}
+.gs-road-grid button.gs-tile:before {content:"";position:absolute;inset:12%;background:radial-gradient(circle at 5% 7%,#89512388 0 3%,transparent 4%),radial-gradient(circle at 93% 95%,#89512388 0 3%,transparent 4%)}
+.gs-road-grid .gs-tile.lit {--path:#ffdc62;--dot:#6a441d}
+.gs-road-grid button.gs-tile.lit {background:linear-gradient(135deg,#35866e,#176253);box-shadow:0 2px 0 #164137,inset 0 0 0 2px #528e69}
+.gs-road-grid button.gs-tile:active {transform:translateY(1px)}
+.gs-road-grid button.gs-tile:focus-visible {outline:3px solid #174d55;outline-offset:1px;z-index:2}
+.gs-road-grid button.gs-tile.advised {z-index:1;box-shadow:0 0 0 3px #bd4525,0 0 0 5px #ffefd4}
+.gs-road-grid button.gs-tile.advised:after {content:"↻";position:absolute;top:-6px;right:-6px;border-radius:50%;width:23px;height:23px;line-height:21px;font-size:20px;font-weight:800;color:#fff;background:#b13817}
+.gs-road-grid.won button.gs-tile {cursor:default}
+.gs-village .gs-sheet:has(.gs-alley) .gs-choices {margin-top:.32rem}
+.gs-village .gs-sheet:has(.gs-alley) .gs-choices button {flex:1 1 0}
+.gs-village .gs-sheet:has(.gs-alley) .gs-choices .gs-alley-assist {font-weight:800;border-color:#a46c24;background:#ffdd83;color:#543316}
+.gs-village .gs-sheet:has(.gs-alley) .gs-exit {display:none}
+@media (orientation:landscape) and (max-height:520px) and (min-width:515px) {
+  .gs-village #gs-panel:has(.gs-alley) {width:min(96vw,41rem)}
+  .gs-village .gs-sheet:has(.gs-alley) {--board:min(54vw,calc(150dvh - 45px),23rem);padding:.65rem .8rem}
+  .gs-village .gs-sheet:has(.gs-alley) .gs-sheet-header {margin-left:calc(var(--board) + 1rem)}
+  .gs-alley {display:flex;flex-direction:column;margin-left:calc(var(--board) + 1rem)}
+  .gs-road-grid {position:absolute;top:50%;left:.8rem;transform:translateY(-50%);width:var(--board)}
+  .gs-village .gs-sheet:has(.gs-alley) .gs-choices {margin-left:calc(var(--board) + 1rem)}
+  .gs-village .gs-sheet:has(.gs-alley) .gs-choices button {padding:.3rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .gs-road-grid button.gs-tile svg {transition:transform .16s ease-out}
+  .gs-road-grid.won button.gs-tile {animation:gs-alley-hop .36s ease-out both;animation-delay:calc(.065s * var(--order))}
+  .gs-road-grid.won [data-tile="4"]:after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 30% 10%,#fff7a6 0 4%,transparent 5%),radial-gradient(circle at 96% 22%,#ffe275 0 4%,transparent 5%),radial-gradient(circle at 13% 70%,#fff5c9 0 6%,transparent 7%);animation:gs-road-glints 1s .32s ease-out both}
+  .gs-seals span:not(.empty),.gs-road-grid.won+.gs-alley-status .gs-alley-badge {animation:gs-alley-stamp .44s cubic-bezier(.2,.95,.34,1.56)}
+  .gs-village .gs-tracks i {animation:gs-track-light 1.6s calc(.17s * var(--step)) infinite ease-in-out}
+  .gs-village #gs-action[data-near=true] svg {animation:gs-alley-stamp .35s ease-out}
+}
+@keyframes gs-road-glints {0%{opacity:0;transform:scale(.35)}30%{opacity:1}100%{opacity:0;transform:scale(1.55) rotate(20deg)}}
+@keyframes gs-alley-stamp {from{opacity:.35;transform:scale(.6) rotate(-25deg)}to{opacity:1;transform:none}}
+@keyframes gs-alley-hop {45%{transform:translateY(-4px)}}
+@keyframes gs-track-light {0%,65%,100%{opacity:.52}30%{opacity:1}}
+`;
+    // 고센의 선택 놀이와 발자국은 마을이 요청한 경우에만 만든다. 다른 현장 HUD는 바꾸지 않는다.
+    const make = (tag, cls, label) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (label) el.textContent = label;
+      if (tag === 'button') el.type = 'button';
+      return el;
+    };
+    function artwork(content) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">'+content+'</svg>';
+    }
+    const atlas = artwork('<path d="m4 15 18-7 20 7 18-7v41l-18 7-20-7-18 7z" fill="#fff0bc" stroke="#6a3f1d" stroke-width="3" stroke-linejoin="round"/><path d="m22 10 20 7v37l-20-7z" fill="#dbb56b"/><path d="M11 42c-2-20 33 4 39-18" fill="none" stroke="#805337" stroke-dasharray="4 4" stroke-width="3"/><circle cx="12" cy="43" r="5" fill="#067766"/><path d="m45 18 10 9m0-11-10 12" stroke="#bf3e22" stroke-linecap="round" stroke-width="4"/>');
+    const star = artwork('<circle cx="32" cy="32" r="30" fill="#9e591c"/><circle cx="32" cy="30" r="28" fill="#ffce65" stroke="#fff3bd" stroke-width="3"/><circle cx="32" cy="30" r="21" fill="#1b6357"/><path d="M32 10 37 24 52 24 40 34 44 49 32 40 20 49 24 34 12 24 27 24Z" fill="#ffda78"/><path d="m32 10 5 14 15 0-20 6-12 19 4-15-12-10 15 0z" fill="#fff4cc"/>');
+    const palm = artwork('<ellipse cx="33" cy="55" rx="24" ry="5" fill="#ae7647" opacity=".4"/><path d="M20 55Q21 42 34 19" fill="none" stroke="#966037" stroke-width="9"/><path d="M21 53Q22 39 35 19" fill="none" stroke="#efba75" stroke-width="4" stroke-dasharray="5 2"/><path fill="#28644b" d="M33 24Q16 13 2 29Q10 8 32 17Q44 3 62 18Q42 15 33 24Q57 21 56 48Q46 31 33 24Q37 48 15 44Q27 35 33 24"/><path fill="#81a149" d="M33 24Q29 1 12 4Q21 13 33 24Q39 7 50 5Q46 14 33 24Q17 17 5 37Q17 27 33 24Q56 17 62 34Q46 28 33 24"/><circle cx="32" cy="26" r="4" fill="#cb7733"/><circle cx="39" cy="27" r="3" fill="#f3ad49"/>');
+    const house = artwork('<path d="M7 18 42 8 58 18V49L39 56 7 46Z" fill="#91512c"/><path d="M7 18 39 27V56L7 46Z" fill="#e09852"/><path d="M4 15 39 5 61 16 39 28Z" fill="#ffcf83"/><path d="M12 15 39 8 53 16 38 23Z" fill="#cb8045"/><path d="M17 49V32L28 35V53Z" fill="#64371e"/><path d="M43 31 53 25V35L43 40Z" fill="#603619"/><path d="M6 23 39 33V37L6 27Z" fill="#f1b56e"/>');
+    const cloth = house.replace('</svg>','<path d="M10 22 36 29V43Q22 43 10 36Z" fill="#126859"/><path d="M12 22 36 28V38L12 32Z" fill="#38b9a4"/><path d="M15 24V34M30 28V38" fill="none" stroke="#98e2c7" stroke-width="3"/></svg>');
+    const bricks = artwork('<path d="M32 37V5" stroke="#694322" stroke-width="4"/><path d="M33 3 58 11 33 20Z" fill="#d44628" stroke="#fff3c6" stroke-width="2"/><g fill="#c96939" stroke="#7d3922" stroke-width="2"><rect x="8" y="42" width="23" height="14" rx="2"/><rect x="33" y="42" width="23" height="14" rx="2"/><rect x="20" y="26" width="24" height="14" rx="2"/></g><path d="M10 46H29M35 46H54M22 30H42" stroke="#ffc679" stroke-width="4"/>');
+    const compass = artwork('<circle cx="32" cy="32" r="27" fill="#925922"/><circle cx="32" cy="30" r="25" fill="#184538" stroke="#ffdf8c" stroke-width="4"/><path d="M11 30H53M32 10V50" stroke="#e4b960" stroke-width="2"/><path d="M45 12 37 35 19 48 26 25Z" fill="#fff3c8"/><path d="M45 12 37 35 26 25Z" fill="#ef603f"/><circle cx="32" cy="30" r="4" fill="#ffc955"/>');
+    let addOn, tracks, trailStyles, footSig='';
+    function trailSetup() {
+      if (addOn) return;
+      trailStyles=make('style');
+      trailStyles.textContent=TRAIL_STYLE;
+      document.head.append(trailStyles);
+      addOn=make('button','gs-nav gs-atlas');
+      addOn.innerHTML=atlas+'<span>길 잇기</span>';
+      addOn.setAttribute('aria-label','골목 잇기 · 수첩 속 선택 놀이');
+      addOn.title='골목 잇기 · 수첩 속 선택 놀이';
+      field.querySelector('.gs-back').after(addOn);
+      listen(addOn,'click',()=>{if(canMove())handlers.trail?.();});
+      tracks=make('div','gs-tracks');
+      tracks.setAttribute('aria-hidden','true');
+      for (let i=0;i<3;i++) {
+        const mark=make('i');
+        mark.style.setProperty('--step',i);
+        tracks.append(mark);
+      }
+      tracks.hidden=true; field.prepend(tracks);
+      signal.addEventListener('abort',()=>{addOn.remove();tracks.remove();trailStyles.remove();},{once:true});
+    }
+    function trailFeet(from,to) {
+      if (!tracks) return;
+      if (!from) { tracks.hidden=true; footSig=''; return; }
+      const dx=(to.x-from.x)*innerWidth, dy=(to.y-from.y)*innerHeight;
+      const length=Math.hypot(dx,dy);
+      if (length<34) { tracks.hidden=true; footSig=''; return; }
+      const startX=Math.round(from.x*innerWidth), startY=Math.round(from.y*innerHeight);
+      const sig=startX+' '+startY+' '+Math.round(dx)+' '+Math.round(dy);
+      if (sig===footSig) return;
+      footSig=sig;
+      tracks.hidden=false;
+      tracks.style.transform='translate('+startX+'px,'+startY+'px) rotate('+Math.atan2(dy,dx)+'rad)';
+      tracks.style.width=Math.round(length)+'px';
+    }
+    function trailLink(box,count,open) {
+      const entry=make('button','gs-trail-entry');
+      const medal=make('span');
+      medal.innerHTML=count===3?star:atlas;
+      entry.append(medal,make('b','','골목 잇기'), make('small','', '도장 '+count+' / 3  ›'));
+      entry.addEventListener('click',open);
+      box.append(entry);
+    }
+    function observation(box,count) {
+      const strip=make('div','gs-seals');
+      strip.append(make('b','',count===3?'세 곳 모두 발견!':'마을 발견 '+count+' / 3'));
+      for (let i=0;i<3;i++){
+        const icon=make('span');icon.innerHTML=star;
+        if (i>=count) icon.className='empty';
+        strip.append(icon);
+      }
+      box.append(strip);
+    }
+    // 길 모양은 각 칸의 두 입구를 직선·곡선으로 연결한다. 연결 확인과 저장은 미션에서만 한다.
+    function tileArt(ports) {
+      const mouths=['32 0','64 32','32 64','0 32'].filter((_,i)=>ports&(1<<i));
+      const line='M'+mouths[0]+(mouths.length===1?'L32 32':(ports===5||ports===10?'L':'Q32 32 ')+mouths[1]);
+      return artwork('<path d="'+line+'" stroke="#452c1d" opacity=".46" stroke-width="26" fill="none"/><path d="'+line+'" stroke="var(--path)" stroke-width="21" fill="none"/><path d="'+line+'" stroke="var(--dot)" stroke-dasharray="2 7" stroke-linecap="round" stroke-width="3.2" fill="none"/>');
+    }
+    function trailBoard(box,{state,round,name,portrait,initial,turn,hint,next,final}) {
+      box.classList.add('gs-alley');
+      const summary=make('div','gs-alley-brief');
+      const avatar=make('img');
+      avatar.alt=name;
+      if (portrait) avatar.src=portrait;
+      else avatar.hidden=true;
+      const directions=['위','오른쪽','아래','왼쪽'];
+      const guide=make('b');
+      guide.textContent=['길 조각을 눌러 깃발까지 이어 봐!','청록 천 집을 빙 돌아가 볼까?','구불구불 이어진 골목을 찾자!'][round];
+      summary.append(avatar,guide);
+      const grid=make('div','gs-road-grid');
+      grid.setAttribute('role','group');grid.setAttribute('aria-label','나침반에서 벽돌 마당 깃발까지 길 잇기');
+      const buttons=[];
+      const statusRow=make('div','gs-alley-status'),progress=make('span'), badge=make('span','gs-alley-badge');
+      progress.setAttribute('role','status');
+      statusRow.append(badge,progress);
+      const assist=make('button','gs-alley-assist','힌트 보기');
+      let complete=false, advised=null;
+      function render({connected,won,current,stamps,unsaved}) {
+        complete=won;
+        const seen=Array.from(connected);
+        buttons.forEach((cell,id)=>{
+          if (!cell) return;
+          cell.classList.toggle('lit',connected.has(id));
+          cell.classList.remove('advised');
+          if (cell.tagName!=='BUTTON') return;
+          cell.style.setProperty('--angle',state.angles[id]*90+'deg');
+          const facing=directions.filter((_,i)=>current[id]&(1<<i)).join(' · ');
+          cell.setAttribute('aria-label',(Math.floor(id/5)+1)+'행 '+(id%5+1)+'열 · '+facing+(connected.has(id)?' · 연결됨':'')+(won?'':' · 돌리기'));
+          cell.setAttribute('aria-disabled',String(won));
+          if (won) {
+            cell.style.setProperty('--order',seen.indexOf(id));
+            cell.tabIndex=-1;
+          }
+        });
+        const end=seen[seen.length-1];
+        grid.classList.toggle('won', won);
+        if (!badge.firstChild || won) badge.innerHTML=won?star:compass;
+        if (won) {
+          guide.textContent=final?'세 친구의 길을 모두 이었어!':'해냈어! 이제 마당까지 갈 수 있어.';
+          progress.textContent=unsaved?'길 완성! 저장 공간이 부족해요.':name+'의 길 완성 · 도장 '+stamps+'/3';
+          assist.textContent=final?'한 번 더':'다음 길';
+          if (grid.contains(document.activeElement)) assist.focus({preventScroll:true});
+        } else {
+          progress.textContent=end===5?'나침반에서 출발해요.':'골목 '+(seen.length-1)+'칸 연결!';
+        }
+      }
+      for (let i=0;i<15;++i) {
+        const ports=state.ports[i],rotatable=ports&&i!==4&&i!==5;
+        const cell=make(rotatable?'button':'div','gs-tile');
+        buttons.push(cell);
+        if (ports) {
+          cell.dataset.tile=i;
+          cell.innerHTML=tileArt(ports);
+          if (rotatable) {
+            cell.addEventListener('click',()=>{
+              if (complete) return;
+              const snapshot=turn(i);
+              if (!snapshot) return;
+              render(snapshot);
+              if (advised!==null && !complete) {
+                advised=hint();
+                if (advised!=null) buttons[advised].classList.add('advised');
+              }
+            });
+          } else {
+            cell.insertAdjacentHTML('beforeend',i===5?compass:bricks);
+            cell.setAttribute('role','img');
+            cell.setAttribute('aria-label',i===5?'출발 나침반':'도착 깃발 · 벽돌 마당');
+          }
+        } else {
+          cell.setAttribute('aria-hidden','true');
+          if ([8,13,14].includes(i)) cell.innerHTML=i===8?cloth:house;
+          else if ([0,10,12].includes(i)) cell.innerHTML=palm;
+          else cell.classList.add('sand');
+        }
+        grid.append(cell);
+      }
+      assist.addEventListener('click',()=>{
+        if (complete) return next();
+        advised=hint();
+        if (advised==null) return;
+        buttons[advised].classList.add('advised');
+        progress.textContent=(Math.floor(advised/5)+1)+'행 '+(advised%5+1)+'열을 돌려 봐요.';
+        buttons[advised].focus({preventScroll:true});
+      });
+      box.append(summary,grid,statusRow,assist);
+      render(initial);
+    }
     function hud(patch) {
       if (!patch) return;
       if ('edges' in patch) edges(patch.edges);
+      if (addOn && Number.isInteger(patch.trailStamps) && addOn.dataset.count!==String(patch.trailStamps)) {
+        addOn.dataset.count=String(patch.trailStamps);
+        addOn.classList.toggle('done',patch.trailStamps===3);
+        addOn.innerHTML=(patch.trailStamps===3?star:atlas)+'<span>길 잇기</span>';
+        addOn.setAttribute('aria-label','골목 잇기 · 선택 놀이 · 도장 '+patch.trailStamps+'개');
+      }
       if ('way' in patch) {
         stick.toggleAttribute('data-way', Number.isFinite(patch.way));
         if (Number.isFinite(patch.way)) stick.style.setProperty('--way-angle', patch.way + 'deg');
@@ -348,6 +598,8 @@
         button.addEventListener('click',()=>{if(!button.disabled) choice.run?.();});
         choices.append(button);
       });
+      const assist=content.querySelector('.gs-alley-assist');
+      if (assist) choices.append(assist);
       if (opening) dialog.showModal();
       dialog.scrollTop=0;
       content.parentElement.scrollTop=0;
@@ -419,7 +671,8 @@
       });
     }
     return {
-      bind(nextHandlers) {handlers=nextHandlers||{};},
+      bind(nextHandlers) {handlers=nextHandlers||{}; if (handlers.trail) trailSetup();},
+      trailBoard, trailFeet, trailLink, observation,
       hud, panel, closePanel,
       dispose() {stopInput();controller.abort();if(dialog.open) dialog.close();handlers={};}
     };
