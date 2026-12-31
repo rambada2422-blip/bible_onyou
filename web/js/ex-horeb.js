@@ -1,0 +1,517 @@
+/* 호렙의 양 떼 · 출 3:1의 목양을 떠올리는 창작 놀이. 옛 목장의 420 단위 저장 좌표를 계속 사용한다. */
+(function(){
+ 'use strict';
+ const games=window.EX10=window.EX10||{},classic=games[2];
+ const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),tau=Math.PI*2,{sin,cos,abs,min,max,hypot,exp}=Math;
+ const near=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+ const unpack=a=>({x:(a.x-210)/16,z:(a.y-210)/17});
+ const pack=(a,p)=>{a.x=210+p.x*16;a.y=210+p.z*17};
+ const limit=p=>{p.x=clamp(p.x,-11.22,11.22);p.z=clamp(p.z,-10.51,10.5);return p};
+ function toward(p,q,speed,dt){
+  const d=near(p,q);if(d<.034)return 0;
+  const a=Math.min(1,speed*dt/d);
+  p.x+=(q.x-p.x)*a;p.z+=(q.z-p.z)*a;limit(p);return a*d;
+ }
+ const acts=['첫 휘파람','꽃길을 따라','금방울 양','동생 양과 함께','바람 부는 골짜기','샘가의 소풍','쌍둥이 방울','노을 언덕','별을 찾는 길','호렙의 별밤'];
+ function meadow(api,s,emit){
+  // Local vectors are copied into the previous format at each tick. Nothing from Three enters a save.
+  let hero,home,flock,free,dest,stage=0,party=0,wait=0,callAt=null;
+  let count=0,spawn=0,special=0;
+  const progress=()=>s.found/max(1,count);
+  const lead=()=>free.filter(a=>a.follow).length;
+  const next=()=>free.filter(a=>!a.follow).sort((a,b)=>near(a,hero)-near(b,hero))[0];
+  const speak=(text,p,kind='good')=>emit(text,p,kind);
+
+  function minute(){
+   stage=api.stage();
+   if(!s.minute||s.minute.stage!==stage)s.minute={stage,quota:stage+4,value:0};
+  }
+  function spawnHerd(old){
+   minute();
+   let seed=411+stage*827+s.wave*353;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   if(!old){
+    s.found=0;s.cool=0;s.herd=[];s.gust=0;
+    const first=s.wave===0;
+    const x=first?0:[-6.4,6.4,-4.2,5.3,0][(s.wave+stage)%5];
+    s.home={};pack(s.home,{x,z:-6.9+1.2*rand()});
+    s.hero={};pack(s.hero,{x:first?0:-x*.65,z:7.2});
+    const n=min(8,4+Math.floor((stage-1)/2)),spots=[[-2,4.3],[2.45,3.9],[-4.68,-.65],[4.3,-1.3]];
+    for(let i=0;i<n;i++){
+     let p;
+     for(let j=0;j<56;j++){
+      p=first?{x:spots[i%4][0],z:spots[i%4][1]}:{x:rand()*19.8-9.9,z:-6.3+rand()*15.1};
+      if(!first&&i===0)p={x:unpack(s.hero).x+1.81,z:3.84};
+      if(i>=4&&first)p={x:-9.6+rand()*19.2,z:-6.5+rand()*15.4};
+      if(near(p,unpack(s.home))>5.2&&near(p,unpack(s.hero))>2.6&&s.herd.every(b=>near(unpack(b),p)>3.25))break;
+     }
+     const v={id:i,bell:stage>=3&&(i===n-1||(stage>=7&&i===1)),phase:rand()*tau,follow:false};
+     pack(v,p);s.herd.push(v);
+    }
+   }
+   s.found=s.found||0;s.cool=s.cool||0;
+   hero={...unpack(s.hero),heading:Math.PI,speed:0};home=unpack(s.home);
+   count=s.herd.length+s.found;
+   const used=new Set(s.herd.filter(a=>Number.isInteger(a.id)).map(a=>a.id));
+   let serial=0;
+   free=s.herd.map(v=>{
+    if(!Number.isInteger(v.id)){while(used.has(serial))serial++;v.id=serial++}
+    return {...unpack(v),id:v.id,speed:0,heading:v.phase*.32-.82,bell:!!v.bell,joy:0,follow:!!v.follow,home:false,ref:v,base:unpack(v)};
+   });
+   flock=[...free];
+   for(let k=0;k<s.found;k++){
+    while(flock.some(a=>a.id===serial))serial++;
+    flock.push({...stall(k),id:serial++,speed:0,heading:0,home:true,joy:0,bell:false,follow:false});
+   }
+   dest=null;party=0;callAt=null;spawn=api.time();special=0;
+   if(!old||!s.quest||typeof s.quest!=='object'){
+    const flowerX=home.x>0?-5.1:5.1;
+    s.quest={born:spawn,flower:s.wave||stage>1?{x:flowerX,z:1.3*cos(s.wave*2.4)}:null,bells:0,perfect:true,boost:0,record:0};
+   }
+  }
+  function stall(n){return {x:home.x+((n%3)-1)*1.38,z:home.z+Math.floor(n/3)*1.27-1.47}}
+  s.total=s.total||0;s.wave=s.wave||0;
+  if(s.done&&!s.herd?.length)s.done=false;
+  spawnHerd(s.hero&&s.home&&s.herd?.length);
+  function join(a){
+   a.follow=true;a.ref.follow=true;a.joy=1;emit('',a,'heart');
+  }
+  function whistle(){
+   if(wait||s.cool>0)return;
+   callAt={x:hero.x,z:hero.z,t:api.time()};emit('',hero,'whistle');
+   const range=s.quest.boost>0?12.8:stage===1?6.6:5.75;
+   const arrived=free.filter(a=>!a.follow&&near(hero,a)<range);
+   for(const a of arrived)join(a);
+   if(arrived.length){
+    s.cool=2.45;s.quest.boost=0;
+    if(dest?.follow)dest=null;
+    speak(arrived.length+'마리가 따라와!',hero);
+   }else if(lead()){
+    s.cool=1.65;s.gust=max(s.gust||0,2.5);dest=home;speak('함께 우리로 달려!',hero);
+   }else{
+    dest=next();s.cool=.48;speak('가까운 양에게 갈게!',dest,'guide');
+   }
+  }
+  function choose(p){
+   if(wait)return;
+   if(p===home&&lead()===0){dest=next();speak('먼저 이 양에게 다가가자!',dest,'guide');return}
+   if(p.home){dest=home;return}
+   dest=p;
+  }
+  function deliver(a){
+   const n=s.found,bonus=10+(a.bell?7:0)+min(3,party);
+   party++;s.found++;s.total++;s.minute.value++;
+   if(a.bell)s.quest.bells++;
+   if(!s.quest.record){
+    s.quest.record=1;
+    s.quest.perfect=free.every(q=>q.follow);
+   }
+   api.add(bonus);if(s.minute.value===s.minute.quota)api.add(15);
+   a.follow=false;a.home=true;a.joy=1;a.slot=n;a.speed=0;
+   s.herd.splice(s.herd.indexOf(a.ref),1);
+   free.splice(free.indexOf(a),1);
+   speak((a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
+   if(!free.length){
+    const quick=api.time()-s.quest.born<=min(24,12+stage*1.5);
+    const bonus=s.quest.perfect?40:s.quest.bells>=2?30:quick?20:0;
+    s.wave++;api.add(16+bonus);wait=1.82;dest=null;
+    for(const p of flock)p.joy=1;
+    speak((s.quest.perfect?'한 번에 모두 구조!':s.quest.bells>=2?'쌍둥이 양을 찾았어!':quick?'빠른 귀환!':'모두 돌아왔어!')+'  +'+(16+bonus),home,'win');
+   }
+  }
+  function tick(dt,dx,dz){
+   if(stage!==api.stage()){minute();speak(acts[stage-1],hero,'stage')}
+   const now=api.time();s.cool=max(0,s.cool-dt);s.gust=max(0,(s.gust||0)-dt);
+   if(wait>0){
+    wait-=dt;hero.speed=0;
+    for(const a of flock){a.joy=max(0,a.joy-dt*1.24);a.speed=0;toward(a,stall(a.slot??flock.indexOf(a)),4,dt)}
+    if(wait<=0){wait=0;spawnHerd(false);speak('다음 무리가 기다려!',hero,'stage')}
+    return;
+   }
+   if(dx||dz)dest=null;
+   const q=dx||dz?{x:hero.x+dx*6,z:hero.z+dz*6}:dest;
+   const speed=(s.gust>0?9.6:6.71)+.083*stage;
+   hero.speed=0;
+   if(q){
+    const x=q.x-hero.x,z=q.z-hero.z,d=hypot(x,z);
+    if(d>.075)hero.heading=Math.atan2(x,z);
+    if(q.ref&&!q.follow&&d<1.95){
+     join(q);speak(q.bell?'금방울 양을 찾았어!':'같이 갈래!',q);dest=null;
+    }else if(d<.12){dest=null}
+    else hero.speed=toward(hero,q,speed,dt)/max(.001,dt);
+   }
+   pack(s.hero,hero);
+   s.quest.boost=max(0,s.quest.boost-dt);
+   if(s.quest.flower&&near(hero,s.quest.flower)<1.16){
+    if(dest===s.quest.flower)dest=null;
+    s.quest.flower=null;s.quest.boost=8;s.cool=0;api.add(12);
+    speak('황금꽃! 휘파람이 두 배 멀리 퍼져!',hero,'stage');
+   }
+   const atHome=near(hero,home)<3.28;
+   if(!atHome)party=0;
+   const followers=free.filter(a=>a.follow);let f=0;
+   for(const a of flock){
+    const px=a.x,pz=a.z;
+    a.joy=max(0,a.joy-dt*1.52);
+    if(a.home){
+     toward(a,stall(a.slot??flock.indexOf(a)),3.75,dt);
+    }else if(a.follow){
+     const i=f++,angle=hero.heading+Math.PI+(i%2?1:-1)*(.61+.08*sin(i*2)),len=1.95+Math.floor(i/2)*1.74;
+     const aim=atHome?home:limit({x:hero.x+sin(angle)*len,z:hero.z+cos(angle)*len});
+     if(atHome||near(a,aim)>.17)toward(a,aim,max(6.94,hero.speed+.4)+min(4,near(a,aim)*.58),dt);
+     if(atHome&&near(a,home)<3.31)deliver(a);
+    }else{
+     const tm=now-spawn,phase=a.ref.phase+tm*(.41+stage*.032);
+     const roam=(stage===1?.78:1.12+.14*stage)*(a.bell?1.34:1);
+     const lure=near(a,hero)<2.1&&a!==dest&&stage>=3?1.2:0;
+     const aim=limit({x:a.base.x+cos(phase)*roam+(a.x-hero.x)*lure,z:a.base.z+sin(phase*1.65)*roam+(a.z-hero.z)*lure});
+     if(near(aim,home)<4.2)aim.z+=aim.z>=home.z?3:-3;
+     if(tm>2.1&&near(a,aim)>.24)toward(a,aim,(a.bell?1.31:.72)+stage*.088,dt);
+     if(!a.follow&&near(a,hero)<1.47){join(a);if(dest===a)dest=null;speak('따라갈게!',a)}
+    }
+    if(!a.home){
+     // Separation for moving flocks, without moving a rescued sheep back out.
+     for(const b of flock)if(b!==a&&!b.home){
+      const d=near(a,b);
+      if(d<1.38&&d>.001){const k=(1.38-d)*min(.42,dt*5.1)/d;a.x+=(a.x-b.x)*k;a.z+=(a.z-b.z)*k}
+     }
+     limit(a);pack(a.ref,a);
+    }
+    a.speed=hypot(a.x-px,a.z-pz)/max(.001,dt);
+    if(a.speed>.12)a.heading=Math.atan2(a.x-px,a.z-pz);
+    else if(a.home)a.heading=.25*sin(a.id+now*.5);
+   }
+   // Leading a large flock in one journey earns a burst of speed.
+   if(followers.length>=3&&!special){special=1;s.gust=4.5;speak('세 마리 동행! 힘차게 달려!',hero,'stage')}
+  }
+  return {tick,choose,whistle,lead,next,progress,get hero(){return hero},get home(){return home},get flock(){return flock},
+   get dest(){return dest},get callAt(){return callAt},get wait(){return wait},get count(){return count}};
+ }
+ function play(host,api,s,preview=false){
+  const T=window.THREE;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root=document.createElement('div');root.className='hb3'+(preview?' hb3-preview':'');
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.15,140);
+  let renderer;
+  try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:true})}
+  catch(e){if(preview)throw e;return classic(host,api,s)}
+  const canvas=renderer.domElement;
+  canvas.setAttribute('aria-label','호렙의 양 떼. 양이나 땅을 누르거나 방향키로 이동, 스페이스로 휘파람.');
+  root.append(canvas);
+  const add=(tag,cls,txt='')=>{const o=document.createElement(tag);o.className=cls;o.textContent=txt;root.append(o);return o};
+  const stage=add('div','hb-stage'),score=add('div','hb-counter');
+  const title=add('div','hb-toast');title.setAttribute('role','status');
+  const sign=add('button','hb-sign','우리'),tag=add('button','hb-target','양 찾기');
+  const homeKey=add('button','hb-go','우리로'),callKey=add('button','hb-call','휘파람');
+  const map=add('canvas','hb-map'),marker=map.getContext('2d'),mission=add('div','hb-goal');
+  map.width=map.height=180;map.setAttribute('aria-label','양과 우리의 위치. 지도를 눌러 이동');
+  function mapPoint(p){return [90+6.25*p.x,90+6.25*p.z]}
+  function dot(p,r,color){
+   marker.beginPath();marker.arc(...mapPoint(p),r,0,tau);marker.fillStyle=color;marker.fill();
+   marker.lineWidth=2;marker.strokeStyle='#153e36';marker.stroke();
+  }
+  function mapPaint(){
+   marker.clearRect(0,0,180,180);
+   dot(game.home,19,'#ffbf3a');dot(game.home,11,'#6f9222');
+   if(s.quest.flower)dot(s.quest.flower,8,'#fff283');
+   for(const a of game.flock)if(!a.home)dot(a,7.4,a.follow?'#68fedc':a.bell?'#ffba4d':'#fff');
+   dot(game.hero,9,'#ef5221');
+   marker.strokeStyle='white';marker.lineWidth=3;marker.stroke();
+  }
+  map.onpointerdown=e=>{
+   if(!able())return;
+   e.preventDefault();
+   const b=map.getBoundingClientRect(),p={x:((e.clientX-b.left)/b.width-.5)*28.8,z:((e.clientY-b.top)/b.height-.5)*28.8};
+   const nearest=[game.home,...game.flock.filter(a=>!a.follow&&!a.home),s.quest.flower].filter(Boolean).sort((a,b)=>near(a,p)-near(b,p))[0];
+   game.choose(near(nearest,p)<4?nearest:limit(p));
+  };
+  root.querySelectorAll('button').forEach(n=>n.type='button');
+  host.append(root);
+  scene.fog=new T.Fog(0xffe4a5,25,87);
+  const sky=new T.HemisphereLight(0xfff7ed,0xffd1ac,.77),sun=new T.DirectionalLight(0xffe2ab,.88);
+  const rim=new T.DirectionalLight(0xc1ddff,.21);
+  rim.position.set(2,3,8);sun.position.set(-7.4,14.4,-6.5);
+  scene.add(sky,sun,rim);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  sun.castShadow=true;sun.shadow.mapSize.set(preview?512:1024,preview?512:1024);
+  Object.assign(sun.shadow.camera,{left:-17,right:17,bottom:-15,top:15,near:.2,far:50});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;
+  const land=window.BOExpHorebLand({T,scene,root,reduce});
+  const flock=window.BOExpFlock({T,scene,reduce});
+  const pen=window.BOExpPen({T,scene,reduce});
+  const kid=window.BO3D.models.trioKid(['choeon','hyu','onwoo'][s.kid]||'choeon',{lite:true});
+  const hero=kid.group;hero.scale.setScalar(2.43/kid.size.height);hero.rotation.y=0;
+  hero.traverse(m=>{if(m.isMesh)m.castShadow=true});
+  scene.add(hero);
+  const circle=new T.CircleGeometry(1,36),ring=new T.RingGeometry(.95,1,72);
+  function disk(g,c,opacity){
+   const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));
+   m.rotation.x=-Math.PI/2;scene.add(m);return m;
+  }
+  const shade=disk(circle,0x321a0d,.31),signal=disk(ring,0xfff8ac,1),pointer=disk(ring,0xfff8c2,.9);
+  const halos=Array.from({length:8},()=>disk(ring,0xffef7c,.85));
+  const dots=new T.InstancedMesh(circle,new T.MeshBasicMaterial({color:0xfff5a1,transparent:true,opacity:.93,depthWrite:false,side:T.DoubleSide}),26);
+  const pebble=new T.Object3D();pebble.rotation.x=-Math.PI/2;dots.frustumCulled=false;scene.add(dots);
+  const bloom=new T.Group();scene.add(bloom);
+  const petal=new T.SphereGeometry(1,10,6),petalMat=new T.MeshPhongMaterial({color:0xffcb33,emissive:0xaa4d02,shininess:20});
+  const petals=new T.InstancedMesh(petal,petalMat,9);
+  const centre=new T.Mesh(petal,new T.MeshBasicMaterial({color:0xffffb8}));
+  centre.scale.set(.32,.32,.32);bloom.add(petals,centre);
+  for(let i=0;i<9;i++){
+   const a=i*tau/9;pebble.position.set(cos(a)*.48,sin(a)*.48,0);
+   pebble.rotation.set(0,0,a);pebble.scale.set(.374,.216,.16);pebble.updateMatrix();petals.setMatrixAt(i,pebble.matrix);
+  }
+  pebble.rotation.set(-Math.PI/2,0,0);
+  const pollen=disk(ring,0xffe060,.96);
+  const fx=new T.BufferGeometry(),dust=[];
+  for(let i=0;i<216;i++)dust.push(sin(i*67.4)*11.8,.09+abs(cos(i*33.7))*2.61,sin(5.47*i)*10.7);
+  fx.setAttribute('position',new T.Float32BufferAttribute(dust,3));
+  const motes=new T.Points(fx,new T.ShaderMaterial({
+   transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+   uniforms:{now:{value:0},night:{value:0}},
+   vertexShader:`uniform float now,night; varying float alpha;
+    void main(){
+     vec3 p=position;
+     p.y+=.19*sin(2.*now+p.x+p.z);
+     p.x+=.46*sin(now+p.z);p.z+=.4*cos(1.5*now+p.x);
+     vec4 q=modelViewMatrix*vec4(p,1.);
+     gl_Position=projectionMatrix*q;gl_PointSize=clamp((99.+night*56.)/max(-q.z,1.),1.,20.);
+     alpha=(.43+.55*night)*(.52+.48*sin(3.62*now+position.x*14.+position.y*77.));
+    }`,
+   fragmentShader:`varying float alpha;void main(){
+    vec2 q=abs(gl_PointCoord-.5);
+    float glow=exp(-dot(q,q)*45.)+.58*exp(-min(q.x,q.y)*40.-max(q.x,q.y)*7.);
+    gl_FragColor=vec4(1.,.95,.44,glow*alpha);
+   }`
+  }));motes.visible=!reduce;scene.add(motes);
+  let w=0,h=0,aspect=1,quality=preview?1.09:1.48,slow=0,frames=0;
+  function size(){
+   w=host.clientWidth||390;h=host.clientHeight||690;aspect=w/h;
+   camera.aspect=aspect;camera.updateProjectionMatrix();
+   renderer.setPixelRatio(min(quality,devicePixelRatio||1,Math.sqrt(1390000/(w*h))));
+   renderer.setSize(w,h,false);
+  }
+  const observer=new ResizeObserver(size);observer.observe(host);size();
+  let until=0,hint='',drag=null,locked=false,audio;
+  const keys=new Set(),fxTag=[],proj=new T.Vector3(),look=new T.Vector3();
+  const project=(p,y=1)=>{proj.set(p.x,y,p.z).project(camera);return {x:(proj.x+1)*w*.5,y:(1-proj.y)*h*.5,back:proj.z>1}};
+  function say(t){if(hint!==t){api.hint(t);hint=t}}
+  function whistleSound(){
+   if(!window.OnyouCampaign?.sound())return;
+   try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const b=audio.currentTime,o=audio.createOscillator(),amp=audio.createGain();
+    o.type='sine';o.frequency.setValueAtTime(1020,b);o.frequency.exponentialRampToValueAtTime(1850,b+.16);o.frequency.exponentialRampToValueAtTime(1370,b+.34);
+    amp.gain.setValueAtTime(0,b);amp.gain.linearRampToValueAtTime(.055,b+.045);amp.gain.linearRampToValueAtTime(0,b+.35);
+    o.connect(amp);amp.connect(audio.destination);o.start(b);o.stop(b+.37);
+   }catch(e){}
+  }
+  function emit(text,p,type){
+   if(preview)return;
+   if(type==='whistle'){kid.act('wave');whistleSound();return}
+   if(type==='heart'||type==='arrival'){
+    if(!reduce&&fxTag.length<10)fxTag.push({el:add('span','hb-pop',type==='heart'?'♥':'✦'),p,born:api.time()});
+    if(type==='heart')return;
+   }
+   if(type==='win'){kid.act('wave');api.fx('win')}
+   else if(type!=='guide')api.fx('good');
+   title.textContent=text;title.hidden=false;
+   until=api.time()+(type==='win'?1.72:1.14);
+  }
+  const game=meadow(api,s,emit);
+  let focusX=game.hero.x,focusZ=game.hero.z,clock=0;
+  const skyA=new T.Color(0xfff3dc),skyB=new T.Color(0x93baff),gold=new T.Color(0xffb367),sunA=new T.Color(0xffefbc),sunB=new T.Color(0xabbdfd),mistA=new T.Color(0xffeac6),mistB=new T.Color(0x464687);
+
+  function render(dt){
+   const t=api.time(),p=game.hero,cycle=t%136;
+   pollen.visible=bloom.visible=!!s.quest.flower;
+   if(s.quest.flower){
+    const f=s.quest.flower,beat=reduce?0:t;
+    bloom.position.set(f.x,1.31+.17*sin(4*beat),f.z);
+    bloom.rotation.set(-.49,.41*sin(3.2*beat),.58*beat);
+    pollen.position.set(f.x,.091,f.z);pollen.scale.setScalar(.94+.13*sin(beat*5));
+   }
+   const dusk=clamp(min((cycle-31)/16,(96-cycle)/19),0,1);
+   const night=api.stage()===10?clamp((t-540)/12,0,1):clamp(min((cycle-71)/18,(136-cycle)/16),0,1);
+   const light=reduce?0:t;
+   sky.color.copy(skyA).lerp(skyB,night);sky.intensity=.693-.086*night-.034*dusk;
+   sun.color.copy(sunA).lerp(gold,dusk).lerp(sunB,night);sun.intensity=.735-.29*night;
+   scene.fog.color.copy(mistA).lerp(gold,.55*dusk).lerp(mistB,night);
+   root.style.setProperty('--hb-sky',night>.5?'99.5%':dusk>.48?'50%':'.5%');
+   motes.material.uniforms.now.value=light;motes.material.uniforms.night.value=night;
+   land.update(t,dt,night,dusk);pen.update(game.home,t,dt,game.progress(),night,min(1,game.wait));flock.update(game.flock,t,dt);
+   const dx=Math.atan2(sin(p.heading-hero.rotation.y),cos(p.heading-hero.rotation.y));
+   hero.rotation.y+=dx*(1-exp(-dt*13));hero.position.set(p.x,0,p.z);
+   kid.update(dt,min(3.3,p.speed*.49));
+   shade.position.set(p.x,.036,p.z);shade.scale.set(.64,.44,1);
+   const pulse=game.callAt?(t-game.callAt.t)/.89:2;
+   signal.visible=pulse<1&&!reduce;
+   if(signal.visible){
+    signal.position.set(game.callAt.x,.09,game.callAt.z);
+    signal.scale.setScalar(.3+pulse*6);signal.material.opacity=.97*(1-pulse*pulse);
+   }
+   for(let i=0;i<halos.length;i++){
+    const a=game.flock[i],o=halos[i];o.visible=!!(a&&!a.home&&(a.follow||a.bell||a===game.dest));
+    if(o.visible){o.material.color.setHex(a.follow?0x9affdb:0xffdb36);o.position.set(a.x,.078,a.z);o.scale.setScalar(.93+.046*sin(5*light))}
+   }
+   const aim=game.dest;
+   pointer.visible=!!aim&&aim!==game.home;
+   dots.count=0;
+   if(aim){
+    pointer.position.set(aim.x,.083,aim.z);pointer.scale.setScalar(.61+.13*sin(light*5.4));
+    const d=near(p,aim);
+    for(let i=0;i<26;i++){
+     const step=.5*i+.9+(light*1.5)%.5;
+     if(step>d-.7)break;
+     const q=step/max(.001,d);
+     pebble.position.set(p.x+(aim.x-p.x)*q,.075,p.z+(aim.z-p.z)*q);
+     pebble.scale.setScalar(i%3===0?.13:.086);pebble.updateMatrix();
+     dots.setMatrixAt(dots.count++,pebble.matrix);
+    }dots.instanceMatrix.needsUpdate=true;
+   }
+   const cut=reduce?0:max(0,1-clock/2.4);
+   const pull=preview?1:cut*cut;
+   const wide=clamp((aspect-.52)/1.1,0,1);
+   focusX+=(p.x-focusX)*(1-exp(-dt*6.2));focusZ+=(p.z-focusZ)*(1-exp(-dt*6.2));
+   const cz=max(-3,focusZ),cx=focusX*(.84-.53*wide);
+   const distance=12.6-.96*wide,high=8.8+.23*wide;
+   if(preview){
+    camera.position.set(.26+sin(light*.48)*.94,2.74,12.11);
+    look.set(0,1.26,4.65);
+   }else{
+    const intro=pull;
+    camera.position.set(cx+.75*intro,(high-5.37*intro),cz+distance-4.81*intro);
+    look.set(cx*.92,1.15,cz-3.25+.68*intro);
+   }
+   camera.lookAt(look);camera.updateMatrixWorld();
+   renderer.render(scene,camera);
+   if(!preview)hud(t);
+  }
+  function place(node,p,pad=42,top=54,bottom=101){
+   const x=clamp(p.x,pad,w-pad),y=clamp(p.y,top,h-bottom);
+   node.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-50%)';
+   return hypot(p.x-x,p.y-y)>28;
+  }
+  function set(el,text){if(el.textContent!==text)el.textContent=text}
+  function hud(t){
+   if(t>until)title.hidden=true;
+   const qt=s.quest;
+   const f=game.lead(),missing=game.count-s.found-f,next=game.next(),inside=game.dest===game.home;
+   set(stage,acts[api.stage()-1]+'  ·  '+(s.wave+(game.wait?0:1))+'판');
+   set(score,'도착 '+s.found+'/'+game.count+'   ·   동행 '+f);
+   mapPaint();
+   set(mission,qt.boost>0?'황금꽃 '+Math.ceil(qt.boost)+'초':s.minute.value>=s.minute.quota?'★ 1분 목표 달성':'1분 목표  '+s.minute.value+'/'+s.minute.quota);
+   map.hidden=game.wait>0;
+   const signPoint=project(game.home,3.62);
+   const out=place(sign,signPoint,52,h<340?51:67,h<340?72:94);
+   sign.hidden=out&&f===0||!title.hidden&&abs(signPoint.y-(h<340?.03:.23)*h)<52&&abs(signPoint.x-w/2)<145;
+   set(sign,(out?(signPoint.x>w?'→ ':signPoint.x<0?'← ':'↑ '):'')+'우리'+(f?'  '+f+'마리':''));
+   sign.classList.toggle('lit',!!f);homeKey.classList.toggle('lit',!!f);
+   set(homeKey,f?'우리로  '+f+'마리':'양 찾기');
+   set(callKey,s.cool>0?'휘파람 '+Math.ceil(s.cool):'휘파람');
+   callKey.disabled=s.cool>0;callKey.classList.toggle('ready',!!next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)&&s.cool<=0);
+   const focus=game.dest?.ref?game.dest:next;
+   tag.hidden=!focus||!!game.wait||!!f&&!game.dest?.ref;
+   if(!tag.hidden){
+    const u=project(focus,2.03);
+    if(u.y<140&&u.x>w-102)u.y=146;
+    if(!title.hidden&&abs(u.y-h*.23)<48&&abs(u.x-w/2)<143)u.y=h*.23+54;
+    if(!sign.hidden&&abs(u.x-signPoint.x)<100&&abs(u.y-signPoint.y)<42)u.y=signPoint.y+48;
+    const edge=place(tag,u,43,h<340?53:86,h<340?66:100);
+    const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
+    const arrow=arrows[(Math.round(Math.atan2(u.y-h*.52,u.x-w*.5)*4/Math.PI)+8)%8];
+    set(tag,edge?arrow+' 양 찾기':focus.bell?'금방울 ↓':'여기 ↓');
+   }
+   for(let i=fxTag.length-1;i>=0;i--){
+    const a=fxTag[i],age=t-a.born;
+    if(age>.94){a.el.remove();fxTag.splice(i,1);continue}
+    place(a.el,project(a.p,1.74+age*1.35),6,11,10);a.el.style.opacity=String(min(1,(.94-age)*2));
+   }
+   const bonusReady=qt.flower&&game.dest!==game.home&&t-qt.born>1.5&&t-qt.born<5.8;
+   say(qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
+    missing?'다른 양도 모을까? 우리로 데려갈까?':'모두 모였어! ‘우리로’를 눌러 봐.':
+    next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)?'휘파람을 불어 가까운 양을 모아 봐!':'양을 누르면 걸어가. 가까이 가서 휘파람을 불어 봐!');
+  }
+  function able(){return !locked&&!host.inert&&!preview&&!game.wait}
+  const caster=new T.Raycaster(),pt=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0);
+  function tap(e,dragging=false){
+   if(!able())return;
+   const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+   if(!dragging){
+    if(s.quest.flower){
+     const flower=project(s.quest.flower,1.34);
+     if(hypot(x-flower.x,y-flower.y)<clamp(h*.068,32,53)){game.choose(s.quest.flower);return}
+    }
+    let chosen,range=clamp(h*.075,33,62);
+    for(const a of game.flock)if(!a.follow&&!a.home){
+     const q=project(a,.87),d=hypot(x-q.x,y-q.y);
+     if(d<range&&!q.back){range=d;chosen=a}
+    }
+    if(chosen){game.choose(chosen);return}
+   }
+   caster.setFromCamera({x:x/w*2-1,y:1-y/h*2},camera);
+   if(caster.ray.intersectPlane(plane,pt)){
+    const p=limit({x:pt.x,z:pt.z});game.choose(near(p,game.home)<3.9?game.home:p);
+   }
+  }
+  canvas.onpointerdown=e=>{if(able()){e.preventDefault();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId};tap(e)}};
+  canvas.onpointermove=e=>{if(drag?.id===e.pointerId&&hypot(drag.x-e.clientX,drag.y-e.clientY)>10)tap(e,true)};
+  canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=()=>{drag=null};
+  callKey.onclick=()=>{if(able())game.whistle()};
+  homeKey.onclick=()=>{if(able())game.choose(game.lead()?game.home:game.next()||game.home)};
+  sign.onclick=()=>{if(able())game.choose(game.home)};
+  tag.onclick=()=>{if(able()&&game.next())game.choose(game.dest?.ref?game.dest:game.next())};
+  function down(e){
+   const k=e.key.toLowerCase();
+   if(!able()||e.metaKey||e.ctrlKey||e.altKey)return;
+   if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)game.whistle()}
+   else if(k==='h'){e.preventDefault();game.choose(game.home)}
+   else if(['arrowright','arrowleft','arrowup','arrowdown','a','s','d','w'].includes(k)){
+    keys.add(k);e.preventDefault();
+   }
+  }
+  const up=e=>keys.delete(e.key.toLowerCase()),clear=()=>{keys.clear();drag=null};
+  const check=new MutationObserver(()=>{if(host.inert)clear()});
+  if(!preview){
+   document.addEventListener('keydown',down);document.addEventListener('keyup',up);window.addEventListener('blur',clear);
+   check.observe(host,{attributes:true,attributeFilter:['inert']});
+  }
+  function tick(dt){
+   if(locked)return;
+   if(w!==host.clientWidth||h!==host.clientHeight)size();
+   const move=(a,b)=>Number(keys.has(a)||keys.has(b));
+   if(!preview){
+    const dx=move('arrowright','d')-move('arrowleft','a'),dz=move('arrowdown','s')-move('arrowup','w');
+    game.tick(dt,dx,dz);if(game.dest||game.hero.speed>0)clock+=dt*2;
+   }
+   clock+=dt;render(dt);
+   frames++;if(dt>.046)slow++;
+   if(frames===34&&slow>20&&quality>1){quality=1;size()}
+  }
+  function destroy(){
+   if(locked)return;locked=true;check.disconnect();observer.disconnect();clear();
+   document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',clear);
+   audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();
+   petals.dispose?.();const res=new Set();
+   scene.traverse(m=>{if(m.geometry)res.add(m.geometry);if(m.material)for(const q of [].concat(m.material)){if(q.map)res.add(q.map);res.add(q)}});
+   for(const a of res)a.dispose();
+   sun.shadow.map?.dispose();dots.dispose?.();renderer.dispose();renderer.forceContextLoss();root.remove();
+  }
+  tick(0);return {tick,destroy};
+ }
+ games[2]=(host,api,s)=>window.THREE?play(host,api,s):classic(host,api,s);
+ window.BOExpHorebPreview=(host,kid)=>{
+  let t=0,last=0,raf=0;
+  const demo=play(host,{time:()=>t,stage:()=>1},{kid},true);
+  function animate(now){
+   raf=requestAnimationFrame(animate);
+   if(document.hidden||!host.isConnected){last=0;return}
+   if(last&&now-last<48)return;
+   const dt=last?Math.min(.079,(now-last)/1000):0;
+   last=now;t+=dt;demo.tick(dt);
+  }
+  raf=requestAnimationFrame(animate);
+  return {destroy(){cancelAnimationFrame(raf);demo.destroy()}};
+ };
+})();
+
