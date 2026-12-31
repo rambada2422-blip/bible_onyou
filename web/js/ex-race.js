@@ -25,16 +25,28 @@
   const cube=0,rock=1,tub=2,cone=3,ball=4,rim=5;
   const unit=geo.map(g=>g.index?g.toNonIndexed():g);
   const v=new T.Vector3(),mat=new T.Matrix4(),q=new T.Quaternion(),pos=new T.Vector3(),scale=new T.Vector3(),angles=new T.Euler(),ink=new T.Color();
+  const basket=add(scene);
   // Bake static parts into one vertex-coloured draw call per moving assembly.
   function mesh(g,draw,bright=false){
-   const xyz=[],rgb=[];
+   const xyz=[],rgb=[],areas=[];
    function part(type,color,x,y,z,w,h,l,rx=0,ry=0,rz=0){
     const src=unit[type].getAttribute('position');
     pos.set(x,y,z);scale.set(w,h,l);q.setFromEuler(angles.set(rx,ry,rz));mat.compose(pos,q,scale);ink.set(color);
+    if(ride){
+     let region=0;
+     if(g===basket&&y<1.6)region=4;
+     else if(type===0&&y<=.012)region=1;
+     else if(type===1&&w>2.2&&h>1.1)region=3;
+     else if(type===1&&abs(x)>5&&y<.65&&h>.34)region=3;
+     else if(type===0&&abs(x)>8&&(h>1||w>1.7))region=2;
+     else if(type===6)region=5;
+     for(let j=0;j<src.count;j++)areas.push(region);
+    }
     for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(mat);xyz.push(v.x,v.y,v.z);rgb.push(ink.r,ink.g,ink.b)}
    }
    draw(part);
    const shape=new T.BufferGeometry();
+   if(ride)shape.setAttribute('region',new T.Float32BufferAttribute(areas,1));
    shape.setAttribute('position',new T.Float32BufferAttribute(xyz,3));shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3));shape.computeVertexNormals();
    const m=new T.Mesh(shape,bright?glow:flat);m.castShadow=!bright;m.receiveShadow=!bright;g.add(m);return m;
   }
@@ -254,10 +266,10 @@
     p(cube,sea?0xe4b474:run?0xe2a060:0xf2bd79,0,-.064,0,9.6,.15,16.04);
     if(!ride)for(const x of [-4.72,4.72])p(cube,0xffdf9c,x,.021,0,.12,.027,15.95);
     for(const a of [-1,1]){
-     p(cube,sea?0x9faca2:0xc98950,a*4.44,.012,0,.52,.008,16);
+     if(!ride)p(cube,sea?0x9faca2:0xc98950,a*4.44,.012,0,.52,.008,16);
      if(ride)for(let j=0;j<6;j++){
       const x=a*(4.57+.18*sin(j*5.1));
-      p(rock,j%2?0xe4aa60:0xffcd84,x,.017,j*2.5-6,.91,.033,2.68,0,a*.21);
+      p(rock,j%2?0xe4aa60:0xffcd84,x,.022,j*2.5-6,.51,.073,2.32,0,a*.21);
      }
     }
     for(let j=0;j<31;j++){
@@ -279,10 +291,8 @@
        p(cone,0x18436c,5.63*side,y,z-.51,.46,.38,.39,1.57);
       }
      }else if(ride&&side===1){
-      p(cube,0x1da2b4,11.5,-.07,0,12,.18,16.06);
-      p(cube,0x54d3c5,6.3,.01,0,1.88,.035,16.08);
-      p(cube,0x89af45,25,-.46,0,16,1.1,16);
-      for(let j=0;j<26;j++)p(cube,j%2?0xb1f4da:0x62d5d2,6+rand()*10,.044,rand()*15-7,.5+rand()*2.9,.031,.13,0,.12);
+      p(cube,0xa6a350,25,-.46,0,16,1.1,16.2);
+      for(let j=0;j<9;j++)p(rock,j%3===0?0x66762c:0x84923c,17.8+rand()*1.8,.081,rand()*15-7,1+rand(),.35+rand()*.36,1.21);
       palm(p,18+rand()*3,0,4+rand()*3);
       if(i%2)village(p,24,2,i);
       if(i%3===0){
@@ -336,7 +346,7 @@
   }
   for(let i=0;i<11;i++)sector(i);
 
-  const basket=add(scene),pursuit=[];
+  const pursuit=[];
   const gulls=[];
   if(!sea)for(let j=0;j<7;j++){
    const bird=add(scene);
@@ -469,7 +479,16 @@
   const dust=ride&&!reduce?hoofDust():null;
   const sparkGeo=new T.BufferGeometry(),dots=new Float32Array(54*3),particles=[];
   const pt=new T.BufferAttribute(dots,3);sparkGeo.setAttribute('position',pt);
-  const fxMat=new T.PointsMaterial({color:0xfff3a2,size:ride?.16:.11,transparent:true,opacity:.9,depthWrite:false});
+  const fxMat=new T.PointsMaterial({color:0xfff3a2,size:ride?.34:.11,transparent:true,opacity:.9,depthWrite:false});
+  if(ride){
+   const surface=document.createElement('canvas');surface.width=surface.height=64;
+   const pen=surface.getContext('2d'),aura=pen.createRadialGradient(32,32,0,32,32,32);
+   for(const [r,a] of [[0,1],[.15,.99],[.33,.54],[.62,.12],[1,0]])aura.addColorStop(r,'rgba(255,255,255,'+a+')');
+   pen.fillStyle=aura;pen.fillRect(0,0,64,64);pen.fillStyle='#fff';
+   pen.beginPath();pen.moveTo(32,0);
+   for(const [x,y] of [[35,29],[64,32],[35,35],[32,64],[29,35],[0,32],[29,29]])pen.lineTo(x,y);
+   pen.fill();fxMat.map=new T.CanvasTexture(surface);fxMat.blending=T.AdditiveBlending;
+  }
   const spark=new T.Points(sparkGeo,fxMat);spark.frustumCulled=false;scene.add(spark);
   for(let k=0;k<54;k++)particles.push({age:1});
   let burst=0,mark=0,locked=false;
@@ -523,6 +542,7 @@
   keyButton('rw-left','‹',()=>move(-1),'왼쪽 길');
   keyButton('rw-right','›',()=>move(1),'오른쪽 길');
   const boost=keyButton('rw-action',actionName,action,actionName);
+  const light=ride?window.BOExpLight({T,scene,camera,renderer,root,sky,sun,bounce,ambient,flat,s,reduce,segments,basket,scroll,offset,lightTime,bend}):null;
   const chase=ride?window.BOExpChase.create({s,api,host,root,scene,T,camera,sky,sun,ambient,reduce,markText,spray,bar,boost,keyButton,label,detail,edge,fill}):null;
   function shortcuts(e){
    if(host.inert||locked||e.repeat||e.target.closest?.('.ex-strip,.ex-stop'))return;
@@ -644,8 +664,12 @@
     g.position.set((left+right)/2-here,0,s.d-d);g.rotation.y=-Math.atan2(right-left,16);
     g.scale.z=Math.hypot(16,right-left)/16+.016;
    }
-   cloudDrift(t,here);
-   if(ride){dust?.update(dt,jump,here);nile.update(t,s.d,here);chase.weather(t,level,ratio)}
+   if(!ride)cloudDrift(t,here);
+   if(ride){
+    const lightNow=light.weather(t,dt);
+    dust?.update(dt,jump,here);
+    nile.update(t,s.d,here,lightNow.night,lightNow.dusk);
+   }
    for(let j=0;j<gulls.length;j++){
     const {bird,wings}=gulls[j],u=reduce?0:t;
     bird.position.set(sin(u*.145)*14+(j-3)*3.25,10+sin(u*.34+j*.45)*1.18,-31-Math.abs(3-j)*3.45);
@@ -707,19 +731,21 @@
    }
    samples++;if(dt>.04)slowFrames++;
    if(t-windowStart>3){
-    if(quality>1&&slowFrames>samples*.48){quality=1;resize()}
+    if(quality>1&&samples>8&&slowFrames>samples*.48){quality=1;resize()}
     samples=slowFrames=0;windowStart=t;
    }
+   light?.reflect(quality);
    renderer.render(scene,camera);
   }
   stageChange(api.stage());
   frameTick(0);
   return {tick:frameTick,destroy(){
    locked=true;observer.disconnect();document.removeEventListener('keydown',shortcuts);
-   dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
+   light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
    const disposed=new Set();
    scout.traverse(obj=>{for(const m of [].concat(obj.material||[])){if(!disposed.has(m)){disposed.add(m);m.map?.dispose();m.dispose()}}});
    for(const c of [scene,...Object.values(prototypes)])c.traverse(g=>{if(g.geometry&&!disposed.has(g.geometry)){disposed.add(g.geometry);g.geometry.dispose()}});
+   fxMat.map?.dispose();
    for(const o of [...new Set([...unit,...geo,flat,glow,shadowMat,fxMat])])o.dispose();
    for(const wall of walls)wall.mat.dispose();
    renderer.dispose();renderer.forceContextLoss();root.remove();

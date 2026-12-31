@@ -66,6 +66,9 @@
    s.power=0;s.slow=0;s.charge=0;s.leaps=0;s.avoided=0;s.dunes=0;s.longest=s.combo||0;
    s.gap=clamp(s.gap,5,72);s.spree=0;s.quest=0;s.stage=0;s.prevSafe=0;s.stride=0;
   }
+  // These fields also cover camel saves made before the storm challenge.
+  for(const key of ['storm','stormHits','escapes','fever','narrow'])if(!Number.isFinite(s[key]))s[key]=0;
+  if(!Number.isInteger(s.stormNo))s.stormNo=-1;
  }
  function classify(type,jump,fast){
   if(type==='star')return 'stars';
@@ -84,12 +87,51 @@
   cue.append(cueIcon,cueName,cueLine);
   const streak=make('ride-chain'),trail=make('ride-trail'),kick=make('ride-kick');
   streak.hidden=true;root.append(trail,kick,cue,streak);
-  const nextSky=make('rw-sky ride-fade');root.insertBefore(nextSky,sky.nextSibling);
   let lastCue='',hurt=0,accelerating=0,dramatic=0,shake=0,autoJump=0;
   const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
   const sound=makeSound();
   const sprint=keyButton('rw-sprint','질주',dash,'질주');
   const trig=()=>s.rows.find(row=>!row.passed&&row.d-s.d>0);
+  // The clock is the saved race time. Pausing, reloading or missing a wave never costs a life.
+  let stormLeft=0,nextBeat=0,notice='',until=0;
+  const flash=(text,seconds=1.12)=>{notice=text;until=api.time()+seconds};
+  function burst(){
+   s.fever=4.5;s.charge=0;
+   spray(32,true);sound.surge();
+  }
+  function weatherRace(dt,t){
+   const wave=Math.floor((t-18)/30),age=t-18-wave*30;
+   const limit=wave<4?11.5:wave<12?10:9;
+   if(wave>=0&&s.stormNo!==wave){
+    s.stormNo=wave;s.stormHits=0;nextBeat=t;
+    if(age<1){flash('모래폭풍! 3번 성공해!',1.5);sound.gust()}
+   }
+   stormLeft=wave<0||s.stormHits>=3?0:Math.max(0,limit-age);
+   const pressure=stormLeft>0?.27+.69*age/limit:0;
+   s.storm+=(pressure-s.storm)*(1-Math.exp(-dt*5));
+   if(s.storm<.001)s.storm=0;
+   if(stormLeft>0&&t>=nextBeat){sound.pulse();nextBeat=t+.44+.41*stormLeft/limit}
+   if(stormLeft<=0&&s.storm>.1&&s.stormHits<3&&age>=limit&&age<limit+dt)flash('폭풍이 지나갔어!');
+  }
+  function stormPoint(){
+   if(stormLeft<=0)return;
+   if(++s.stormHits===3){
+    stormLeft=0;s.escapes++;api.add(80);
+    burst();flash('폭풍 탈출!  +80',1.45);api.fx('win');
+   }else{flash('폭풍 탈출까지 '+(3-s.stormHits)+'번!');sound.swish()}
+  }
+  function distanceTime(row){
+   return row?(row.d-s.d-.86)/Math.max(8,s.stride):9;
+  }
+  function watchDodge(){
+   // Before lateral interpolation the rider must still be on an actual hazard.
+   const row=trig();
+   if(distanceTime(row)>.36||row.threatLane!==undefined)return;
+   for(const [k,h] of row.items)if(h!=='star'&&Math.abs(s.x-k*2.86)<.84&&s.lane!==k){
+    if((h==='sand'&&s.power>0)||(jumps.has(h)&&s.jump>0))continue;
+    row.threatLane=k;break;
+   }
+  }
   function dash(){
    if(host.inert)return;
    if(s.charge>0){markText('질주를 준비하고 있어!');return}
@@ -119,23 +161,35 @@
    const type=hit?.[1],outcome=classify(type,height,s.power>0);
    const danger=row.items.some(([k,h])=>high.has(h));
    if(['side','trip','bog'].includes(outcome)){
+    s.fever=0;until=0;
     s.combo=0;s.slow=outcome==='bog'?1.53:.92;s.power=0;s.gap=Math.min(76,s.gap+(outcome==='trip'?3.8:5));
     if(outcome==='bog')s.charge=0;
     s.stumble=outcome;shake=.34;hurt=.46;
     markText(outcome==='side'?names[type]+'! 옆길로 피해':outcome==='bog'?'모래에 빠졌어! 질주!':names[type]+'! 조금 먼저 점프해 봐',true);
     sound.hit();api.fx('bad');return;
    }
-   if(outcome==='safe'&&!danger)return;
+   const dodge=row.threatLane!==undefined&&Math.abs(s.x-row.threatLane*2.86)>=1.34;
+   const narrow=dodge||(outcome==='jump'&&row.lastLeap===hit[0]);
+   if(outcome==='safe'&&!danger&&!dodge)return;
    s.combo++;s.longest=Math.max(s.longest,s.combo);s.picks++;
    let gain=outcome==='stars'?12:outcome==='jump'?16:outcome==='skim'?18:7;
    if(outcome==='jump'){s.leaps++;markText(scoreNames[type]+' 넘기 성공!');dramatic=.29}
    if(outcome==='skim'){s.dunes++;markText('모래 위를 질주했어!')}
    if(danger){s.avoided++;tally('dodge')}
    if(s.power>0&&outcome==='stars')gain*=2;
+   if(s.fever>0)gain+=12;
+   if(narrow){
+    gain+=30;s.narrow++;sound.swish();spray(12,true);
+    flash(dodge?'아슬아슬!  +30':'절묘한 점프!  +30');
+   }
    gain+=Math.min(8,Math.floor(s.combo/3));
    s.gap=Math.max(0,s.gap-(outcome==='safe'?2.2:4.8));s.charge=Math.max(0,s.charge-.32);
    api.add(gain);api.fx(s.combo%5===0?'win':'good');spray(17,true);tally(outcome);
-   if(s.combo%5===0){markText(s.combo+'연속!  +'+gain);s.charge=0}
+   if(s.combo%5===0){
+    markText(s.combo+'연속!  +'+gain);
+    if(!stormLeft||s.stormHits!==2)burst();
+   }
+   if(outcome!=='safe'||dodge)stormPoint();
   }
   function catchUp(){
    s.gap=49;s.rescues++;tally('caught');api.add(90);
@@ -143,21 +197,24 @@
    s.catchFlash=1.45;dramatic=.47;
   }
   function velocity(dt,t,level){
+   s.fever=Math.max(0,s.fever-dt);
+   weatherRace(dt,t);watchDodge();
    s.charge=Math.max(0,s.charge-dt);
    s.catchFlash=Math.max(0,(s.catchFlash||0)-dt);
    if(s.slow<=0)s.stumble='';
    shake=Math.max(0,shake-dt);hurt=Math.max(0,hurt-dt);dramatic=Math.max(0,dramatic-dt);
    accelerating+=((s.power>0?1:0)-accelerating)*(1-Math.exp(-dt*7));
    const target=13.1+.68*level+Math.sin(t*.81)*.47;
-   const speed=target*(s.slow>0?.44:1+.32*accelerating)*(t<2?.69:1);
+   const speed=target*(s.slow>0?.44:1+Math.min(.39,.32*accelerating+(s.fever>0?.17:0)+s.storm*.09))*(t<2?.69:1);
    s.stride+=(speed-s.stride)*(1-Math.exp(-dt*11));
    return Math.max(8,s.stride);
   }
   function jump(){
    if(host.inert||s.cool>0)return;
    // A short early press is held through the approach, so a young player can respect the cue.
-   const row=trig(),ahead=row?(row.d-s.d-.86)/Math.max(8,s.stride):9;
+   const row=trig(),ahead=distanceTime(row);
    const early=row&&row.items.some(([k,h])=>k===s.lane&&jumps.has(h));
+   if(early&&ahead>0&&ahead<=.30)row.lastLeap=s.lane;
    s.cool=1.02;s.jump=.94;
    autoJump=early?clamp(ahead-.71,0,.27):0;
    api.fx('good');sound.leap();
@@ -172,7 +229,7 @@
    return d>s.lane?'→':'←';
   }
   function guidance(){
-   const row=trig(),seconds=row?(row.d-s.d-.86)/Math.max(8,s.stride):9;
+   const row=trig(),seconds=distanceTime(row);
    const threat=row&&row.items.find(([k,h])=>k===s.lane&&h!=='star')?.[1];
    let icon='',text='',tone='',help='',limit=1.55;
    const boostOk=s.charge<=0||s.power>.13;
@@ -190,45 +247,25 @@
      help=high.has(threat)?'코브라와 회오리는 옆길로 피해!':'질주를 준비하는 동안 옆길로!';
     }
    }
-   const id=text+icon;
+   const id=text+icon+(stormLeft>0?'!':s.fever>0?'*':'')+(api.time()>=18?'2':'1');
    if(id!==lastCue){
     lastCue=id;cue.dataset.tone=tone;set(cueName,text);set(cueIcon,icon);
     cue.hidden=!text;
     if(text){
      api.hint(help);
      if(threat==='cobra')sound.hiss();
-    }else api.hint(api.time()<18?'별을 따라가! 나무는 점프, 코브라는 옆길!':'← → 길 바꾸기  ·  ↑ 점프  ·  Shift 질주');
+    }else api.hint(stormLeft>0?'별 모으기, 점프, 모래 돌파로 3번 성공해!':s.fever>0?'불꽃 질주 중! 성공할 때마다 12점 더!':api.time()<18?'별을 따라가! 나무는 점프, 코브라는 옆길!':'← → 길 바꾸기  ·  ↑ 점프  ·  Shift 질주');
    }
    if(text)cueLine.style.transform='scaleX('+clamp(seconds/limit,0,1)+')';
    boost.classList.toggle('go-now',tone==='jump'&&seconds<=.93);
    sprint.classList.toggle('go-now',tone==='sand'&&s.charge<=0);
    root.classList.toggle('ride-danger',tone==='avoid');
   }
-  const skies=[0,0,1,0,1,1,0,1,2,1,0];
-  const colours=[[0xffeabe,0xffedd0,0xd7eaff],[0xffc296,0xffd39f,0xffdae0],[0x93acda,0xabcafc,0xbabfff]];
-  const hue=new T.Color();
-  let prevStage=-1;
-  function weather(t,step,ratio){
-   const from=skies[step-1],to=skies[step],p=clamp((t-(step-1)*60)*.23,0,1);
-   if(prevStage!==step){
-    prevStage=step;
-    sky.style.backgroundPositionY=from*50+'%';nextSky.style.backgroundPositionY=to*50+'%';
-   }
-   nextSky.style.opacity=String(p);
-   const night=from===2?1-p:to===2?p:0;
-   scene.fog.color.setHex(colours[from][0]).lerp(hue.setHex(colours[to][0]),p);
-   sun.color.setHex(colours[from][1]).lerp(hue.setHex(colours[to][1]),p);
-   ambient.color.setHex(colours[from][2]).lerp(hue.setHex(colours[to][2]),p);
-   sun.intensity=.745-night*.27;ambient.intensity=.59-night*.035;
-   const gust=reduce?0:(step===5||step===8)?.5+.5*Math.sin(t*.63):0;
-   scene.fog.far=107-gust*38;
-   nextSky.style.height=sky.style.height;
-   nextSky.style.transform=sky.style.transform;
-   nextSky.style.backgroundSize=sky.style.backgroundSize=ratio<.76?'auto 305%':'100% 305%';
-   nextSky.style.backgroundPositionX=to===2?'74%':to===1?'40%':'50%';
-  }
   function hud(t,step){
-   set(label,step+' · '+stages[step-1][1]+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
+   const hot=s.fever>0,stormy=stormLeft>0;
+   root.classList.toggle('ride-fever',hot);
+   root.classList.toggle('ride-storm',stormy);
+   set(label,stormy?'폭풍 '+s.stormHits+'/3 · '+Math.ceil(stormLeft)+'초':step+' · '+stages[step-1][1]+' '+(s.spree?'성공!':s.quest+'/'+s.goal));
    set(detail,'바구니 '+Math.ceil(s.gap)+'m  ·  '+s.rescues+'회');
    fill.style.width=clamp(100-s.gap*1.21,2,100)+'%';
    set(sprint,s.power>0?'질주 중':s.charge>0?'질주 '+Math.ceil(s.charge):'질주');
@@ -236,39 +273,43 @@
    set(boost,'점프');boost.classList.toggle('rw-cool',s.cool>0);
    edge.style.opacity=String(accelerating);
    kick.style.opacity=String(hurt*1.5);
-   trail.style.opacity=String(reduce?0:accelerating*.88);
-   set(streak,s.combo>=2?s.combo+' 연속':'');streak.hidden=s.combo<2;
+   trail.style.opacity=String(reduce?0:Math.min(.93,accelerating*.78+(hot?.48:0)));
+   const note=t<until?notice:hot?'불꽃 질주 '+Math.ceil(s.fever)+'초':s.combo>=2?s.combo+' 연속':'';
+   set(streak,note);streak.hidden=!note;
+   streak.classList.toggle('ride-prize',t<until);
    guidance();
   }
 
   function cameraPose(t,dt,H,ratio,lean,jump,bend){
    const portrait=ratio<.94;
    const width=clamp((H-7.4)/13,0,1);
-   const dist=Math.max(9.4,H*.77);
-   let height=5.32+width*1.72;
+   const dist=Math.max(9.55,H*.76);
+   let height=4.88+width*1.71;
    let intro=reduce?0:clamp(1-(t-.55)/2.6,0,1);
    intro=intro*intro*(3-2*intro);
-   const yaw=-intro*2.04+(reduce?0:(1-intro)*(.139+.073*Math.sin(s.d*.035)));
+   const yaw=-intro*2.13+(reduce?0:(1-intro)*(.139+.073*Math.sin(s.d*.035)));
    const boom=dist*(1-intro)+(portrait?6.92:5.56)*intro;
-   const fov=58+accelerating*5.8-(reduce?0:dramatic*6);
-   if(Math.abs(camera.fov-fov)>.1){camera.fov=fov;camera.updateProjectionMatrix()}
-   height=height*(1-intro)+2.12*intro;
+   const fov=58+(reduce?0:accelerating*6.2+3.1*Math.min(1,s.fever)+s.storm*2.7-dramatic*7);
+   // Sweep past the near bank without clipping through its torch baskets.
+   const near=.15+Math.min(1,intro*1.9)*(portrait?3.92:3.16);
+   if(Math.abs(camera.fov-fov)>.1||camera.near!==near){camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()}
+   height=height*(1-intro)+1.95*intro;
    const offset=(reduce?0:Math.sin(s.d*.76)*.027+shake*.32*Math.sin(t*57));
-   const side=Math.sin(yaw)*boom,player=s.x*(intro+.27*(1-intro));
+   const side=Math.sin(yaw)*boom,player=s.x*(intro+.38*(1-intro));
    camera.position.set(player+side,height+offset+jump*.15,Math.cos(yaw)*boom);
    const angle=clamp((bend(s.d+15)-bend(s.d))*.021,-.093,.093);
-   const back=(.243-width*.097);
+   const back=(.203-width*.078);
    camera.rotation.order='YXZ';camera.rotation.y=yaw-angle*(1-intro);
    camera.rotation.x=-back*(1-intro)-.023*intro;
    camera.rotation.z=reduce?0:clamp(lean*.0021,-.033,.033)+shake*.016*Math.sin(t*33);
    sound.step(s.d,jump,s.power>0);
   }
-  return {generate:level=>generate(s,level),pass,stageChange,velocity,jump,jumpHeight,dash,hud,weather,catchUp,cameraPose,destroy:()=>sound.close()};
+  return {generate:level=>generate(s,level),pass,stageChange,velocity,jump,jumpHeight,dash,hud,catchUp,cameraPose,destroy:()=>sound.close()};
  }
  // Hoofbeats and sand are synthesized noises. No recorded audio, music, or network calls.
  function makeSound(){
   let a,buf,last=-1;
-  function play(k,hz,span,loud,sharp=1){
+  function play(k,hz,span,loud,sharp=1,to=hz,delay=0){
    if(!window.OnyouCampaign?.sound())return;
    try{
     if(!a){
@@ -277,14 +318,20 @@
      const data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
     }
     if(a.state==='suspended')a.resume().catch(()=>{});
-    const src=a.createBufferSource(),filter=a.createBiquadFilter(),amp=a.createGain(),start=a.currentTime;
-    src.buffer=buf;filter.type=k;filter.frequency.value=hz;filter.Q.value=sharp;
+    const src=a.createBufferSource(),filter=a.createBiquadFilter(),amp=a.createGain(),start=a.currentTime+delay;
+    src.buffer=buf;filter.type=k;filter.frequency.setValueAtTime(hz,start);filter.Q.value=sharp;
+    if(to!==hz)filter.frequency.exponentialRampToValueAtTime(to,start+span);
     amp.gain.setValueAtTime(.00001,start);amp.gain.exponentialRampToValueAtTime(loud,start+.009);
     amp.gain.exponentialRampToValueAtTime(.00001,start+span);
     src.connect(filter).connect(amp).connect(a.destination);src.start(start);src.stop(start+span+.004);
    }catch(e){}
   }
   return {
+   // Paired noise thuds speed up as the sand closes in. No pitched playback.
+   pulse(){play('lowpass',245,.16,.42,3,115);play('lowpass',185,.12,.28,3,105,.145)},
+   swish:()=>play('bandpass',3900,.28,.164,1.3,490),
+   gust:()=>play('bandpass',270,.58,.24,.83,2100),
+   surge(){play('lowpass',440,.4,.33,2,110);play('bandpass',580,.52,.16,.96,5200,.08)},
    step(d,jump,fast){
     const k=Math.floor(d/2.95);
     if(k!==last&&jump<.09){last=k;play('lowpass',k%2?310:410,.13,fast?.45:.34,2.7)}

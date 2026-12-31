@@ -3,7 +3,7 @@
  'use strict';
  const el=BO.app2d.el;
  const scenes=[null,
-  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타를 타고 바구니를 따라잡자! 함정과 나무는 점프, 모래늪은 질주, 코브라와 회오리는 옆으로 피해!','낙타 추격과 장애물은 탐험대가 상상한 놀이야.'],
+  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 쫓자! 함정·나무는 점프, 모래늪은 질주, 코브라·회오리는 옆길로! 폭풍이 오면 3번 성공해!','낙타 추격과 장애물은 탐험대가 상상한 놀이야.'],
   ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가고 싶은 곳을 누르고 휘파람을 불어 양들을 풀밭으로 이끌자.','양을 모으는 방법과 풀밭은 상상한 거야.'],
   ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','그루터기를 모으고 반죽해 틀을 눌러 봐. 10분 동안 몇 장을 만들 수 있을까?','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
   ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','바위를 피하고 낮은 장벽은 뛰어넘자. 별을 모으면 추격대가 멀어져!','달리기 코스와 장애물은 상상한 거야.'],
@@ -108,11 +108,19 @@
     }
     pick(chosen);
    }
-   const go=btn('ex-gold ex-launch',r?'이어서 하기 · '+clock(600-r.elapsed):'10분 도전 시작',()=>play(n,r,chosen));
+   let skyMode=r?.data?.atmosphere||'auto';
+   const skies=el('div',{class:'ex-sky-switch',role:'group','aria-label':'나일강 하늘'});
+   if(n===1){
+    const options=[['auto','하늘 자동'],['dusk','해 질 녘'],['night','별이 뜬 밤']];
+    const select=id=>{skyMode=id;skies.dataset.sky=id;[...skies.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(id===options[i][0])))};
+    for(const [id,txt] of options)skies.append(btn('ex-sky',txt,()=>select(id)));
+    select(skyMode);
+   }
+   const go=btn('ex-gold ex-launch',r?'이어서 하기 · '+clock(600-r.elapsed):'10분 도전 시작',()=>play(n,r,chosen,skyMode));
    let ask=false;
-   const reset=btn('ex-nav','새로 하기',()=>{if(ask)return play(n,null,chosen);ask=true;reset.textContent='기존 판을 지우고 시작할까요?'});
+   const reset=btn('ex-nav','새로 하기',()=>{if(ask)return play(n,null,chosen,skyMode);ask=true;reset.textContent='기존 판을 지우고 시작할까요?'});
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},tile(n),
-    el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,
+    el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,n===1?skies:null,
     el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
     el('div',{class:'ex-actions'},go,btn('ex-nav','목록',menu),r?reset:null)))));
   }
@@ -121,14 +129,15 @@
    swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre ex-summary'},tile(n),
     el('div',{class:'ex-txt'},stars(n,score),el('small',{text:scenes[n][0]+'  ·  10분 완주'}),el('h2',{text:score.toLocaleString('ko')+unit(n)}),
     el('strong',{text:prior&&score>prior.best?'최고 기록을 깼어요!':'최고 '+(best?.best||0)+unit(n)+'  ·  완주 '+done()+'/10'}),
-    n===1?el('p',{text:'바구니 '+data.rescues+'회 · 점프 '+data.leaps+'회 · 모래 돌파 '+data.dunes+'회 · 최고 '+data.longest+'연속'}):null,
+    n===1?el('p',{text:'바구니 '+data.rescues+'회 · 점프 '+data.leaps+'회 · 모래 돌파 '+data.dunes+'회 · 최고 '+data.longest+'연속 · 폭풍 탈출 '+(data.escapes||0)+'회 · 아슬아슬 '+(data.narrow||0)+'회'}):null,
     score<goals[n][1]?el('p',{text:'다음 별까지 '+((!score?1:score<goals[n][0]?goals[n][0]:goals[n][1])-score)+unit(n)+' 남았어!'}):null,
     done()===10?btn('ex-gold','탐험대 기념사진 보기',postcard):null,
     el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
-    el('div',{class:'ex-actions'},btn('ex-gold','다시 도전',()=>play(n,null,who)),n<10?btn('ex-nav','다음 모험',()=>info(n+1)):null,btn('ex-nav','목록',menu))))));
+    el('div',{class:'ex-actions'},btn('ex-gold','다시 도전',()=>play(n,null,who,data.atmosphere)),n<10?btn('ex-nav','다음 모험',()=>info(n+1)):null,btn('ex-nav','목록',menu))))));
   }
-  function play(n,prior,who){
+  function play(n,prior,who,skyMode){
    const r=prior||{scene:n,elapsed:0,score:0,data:{kid:who??((n-1)%3)}};
+   if(n===1&&skyMode)r.data.atmosphere=skyMode;
    const host=el('div',{class:'ex-host',tabindex:'-1'});
    const hint=el('div',{class:'ex-hint',text:scenes[n][3]});
    const score=el('b',{class:'ex-score',text:r.score+unit(n)});
