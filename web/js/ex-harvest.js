@@ -1287,6 +1287,54 @@
     tri([dyed,red,cream,gold,blue][j%5],a,b,c,3);
    }
   }
+  // Two distinct sun gates divide each pass. The hand-woven roof and the
+  // hanging fronds share the same wind and world motion as the tents.
+  function pergola(z,pigment){
+   for(const d of [-1,1]){
+    for(const u of [-1,1]){
+     const x=d*4.23,p=z+u*1.18;
+     tube(0x653024,x,0,p,.18,6.26,.125,9,4);
+     tube(pigment,x,.26,p,.235,1.43,.226,9);
+     for(let i=0;i<9;i++)tube(i%2?cream:gold,x,[.16,.32,.91,1.47,1.72,4.33,4.69,5.21,5.39][i],p,.23,.091,.221,9);
+     tube(0xf7a126,x,5.42,p,.25,.31,.311,8);
+     tube(gold,x,5.75,p,.31,.71,.006,9);
+     for(let i=0;i<5;i++){
+      const tip=(j)=>[x+d*(.13+.88*cos(j)),5.82+1.07*sin(j),p];
+      const angle=.24+i*.68;
+      tri([teal,gold,red,teal,cream][i],[x,5.72,p],tip(angle),tip(angle+.48))
+     }
+    }
+    for(let j=0;j<4;j++){
+     const x=d*(3.71+.21*j),p=z-1.1+j*.66,h=4.17+.82*sin(j*2.5);
+     tube(bark,x,h,p,.028,5.81-h,.022,6);
+     tube(0xaa5324,x,h-.17,p,.102,.19,.268,7);
+     tube(0xffd644,x,h,p,.247,.464,.181,8);
+     tube(gold,x,h+.45,p,.282,.132,.061,8);
+     tube(0xff8b25,x,h-.63,p,.017,.476,.162,7)
+    }
+   }
+   for(let i=0;i<24;i++){
+    const flat=(e,j)=>[8.48*(i+e)/24-4.24,5.74-.64*abs(sin(PI*(i+e)/6))+.174*cos(j*1.34),z-1.18+j*.394,.22];
+    for(let j=0;j<6;j++){
+     quad([pigment,pigment,gold,cream,red,cream][i%6],flat(0,j),flat(1,j),flat(1,j+1),flat(0,j+1),3);
+    }
+    const a=flat(0,6),b=flat(1,6);
+    tri(i%2?gold:pigment,a,b,[(a[0]+b[0])*.5,min(a[1],b[1])-.35,a[2]+.03,.81],3)
+   }
+  }
+  function bloomBank(x,z){
+   const height=.69+rand()*.77;
+   for(let j=0;j<28;j++){
+    const phi=j*2.4,y=height*(.55+.54*rand()),u=x+.5*sin(phi),v=z+.57*cos(phi);
+    const r=.102+rand()*.13,a=[u,y,v,.56],b=[u+r*.8,y+.17,v+.12,.72],c=[u-r,y+.171,v-.05,.68];
+    tri(j%2?0x559620:0x25602e,[u,.07,v],b,c,2);
+    const tone=pick([0xffe6be,0xf6484e,0xe11963,0xee882c,0xffed31]);
+    for(let i=0;i<4;i++){
+     const p=i*PI*.5;
+     tri(tone,a,[u+r*cos(p),y+r,v+r*sin(p),.58],[u+r*cos(p+.97),y+.147,v+r*sin(p+.97),.55],2,1.34)
+    }
+   }
+  }
   const stretches=[];
   for(let k=0;k<6;k++){
    const color=[red,teal,blue,0xc46817,0x9a2b45,0x06716d][k];
@@ -1313,6 +1361,8 @@
     }
    }
    if(k%2===1)festival(-6.41,7.832,color);
+   if(k===1||k===4)pergola(k===1?1.8:-4.6,k===1?teal:red);
+   for(const d of [-1,1])for(let i=0;i<3;i++)bloomBank((4.46+rand()*.45)*d,-6.75+i*5.1+rand()*2.28);
    const m=g.mesh(scene,pack(),hillMat);m.frustumCulled=false;stretches.push(m)
   }
   // Water beads catch the light at the feet and along the edges of the path.
@@ -1379,6 +1429,8 @@
   if(!Number.isInteger(s.bullseye))s.bullseye=0;
   if(!Number.isFinite(s.march))s.march=0;if(!Number.isFinite(s.wings))s.wings=0;
   if(!Number.isInteger(s.skies))s.skies=0;
+  s.landIn??=0;s.vaults??=0;
+  const canVault=o=>o?.stone&&!o.soar&&o.p<=.911;
   const pips=g.tag('hv-pips'),drop=g.tag('hv-drop');
   const basket=g.group(),food=g.group(basket);vessel(g,basket,'basket');
   const pile=many(26,i=>{
@@ -1463,7 +1515,29 @@
   const player=g.group(),body=explorer.group;
   player.add(body);body.scale.setScalar(2.43/explorer.size.height);player.rotation.y=PI;
   for(const p of Object.values(explorer.parts.props))p.visible=false;
-  g.shadow(player,0,.042,0,1.43,.863);
+  const footShade=g.shadow(g.scene,0,.042,0,1.43,.863);
+  // The dove's colours run through each articulated feather. Wings attach to
+  // the shoulder harness and fold away without intercepting touch input.
+  const fans=[-1,1].map(side=>{
+   const rig=g.group(player,.28*side,1.34,-.227),outer=g.group(rig,.63*side,.22,0);
+   for(const [part,tip] of [[rig,false],[outer,true]]){
+    const p=g.group(part);
+    for(let j=0;j<9;j++){
+     const k=j/8,h=(tip?.63:.54)*(1-.34*k);
+     const blade=g.ball(p,j%3?0xfffde7:0xffd480,side*(.272+.12*cos(k*PI)),.132-.41*k,.108*k,h,.154-.052*k,.056);
+     blade.rotation.z=side*(.67-.91*k);
+     const border=g.rock(p,j%2?0xf39628:0x0bb6c7,side*(.177+.08*cos(k*PI)),.139-.31*k,-.042+.1*k,.307,.118,.077);
+     border.rotation.z=side*(.721-.87*k)
+    }
+    g.freeze(p)
+   }
+   const flare=g.glow(outer,.63*side,.25,0,.78);
+   return {rig,side,outer,flare}
+  });
+  const feathers=many(16,i=>{
+   const m=g.rock(g.scene,i%3?0xffefb3:0x73fef8,0,0,0,.05,.16,.041);
+   return m
+  });
   const scarf=g.group(explorer.parts.chest,-.147*explorer.size.height,.097*explorer.size.height,-.121*explorer.size.height);
   const silk=many(11,i=>{
    const a=g.box(scarf,i===1||i===9?0xffb318:0xe32312,0,0,0,.068*explorer.size.height,.013*explorer.size.height,.067*explorer.size.height);
@@ -1523,7 +1597,10 @@
    const morning=clamp(.344-.228*cos((s.day-1)*.92)+.105*cos(api.time()*.14),.089,.62);
    env.update(t,sceneD,routeX(s.aim),show?{x:targetX,stone:first.stone}:null,laneWidth,n(),morning);
    hop=max(0,hop-dt);bump=max(0,bump-dt);
-   const lift=g.reduce?0:.473*sin(PI*hop/.62);
+   const flight=first?.soar?clamp((first.p-.633)/.3,0,1):0;
+   const loft=max(sin(1.571*flight),s.landIn>0?sin(1.571*s.landIn/.479):0);
+   const open=max(loft,s.wings>0?min(1,s.wings*3.1):first?.sky ? .41:0);
+   const lift=g.reduce?0:max(.473*sin(PI*hop/.62),1.624*loft);
    const stride=g.reduce?0:abs(sin(8.147*t))*.108*run;
    const turn=clamp((routeX(s.aim)-shift)*.76,-1,1);
    const party=shift*.888;
@@ -1532,11 +1609,35 @@
    backward+=((wave?.948:0)-backward)*(1-Math.exp(-dt*8.4));
    player.rotation.y=PI*(1.-backward)-.498*turn;
    player.rotation.z=.098*turn;
+   footShade.position.set(player.position.x,.042,player.position.z);
+   footShade.scale.set(1.46-.45*loft,.92-.24*loft,1);
+   for(const {rig,side,outer,flare} of fans){
+    rig.visible=open>.01&&!idle;
+    const size=.152+.867*open;
+    rig.scale.set(size,size,size);
+    rig.rotation.z=side*(.37+.316*sin(t*8.9)-.91*(1-open));
+    outer.rotation.z=side*(-.1+.38*sin(t*8.9-1.34));flare.visible=loft>.11
+   }
+   for(const [i,feather] of feathers.entries()){
+    feather.visible=open>.1&&!g.reduce;
+    const q=(t*1.84+i*.381)%1,r=(1-q)*open;
+    feather.position.set(player.position.x+(i%2?1:-1)*(.47+1.44*open+.36*cos(i+t*2.3)),player.position.y+1.79-1.56*q+.38*sin(i+t),player.position.z+.15+1.89*q);
+    feather.rotation.set(q*5.97,1.22*i,t+i*1.38);
+    feather.scale.set(.055*r,.183*r,.053*r)
+   }
    explorer.update(g.reduce?0:dt,run*2.63);
    if(backward<.45)for(const arm of explorer.parts.arms)if(arm.side===-1){
     arm.sh.rotation.z=-.87;arm.sh.rotation.x=-.173;arm.el.rotation.x=-.316;
    }
    if(!g.reduce){
+    const pose=loft;
+    for(const [i,leg] of explorer.parts.legs.entries()){
+     leg.hip.rotation.x+=( (i?-.993:-.398)-leg.hip.rotation.x)*pose;
+     leg.knee.rotation.x+=( (i?1.31:1.67)-leg.knee.rotation.x)*pose;
+    }
+    const arm=explorer.parts.arms.find(a=>a.side===1);
+    if(arm)arm.sh.rotation.z+=(1.681-arm.sh.rotation.z)*pose;
+    explorer.parts.chest.rotation.x+=.173*pose;
     explorer.parts.head.rotation.y+=turn*.125;
     for(const [j,a] of silk.entries()){
      const p=j/10;
@@ -1565,9 +1666,9 @@
    for(let i=0;i<n();i++){
     const b=buttons[i];
     b.classList.toggle('chosen',index(s.aim)===i);
-    b.classList.toggle('alert',i===arriving&&first.stone);
-    b.classList.toggle('match',i===arriving&&(canTime||goldTime));
-    const text=i===arriving?(first.stone?'피해!':goldTime?'지금 톡!':canTime?'날개 톡!':first.sky?'날개!':'만나'):n()===3?buttonsText[i]:String(i+1);
+    b.classList.toggle('alert',i===arriving&&first.stone&&!canVault(first)&&!first.soar);
+    b.classList.toggle('match',i===arriving&&(canTime||goldTime||canVault(first)));
+    const text=i===arriving?(first.soar?'비행!':canVault(first)?'점프!':first.stone?'피해!':goldTime?'지금 톡!':canTime?'날개 톡!':first.sky?'날개!':'만나'):n()===3?buttonsText[i]:String(i+1);
     if(b.textContent!==text)b.textContent=text;
    }
    keys.hidden=!move;
@@ -1596,13 +1697,13 @@
    windWake.visible=!g.reduce&&!!s.wings&&move;windWake.material.opacity=.42+.15*cos(t*8.72);
    medallion.hidden=!s.wings||!move;
    if(s.wings>0)medallion.textContent='날개 질주  '+Math.ceil(s.wings)+'초';
-   tapNow.hidden=!(canTime||goldTime||first?.stone)&&!first?.sky;
+   tapNow.hidden=!!first?.soar||!(canTime||goldTime||first?.stone)&&!first?.sky;
    if(show&&!tapNow.hidden){
     const point=projected.set(routeX(drift(first)),1.422,itemZ(first)).project(cam);
     tapNow.style.left=100*clamp(.5+.5*point.x,.162,.838)+'%';
     tapNow.style.top=100*clamp(.5-.5*point.y-.054,.262,.478)+'%';
-    tapNow.textContent=first.stone?'옆길로!':first.sky?'새와 함께':goldTime?'방패 톡!':'날개 톡!';
-    tapNow.classList.toggle('danger',!!first.stone);
+    tapNow.textContent=canVault(first)?'점프!':first.stone?'옆길로!':first.sky?'새와 함께':goldTime?'방패 톡!':'날개 톡!';
+    tapNow.classList.toggle('danger',!!first.stone&&!first.soar&&!canVault(first));
    }
    const swoop=first&&first.sky?clamp((first.p-.437)/.563,0,1):0;
    const dx=first&&!first.stone?routeX(drift(first)):0;
@@ -1656,9 +1757,10 @@
    // Once the child has learned to gather two portions, the first stone is
    // announced on an empty lane. Never put two stones back to back.
    const intro=s.collected>=2&&!s.firstBoulder;
-   const stone=!early&&!s.lastRock&&(intro||Math.random()<(stage<=2?.134:config()[3]));
+   const stone=!early&&s.collected>=2&&!s.lastRock&&(intro||(s.dryRun||0)>=6||Math.random()<(stage<=2?.134:config()[3]));
+   if(!early)s.dryRun=stone?0:(s.dryRun||0)+1;
    if(stone)s.firstBoulder=true;
-   const gold=!stone&&(s.collected+1)%3===0;
+   const gold=!stone&&(s.collected+1)%3===0&&!s.items.some(a=>a.gold);
    const windy=!early&&!stone&&s.collected>=3&&s.collected%4===3&&!s.items.some(a=>a.wind);
    const wind=windy?(i===0?-1:i===n()-1?1:(pick(2)?1:-1)):0;
    s.items.push({x:lane(i),p:early?.39:0,stone,sway:wind?0:config()[4]*(pick(2)?1:-1),gold,wind});
@@ -1671,7 +1773,7 @@
    drop.textContent=rest?'함께 쉬는 날':s.combo>1?'연속 '+s.combo+'    ✦    정확히 '+s.bullseye+'번':'받은 만나 '+s.collected+'몫';
    pips.replaceChildren();for(let i=0;i<s.need&&!rest;i++)g.tag(i<s.count?'full':'','','b',pips);
    api.hint(rest?'일곱째 날은 만나를 거두지 않아요.':double?'여섯째 날은 내일 먹을 몫까지 두 배로!':
-    s.items[0]?.stone?'빨간 길에 바위가 와요! 옆길을 눌러 피해요.':s.items[0]?.wind?'바람이 불어! 화살표가 빛나는 길로 옮겨요.':s.items[0]?.gold?'금빛 만나가 바구니에 닿을 때 한 번 더 톡!':
+    s.items[0]?.soar?'날개가 펼쳐지면 바위를 훌쩍 넘어요!':s.items[0]?.stone?'옆길로 피하거나, 노란 점프를 눌러 넘어요!':s.items[0]?.wind?'바람이 불어! 화살표가 빛나는 길로 옮겨요.':s.items[0]?.gold?'금빛 만나가 바구니에 닿을 때 한 번 더 톡!':
     s.mode==='share'?'가족이 먹을 만큼 모았어요!':s.ward?'이슬 방패가 돌을 한 번 막아 줘요!':s.collected<2?'노란 ‘날개 톡!’을 눌러 새와 함께 만나를 받아요.':'바위는 피하고 만나를 받아요. 5연속이면 보너스!');
    if(rest)g.toast('일곱째 날  ·  함께 쉬어요',s.delay||4.2);
    if(s.mode==='share')g.toast(double?'내일 몫까지 모았어요!':names[s.house]+' 가족에게 '+s.need+'몫!',s.delay||1.2);
@@ -1691,6 +1793,9 @@
    if(!ready())return;
    s.aim=lane(index(x));swipe=.25;
    const item=s.items[0];
+   if(tap&&canVault(item)&&index(item.x)===index(s.aim)){
+    item.soar=true;explorer.express('smile',1.09);api.fx('good');display()
+   }
    if(tap&&item&&!item.gold&&!item.stone&&item.p>=.368&&item.p<=.757&&abs(item.x-s.aim)<.47/n()&&!item.sky){
     item.sky=true;explorer.act('wave');api.fx('good');g.spray(player.position.x,1.5,1.14,9,.45);
    }
@@ -1710,6 +1815,9 @@
   }
   g.on(g.canvas,'pointerdown',pointer);g.on(g.canvas,'pointermove',pointer);
   g.on(window,'keydown',e=>{
+   if(e.key.toLowerCase()==='f'&&ready()&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&canVault(s.items[0])){
+    e.preventDefault();target(s.items[0].x,true);return
+   }
    if(!ready()||e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight','a','A','d','D',' '].includes(e.key))return;
    e.preventDefault();target(s.aim+(e.key===' '?0:/Left|^a$/i.test(e.key)?-1:1)/n(),true)
   });
@@ -1720,7 +1828,7 @@
     stage=api.stage();for(const item of s.items)item.x=lane(index(item.x));
     s.aim=lane(index(s.aim));layout();display()
    }
-   swipe=max(0,swipe-dt);burst=max(0,burst-dt);s.wings=max(0,s.wings-dt);
+   swipe=max(0,swipe-dt);burst=max(0,burst-dt);s.wings=max(0,s.wings-dt);s.landIn=max(0,s.landIn-dt);
    if(s.mode==='field'){
     const d=s.aim-s.x,step=dt*(s.wings>0?4.22:2.76);s.x+=clamp(d,-step,step);
     tilt+=(clamp(-d*1.7,-.28,.28)-tilt)*min(1,dt*10);
@@ -1732,7 +1840,11 @@
      const caught=abs(drift(item)-s.x)<.455/n();
      if(caught||item.p>1.056){
       s.items.shift();
-      if(caught&&!item.stone){
+      if(item.stone&&item.soar&&caught){
+       s.vaults++;s.landIn=.479;s.wings=max(s.wings,1.24);
+       api.add(12);api.fx('win');g.spray(player.position.x,1.64,player.position.z,24,.82);
+       display();g.toast('바위 넘기! +12',.87)
+      }else if(caught&&!item.stone){
        s.count++;s.combo++;s.collected++;burst=.36;
        if(item.timed){s.bullseye++;s.ward=true;s.wards++}
        if(item.sky){s.skies++;s.wings=2.4}

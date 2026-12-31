@@ -19,17 +19,21 @@
 .dew-info small,.dew-bag small{display:block;font-size:.85em;color:#ffdb81;margin-top:2px}
 .dew-toast{position:absolute;left:50%;transform:translateX(-50%);top:16%;font-size:clamp(15px,4vw,21px);white-space:nowrap;color:#fff9cb;pointer-events:none}
 .dew-bottom{bottom:max(3%,env(safe-area-inset-bottom))}
-.dew-bottom .dew-reach,.dew-bottom .dew-wind{pointer-events:auto;min-height:56px;padding:10px 17px;border-radius:22px;border:2px solid #fff2ac;background:linear-gradient(165deg,#fffea6,#ffb231);box-shadow:0 4px #97491d,0 7px 16px #47271366;color:#542917;font-size:clamp(16px,4.4vw,21px);font-weight:900}
+.dew-bottom .dew-reach,.dew-bottom .dew-scout,.dew-bottom .dew-wind{pointer-events:auto;min-height:56px;padding:10px 17px;border-radius:22px;border:2px solid #fff2ac;background:linear-gradient(165deg,#fffea6,#ffb231);box-shadow:0 4px #97491d,0 7px 16px #47271366;color:#542917;font-size:clamp(16px,4.4vw,21px);font-weight:900}
 .dew-bottom .dew-wind{color:#edffff;border-color:#beffff;background:linear-gradient(161deg,#0b9c9e,#06314b);box-shadow:0 4px #13292e,0 6px 16px #47271366}
 .dew-bottom .dew-wind:disabled{opacity:.75}
+.dew-bottom .dew-scout{background:linear-gradient(155deg,#bcf6ff,#87d5ff 44%,#58aae7);color:#11335a;border-color:#eafffa;box-shadow:0 4px #0d4878,0 7px 16px #47271366}
+.dew-bottom .dew-scout:disabled{color:#e8f9ff;background:linear-gradient(155deg,#2c6993,#144267)}
+@media(max-width:460px){.dew-bottom{gap:4px}.dew .dew-bottom button{font-size:clamp(13px,3.96vw,17px);flex:1;padding:7px 0;white-space:nowrap;border-radius:16px}.dew .dew-bottom .dew-reach{flex:1.12}}
 .dew-marker{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;color:#352714;font-size:14px;white-space:nowrap;line-height:1.3;border-radius:16px;padding:3px 9px;border:1.5px solid #fffddc;background:linear-gradient(#fffede,#ffc646);box-shadow:0 3px 5px #45220b69}
 .dew-marker:after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border-top:7px solid #fff5ab;border-right:6px solid transparent;border-left:6px solid transparent}
-@media(max-height:480px){.dew-info,.dew-bag{font-size:13px;padding:5px 10px}.dew-bottom .dew-wind,.dew-bottom .dew-reach{min-height:43px;font-size:16px;padding:6px 13px}.dew-toast{top:4%;font-size:15px}.dew-marker{font-size:12px}}
+@media(max-height:480px){.dew-info,.dew-bag{font-size:13px;padding:5px 10px}.dew-bottom .dew-wind,.dew-bottom .dew-scout,.dew-bottom .dew-reach{min-height:43px;font-size:16px;padding:6px 13px}.dew-toast{top:4%;font-size:15px}.dew-marker{font-size:12px}}
 `);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false}),canvas=renderer.domElement;root.append(canvas);
   const ui=el('div','dew-top',root),info=el('div','dew-info',ui),bag=el('div','dew-bag',ui);
   const toast=el('div','dew-toast',root),marker=el('div','dew-marker',root),bottom=el('div','dew-bottom',root);
   const wind=el('button','dew-wind',bottom,'바람 질주'),reach=el('button','dew-reach',bottom,'만나 찾기');
+  const scout=el('button','dew-scout',bottom,'토끼 출동');bottom.insertBefore(scout,reach);
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,.08,158);
   const hemi=new T.HemisphereLight(0xfff6e6,0xf7b37e,.52),sun=new T.DirectionalLight(0xffedcb,.81),rim=new T.DirectionalLight(0xffe9d6,.31);
   scene.background=new T.Color(0x8edef5);scene.fog=new T.FogExp2(0xebb58a,.026);sun.position.set(-7,11,5);rim.position.set(5,4,-11);
@@ -49,8 +53,26 @@
    const v=new T.Mesh(g,material(c));v.position.set(x,y,z);v.scale.set(a,b,d);p.add(v);return v
   }
   function bake(){
+   // Bind the weave only to the tent and rug shapes. A single repeating
+   // strip supplies warp, weft, seams and knotted diamond embroidery.
+   const weave=picture(256,(c,n)=>{
+    c.fillStyle='#fffdf5';c.fillRect(0,0,n,n);
+    for(let j=0;j<n;j++){
+     c.fillStyle=j%3?'#64102b11':'#72231724';c.fillRect(0,j,n,.71);
+     c.fillStyle=j%13?'#62153c0e':'#48162b24';c.fillRect(j,0,.62,n)
+    }
+    c.strokeStyle='#45132566';c.lineWidth=2;
+    for(const y of [13,243]){
+     for(const i of [-11,-8,8,11])c.fillRect(0,y+i,256,2);
+     for(let x=0;x<n;x+=16){
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+8,y-6);c.lineTo(x+16,y);c.lineTo(x+8,y+6);c.closePath();c.stroke()
+     }
+    }
+    c.fillStyle='#48172239';c.fillRect(0,0,4,256);c.fillRect(252,0,4,256)
+   });weave.anisotropy=4;
+   const loom=own(new T.MeshPhongMaterial({map:weave,shininess:2}));
    for(const [g,list] of instances){
-    const m=own(new T.InstancedMesh(g,material(0xffffff),list.length));
+    const m=own(new T.InstancedMesh(g,g===cube?loom:material(0xffffff),list.length));
     list.forEach(([t,c],i)=>{m.setMatrixAt(i,t);m.setColorAt(i,c)});m.frustumCulled=false;scene.add(m)
    }
    instances.clear()
@@ -210,9 +232,85 @@
    }
    ctx.restore();sand.needsUpdate=true
   }
+  // An oasis frames the family camp. Paint the shallows in the ground map
+  // and place reeds, date-fronds, spring flowers and stones along both banks.
+  {
+   const c=sand.image.getContext('2d'),n=sand.image.width;
+   c.save();c.translate(n/2,n/2);c.scale(n/36,n/37);c.translate(0,4);
+   for(const side of [-1,1]){
+    c.save();c.translate(6.37*side,-1.52);c.scale(2.79,7.35);
+    const pool=c.createRadialGradient(.14*side,0,.14,0,0,1);
+    ['#104a66','#118f9c','#44cabb','#acefd3','#f6cd76','#76923f00'].forEach((k,i)=>pool.addColorStop([0,.69,.85,.89,.92,1][i],k));
+    c.fillStyle=pool;c.fillRect(-1,-1,2,2);c.restore();
+    for(let i=0;i<172;i++){
+     const z=rand()*13-8,x=6.37*side+(rand()-.5)*3.94*sqrt(max(0,1-((z+1.52)/6.72)**2));
+     c.fillStyle=i%3?'#f6fffa70':'#a5fee83b';c.fillRect(x,z,.11+.29*rand(),.033);
+    }
+    for(let i=0;i<88;i++){
+     const u=i*2.4,z=-1.55+6.6*cos(u),x=side*(6.37+(2.48+rand()*.37)*sin(u)),r=.18+.34*rand();
+     if(i%3===0)part(rock,i%2?0x9b5b47:0xd38e58,x,r*.31,z,r,r*.76,r);
+     for(let j=0;j<5;j++)part(cone,[0x6f9c3a,0xa3b632,0x487634][j%3],x+.11*sin(j),r*.49,z+.125*cos(j),.056,r*(.82+.84*rand()),.11,.41,j*2.51);
+     if(i%2===0)for(let j=0;j<6;j++)part(gem,j===5?0xffbb11:[0xfb6082,0xe5f6ff,0xffedb6][i%3],x+.08*cos(j*1.256),r+.08,z+.083*sin(j*1.256),.102,.112,.099)
+    }
+    for(let i=0;i<3;i++)palm(side*(4.81+rand()*.64),-6.69+i*4.9,1.31+rand()*.37,-side);
+    // The two tall poles hold a woven awning in front of the camp.
+    for(const j of [-1,1]){
+     const x=side*3.38,z=-8.66+.84*j;
+     part(stick,0x77341c,x,1.99,z,.071,4.01,.071);
+     for(let k=0;k<7;k++)part(stick,k%2?0xffac2a:0x00666b,x,1.81+k*.36,z,.089,.14,.089);
+     part(gem,0xffbd4d,x,4.07,z,.18,.42,.18);
+    }
+   }
+   c.restore();sand.needsUpdate=true
+  }
+  const drapes=range(13,i=>{
+   const z=-9.58+i*.179,strip=own(new T.PlaneGeometry(6.84,.189,24,1));
+   const pos=strip.attributes.position;
+   for(let j=0;j<pos.count;j++){
+    const x=pos.getX(j),u=PI*(x+3.42)/6.84;
+    pos.setXYZ(j,x,-.72*sin(u)+.16*sin(i*.52)+.096*cos(u*8),pos.getY(j))
+   }
+   strip.computeVertexNormals();
+   return mesh(scene,strip,own(new T.MeshPhongMaterial({color:[0x9d2527,0xffaf2e,0x03626f,0x13847f,0xffe7a2,0xac3433][i%6],side:T.DoubleSide})),0,3.97,z,1,1,1)
+  });
+  const baubles=range(9,i=>{
+   const a=i/8*PI,x=(i-4)*.79,y=3.86-.78*sin(a),z=-7.342;
+   part(stick,0x6e2917,x,y-.175,z,.012,.39,.012);
+   part(stick,0x9b481a,x,y-.196,z,.148,.071,.148);
+   part(stick,0x9b481a,x,y-.584,z,.099,.083,.099);
+   part(gem,0xff8d32,x,y-.733,z,.057,.24,.057);
+   part(rock,i%2?0xffb525:0xffe242,x,y-.387,z,.145,.242,.145);
+   return glow(scene,x,y-.37,z+.09,1.12)
+  });
   bake();
   const held=window.BOYardHero(T,scene,s.kid??0),other=window.BOYardHero(T,scene,((s.kid||0)+1)%3);
   const ash=shade(scene,0,0,1.78,.83),friendShade=shade(scene,0,0,1.6,.96);
+  // A companion with its own feet, ears, head and shadow. The basket hangs
+  // behind the scarf, so the ears and the face stay readable on a phone.
+  const hare=gp(),bun=gp(hare),muzzle=gp(bun,0,.65,.103),rabbitShadow=shade(scene,0,0,.94,.76);
+  bun.scale.setScalar(.862);
+  const fluff=0xffefc8,peach=0xfb9b7a,coffee=0x3a1825;
+  const bead=(p,c,x,y,z,a,b,d)=>mesh(p,egg,c,x,y,z,a,b,d);
+  bead(bun,fluff,0,.372,-.095,.298,.317,.398);
+  bead(bun,0xfffdfd,0,.364,-.452,.175,.158,.17);
+  bead(muzzle,fluff,0,.04,.08,.357,.334,.311);
+  bead(muzzle,coffee,0,-.047,.401,.044,.029,.026);
+  bead(muzzle,0xffe0cc,0,-.105,.363,.037,.042,.024);
+  bead(bun,0x029e9a,0,.487,.06,.311,.092,.291);
+  bead(bun,0xffbd17,0,.453,.354,.073,.088,.074);
+  const ears=[],hind=[],paws=[];
+  for(const d of [-1,1]){
+   const ear=gp(muzzle,.137*d,.249,.024);ears.push(ear);
+   bead(ear,fluff,0,.253,0,.101,.326,.087);
+   bead(ear,peach,0,.272,.051,.063,.245,.046);
+   bead(muzzle,coffee,.149*d,.05,.356,.058,.079,.047);
+   bead(muzzle,0xfffafa,.143*d,.074,.395,.018,.024,.013);
+   bead(muzzle,0xff9f8d,.209*d,-.043,.318,.058,.037,.02).rotation.y=.67*d;
+   bead(muzzle,0xfff9ed,.059*d,-.082,.358,.08,.062,.045);
+   hind.push(bead(bun,fluff,.196*d,.131,-.137,.134,.131,.239));
+   paws.push(bead(bun,0xfffbeb,.174*d,.277,.226,.097,.155,.104));
+  }
+  const rabbitToken=mesh(bun,gem,0xffde60,0,1.58,0,.1,.199,.09),trailDust=own(new T.InstancedMesh(gem,material(0xffffff),28));scene.add(trailDust);trailDust.frustumCulled=false;
   const basket=gp();mesh(basket,stick,0xa45121,0,.25,0,.41,.31,.41);
   for(let i=0;i<5;i++)mesh(basket,hoop,i%2?0x883f1d:0xe4963e,0,.12+.062*i,0,.401,.401,.41).rotation.x=1.57;
   mesh(basket,hoop,0xffb943,0,.405,0,.438,.417,.438).rotation.x=1.57;
@@ -228,6 +326,26 @@
    const glints=range(4,()=>mesh(root,gem,frost,0,0,0,.031,.081,.035));
    return {root,jewels,ray,rim,kernels,prize,glints}
   });
+  // Use one instanced draw for each repeated shape, even when a child is
+  // animated in its parent's local space. The originals keep their transforms
+  // for picking and motion, but are never submitted individually to WebGL.
+  const compact=[];
+  const plain=own(new T.MeshBasicMaterial({color:0xffffff}));
+  for(const [shape,roots] of [[rock,piles.map(x=>x.root)],[gem,piles.map(x=>x.root)],[cone,party],[egg,[hare]],[hoop,[basket]]]){
+   const items=[];
+   for(const r of roots)r.traverse(o=>{if(o.geometry===shape){o.layers.disable(0);items.push({o,r})}});
+   const batch=own(new T.InstancedMesh(shape,shape===rock||shape===gem?plain:material(0xffffff),items.length));
+   batch.frustumCulled=false;scene.add(batch);
+   compact.push(()=>{
+    for(const r of roots)if(r.visible)r.updateMatrixWorld(true);
+    let j=0;
+    for(const {o,r} of items)if(r.visible&&o.visible){
+     batch.setColorAt(j,o.material.color);batch.setMatrixAt(j++,o.matrixWorld)
+    }
+    batch.count=j;batch.instanceMatrix.needsUpdate=true;
+    if(j)batch.instanceColor.needsUpdate=true
+   })
+  }
   // A tiny flock of butterflies is drawn as a single articulated mesh.
   const wingG=own(new T.BufferGeometry()),wpos=[],wcols=[];
   for(let i=0;i<14;i++)for(let s of [-1,1]){
@@ -257,6 +375,7 @@
   const burst=own(new T.InstancedMesh(gem,pollen,48));burst.frustumCulled=false;scene.add(burst);
 
   const a=s.grove??(s.grove={day:1,week:1,x:0,z:3.7,yaw:PI,tx:0,tz:3.7,mode:'pick',delay:0,mask:0,count:0,delivered:0,total:0,boost:0,cd:0,streak:0,last:-20});
+  const buddy=a.bunny??(a.bunny={x:a.x+.87,z:a.z-.32,face:-.51,job:-1,cd:0,score:0});
   let w=1,h=1,px=a.x,pz=a.z,hold=0,pick=0,cheer=0,fly=0,wx=0,wz=0,pointer=null;
   const names=['햇살','들꽃','새싹','물결','별빛'],loc=[[-1,-.3],[1.28,-1.3],[-2.5,-2.8],[.28,-3.25],[2.36,-4.46],[-1.06,-5.16],[.72,-5.75]];
   const count=()=>a.need??(a.need=a.day===6?6:api.stage()>=8?5:api.stage()>=5?4:3);
@@ -273,7 +392,7 @@
    marker.textContent=done?'나눠 주기':'여기!';
    reach.textContent=dancing?'잘했어!':rest?'함께 쉬어요':done?'가족에게 가기':'만나로 달려!';
    reach.disabled=rest||a.mode==='dance';
-   api.hint(dancing?'다 함께 먹을 만큼 모았어요!':rest?'일곱째 날은 만나를 거두지 않고 함께 쉬어요.':done?'천막 앞 가족에게 가서 만나를 나눠요.':a.day===6?'여섯째 날! 내일 몫까지 두 배로 모아요.':'반짝이는 만나를 눌러요. 땅을 누른 채 움직여도 돼요!')
+   api.hint(dancing?'다 함께 먹을 만큼 모았어요!':rest?'일곱째 날은 만나를 거두지 않고 함께 쉬어요.':done?'천막 앞 가족에게 가서 만나를 나눠요.':a.day===6?'여섯째 날! 내일 몫까지 두 배로 모아요.':'만나를 누르고 토끼도 보내서 함께 모아요!')
   }
   function arrange(){
    for(const [i,p] of piles.entries()){
@@ -291,10 +410,60 @@
    if(a.mode!=='pick')return other.root.position;
    let best=Infinity,index=-1;
    for(let i=0;i<piles.length;i++)if(piles[i].root.visible){
-    const p=piles[i].root.position,cost=hypot(p.x-a.x,p.z-a.z)+(p.z>a.z+.2?1.55:0)-(i===shining()?.55:0);
+    const p=piles[i].root.position,cost=(buddy.job===i?28:0)+hypot(p.x-a.x,p.z-a.z)+(p.z>a.z+.2?1.55:0)-(i===shining()?.55:0);
     if(cost<best){best=cost;index=i}
    }
    return piles[index]?.root.position||other.root.position
+  }
+  function scoutRun(){
+   if(blocked()||a.mode!=='pick'||buddy.cd>0||buddy.job>=0)return;
+   const mine=near(),choices=piles.map((p,i)=>({i,p:p.root.position,show:p.root.visible})).filter(v=>v.show);
+   if(!choices.length)return;
+   // Split up. An unclaimed golden portion is the rabbit's first choice,
+   // otherwise it fetches a distant portion while the child goes for a near one.
+   const weight=o=>(o.p===mine?-42:0)+(o.i===shining()?30:0)+hypot(o.p.x-a.x,o.p.z-a.z);
+   choices.sort((a,b)=>weight(b)-weight(a));
+   buddy.job=choices[0].i;buddy.cd=5.94;
+   say('토끼는 저쪽! 나는 이쪽!',1.16);api.fx('good')
+  }
+  function rabbitStep(dt,t){
+   const goal=piles[buddy.job]?.root;
+   if(a.mode!=='pick'||!goal?.visible)buddy.job=-1;
+   buddy.cd=max(0,buddy.cd-dt);
+   const out=buddy.job>=0,tx=out?goal.position.x:a.x+(a.x>3.61?-1:1)*.87,tz=out?goal.position.z:a.z-.32;
+   const dx=tx-buddy.x,dz=tz-buddy.z,len=hypot(dx,dz),f=min(1,dt*(out?6.11:7.84)/max(.001,len));
+   const speed=min(1,len*3.88);
+   buddy.x+=f*dx;buddy.z+=f*dz;
+   const aim=len>.098?atan2(dx,dz):-.41+.19*sin(t*2.01);
+   buddy.face+=atan2(sin(aim-buddy.face),cos(aim-buddy.face))*(1-exp(-dt*14));
+   const hop=rm?0:speed*abs(sin(t*9.02)),earsBack=out?.48:.07;
+   hare.position.set(buddy.x,.008,buddy.z);hare.rotation.y=buddy.face;
+   bun.position.y=.292*hop+.024*(.5+.5*sin(t*4));
+   bun.rotation.x=rm?0:-.198*speed*sin(t*18.04);
+   muzzle.rotation.set(.05-.08*cos(t*5),.14*sin(t*3.91),.147*sin(t*1.93));
+   ears.forEach((q,i)=>{
+    q.rotation.set(-earsBack-.61*hop+.14*cos(t*5+i),0,(i?-.24:.24)+.12*cos(t*3.3+i));
+    hind[i].rotation.x=-.87*hop;hind[i].position.z=-.135-.179*hop;
+    paws[i].position.z=.201+.164*hop;paws[i].rotation.x=-1.52*hop;
+   });
+   rabbitShadow.position.set(buddy.x,.03,buddy.z);
+   rabbitToken.visible=out;rabbitToken.rotation.y=t*4;
+   trailDust.visible=out&&!rm;
+   if(out){
+    for(let j=0;j<28;j++){
+     const u=(j/28+t*1.46)%1,r=.073*(1-u);
+     dummy.position.set(buddy.x-1.77*u*sin(buddy.face)+.256*cos(87*j),.14+.47*sin(PI*u),buddy.z-1.77*u*cos(buddy.face)+.21*sin(74*j));
+     dummy.rotation.set(j,t,0);dummy.scale.set(r,r*1.827,r);dummy.updateMatrix();trailDust.setMatrixAt(j,dummy.matrix);
+     trailDust.setColorAt(j,j%2?ice.color:pollen.color)
+    }
+    trailDust.instanceMatrix.needsUpdate=trailDust.instanceColor.needsUpdate=true;
+    if(hypot(tx-buddy.x,tz-buddy.z)<.5&&!blocked()){
+     const id=buddy.job;buddy.job=-1;
+     take(id,goal.position,true)
+    }
+   }
+   scout.disabled=blocked()||a.mode!=='pick'||out||buddy.cd>0;
+   scout.textContent=a.mode!=='pick'?'함께 가요':out?'달리는 중':buddy.cd>0?'토끼 '+Math.ceil(buddy.cd)+'초':'토끼 출동'
   }
   function go(){if(blocked())return;const q=near();target(q.x,q.z)}
   function dash(){if(blocked()||a.cd>0)return;a.boost=2.15;a.cd=5.8;if(hypot(a.x-a.tx,a.z-a.tz)<.3)go();say('이슬바람! · 더 멀리 줍기');api.fx('good')}
@@ -302,6 +471,12 @@
    if(blocked())return;
    const b=canvas.getBoundingClientRect(),u=(e.clientX-b.left)/w,y=(e.clientY-b.top)/h;
    if(press){
+    if(a.mode==='pick'&&buddy.cd<=0&&buddy.job<0){
+     v.set(buddy.x,.62,buddy.z).project(cam);
+     if(v.z<1&&hypot((u-.5-v.x*.5)*w,(y-.5+v.y*.5)*h)<min(49,h*.105)){
+      scoutRun();pointer=null;return
+     }
+    }
     let q=null,r=47;
     for(const p of a.mode==='share'?[other.root]:piles.map(o=>o.root)){
      if(!p.visible)continue;
@@ -318,25 +493,26 @@
   on(canvas,'pointermove',e=>{if(e.pointerId===pointer)move(e)});
   const stop=()=>{key.clear();pointer=null};
   on(canvas,'lostpointercapture',stop);on(window,'blur',stop);
-  on(reach,'click',go);on(wind,'click',dash);
+  on(scout,'click',scoutRun);on(reach,'click',go);on(wind,'click',dash);
   on(window,'keydown',e=>{
    if(host.inert||e.ctrlKey||e.metaKey||e.altKey)return;
    const k=e.key.toLowerCase();
    if(['arrowup','arrowdown','arrowright','arrowleft','a','w','d','s'].includes(k)){key.add(k);e.preventDefault()}
+   if(k==='f'&&!e.repeat)scoutRun();
    if(e.target.tagName==='BUTTON')return;
    if(k===' '||k==='enter'){e.preventDefault();if(!e.repeat)(k===' '?dash:go)()}
   });
   on(window,'keyup',e=>key.delete(e.key.toLowerCase()));
   const heldKey=(a,b)=>key.has(a)||key.has(b)?1:0;
   function flare(x,z){fly=.72;wx=x;wz=z}
-  function take(i,p){
+  function take(i,p,help=false){
    a.mask|=1<<i;a.count++;a.total++;a.streak=api.time()-a.last<3.25?a.streak+1:1;a.last=api.time();
-   const gold=i===shining(),bonus=(gold?6:0)+(a.streak%3===0?4:0);
+   const gold=i===shining(),bonus=(help?4:0)+(gold?6:0)+(a.streak%3===0?4:0);
    if(gold)a.cd=0;
-   api.add(4+bonus);api.fx('good');pick=.54;flare(p.x,p.z);
-   target(a.x,a.z);
-   if(a.count===count()){a.mode='share';say('다 모았다! 가족에게 달려가자',1.6)}
-   else say((gold?'금빛 이슬! ':bonus?'세 번 연속! ':'만나 한 몫! ')+'+'+(4+bonus),.68);
+   api.add(4+bonus);api.fx('good');flare(p.x,p.z);
+   if(help)buddy.score++;else{pick=.54;target(a.x,a.z)}
+   if(a.count===count()){a.mode='share';buddy.job=-1;say('다 모았다! 가족에게 달려가자',1.6)}
+   else say((help?'토끼와 한 팀! ':gold?'금빛 이슬! ':bonus?'세 번 연속! ':'만나 한 몫! ')+'+'+(4+bonus),.68);
    arrange()
   }
   function share(){
@@ -349,6 +525,7 @@
     a.mode='rest';a.delay=4.8;say('일곱째 날 · 함께 쉬어요',4.6)
    }else{
     a.mode='pick';a.need=null;a.mask=0;a.count=0;a.yaw=PI;a.x=px=0;a.z=pz=3.7;a.streak=0;a.cd=a.boost=0;target(0,a.z);
+    Object.assign(buddy,{x:a.x+.87,z:a.z-.32,face:-.51,job:-1,cd:0})
     say(a.day===6?'여섯째 날 · 두 배로 모아요!':family()+' 가족의 만나를 찾자!',1.28)
    }
    arrange()
@@ -375,7 +552,15 @@
   function tick(dt){
    const t=rm?0:api.time();hold=max(0,hold-dt);toast.hidden=hold<=0;
    pick=max(0,pick-dt);cheer=max(0,cheer-dt);fly=max(0,fly-dt);a.boost=max(0,a.boost-dt);a.cd=max(0,a.cd-dt);
-   const run=update(dt);held.root.position.set(a.x,0,a.z);held.root.rotation.y=a.yaw;
+   const run=update(dt);rabbitStep(dt,t);
+   for(const [i,x] of drapes.entries())x.position.y=3.97+.044*sin(t*4.86+i*.51);
+   for(const [i,x] of baubles.entries())x.scale.setScalar(1.42+.245*cos(t*5+i*17.2));
+   held.root.position.set(a.x,0,a.z);held.root.rotation.y=a.yaw;
+   if(!rm){
+    const spring=(a.boost>0?.084:.033)*run*abs(sin(t*9.61));
+    held.root.position.y=spring;held.root.rotation.z=-.045*run*sin(t*9.61);held.root.rotation.x=-.065*run;
+    if(cheer>0)other.root.rotation.z=.08*sin(t*14);else other.root.rotation.z=0
+   }
    ash.position.set(a.x+.11,.018,a.z);
    held.update(dt,t,{speed:run,action:cheer>0?'cheer':pick>0?'take':run?'run':'idle',phase:cheer>0?1-cheer/1.89:1-pick/.54,wind:a.boost>0?1:.08,greeting:api.time()<2});
    other.update(dt,t,{speed:0,action:cheer>0?'cheer':'idle',phase:cheer>0?1-cheer/1.89:0,greeting:a.mode==='share'||a.mode==='rest'});
@@ -383,7 +568,7 @@
    wind.disabled=a.cd>0||blocked();
    for(const [i,p] of piles.entries())if(p.root.visible){
     p.jewels.rotation.y=t*1.12+i;p.jewels.position.y=.069+.04*sin(t*3.11+i);
-    p.ray.scale.setScalar((i===shining()?1.98:1.39)+.23*cos(t*3+i));
+    p.ray.scale.setScalar((i===shining()?1.66:1.14)+.23*cos(t*3+i));
     p.rim.scale.setScalar(.54+.036*sin(t*4.14+i));
     p.glints.forEach((g,j)=>{const b=t*1.41+j*PI*.5;g.position.set(.39*cos(b),.31+.27*sin(b*2.4+i),.37*sin(b));g.rotation.z=t})
    }
@@ -409,8 +594,12 @@
    for(let j=0;j<78;j++){
     const a=j*2.4+t*.41,q=(j*.618+t*.297)%1;
     dummy.position.set(5.2*sin(a+j*.42),.05+.54*q,-1.6+6.8*cos(j*51.69)+sin(a*.76));
+    if(j%3===0){
+     const z=-1.38+6.24*cos(j*2.7);
+     dummy.position.set((j%2?1:-1)*(5.18-.27*cos(4.93*j+t)),.047,z+.16*sin(t+j))
+    }
     const d=(.009+.017*sin(j*4.12)**2)*sin(q*PI);
-    dummy.rotation.set(0,a,.06*sin(a));dummy.scale.set(d,2.17*d,d);dummy.updateMatrix();breeze.setMatrixAt(j,dummy.matrix)
+    dummy.rotation.set(0,a,.06*sin(a));dummy.scale.set(d,2.17*d,d);if(j%3===0){dummy.rotation.set(0,.02,0);dummy.scale.set(9*d,.63*d,d)}dummy.updateMatrix();breeze.setMatrixAt(j,dummy.matrix)
    }
    breeze.instanceMatrix.needsUpdate=true;
    const W=host.clientWidth,H=host.clientHeight;
@@ -430,6 +619,7 @@
    const left=(.5+v.x*.5)*w,top=(.5-v.y*.5)*h;
    marker.hidden=blocked()||v.z>1||top>h*.81||left<16||left>w-16||top<45;
    marker.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px) translate(-50%,-100%)';
+   for(const updateBatch of compact)updateBatch();
    renderer.render(scene,cam)
   }
   arrange();tick(0);

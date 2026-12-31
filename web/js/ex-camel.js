@@ -1,11 +1,11 @@
 /* 광야의 단봉낙타. 앞은 -Z, 네 발의 접지는 frame의 바닥을 따른다. */
 (() => {
  'use strict';
- window.BOExpCamel=function(frame,friend,{T,shadow,reduce}){
+ window.BOExpCamel=function(frame,friend,{T,shadow,reduce,companion=false}){
   const pi=Math.PI,tau=pi*2,S=Math.sin,C=Math.cos,clamp=x=>Math.max(0,Math.min(1,x));
-  const tan=0xc68752,warm=0xd59858,sand=0xf6c487,cream=0xf9dda3,dark=0x60301e,
-        hair=0x98572c,hoof=0x41261a,ink=0x110f10,red=0xa42323,coral=0xc94c32,
-        blue=0x103442,teal=0x0f7b7b,gold=0xe9a542,light=0xffe095;
+  const tan=companion?0xdaaa71:0xc68752,warm=companion?0xeec787:0xd59858,sand=companion?0xffdfa1:0xf6c487,cream=0xf9dda3,dark=0x60301e,
+        hair=0x98572c,hoof=0x41261a,ink=0x110f10,red=companion?0x107899:0xa42323,coral=companion?0x0fb1af:0xc94c32,
+        blue=companion?0x2a215c:0x103442,teal=companion?0xb13351:0x0f7b7b,gold=0xe9a542,light=0xffe095;
   const group=(par,x=0,y=0,z=0)=>{const g=new T.Group();par.add(g);g.position.set(x,y,z);return g};
   const main=group(frame),body=group(main),neck=group(body,0,1.53,-.7),head=group(neck,0,1.19,-.67);
   // Keep the nap attached to each moving piece rather than to screen coordinates.
@@ -26,10 +26,10 @@
   const bronze=new Set([gold,light]),dyed=new Set([coral,blue,red,teal]),slick=new Set([ink,0xffffff,0x572a12]);
   const finish=t=>bronze.has(t)?2:slick.has(t)?3:dyed.has(t)?1:t===dark||t===hoof?4:0;
   skin.onBeforeCompile=shader=>{
-   shader.uniforms.nap={value:grain};shader.uniforms.sheen=sheen;
+   shader.uniforms.otherSaddle={value:companion?1:0};shader.uniforms.nap={value:grain};shader.uniforms.sheen=sheen;
    shader.vertexShader='attribute vec3 camelSurface; varying vec3 vCamel, vNap;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vCamel=camelSurface;vNap=position;');
-   shader.fragmentShader='uniform sampler2D nap;uniform float sheen; varying vec3 vCamel, vNap;\n'+shader.fragmentShader
+   shader.fragmentShader='uniform sampler2D nap;uniform float otherSaddle;uniform float sheen; varying vec3 vCamel, vNap;\n'+shader.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
       vec2 st=vec2(vNap.x*1.27+vNap.z*.81, vNap.y+.34*vNap.z-.14*vNap.x);
       vec3 coat=texture2D(nap,st*vec2(.78,.26)).rgb-.5;
@@ -52,6 +52,7 @@
        float lozenge=tile.x+tile.y*1.61;
        vec3 lapis=vec3(.012,.11,.184),ruby=vec3(.76,.024,.045);
        vec3 sun=vec3(1.,.707,.201),aqua=vec3(.014,.53,.54);
+       if(otherSaddle>.5){ruby=vec3(.012,.416,.50);aqua=vec3(.739,.034,.163);lapis=vec3(.098,.025,.326);}
        vec3 weave=mix(lapis,aqua,.19+.15*sin(tile.x*32.));
        if(side<.29){
         if(lozenge<.469)weave=sun;

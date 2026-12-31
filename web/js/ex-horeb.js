@@ -16,7 +16,7 @@
  function meadow(api,s,emit){
   // Local vectors are copied into the previous format at each tick. Nothing from Three enters a save.
   let hero,home,flock,free,dest,stage=0,party=0,wait=0,callAt=null;
-  let count=0,spawn=0,special=0;
+  let count=0,spawn=0,special=0,arches=[];
   const progress=()=>s.found/max(1,count);
   const lead=()=>free.filter(a=>a.follow).length;
   const next=()=>free.filter(a=>!a.follow).sort((a,b)=>near(a,hero)-near(b,hero))[0];
@@ -70,6 +70,10 @@
     const flowerX=home.x>0?-5.1:5.1;
     s.quest={born:spawn,flower:s.wave||stage>1?{x:flowerX,z:1.3*cos(s.wave*2.4)}:null,bells:0,perfect:true,boost:0,record:0};
    }
+   const fork=home.x*.125;
+   arches=[{side:-1,x:fork-2.39,z:1.24},{side:1,x:fork+2.39,z:1.24}];
+   if(old&&s.quest.road&&!s.quest.crossed)dest=arches[s.quest.road<0?0:1];
+   if(old&&s.quest.runHome)dest=home;
   }
   function stall(n){return {x:home.x+((n%3)-1)*1.38,z:home.z+Math.floor(n/3)*1.27-1.47}}
   s.total=s.total||0;s.wave=s.wave||0;
@@ -141,8 +145,25 @@
     dest=next();s.cool=.48;speak('가까운 양에게 갈게!',dest,'guide');
    }
   }
+  function archOpen(){return !wait&&!s.quest.crossed&&lead()>0}
+  function cross(q){
+   if(!archOpen()||!q?.side)return;
+   const k=s.quest;
+   s.crossings=(s.crossings||0)+1;
+   k.crossed=q.side;k.jumped=api.time();k.runHome=true;k.road=0;
+   const who=q.side<0?next():null;
+   if(who)join(who);
+   const gold=q.side>0;
+   k.until=gold?api.time()+5.12:0;
+   const points=gold?7:who?12:16;
+   api.add(points);s.gust=max(s.gust||0,3.51);dest=home;
+   for(const a of free)if(a.follow)a.archAt=k.jumped+.16+min(.71,near(a,hero)*.052);
+   emit('',hero,'whistle');
+   speak(gold?'5초 안에 도착하면 마리당 +10!':who?'먼 양이 합류했어! +12':'다 함께 건넜어! +16',q,'stage')
+  }
   function choose(p){
-   if(wait)return;
+   if(wait||!p||p.side&&!archOpen())return;
+   s.quest.road=p.side||0;s.quest.runHome=false;
    if(p===home&&lead()===0){dest=next();speak('먼저 이 양에게 다가가자!',dest,'guide');return}
    if(p.home){dest=home;return}
    dest=p;
@@ -150,7 +171,8 @@
   function deliver(a){
    const helped=a.ref.pupUntil>=api.time();
    if(helped){d.bonuses++;d.flash=1}
-   const n=s.found,bonus=10+(helped?25:0)+(a.bell?7:0)+min(3,party);
+   const sprint=s.quest.crossed===1&&s.quest.until>api.time();
+   const n=s.found,bonus=10+(sprint?10:0)+(helped?25:0)+(a.bell?7:0)+min(3,party);
    party++;s.found++;s.total++;s.minute.value++;
    if(a.bell)s.quest.bells++;
    if(!s.quest.record){
@@ -161,7 +183,7 @@
    a.follow=false;a.home=true;a.joy=1;a.slot=n;a.speed=0;
    s.herd.splice(s.herd.indexOf(a.ref),1);
    free.splice(free.indexOf(a),1);
-   speak((helped?'콩이와 함께! ':a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
+   speak((sprint?'황금 질주! ':helped?'콩이와 함께! ':a.bell?'금방울 양! ':'도착! ')+'+'+bonus,a,'arrival');
    if(!free.length){
     const quick=api.time()-s.quest.born<=min(24,12+stage*1.5);
     const bonus=s.quest.perfect?40:s.quest.bells>=2?30:quick?20:0;
@@ -179,9 +201,10 @@
     if(wait<=0){wait=0;spawnHerd(false);speak('다음 무리가 기다려!',hero,'stage')}
     return;
    }
-   if(dx||dz)dest=null;
+   if(dx||dz){dest=null;s.quest.road=0;s.quest.runHome=false}
    const q=dx||dz?{x:hero.x+dx*6,z:hero.z+dz*6}:dest;
-   const speed=(s.gust>0?9.6:6.71)+.083*stage;
+   const crossing=now-(s.quest.jumped??-10);
+   const speed=((s.gust>0?9.6:6.71)+.083*stage)*(crossing>=0&&crossing<1.19?.664:1);
    hero.speed=0;
    if(q){
     const x=q.x-hero.x,z=q.z-hero.z,d=hypot(x,z);
@@ -191,6 +214,9 @@
     }else if(d<.12){dest=null}
     else hero.speed=toward(hero,q,speed,dt)/max(.001,dt);
    }
+   if(q?.side&&near(hero,q)<1.02)cross(q);
+   if(s.quest.road&&!dest?.side)s.quest.road=0;
+   if(s.quest.runHome&&dest!==home)s.quest.runHome=false;
    pack(s.hero,hero);shepherd(dt);
    s.quest.boost=max(0,s.quest.boost-dt);
    if(s.quest.flower&&near(hero,s.quest.flower)<1.16){
@@ -235,7 +261,7 @@
    // Leading a large flock in one journey earns a burst of speed.
    if(followers.length>=3&&!special){special=1;s.gust=4.5;speak('세 마리 동행! 힘차게 달려!',hero,'stage')}
   }
-  return {tick,choose,send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
+  return {tick,choose,archOpen,get arches(){return arches},send,target,whistle,lead,next,progress,echoReady,get chord(){return chord},get hero(){return hero},get home(){return home},get flock(){return flock},
    get dest(){return dest},get callAt(){return callAt},get wait(){return wait},get count(){return count}};
  }
  function play(host,api,s,preview=false){
@@ -265,6 +291,7 @@
    marker.clearRect(0,0,180,180);
    dot(game.home,19,'#ffbf3a');dot(game.home,11,'#6f9222');
    if(s.quest.flower)dot(s.quest.flower,8,'#fff283');
+   if(game.archOpen())for(const q of game.arches)dot(q,7,q.side<0?'#5cffff':'#ffa22f');
    for(const a of game.flock)if(!a.home)dot(a,7.4,a.follow?'#68fedc':a.bell?'#ffba4d':'#fff');
    if(s.dog)dot(s.dog,6,'#4aaaff');
    dot(game.hero,9,'#ef5221');
@@ -274,7 +301,7 @@
    if(!able())return;
    e.preventDefault();
    const b=map.getBoundingClientRect(),p={x:((e.clientX-b.left)/b.width-.5)*28.8,z:((e.clientY-b.top)/b.height-.5)*28.8};
-   const nearest=[game.home,...game.flock.filter(a=>!a.follow&&!a.home),s.quest.flower].filter(Boolean).sort((a,b)=>near(a,p)-near(b,p))[0];
+   const nearest=[game.home,...(game.archOpen()?game.arches:[]),...game.flock.filter(a=>!a.follow&&!a.home),s.quest.flower].filter(Boolean).sort((a,b)=>near(a,p)-near(b,p))[0];
    game.choose(near(nearest,p)<4?nearest:limit(p));
   };
   root.querySelectorAll('button').forEach(n=>n.type='button');
@@ -487,6 +514,97 @@
   }
   const game=meadow(api,s,emit);
   const pup=window.BOHorebPup({T,scene,reduce,game,s,api,root,preview});
+  // Two living arches grow from the meadow. A turquoise path calls one
+  // straggler, while the gold path rewards a fast return with a large flock.
+  const gates=game.arches.map((pt,idx)=>{
+   const key=add('button','hb-branch',idx?'황금 질주':'양 부르기');
+   key.type='button';key.hidden=true;
+   key.style.cssText='position:absolute;left:0;top:0;white-space:nowrap;font:clamp(13px,3.4vw,18px)/1.1 var(--f-display),sans-serif;min-height:36px;border-radius:20px;padding:6px 10px;border:2px solid #fffed3;box-shadow:0 3px 0 #693212,0 4px 11px #2c210c4d;touch-action:manipulation;background:'+(idx?'linear-gradient(#fffdb5,#ffa514);color:#532704':'linear-gradient(#149eae,#054058);color:#fffbea');
+   key.onclick=()=>{if(able())game.choose(game.arches[idx])};
+   const group=new T.Group();scene.add(group);
+   const grass=idx?0x775220:0x126057,leaves=idx?0xeb9324:0x21ae86,lamp=idx?0xffed78:0x76ffea;
+   const blossom=idx?[0xff3042,0xff7625,0xffa72c,0xffffe3]:[0xfffdd6,0x5bfbe5,0x13bcca,0x85b4ff];
+   const mat=new T.MeshPhongMaterial({color:0xffffff,shininess:18});
+   const flowers=new T.InstancedMesh(new T.SphereGeometry(1,6,4),mat,400);
+   const dummy=new T.Object3D(),tint=new T.Color();let total=0;
+   const draw=(c,x,y,z,a,b,d,r=0)=>{
+    dummy.position.set(x,y,z);dummy.rotation.set(0,0,r);dummy.scale.set(a,b,d);dummy.updateMatrix();
+    flowers.setMatrixAt(total,dummy.matrix);flowers.setColorAt(total++,tint.setHex(c))
+   };
+   for(const d of [-1,1]){
+    for(let i=0;i<14;i++){
+     const v=i/14,y=v*1.36;
+     draw(i%4?grass:leaves,d*1.33,y,0,.111,.146,.113);
+     draw(i%2?0x589139:0xaacf32,d*(1.33+.096*sin(i*2.34)),y,.07,.093,.21,.057,d*.85*cos(i*2.22));
+    }
+    draw(lamp,1.331*d,.132,.015,.19,.114,.18);
+    for(let i=0;i<7;i++)draw(i%2?grass:leaves,d*(1.33+.203*cos(i*2)),.147,.091*sin(i),.088,.29,.063,-d*1.1*cos(i*2))
+   }
+   for(let i=0;i<35;i++){
+    const v=i/34*Math.PI,x=1.33*cos(v),y=1.323+1.423*sin(v);
+    draw(i%2?leaves:grass,x,y,0,.101,.146,.12,v);
+    draw(i%2?0x46842f:0xacbb35,x+.072*cos(v),y+.071*sin(v),.01,.113,.253,.079,v+.745);
+   }
+   for(let i=0;i<21;i++){
+    const r=(i+.11)*Math.PI/20.21,sz=i===10?1.26:1;
+    const x=1.35*cos(r),y=1.33+1.42*sin(r);
+    for(let j=0;j<5;j++){
+     const u=tau*j/5+i;
+     draw(blossom[i%4],x+.116*cos(u)*sz,y+.117*sin(u)*sz,.133,.112*sz,.079*sz,.057,u)
+    }
+    draw(0xffcf27,x,y,.172,.093*sz,.092*sz,.089)
+   }
+   flowers.count=total;flowers.frustumCulled=false;group.add(flowers);
+   const path=[[-1.32,0],[-1.32,1.37],[-.91,2.31],[0,2.714],[.91,2.31],[1.32,1.37],[1.32,0]].map(([x,y])=>new T.Vector3(x,y,.212));
+   const archMesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),54,.036,6,false),new T.MeshBasicMaterial({color:lamp}));
+   group.add(archMesh);
+   const field=disk(ring,lamp,.92);field.scale.set(1.41,1.04,1);
+   const dust=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:lamp}),32);
+   dust.frustumCulled=false;group.add(dust);
+   return {group,key,field,flowers,dust,dummy,show:0}
+  });
+  const confetti=new T.InstancedMesh(new T.SphereGeometry(1,5,3),new T.MeshBasicMaterial({color:0xffffff}),116);
+  const scratch=new T.Object3D();
+  for(let i=0;i<116;i++)confetti.setColorAt(i,new T.Color([0xffcd2f,0xfd5b3c,0x51ffff,0xfffcde,0xffa728][i%5]));
+  confetti.frustumCulled=false;scene.add(confetti);
+  function garden(t,dt){
+   const choice=s.quest.crossed,heroPos=game.hero,life=t-(s.quest.jumped??-99);
+   const hop=reduce?0:clamp(life/.823,0,1),lift=4*hop*(1-hop);
+   for(const [i,o] of gates.entries()){
+    const q=game.arches[i],active=game.archOpen(),wasHere=choice===q.side&&life<.228;
+    const visible=active&&!preview&&(!game.dest||game.dest===q||game.dest.ref||game.dest.side)&&heroPos.z>q.z-.73;
+    const scale=wasHere&&!reduce?1-(life/.228)**2:visible?1:0;
+    o.show=reduce?scale:o.show+(scale-o.show)*(1-exp(-dt*12.4));
+    o.group.visible=o.field.visible=o.show>.035&&heroPos.z>q.z-.414;
+    o.group.position.set(q.x,.042,q.z);o.group.scale.set(1,o.show,1);
+    o.field.position.set(q.x,.093,q.z);
+    if(o.group.visible)for(let j=0;j<32;j++){
+     const a=tau*j/32+(reduce?0:t*2.12),d=o.dummy;
+     const x=1.19*cos(a),y=1.25+1.26*sin(a);
+     d.position.set(x,y,.282+.121*cos(j*3.4));d.rotation.set(a,j,a);
+     d.scale.set(.029,.071,.033);d.updateMatrix();o.dust.setMatrixAt(j,d.matrix)
+    }
+    o.dust.instanceMatrix.needsUpdate=o.group.visible;
+   }
+   confetti.visible=!!choice&&life<1.45&&!reduce;
+   if(!confetti.visible)return;
+   if(lift>0){
+    hero.position.y+=1.11*lift;
+    hero.rotation.z+=.271*lift*choice;
+    for(const a of kid.parts.arms)a.sh.rotation.z+=(1.92*a.side-a.sh.rotation.z)*lift;
+    for(const [i,a] of kid.parts.legs.entries()){
+     a.hip.rotation.x+=((i?-.97:-.313)-a.hip.rotation.x)*lift;
+     a.knee.rotation.x+=((i?1.47:1.13)-a.knee.rotation.x)*lift
+    }
+   }
+   for(let i=0;i<116;i++){
+    const a=i*2.39,age=clamp((life-.161*cos(i*6.67))/1.29,0,1),r=.54+age*(1.33+abs(cos(i*3.21))*1.98);
+    scratch.position.set(heroPos.x+r*sin(a),.12+(.87+3.61*(i%9)/9)*sin(Math.PI*age),heroPos.z+r*cos(a)+.41);
+    scratch.rotation.set(t*7+a,a,t*5-i);scratch.scale.set(.096*(1-age),.042,.061*(1-age));
+    scratch.updateMatrix();confetti.setMatrixAt(i,scratch.matrix)
+   }
+   confetti.instanceMatrix.needsUpdate=true
+  }
   let nextSplash=0;
   let focusX=game.hero.x,focusZ=game.hero.z,clock=0,bank=0,pullback=0;
   const skyA=new T.Color(0xb1d8ff),skyB=new T.Color(0x93baff),gold=new T.Color(0xffb367),sunA=new T.Color(0xfff0d2),sunB=new T.Color(0xabbdfd),mistA=new T.Color(0xc2eaff),mistB=new T.Color(0x464687);
@@ -519,7 +637,7 @@
    const dx=Math.atan2(sin(p.heading-hero.rotation.y),cos(p.heading-hero.rotation.y));
    hero.rotation.y+=dx*(1-exp(-dt*13));hero.position.set(p.x,0,p.z);
    breeze.value=light;speed.value=reduce?0:min(1,p.speed*.16);
-   kid.update(dt,min(3.3,p.speed*.49));hero.rotation.z=0;flash(t);
+   kid.update(dt,min(3.3,p.speed*.49));hero.rotation.z=0;flash(t);garden(t,dt);
    for(const tail of tails)tail(light,speed.value);
    shade.position.set(p.x,.036,p.z);shade.scale.set(.64,.44,1);
    const pulse=game.callAt?(t-game.callAt.t)/.89:2;
@@ -557,9 +675,11 @@
    bank+=((reduce?0:clamp((p.x-focusX)*.068,-.034,.034))-bank)*(1-exp(-dt*4));
    pullback+=(max(retreat,game.wait?1:0)-pullback)*(1-exp(-dt*4));
    const x=focusX,z=focusZ;
-   const distance=6.77+1.11*wide+2.62*pullback-.39*intro;
+   const vaultTime=clamp((t-(s.quest.jumped??-5))/1.44,0,1);
+   const vaultCam=reduce?0:sin(vaultTime*Math.PI);
+   const distance=6.77+1.11*wide+2.62*pullback-.39*intro-.69*vaultCam;
    const high=3.19+.81*wide+4.31*pullback-.33*intro;
-   const drift=(reduce?0:sin(light*.45)*.22)+.59*intro;
+   const drift=(reduce?0:sin(light*.45)*.22)+.59*intro+1.57*vaultCam*(s.quest.crossed||0);
    const offset=drift-.19*x;
    camera.position.set(x+offset,high,z+distance);
    look.set(x-.54*offset,2.19-1.11*pullback+.37*wide,z-3.6);
@@ -602,6 +722,19 @@
     callKey.style.backgroundRepeat='no-repeat';callKey.style.backgroundPosition=(reduce?'50%':(6+.88*p)+'%')+' calc(100% - 3px),center calc(100% - 5px),center';
    }else if(callKey.style.length)callKey.removeAttribute('style');
 
+   const branching=game.archOpen()&&!game.dest&&!inside&&game.hero.z>2.21;
+   for(const [i,o] of gates.entries()){
+    const q=game.arches[i],pt=project(q,3.33);
+    o.key.hidden=!branching||pt.back||pt.x<4||pt.x>w-4;
+    if(!o.key.hidden){
+     if(i===0)set(o.key,missing?'양 부르기':'함께 점프');
+     pt.x=i?max(w*.5+75,pt.x):min(w*.5-75,pt.x);
+     pt.x=clamp(pt.x,52,w-52);pt.y=clamp(pt.y,h<350?68:136,h-(h<350?81:132));
+     if(!sign.hidden&&abs(clamp(signPoint.x,52,w-52)-pt.x)<96&&abs(signPoint.y-pt.y)<45)sign.hidden=true;
+     if(!title.hidden&&abs(pt.x-w*.5)<150&&abs(pt.y-(h<350?.02:.23)*h)<46)pt.y=max(pt.y,(h<350?.02:.23)*h+48);
+     place(o.key,pt,52,h<350?66:135,h<350?77:132)
+    }
+   }
    const focus=game.dest?.ref?game.dest:next;
    tag.hidden=!focus||!!game.wait||!!f&&!game.dest?.ref;
    if(!tag.hidden){
@@ -610,7 +743,7 @@
     else if(u.y<140&&u.x>w-102)u.y=146;
     if(!title.hidden&&abs(u.y-h*.23)<48&&abs(u.x-w/2)<143)u.y=h*.23+54;
     if(!sign.hidden&&abs(u.x-signPoint.x)<100&&abs(u.y-signPoint.y)<42)u.y=signPoint.y+48;
-    const edge=place(tag,u,43,h<340?53:86,h<340?66:100);
+    const edge=place(tag,u,43,h<340?53:86,h<340?81:103);
     const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
     const arrow=arrows[(Math.round(Math.atan2(u.y-h*.52,u.x-w*.5)*4/Math.PI)+8)%8];
     set(tag,edge?arrow+' 양 찾기':focus.bell?'금방울 ↓':'여기 ↓');
@@ -622,7 +755,7 @@
    }
    const bonusReady=qt.flower&&game.dest!==game.home&&t-qt.born>1.5&&t-qt.born<5.8;
    const due=max(0,...game.flock.map(a=>!a.home&&a.ref?.pupUntil>t?a.ref.pupUntil-t:0));
-   say(armed?(windowOpen?'지금 메아리를 눌러! 먼 양도 들을 수 있어.':'초록색으로 바뀌면 한 번 더 눌러 봐!'):due>0?'콩이와 함께! '+Math.ceil(due)+'초 안에 우리로 데려가면 +25점!':qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
+   say(armed?(windowOpen?'지금 메아리를 눌러! 먼 양도 들을 수 있어.':'초록색으로 바뀌면 한 번 더 눌러 봐!'):due>0?'콩이와 함께! '+Math.ceil(due)+'초 안에 우리로 데려가면 +25점!':qt.boost>0?'지금 휘파람을 불면 두 배 멀리 들려!':bonusReady?'황금꽃을 누르면 휘파람이 멀리 퍼져!':game.wait?'양들이 모두 무사히 돌아왔어!':qt.road?'꽃문으로 달려가요!':qt.until>t&&inside?'금빛 질주! 5초 안에 우리로 가면 한 마리에 +10점!':branching?(missing?'파란 문은 양을 불러요. 금빛 문은 빨리 가면 보너스!':'금빛 문으로 달려가서 5초 안에 도착해 봐요!'):inside?'금빛 원 안에서 양들이 들어올 때까지 기다려 줘.':f?
     missing?'다른 양도 모을까? 우리로 데려갈까?':'모두 모였어! ‘우리로’를 눌러 봐.':
     next&&near(game.hero,next)<(api.stage()===1?6.6:5.75)?'휘파람을 불어 가까운 양을 모아 봐!':'양을 누르면 걸어가. 가까이 가서 휘파람을 불어 봐!');
   }
@@ -632,6 +765,11 @@
    if(!able())return;
    const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
    if(!dragging){
+    if(game.archOpen())for(const [i,o] of gates.entries()){
+     if(o.key.hidden)continue;
+     const q=game.arches[i],center=project(q,1.67),r=abs(project(q,2.74).y-center.y);
+     if(hypot(x-center.x,y-center.y)<max(25,1.14*r)){game.choose(q);return}
+    }
     if(s.quest.flower){
      const flower=project(s.quest.flower,1.34);
      if(hypot(x-flower.x,y-flower.y)<clamp(h*.068,32,53)){game.choose(s.quest.flower);return}
@@ -659,6 +797,7 @@
    const k=e.key.toLowerCase();
    if(!able()||e.metaKey||e.ctrlKey||e.altKey)return;
    if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)game.whistle()}
+   else if((k==='1'||k==='2')&&game.archOpen()){e.preventDefault();game.choose(game.arches[Number(k)-1])}
    else if(k==='h'){e.preventDefault();game.choose(game.home)}
    else if(['arrowright','arrowleft','arrowup','arrowdown','a','s','d','w'].includes(k)){
     keys.add(k);e.preventDefault();
@@ -686,7 +825,8 @@
    if(locked)return;locked=true;check.disconnect();observer.disconnect();clear();
    document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',clear);
    pup.destroy();audio?.close().catch(()=>{});flock.destroy();land.destroy();pen.destroy();summer?.dispose();
-   petals.dispose?.();const res=new Set();
+   for(const o of gates){o.flowers.dispose?.();o.dust.dispose?.()}
+   confetti.dispose?.();petals.dispose?.();const res=new Set();
    scene.traverse(m=>{if(m.geometry)res.add(m.geometry);if(m.material)for(const q of [].concat(m.material)){if(q.map)res.add(q.map);res.add(q)}});
    for(const a of res)a.dispose();
    sun.shadow.map?.dispose();dots.dispose?.();renderer.dispose();renderer.forceContextLoss();root.remove();

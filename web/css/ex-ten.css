@@ -409,5 +409,55 @@ dialog.ex-ten {background:linear-gradient(155deg,#04306d5c,#012040b8 70%),var(--
 }
 @media(max-width:430px){.ex-ten .ex-round:has(.ex-lens)>.ex-strip{padding-inline:4px;gap:4px;font-size:15px}.ex-ten .ex-round:has(.ex-lens) .ex-name{font-size:14px}.ex-ten .ex-strip .ex-nav{width:42px}}
 @media(max-width:350px){.ex-ten .ex-round:has(.ex-lens) .ex-name{font-size:12px}.ex-ten .ex-caption{padding-inline:6px}.ex-ten .ex-caption b{font-size:15px}}
+/* Stamped brass tokens and an interactive collector's case. */
+.ex-ten .bo-pin{display:block;width:44px;height:44px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 2px #07152d90)}
+.ex-ten .bo-collection{display:flex;gap:10px;align-items:center;background:linear-gradient(117deg,#143c58,#0c2b47 44%,#20203e);border:1px solid #eddaa074;border-radius:18px;margin-bottom:14px;padding:6px 14px;color:#fff6d1;width:100%;font-size:clamp(13px,1.5vw,18px);box-shadow:inset 0 1px #d5ffff27,0 5px 10px #011d37aa}
+.ex-ten .bo-collection .bo-coins{display:flex;padding-left:13px}
+.ex-ten .bo-collection .bo-pin{margin-left:-13px;width:33px;height:33px}
+.ex-ten .bo-collection b{font:clamp(15px,1.6vw,20px)/1.1 var(--f-display)}
+.ex-ten .bo-collection span{color:#8affeb;font-weight:bold}
+.ex-ten .bo-collection strong{margin-left:auto;font-size:.95em;color:#ffe3a4;font-weight:600}
+.ex-ten .ex-card>.bo-pin{position:absolute;right:4px;top:4px;width:32px;height:32px;z-index:1}
+.ex-ten .ex-strip .ex-name .bo-pin{width:1.43em;height:1.43em;display:inline-block;margin-right:.3em;vertical-align:middle;filter:grayscale(1) opacity(.65)}
+.ex-ten .ex-strip .ex-name .bo-pin.owned{filter:drop-shadow(0 0 6px #fce08f90)}
+.ex-ten .ex-round:not(.ex-wide) .ex-strip{background:linear-gradient(118deg,color-mix(in srgb,var(--bo-gem),#071b32 55%),#0d2236 77%);border-bottom:1px solid #eeb85d66}
+.ex-ten .ex-round:not(.ex-wide) .ex-hint{background:linear-gradient(90deg,#06172e,color-mix(in srgb,var(--bo-gem),#06172e 72%),#06172e);border-top:1px solid #ffdb9144}
+.ex-ten .bo-stamp{position:absolute;inset:0 152px 0 0;padding:3px 12px;z-index:6;background:linear-gradient(105deg,#123955,#125656);color:#fff5bb;display:flex;align-items:center;gap:7px;pointer-events:none;font:clamp(14px,2.1vw,23px)/1.15 var(--f-display);box-shadow:inset 0 -3px #ffc960}
+.ex-ten .bo-stamp[hidden],.ex-ten .ex-wide .bo-stamp{display:none}
+.ex-ten .bo-stamp .bo-pin{width:min(12vw,44px);height:min(12vw,44px)}
+@keyframes bo-mint{0%{transform:scale(.2) rotateY(240deg)}70%{transform:scale(1.2) rotateY(-24deg)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){.ex-ten .bo-stamp:not([hidden]) .bo-pin{animation:bo-mint .74s ease-out}}
+.ex-ten .bo-cabinet{display:flex;flex-direction:column;max-width:560px;width:100%;border:1px solid #f3d487;border-radius:26px;background:radial-gradient(ellipse at 100% 24%,#226a74,#132442 64%,#101b33 100%);color:#fffae3;box-shadow:0 24px 54px #030f21bf;overflow:hidden}
+.ex-ten .bo-cabinet :is(header,footer){display:flex;align-items:center;gap:10px;padding:13px 20px}
+.ex-ten .bo-cabinet footer{justify-content:space-between;padding-bottom:4px}
+.ex-ten .bo-cabinet h2{font:clamp(21px,5.4vw,30px)/1.15 var(--f-display);margin:0;color:#fff2c6}
+.ex-ten .bo-cabinet header b{color:#96fff0;font-size:18px}
+.ex-ten .bo-cabinet header button{margin-left:auto}
+.ex-ten .bo-cabinet footer small{display:block;font-weight:bold;color:#8af8ea;margin-bottom:5px}
+.ex-ten .bo-cabinet p{padding:0 20px;margin:6px 0;font-size:clamp(15px,3.8vw,18px);line-height:1.5;color:#e9faff;word-break:keep-all}
+.ex-ten .bo-cabinet button{font-weight:900;min-width:0;padding:8px 13px}
+.ex-ten .bo-cabinet .ex-gold{font-size:clamp(14px,4vw,18px);flex:none}
+.ex-ten .bo-cabinet .bo-theatre{aspect-ratio:1.56;cursor:pointer;position:relative;border-block:1px solid #ead29d99}
+.ex-ten .bo-theatre:before{filter:brightness(.72)}
+.ex-ten .bo-theatre canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.ex-ten .bo-medals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px 15px 18px}
+.ex-ten .bo-medals button{display:grid;place-items:center;position:relative;aspect-ratio:1;width:100%;background:#0c1d32bd;border:1px solid #8ed6e440;border-radius:18px;padding:4px}
+.ex-ten .bo-medals .bo-pin{width:100%;height:100%;filter:saturate(.25) brightness(.84);border-radius:50%}
+.ex-ten .bo-medals .bo-brass.earned .bo-pin,.ex-ten .bo-medals [aria-pressed=true] .bo-pin{filter:none}
+.ex-ten .bo-medals .bo-brass.earned{background:#73431f;border-color:#dfb951}
+.ex-ten .bo-medals .bo-brass[aria-pressed=true]{outline:2px solid #a8f9ed;outline-offset:1px;background-color:#05716a}
+.ex-ten .bo-medals small{position:absolute;left:-3px;bottom:-3px;min-width:20px;border-radius:50%;font:bold 12px/19px system-ui;text-align:center;color:white;background:#081b34;border:1px solid #738596}
+.ex-ten .bo-medals .bo-brass.earned small{background:#ffe793;color:#432805}
+@media(max-width:430px){.ex-ten .ex-strip .ex-name .bo-pin:not(.owned){display:none}.ex-ten .bo-collection{padding:5px 9px;gap:7px}.ex-ten .bo-collection .bo-pin{width:29px;height:29px}.ex-ten .bo-stamp{right:138px;padding:2px 4px}.ex-ten .bo-medals{gap:5px;padding:11px 10px 16px}}
+@media(max-width:355px){.ex-ten .bo-collection strong{font-size:11px}.ex-ten .bo-cabinet :is(header,footer){padding:10px 12px}.ex-ten .bo-collection .bo-pin:first-child{display:none}}
+@media(min-aspect-ratio:1.35) and (max-height:570px){
+ .ex-ten .bo-cabinet{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;width:min(98vw,950px);max-width:none;border-radius:18px}
+ .ex-ten .bo-cabinet .bo-theatre{grid-column:1;grid-row:1/5;aspect-ratio:auto;height:100%}
+ .ex-ten .bo-cabinet :is(header,footer){padding:6px 13px}
+ .ex-ten .bo-cabinet h2{font-size:19px}.ex-ten .bo-cabinet p{margin:0;font-size:14px;padding:0 12px}
+ .ex-ten .bo-cabinet .bo-medals{margin:auto;width:min(100%,53dvh + 58px);gap:6px;padding:6px 12px 14px}
+ .ex-ten .bo-collection{padding-block:4px}
+}
+
 
 

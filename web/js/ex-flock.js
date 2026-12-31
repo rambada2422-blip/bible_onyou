@@ -211,7 +211,9 @@
     const land=quiet?0:sat((t-(a.answerAt??-4)-.68)/.224);
     const squash=.081*S(pi*land),turn=a.heading-h.actor.rotation.y;
     const bank=Math.atan2(S(turn),C(turn))*.146*pace*motion;
-    const up=(quiet?.065:.369)*leap*(1-vault)+bound+.595*vault;
+    const arc=quiet?1:sat((t-(a.archAt??-8))/.743);
+    const skip=4*arc*(1-arc);
+    const up=(quiet?.065:.369)*leap*(1-vault)+bound+.595*vault+.737*skip;
     h.actor.visible=true;
     h.actor.position.set(a.x,0,a.z);
      if(!h.turned||quiet){h.actor.rotation.y=a.heading;h.turned=true}
@@ -221,7 +223,7 @@
      }
     h.shade.position.y=.029;
     h.shade.scale.set(1-.26*up,1-.33*up,1);
-    h.sheep.position.y=up;
+    h.sheep.position.y=up;h.sheep.rotation.set(skip*(arc-.5)*1.16,0,.094*skip*S(time*7.8));
     h.body.position.y=.777-squash+motion*(.017*S(time*3.72)*still-.031*pulse*walk);
     h.body.rotation.set(.106*feed+.052*side*motion*walk-.09*leap+pitch*1.11,0,.041*side*motion*walk+bank+.071*S(2*pi*htime));
     h.neck.position.y=.144-.137*feed;
@@ -233,7 +235,7 @@
     const bleat=sat((S(time*1.71)-.852)*6.8);
     h.jaw.rotation.x=motion*(.17*bleat+.117*feed*(1+S(time*14))+.237*leap+.23*vault);
     h.tail.rotation.set(-.147-.49*pace-.12*motion*S(time*5),motion*(.37*S(time*8)+walk*.408*side),0);
-    h.pendant.rotation.set(motion*.39*pulse*walk-feed*1.12+1.18*pitch,0,motion*.231*side*walk);
+    h.pendant.rotation.set(motion*.39*pulse*walk-feed*1.12+1.18*pitch-.76*skip,0,motion*.231*side*walk);
     for(const {side:s,b} of h.ears){
      const flick=sat((S(time*3.45+s*.86)-.76)*4);
      b.rotation.set(-.094*feed,s*(.089+pace*.41+.072*motion*side),s*motion*(.29*flick+.119*pulse*walk+.246*leap+.049*S(time*4)+.62*vault-.32*S(2*pi*htime)));

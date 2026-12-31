@@ -22,6 +22,7 @@
   const teams=[0,1,2].map(variant=>window.BOExpWarhorse({T,add,mesh,shadow,root:troop,reduce,variant}));
   const world=window.BOExpCanyon({T,scene,bend,reduce,add,mesh,shadow,s,root});
   const look=new T.PerspectiveCamera(30,2.4,.14,69);
+  look.layers.enable(6);
   const c1=new T.Color(0xd7e9f7),c2=new T.Color(0xec9560),c3=new T.Color(0xffecce);
   const pop=(name,text='')=>{const el=document.createElement('div');el.className='esc-'+name;el.textContent=text;root.append(el);return el};
   const halo=pop('heat'),mirror=pop('glass'),meter=pop('meter'),danger=pop('danger'),notice=pop('tip'),impact=pop('impact');

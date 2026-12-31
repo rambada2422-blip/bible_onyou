@@ -797,9 +797,9 @@
    }
 
    // Manta rays. Flexible pectoral fins join the head, taper into a diamond, then sweep backwards.
-   let calf,mother;
+   let calf,mother,manta;
    if(sea){
-    function manta(parent,baby){
+    manta=function(parent,baby){
      const root=add(parent),P=[],C=[],I=[],W=36,L=16;
      const coat=keep(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:36,specular:0x449abb}));
      const clock={value:0};
@@ -843,7 +843,7 @@
       p(ball,midnight,0,-.027,-1.031,.439,.068,.071);
      });
      return {root,clock}
-    }
+    };
     calf=manta(world,true);mother=manta(world,false);
     mesh(badge,p=>{
      for(const side of [-1,1])for(let i=0;i<9;i++){
@@ -965,7 +965,8 @@
       for(const {gear,k} of winches)gear.rotation.z=k*(reduce?0:f*5.7+.86*u);
       for(const {flag,k} of pennants)flag.rotation.set(-.25-.14*sin(u*6.1+k),.13*sin(u*4.24-k),k*.067);
       shutter.position.y=reduce?(f>.7?0:5.29):5.29*(1-f*f)+.17*max(0,sin((dz-5.39)*2.23))*sat(7.21-dz)*sat(dz-5.39);
-      shutter.visible=f>0;
+      // A closed gate behind the player belongs only in the rear-view camera.
+      shutter.visible=f>0;for(const part of shutter.children)part.layers.set(6);
       dustGate.visible=!reduce&&dropping&&f>.59;
       dustGate.scale.set(1,max(.1,sat((dz-5.03)/4)*1.6),1);
      }
@@ -1050,14 +1051,490 @@
      camera.rotation.z-=stance*.012;
     }
    }
-   return {check,relevant,animate,destroy(){for(const mat of owns)mat.dispose()}}
+   return {check,relevant,animate,manta,destroy(){for(const mat of owns)mat.dispose()}}
+  }
+
+  // Optional techniques use a single control in the thumb area. Only plain numbers in the save.
+  // The caller still owns all ten-minute timing, lane movement and existing actions.
+  function feature(){
+   const sat=x=>clamp(x,0,1),ease=x=>sat(x)**2*(3-2*sat(x)),mix=(a,b,x)=>a+(b-a)*x;
+   const d=s.duet||(s.duet={left:0,wait:0,hit:0,wins:0,relay:0,opened:0});
+   const own=[],keep=a=>(own.push(a),a);
+   let ready=false,praise='';
+   const group=add(scene),hot=new T.Color(run?0xff542c:sea?0x31dcff:0xffae16);
+   const navy=0x102242,amber=0xffb124,pearl=0xfff5c5,lagoon=0x0a978d;
+   const baseName=ride?'이어달리기':run?'숙이기':'파도 타기';
+   const key=keyButton('rw-feat','',use,baseName+' (F)');
+   const icon=node('rw-seal'),title=node('rw-move'),caption=node('rw-tap');
+   const symbol=ride?'M2 4l10 8L2 20M12 4l10 8-10 8':run?'M3 5l9 9 9-9M3 20h18':'M1 16q4-6 10-2t12-3M4 10q6-11 15-6-4 1-3 6';
+   icon.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+symbol+'"/></svg>';
+   key.append(icon,title,caption);
+   styles.textContent+=`
+    .ex-ten .runway .rw-key.rw-feat{--rune:#acf7ff;position:absolute;right:3%;bottom:calc(3% + var(--key) + 13px);border-radius:16px;width:clamp(83px,23vw,116px);height:62px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:clamp(14px,3.6vw,18px)/1.05 var(--f-display);letter-spacing:-.3px;z-index:6;color:#faffff;background:linear-gradient(152deg,#255275ef,#081e3af8);border:1.7px solid #bdeaff;padding:2px 1px;box-shadow:inset 0 0 0 2px #fffbce30,0 3px 0 #061a2fe6}
+    .ex-ten .rw-key.rw-feat .rw-tap{font:12px/1.2 var(--f-display);color:var(--rune)}
+    .ex-ten .rw-key.rw-feat .rw-seal{display:grid;place-items:center;position:absolute;top:-10px;right:-4px;background:#092947;color:var(--rune);border:1px solid var(--rune);box-shadow:0 1px 2px #09254d55;width:24px;height:24px;border-radius:50%}
+    .ex-ten .rw-key.rw-feat.now{--rune:#ffe690;color:#fffce1;background:linear-gradient(151deg,#127e78,#064545);border-color:#fff6ad;box-shadow:0 2px 0 #041e33,0 0 12px #77fcda80}
+    .ex-ten .rw4 .rw-key.rw-feat.now{background:linear-gradient(150deg,#b43467,#601c63);--rune:#fff1af}
+    .ex-ten .rw-key.rw-feat.active{background:linear-gradient(148deg,#fff9c4,#ffbf33);color:#482319;--rune:#7a3314}
+    .ex-ten .rw-key.rw-feat.active .rw-seal{--rune:#ffd864}
+    @media(hover:hover){.ex-ten .rw-key.rw-feat .rw-tap:before{content:"F · "}}
+    @media(max-height:500px){.ex-ten .runway .rw-key.rw-feat{right:3%;bottom:calc(3% + 64px);font-size:14px;width:89px;height:46px;border-radius:13px}.ex-ten .rw-key.rw-feat .rw-tap{font-size:11px}}
+   `;
+   const span=ride?6.25:run?1.32:5.65,delay=ride?15.4:run?2.35:13.5;
+   const can=()=>d.wait<=.001&&(!run||!s.runaway.catch&&!s.runaway.fail&&s.jump<=.05);
+   function use(){
+    if(locked||host.inert||!can())return;
+    d.left=span;d.wait=delay;d.hit=0;d.opened++;
+    api.fx('good');spray(19,true);friend.express('smile',.84);
+    markText(ride?'친구와 별 두 개를 모아!':run?'낮게 미끄러져!':'파도를 타고 가족을 모아!');
+   }
+   function resolve(type){
+    if(!d.left)return;
+    if(run){
+     if(type!=='slide'||d.hit)return;
+     d.hit++;d.wins++;api.add(30);s.runaway.energy=min(1,s.runaway.energy+.49);
+     s.runaway.fast=max(.59,s.runaway.fast);
+     markText('낮은 문 통과!  +30');
+    }else{
+     if(type!==(ride?'star':'friend'))return;
+     d.hit++;
+     if(d.hit!==2)return;
+     d.wins++;api.add(ride?28:32);
+     if(ride){
+      s.gap=max(0,s.gap-4.2);d.relay=.98;
+      praise='이어달리기 성공!  +28'
+     }else{
+      s.cool=0;praise='파도 구조 성공!  +32'
+     }
+    }
+    api.fx('win');spray(31,true)
+   }
+   function impact(row,jump){
+    if(!d.left||run)return false;
+    const part=row.items.find(([k])=>abs(s.x-lane*k)<(ride?1.34:1.42))?.[1];
+    if(sea&&part==='stone'&&s.power<=0&&d.left>.235){
+     row.passed=true;api.fx('good');spray(12,true);
+     markText('파도를 타고 바위를 넘었어!');
+     return true
+    }
+    if(ride&&part==='star')resolve('star');
+    if(sea&&row.items[0][1]==='friend'&&(part==='friend'||s.power>0))resolve('friend');
+    return false
+   }
+   const N=76,streamG=new T.BufferGeometry(),streamP=new T.BufferAttribute(new Float32Array(N*3),3).setUsage(T.DynamicDrawUsage);
+   streamG.setAttribute('position',streamP);
+   const stream=new T.Points(streamG,keep(new T.PointsMaterial({color:hot,map:fxMat.map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:sea?.33:.46})));
+   stream.frustumCulled=false;group.add(stream);
+   let pose=()=>{},end=()=>{},distance=1e3,drive=0;
+   if(ride){
+    // A second articulated dromedary with a different rider and tack. A wide approach
+    // gives way to a side-by-side gallop while leaving the centre lane clear.
+    const buddy=add(group),rider=window.BO3D.models.trioKid(['choeon','hyu','onwoo'][(heroId+1)%3],{lite:true});
+    buddy.add(rider.group);rider.group.rotation.y=PI;
+    const camel=window.BOExpCamel(buddy,rider,{T,shadow,reduce,companion:true});
+    const sails=[],clothM=keep(new T.ShaderMaterial({
+     side:T.DoubleSide,uniforms:{clock:lightTime},
+     vertexShader:`uniform float clock;varying vec2 q;varying float gloss;
+     void main(){
+      q=uv;vec3 p=position;
+      float bend=sin(q.x*3.1415926),wind=clock*4.9+q.x*22.+q.y*2.56;
+      p.y+=bend*(-.84+.192*sin(wind)+.13*sin(clock*2.62+q.y*9.));
+      p.z+=bend*.21*sin(wind*1.4);
+      gloss=.83+.11*sin(wind+.45)+.095*sin(q.x*52.+clock*4.-q.y*1.5);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+     }`,
+     fragmentShader:`varying vec2 q;varying float gloss;
+      void main(){
+       vec2 st=q*vec2(17.,4.);
+       float a=abs(fract(st.x)-.5)+abs(fract(st.y)-.5);
+       vec3 col=mix(vec3(.03,.184,.341),vec3(.02,.563,.632),step(.5,fract(q.x*8.5)));
+       float y=abs(q.y-.5);
+       if(a<.21)col=vec3(.998,.636,.13);
+       if(y>.33)col=vec3(.741,.089,.093);
+       if(y>.446||abs(y-.32)<.024)col=vec3(1.,.773,.287);
+       gl_FragColor=vec4(gloss*col,1.);
+      }`
+    }));
+    const mast=add(group);
+    const sail=new T.Mesh(new T.PlaneGeometry(10.68,3.72,64,13).rotateX(-PI/2),clothM);
+    sail.position.y=7.28;mast.add(sail);
+    mesh(mast,p=>{
+     for(const k of [-1,1]){
+      p(tub,navy,k*5.34,3.63,0,.153,7.6,.153);
+      p(tub,amber,k*5.34,6.45,0,.234,1.18,.234);
+      p(cone,amber,k*5.34,7.81,0,.53,1.12,.53);
+     }
+     for(let j=-11;j<=11;j++){
+      const h=7.29-.83*cos(j*.138);
+      p(tub,amber,j*.446,h-.24,1.81,.031,.618,.031);
+      p(rock,j%2?amber:lagoon,j*.446,h-.49,1.838,.156,.39,.156);
+     }
+    });
+    sails.push(mast);
+    const second=mast.clone();sails.push(second);group.add(second);
+    const source=new T.Vector3(),goal=new T.Vector3();
+    const satchel=add(group);
+    mesh(satchel,p=>{
+     p(tub,0x17406d,0,0,0,.142,.74,.14,.19);
+     for(const k of [-1,1]){
+      p(tub,amber,0,k*.34,0,.17,.093,.17);
+      p(rock,lagoon,0,k*.445,0,.215,.146,.215);
+     }
+     for(let j=-2;j<=2;j++)p(tub,pearl,0,j*.082,0,.15,.031,.151);
+    });
+    const beacon=add(group);
+    mesh(beacon,p=>{
+     for(const k of [-1,1])p(cube,0xffe487,.08*k,0,0,.276,.068,.04,0,0,k*.63);
+    },true);
+    let crossing=-1,reins=0,flank=-1;
+    pose=(dt,t,here,jump,lean,speed,u,b)=>{
+     for(const [i,m] of sails.entries()){
+      const dz=((i*67+61+134-s.d%134)%134)-6.5;
+      m.visible=dz<76;
+      m.position.set(bend(s.d+dz)-here,0,-dz);
+      m.rotation.y=-Math.atan2(bend(s.d+dz+2)-bend(s.d+dz-2),4);
+     }
+     const approach=ease((t-.4)/2.2);
+     const phase=d.wait===0?1:ease((7.36-d.wait)*.74);
+     const on=d.left>3?1:b+phase*(1-b);
+     buddy.visible=on>.001||t<5;
+     satchel.visible=beacon.visible=buddy.visible;
+     if(!buddy.visible)return;
+     // Split wide when the hero switches lanes to keep the children distinct.
+     if(s.lane>0)crossing=-1;else if(s.lane<0)crossing=1;
+     flank+=(crossing-flank)*(1-Math.exp(-dt*6.6));
+     const lateral=clamp(s.x+flank*(1.92+.26*cos(u*2.54)),-3.51,3.51);
+     const depth=-(1.81-1.27*approach+.53*cos(u*1.84)+.42*b)+9*(1-on)-3.07*(1-Math.abs(flank))+3.7*(1-approach);
+     reins+=(clamp(lean,-23,23)-reins)*(1-Math.exp(-dt*8));
+     buddy.position.set(lateral+bend(s.d-depth)-here,jump*.83,depth);
+     buddy.rotation.set(.084*jump*(s.jump>.4?1:-1),clamp(-reins*.011,-.28,.28)+.044*sin(u*1.54),-.046*reins/18);
+     buddy.scale.setScalar(.87+.042*b);
+     camel.update(dt,speed*1.037,jump*.83,reins,b>.15,u+.89);
+     const face=rider.parts.head;
+     face.rotation.y+=crossing*(.398+.21*cos(u*2.63))*(1-.41*b);
+     rider.parts.chest.rotation.y+=crossing*.23*(1-b);
+     const send=d.relay?1-d.relay:0;
+     const to=friend.parts.arms.find(a=>a.side===-crossing),from=rider.parts.arms.find(a=>a.side===crossing);
+     from.wr.getWorldPosition(source);to.wr.getWorldPosition(goal);
+     satchel.position.copy(source).lerp(goal,send);satchel.position.y+=.052+.96*sin(PI*send);
+     satchel.rotation.set(.21,0,.31*crossing+send*PI*2);
+     satchel.visible=d.hit<2||d.relay>0;
+     beacon.position.copy(buddy.position);beacon.position.y+=3.89+.15*sin(u*3.57);
+     beacon.rotation.z=PI;
+     if(!reduce){
+      if(t<2.4){const pull=1-ease((t-.91)/1.49);camera.position.z-=1.84*pull;camera.position.x-=1.43*pull}
+      friend.parts.head.rotation.y-=crossing*.21*(1-b);
+      frame.rotation.z+=.044*sin(u*6.2)*b;
+      const reveal=ease((t-1.71)/1.14)*sat(on);
+      camera.position.x+=crossing*(ratio<.8?.58:.77)*reveal;
+      camera.position.z+=reveal*(.58+b*.64);
+     }
+     drive=abs(1.2-b);
+    };
+    end=()=>{camel.destroy();rider.group.traverse(o=>{if(o.material?.name?.startsWith('trio-face-'))o.material.dispose()})};
+   }
+
+   if(run){
+    // The ribbons form a slalom immediately after the two pressure switches.
+    // They swing up at contact: a missed slide cannot take a heart or damage a save.
+    const bridge=add(group),curtain=add(bridge,0,5.63,0);
+    const velvet=0x702256,plum=0x360d47,ruby=0xd83952;
+    mesh(bridge,p=>{
+     for(const k of [-1,1]){
+      const x=k*4.19;
+      for(let j=0;j<7;j++){
+       p(cube,j%2?0x7f3943:0xad4f3c,x,.44+j*.855,0,.78,.86,1.13);
+       p(cube,0xf4a14b,x,.048+j*.855,0,.845,.085,1.21)
+      }
+      for(const j of [1.04,4.83,5.37,5.98])p(cube,0xfaba41,x,j,0,1.06,.144,1.39);
+      p(tub,navy,x,6.78,0,.19,1.85,.19);
+      p(cone,amber,x,7.77,0,.47,.74,.47);
+      for(let i=0;i<3;i++){
+       p(cube,plum,x,2.18+i*.81,.598,.51,.51,.117,0,0,PI/4);
+       p(cube,lagoon,x,2.18+i*.81,.679,.314,.314,.094,0,0,PI/4);
+      }
+     }
+     for(let i=0;i<3;i++)p(cube,[amber,plum,amber][i],0,5.66+i*.19,0,9.9,.19,1.02);
+     for(let i=-8;i<=8;i++)p(cube,i%2?pearl:ruby,.52*i,5.85,.515,.244,.244,.056,0,0,PI/4);
+    });
+    mesh(curtain,p=>{
+     for(let i=-8;i<=8;i++){
+      const c=i%2?velvet:plum,x=i*.443,y=-3.36-.261*cos(i*.76);
+      p(cube,c,x,y*.5,0,.453,-y,.104);
+      p(cube,amber,x,y+.198,.057,.436,.099,.039);
+      p(cube,ruby,x,y+.411,.057,.438,.208,.041);
+      p(cone,c,x,y-.134,0,.438,.356,.113,PI);
+      p(rock,amber,x,y-.289,0,.158,.189,.143);
+     }
+     for(let j=-7;j<=7;j++)p(cube,j%3?amber:pearl,j*.466,-.36,.067,.289,.289,.059,0,0,.785);
+     for(let j=-1;j<=1;j++){
+      const x=j*lane;
+      p(cube,0x102543,x,-2.01,.101,1.36,1.36,.035,0,0,.785);
+      for(const k of [-1,1])for(let i=0;i<2;i++)p(cube,i?amber:pearl,x+.289*k,-1.81-.36*i,.167,.768,.175,.073,0,0,k*.61);
+     }
+    });
+    mesh(bridge,p=>{
+     for(const k of [-1,1])for(let i=0;i<12;i++){
+      const x=k*(3.63-.14*sin(i*.695)),z=i*1.089;
+      p(cube,i%3?0xffd150:0xff5797,x,.09,z,.12,.04,.94)
+     }
+    },true);
+    const tiles=new T.Group();bridge.add(tiles);
+    mesh(tiles,p=>{
+     for(let i=-1;i<=1;i++)for(let j=0;j<5;j++){
+      for(const k of [-1,1])p(cube,j>=3?0xf3458f:amber,i*lane+k*.27,.107,j*1.79+1.13,.688,.052,.195,0,-k*.55)
+     }
+    },true);
+    // A moving wall of wind in the upper canyon. Two nested, twisted surfaces enclose
+    // an instanced spiral of sandstone fragments. Never used as a collision zone.
+    const dust=add(group);
+    const fogM=keep(new T.ShaderMaterial({
+     uniforms:{clock:lightTime},transparent:true,depthWrite:false,side:T.DoubleSide,
+     vertexShader:`uniform float clock;varying vec2 q;
+      void main(){
+       q=uv;vec3 p=position;float h=q.y;
+       float r=.52+pow(h,1.69)*5.36+.24*sin(q.x*12.566-h*11.+clock*2.63);
+       p.xz*=r;
+       p.x+=h*(2.08*sin(4.*h+1.31*clock)-1.52);
+       p.z+=.79*sin(6.1*h-clock);
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+     fragmentShader:`varying vec2 q;uniform float clock;
+      void main(){
+       float y=q.y,x=6.283185*q.x-clock*2.66;
+       float a=sin(3.*x+y*21.+sin(x*3.-y*16.)+4.51*sin(6.*y-clock));
+       float b=sin(x*5.+y*84.+3.*a+clock*4.7);
+       float c=sin(14.*x+y*181.+b*1.71);
+       float h=clamp(.47+.24*a+.18*b+.09*c,0.,1.);
+       vec3 ink=mix(vec3(.49,.137,.077),vec3(1.,.681,.321),h);
+       ink+=vec3(.24,.14,.03)*smoothstep(.84,.944,h);
+       float taper=smoothstep(.0,.14,y)*(1.-smoothstep(.72,1.,y));
+       gl_FragColor=vec4(ink,(.16+.39*h)*taper);
+      }`
+    }));
+    const funnel=new T.Mesh(new T.CylinderGeometry(1,1,19,38,41,true),fogM);
+    funnel.position.y=9;funnel.frustumCulled=false;dust.add(funnel);
+    const small=funnel.clone();small.scale.set(.83,.97,.79);dust.add(small);
+    const stones=keep(new T.InstancedMesh(new T.DodecahedronGeometry(.5,0),keep(new T.MeshLambertMaterial({color:0xce6133})),78));
+    const cursor=new T.Object3D();dust.add(stones);stones.frustumCulled=false;
+    const storm=(here,u)=>{
+     const cycle=132,road=(s.d+28)%cycle-18;
+     dust.position.set(bend(s.d-road)-here-1.26,0,road);
+     dust.visible=road<54;
+     if(!dust.visible)return;
+     dust.scale.setScalar(.81+.31*ease(road/25));
+     small.rotation.y=u*.94;
+     for(let j=0;j<78;j++){
+      const f=(u*.153+j*.618)%1,angle=j*17.17-u*3.7;
+      const r=.87+f*f*6.78;
+      cursor.position.set(Math.sin(angle)*r+f*(1.97*sin(4.*f+1.31*u)-1.52),f*16.91,cos(angle)*r);
+      cursor.rotation.set(u*3.78+j*7.3,angle,.72*angle);
+      const h=(.09+.39*((j*.734)%1))*sin(f*PI);
+      cursor.scale.set(h*.7,h,h*1.26);cursor.updateMatrix();stones.setMatrixAt(j,cursor.matrix)
+     }
+     stones.instanceMatrix.needsUpdate=true;
+    };
+    if(api.time()<1.05)friend.express('wonder',1.68);
+    let deck=-1,turn=1;
+    pose=(dt,t,here,jump,lean,speed,u,b)=>{
+     storm(here,u);
+     const row=s.rows.find(r=>r.id%6===2&&r.d-s.d>4.8&&!r.passed);
+     const at=row?.d-11;
+     distance=at-s.d;
+     bridge.visible=!!row&&distance<78;
+     if(bridge.visible){
+      bridge.position.set(bend(at)-here,0,-distance);
+      bridge.rotation.y=-Math.atan2(bend(at+2)-bend(at-2),4);
+      const pulse=ease((4.05-distance)/3.91);
+      curtain.rotation.x=reduce?0:.175+.084*sin(u*2.87)+pulse*(b>.32?.091:1.34);
+      curtain.visible=distance>-.01&&(!reduce||distance>1.74||b>.32);
+      tiles.visible=distance>0;
+      if(distance<.44&&d.passed!==row.id){
+       d.passed=row.id;
+       if(d.left>.07&&!s.runaway.fail&&!s.runaway.catch&&jump<.14){
+        resolve('slide');deck=.92
+       }
+      }
+     }
+     turn+=((s.x>0?-1:1)-turn)*(1-Math.exp(-dt*8));
+     deck=max(0,deck-dt);
+     if(jump>.14||s.runaway.catch||s.runaway.fail){b=0;d.left=0}
+     const parts=friend.parts,H=friend.size.height;
+     if(b>.001){
+      const {rig,chest,head,arms,legs}=parts;
+      rig.position.y=mix(rig.position.y,.46/2.84*H-legs[0].hip.position.y,b);
+      chest.rotation.x=mix(chest.rotation.x,-.585,b);
+      chest.rotation.y=mix(chest.rotation.y,-.47,b);
+      chest.rotation.z=mix(chest.rotation.z,-.14,b);
+      head.rotation.x=mix(head.rotation.x,.54,b);
+      head.rotation.y=mix(head.rotation.y,.37,b);
+      for(const [i,leg] of legs.entries()){
+       leg.hip.rotation.x=mix(leg.hip.rotation.x,i?-1.405:-2.18,b);
+       leg.hip.rotation.z=mix(leg.hip.rotation.z,i?.126:-.193,b);
+       leg.knee.rotation.x=mix(leg.knee.rotation.x,i?.19:1.879,b);
+       leg.foot.rotation.x=mix(leg.foot.rotation.x,i?.14:-.62,b);
+       const arm=arms[i];
+       arm.sh.rotation.x=mix(arm.sh.rotation.x,i?1.44:-.21,b);
+       arm.sh.rotation.z=mix(arm.sh.rotation.z,arm.side*(i?.31:1.13),b);
+       arm.el.rotation.x=mix(arm.el.rotation.x,-.37,b)
+      }
+      if(!reduce){
+       const tilt=b*(ratio<1?.73:1);
+       camera.position.y-=1.42*tilt;camera.position.z-=.78*tilt;
+       camera.rotation.x+=.126*tilt;
+       camera.rotation.z+=turn*.073*tilt;
+       camera.fov+=4*b;camera.updateProjectionMatrix()
+      }
+     }
+     if(!reduce&&bridge.visible){
+      const near=ease((25-abs(distance))/24);
+      bounce.color.setHex(0xff8cde);
+      bounce.intensity=.25+.57*near+.83*deck;
+     }
+     drive=turn;
+    };
+   }
+
+   if(sea){
+    const water=add(group),wing=trialGame.manta(water,false),board=add(water),garden=[];
+    const fuchsia=0xff4771;
+    wing.root.scale.set(1.046,1.2,1.286);
+    mesh(board,p=>{
+     p(ball,navy,0,.37,.08,1.37,.228,1.83);
+     p(ball,amber,0,.432,.08,1.28,.196,1.685);
+     p(ball,lagoon,0,.478,.08,1.18,.15,1.53);
+     for(const k of [-1,1]){
+      for(let i=0;i<8;i++){
+       const a=i*.34+.17;
+       p(rock,i%2?amber:pearl,k*.571*sin(a),.473,.708*cos(a)+.094,.091,.095,.091);
+      }
+      for(let i=0;i<4;i++)p(cube,i%2?0xffb441:0xf84f4b,.22*k,.551,-.145+i*.149,.32,.024,.068,0,.47*k)
+     }
+    });
+    const curlM=keep(new T.ShaderMaterial({
+     transparent:true,side:T.DoubleSide,depthWrite:false,
+     uniforms:{clock:lightTime},
+     vertexShader:`uniform float clock; varying vec2 q;
+      void main(){
+       q=uv;
+       vec3 at=position;
+       at.y+=.043*sin(5.1*at.x+clock*8.+at.z*4.);
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(at,1.);
+      }`,
+     fragmentShader:`uniform float clock;varying vec2 q;
+      void main(){
+       float x=abs(q.x-.5)*2.,d=1.-q.y;
+       float a=x*4.+sin(q.y*17.+clock*4.);
+       float h=sin(26.*x+4.*a+5.*sin(clock*5.+q.y*32.));
+       float k=smoothstep(.24,.77,h);
+       float lip=1.-smoothstep(.0,.14,abs(x-.41-.53*d-.063*sin(20.*q.y+clock*8.)));
+       float fog=smoothstep(.0,.26,d)*(1.-smoothstep(.45,.98,d))*(1.-smoothstep(.75,1.,x));
+       vec3 c=mix(vec3(.03,.72,.96),vec3(.86,1.,1.),.5*k+.5*lip);
+       gl_FragColor=vec4(c,(.53+.27*k+.41*lip)*fog);
+      }`
+    }));
+    const curl=new T.Mesh(new T.PlaneGeometry(5.7,6.3,17,31).rotateX(-PI/2),curlM);
+    water.add(curl);curl.position.set(0,-.204,1.84);
+    // Reefs on both walls. The branching and floral tips are drawn once, all instances share geometry.
+    const fan=add(group),sprig=add(fan);
+    mesh(sprig,p=>{
+     function coral(x,y,z,a,h,j){
+      const k=sin(a)*h,b=cos(a)*h;
+      p(tub,j===0?0xff8a32:j===1?fuchsia:0xf24748,x+.5*k,y+.5*b,z,.075+j*.047,h+.02,.075+j*.047,0,0,-a);
+      const X=x+k,Y=y+b;
+      if(j>0){
+       coral(X,Y,z+.048,a-.5,h*.67,j-1);
+       coral(X,Y,z-.047,a+.48,h*.77,j-1)
+      }else p(rock,pearl,X,Y,z,.092,.145,.092)
+     }
+     for(let i=-2;i<=2;i++)coral(i*.246,0,.27*cos(i*2.4),i*.32,.77+.24*sin(i*2.09),2);
+     for(let j=0;j<9;j++)p(rock,j%2?lagoon:0x00c2cd,.7*sin(j*6.98),.42,.316*cos(3.4*j),.14,1.03,.23,.241*cos(j),0,.71*sin(j*6.98));
+     p(rock,0x207887,0,.083,0,1.91,.51,.88);
+    });
+    garden.push(fan);for(let i=1;i<8;i++){const f=fan.clone();garden.push(f);group.add(f)}
+    pose=(dt,t,here,jump,lean,speed,u,b)=>{
+     for(const [i,g] of garden.entries()){
+      const k=i%2?1:-1,z=((i*9.2-s.d%73.6+73.6)%73.6)-5.1;
+      g.position.set(bend(s.d+z)-here+k*5.21,.083,-z);
+      g.scale.setScalar(.79+.19*sin(i*37.64)+.094*cos(i*39.54));
+      g.rotation.set(.11*cos(u+i),k*.62,-k*(.17+.082*sin(2.07*u+i)));
+     }
+     const turn=clamp(lean/14,-1,1);
+     drive+=(turn-drive)*(1-Math.exp(-dt*7));
+     const roll=reduce?0:.112*drive+.055*sin(u*3.85);
+     const rise=.406+.118*cos(u*5.3);
+     water.visible=b>.001;
+     water.position.set(s.x,rise*b,-.03);
+     water.scale.setScalar(max(.01,b));water.rotation.set(.024*sin(u*5.47),-.32*drive,roll);
+     wing.clock.value=4.7*u;
+     curl.visible=!reduce;
+     scout.position.set(-b*.51*roll,b*(rise+.512),0);
+     for(const [i,p] of party.entries()){
+      p.g.position.z=.8+Math.floor(i/2)*.95+b*.811;
+      p.g.position.x=(i%2?1:-1)*(.9+i*.09+.57*b);
+     }
+     if(!water.visible)return;
+     const {arms,legs,chest,head,rig}=friend.parts;
+     rig.position.y=mix(rig.position.y,.409*friend.size.height-legs[0].hip.position.y,b);
+     const fold=.089*sin(u*5.33)+.161*abs(drive);
+     for(let i=0;i<2;i++){
+      const leg=legs[i],arm=arms[i];
+      leg.hip.rotation.x=mix(leg.hip.rotation.x,(i?-.83:-.34)-fold,b);
+      leg.hip.rotation.z=mix(leg.hip.rotation.z,Math.sign(leg.hip.position.x)*.319,b);
+      leg.knee.rotation.x=mix(leg.knee.rotation.x,1.03+1.92*fold,b);
+      leg.foot.rotation.x=mix(leg.foot.rotation.x,i?-.21-fold:-.67-fold,b);
+      arm.sh.rotation.set(mix(arm.sh.rotation.x,-.248+.17*drive,b),mix(arm.sh.rotation.y,i?.47:-.38,b),mix(arm.sh.rotation.z,arm.side*1.38+.23*cos(3.7*u),b));
+      arm.el.rotation.x=mix(arm.el.rotation.x,-.413,b)
+     }
+     chest.rotation.x=mix(chest.rotation.x,.27+.17*fold,b);
+     chest.rotation.z=mix(chest.rotation.z,drive*.25+.12*sin(u*3.85),b);
+     chest.rotation.y=mix(chest.rotation.y,-.38+.27*drive,b);
+     head.rotation.y=mix(head.rotation.y,.34-.49*drive,b);
+     if(!reduce){
+      camera.position.y+=b*.45;camera.position.z+=b*.88;
+      camera.rotation.z-=drive*.057*b;
+     }
+    };
+   }
+   function update(dt,t,here,jump,lean,speed){
+    const u=reduce?0:t;
+    d.wait=max(0,d.wait-dt);d.left=max(0,d.left-dt);d.relay=max(0,d.relay-dt);
+    const b=ease(min(span-d.left,d.left)/(run?.246:sea?.423:.35));
+    pose(dt,t,here,jump,lean,speed,u,b);
+    stream.visible=!reduce&&b>.036;
+    if(stream.visible){
+     for(let i=0;i<N;i++){
+      const f=(u*(1.34+.23*sin(i))+i*.618)%1,k=i%2?-1:1;
+      const span=run?.44+f*.67:sea?1.32+.73*f:.47+.89*f;
+      let x=s.x+k*(span+.237*sin(17*i)),l=.14+(run?.51:sea?.87:1.73)*4*f*(1-f)*abs(cos(7*i)),z=.32+f*3.14;
+      if(ride&&i<40){x=s.x-1.81+k*.57;l=.27+1.23*sin(f*PI);z-=.416}
+      streamP.setXYZ(i,x,l,z)
+     }
+     streamP.needsUpdate=true;
+    }
+    if(praise){markText(praise);praise=''}
+    ready=can();
+    const arch=run&&distance>.33&&distance<speed*1.29;
+    key.classList.toggle('now',ready&&(!run||arch));
+    key.classList.toggle('active',d.left>0);
+    let primary=baseName,secondary='F  ·  누르기';
+    if(ready){secondary=run?(arch?'지금 눌러!':'분홍 문 앞'):(ride?'별 두 개':'바위 넘기')}
+    else if(d.left>0){
+     primary=ride?'함께 질주':run?'슬라이드':'타는 중';
+     secondary=run?'미끄러져!':(d.hit>=2?'성공':'★ '+d.hit+'/2')+' · '+Math.ceil(d.left)+'초';
+    }else secondary=d.wait>0?Math.ceil(d.wait)+'초 뒤':'잠시 후';
+    setText(title,primary);setText(caption,secondary);
+   }
+   return {use,impact,update,destroy(){end();for(const mat of own)mat.dispose();key.remove()}};
   }
 
   const trialGame=parade?null:trials();
+  const feat=parade?null:feature();
   function shortcuts(e){
    if(host.inert||locked||e.repeat||e.target.closest?.('.ex-strip,.ex-stop'))return;
    const k=e.key.toLowerCase();
-   if(k==='arrowleft'||k==='a')move(-1);
+   if(k==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)feat?.use();
+   else if(k==='arrowleft'||k==='a')move(-1);
    else if(k==='arrowright'||k==='d')move(1);
    else if(k==='arrowup'||k===' '||k==='w')action();
    else if((ride||run)&&(k==='shift'||k==='arrowdown'||k==='s'))(run?path:chase).dash();
@@ -1156,7 +1633,7 @@
    for(const row of s.rows){
     if(!row.passed&&row.d-s.d<(ride?.86:.54)){
      const bonus=trialGame?.relevant(row);
-     pass(row,jump);
+     if(!feat?.impact(row,jump))pass(row,jump);
      if(bonus)trialGame.check(row,jump);
     }
     let objects=objs.get(row.id);
@@ -1269,6 +1746,7 @@
     lastSpeed=0;
    }
    trialGame?.animate(dt,t,here,jump,speed,lean);
+   feat?.update(dt,t,here,jump,lean,speed);
    if(ride)chase.wings?.render(t,dt,here,ratio);
    samples++;if(dt>.04)slowFrames++;
    if(t-windowStart>3){
@@ -1283,7 +1761,7 @@
   return {tick:frameTick,destroy};
   function destroy(){
    locked=true;observer.disconnect();document.removeEventListener('keydown',shortcuts);
-   trialGame?.destroy();pools?.destroy();
+   feat?.destroy();trialGame?.destroy();pools?.destroy();
    summer?.dispose();
    path?.destroy();ark?.destroy();light?.destroy();dust?.destroy();mount?.destroy();nile?.destroy();traps?.destroy();chase?.destroy();
    const disposed=new Set();

@@ -798,6 +798,7 @@
       s.capacity=level===1?1:level>=8?3:2;s.jars=s.capacity;s.since=0;
       s.waiting=s.tents.slice();s.star=level>=3?s.tents[Math.floor(rnd()*s.tents.length)]:-1;s.current=spring;s.p=pos(s.current);s.boost=0;
       s.done=false;queue=[];next=null;walk=false;refresh();
+      s.relay=freshRelay();
       api.hint(level<3?'물방울 장막을 눌러 배달해요. 바위에 오면 물이 차요.':
         level<5?'물결무늬 모래는 느려요. 금별 장막은 5점 보너스!':
         '대추야자를 주우면 빨라져요. 물방울 장막에 한 동이씩 배달해요.');
@@ -838,11 +839,31 @@
       }
       queue=route(next??s.current,i);
     }
+    // Store destinations, not the transient search queue. Older saves simply start with
+    // no queued hand-off. A path is recomputed from the last reached square on resume.
+    function freshRelay(){
+      return {round:s.round,dest:null,link:null,chain:0,earned:0,stamp:-1,bonus:0};
+    }
+    function stopRelay(){
+      const r=s.relay;r.dest=r.link=null;r.chain=0;
+    }
+    function dispatch(i){
+      if(s.done||i<0||!s.grid[i]){choose(i);return}
+      const r=s.relay;
+      if(!s.waiting.includes(i)){stopRelay();choose(i);return}
+      if(s.waiting.includes(r.dest)&&r.dest!==i){
+        r.link=r.link===i?null:i;api.fx('good');
+        notice(r.link===null?'다음 배달을 취소했어':'두 번째 장막도 골랐어!',.85);
+        return
+      }
+      if(r.dest===i){r.link=null;notice('이 장막부터 갈게!',.68);return}
+      stopRelay();r.dest=i;choose(i);
+    }
     function action(){
-      if(s.jars!==s.capacity){choose(s.spring);return;}
+      if(s.jars!==s.capacity){stopRelay();choose(s.spring);return;}
       const start=next??s.current;
       const sorted=s.waiting.map(i=>[i,route(start,i).length]).sort((a,b)=>a[1]-b[1]);
-      if(sorted.length)choose(sorted[0][0]);
+      if(sorted.length)dispatch(sorted[0][0]);
     }
     function arrive(i){
       const p=pos(i);s.current=i;next=null;
@@ -863,6 +884,21 @@
         s.jars--;s.total++;s.since=0;tools.minute(1);
         s.waiting.splice(s.waiting.indexOf(i),1);
         reward((quick?18:13)+(star?5:0),p);
+        const relay=s.relay;
+        if(i===relay.dest){
+          // A link pays only on delivery to a still-waiting tent. Replaying an
+          // animation, pressing the same tent, or just reserving it never pays.
+          if(relay.chain>0){
+            relay.bonus=8+4*Math.min(relay.chain,4);
+            relay.stamp=api.time();relay.earned+=relay.bonus;
+            api.add(relay.bonus);api.fx('win');burst(p.x,p.y,22);
+          }
+          if(s.waiting.includes(relay.link)){
+            relay.chain++;relay.dest=relay.link;relay.link=null;
+            s.boost=Math.max(2.31,s.boost);
+          }else stopRelay();
+        }else if(i===relay.link)relay.link=null;
+        if(s.waiting.includes(relay.dest))choose(relay.dest);
         if(!s.waiting.length){
           s.done=true;s.round++;queue=[];walk=false;
           notice('모든 장막에 물이 도착했어요!',1.6);reward(16,s.p,true);finish(1.35);
@@ -872,7 +908,7 @@
     }
     function airDrop(i){
       if(s.done||!s.jars||!s.waiting.includes(i))return false;
-      next=null;queue=[];walk=false;s.p=pos(s.current);
+      stopRelay();next=null;queue=[];walk=false;s.p=pos(s.current);
       deliver(i,pos(i));
       status();return true;
     }
@@ -988,11 +1024,14 @@
     return {help:'물방울 장막을 눌러 배달하고 가운데 바위에서 물을 채워요.',start(){
       if(!s.grid||s.done){s.round=s.round||0;s.total=s.total||0;newMap();}
       else {s.p=pos(s.current);if(stage()>=5)api.hint('대추야자를 주우면 빨라져요. 물방울 장막에 한 동이씩 배달해요.');}
+      if(s.relay?.round!==s.round)s.relay=freshRelay();
+      if(s.waiting.includes(s.relay.dest)&&!s.falcon?.air)choose(s.relay.dest);
+      else stopRelay();
       status();
-    },action,airDrop,tap:p=>choose(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
+    },action,airDrop,tap:p=>dispatch(cell(p)),routePath(){return next===null?queue.slice():[next,...queue]},key(d,repeated){
       if(repeated)return;
       const v=neighbour(next??s.current,d,s.n);
-      if(v>=0&&s.grid[v])queue=[v];
+      if(v>=0&&s.grid[v]){stopRelay();queue=[v]}
     },step,paint,draw,next(){newMap();status();},advance(){notice('다음 배달은 '+names[stage()-1]+'!');status();}};
   });
 })();

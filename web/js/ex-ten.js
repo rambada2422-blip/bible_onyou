@@ -3,16 +3,16 @@
  'use strict';
  const el=BO.app2d.el;
  const scenes=[null,
-  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타를 타고 바구니를 따라가! 태양 고리 앞에서 점프하고 깃털 세 개로 날아 봐.','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
-  ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가까운 양은 휘파람으로, 먼 양은 ‘콩이 출동’으로 불러! 8초 안에 ‘우리로’ 데려가면 보너스!','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
-  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','일터에서 벽돌을 만들고 나일강에서 배를 몰아 봐! 금빛 연꽃을 모으고 두 깃발 사이로 지나가자.','배로 운반하기와 창고 짓기는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
-  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','발판을 잇달아 밟아 뒤쪽 문을 닫아! 울타리를 뛰어넘고 병거가 다가오면 질주해.','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
-  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','가족을 모아 빛의 문을 통과해! 분홍 아기 가오리도 엄마에게 데려다줘.','가오리와 고래, 진주, 빛의 문은 상상한 거야.'],
-  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 오른쪽 나무까지 물길을 이어! 물레방아와 금빛 연꽃을 눌러 봐.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
-  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','광야에서는 흰 만나를 따라가며 ‘날개 톡!’을 눌러 봐. 들판에서는 반짝이는 만나를 모아 가족에게 가져다줘.','달리기와 바람 질주, 가족에게 배달하는 모험은 놀이로 꾸몄어.'],
-  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','장막을 눌러 물을 배달해! 모래바람은 질주로 뚫고 멀리 있는 장막엔 매를 보내 봐.','미로와 매, 배달 순서는 상상한 거야.'],
-  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛난 순서대로 누르거나 그림 짝을 찾아! 별이 고리에 오면 점프해서 보너스를 노려 봐.','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
-  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','실타래를 끌어 본보기와 같은 칸을 짜! 실 감기를 꾹 눌렀다가 금빛 칸에서 손을 떼 봐.','색실 퍼즐의 모양은 놀이를 위해 그렸어.']
+  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','낙타로 바구니를 따라가! ‘이어달리기’를 누르고 친구와 별 두 개를 모아 봐.','낙타 추격과 날개, 장애물은 탐험대가 상상한 놀이야.'],
+  ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','휘파람을 불어 양을 모아 봐. 꽃문을 골라 함께 뛰어넘고 우리로 돌아가자!','목장의 풍경과 강아지 콩이, 금방울 양은 상상한 거야.'],
+  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','‘냥이 출동’을 누르면 고양이가 그루터기를 가져와. 그동안 흙과 물을 모아 벽돌을 만들어 봐!','고양이와 배 운반, 창고 짓기는 놀이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
+  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','분홍 장막은 숙이고 울타리는 뛰어넘어! 발판 두 개를 밟으면 추격로가 닫혀.','협곡 추격전과 탈출 방법은 상상한 놀이야.'],
+  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','가족을 모아 빛의 문으로 달려가! ‘파도 타기’로 가오리 등에 올라 두 가족을 구해 봐.','가오리와 고래, 진주, 빛의 문은 상상한 거야.'],
+  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','왼쪽 샘에서 나무까지 물길을 이어! 금빛 연꽃을 누르면 잉어가 찾아와.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
+  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','광야에서는 흰 만나를 받고 바위가 오면 점프! 들판에서는 토끼와 함께 만나를 모아 가족에게 가져다줘.','달리기와 토끼, 가족에게 전하는 장면은 놀이로 꾸몄어.'],
+  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','장막을 눌러 물을 배달해! 달리는 중에 다음 장막을 고르거나 멀리 있는 곳엔 매를 보내 봐.','미로와 매, 배달 순서는 상상한 거야.'],
+  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛난 순서대로 그림을 눌러 봐. 손을 떼지 않고 두 그림을 이으면 한붓 잇기 성공!','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
+  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','실을 골라 본보기와 똑같이 짜 봐! ‘나비 바늘’을 누르면 나비가 한 칸을 도와줘.','나비와 색실 퍼즐은 놀이를 위해 꾸몄어.']
  ];
  const DURATION=600,ns='bo:ex10:v1:',cache=new Map();
  let volatile=false;
@@ -33,7 +33,7 @@
  function record(n){const r=read('best'+n);return r&&Number.isSafeInteger(r.best)&&r.best>=0?r:null}
  // 별은 성경 지식이나 이스라엘 백성의 성취를 평가하지 않는다. 저장한 최고 점수만 사용한다.
  const goals=[null,[1000,3200],[780,2250],[72,180],[860,2810],[1040,3630],[490,1760],[390,1040],[710,2390],[400,1200],[270,910]];
- const activities=['','낙타 경주','무리 모으기','마을에서 벽돌 만들기','협곡 탈출','가족 구출','수로 퍼즐','순발력','길 찾기','기억 퍼즐','무늬 짜기'];
+ const activities=['','낙타 경주','무리 모으기','마을에서 벽돌 만들기','협곡 탈출','가족 구출','수로 퍼즐','달리기와 들판 탐험','길 찾기','기억 퍼즐','무늬 짜기'];
  const crew=['choeon','hyu','onwoo'];
  function rank(n,x){return !x?0:x>=goals[n][1]?3:x>=goals[n][0]?2:1}
  function stars(n,x){
@@ -43,6 +43,105 @@
   return row;
  }
  function stats(n){const r=saved(n),best=record(n);return r?'이어서 '+clock(DURATION-r.elapsed):best?'완주 · '+best.best+unit(n):activities[n]+' · 10분'}
+ // The collection is independent of the ten saved runs. A pin commemorates
+ // a particular action in the game, never a rating of biblical characters.
+ const medals=[null,
+  ['나일강의 별','친구 낙타와 이어달리며 별 두 개를 모아 봐.',s=>s.duet?.wins>0,'#126bc0','M0-31 8-10 30-9 13 6 18 28 0 16-18 28-13 6-30-9-8-10Z'],
+  ['호렙의 꽃','양을 불러 모아 꽃문을 넘어 봐.',s=>s.crossings>0,'#16805c','M0-14C-22-52-47-4-14 0C-53 17-10 47 0 13C18 50 49 8 14 0C52-16 7-51 0-14ZM0-6A6 6 0 1 1 0 6A6 6 0 1 1 0-6Z'],
+  ['고센의 발자국','냥이를 보내 그루터기를 받아 봐.',s=>s.tabby?.missions>0,'#ba5723','M-22 16Q0-24 22 16C30 35 13 25 0 24C-13 25-30 35-22 16ZM-13-6a6 10 -18 1 1 0-19a6 10 -18 1 1 0 19M9-6a6 10 18 1 1 0-19a6 10 18 1 1 0 19M-25 5a5 8 -28 1 1 0-15a5 8 -28 1 1 0 15M25 5a5 8 28 1 1 0-15a5 8 28 1 1 0 15'],
+  ['바람의 날개','분홍 장막 밑으로 몸을 숙여 지나가 봐.',s=>s.duet?.wins>0,'#af3032','M-26 24Q-17-13 27-29L21-11 6-5 19-5 13 5-4 9 8 11Q1 22-19 19L-25 29Z'],
+  ['홍해의 물결','가오리의 등에 올라 두 가족을 구해 봐.',s=>s.duet?.wins>0,'#0c7e96','M-31 17Q-18 12-13-9Q3-39 26-12Q0-19 10 5Q16 17 31 8Q18 30-2 17Q-8 25-31 17ZM-27 23Q-17 29-1 22Q10 31 23 22Q11 35-1 28Q-19 32-27 23Z'],
+  ['엘림의 잉어','물길을 잇고 피어난 금빛 연꽃을 눌러 봐.',s=>s.currentKoi?.chain>0,'#9c4673','M-16 0Q7-30 32 0Q7 28-16 0L-31 13-27 0-31-14ZM12-4a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-9-12Q-11-26-17-27Q-5-30 4-17ZM-7 12-14 25 6 16Z'],
+  ['광야의 선물','토끼와 만나를 거두거나 바위를 뛰어넘어 봐.',s=>s.grove?.bunny?.score>0||s.vaults>0,'#217a6d','M-10-6C-35-41-8-44-3-10L3-10C8-44 35-41 10-6C34 1 24 27 0 26C-24 27-34 1-10-6ZM-12 6a3 4 0 1 0 6 0a3 4 0 1 0-6 0M6 6a3 4 0 1 0 6 0a3 4 0 1 0-6 0M-4 13 0 18 4 13Z'],
+  ['르비딤의 물방울','물동이를 매에게 맡기거나 두 장막에 이어서 배달해 봐.',s=>s.relay?.earned>0||s.falcon?.used===true,'#216d9e','M0-32C4-18 23-6 22 8A22 22 0 0 1-22 8C-23-6-5-18 0-32ZM-7-6Q-24 12-4 19Q-13 6-7-6Z'],
+  ['시내산의 번개','기억한 그림 두 장을 손가락으로 한 번에 이어 봐.',s=>s.traceWins>0,'#6846c9','M-4-30H18L2-5H23L-15 32-5 7H-23Z'],
+  ['성막의 나비','실을 고르고 나비에게 한 칸을 부탁해 봐.',s=>s.helpers>0,'#992866','M0-4C-35-49-44-3-18 2C-45 29-4 34 0 6C4 34 45 29 18 2C44-3 35-49 0-4ZM9-4 21-13 15-3ZM-9-4-21-13-15-3Z']
+ ];
+ const stamped=n=>read('badge'+n)===1;
+ const badges=()=>medals.slice(1).reduce((sum,_,i)=>sum+Number(stamped(i+1)),0);
+ const pinCache=new Map();
+ function coin(n){
+  if(pinCache.has(n))return pinCache.get(n);
+  const c=document.createElement('canvas');c.width=c.height=300;
+  const g=c.getContext('2d');g.translate(150,150);g.scale(3,3);
+  const metal=g.createLinearGradient(-33,-38,28,44);
+  for(const [a,c] of [[0,'#c17a25'],[.2,'#fffed4'],[.4,'#f9c65d'],[.63,'#c47a2b'],[.86,'#ffec9a'],[1,'#e7981a']])metal.addColorStop(a,c);
+  const jewel=g.createRadialGradient(-12,-31,6,2,0,54);
+  jewel.addColorStop(0,'#9fdadf');jewel.addColorStop(.54,medals[n][3]);jewel.addColorStop(1,'#171537');
+  function oval(r,ink,x=0,y=0){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=ink;g.fill()}
+  oval(49,'#69361d');oval(48,metal);oval(44,'#612c19');oval(42,metal);oval(38,jewel);
+  for(let i=0;i<24;i++){
+   g.save();g.rotate(Math.PI*i/12);oval(i%3?1.2:2.56,'#88472d',0,41.3);
+   oval(i%3?.75:1.9,i%3?'#fff8d2':'#3ee7d2',0,41);g.restore()
+  }
+  const sign=new Path2D(medals[n][4]);g.translate(0,2);g.fillStyle='#432835';g.fill(sign,'evenodd');
+  g.translate(0,-3);g.fillStyle=metal;g.fill(sign,'evenodd');g.lineWidth=.7;g.strokeStyle='#fff6bf';g.stroke(sign);
+  pinCache.set(n,c);return c
+ }
+ function pin(n){
+  const c=el('canvas',{class:'bo-pin','aria-hidden':'true'});c.width=c.height=192;
+  c.getContext('2d').drawImage(coin(n),0,0,192,192);return c
+ }
+ function exhibition(host,n,owned){
+  const T=window.THREE,quiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!T||!window.BO3D?.models?.trioKid)return null;
+  let renderer;
+  try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})}catch(_){return null}
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(31,1,.1,23),sun=new T.DirectionalLight(0xffdfb4,1),sky=new T.HemisphereLight(0xfff7f3,0xb9ddf3,.84);
+  const rim=new T.DirectionalLight(0xace8ff,.9);rim.position.set(2,3,-3);sun.position.set(-4,5,4);sc.add(sun,sky,rim);
+  const size=host.getBoundingClientRect();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));
+  const dims=()=>{const w=host.clientWidth||size.width,h=host.clientHeight||size.height;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  dims();host.append(renderer.domElement);const roster=crew.map((name,i)=>{
+   const a=window.BO3D.models.trioKid(name,{lite:false});
+   a.group.scale.setScalar([1.36,1.53,1.72][i]/a.size.height);
+   a.group.position.set((i-1)*.69,-.87,i===1?-.15:.04);a.group.rotation.y=(1-i)*.25;
+   sc.add(a.group);a.express('smile');return a
+  });
+  const collection=new T.Group();sc.add(collection);
+  const gold=new T.MeshPhongMaterial({color:0xe5aa44,shininess:65}),ink=new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(coin(n))});
+  const round=new T.Mesh(new T.CylinderGeometry(.407,.407,.086,48),gold);
+  round.rotation.x=Math.PI/2;collection.add(round);
+  const label=new T.CircleGeometry(.426,48);
+  for(let i of [-1,1]){
+   const face=new T.Mesh(label,ink);face.position.z=.046*i;face.rotation.y=i>0?0:Math.PI;collection.add(face)
+  }
+  const rings=[];
+  for(let i=0;i<2;i++){const ring=new T.Mesh(new T.TorusGeometry(.465+.052*i,.008,6,56),gold);collection.add(ring);rings.push(ring)}
+  const star=new T.OctahedronGeometry(.03),glints=Array.from({length:21},(_,i)=>{const m=new T.Mesh(star,i%3?gold:new T.MeshBasicMaterial({color:0xfffcde}));sc.add(m);return m});
+  const base=new T.Mesh(new T.CylinderGeometry(1.38,1.44,.097,64),gold);base.scale.z=.57;base.position.y=-.92;sc.add(base);
+  const dais=new T.Mesh(new T.CylinderGeometry(1.32,1.34,.05,64),new T.MeshPhongMaterial({color:0x0a4d5e}));
+  dais.position.y=-.89;dais.scale.z=.56;sc.add(dais);
+  let t=0,last=0,raf=0,spin=0,friend=-1,dead=false;
+  function draw(now){
+   if(dead)return;
+   if(!quiet)raf=requestAnimationFrame(draw);
+   if(now&&now-last<32)return;
+   const dt=quiet?0:Math.min(.08,(now-last)*.001);last=now;t+=dt;
+   const i=Math.floor(t/2.26)%3;
+   if(i!==friend){roster[i].act('wave');friend=i}
+   cam.position.set(0,.34,Math.max(4.3,5.32/cam.aspect));cam.lookAt(0,-.03,0);
+   const mult=cam.aspect>1.68?1.44:1;
+   roster.forEach((a,j)=>{
+    a.update(dt,0);a.group.position.x=(j-1)*.73*mult;
+    a.parts.head.rotation.y+=.13*Math.sin(2*t+j);a.group.rotation.y=(1-j)*.17+.06*Math.sin(t+.32*j)
+   });
+   collection.position.set(.17+.058*Math.sin(t),-.34+.047*Math.sin(2.12*t),.78);
+   collection.rotation.y=.31*Math.sin(t*2.12)+spin;spin*=Math.exp(-dt*3.45);
+   collection.scale.setScalar(owned?.85:.73);
+   rings[0].rotation.y=.66*Math.sin(t*1.3);rings[1].rotation.x=.64*Math.cos(t*1.5);
+   glints.forEach((o,j)=>{const a=j*2.41+.39*t;o.position.set(.13+Math.cos(a)*(.59+j*.019),-.09+Math.sin(a)*.71,.54);o.scale.setScalar((.43+.39*Math.sin(t*4+j))*Number(owned))});
+   renderer.render(sc,cam)
+  }
+  const ro=new ResizeObserver(()=>{dims();if(quiet)draw(0)});ro.observe(host);
+  const turn=()=>{if(!quiet){spin=Math.PI*2;for(const a of roster)a.act('wave')}};
+  host.addEventListener('click',turn);draw(0);
+  return {destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();host.removeEventListener('click',turn);
+   const geometry=new Set(),mats=new Set();sc.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)[o.material].flat().forEach(m=>mats.add(m))});
+   geometry.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());ink.map.dispose();
+   renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()
+  }}
+ }
+
  function done(){return scenes.slice(1).filter((_,i)=>record(i+1)).length}
  function btn(cls,label,click){return el('button',{type:'button',class:cls,text:label,on:{click}})}
  function tile(n){
@@ -79,6 +178,23 @@
   d.addEventListener('cancel',e=>{e.preventDefault();if(active){if(active.paused)active.resume();else active.pause()}else if(d.querySelector('.ex-hall'))d.close();else menu()});
   d.addEventListener('close',()=>{retire();active?.stop();d.remove();opener?.focus({preventScroll:true})},{once:true});
   function swap(...nodes){retire();d.replaceChildren(...nodes);d.scrollTop=0}
+  function cabinet(n=1){
+   const owned=stamped(n),k=badges();
+   const portrait=tile(n);portrait.classList.add('bo-theatre');portrait.dataset.n=n;
+   const card=el('section',{class:'bo-cabinet'},el('header',{},el('h2',{text:'탐험 배지'}),el('b',{text:k+' / 10'}),btn('ex-nav','목록',menu)),portrait);
+   const tray=el('div',{class:'bo-medals',role:'group','aria-label':'모험별 배지'});
+   for(let i=1;i<=10;i++){
+    const b=btn('bo-brass','',()=>{if(i!==n)cabinet(i)});
+    b.setAttribute('aria-pressed',i===n?'true':'false');
+    b.setAttribute('aria-label',i+'번 '+medals[i][0]+(stamped(i)?' 받음':' 도전'));
+    b.classList.toggle('earned',stamped(i));b.dataset.pin=i;b.append(pin(i),el('small',{text:String(i)}));tray.append(b)
+   }
+   const foot=el('footer',{},el('div',{},el('small',{text:(owned?'받았어요':'배지 도전')+'   ·   '+scenes[n][0]}),el('h2',{text:medals[n][0]})),
+    btn('ex-gold','모험 열기',()=>info(n)));
+   card.append(foot,el('p',{text:medals[n][1]}),tray);
+   swap(el('div',{class:'ex-center'},card));
+   spinner=requestAnimationFrame(()=>{spinner=0;if(portrait.isConnected)preview=exhibition(portrait,n,owned)});
+  }
   function menu(){
    const list=el('div',{class:'ex-grid'}),cleared=done();
    const hero=el('div',{class:'ex-summer-poster'},el('div',{class:'ex-series'},el('span',{text:'성경 탐험대'}),el('h2',{text:'바이블 온유'})));
@@ -91,9 +207,14 @@
     b.dataset.scene=n;
     b.append(tile(n),el('i',{text:String(n)}),el('div',{class:'ex-caption'},el('b',{text:scenes[n][0]}),el('small',{text:stats(n)})));
     if(record(n)){b.classList.add('ex-clear');b.firstChild.append(stars(n,record(n).best))}
+    if(stamped(n)){b.classList.add('bo-stamped');b.append(pin(n))}
     list.append(b);
    }
-   swap(el('div',{class:'ex-hall'},hero,el('div',{class:'ex-shelf'},head,list,cleared===10?btn('ex-gold ex-postcard','열 장면을 모두 완주했어!  기념사진 보기',postcard):null,el('div',{class:'ex-note',text:volatile?'이 브라우저에서는 창을 닫으면 도전 기록이 사라져요.':'성경에서 떠올린 창작 놀이 · 어느 장면부터 시작해도 좋아요.'}))));
+   const shelf=btn('bo-collection','',()=>{scroll=d.scrollTop;cabinet(medals.findIndex((q,i)=>q&&!stamped(i))>0?medals.findIndex((q,i)=>q&&!stamped(i)):1)});
+   const trio=el('div',{class:'bo-coins'}),earned=badges();
+   for(let i of [1,7,9])trio.append(pin(i));
+   shelf.append(trio,el('b',{text:'탐험 배지'}),el('span',{text:earned+' / 10'}),el('strong',{text:earned===10?'모두 모았어!  ›':'모아 보기  ›'}));
+   swap(el('div',{class:'ex-hall'},hero,el('div',{class:'ex-shelf'},head,shelf,list,cleared===10?btn('ex-gold ex-postcard','열 장면을 모두 완주했어!  기념사진 보기',postcard):null,el('div',{class:'ex-note',text:volatile?'이 브라우저에서는 창을 닫으면 도전 기록이 사라져요.':'성경에서 떠올린 창작 놀이 · 어느 장면부터 시작해도 좋아요.'}))));
    d.scrollTop=scroll;
   }
   function postcard(){
@@ -187,6 +308,7 @@
     n===5&&data.gates!=null?el('p',{text:'가족 '+data.delivered+'팀 도착 · 빛의 문 보너스 '+data.perfect+'회 · 고래의 응원 '+(data.tide?.waves||0)+'회'}):null,
     n===2?el('p',{text:'돌아온 양 '+(data.total||0)+'마리 · 완성한 목장 '+(data.wave||0)+'곳 · 콩이와 귀환 '+(data.dog?.bonuses||0)+'마리'}):null,
     done()===10?btn('ex-gold','탐험대 기념사진 보기',postcard):null,
+    stamped(n)?btn('ex-nav bo-trophy',medals[n][0]+'  ·  배지 보기',()=>cabinet(n)):null,
     el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
     el('div',{class:'ex-actions'},btn('ex-gold','다시 도전',()=>play(n,null,who,data.atmosphere)),n<10?btn('ex-nav','다음 모험',()=>info(n+1)):null,btn('ex-nav','목록',menu))))));
   }
@@ -221,6 +343,19 @@
     }
     label.title=scenes[n][0];strip.insertBefore(view,sound);wide(false);
    }
+   screen.style.setProperty('--bo-gem',medals[n][3]);
+   let mint=stamped(n),showUntil=0;
+   const gem=pin(n);gem.classList.toggle('owned',mint);
+   const title=strip.querySelector('.ex-name');title.prepend(gem);
+   const announce=el('div',{class:'bo-stamp',role:'status'});announce.hidden=true;
+   announce.append(pin(n),el('b',{text:medals[n][0]+' 배지 획득!'}));strip.append(announce);
+   function reward(){
+    if(!mint&&medals[n][2](r.data)){
+     mint=true;set('badge'+n,1);gem.classList.add('owned');
+     showUntil=r.elapsed+2.05;announce.hidden=false;
+    }
+    if(!announce.hidden&&r.elapsed>=showUntil)announce.hidden=true
+   }
    swap(screen);
    let raf=0,last=0,checkpoint=r.elapsed,game,stopped=false,overlay,tickSec=-1;
    const session=active={paused:false,stop,pause,resume};
@@ -242,7 +377,7 @@
     const delta=last>0?Math.max(0,(now-last)/1000):0;last=now;
     if(document.hidden||delta>3){pause();return}
     r.elapsed=Math.min(600,r.elapsed+delta);update();
-    game.tick(Math.min(delta,.1));
+    game.tick(Math.min(delta,.1));reward();
     if(stopped||session.paused)return;
     if(r.elapsed>=600){
      const best=record(n);

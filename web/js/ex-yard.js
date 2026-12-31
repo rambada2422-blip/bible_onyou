@@ -34,6 +34,73 @@
   catch(e){return old(host,api,s)}
   try{return yard(host,api,s,r)}catch(e){r.dispose();throw e}
  };
+ // The cat has its own job. It can fetch one bundle while the child works elsewhere.
+ function tabby(scene){
+  const add=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+  const root=add(scene),body=add(root),head=add(body,0,.495,.194),eyes=add(head),legs=[],tail=[];
+  const sphere=new T.SphereGeometry(1,14,10).toNonIndexed(),ear=new T.ConeGeometry(1,2,9).toNonIndexed();
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.78}),gs=[];
+  const tawny=0xd57224,chest=0xffedc2,cocoa=0x6a2914,gold=0xffbd37,cyan=0x08858c,coal=0x26171b;
+  function model(p,fn){
+   const vs=[],cs=[],ns=[],q=new T.Vector3(),m=new T.Object3D(),n=new T.Matrix3();
+   function piece(c,x,y,z,w,h,d,rz=0,rx=0,g=sphere){
+    const col=new T.Color(c),a=g.attributes;
+    m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,0,rz);m.updateMatrix();n.getNormalMatrix(m.matrix);
+    for(let i=0;i<a.position.count;i++){
+     q.fromBufferAttribute(a.position,i).applyMatrix4(m.matrix);vs.push(q.x,q.y,q.z);
+     q.fromBufferAttribute(a.normal,i).applyMatrix3(n).normalize();ns.push(q.x,q.y,q.z);
+     cs.push(col.r,col.g,col.b)
+    }
+   }
+   fn(piece);const g=new T.BufferGeometry();gs.push(g);
+   for(const [key,ar] of [['position',vs],['color',cs],['normal',ns]])g.setAttribute(key,new T.Float32BufferAttribute(ar,3));
+   const o=new T.Mesh(g,mat);p.add(o);
+  }
+  model(body,d=>{
+   d(tawny,0,.293,-.04,.167,.169,.325);d(chest,0,.297,.145,.138,.155,.106);
+   for(let i=0;i<3;i++)d(cocoa,0,.343,-.18+.104*i,.154,.121,.034);
+   d(cyan,0,.368,.145,.191,.059,.175);d(gold,0,.37,.297,.057,.062,.021);d(cyan,0,.37,.311,.034,.036,.011)
+  });
+  model(head,d=>{
+   d(tawny,0,.023,0,.244,.201,.195);d(chest,0,-.017,.027,.232,.157,.186);
+   for(const s of [-1,1]){
+    d(tawny,s*.104,.071,.089,.126,.135,.09,s*.4);
+    d(cocoa,s*.164,.196,0,.116,.155,.087,-s*.33,.08,ear);
+    d(0xffab96,s*.164,.199,.028,.082,.116,.087,-s*.33,.08,ear);
+    d(chest,s*.052,-.043,.201,.069,.054,.04);d(0xeb925a,s*.16,-.036,.166,.031,.013,.009);
+    d(cocoa,s*.049,.158,.123,.019,.065,.021,-s*.26,-.53);
+    for(let k=0;k<3;k++)d(0x994a26,s*.166,-.052+k*.022,.197,.105,.0025,.003,s*(k-1)*.16)
+   }
+   d(cocoa,0,.174,.116,.019,.054,.019,0,-.61);
+   d(0x79332b,0,-.03,.239,.032,.02,.016);d(0x8b3939,0,-.085,.208,.025,.015,.013)
+  });
+  model(eyes,d=>{for(const s of [-1,1]){
+   d(coal,s*.103,.044,.174,.058,.066,.031);d(0x33ada1,s*.103,.04,.181,.051,.056,.033);
+   d(coal,s*.103,.048,.194,.036,.05,.025);d(0xffffff,s*.103-.013,.072,.216,.013,.013,.006)
+  }});
+  for(let j=0;j<4;j++){
+   const leg=add(body,j%2?.103:-.103,.27,j<2?.14:-.222);legs.push(leg);
+   model(leg,d=>{d(tawny,0,-.085,0,.061,.14,.065);d(chest,0,-.207,.017,.066,.067,.076);d(chest,0,-.23,.043,.07,.043,.078)})
+  }
+  for(let j=0;j<9;j++){
+   const link=tail.length?add(tail[j-1],0,.061,0):add(body,0,.31,-.288);
+   model(link,d=>{d(j>=7?chest:j%3===1?cocoa:tawny,0,.03,0,.043,.068,.045)});tail.push(link)
+  }
+  const sheaf=add(head,0,-.085,.247);
+  model(sheaf,d=>{for(let i=0;i<11;i++)d(i%2?gold:0xc17a27,0,.014*sin(i*2),.025*cos(i*2),.216+(i%4)*.022,.009,.009,sin(i)*.174);d(0xab3b23,0,0,0,.041,.059,.053)});
+  const shade=new T.Mesh(new T.CircleGeometry(.28,24),new T.MeshBasicMaterial({color:0x623116,transparent:true,opacity:.36,depthWrite:false}));
+  shade.rotation.x=-PI/2;shade.position.y=.018;shade.scale.y=1.43;root.add(shade);sphere.dispose();ear.dispose();
+  let phase=0;
+  return {root,animate(t,dt,run,lift,bring,attention){
+   phase+=dt*run*16;body.position.y=lift+.041*run*abs(sin(phase));
+   body.rotation.x=.082*run*sin(phase*2);
+   head.rotation.y=attention?-.48+.16*sin(t*3):.14*sin(t*1.9);head.rotation.x=attention?-.3:-.08+.069*cos(t*3);
+   head.rotation.z=.088*sin(t*2.7);eyes.scale.y=(t+.18)%3.38<.102?.07:1;
+   for(const [i,leg] of legs.entries())leg.rotation.x=sin(phase+(i%2)*PI+(i>1?PI:0))*.86*run+(i>1?1:-1)*lift;
+   for(const [i,link] of tail.entries()){link.rotation.x=i?.16:-1.1;link.rotation.z=(i?.072:.32)*sin(t*3.25-i*.45);}
+   shade.material.opacity=.36-lift*.55;sheaf.visible=bring;
+  },dispose(){scene.remove(root);shade.geometry.dispose();shade.material.dispose();mat.dispose();gs.forEach(g=>g.dispose())}}
+ }
  function yard(host,api,s,renderer){
   const root=document.createElement('div');root.className='brick-yard';host.append(root);
   const events=new AbortController(),on=(node,type,fn)=>node.addEventListener(type,fn,{signal:events.signal});
@@ -66,7 +133,7 @@
   const next=()=>s.orderMold.find(i=>!(s.done&(1<<i)));
   const allowed=k=>!s.order||Number([...s.order].find(j=>need(+j)>0))===k;
   function reset(){
-   Object.assign(s,{v:1,round:stage,phase:0,knead:0,done:0,got:[0,0,0],clean:true,seed:floor(Math.random()*999999),gilt:false});
+   Object.assign(s,{v:1,catSent:false,round:stage,phase:0,knead:0,done:0,got:[0,0,0],clean:true,seed:floor(Math.random()*999999),gilt:false});
    const [,,,n,,pattern,dir]=lv();
    s.order=pattern==='mix'?shuffle(3).join(''):pattern;
    s.orderMold=dir==='zigzag'?[0,3,1,2]:dir==='shuffle'?shuffle(n):seq(n).map(i=>dir==='reverse'?n-1-i:i);
@@ -377,6 +444,7 @@
    const {x,y,moved}=drag;drag=null;
    if(moved){returnIn=1.85;return}
    ray.setFromCamera({x:x/w*2-1,y:1-y/h*2},cam);
+   if(available()&&ray.intersectObject(cat.root,true).length){summon();return}
    const v=ray.ray.intersectPlane(floorPlane,new T.Vector3());
    if(!v)return;
    for(let k=0;k<5;k++)if(eligible(k)&&hypot(v.x-sites[k][0],v.z-sites[k][1])<1.32){select(k);return}
@@ -527,6 +595,53 @@
    }
    persist();
   }
+  const cat=tabby(scene),paw=element('yard-paw',root,'button'),catPos=cat.root.position;
+  const pawIcon='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><ellipse cx="9" cy="5" rx="2.3" ry="3.3"/><ellipse cx="15" cy="5" rx="2.3" ry="3.3"/><path d="M5 18Q12 3 19 18Q21 24 12 21Q3 24 5 18"/></svg>';
+  paw.innerHTML=pawIcon+'<span>냥이 출동</span>';
+  const pet=s.tabby||(s.tabby={missions:0,job:-1}),toPile=sitePos(0);
+  catPos.set(pos.x+.76,0,pos.z-.07);
+  let run=0,bounce=0;
+  const working=()=>pet.job===s.batches&&pet.seed===s.seed;
+  const available=()=>!view&&!showCart&&eligible(0)&&!working()&&!powered()&&!s.catSent;
+  function summon(){
+   if(!ready()||!available())return;
+   pet.job=s.batches;pet.seed=s.seed;pet.back=false;s.catSent=true;
+   bounce=.45;api.fx('good');api.hint('냥이가 그루터기를 가져와요. 다른 재료도 찾아봐요!');
+  }
+  on(paw,'click',summon);
+  function follow(dt,t){
+   paw.hidden=!!(view||showCart||powered()||!working()&&!available());
+   paw.disabled=working();
+   pointText(paw.lastChild,working()?(pet.back?'가져와요!':'달려가요'):'냥이 출동');
+   cat.root.visible=!view&&!showCart;
+   const skip=working()&&!eligible(0);
+   if(skip)pet.job=-1;
+   const away=working()&&!pet.back,left=pos.x>4.3?-1:1;
+   const dx=(away?toPile.x:pos.x+left*(welcome?.76:.69))-catPos.x;
+   const dz=(away?toPile.z:pos.z+(welcome?-.07:.36))-catPos.z;
+   const gap=hypot(dx,dz),rate=min(1,dt*(working()?6.5:5.54)/max(.001,gap));
+   if(gap>.035){
+    catPos.x+=dx*rate;catPos.z+=dz*rate;
+    catPos.y=0;
+   }
+   if(working()&&gap<.41){
+    if(!pet.back){pet.back=true;bounce=.53;puff(0,8,catPos.x,.38,catPos.z)}
+    else{
+     pet.job=-1;pet.missions++;bounce=.6;api.fx('good');
+     s.got[0]|=1<<seq(lv()[0]).find(i=>!(s.got[0]&(1<<i)));
+     puff(0,15,catPos.x,.64,catPos.z);say('냥이가 그루터기를 가져왔어!',1.24);
+     if(!need(0)&&!need(1)&&!need(2)){s.phase=1;s.mixStart=api.time();if(travel>=0)stop()}
+     else if(travel===0&&!eligible(0))stop();
+     refresh()
+    }
+   }
+   run+=(min(1,gap*3)-run)*(1-Math.exp(-dt*14));
+   const a=gap>.2?atan2(dx,dz):welcome?-.17:atan2(pos.x-catPos.x,pos.z-catPos.z);
+   const yaw=cat.root.rotation.y;
+   cat.root.rotation.y+=atan2(sin(a-yaw),cos(a-yaw))*(1-Math.exp(-dt*10));
+   bounce=max(0,bounce-dt);
+   cat.animate(rm?1:t,dt,rm?0:run,rm?0:.22*sin(PI*clamp(bounce/.6,0,1)),working()&&pet.back,!working()&&gap<.18&&!welcome);
+  }
   const trip=window.BOYardTrip(T,root,renderer,host,api,s,bonus=>{
    resetInput();initialized=false;
    if(!s.phase&&!s.got.some(Boolean)&&api.stage()!==stage){stage=api.stage();reset()}
@@ -567,13 +682,13 @@
    shade.position.set(pos.x,.008,pos.z);
    sun.target.position.set(pos.x,.72,pos.z);sun.position.set(pos.x-8,13.72,pos.z+6);
    msg.style.top=showCart?'65%':'';
-   project();flutter(t);renderer.render(scene,cam);
+   follow(dt,t);project();flutter(t);renderer.render(scene,cam);
   }
   layout();refresh();persist();if(api.toRiver||s.onRiver)launch();tick(0);
   return {tick,destroy(){
    events.abort();watchPause.disconnect();ro.disconnect();resetInput();
    shade.material.dispose();shade.geometry.dispose();sun.shadow.dispose?.();
-   trip.destroy();wing.dispose();sounds.dispose();day.dispose();hut.dispose();people.dispose();
+   cat.dispose();trip.destroy();wing.dispose();sounds.dispose();day.dispose();hut.dispose();people.dispose();
    hero.dispose();tools.dispose();land.dispose();sky.dispose();
    sparkGeo.dispose();gold.dispose();clay.dispose();drop.dispose();renderer.dispose();root.remove()
   }}
