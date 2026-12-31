@@ -39,7 +39,7 @@ for(const [width,height] of sizes) {
  }
  assert.equal(await L('.hunt-stamp[data-ink=yes]').count(),3);await snap('won');
  await tap('.star-bonus');
- const stages=[[1,2,0,3,4,5,0],[0,1,2,3,4,2,0,3],[2,4,1,3,0,1,2,3,4,0]];
+ const stages=[[1,2,0,5,4,3,2],[0,1,2,3,4,2,0,3],[2,4,1,3,0,1,2,3,4,0]];
  for(const [i,steps] of stages.entries()){
   const node=n=>L('.star-node').nth(n);
   if(i===0){
