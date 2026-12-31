@@ -120,10 +120,11 @@ fs.writeFileSync(path.join(web, 'js/wilderness-data.js'),
 const fontCss = require('./font-css');
 // Both desktop and portable builds use the same two paintings. build-site
 // externalizes each data URL once, so the atlas is downloaded on demand.
-const passageCss = [read('css/passage.css'),read('css/prism.css'),read('css/ex-ten.css'),read('css/ex-yard.css')].join('\n')
+const passageCss = [read('css/passage.css'),read('css/prism.css'),read('css/ex-ten.css'),read('css/ex-yard.css'),read('css/ex-album.css')].join('\n')
   .replace(/\.\.\/assets\/(nile-horizon|journey-atlas|moonlit-nile|observatory|exodus-ten|flight-skies|camel-cover|summer-crown|summer-peaks|summer-storm|summer-trio|yard-dawn|river-stone)\.(webp|png)/g, (_,name,ext) =>
     'data:image/'+ext+';base64,' + fs.readFileSync(path.join(web,'assets',name+'.'+ext)).toString('base64'));
 const scripts = [
+  'js/ex-album.js',
   'js/cq-fallback.js',
   'js/content.js',
   'js/content-ex02-03.js',
@@ -222,6 +223,13 @@ const page = [
 ].join('\n');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 // Keep both deployed films outside the initial page. The offline package uses the same relative paths.
+// Keep music external so opening the shelf never downloads all ten tracks.
+const scoreDir = 'assets/score';
+fs.mkdirSync(path.join(root, 'dist', scoreDir), {recursive:true});
+for(let scene=1;scene<=10;scene++) {
+  const song=String(scene).padStart(2,'0')+'.mp3';
+  fs.copyFileSync(path.join(web,scoreDir,song),path.join(root,'dist',scoreDir,song));
+}
 const seaDir = 'assets/red-sea';
 fs.mkdirSync(path.join(root, 'dist', seaDir), {recursive: true});
 for (const file of ['red-sea.mp4', 'crossing-crowd.mp4', 'family.mp4', 'crowd-21.webp']) {

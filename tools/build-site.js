@@ -33,6 +33,10 @@ function build() {
   write('.nojekyll', '');
   write('assets/fonts/OFL.txt', fs.readFileSync(path.join(root,'web/assets/fonts/OFL.txt')));
   write('assets/three.LICENSE.txt', fs.readFileSync(path.join(root,'web3d/vendor/three.LICENSE')));
+  for (let n=1;n<=10;n++) {
+    const file='assets/score/'+String(n).padStart(2,'0')+'.mp3';
+    write(file,fs.readFileSync(path.join(dist,file)));
+  }
   const fixed = [
     ...Array.from({length:10}, (_,i) => 'videos/exodus-palace/' + String(i+1).padStart(2,'0') + '.mp4'),
     ...['02','03','05','06','07'].map(n=>'videos/exodus-plagues/plague-'+n+'.mp4'),

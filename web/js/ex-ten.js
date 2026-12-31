@@ -20,7 +20,7 @@
  const unit=n=>n===3?'장':'점';
  function read(key){
   try{if(!volatile)return JSON.parse(localStorage.getItem(ns+key)||'null')}catch(e){}
-  return cache.get(key)||null;
+  return cache.get(key)??null;
  }
  function set(key,value){
   cache.set(key,value);
@@ -148,18 +148,125 @@
   return el('div',{class:n===1?'ex-art ex-camel-art':n===3?'ex-art yard-photo':'ex-art','aria-hidden':'true',style:'--ex-x:'+((n-1)%2*100)+'%;--ex-y:'+Math.floor((n-1)/2)*25+'%'});
  }
  let soundContext;
- function fx(type){
+ function unlockAudio(){
+  if(!soundContext||soundContext.state==='closed')soundContext=new (window.AudioContext||window.webkitAudioContext)();
+  if(soundContext.state!=='running')soundContext.resume().catch(()=>{});
+  return soundContext;
+ }
+ function fx(type,overMusic=false){
   if(!window.OnyouCampaign?.sound())return;
   try{
-   const a=soundContext||(soundContext=new (window.AudioContext||window.webkitAudioContext)());
-   if(a.state==='suspended')a.resume().catch(()=>{});
+   const a=unlockAudio();
    const t=a.currentTime,f=a.createOscillator(),v=a.createGain();
    const low=type==='bad',length=type==='win'?.42:.17;
    f.type=low?'triangle':'sine';f.frequency.setValueAtTime(low?184:480,t);
    f.frequency.exponentialRampToValueAtTime(low?88:type==='win'?1290:820,t+length*.7);
-   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.049,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+length);
+   const peak=overMusic?.073:.049;
+   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(peak,t+.012);
+   if(overMusic)v.gain.exponentialRampToValueAtTime(.055,t+length*.22);
+   v.gain.exponentialRampToValueAtTime(.0001,t+length);
    f.connect(v).connect(a.destination);f.start(t);f.stop(t+length+.01);
   }catch(e){}
+ }
+ // 한 판에 한 곡만 스트리밍한다. 화면을 열어 둔 채 쉬면 재생 위치도 그대로 멈춘다.
+ function soundtrack(n,screen,host,session,voice){
+  const track=el('audio',{class:'ex-score-audio',preload:'none',loop:true,hidden:true,'aria-hidden':'true'});
+  const url='assets/score/'+String(n).padStart(2,'0')+'.mp3';
+  const title=window.BOExAlbum?.titles?.[n]||scenes[n][0];
+  let enabled=read('music')!==false,disposed=false,failed=false,blocked=false;
+  // 병거 소리와 말발굽이 함께 울리는 4번은 음악에 조금 더 여유를 둔다.
+  const base=n===4?.55:.64;
+  let input,gain,ctx,level=base,attempt=0;
+  screen.append(track);
+  const toggle=btn('ex-nav ex-music','',()=>{
+   if(failed){failed=false;track.removeAttribute('src')}
+   else enabled=!enabled;
+   set('music',enabled);sync();
+  });
+  toggle.setAttribute('aria-label','배경음악');
+  function label(){
+   toggle.setAttribute('aria-pressed',String(enabled));
+   const status=failed?'음악 다시 불러오기':!enabled?'음악 꺼짐':!window.OnyouCampaign?.sound()?'전체 음소거 중':'음악 켜짐';
+   toggle.textContent='♫  '+title+'  ·  '+status;
+   toggle.setAttribute('aria-description',title+' · '+status);
+  }
+  function setup(){
+   // 스트리밍 볼륨을 직접 조정할 수 없는 기기에서도 효과음 뒤로 음악을 살짝 낮춘다.
+   if(!ctx){
+    try{
+     ctx=unlockAudio();
+     if(location.protocol!=='file:'&&ctx.createMediaElementSource){
+      const bus=ctx.createGain();bus.connect(ctx.destination);
+      input=ctx.createMediaElementSource(track);
+      input.connect(bus);gain=bus;
+     }
+    }catch(_){/* Web Audio를 지원하지 않는 경우 기본 재생기를 사용한다. */}
+   }else if(ctx.state!=='running')ctx.resume().catch(()=>{});
+   if(gain){
+    const g=gain.gain,t=ctx.currentTime;
+    g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.setTargetAtTime(level,t,.04);
+   }else track.volume=level;
+  }
+  function hold(){
+   ++attempt;blocked=false;track.muted=true;track.pause();
+  }
+  function sync(){
+   if(disposed)return;
+   voice();label();
+   if(session.paused||!enabled||document.hidden||!window.OnyouCampaign?.sound()){hold();return}
+   if(!track.paused||failed)return;
+   const token=++attempt;
+   blocked=false;
+   if(!track.hasAttribute('src'))track.src=url;
+   function missed(error){
+    if(disposed||token!==attempt)return;
+    blocked=error?.name==='NotAllowedError'||error?.name==='AbortError';
+    failed=!blocked;label();
+   }
+   try{
+    setup();track.muted=false;
+    track.play()?.catch(missed);
+   }catch(e){missed(e)}
+  }
+  function gesture(){
+   if(session.paused||disposed||document.hidden||!enabled)return;
+   if(blocked||(!track.muted&&track.paused))sync();
+   else if(ctx&&ctx.state!=='running'&&!track.paused)ctx.resume().catch(()=>{});
+  }
+  function stored(event){
+   if(event.key===ns+'music'){enabled=read('music')!==false;sync()}
+  }
+  function duck(kind){
+   if(disposed||track.paused||track.muted)return false;
+   if(!gain)return true;
+   const g=gain.gain,t=ctx.currentTime,long=kind==='win';
+   g.cancelScheduledValues(t);
+   g.setTargetAtTime(level*(long?.46:.61),t,.011);
+   g.setTargetAtTime(level,t+(long?.29:.12),long?.20:.14);
+   return true;
+  }
+  function ending(seconds){
+   if(!gain||seconds>30)return;
+   const next=base*(seconds<=4?Math.max(0,seconds-1)/3:1.16);
+   if(next===level)return;
+   level=next;gain.gain.setTargetAtTime(level,ctx.currentTime,.36);
+  }
+  function dispose(){
+   disposed=true;hold();
+   window.removeEventListener('onyou-soundchange',sync);
+   window.removeEventListener('storage',stored);
+   host.removeEventListener('pointerup',gesture,true);
+   host.removeEventListener('keydown',gesture,true);
+   input?.disconnect();gain?.disconnect();
+   track.removeAttribute('src');track.load();track.remove();
+  }
+  window.addEventListener('onyou-soundchange',sync);
+  window.addEventListener('storage',stored);
+  host.addEventListener('pointerup',gesture,true);
+  host.addEventListener('keydown',gesture,true);
+  // play()는 시작 단추의 사용자 동작 안에서, 무거운 3D 장면을 만들기 전에 호출한다.
+  sync();
+  return {hold,sync,duck,ending,dispose,toggle};
  }
  function entry(){
   const b=btn('btn wide hub-first ex-open','',()=>open(b));b.id='ex-open';
@@ -171,6 +278,7 @@
   let active=null,scroll=0,preview,spinner=0;
   window.BOSummer?.warm(1);
   function retire(){
+   window.BOExAlbum?.stop?.();
    if(spinner)cancelAnimationFrame(spinner);
    spinner=0;preview?.destroy();preview=null;
   }
@@ -215,6 +323,7 @@
    for(let i of [1,7,9])trio.append(pin(i));
    shelf.append(trio,el('b',{text:'탐험 배지'}),el('span',{text:earned+' / 10'}),el('strong',{text:earned===10?'모두 모았어!  ›':'모아 보기  ›'}));
    swap(el('div',{class:'ex-hall'},hero,el('div',{class:'ex-shelf'},head,shelf,list,cleared===10?btn('ex-gold ex-postcard','열 장면을 모두 완주했어!  기념사진 보기',postcard):null,el('div',{class:'ex-note',text:volatile?'이 브라우저에서는 창을 닫으면 도전 기록이 사라져요.':'성경에서 떠올린 창작 놀이 · 어느 장면부터 시작해도 좋아요.'}))));
+   window.BOExAlbum?.mount?.(d.querySelector('.ex-shelf'),info);
    d.scrollTop=scroll;
   }
   function postcard(){
@@ -372,18 +481,19 @@
    swap(screen);
    let raf=0,last=0,checkpoint=r.elapsed,game,stopped=false,overlay,tickSec=-1;
    const session=active={paused:false,stop,pause,resume};
+   const music=soundtrack(n,screen,host,session,voice);
    const api={
     time:()=>r.elapsed,stage:()=>Math.min(10,1+Math.floor(r.elapsed/60)),score:()=>r.score,
     add:k=>{if(stopped||session.paused||!Number.isSafeInteger(k)||k<=0)return;r.score+=k;score.textContent=r.score+unit(n);
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)score.animate?.([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:210})},
-    toRiver,fx,hint:text=>{if(hint.textContent!==text)hint.textContent=text}
+    toRiver,fx:type=>{if(stopped||session.paused)return;fx(type,music.duck(type))},hint:text=>{if(hint.textContent!==text)hint.textContent=text}
    };
    function stash(){if(!stopped&&r.elapsed<600){set('run'+n,r);checkpoint=r.elapsed}}
    function update(){
     const left=Math.ceil(600-r.elapsed);
     if(left===tickSec)return;
     tickSec=left;timer.textContent=clock(600-r.elapsed);timer.classList.toggle('ex-late',left<=30);
-    bar.style.width=(r.elapsed/6)+'%';
+    bar.style.width=(r.elapsed/6)+'%';music.ending(left);
    }
    function frame(now){
     if(stopped||session.paused)return;
@@ -402,21 +512,22 @@
    }
    function pause(){
     if(stopped||session.paused)return;
-    session.paused=true;cancelAnimationFrame(raf);host.inert=strip.inert=true;stash();
+    session.paused=true;music.hold();cancelAnimationFrame(raf);host.inert=strip.inert=true;stash();
     const more=btn('ex-gold ex-resume','계속하기',resume);
-    overlay=el('div',{class:'ex-stop'},el('div',{},el('small',{text:scenes[n][0]}),el('h2',{text:'잠깐 쉬는 중'}),el('p',{text:'남은 시간 '+clock(600-r.elapsed)+'  ·  '+r.score+unit(n)}),
-      more,btn('ex-nav ex-leave',volatile?'목록으로 · 닫으면 사라져요':'저장하고 목록으로',()=>{stop();menu()})));
+    overlay=el('div',{class:'ex-stop'},el('div',{style:'max-height:100%;overflow-y:auto'},el('small',{text:scenes[n][0]}),el('h2',{text:'잠깐 쉬는 중'}),el('p',{text:'남은 시간 '+clock(600-r.elapsed)+'  ·  '+r.score+unit(n)}),
+      more,music.toggle,btn('ex-nav ex-leave',volatile?'목록으로 · 닫으면 사라져요':'저장하고 목록으로',()=>{stop();menu()})));
     screen.append(overlay);more.focus({preventScroll:true});
    }
    function resume(){
     if(!session.paused||stopped)return;
     overlay.remove();session.paused=false;host.inert=strip.inert=false;last=0;
+    music.sync();
     host.focus({preventScroll:true});raf=requestAnimationFrame(frame);
    }
    function visibility(){if(document.hidden)pause()}
    function stop(){
     if(stopped)return;
-    stash();stopped=true;cancelAnimationFrame(raf);active=null;
+    stash();stopped=true;music.dispose();cancelAnimationFrame(raf);active=null;
     document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pause);
     game?.destroy?.();
    }
