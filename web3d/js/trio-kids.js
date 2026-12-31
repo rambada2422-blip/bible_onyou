@@ -165,6 +165,16 @@
       '#include <tonemapping_fragment>'
     ].join('\n'));
   }
+  // 얼굴에는 주변에서 돌아오는 빛을 한 번 더 받아 역광에서도 눈과 입의 색을 유지한다.
+  function portrait(shader) {
+    sunEdge(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',[
+      'float fill = smoothstep(-.65, .8, normal.z);',
+      'vec3 bounce = diffuseColor.rgb * vec3(1.06,.97,.89);',
+      'gl_FragColor.rgb = mix(gl_FragColor.rgb,bounce,fill*.32);',
+      '#include <tonemapping_fragment>'
+    ].join('\n'));
+  }
   var matCache = {};
   function MAT(kind) {
     var key = kind + (srgb() ? 'L' : '');
@@ -341,12 +351,14 @@
     });
     blob(0, F.mouth.y - 0.06, F.mouth.w * 1.28, '#C45142', 0.52, 0.36);
     blob(-0.025, F.mouth.y - 0.087, F.mouth.w * 0.62, '#FFF3DB', 0.66, 0.18);
+    blob(-.031, F.nose.y+.052, .042, '#FFF8DA',.96,.56);
+    blob(.01, F.mouth.y-.109,.103, '#FFAE94',.34,.34);
     // 입
     drawMouth(g, X, Y, k, S, expr === 'smile' ? 'smile' : expr === 'wonder' ? 'o' : F.mouth.kind);
     // 눈
     [-1, 1].forEach(function (s) { drawEye(g, X, Y, k, S, s, expr); });
     // 눈썹
-    var b = F.brow, lift = expr === 'wonder' ? 0.04 : 0;
+    var b = F.brow, lift = expr === 'wonder' ? .057 : expr === 'attentive' ? .024 : 0;
     [-1, 1].forEach(function (s) {
       var x0 = s * (b.x - b.w / 2), x1 = s * (b.x + b.w / 2), y0 = b.y + lift + b.tilt * 0.5, y1 = b.y + lift - b.tilt * 0.5;
       g.fillStyle = b.color; g.beginPath();
@@ -362,7 +374,7 @@
     var m = S.face.mouth, x = m.w, y = m.y;
     g.save();
     if (kind === 'smile') {
-      g.strokeStyle = '#7E3B30'; g.lineWidth = 0.022 * k;
+      g.strokeStyle = '#7E3B30'; g.lineWidth = 0.027 * k;
       g.beginPath(); g.moveTo(X(-x), Y(y + m.up * 0.6));
       g.quadraticCurveTo(X(0), Y(y - 0.048), X(x), Y(y + m.up * 1.26)); g.stroke();
       g.strokeStyle = 'rgba(150,70,60,.35)'; g.lineWidth = 0.012 * k;     // 입꼬리 보조개, 아랫입술
@@ -382,7 +394,7 @@
       };
       path(); g.fillStyle = '#431419'; g.fill();
       g.save(); path(); g.clip();
-      g.fillStyle = '#C75D55'; g.beginPath(); g.ellipse(X(0), Y(y - dn * 0.78), x * 0.62 * k, dn * 0.405 * k, 0, 0, TAU); g.fill();    // 혀
+      g.fillStyle = '#E36C61'; g.beginPath(); g.ellipse(X(0), Y(y - dn * 0.78), x * 0.62 * k, dn * 0.405 * k, 0, 0, TAU); g.fill();    // 혀
       g.fillStyle = '#FFF9F2'; g.beginPath();                                                                                   // 윗니
       g.moveTo(X(-x), Y(y + up * 0.9)); g.lineTo(X(x), Y(y + up * 0.9)); g.lineTo(X(x * 0.81), Y(y + up * 0.07));
       g.quadraticCurveTo(X(0), Y(y - 0.058), X(-x * 0.75), Y(y + up * 0.07)); g.closePath(); g.fill();
@@ -418,16 +430,20 @@
     shape(); g.fillStyle = white; g.fill();
     g.save(); shape(); g.clip();
     var ix = cx - s * 0.012 + e.gaze[0], iy = cy + e.gaze[1], ir = e.iris;
+    if (expr === 'attentive') {
+      ix += S===SPEC.choeon ? -.063 : S===SPEC.hyu ? -.029 : -.068;
+      iy += S===SPEC.choeon ? .028 : S===SPEC.hyu ? -.056 : -.014;
+    }
     var gr = g.createRadialGradient(X(ix), Y(iy - ir * 0.3), ir * 0.1 * k, X(ix), Y(iy), ir * k);
-    gr.addColorStop(0, iris[0]); gr.addColorStop(0.62, iris[1]); gr.addColorStop(1, iris[2]);
+    gr.addColorStop(0, iris[0]); gr.addColorStop(0.58, iris[0]); gr.addColorStop(.81,iris[1]); gr.addColorStop(1, iris[2]);
     g.fillStyle = gr; g.beginPath(); g.arc(X(ix), Y(iy), ir * k, 0, TAU); g.fill();
-    g.fillStyle = '#140C08'; g.beginPath(); g.arc(X(ix), Y(iy + ir * 0.04), ir * 0.535 * k, 0, TAU); g.fill();
+    g.fillStyle = '#140C08'; g.beginPath(); g.arc(X(ix), Y(iy + ir * 0.04), ir * 0.493 * k, 0, TAU); g.fill();
     var sh = g.createLinearGradient(0, Y(cy + top), 0, Y(cy + top * 0.1));      // 윗눈꺼풀 그늘
     sh.addColorStop(0, 'rgba(70,40,30,.55)'); sh.addColorStop(1, 'rgba(70,40,30,0)');
     g.fillStyle = sh; g.fillRect(X(cx - rx * 1.2), Y(cy + top * 1.1), rx * 2.4 * k, top * k);
     g.fillStyle = '#FFFFFF';                                                     // 빛 둘 (두 눈 모두 왼쪽 위에서 빛을 받는다)
-    g.beginPath(); g.ellipse(X(ix - ir * 0.38), Y(iy + ir * 0.4), ir * 0.173 * k, ir * 0.21 * k, -0.4, 0, TAU); g.fill();
-    g.beginPath(); g.arc(X(ix + ir * 0.42), Y(iy - ir * 0.42), ir * 0.084 * k, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(X(ix - ir * 0.38), Y(iy + ir * 0.4), ir * 0.224 * k, ir * 0.259 * k, -0.4, 0, TAU); g.fill();
+    g.beginPath(); g.arc(X(ix + ir * 0.42), Y(iy - ir * 0.42), ir * 0.131 * k, 0, TAU); g.fill();
     g.restore();
     // 윗눈꺼풀 선 (바깥으로 갈수록 두껍다)
     g.fillStyle = '#24150F';
@@ -777,7 +793,7 @@
       var r=tRings[i], ang=v*TAU, x=r[1]*sp(Math.sin(ang),0.91);
       var hem=1-sstep(0.18,0.57,u), ripple=Math.sin(43*u+24*x);
       o.set(x,r[0]+hem*(x*0.208+0.004*ripple),
-        (r[2]+(0.005*ripple+0.014)*hem)*sp(Math.cos(ang),0.91));
+        (r[2]+(0.005*ripple+0.014)*hem*sstep(-.24,.73,Math.cos(ang)))*sp(Math.cos(ang),0.91));
     }, function (u,v,p) {
       var down = (shY - p.y)/H;
       var neckShade = g2((p.x-0.01)/0.08, (down-0.019)/0.045);
@@ -787,9 +803,9 @@
     // 목
     torso.loft([[shY - 0.01 * H, B.neck, B.neck * 0.95, 0, -0.004], [chinY + R * 0.3, B.neck * 0.98, B.neck * 0.95, 0, -0.006]], nn(10), function (u) { return mixC(S.skinSh, '#AC4F33', u * 0.75); });
     // 겉옷 껍데기: 앞이 열려 속옷(티셔츠)이 보인다
-    var jacket = { choeon: { col: '#C7432F', sh: '#9E3122', hem: hipY + 0.005 * H, open: 0.28, add: 0.012, sleeve: false },
-      hyu: { col: '#2F6E66', sh: '#22544E', hem: hipY - 0.012 * H, open: 0.32, add: 0.022, sleeve: true },
-      onwoo: { col: '#34467A', sh: '#26355E', hem: hipY + 0.0 * H, open: 0.36, add: 0.022, sleeve: true } }[id];
+    var jacket = { choeon: { col: '#DE432F', sh: '#9E3122', hem: hipY + 0.005 * H, open: 0.28, add: 0.012, sleeve: false },
+      hyu: { col: '#237E73', sh: '#22544E', hem: hipY - 0.012 * H, open: 0.32, add: 0.022, sleeve: true },
+      onwoo: { col: '#344F8A', sh: '#26355E', hem: hipY + 0.0 * H, open: 0.36, add: 0.022, sleeve: true } }[id];
     var top = torsoRings[7][0];
     var shellRings = fine(between(scaleRings(torsoRings, 1.06, 1.08, jacket.add), jacket.hem, top), 3);
     var jac = jacket;
@@ -850,9 +866,9 @@
       shell.loft([[top - 0.012, B.neck * 1.85, B.neck * 1.7, 0, -0.008], [top + 0.026 * H, B.neck * 1.7, B.neck * 1.55, 0, -0.01]], nn(14), jacket.sh, { a0: 0.5, a1: TAU - 0.5 });
       // 후드 끈 둘
       [-1, 1].forEach(function (s) {
-        var x = s * B.neck * 1.25, y0 = top + 0.01 * H, r0 = ringAt(y0 - 0.12 * H, scaleRings(torsoRings, 1.06, 1.08, jacket.add));
-        var cord = curve([[x, y0, B.neck * 1.4], [x * 1.1, y0 - 0.05 * H, r0[1] * 0.98], [x * 1.15 + s * 0.004, y0 - 0.13 * H, r0[1] + 0.006]], 6);
-        torso.tube(cord, 0.0045, '#EFE7D6', 5);
+        var x = s * B.neck * 1.17, y0 = top + 0.01 * H, r0 = ringAt(y0 - 0.12 * H, scaleRings(torsoRings, 1.06, 1.08, jacket.add));
+        var cord = curve([[x, y0, B.neck * 1.4], [x * 1.1, y0 - 0.05 * H, r0[1] + 0.019], [x * 1.15 + s * 0.004, y0 - 0.13 * H, r0[1] + 0.016]], 6);
+        torso.tube(cord, 0.006, '#FFF0CC', 6);
         metal.at(TR(cord[6].x, cord[6].y - 0.008, cord[6].z)).ell(0.006, 0.012, 0.006, '#BFB6A2', 6, 4); metal.at(null);
       });
       // 단추
@@ -886,12 +902,18 @@
     var py = lerp(waistY, shY, pack.y), backZ = -ringAt(py, shR)[1];
     var pz = backZ - pack.d * 0.5 - 0.004;
     var packAcc = new Acc(lite);
+    var leather = id==='choeon' ? '#4B351F' : id==='hyu' ? '#754222' : '#49291E';
+    var edgeLight = id==='choeon' ? '#D8BD6B' : id==='hyu' ? '#FFE39A' : '#E0A161';
+    var packBack = pz - pack.d*.5;
     packAcc.at(TR(0, py, pz)).rbox(pack.w, pack.h, pack.d, 4.5, function (u) { return mixC(pack.sh, pack.col, sstep(0, 0.4, u)); }, nn(16), nn(10));
     packAcc.at(TR(0, py + pack.h * 0.3, pz - 0.006)).rbox(pack.w * 1.03, pack.h * 0.48, pack.d * 1.06, 5, pack.sh, nn(16), 6);       // 덮개
     packAcc.at(TR(0, py - pack.h * 0.2, pz - pack.d * 0.5 - 0.012)).rbox(pack.w * 0.66, pack.h * 0.34, 0.04, 5, pack.hi, 12, 6);     // 앞주머니
     [-1, 1].forEach(function (s) {
       packAcc.at(TR(s * (pack.w * 0.5 + 0.014), py - pack.h * 0.08, pz)).rbox(0.035, pack.h * 0.45, pack.d * 0.7, 5, pack.hi, 10, 6);   // 옆주머니
-      metal.at(TR(s * pack.w * 0.18, py + pack.h * 0.08, pz - pack.d * 0.53 - 0.008)).rbox(0.022, 0.016, 0.006, 4, '#CFA552', 8, 4);  // 버클
+      // 옆주머니의 접힌 뚜껑과 놋쇠 똑딱이.
+      var sx = s*(pack.w*.5+.015);
+      packAcc.at(TR(sx,py+pack.h*.102,pz)).rbox(.042,.042,pack.d*.76,5,pack.sh,8,4);
+      packAcc.at(TR(sx+s*.021,py+pack.h*.105,pz)).ell(.003,.007,.007,'#E7B763',5,3);
     });
     packAcc.at(TR(0, py + pack.h * 0.55, pz + 0.01, 0, 0, PI / 2)).tube(curve([[-0.04, 0, 0], [0, 0.03, 0], [0.04, 0, 0]], 8).map(function (p) { return V(p.y, p.x, p.z); }), 0.007, pack.strap, 5);
     packAcc.at(null); metal.at(null);
@@ -901,9 +923,9 @@
       var pts = [], x0 = s * B.shW * 0.5;
       for (var k = 0; k <= 14; k++) {
         var t = k / 14, front = t < 0.55, y, z, x;
-        if (front) { y = lerp(lerp(waistY, shY, 0.32), shY + 0.012 * H, sstep(0, 1, t / 0.55)); x = x0 * lerp(1.12, 1, t / 0.55); var r = ringAt(y, shR); z = r[1] * Math.sqrt(Math.max(0, 1 - x * x / (r[0] * r[0]))) + 0.004; }
+        if (front) { y = lerp(lerp(waistY, shY, 0.32), shY + 0.012 * H, sstep(0, 1, t / 0.55)); x = x0 * lerp(1.12, 1, t / 0.55); var r = ringAt(y, shR); z = r[1] * Math.sqrt(Math.max(0, 1 - x * x / (r[0] * r[0]))) + 0.018 + .006*sstep(.22,.38,t); }
         else { var tb = (t - 0.55) / 0.45; y = lerp(shY + 0.012 * H, py + pack.h * 0.42, sstep(0, 1, tb)); x = x0 * lerp(1, 0.8, tb); var r2 = ringAt(y, shR); z = -r2[1] * Math.sqrt(Math.max(0, 1 - x * x / (r2[0] * r2[0]))) - 0.004 - tb * 0.02; }
-        if (Math.abs(t - 0.55) < 0.12) { var top2 = ringAt(shY, shR); y = Math.max(y, shY + 0.016 * H); z *= 0.9; }
+        if (Math.abs(t - 0.55) < 0.12) { var top2 = ringAt(shY, shR); y = Math.max(y, shY + 0.021 * H); z *= 0.94; }
         pts.push(V(x, y, z));
       }
       pts = curve(pts, 18);
@@ -939,6 +961,9 @@
     shell.loft([[top-0.049,B.neck*1.94,B.neck*1.98,0,0.014],
       [top+0.027,B.neck*1.79,B.neck*1.69,0,-0.002],
       [top+0.036,B.neck*1.73,B.neck*1.51,0,-0.002]],nn(16),neckline,{a0:0.58,a1:TAU-0.58});
+    // 어깨에서 목 뒤로 돌아가는 안단을 닫아 등 위 배경이 비치지 않게 한다.
+    shell.loft([[top-.034,B.shW*.985,B.depth*.978],[top+.001,B.shW*.82,B.depth*.91],
+      [top+.012,B.neck*1.75,B.neck*1.52]],nn(20),jacket.col,{a0:.69,a1:TAU-.69});
     // 목둘레, 양옆에서 접혀 올라가는 깃과 배낭 덮개의 이중 가죽 단.
     var rib = id === 'hyu' ? '#C8B79A' : '#B3966D';
     torso.tube(curve([[-B.neck*1.21,top,0.023],[-B.neck*0.85,top-0.016,B.depth*0.913],[0,top-0.022,B.depth*0.902],
@@ -954,15 +979,46 @@
         var x=s*(lerp(x0,neck*0.96,u)+neck*(0.127+0.89*u+0.7*Math.sin(u*PI))*v);
         o.set(x,y,lerp(z0+0.008,0.052,u)+0.019*Math.sin(u*PI)+0.006*Math.sin(v*PI));
       },function (u,v) {return mixC(jacket.sh,jacket.col,u*0.65+v*0.45);},false,s>0);
-      var packX=s*pack.w*0.22;
-      packAcc.at(TR(packX,py+pack.h*0.27,pz-pack.d*0.535-0.002)).rbox(0.032,pack.h*0.42,0.013,4,pack.strap,8,5);
-      metal.at(TR(packX,py+pack.h*0.114,pz-pack.d*0.535-0.011)).rbox(0.035,0.027,0.008,5,'#FFBD53',8,4);
-      packAcc.at(TR(packX,py+pack.h*0.114,pz-pack.d*0.535-0.016)).rbox(0.026,0.017,0.005,4,pack.strap,8,4);
+      // 버클과 조절 끈도 가방에 붙인다. 몸이 먼저 움직여도 덮개와 한 덩어리로 따라온다.
+      var packX=s*pack.w*.246, beltZ=packBack-.014;
+      packAcc.at(TR(packX,py+pack.h*.243,beltZ)).rbox(.032,pack.h*.474,.012,4,leather,8,4);
+      packAcc.at(TR(packX,py+pack.h*.112,beltZ-.007)).rbox(.043,.036,.009,5,'#F8C063',8,4);
+      packAcc.at(TR(packX,py+pack.h*.112,beltZ-.013)).rbox(.028,.022,.004,4,leather,6,4);
+      packAcc.at(TR(packX,py+pack.h*.11,beltZ-.016)).rbox(.005,.024,.003,3,'#F8CA73',4,2);
+      packAcc.at(TR(packX,py+pack.h*.338,beltZ-.006)).rbox(.003,pack.h*.244,.002,3,pack.hi,4,2);
+      packAcc.at(null);
+      var anchor = s*pack.w*.352;
+      packAcc.tube([V(anchor,py-pack.h*.27,pz-.024),V(anchor+s*.01,py-pack.h*.47,pz-.023),
+        V(anchor+s*.022,py-pack.h*.66,pz-.047)], [.013,.005],leather,4,V(0,0,1));
+      packAcc.at(TR(anchor+s*.022,py-pack.h*.66,pz-.047)).rbox(.03,.013,.013,4,'#B17739',6,3);
+      // 원화의 어깨끈이 허리 뒤쪽으로 감겨 들어가는 선.
+      var link = [strapPts[s][1],strapPts[s][0]];
+      for(var j=1;j<=9;j++){
+        var t=j/9, a=.53+1.46*t, y=link[1].y-t*.085, radius=ringAt(y,shR);
+        link.push(V(s*(radius[0]+.013)*Math.sin(a),y,(radius[1]+.022)*Math.cos(a)));
+      }
+      link.push(V(s*pack.w*.45,py-.105,pz+.03));
+      torso.at(null).tube(link,[.018,.005],pack.strap,6,function(p){return V(p.x,0,p.z).normalize();});
     });
     packAcc.at(null); metal.at(null);
-    packAcc.tube(curve([[-pack.w*0.4,py+pack.h*0.09,pz-pack.d*0.46],[0,py+pack.h*0.069,pz-pack.d*0.541],
-      [pack.w*0.4,py+pack.h*0.09,pz-pack.d*0.46]],8),0.004,pack.hi,5);
-    var chestMeshes = [torso.mesh(MAT('body')), shell.mesh(MAT('cloth')), packAcc.mesh(MAT('body')), metal.mesh(MAT('metal'))];
+    var pw=pack.w, ph=pack.h, flapZ=packBack-.010, pocketZ=packBack-.034;
+    packAcc.tube(curve([[-pw*.45,py+ph*.148,flapZ+.013],[-pw*.32,py+ph*.092,flapZ],
+      [0,py+ph*.073,flapZ],[pw*.32,py+ph*.092,flapZ],[pw*.45,py+ph*.148,flapZ+.013]],10),.004,edgeLight,5);
+    packAcc.at(TR(0,py-ph*.105,pocketZ)).rbox(pw*.58,.014,.004,5,leather,10,4);
+    packAcc.at(TR(pw*.185,py-ph*.142,pocketZ-.007,0,0,-.16)).rbox(.012,.035,.009,4,'#EAB65F',6,4);
+    // 가슴의 나침반 문양을 덮개의 금속 단추에 새긴다.
+    var badgeY = py+ph*.284;
+    packAcc.at(TR(0,badgeY,flapZ-.003,-PI/2)).loft([[-.004,.044,.044],[.002,.045,.045],
+      [.006,.04,.04],[.006,.0002,.0002]],16,edgeLight);
+    packAcc.at(TR(0,badgeY,flapZ-.01,-PI/2)).loft([[0,.037,.037],[.001,0,0]],16,leather);
+    packAcc.at(TR(0,badgeY,flapZ-.012)).grid(1,16,function(u,v,p,i,j){
+      var a=v*TAU, len=(j%2 ? .011 : (j%4 ? .023 : .033))*(1-u);
+      p.set(Math.sin(a)*len,Math.cos(a)*len,-.002*u);
+    },'#FFE396',true,false);
+    var packMesh=packAcc.mesh(MAT('body')), hinge=py+ph*.42;
+    packMesh.geometry.translate(0,-hinge,-pz);
+    packMesh.position.set(0,hinge-pivotY,pz); packMesh.name='trio-pack'; chest.add(packMesh);
+    var chestMeshes = [torso.mesh(MAT('body')), shell.mesh(MAT('cloth')), metal.mesh(MAT('metal'))];
     chestMeshes.forEach(function (m) { m.position.y = -pivotY; chest.add(m); });
 
     /* ---- 머리 ---- */
@@ -983,7 +1039,7 @@
       if (faceMats[expr]) return faceMats[expr];
       var map = faceMap(id, S, expr, lite);
       var m = new T.MeshStandardMaterial({ color: map ? 0xffffff : C(S.skin), map: map, roughness: 0.62, metalness: 0 });
-      m.onBeforeCompile = sunEdge;
+      m.onBeforeCompile = portrait;
       m.name = 'trio-face-' + id + '-' + expr;
       faceMats[expr] = m; return m;
     }
@@ -1114,7 +1170,7 @@
       var tel = new Acc(lite), telM = new Acc(lite);
       var rings = [[-0.02, 0.019], [0.07, 0.019], [0.072, 0.0165], [0.15, 0.0165], [0.152, 0.014], [0.22, 0.014]];
       telM.loft([[-0.11, 0.022, 0.022], [-0.1, 0.024, 0.024], [-0.09, 0.0215, 0.0215], [-0.02, 0.0205, 0.0205]].concat(rings.map(function (r) { return [r[0], r[1], r[1]]; })).concat([[0.222, 0.016, 0.016], [0.23, 0.016, 0.016], [0.231, 0.002, 0.002]]), 14, function (u) { return u > 0.4 && u < 0.5 ? '#9C7230' : '#C99A45'; });
-      tel.loft([[-0.075, 0.0225, 0.0225], [-0.03, 0.0225, 0.0225]], 14, '#5A3420');      // 가죽 손잡이
+      tel.loft([[-0.075, 0.0235, 0.0235], [-0.03, 0.0235, 0.0235]], 14, '#5A3420');      // 가죽 손잡이
       // 렌즈는 바깥(-Y)을 향한다. 끝단의 틈을 금속 테와 유리로 닫는다.
       telM.loft([[-0.112,0.019,0.019],[-0.11,0.0255,0.0255],[-0.101,0.025,0.025],[-0.097,0.022,0.022]],14,'#B98438');
       tel.loft([[-0.114,0,0],[-0.113,0.01,0.01],[-0.111,0.021,0.021]],14,
@@ -1124,6 +1180,11 @@
         var w = 0.021 - i*0.002;
         telM.loft([[y-0.008,w,w],[y-0.005,w+0.001,w+0.001],[y,w,w]],12,'#DEAF5B');
       });
+      [-.076,-.032,.009,.202].forEach(function(y,i){
+        var w=i<2 ? .024 : i===2 ? .021 : .016;
+        telM.loft([[y,w,w],[y+.003,w+.001,w+.001],[y+.006,w,w]],12,'#FFD982');
+      });
+      tel.loft([[.209,.016,.016],[.224,.018,.018],[.229,.016,.016]],12,'#64402D');
       var telG = new T.Group(), telIn = new T.Group(); telIn.add(telM.mesh(MAT('metal'))); telIn.add(tel.mesh(MAT('body')));
       telIn.position.set(0, -0.159, 0); telG.add(telIn); telG.position.set(0, -hand * 0.55, 0.0);
       propR.add(telG); parts.props.telescope = telG;
@@ -1135,6 +1196,10 @@
       [-0.05, -0.02, 0.01, 0.04].forEach(function (y) { nb.at(TR(0.014, y, -0.062, 0, 0, 0.7)).rbox(0.004, 0.014, 0.004, 3, '#7A5220', 4, 3); });
       nb.at(TR(0.014,0.019,0)).rbox(0.004,0.038,0.085,5,'#FFE2A4',8,4);
       nb.at(TR(0.016,0.019,0)).rbox(0.002,0.004,0.058,5,'#976431',8,4);
+      // 펼친 수첩의 왼쪽 표지는 등에서 한 번 더 꺾인다.
+      var leaf = TR(0,0,-.062,0,2.45,0);
+      nb.at(leaf.clone().multiply(TR(.005,0,.048))).rbox(.012,.169,.101,7,'#C88322',10,4);
+      nb.at(leaf.clone().multiply(TR(.015,0,.048))).rbox(.01,.157,.092,7,'#FFF3CB',10,4);
       nb.at(null);
       var nbG = new T.Group(), nbM = nb.mesh(MAT('body')); nbM.position.set(-0.046, 0.061, 0.007); nbG.add(nbM);
       nbG.position.set(0, -hand * 0.55, 0);
@@ -1149,14 +1214,17 @@
       bk.rbox(0.045, 0.21, 0.155, 9, '#6E3F23', 10, 6);
       bk.at(TR(0.002, 0, 0.004)).rbox(0.038, 0.2, 0.148, 12, '#F0E4C8', 10, 4);
       bk.at(TR(0, 0, -0.078)).rbox(0.05, 0.214, 0.014, 6, '#5A321C', 8, 4);
-      bk.at(TR(0.0235, 0.0, 0.0)).grid(1, 8, function (u, v, o) { var a = TAU * v, r = u < 0.5 ? (v * 8 % 2 < 1 ? 0.04 : 0.012) : 0; o.set(0, Math.cos(a) * r * (1 - u), Math.sin(a) * r * (1 - u)); }, '#8E5A34', false, true);
+      bk.at(TR(.024,.012,0)).grid(1,16,function(u,v,p,i,j){
+        var a=v*TAU,len=(j%2 ? .012 : j%4 ? .022 : .042)*(1-u);
+        p.set(.001*u,Math.cos(a)*len,Math.sin(a)*len);
+      },'#DFA655',true,false);
       // 책등 띠와 눌러 박은 가장자리. 책갈피의 붉은 끈은 카메라 쪽으로 보낸다.
       for (var band = -1;band <= 1;band += 2) {
         bk.at(TR(0,band*0.078,-0.078)).rbox(0.052,0.006,0.016,6,'#C58E4B',8,4);
       }
       bk.at(null);
-      bk.tube(curve([[0.023,0.075,-0.051],[0.023,0.088,0.061],[0.023,-0.086,0.061],[0.023,-0.086,-0.05]],15),
-        0.0015,'#AD7948',4);
+      bk.tube([V(.024,.082,-.057),V(.024,.082,.061),V(.024,-.082,.061),V(.024,-.082,-.057),V(.024,.082,-.057)],
+        .002,'#C78F50',4);
       bk.tube(curve([[0.0, -0.1, 0.03], [0.004, -0.14, 0.034], [0.0, -0.18, 0.03], [0.034, -0.212, 0.04]], 8), [0.0095, 0.0022], '#C23A2E', 4, V(1, 0, 0));
       var bkG = new T.Group(), bkM = bk.mesh(MAT('body')); bkM.position.set(-0.049, 0.061, 0.021); bkG.add(bkM);
       bkG.position.set(0, -hand * 0.5, 0);
@@ -1213,7 +1281,7 @@
       var shoeCol = id === 'choeon' ? L.boot : L.shoe, shoeSh = id === 'choeon' ? L.bootSh : L.shoeSh;
       var ALONG = TR(0, 0, 0, PI / 2, 0, 0);      // 고리를 앞(+z) 방향으로 쌓는다: 고리의 z = -높이
       function zr(f, hw, top, bot) { var y0 = sole + (bot == null ? soleH * 0.6 : bot), y1 = sole + top; return [heel + len * f, hw, (y1 - y0) / 2, 0, -(y0 + y1) / 2]; }
-      var body = [zr(-0.02, wid * 0.22, soleH + 0.02), zr(0.0, wid * 0.4, instep * 0.95), zr(0.12, wid * 0.46, instep * 1.0), zr(0.32, wid * 0.5, instep * 0.92),
+      var body = [zr(-.021,0,soleH+.004,soleH+.004),zr(-0.02, wid * 0.22, soleH + 0.02), zr(0.0, wid * 0.4, instep * 0.95), zr(0.12, wid * 0.46, instep * 1.0), zr(0.32, wid * 0.5, instep * 0.92),
         zr(0.55, wid * 0.53, instep * 0.78), zr(0.75, wid * 0.54, instep * 0.62), zr(0.88, wid * 0.5, instep * 0.54), zr(0.96, wid * 0.4, instep * 0.46), zr(0.995, wid * 0.24, instep * 0.34), zr(1.005, wid * 0.06, instep * 0.18)];
       ft.at(ALONG).loft(body, nn(16), function (u, v, p) {
         var hy = (p.y - sole - soleH) / instep, f = (p.z - heel) / len;
@@ -1242,7 +1310,7 @@
           V(wid*0.214,ly+0.31*zig,lz-zig*0.56),V(wid*0.357,ly-0.013,lz-zig)],0.0035,L.lace,5);
       }
       // 발목 둘레: 신발 몸통 위에서 발목을 감싸고 올라온다 (등산화 목 / 운동화 목 / 하이톱 목)
-      var cLow = sole + soleH + instep * 0.62, cTop = L.top;
+      var cLow = sole + soleH + instep * 0.32, cTop = L.top;
       ft.loft([[cLow, wid * 0.42, wid * 0.56, 0, heel * 0.32], [lerp(cLow, cTop, 0.55), rl * 0.94, rl * 1.0, 0, -0.008], [cTop - 0.008, rl * 0.98, rl * 1.03, 0, -0.006], [cTop, rl * 0.9, rl * 0.94, 0, -0.006]], nn(14),
         function (u) { return u > 0.55 ? L.pad : shoeCol; }, { e: 2.4 });
       if (id === 'choeon') {
@@ -1271,6 +1339,10 @@
     var rnd = rng({ choeon: 5, hyu: 9, onwoo: 13 }[id] + (opt.seed || 0));
     var st = { t: rnd() * 10, ph: 0, spd: 0, w: 0, run: 0, yaw: null, yawRate: 0, act: null, actT: 0, actLen: 0.9,
       blink: 1.5 + rnd() * 2, blinkOn: 0, expr: 'base', exprUntil: 0, hipH: 0, gait: 0, stepIdle: 0 };
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    var attention = 0, waiting = 0, bagSlide = 0, bagPitch = 0;
+    var beatStart = id==='choeon' ? 2.85 : id==='hyu' ? 1.32 : 4.78;
+    var beatCycle = id==='choeon' ? 8.32 : id==='hyu' ? 6.87 : 9.74;
     var Lmax = legLen * 0.985;
     var footAlign = new T.Quaternion(), footRot = new T.Euler(0,0,0,'YXZ');
     function ik(leg, z, y, hipH) {
@@ -1471,6 +1543,22 @@
       var idleLook = (1 - w) * (0.08 * Math.sin(st.t * 0.43) + 0.04 * Math.sin(st.t * 1.13));
       var lookUp = { choeon: 0.107, hyu: 0.078, onwoo: 0.049 }[id] * (1 - w);
       headG.rotation.set(-lean * 0.6 - lookUp + 0.02 * Math.sin(st.t * 0.7) * (1 - w) + 0.25 * act * (st.act === 'press' ? 1 : 0.4), clamp(st.yawRate * 0.12, -0.45, 0.45) - 0.12 * zn * w + idleLook - restAngle*ease*1.91, ease * ((id==='choeon' ? 0.249 : id==='hyu' ? 0.099 : 0.187) + 0.019*Math.sin(st.t*0.8)) - 0.014*sway*w);
+      // 가방은 어깨끈 위쪽을 축으로 발을 디딘 뒤 조금 늦게 따라온다.
+      var damp = 1-Math.exp(-dt*13), motion = reduce && reduce.matches ? 0 : 1;
+      var rebound = Math.sin(TAU*2*st.ph-.9) * w;
+      bagSlide += damp*(motion*(sway*w*.042 + clamp(st.yawRate*.033,-.082,.082))-bagSlide);
+      bagPitch += damp*(motion*(.013*breath*(1-w) + .032*w + .043*rebound)-bagPitch);
+      packMesh.rotation.set(bagPitch,0,bagSlide);
+      packMesh.position.y = hinge-pivotY + motion*(.0035*breath*(1-w)+.009*rebound);
+      // 지시받은 동작이 먼저다. 대기가 길어지면 최온은 먼 곳을, 휴는 수첩을, 온우는 옆 친구를 살핀다.
+      waiting = moving || st.act || st.expr!=='base' || !motion ? 0 : waiting+dt;
+      var beatTime = waiting%beatCycle - beatStart;
+      var observe = sstep(0,.61,beatTime)*(1-sstep(1.73,2.38,beatTime));
+      attention += (observe-attention)*(1-Math.exp(-dt*12));
+      var focus = attention*(1-act)*(1-w)*motion;
+      headG.rotation.x += focus*(id==='hyu' ? .43 : id==='choeon' ? -.121 : .1+.066*Math.sin(beatTime*5));
+      headG.rotation.y += focus*(id==='hyu' ? -.073 : id==='choeon' ? -.27 : -.36);
+      headG.rotation.z -= focus*(id==='choeon' ? .18 : .09);
       // 팔과 소품
       var A = lerp(0.55, 1.0, r) * clamp(st.spd / 1.1, 0.25, 1), k = 1 - w;
       poseArm(armL, k, A * zn, act, w);
@@ -1485,7 +1573,8 @@
       if (st.blink < 0) { st.blinkOn = 0.13; st.blink = 2.2 + rnd() * 3.2; }
       if (st.blinkOn > 0) st.blinkOn -= dt;
       if (st.exprUntil && st.t > st.exprUntil) { st.expr = 'base'; st.exprUntil = 0; }
-      setExpr(st.blinkOn > 0 && st.expr === 'base' ? 'blink' : st.expr);
+      var expression = focus > .18 && st.expr==='base' ? 'attentive' : st.expr;
+      setExpr(st.blinkOn > 0 && st.expr === 'base' ? 'blink' : expression);
     }
     function act(kind) { st.act = kind || 'reach'; st.actT = 0; st.actLen = kind === 'wave' ? 1.4 : 0.9; }
     function express(name, seconds) { st.expr = name || 'base'; st.exprUntil = seconds ? st.t + seconds : 0; }

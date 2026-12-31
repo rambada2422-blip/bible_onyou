@@ -192,7 +192,74 @@
     // 예전 기록(walked 없음)도 이미 걸은 흔적(다른 단계·본 장소·입구에서 먼 자리)이 있으면 다시 띄우지 않는다.
     const BODY = 1.7;
     let walked = true, travelled = 0, from = null;
+    // 선택 놀이. 마을 기록이나 원정 진도에는 어떤 보상도 쓰지 않는다.
+    const garden=V().garden, gardenKey='bo:goshen:butterflies:v1';
+    const destinations=garden.flowers.map(spot=>({...spot,guide:V().yardGuide({c:spot.c,r:spot.row})}));
+    const badge=document.createElement('button');
+    badge.id='gs-wings';badge.type='button';badge.setAttribute('aria-haspopup','dialog');
+    const mark='<svg aria-hidden="true" viewBox="0 0 40 34"><g fill="#ffbe26" stroke="#fff3b2" stroke-width="1.6" stroke-linejoin="round"><path d="M20 16C6-2 -3 0 4 13L10 18C0 26 10 38 20 22C30 38 40 26 30 18L36 13C43 0 34-2 20 16Z"/></g><path stroke="#68341b" stroke-width="2.7" stroke-linecap="round" d="M20 14V25M5 8L10 11M35 8L30 11M12 25L14 23M28 25L26 23"/><path stroke="#ffecaa" fill="none" stroke-width="1.7" d="M20 15Q18 6 13 5M20 15Q22 6 27 5"/></svg>';
+    document.querySelector('#gs-stick').after(badge);
+    let guiding=false, ephemeral=false;
+    const target=()=>guiding&&destinations.find(s=>!(s.bit&garden.found));
+    const score=()=>destinations.filter(s=>s.bit&garden.found).length;
+    const readGarden=()=>{
+      const data=JSON.parse(localStorage.getItem(gardenKey));
+      return Number.isInteger(data?.mask)&&data.mask>=0&&data.mask<=7?data:null;
+    };
+    try{
+      const data=readGarden();garden.found=data?.mask||0;garden.still=data?.still===true;
+    }catch(_){ephemeral=true;}
+    function refreshBadge(){
+      if(garden.found===7)guiding=false;
+      badge.dataset.guide=String(guiding);badge.dataset.done=String(garden.found===7);
+      badge.innerHTML=mark+'<span><b>'+(garden.found===7?'꽃등':'나비')+'</b> '+score()+'/3</span>';
+      badge.setAttribute('aria-label','황금 나비 찾기 · '+score()+'마리 발견');
+      document.documentElement.classList.toggle('gs-garden-still',garden.still);
+      lastHud='';goalKey='';
+    }
+    function saveGarden(){
+      try{
+        garden.found|=readGarden()?.mask||0;
+        localStorage.setItem(gardenKey,JSON.stringify({mask:garden.found,still:garden.still}));ephemeral=false;
+      }catch(_){ephemeral=true;}
+      refreshBadge();
+    }
+    function openGarden(){
+      const done=garden.found===7;
+      const resume=enabled=>{guiding=enabled; refreshBadge(); back();};
+      show('garden',{eyebrow:'『탐험대 이야기』 · 선택 놀이',title:done?'마을에 꽃등이 켜졌어요!':'황금 나비 찾기 · '+score()+'/3',
+        mount:box=>{
+          const list=document.createElement('div');list.className='gs-garden-list';
+          for(const s of destinations){
+            const row=document.createElement('div');row.className=s.bit&garden.found?'found':'';
+            row.innerHTML=mark+'<span>'+s.name+'</span><b>'+(s.bit&garden.found?'찾았어요':'찾아봐요')+'</b>';list.append(row);
+          }
+          box.append(list);
+          para(box,done?'세 곳에 꽃이 피었어요. 골목과 천막에 켜진 꽃등을 찾아보세요.':'나비 가까이 걸어가면 꽃이 피어요. 세 마리를 모두 찾으면 마을에 꽃등이 켜져요!');
+          if(ephemeral)para(box,'이 기기에서는 지금 찾은 나비를 저장할 수 없어요.');
+          const label=document.createElement('label'),toggle=document.createElement('input');
+          label.className='gs-garden-still-choice';toggle.type='checkbox';toggle.checked=garden.still;
+          toggle.addEventListener('change',()=>{garden.still=toggle.checked;saveGarden();});
+          label.append(toggle,'나비와 불빛 움직임 줄이기');box.append(label);
+        },
+        choices:done?[choose('마을 둘러보기',back)]:[choose(guiding?'계속 찾기':'나비 길 안내',()=>resume(true)),choose('마을 탐험하기',()=>resume(false))],onClose:back});
+    }
+    badge.addEventListener('click',()=>{if(!panel&&!conflict&&!disposed)openGarden();});
+    refreshBadge();
+    function collect(next){
+      if(!next.moving||garden.found===7)return;
+      for(const s of destinations){
+        if((garden.found&s.bit)||Math.hypot(next.x-s.x,next.z-s.z)>.9)continue;
+        garden.found|=s.bit;garden.lit|=s.bit;saveGarden();
+        const done=garden.found===7;
+        sound.effect?.(done?'done':'find');
+        say((done?'세 마리를 다 찾았어요! 마을에 꽃등이 켜졌어요.':s.name+'에 꽃이 피었어요! 나비 '+score()+'/3')+(ephemeral?' 이번에만 기억해요.':''),4500);
+        break;
+      }
+    }
     function objective() {
+      const next=target();
+      if(next)return next.name+' 나비에게 걸어가요. ('+score()+'/3)';
       if (saved.step === 'return') return words.back[band];
       if (info?.near === 'yard') return words.atYard[band];
       return words.objective[band];
@@ -200,6 +267,8 @@
     const goalList = [V().goalSpots.yard];
     const guide = V().yardGuide();
     function nextTurn() {
+      const spot=target();
+      if(spot&&info)return spot.guide(info.x,info.z)||spot;
       return info && band === 'young' ? guide(info.x,info.z) : goalList[0];
     }
     function showWay(seconds) {
@@ -221,9 +290,9 @@
     function paint() {
       if (panel || conflict) return;
       const now = performance.now(), label = action();
-      const list = goalList;
-      if (!goalKey) { goalKey = 'yard'; world.setGoals(list); }
-      const turn = band === 'young' && saved.step === 'explore' && info?.near !== 'yard' && info ? nextTurn() : null;
+      const spot=target(),list=spot?[spot]:goalList;
+      if (!goalKey) { goalKey = spot?'garden':'yard'; world.setGoals(list); }
+      const turn = info && (spot || (band === 'young' && saved.step === 'explore' && info.near !== 'yard')) ? nextTurn() : null;
       const edges = info?.pointing ? [] : (turn ? [turn] : list).map(g => world.project(g.x, g.z)).filter(v => v.x < .05 || v.x > .95 || v.y < .14 || v.y > .86).map(v => ({x: +v.x.toFixed(2), y: +v.y.toFixed(2)}));
       const patch = {visible: true, edges, trailStamps:trophies(), tier: band, actor: '고센 마을', objective: objective(),
         coach: walked || saved.step !== 'explore' ? '' : words.coach,
@@ -421,6 +490,7 @@
       // 퍼즐을 풀고 돌아온 첫 화면: 마당 곁 자리를 한 번 그려 자리·소리 구역을 정한 뒤 기록 창을 연다.
       if (recordFirst) { recordFirst = false; if (!disposed) record(); return; }
       if (panel || document.hidden || disposed) return;
+      collect(next);
       if (next.moving) { idle = performance.now(); saved.pos = {x: next.x, z: next.z}; }
       if (!walked) {
         // 실제로 움직인 프레임의 거리만 더한다 (한 프레임 최대 0.5: 자리 옮김은 걸음이 아니다).
@@ -463,7 +533,7 @@
     else back();
     // 이미 걸어 본 마을 기록(첫걸음 안내가 없음)이면 들어오자마자 알린다.
     if (!recordFirst && walked) showLead();
-    return {frame, refreshSound() { if (!panel && !recordFirst) paint(); }, dispose() { save(); disposed = true; events.abort(); }, get step() { return saved.step; }};
+    return {frame, refreshSound() { if (!panel && !recordFirst) paint(); }, dispose() { save(); disposed = true; badge.remove(); events.abort(); }, get step() { return saved.step; }};
   }
   window.VillageMission = {start, key};
 })();

@@ -338,3 +338,29 @@ span.gs-stamp-photo {background:repeating-linear-gradient(-45deg,#f1e8cf 0 6px,#
   .gs-sheet-content:not(:has(> .gs-mount)) > .gs-photo-focus > .gs-photo.expanded {height:calc(94dvh - 7.8rem);aspect-ratio:auto;object-fit:contain}
   .gs-sheet-content:has(> :is(.gs-photo,.gs-photo-focus)):not(:has(> .gs-mount)) > blockquote {display:flow-root}
 }
+
+/* 고센 마을 선택 놀이. 조이스틱과 행동 단추 사이의 남은 폭만 쓴다. */
+#gs-wings {pointer-events:auto;touch-action:manipulation;display:flex;gap:.3rem;align-items:center;justify-content:center;min-width:48px;min-height:48px;flex:0 1 auto;padding:.3rem .6rem;line-height:1.2;border-radius:24px;background:#1b433bfa;border:2px solid #ffe69b;box-shadow:0 3px 0 #83532a,0 4px 9px #42261f54;color:#fff6ce;font-weight:800;font-size:.88rem;white-space:nowrap;margin-bottom:4px}
+#gs-wings svg,.gs-garden-list svg {width:31px;height:28px;flex:none}
+#gs-wings[data-guide=true],#gs-wings[data-done=true] {background:#883917;color:#fffadc;border-color:#fff6bd}
+.gs-garden-list {display:grid;gap:.34rem;margin:.4rem 0 .8rem}
+.gs-garden-list div {display:flex;align-items:center;gap:.5rem;border-radius:12px;padding:.42rem .6rem;background:#f2e5c7;color:#543d2b;font-weight:750}
+.gs-garden-list div.found {background:#245346;color:#fff3be}
+.gs-garden-list div:not(.found) svg {filter:sepia(.8) brightness(.76)}
+.gs-garden-list b {margin-left:auto;font-size:.8rem}
+.gs-garden-still-choice {display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:.88rem;font-weight:700}
+.gs-garden-still-choice input {width:20px;height:20px;accent-color:#185645}
+@media(max-width:440px){
+  #gs-wings {flex-direction:column;gap:0;padding:.25rem .5rem;border-radius:16px;font-size:.78rem}
+  .gs-village .gs-nav-tools .gs-nav {flex-direction:column;padding:.18rem .4rem;line-height:1.12;gap:1px}
+  .gs-village .gs-nav-tools .gs-nav svg {width:1rem;height:1rem}
+  .gs-village .gs-topbar .gs-atlas {flex-direction:column;padding:.15rem .4rem;font-size:12px;gap:0}
+  .gs-village #gs-paper-puzzle {font-size:12px}
+}
+@media(max-width:370px){
+  #gs-wings b {display:none}
+  #gs-wings {min-width:46px;padding:.28rem}
+  .gs-village .gs-controls {gap:.32rem}
+  .gs-village .gs-actions {max-width:calc(100% - 145px)}
+  .gs-village #gs-paper-puzzle {padding:.15rem}
+}

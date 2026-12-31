@@ -47,7 +47,7 @@ window.BO3D = window.BO3D || {};
   function terrain() {
     var g = new T.PlaneGeometry(460, 420, 160, 150); g.rotateX(-Math.PI / 2);
     var pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new T.Color();
-    var green = new T.Color('#8EA85C'), green2 = new T.Color('#A9B66A'), sand = new T.Color('#DCC48E'), bed = new T.Color('#B79C74'), bedWet = new T.Color('#9C8463'), far = new T.Color('#C9B98E'), hill = new T.Color('#A996A6');
+    var green = new T.Color('#559767'), green2 = new T.Color('#a7b755'), sand = new T.Color('#e9c573'), bed = new T.Color('#b0774e'), bedWet = new T.Color('#805145'), far = new T.Color('#C9B98E'), hill = new T.Color('#A996A6');
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i), z = pos.getZ(i) - 60; pos.setZ(i, z);
       var y = height(x, z); pos.setY(i, y);
@@ -57,6 +57,11 @@ window.BO3D = window.BO3D || {};
       if (z < -24) c.lerp(far, sm(-24, -90, z) * 0.8);
       if (y > 7) c.lerp(hill, sm(7, 24, y));
       if (d > 0.02) c.lerp(n > 0.55 ? bedWet : bed, sm(0.02, 0.6, d));
+      if (z > 9 && z < 40) {
+        var track = 1 - sm(.8,3.6,Math.abs(x+3+1.7*Math.sin((z-22)*.38)));
+        c.lerp(sand, track*.67 + .12*n);
+      }
+      if (d > .7) c.multiplyScalar(.96+.13*Math.sin(z*1.6+.04*x+3*n));
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new T.BufferAttribute(col, 3));
@@ -67,10 +72,10 @@ window.BO3D = window.BO3D || {};
   }
   function sky() {
     var g = new T.SphereGeometry(520, 24, 16), pos = g.attributes.position, col = new Float32Array(pos.count * 3);
-    var top = new T.Color('#5E9FCB'), mid = new T.Color('#BFE1E6'), hor = new T.Color('#F1E7C4'), c = new T.Color();
+    var top = new T.Color('#2763b1'), mid = new T.Color('#6cc7e2'), hor = new T.Color('#ffedc4'), c = new T.Color();
     for (var i = 0; i < pos.count; i++) {
       var t = pos.getY(i) / 520;
-      if (t > 0.16) c.copy(mid).lerp(top, sm(0.16, 0.85, t)); else c.copy(hor).lerp(mid, sm(-0.02, 0.16, t));
+      if (t > 0.16) c.copy(mid).lerp(top, sm(0.16, 0.6, t)); else c.copy(hor).lerp(mid, sm(-0.02, 0.16, t));
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new T.BufferAttribute(col, 3));
@@ -88,8 +93,11 @@ window.BO3D = window.BO3D || {};
     var M2 = BO3D.models2 || {}, M = BO3D.models || {};
     var scene = new T.Scene(), ups = [], i, o;
     scene.background = new T.Color('#F1E7C4');
-    scene.fog = new T.Fog('#E9E6CC', 70, 330);
-    scene.add(sky()); scene.add(terrain());
+    scene.fog = new T.Fog('#f0dcc5', 96, 360);
+    var ground = terrain();
+    scene.add(sky()); scene.add(ground);
+    BO3D.world.groundHeight(ground,460,420,160,150,-60);
+    BO3D.world.landscape(scene, ground, true);
     scene.add(new T.HemisphereLight('#DCEFF2', '#9FA86A', 0.66));
     var sun = new T.DirectionalLight('#FFF0CF', 0.74);
     sun.position.set(30, 50, 34); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
@@ -148,6 +156,10 @@ window.BO3D = window.BO3D || {};
     put(city, JP.jericho[0], JP.jericho[1]);
     var r = BO3D.world ? BO3D.world.rng(909) : function () { return Math.random(); };
     for (i = 0; i < 26; i++) { if (!M2.palm) break; o = M2.palm(i); put(o, JP.jericho[0] + (r() * 2 - 1) * 70, JP.jericho[1] + 14 + r() * 40); }
+    if (M2.palm) [[-19,-24,1.28],[-15,-28,.95],[12,-26,1.17],[16,-28,1.4],[-22,-44,1.1],[28,-46,1.2],[55,-29,.88],[-59,-27,1.2],[86,-40,1.5],[82,-49,.93],[109,-33,1.3],[71,-26,1.1],[-95,-41,1.2]].forEach(function (p,i) {
+      var tree = M2.palm(511+i);
+      tree.scale.setScalar(p[2]); put(tree,p[0],p[1],-.11);
+    });
     /* 추수 때(수 3:15)의 곡식밭과 강가의 풀. 본문에 직접 나오지는 않는 풍경이라 조금만 둔다. */
     for (i = 0; i < 10; i++) { if (!M2.reeds) break; o = M2.reeds(i); put(o, -80 + r() * 170, i % 2 ? 9.0 + r() * 0.5 : -21.3 - r() * 0.8); o.rotation.y = r() * 6; }
     for (i = 0; i < 12; i++) { if (!M2.grain) break; o = M2.grain(i); put(o, 22 + (i % 6) * 4.4, 15 + (i < 6 ? 0 : 4.6)); }

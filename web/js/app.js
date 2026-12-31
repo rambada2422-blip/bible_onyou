@@ -632,11 +632,11 @@
   }
   function renderTitle() {
     var resume = titleResume();
-    var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '탐험 시작')
+    var main = !resume ? el('button', { class: 'btn wide', id: 'title-main', on: { click: renderSetup } }, '이야기 모드')
       : resume.campaign ? campaignButton()
       : el('button', { class: 'btn wide', id: 'title-main', 'aria-describedby': 'title-where', on: { click: function () { resume.go(); } } }, '이어서 탐험하기');
     var where = resume && !resume.campaign ? el('p', { class: 'title-where', id: 'title-where', text: '지난번 · ' + resume.where }) : null;
-    var more = [resume && resume.campaign ? null : campaignButton(), field3DLink(false), field3DLink(true), riverbankLink(), goshenLink(),
+    var more = [BO.prism.entry(true), resume && resume.campaign ? null : campaignButton(), field3DLink(false), field3DLink(true), riverbankLink(), goshenLink(),
       el('button', {class:'btn wide', on:{click:openExpedition}}, '구름을 따라 · 출애굽기 원정'),
       app.wilderness.inMountain() ? el('button', {class:'btn wide', on:{click:app.openSinai}}, '시내산 본편 이어 보기') : null,
       app.state.wilderness ? el('button', {class:'btn wide', on:{click:app.openWilderness}}, '광야 본편 이어 보기') : null,
@@ -652,10 +652,10 @@
         el('div', { class: 'eyebrow', text: '출애굽기 편' }),
         el('h1', { class: 'game-title', 'aria-label':'성경 탐험대' },
           el('span',{'data-ink':'성경',text:'성경'}),' ',el('span',{'data-ink':'탐험대',text:'탐험대'})),
-        el('p', { class: 'game-sub', text: '타임머신을 타고 성경의 그 자리로' })),
+        el('p', { class: 'game-sub', text: '나일강부터 성막까지 달려 봐!' })),
       launchArt(main),
       el('div', { class: 'title-actions' },
-        firstButton(main), where,
+        BO.exodusTen.entry(), where, (main.classList.add('ex-story'), main),
         el('details', { class: 'title-more', id: 'title-more', on: { toggle: function (e) {
           if (e.target.open) e.target.scrollIntoView({ block: 'nearest' });
         } } },
@@ -799,7 +799,7 @@
         pin('sinai', '시내산', icon('cloud'), earned('sinai'), function () { app.openSinai(); }),
         pin('lab', '연구실', pic('timemachine', '', ''), campaign?.roadStatus().done.lab, function () { renderLab(renderHub); })),
       el('p',{class:'entry-signal',text:kitSignal(kitRecord(app.state.tier))}),
-      BO.starTrails.button(app.state.tier,app.state.char));
+      BO.prism.entry(true), BO.starTrails.button(app.state.tier,app.state.char));
   }
   // 모형 시험표는 나이별로 남긴다. 원정 부품·도감과 다음 목적지는 건드리지 않는다.
   var equipment = [

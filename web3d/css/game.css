@@ -375,3 +375,14 @@ button.dexcell.ask:active { transform: scale(.98); }
   .overlay3.setup3 .char .avatar { width:44px; height:44px; }
   .overlay3.setup3 .char .nm { font-size:16px; }
 }
+
+@media (min-width:760px) and (orientation:landscape) {
+  body .g3 { width:100%; max-width:min(100vw,180vh); }
+  .g3 .sheet, .g3 .overlay3.sheet3 .sheet { max-width:min(760px,96vw); margin-inline:auto; }
+  .g3 .hud3 .obj { max-width:min(72vw,820px); }
+  .g3 .dexgrid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+}
+@media (min-width:760px) and (min-height:540px) and (orientation:landscape) {
+  .g3 .hud3 .toast3 { align-self:flex-start; max-width:min(540px,59%); }
+  .g3 .hint { top:12px; bottom:auto; right:var(--gutter-r); left:auto; transform:none; max-width:42%; }
+}

@@ -1,5 +1,5 @@
 // 2차-02 · 처음 화면과 첫째 재앙 두 입구 (원정 놀이 검증 2차 8·9번).
-// 9  처음 화면의 큰 단추는 하나다: 저장이 없으면 '탐험 시작', 원정을 시작했으면 '열 재앙 원정 이어 하기 · ○째 재앙',
+// 9  열 가지 모험 옆의 이야기 단추는 저장이 없으면 '이야기 모드', 원정을 시작했으면 '열 재앙 원정 이어 하기 · ○째 재앙',
 //    2D 저장만 있으면 '이어서 탐험하기' + '어디까지' 한 줄. 나머지 입구는 '다른 탐험' 접기 안에 있다.
 // 8  원정의 첫째 재앙은 '강기슭 → 나일강 부두'로 이어진다. 강기슭을 마치면 부두로 가고, 부두를 마쳐야 둘째 재앙이 열린다.
 // 3  예전 저장(1차 전)으로 들어와도 막히지 않는다. 부두를 이미 마친 저장은 그대로 인정한다.
@@ -27,10 +27,16 @@ async function newPage(browser, viewport, errors) {
   p.on('pageerror', e => errors.push(e.message));
   return { context, p };
 }
-// 처음 화면에서 접기 밖에 보이는 큰 단추의 수와 이름.
+// 열 가지 모험 입구를 확인하고 기존 이야기로 가는 단추의 수와 이름을 검사한다.
 async function bigButtons(p) {
   await p.locator('#title-more').waitFor({ state: 'attached' });
-  return p.locator('.title-actions > button.btn').evaluateAll(list => list.filter(b => b.offsetParent).map(b => b.textContent.trim()));
+  const gate=p.locator('.title-actions > #ex-open');
+  assert.equal(await gate.count(),1);
+  assert.equal(await gate.isVisible(),true);
+  assert.match(await gate.textContent(),/10가지 모험 시작.*한 판 10분/);
+  const box=await gate.boundingBox();
+  assert(box.y>=0&&box.y+box.height<=p.viewportSize().height,'열 가지 모험이 첫 화면에 나타난다');
+  return p.locator('.title-actions > button.ex-story').evaluateAll(list => list.filter(b => b.offsetParent).map(b => b.textContent.trim()));
 }
 
 /* ── 9 · 처음 화면 ── */
@@ -40,7 +46,7 @@ async function titleStates(browser, origin, errors) {
     const tag = viewport.width + 'x' + viewport.height;
     try {
       await p.goto(origin + '/index.html');
-      assert.deepEqual(await bigButtons(p), ['탐험 시작'], '새 저장의 큰 단추');
+      assert.deepEqual(await bigButtons(p), ['이야기 모드'], '새 저장의 큰 단추');
       assert.equal(await p.locator('#title-more').getAttribute('open'), null, '다른 탐험은 접힌 채 시작한다');
       for (const name of ['열 재앙 원정 · 첫째 재앙부터', '프롤로그 · 휴와 호렙 첫 탐사', '첫째 재앙 · 강물과 강기슭 탐사', '휴와 담길 탐사 · 넷째 재앙', '구름을 따라 · 출애굽기 원정'])
         assert.equal(await S.button(p, name).isVisible(), false, name + ' 단추는 접기 안에 있어야 한다');
@@ -147,7 +153,7 @@ async function newGame(browser, origin, plan, errors) {
   const shot = name => p.screenshot({ path: path.join(out, plan.name + '-' + name + '.png') });
   try {
     await p.goto(origin + '/index.html');
-    assert.deepEqual(await bigButtons(p), ['탐험 시작']);
+    assert.deepEqual(await bigButtons(p), ['이야기 모드']);
     await p.locator('#title-main').tap();
     await p.locator('.tier').nth(age).tap();
     await S.button(p, '출발 준비 완료').tap();

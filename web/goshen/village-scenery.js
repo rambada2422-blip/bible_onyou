@@ -72,7 +72,7 @@
   }
   // Find a walkable heading to the yard, including from a child's saved position.
   // Cell centres form a small fixed map. Test each shortcut with the same clearance as walking.
-  const yardPaths = new Map();
+  const routes = new Map();
   function clearWalk(x, z, target) {
     const dx = target.x - x, dz = target.z - z;
     // A rounded touch heading needs clearance on both sides of the clothesline posts.
@@ -86,11 +86,14 @@
       if (!allows(x + dx * i / steps, z + dz * i / steps)) return false;
     return true;
   }
-  function pathToYard(x, z) {
+  function pathToSpot(x,z,cGoal,rGoal) {
+    const idGoal=rGoal*rows[0].length+cGoal;
+    if(!routes.has(idGoal))routes.set(idGoal,new Map());
+    const yardPaths=routes.get(idGoal);
     const cols = rows[0].length;
     if (!yardPaths.size) {
-      const queue = [{c: 7, r: 3, x: goalSpots.yard.x, z: goalSpots.yard.z, next: null}];
-      yardPaths.set(3 * cols + 7, queue[0]);
+      const queue = [{c:cGoal,r:rGoal,x:X(cGoal),z:Z(rGoal),next:null}];
+      yardPaths.set(idGoal,queue[0]);
       for (let i = 0; i < queue.length; i++) {
         const next = queue[i];
         for (const [dc, dr] of [[0,-1],[-1,0],[1,0],[0,1]]) {
@@ -118,7 +121,7 @@
     }
     return visible;
   }
-  function yardGuide() {
+  function yardGuide({c=7,r=3}={}) {
     let target = null, startX = 0, startZ = 0;
     return (x, z) => {
       if (target && Math.hypot(x-target.x,z-target.z) >= .23) {
@@ -129,7 +132,7 @@
         if (Math.hypot(x-startX-t*dx,z-startZ-t*dz) <= .45) return target;
       }
       startX=x; startZ=z;
-      target=pathToYard(x,z);
+      target=pathToSpot(x,z,c,r);
       return target;
     };
   }
@@ -268,6 +271,72 @@
         g.ellipse(u, v, .105*s, .044*s, angle, 0, tau); g.fill();
       }
     }
+    // 한 번만 그리는 모래길. 보행 중심은 비우고 가장자리에만 조개 껍질빛 박석과
+    // 깨진 점토 조각을 둔다. 기존 발자국과 임무 표시는 그 위로 지나간다.
+    const grain=window.BO3D._modelKit.rng(138);
+    function sandyEdge(x,z,u,v,width){
+      const d=Math.hypot(u-x,v-z),a=Math.atan2(v-z,u-x);
+      g.save();g.translate(px(x),py(z));g.rotate(a);g.scale(s,s);
+      for(const sign of [-1,1]){
+        for(let k=.12;k<d;k+=.23+grain()*.22){
+          if(grain()<.28)continue;
+          const ry=(width+grain()*.091)*sign,w=.09+.11*grain(),h=.05+.038*grain();
+          g.save();g.translate(k,ry);g.rotate((grain()-.5)*.26);
+          g.beginPath();g.moveTo(-w,-h*.4);g.lineTo(-w*.45,-h);g.lineTo(w*.96,-h*.69);
+          g.lineTo(w,h*.2);g.lineTo(w*.56,h);g.lineTo(-w*.91,h*.9);g.closePath();
+          g.lineWidth=.04;g.strokeStyle='#94533765';g.stroke();
+          g.fillStyle=grain()>.47?'#eab270ab':'#ffdeb2c7';g.fill();
+          g.fillStyle='#ffefbcab';g.fillRect(-w*.56,-h*.72,w,.036);
+          g.restore();
+        }
+      }
+      g.restore();
+    }
+    sandyEdge(-9.9,-.16,-3.7,-.12,.57);
+    for(let i=1;i<route.length;i++)sandyEdge(...route[i-1],...route[i],.58);
+    sandyEdge(4.05,-1.59,6.79,-1.59,.62);
+    // 직조 천막 안쪽부터 밭까지 이어지는 밝은 흙길과 정원 옆 작은 물길.
+    g.save();
+    for(const [width,ink] of [[.47,'#aa805f'],[.38,'#86b2a1'],[.23,'#377d74']]){
+      g.lineWidth=width*s;g.strokeStyle=ink;
+      g.beginPath();g.moveTo(px(10.33),py(4.18));g.lineTo(px(10.33),py(11.96));
+      g.lineTo(px(4.3),py(11.96));g.quadraticCurveTo(px(3.4),py(11.96),px(3.4),py(10.94));
+      g.lineTo(px(3.4),py(7.4));g.quadraticCurveTo(px(3.4),py(7.1),px(2.7),py(7.1));
+      g.lineTo(px(-12.65),py(7.1));g.stroke();
+    }
+    for(let i=0;i<68;i++){
+      const t=grain()*15;
+      g.fillStyle=i%3?'#cae3bd95':'#a3c6a1c7';
+      g.fillRect(px(-12.25+t),py(7.04+grain()*.13),1+grain()*5,.8);
+    }
+    for(let i=0;i<42;i++){
+      const t=grain()*7.65;
+      g.fillStyle='#c5dbac95';g.fillRect(px(10.2+grain()*.21),py(4.2+t),1,2+grain()*5);
+    }
+    for(let i=0;i<16;i++){
+      g.fillStyle=i%2?'#976132':'#c78c56';
+      g.fillRect(px(-4.27+i*.083),py(6.83),.08*s,.58*s);
+    }
+    // 먼 강둑에는 물에 비친 갈대와 일부 활짝 핀 수련을 그린다.
+    for(let j=0;j<20;j++){
+      const z=-12+j*1.18,x=water(z,j%3?-.94:-3.93);
+      g.fillStyle='#29736288';
+      g.beginPath();g.ellipse(px(x),py(z),s*.43,s*.39,0,0,tau);g.fill();
+      for(let k=0;k<6;k++){
+        const a=k*2.4+j,u=x+Math.cos(a)*.32,v=z+.34*Math.sin(a);
+        g.fillStyle=k%2?'#648d47':'#99b959';
+        g.beginPath();g.ellipse(px(u),py(v),s*.19,s*.174,a,.28,tau-.28);g.lineTo(px(u),py(v));g.fill();
+      }
+      for(let k=0;k<7;k++){
+        const a=k*tau/7;
+        g.fillStyle=k%2?'#edbdba':'#fff5e6';
+        g.beginPath();g.ellipse(px(x+.117*Math.cos(a)),py(z+.117*Math.sin(a)),3.2,1.5,a,0,tau);g.fill();
+      }
+      g.fillStyle='#ffd272';g.beginPath();g.arc(px(x),py(z),1.95,0,tau);g.fill();
+      g.strokeStyle='#b0e4c587';g.lineWidth=.9;
+      g.beginPath();g.ellipse(px(x),py(z),s*.62,s*.58,0,-1,1.52);g.stroke();
+    }
+    g.restore();
     // One soft silhouette of the static scene for hardware and software renderers.
     // Rasterize the projected triangles into a single alpha plane; overlapping roofs darken only once.
     if(land){
@@ -417,9 +486,162 @@
     }
   }
 
+  // 한 평면에 얹는 직물과 채색. 작은 문양마다 상자 6면을 만들지 않고
+  // 해당 집 / 차양의 기존 삼각형 묶음에 앞면만 더한다. 집이 흐려지면 무늬도 함께 흐려진다.
+  function pigment(h,b,at) {
+    const paint=(ink,depth,points)=>{
+      const p=points.map(([u,v])=>at(u,v,depth));
+      const normal=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0]));
+      if(normal.x+normal.y+normal.z<0)p.reverse();
+      for(let j=2;j<p.length;j++)h.tri(b,ink,p[0],p[j-1],p[j]);
+    };
+    const band=(ink,layer,a,b,w,d)=>paint(ink,layer,[[a,b],[a+w,b],[a+w,b+d],[a,b+d]]);
+    const gem=(ink,layer,a,b,w,d)=>paint(ink,layer,[[a-w,b],[a,b-d],[a+w,b],[a,b+d]]);
+    return {paint,band,gem};
+  }
+
+  // 화단 위의 넓은 잎과 꽃송이. 아래는 어둡게, 맨 위 꽃잎은 밝게 칠한다.
+  // 작은 꽃마다 구나 줄기 메시를 둘 필요 없이 몇 개의 면만 흙둔덕에 더한다.
+  function herbs(h,b,x,y,z,seed,n){
+    const rng=h.kit.rng(seed), palette=['#ec7750','#f1a736','#fff1ba','#ec9473'];
+    for(let i=0;i<n;i++){
+      const a=i*2.4+seed,r=.39+rng()*.25,dx=x+r*Math.cos(a),dz=z+r*Math.sin(a);
+      const at=(u,v,k)=>h.point(dx+u,y+v+k,dz-.37*u+.32*v);
+      const {paint,gem}=pigment(h,b,at);
+      const height=.24+rng()*.18;
+      for(const sign of [-1,1]){
+        paint(sign<0?'#276e52':'#549544',.003,[[0,0],[sign*.185,.23],[sign*.048,.18]]);
+      }
+      gem('#508336',.008,0,height*.49,.036,height*.59);
+      gem(palette[i%4],.018,0,height,.115,.105);
+      gem(i%3?'#fff5ae':'#ffd66a',.026,0,height,.051,.05);
+    }
+  }
+
+  function roofTextile(h,b,seed,x,z,y,w,d){
+    const cloth=seed%2?'#b04c34':'#227d79',cream='#ffe39d',sun='#f5b648';
+    const {paint,gem,band}=pigment(h,b,(u,v,k)=>h.point(x+u*w,y+k,z-v*d));
+    band(cloth,0,-.5,-.5,1,1);
+    for(const side of [-1,1]){
+      band(cream,.01,side*.4-.019,-.5,.038,1);
+      band(sun,.01,side*.33-.012,-.5,.024,1);
+      band(sun,.01,-.38,side*.425-.014,.76,.028);
+      for(let j=-3;j<=3;j++) {
+        const v=j*.116;
+        paint(cream,.007,[[side*.48,v-.039],[side*.48,v+.039],[side*.56,v]]);
+      }
+    }
+    if(seed===9||seed===6){
+      for(let j=-1;j<=1;j++){
+        gem(cream,.015,0,.249*j,.121,.11);gem(cloth,.022,0,.249*j,.066,.057);
+      }
+    } else {
+      const ink=seed%2?'#394763':'#85422e';
+      gem(cream,.012,0,0,.294,.353);
+      gem(ink,.018,0,0,.204,.246);
+      gem(sun,.025,0,0,.092,.131);
+      for(const sign of [-1,1])for(const side of [-1,1])gem(cream,.012,sign*.22,side*.276,.052,.069);
+    }
+  }
+
+  // 북쪽 흙집의 연꽃, 가족 집의 해와 갈대. 한 벽에서 창이나 문과 떨어진 폭만 쓴다.
+  function fresco(h,b,seed,x0,x1,z0,z1,height){
+    const indigo='#235066',blue='#168b8b',ivory='#ffe3a7',ochre='#d49139',red='#af4631';
+    const sx=(x0+x1)/2,sz=(z0+z1)/2;
+    const panels={
+      3:[true,sz,1.12,1.28,blue], 4:[false,x1-.63,1.1,1.4,indigo],
+      5:[false,x1-.86,.86,1.04,red], 6:[false,sx,.9,1.02,blue],
+      7:[false,sx,.93,1.05,indigo], 8:[false,x0+.89,1.05,1.36,blue],
+      9:[false,sx,.88,.99,red]
+    };
+    const [east,u,s,y,accent]=panels[seed];
+    const canvas=pigment(h,b,(a,v,k)=>east?h.point(x1+k,y+v*s,u-a*s):h.point(u+a*s,y+v*s,z1+k));
+    const {band,paint,gem}=canvas;
+    // 하단 띠와 반원형 연잎. 창 아래의 좁은 면에는 낮게 그린다.
+    const tall=[3,4,8].includes(seed), top=tall?.58:.23;
+    band(ivory,.024,-.57,-.37,1.14,.068);
+    band(accent,.027,-.57,-.33,1.14,.071);
+    for(const sign of [-1,1]){
+      const side=sign<0?-.565:.51;
+      band(ochre,.024,side,-.26,.055,.22+top);
+      paint(accent,.025,[[0,-.255],[.46*sign,.07],[.33*sign,-.22]]);
+      paint(blue,.028,[[0,-.25],[.32*sign,top*.74],[.26*sign,-.055]]);
+      paint(ivory,.032,[[0,-.24],[.24*sign,top*.52],[.09*sign,.035]]);
+    }
+    gem(accent,.036,0,-.015,.118,.244);
+    gem(ochre,.04,0,-.015,.054,.148);
+    if(tall) {
+      const disc=Array.from({length:12},(_,i)=>[Math.sin(i*tau/12)*.151,.42+Math.cos(i*tau/12)*.151]);
+      paint(red,.025,disc);
+      band(accent,.026,-.57,.63,1.14,.063);
+      for(const side of [-1,1])gem(ivory,.032,.34*side,.406,.056,.093);
+    }
+    // 상단에만 얇은 돌림띠를 두어 문 위 직물과 만나도록 한다.
+    for(const side of [false,true]){
+      const left=side?-z1:x0,span=side?z1-z0:x1-x0;
+      const edge=pigment(h,b,(a,v,k)=>side?h.point(x1+k,v,-a):h.point(a,v,z1+k));
+      edge.band(accent,.021,left,height-.25,span,.073);
+      edge.band(ochre,.022,left,height-.277,span,.027);
+    }
+  }
+
+  // 나무 장대에 묶은 꼬리 갈래 깃발. 지붕 안에서 끝나므로 골목을 가리지 않는다.
+  function roofFlag(h,b,seed,x,z,y){
+    const cloth=seed===4?'#1c8090':'#b23d2a',shade=seed===4?'#205773':'#8b332b';
+    h.box(b,'#895631',x,y+.54,z,.054,.94,.054);
+    h.box(b,'#f4bd61',x,y+1.04,z,.104,.106,.104);
+    const {paint,band,gem}=pigment(h,b,(u,v,k)=>h.point(x+.03+u,y+v-.095*Math.sin(4*u),z-.29*u+k));
+    band(cloth,0,0,.45,.5,.48);
+    paint(shade,0,[[.5,.45],[.86,.44],[.5,.68]]);
+    paint(cloth,0,[[.5,.68],[.91,.97],[.5,.93]]);
+    band('#f7c761',.01,.04,.45,.058,.48);
+    gem('#ffefb3',.015,.32,.68,.14,.164);
+    gem(shade,.021,.32,.68,.068,.071);
+  }
+
+  // 천막은 청록, 꼭두서니, 밀짚색 실을 교차시킨 한 폭이다. 두 끝은 술 장식으로 마무리한다.
+  function marketCloth(h,b,x,z,width,depth,y){
+    const ink='#20465a',sea='#14847f',gold='#e39c37',red='#ad3826',ivory='#ffdfa0';
+    const rx=width/2,rz=depth/2;
+    const {paint,gem,band}=pigment(h,b,(u,v,k)=>h.point(x+u,y+k,z-v));
+    band(ink,0,-rx,-rz,width,depth);
+    band(sea,.006,-rx+.16,-rz+.09,width-.32,depth-.18);
+    band(red,.013,-.68,-rz+.09,1.36,depth-.18);
+    for(const sign of [-1,1]){
+      const center=1.07*sign;
+      for(const [u,d,color] of [[.71,.037,gold],[.793,.031,ivory],[1.41,.094,red],[1.52,.04,ivory]]){
+        band(color,.022,u*sign-d/2,-rz,d,depth);
+      }
+      for(const v of [-.45,0,.45]){
+        gem(ivory,.028,center,v,.164,.17);
+        gem(sea,.033,center,v,.08,.09);
+      }
+      band(gold,.041,-rx,.706*sign-.024,width,.048);
+      for(let i=-6;i<=6;i++){
+        const u=i*.24;
+        paint(i%2?gold:ivory,.035,[[u-.11,.69*sign],[u+.11,.69*sign],[u,.545*sign]]);
+      }
+    }
+    gem(gold,.025,0,0,.622,.592);
+    gem(ivory,.032,0,0,.506,.482);
+    gem(ink,.04,0,0,.403,.396);
+    gem(sea,.047,0,0,.287,.28);
+    gem(ivory,.054,0,0,.139,.148);
+    for(const end of [false,true]){
+      const face=pigment(h,b,(u,v,k)=>end?h.point(x+rx+k,y+v,z-u):h.point(x+u,y+v,z+rz+k));
+      const span=end?depth:width,n=end?7:13;
+      face.band(ink,0,-span/2,-.125,span,.126);
+      face.band(gold,.005,-span/2,-.106,span,.041);
+      for(let i=0;i<n;i++){
+        const l=i*span/n-span/2,r=l+span/n;
+        face.paint(i%2?red:ivory,.01,[[l,-.113],[r,-.113],[(l+r)/2,-.253]]);
+      }
+    }
+  }
+
   // 흙집 한 채. 화면에 보이는 남(+Z)·동(+X) 면에만 문과 창을 단다. door: 'e' 또는 's', at: 그 면 위의 자리.
   function house(h, x0, z0, x1, z1, height, door, seed, extra) {
-    const {T, kit, box, rod, pot} = h;
+    const {T, kit, box, pot} = h;
     const b = new kit.Builder(), rnd = kit.rng(seed);
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const tones=['#dc9b68','#e6ad79','#f2c68c','#ce805b'];
@@ -444,8 +666,11 @@
     box(b, '#ecd5a8', cx, height + .1, cz, w - .1, .04, d - .1);
     for (const [ax, az, lw, ld] of [[cx, z1 + .02, w + .1, .12], [cx, z0 - .02, w + .1, .12], [x1 + .02, cz, .12, d + .1], [x0 - .02, cz, .12, d + .1]])
       box(b, '#cfa57a', ax, height + .2, az, lw, .22, ld);
-    for (let i = 0; i < Math.floor(w / .5); i++) rod(b, '#7d5a40', h.point(x0 + .3 + i * .5, height - .14, z1 - .1), h.point(x0 + .3 + i * .5, height - .14, z1 + .16), .045);
-    for (let i = 0; i < Math.floor(d / .5); i++) rod(b, '#7d5a40', h.point(x1 - .1, height - .14, z0 + .3 + i * .5), h.point(x1 + .16, height - .14, z0 + .3 + i * .5), .045);
+    // 각재 끝은 원기둥 대신 사각 단면을 써서 채색을 더해도 총 삼각형 수를 줄인다.
+    for(let i=0;i<Math.floor(w/.5);i++)box(b,'#71432f',x0+.3+i*.5,height-.14,z1+.03,.082,.09,.26);
+    for(let i=0;i<Math.floor(d/.5);i++)box(b,'#71432f',x1+.03,height-.14,z0+.3+i*.5,.26,.09,.082);
+    fresco(h,b,seed,x0,x1,z0,z1,height);
+    if(seed===4||seed===5||seed===8)roofFlag(h,b,seed,x0+.27,z1-.37,height+.14);
     // 문: 성인 키의 약 1.2배 (GPT A). 한 단계 어두운 문틀과 안쪽 그늘.
     const dh = 1.98, dw = .78;
     if (door) {
@@ -502,17 +727,7 @@
     // 지붕에 펼친 거적과 작은 항아리. 통로를 침범하거나 이동 판정을 바꾸지 않는다.
     if(extra?.roof || seed===9 || seed===6){
       const mx=cx-w*.08, y=height+.15, mw=Math.min(w*.62,1.48),md=d*.62;
-      const cloth=seed%2?'#b44f36':'#328483';
-      box(b,cloth,mx,y,cz,mw,.035,md);
-      for(const f of [-1,1]) {
-        box(b,'#fde0a5',mx+f*mw*.39,y+.021,cz,.055,.007,md);
-        box(b,'#ffb755',mx+f*mw*.31,y+.022,cz,.034,.008,md);
-        box(b,'#f7bb70',mx,y+.021,cz+f*md*.426,mw*.72,.009,.024);
-      }
-      for(let j=-1;j<=1;j++){
-        box(b,'#ffe0a0',mx,y+.024,cz+j*.254,.17,.007,.17,0,.785);
-        box(b,cloth,mx,y+.03,cz+j*.254,.091,.007,.091,0,.785);
-      }
+      roofTextile(h,b,seed,mx,cz,y+.01,mw,md);
       // 물항아리를 지면이 아닌 지붕 높이에 놓는다.
       const offset=b.pos.length;
       pot(b,x0+.39,z0+.39,.485,'#b05e42');
@@ -540,6 +755,7 @@
     for (const [ax, az, lw, ld] of [[x, z + .82, 1.7, .16], [x, z - .82, 1.7, .16], [x + .82, z, .16, 1.7], [x - .82, z, .16, 1.7]])
       box(b, '#b08960', ax, .14, az, lw, .28, ld);
     box(b, '#8d7a52', x, .06, z, 1.5, .1, 1.5);
+    herbs(h,b,x,.18,z,seed+13,9);
     const px = x + (rnd() - .5) * .3, pz = z + (rnd() - .5) * .3, ph = 3.1 + rnd() * .7, look = palmLook[c + ',' + r];
     if (look) datePalm(h,b, px + look.dx, pz + look.dz, look.h, seed, look.turn);
     else datePalm(h,b, px, pz, ph, seed);
@@ -665,12 +881,12 @@
     rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'P') planter(h, b, c, r, 30 + c * 7 + r); }));
     // 차양 (4,7)·(5,7): 아래를 지나갈 수 있다. 네 기둥 위에 엮은 갈대 거적을 얹는다. 그늘에 생활 도구.
     {
-      const cx = (X(4) + X(5)) / 2, cz = Z(7) + .05, w = 3.3, d = 1.5, y = 2.05, strips = 11;
+      const cx = (X(4) + X(5)) / 2, cz = Z(7) + .05, w = 3.3, d = 1.5, y = 2.05;
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rod(b, '#7d5a40', point(cx + sx * (w / 2 - .1), 0, cz + sz * (d / 2 - .1)), point(cx + sx * (w / 2 - .1), y, cz + sz * (d / 2 - .1)), .05);
-      for (let i = 0; i < strips; i++) box(b, i%5===0?'#b66346':i % 2 ? '#e1bf7d' : '#e7cd8c', cx - w / 2 + w * (i + .5) / strips, y + .05 + .02 * Math.sin(i * 1.7), cz, w / strips + .012, .05, d + .14);
+      marketCloth(h,b,cx,cz,w,d+.14,y+.095);
       for (const zz of [cz - d / 2 - .02, cz + d / 2 + .02]) {
         box(b, '#8f7347', cx, y, zz, w + .08, .07, .07);
-        box(b, '#8f7347', cx, y+.12, cz+(zz-cz)*.69, w, .024, .033);
+        box(b, '#8f7347', cx, y+.05, cz+(zz-cz)*.69, w, .024, .033);
       }
     }
     box(b, '#b9a06e', (X(4) + X(5)) / 2, .03, Z(7) + .05, 2.8, .04, 1.2);
@@ -726,7 +942,143 @@
   }
 
 
+  // 선택 놀이의 기록은 원정, 수레 퍼즐, 마을 이야기의 저장과 분리한다.
+  // 각 장소는 통과 가능한 칸의 중심이며 걸어서 닿을 때만 불이 켜진다.
+  const flowers = [[3,4,'입구 옆 골목'],[3,6,'줄무늬 천막 옆'],[8,3,'벽돌 더미 옆']]
+    .map(([c,r,name],i) => ({c,row:r,name,x:X(c),z:Z(r),bit:1<<i,r:.7}));
+  const garden = {flowers, found:0, still:false, lit:0};
+  function butterflyGarden(scene,h) {
+    const {T,kit,point,rod,orb,box} = h;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const texture = draw => {
+      const tile = document.createElement('canvas'); tile.width=tile.height=128;
+      const ctx = tile.getContext('2d'); draw(ctx);
+      const tex = new T.CanvasTexture(tile); tex.encoding=T.sRGBEncoding; return tex;
+    };
+    // One hand-painted wing, hinged along its inner edge. The luminous edge separates
+    // the insect from both the sand and the deep shadows under the awnings.
+    const wing = texture(g => {
+      const shape = new Path2D('M3 63Q23 20 96 8Q124 6 116 31Q111 57 81 67Q108 79 83 110Q57 134 16 85L4 92Z');
+      const gradient = g.createLinearGradient(3,65,106,66);
+      gradient.addColorStop(0,'#fffcb4');gradient.addColorStop(.54,'#ffcf27');gradient.addColorStop(1,'#ff701a');
+      g.lineJoin='round';g.lineWidth=13;g.strokeStyle='#fffcc8';g.stroke(shape);
+      g.lineWidth=7;g.strokeStyle='#653126';g.fillStyle=gradient;g.fill(shape);g.stroke(shape);
+      g.lineWidth=3;g.strokeStyle='#bc4d1a';g.stroke(new Path2D('M7 69Q42 65 80 66M6 68Q45 49 66 19M9 72L61 115'));
+      g.fillStyle='#542339';g.fill(new Path2D('M73 17Q70 55 98 54Q118 36 115 14Q107 3 73 17M58 114Q69 108 68 94Q74 84 91 83Q94 109 58 114'));
+      for(const [x,y,r] of [[91,24,8],[100,39,5],[80,94,5],[35,86,5]]){
+        g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle='#fffbd2';g.fill();
+      }
+      g.lineWidth=4;g.strokeStyle='#5a3222';g.stroke(new Path2D('M1 92V52Q6 43 18 41'));
+    });
+    const halo = texture(g => {
+      const ramp=g.createRadialGradient(64,64,0,64,64,64);
+      for(const [f,col] of [[0,'#ffffe8'],[.17,'#fff9ae'],[.34,'#ffd83fcc'],[.6,'#ff951858'],[1,'#ff8c1800']])ramp.addColorStop(f,col);
+      g.fillStyle=ramp;g.fillRect(0,0,128,128);
+      g.fillStyle='#ffffc3';g.fill(new Path2D('M64 3Q68 60 117 64Q68 68 64 125Q60 68 11 64Q60 60 64 3'));
+    });
+    const sheet = new T.PlaneGeometry(.54,.62).translate(.263,0,0);
+    const enamel = new T.MeshBasicMaterial({map:wing,transparent:true,depthWrite:false,side:T.DoubleSide});
+    const shine = new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,opacity:.72});
+    const local = flowers.map((spot,i)=>{
+      const pivot = new T.Group(), body = new T.Group();
+      pivot.position.set(spot.x,1.38,spot.z);
+      pivot.rotation.order='YXZ';pivot.rotation.y=Math.PI/4;pivot.rotation.x=-.6155;
+      pivot.add(body);scene.add(pivot);
+      const wings=[-1,1].map(sign=>{
+        const m=new T.Mesh(sheet,enamel);m.scale.x=sign;m.renderOrder=7;body.add(m);return m;
+      });
+      const aureole=new T.Sprite(shine);aureole.scale.setScalar(1.8);aureole.renderOrder=6;pivot.add(aureole);
+      // Flower clusters grow at the walker's feet, leaving the centre of the path clear.
+      const b=new kit.Builder();
+      for(let j=0;j<10;j++){
+        const a=j*tau/10, x=Math.cos(a)*.51,z=Math.sin(a)*.51;
+        orb(b,j%2?'#437961':'#2b6359',x,.035,z,.13,.044,.13);
+        if(j%2)continue;
+        for(let k=0;k<5;k++)orb(b,['#ffbf2f','#ff8958','#ffe79a'][i],x+Math.sin(k*tau/5)*.083,.1,z+Math.cos(k*tau/5)*.083,.065,.044,.065);
+        orb(b,'#fffb9a',x,.133,z,.066,.045,.066);
+      }
+      const bloom=b.mesh(new T.MeshBasicMaterial({vertexColors:true}));
+      bloom.position.set(spot.x,0,spot.z);scene.add(bloom);
+      return {spot,pivot,body,wings,bloom,born:-10};
+    });
+    // Tiny oil lanterns hung from the outer gate, striped canopy and the east eaves.
+    // The whole decoration uses a single mesh, plus a single points draw for the light.
+    const garland=new kit.Builder(), lamps=[];
+    function string(ax,az,bx,bz,y,n) {
+      let prev;
+      for(let j=0;j<=n;j++){
+        const u=j/n,x=ax+(bx-ax)*u,z=az+(bz-az)*u,h=y-.36*4*u*(1-u);
+        const p=point(x,h,z);
+        if(prev)rod(garland,'#7e4a26',prev,p,.015);
+        prev=p;
+        if(!j||j===n)continue;
+        box(garland,'#ae4c23',x,h-.044,z,.14,.085,.14);
+        orb(garland,j%2?'#ff9f26':'#ffdc5f',x,h-.17,z,.118,.145,.118);
+        box(garland,'#af4229',x,h-.31,z,.09,.07,.09);
+        lamps.push([x,h-.17,z]);
+      }
+    }
+    string(-10.02,-1.05,-10.02,1.05,1.55,5);
+    string(-2.52,6.18,.74,6.18,2.08,8);
+    string(-8.02,2.69,-6.39,2.69,2.42,4);
+    string(-2.68,-2.71,-.92,-2.71,2.33,5);
+    string(.9,-4.49,4.48,-4.49,2.57,7);
+    string(.94,.92,2.69,.92,2.58,5);
+    string(2.69,-.82,4.48,-4.49,2.55,7);
+    const lanterns=garland.mesh(new T.MeshBasicMaterial({vertexColors:true}));scene.add(lanterns);
+    const rnd=kit.rng(211);
+    const dust = Array.from({length:110},()=>[rnd()*17-9,.32+rnd()*2.1,rnd()*13-7.15]);
+    function lights(base) {
+      const geo=new T.BufferGeometry(),attr=new T.BufferAttribute(new Float32Array(base.flat()),3);
+      attr.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',attr);
+      const m=new T.Points(geo,new T.PointsMaterial({map:halo,transparent:true,depthWrite:false,sizeAttenuation:false}));
+      m.frustumCulled=false;m.renderOrder=5;scene.add(m);return {m,attr};
+    }
+    const glow=lights(lamps),fire=lights(dust),sparks=lights(Array.from({length:36},()=>[0,0,0]));
+    let screen=42;
+    return {
+      setSize(width,span){screen=width/span;},
+      update(t){
+        const quiet=preference.matches||garden.still, now=quiet?0:t, complete=garden.found===7;
+        const px=screen;
+        lanterns.visible=glow.m.visible=fire.m.visible=complete;
+        if(complete){
+          glow.m.material.size=px*.79;fire.m.material.size=px*.32;
+          for(let j=0;j<dust.length;j++){
+            const [x,y,z]=dust[j];fire.attr.setXYZ(j,x+.3*Math.cos(now+j),y+.16*Math.sin(1.8*now+j*2),z+.26*Math.sin(now+j));
+          }
+          fire.attr.needsUpdate=true;
+        }
+        let sparkle=false;
+        local.forEach(({spot,pivot,body,wings,bloom},i)=>{
+          const found=!!(garden.found&spot.bit);
+          if(garden.lit&spot.bit)local[i].born=quiet?-10:t;
+          const age=t-local[i].born, popping=found&&age<1.05&&!quiet;
+          bloom.visible=found;pivot.visible=!found||popping;
+          if(!pivot.visible)return;
+          const a=now*2+i*2;
+          pivot.position.set(spot.x+.11*Math.sin(a),1.43+.1*Math.cos(a)+ (popping?age*1.55:0),spot.z+.09*Math.cos(a));
+          pivot.scale.setScalar(popping?Math.min(1+age,Math.max(.001,(1.05-age)*3)):1);
+          body.rotation.z=.18*Math.sin(a)-.16;
+          wings.forEach((m,j)=>{m.rotation.y=(j?1:-1)*(quiet?.12:.49+.48*Math.cos(now*9+i));});
+          for(let j=0;j<12;j++){
+            const ang=j*2.4+i+now*.5, radius=popping?.24+age*1.14:.4+.18*Math.sin(a+j);
+            sparks.attr.setXYZ(i*12+j,spot.x+radius*Math.cos(ang),popping?1.32+age*(.6+j*.13)-age*age:.34+(j%4)*.48+.19*Math.sin(a+j*2),spot.z+radius*Math.sin(ang));
+          }
+          sparkle=true;
+        });
+        garden.lit=0;
+        sparks.m.visible=sparkle;
+        if(sparkle){
+          local.forEach(({pivot},i)=>{if(!pivot.visible)for(let j=0;j<12;j++)sparks.attr.setXYZ(i*12+j,0,-30,0);});
+          sparks.attr.needsUpdate=true;sparks.m.material.size=px*.27;
+        }
+      }
+    };
+  }
+
   function animate(scene, h) {
+    const meadow=butterflyGarden(scene,h);
     const {T, kit, box, point} = h;
     const BO3D = window.BO3D, people = BO3D.models2 && BO3D.models2.israelite;
     // 마을 사람 모형이 없으면(파일을 못 읽은 경우) 사람 없이 집·천·빨래만 움직인다.
@@ -918,8 +1270,9 @@
     for (const w of crew) { const save = w.clock; w.clock = save - .001; updateCrew(w, .001); }
     if (neighbour) { neighbour.s = laneLen * .35; updateNeighbour(0); }
     return {
-      setSize() {},
+      setSize(width,span) { meadow.setSize(width,span); },
       update(t) {
+        meadow.update(t);
         const dt = Math.max(0, Math.min(.1, t - prev)); prev = t;
         // 동작 줄이기: 사람은 제자리에서 숨만 쉬고 천은 멈춘다. 짐은 정지 그림으로도 읽힌다.
         const live = reduced ? 0 : dt;
@@ -989,7 +1342,7 @@
     bakedFloor: true
   };
   window.VillageScenery = {
-    build, terrain, animate, compass, places, goalSpots, start, allows, yardGuide, region, shadows, landmarks, occluders,
+    build, terrain, animate, compass, garden, places, goalSpots, start, allows, yardGuide, region, shadows, landmarks, occluders,
     bounds, camera, motion, light, terrainSize: [54,48], guard: false, follow, cell: {X, Z, rows, size: CELL}, route
   };
 })();

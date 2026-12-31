@@ -14,7 +14,7 @@
   function makeJericho() {
     var R = rng(7331), b = new Builder(), group = new T.Group();
     var A = 36.5, B = 23, Y0 = 2, WH = 9, TH = 2.6, N = 16, i, j;
-    var WALLS = ['#C2905F', '#B98258', '#AD7850'], STONE = '#8F6E54', STONE_SH = '#7A5C46', TOWER = '#C99A68', TOWER_SH = '#A8784E', CAP = '#D6AA76';
+    var WALLS = ['#c27c50', '#b9714a', '#a35f40'], STONE = '#8F6E54', STONE_SH = '#7A5C46', TOWER = '#d19463', TOWER_SH = '#934c36', CAP = '#D6AA76';
     var HOUSES = ['#E2C090', '#D6AE7C', '#EACB9A', '#CBA070', '#DDB886', '#D9B584'], ROOF = '#F1DCB0', DARK = '#3E2A1E', WOOD = '#6E4A2C';
     var UP = V(0, 1, 0);
     var tone = function (c0, c1) { return function (x, y, z, nx, ny, nz) { return ny > 0.5 ? CAP : (nx * 0.55 + nz * 0.45 > -0.1 ? c0 : c1); }; };
@@ -45,6 +45,14 @@
       face(b, [P(p, 0.2, Y0 + 2.7), P(q, 0.2, Y0 + 2.7), P(q, 0, topY), P(p, 0, topY)], wc, out);                                              // 진흙 벽돌 벽
       face(b, [P(p, 0, topY), P(q, 0, topY), P(q, -th2, topY), P(p, -th2, topY)], CAP, UP);
       face(b, [P(p, -th2, topY), P(q, -th2, topY), P(q, -th2, Y0 + 0.5), P(p, -th2, Y0 + 0.5)], shade(wc, 0.8), out.clone().negate());
+      // 벽체 위 돌출된 단과 아래 그늘을 같은 성벽 메시 안에 굽는다.
+      var rim = p.clone().lerp(q, .5);
+      if (!gate) {
+        b.add(new T.BoxGeometry(len,.67,.74),tone('#dfad7a','#ad664a'),
+          TR(rim.x,topY-.33,rim.z,0,yaw(dir),0));
+        b.add(new T.BoxGeometry(len,.48,.38),'#90543f',
+          TR(rim.x,topY-.92,rim.z,0,yaw(dir),0));
+      }
       // 성가퀴
       var nm = Math.max(2, Math.round(len / 4.6)), mid = p.clone().lerp(q, 0.5);
       for (j = 0; j < nm; j++) {
@@ -82,6 +90,13 @@
       var cx = tp.x + od.x * (big ? 0.9 : 0.7), cz = tp.z + od.z * (big ? 0.9 : 0.7);
       b.add(new T.CylinderGeometry(tw / Math.SQRT2, (tw + 1.2) / Math.SQRT2, thh, 4, 1), tone(TOWER, TOWER_SH), TR(cx, ty + thh / 2, cz, 0, ya + PI / 4, 0));
       b.add(new T.BoxGeometry(tw + 0.9, 0.9, tw + 0.9), tone(shade(TOWER, 1.05), shade(TOWER_SH, 1.02)), TR(cx, ty + thh + 0.3, cz, 0, ya, 0));
+      // 망대의 기단과 처마, 작은 창은 멀리서도 성문의 실루엣을 드러낸다.
+      b.add(new T.BoxGeometry(tw+1.35,2.35,tw+1.35),tone(STONE,STONE_SH),TR(cx,ty+1.14,cz,0,ya,0));
+      b.add(new T.BoxGeometry(tw+.48,.68,tw+.48),'#8a533d',TR(cx,ty+thh-.48,cz,0,ya,0));
+      [-1,1].forEach(function (sign) {
+        var sill = V(tw*.19*sign,0,tw*.5+.16).applyAxisAngle(UP,ya);
+        b.add(new T.BoxGeometry(.63,1.83,.33),DARK,TR(cx+sill.x,ty+thh-2.72,cz+sill.z,0,ya,0));
+      });
       [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c2) {
         var o2 = V(c2[0] * (tw + 0.9 - 1.5) / 2, 0, c2[1] * (tw + 0.9 - 1.5) / 2).applyAxisAngle(UP, ya);
         b.add(new T.BoxGeometry(1.5, 1.1, 1.5), tone(TOWER, TOWER_SH), TR(cx + o2.x, ty + thh + 1.25, cz + o2.z, 0, ya, 0));

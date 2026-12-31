@@ -57,7 +57,8 @@
   // 고센 수레 퍼즐의 3단계 도움 (고센 설계 8절 P1, GPT 검토 반영). 길 계산은 kiln-hint.js, 화면 글은 kilnWords가 나이별로 고른다.
   // 도움과 막힘 표시는 저장하지 않는다. 점수·걸음 기록·최단 동선에도 손대지 않는다 (규칙서 3.3).
   const kilnMap = roadMaps.find((m) => m.id === 'kiln'),
-    kilnSolver = window.KilnHint && kilnMap ? window.KilnHint.create(kilnMap, blocked) : null;
+    storySolver = window.KilnHint && kilnMap ? window.KilnHint.create(kilnMap, blocked) : null;
+  let kilnSolver = storySolver, nightRound = null;
   let kilnHelp = null,
     kilnStuck = false,
     kilnRewind = false;
@@ -181,7 +182,8 @@
   const tile = (x, y) => map.rows[y]?.[x] ?? '#',
     dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
   function bind() {
-    map = roadMaps[game.i];
+    map = nightRound?.route.board || roadMaps[game.i];
+    kilnSolver = nightRound?.route.solver || storySolver;
     sites = points(map);
     s = game.s;
     manual = reduced.matches;
@@ -195,6 +197,7 @@
   }
   bind();
   function save() {
+    if (nightRound) return; // 별도 모형에서는 원정 저장에 쓰지 않는다.
     try {
       const now = localStorage.getItem(key);
       if (now !== storedRaw) {
@@ -450,6 +453,149 @@
     }[id];
     return words[band];
   }
+  // 수첩 장외 도전. 본편의 수레·흙·장비는 그대로 보관하고, 미리 짐을 실은 별도 모형으로 논다.
+  const nightBoards = [
+    {title:'종려나무 뜰', light:'amber',
+      rows:['P..##..P','..L.....','...#..D.','..@*....','.#......','....:..#','P.....##']},
+    {title:'물길 사이', light:'blue',
+      rows:['~~~..L..','~~.P..D.','~.......','~..*.~..','.@#..~~.','..P...~~','##...P~~']},
+    {title:'달빛 골목', light:'dusk',
+      rows:['.L...P...','.......#.','.....#..P','..@*..#..','.#..#....','....#..D.','P......P.','.....#...']}
+  ];
+  const nightCache = new Map();
+  function nightBoard(index) {
+    if (nightCache.has(index)) return nightCache.get(index);
+    const board = {...kilnMap, ...nightBoards[index], nightRun:true};
+    const at = points(board);
+    const start = {...initial(0), ...at['@'], cart:at['*'], loaded:true};
+    const solver = window.KilnHint.create(board, blocked);
+    const par = solver.solve(start).length;
+    const route = {index, board, start, solver, par};
+    nightCache.set(index, route);
+    return route;
+  }
+  function lampCount(route, steps) {
+    return steps == null ? 0 : steps <= route.par ? 3 : steps <= route.par + 4 ? 2 : 1;
+  }
+  // 현재 연령 칸의 완주 걸음 수만 보관한다. 알 수 없는 기존 값은 덮어쓰지 않는다.
+  const nightScores = new Map();
+  function nightBest(route, steps) {
+    const id = 'onyou.goshen.lights.v1.' + (window.OnyouCampaign?.tier?.() ?? 'x') + '.' + route.index;
+    let best = nightScores.get(id);
+    if (steps != null) best = Math.min(best ?? steps, steps);
+    try {
+      const raw = localStorage.getItem(id);
+      if (raw != null) {
+        const old = Number(raw);
+        if (!Number.isSafeInteger(old) || String(old) !== raw || old < route.par) throw Error();
+        best = Math.min(best ?? old, old);
+      }
+      if (steps != null && String(best) !== raw) localStorage.setItem(id, String(best));
+    } catch { if (steps != null) nightRound.temporary = true; }
+    nightScores.set(id, best);
+    return best;
+  }
+  function lamps(count, total = 3) {
+    const strip = newEl('span', undefined, 'rd-lamps');
+    strip.setAttribute('aria-hidden','true');
+    for (let i=0; i<total; i++) {
+      const lamp = newEl('span');
+      if (i < count) lamp.className = 'lit';
+      lamp.innerHTML = '<svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><path fill="#203135" d="M3 12 12 6l9 6-2 13 2 3H3l2-3Z"/><path d="M4 13h16M5 24h14"/><path stroke="none" fill="currentColor" d="M8 20c0-2 3-3 4-6 2 2 4 4 4 6a4 4 0 0 1-8 0"/></svg>';
+      strip.append(lamp);
+    }
+    return strip;
+  }
+  function lanternMenu() {
+    if (map.id !== 'kiln' || !kilnSolver) return;
+    const routes = nightBoards.map((_,i)=>nightBoard(i));
+    const scores = routes.map(route=>nightBest(route));
+    const total = routes.reduce((n,route,i)=>n+lampCount(route,scores[i]),0);
+    const choices = [[nightRound ? '도전 계속하기' : '수첩으로', close, 'minor']];
+    if (nightRound) choices.push(['도전 끝내기', leaveNight, 'minor']);
+    panel('수첩 속 모형 · 선택 놀이', total === 9 ? '등불 9개를 다 켰어요!' : '등불 도전 · '+total+' / 9',
+      '말림터에 도착하면 등불 하나! 목표보다 1~4걸음 더 걸으면 둘, 딱 맞추면 셋이에요.',
+      choices, (box,ops)=>{
+        const shelf = newEl('div',undefined,'rd-night-shelf');
+        for (const route of routes) {
+          const {index,board,par,start} = route;
+          const button = btn('',()=>startNight(index),'rd-night-card');
+          button.dataset.night = String(index);
+          const count = lampCount(route, scores[index]);
+          const note = '목표 '+par+'걸음'+(scores[index] ? ' · 최고 '+scores[index] : '');
+          const caption = newEl('span');
+          caption.append(newEl('strong',(index+1)+'. '+board.title), newEl('span',note));
+          button.setAttribute('aria-label',board.title+' 시작. '+note+' · 등불 '+count+'개');
+          const preview = newEl('canvas');
+          preview.setAttribute('aria-hidden','true');
+          button.replaceChildren(preview,caption,lamps(count));
+          shelf.append(button);
+        }
+        ops.prepend(shelf);
+        // 본판과 똑같은 모형을 축소해 보여 준다. 배경 그림이나 인물을 새로 불러오지 않는다.
+        shelf.querySelectorAll('canvas').forEach((preview,i)=>{
+          const {board,start}=routes[i];
+          makeRoadArt(preview).draw(board,start,{overview:true, miniature:true, paused:true, points:points(board),
+            shade:()=>false, route:[]},0);
+        });
+        shelf.append(newEl('span', '도전은 완주 기록만 남아요. 새로 열면 본편으로 돌아가요.', 'rd-night-note'));
+        dialog.scrollTop = 0;
+      });
+  }
+  function switchNightView() {
+    close();
+    stop();
+    motion = bump = loadGlow = null;
+    kilnAheadMemo.clear();
+    $('rd-zoom').setAttribute('aria-pressed',String(zoom));
+    $('rd-kiln-route')?.remove();
+    bind();
+    refresh();
+    canvas.focus({preventScroll:true});
+  }
+  function startNight(index) {
+    const route = nightBoard(index);
+    const original = nightRound?.original || {game,zoom};
+    nightRound = {route, original};
+    game = {...fresh(), practice:true, s:structuredClone(route.start), sound:game.sound};
+    zoom = false;
+    switchNightView();
+    say(route.board.title+' · '+route.par+'걸음에 도착하면 등불이 세 개 켜져요.');
+  }
+  function leaveNight() {
+    if (!nightRound) return;
+    const sound = game.sound;
+    ({ game, zoom } = nightRound.original);
+    game.sound = sound;
+    nightRound = null;
+    switchNightView();
+    say('수첩으로 돌아왔어요. 아까 걷던 곳에서 이어 가요.');
+  }
+  function lightFinish() {
+    const {route} = nightRound;
+    const count = lampCount(route,s.steps);
+    const best = nightBest(route,s.steps);
+    nightRound.lit = count;
+    nightRound.arrival = performance.now();
+    nightRound.best = best;
+    tone(488,732,.22);
+    say('말림터 도착! 등불 '+count+'개가 켜졌어요. '+(nightRound.temporary ? '기록은 이 창에서만 남아요.' : '내 기록 '+best+'걸음.'),5600);
+  }
+  function lightResult() {
+    const {route, lit, best, temporary} = nightRound;
+    const left = s.steps - route.par;
+    const choices = [];
+    if (route.index+1 < nightBoards.length) choices.push(['다음 길로',()=>startNight(route.index+1)]);
+    choices.push(['한 번 더',()=>startNight(route.index),'minor'],['세 길 보기',lanternMenu,'minor'],['도전 끝내기',leaveNight,'minor']);
+    panel(route.board.title+' · '+s.steps+'걸음 · 내 기록 '+best+'걸음',
+      left ? '등불 '+lit+'개를 켰어요!' : '가장 짧은 길을 찾았어요!',
+      (left ? '다음엔 '+left+'걸음을 줄여 보세요.' : '세 등불이 모두 빛나요.') + (temporary ? ' 기록은 이 창에서만 남아요.' : ''),
+      choices, (box,ops)=>{
+        const win = lamps(lit);
+        win.classList.add('rd-lamp-win');
+        box.insertBefore(win,box.querySelector('h2'));
+      });
+  }
   function kilnKey() {
     return map.id === 'kiln' && s.cart ? [s.cart.x, s.cart.y, s.loaded ? 1 : 0].join(',') : '';
   }
@@ -466,7 +612,7 @@
     stamp.id = 'rd-kiln-route';
     const caption = newEl('div');
     const best = game.bestKiln?.steps;
-    caption.append(newEl('strong', game.practice && best === s.steps ? '내 최단 기록!' : '말림터 도착!'));
+    caption.append(newEl('strong', nightRound ? '등불 '+nightRound.lit+'개!' : game.practice && best === s.steps ? '내 최단 기록!' : '말림터 도착!'));
     if (Number.isInteger(s.steps) && Number.isInteger(s.pushes))
       caption.append(newEl('span', s.steps + '걸음 · ' + s.pushes + '번 밀기'));
     const start = sites['@'];
@@ -492,10 +638,18 @@
       stamp.append(maplet);
     }
     stamp.append(caption);
+    if (nightRound) stamp.append(lamps(nightRound.lit));
     $('rd-env').after(stamp);
   }
   function kilnRefresh() {
     showKilnRoute();
+    nightButton.hidden = !!nightRound || map.id !== 'kiln' || !kilnSolver || game.finished || s.wrap !== undefined;
+    root.classList.toggle('rd-night-play', !!nightRound);
+    $('rd-book').textContent = nightRound ? '도전 지도' : '기록';
+    if (nightRound) {
+      $('rd-place').textContent = '고센 · 등불 도전';
+      $('rd-progress').textContent = (nightRound.route.index+1)+' / '+nightBoards.length;
+    }
     const on = map.id === 'kiln' && !!kilnSolver && !!s.cart && !game.finished && !s.delivered && s.wrap === undefined;
     // 밀기·흙 다지기·되돌리기·다시 시작으로 수레가 바뀌면 도움은 1단계부터 다시. 걷기와 막힌 밀기는 단계를 그대로 둔다 (GPT 검토 1-5).
     if (kilnHelp && (!on || kilnHelp.key !== kilnKey())) kilnHelp = null;
@@ -592,7 +746,7 @@
   function kilnYoungLead() {
     if (map.id !== 'kiln' || hintButton.hidden || game.finished || s.delivered || !s.cart || window.OnyouCampaign?.tier?.() !== 0) return false;
     const label = active();
-    return label === '수레 밀기' ? !kilnPushAhead() : label === '주변 살피기';
+    return label === '수레 밀기' ? !kilnPushAhead() : label === '주변 살피기' || label === '수레로 가기';
   }
   // 아이 흉내 50판 (12-17), 원정 일곱 현장 8~10세: 수레 퍼즐 다음 현장 '누이가 보던 강둑'에서 금빛 '시야 살피기'는 알림만 띄워
   // 아이(봇)가 이 단추만 거듭 누르다 77초에 멈췄다. 수레 퍼즐 도움 3단계의 설 자리 고리도 판 위에만 있어 어느 쪽 단추로 걸을지 몰랐다.
@@ -684,7 +838,9 @@
         points: sites,
         bump,
         loadGlow,
-        ghost: map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
+        lights: nightRound && s.delivered ? nightRound.lit : 0,
+        arrival: nightRound?.arrival,
+        ghost: nightRound ? null : map.id === 'desert' ? game.lastDesert : game.practice && game.bestKiln?.trail,
         cartPreview: preview,
         kilnHelp: kilnView(),
         sketch: findable() ? map.sketch : null,
@@ -767,6 +923,9 @@
   }
   function objective() {
     if (map.id === 'kiln' && kilnStuck) return kilnWords(kilnRewind ? 'rewind' : 'restart');
+    if (nightRound) return s.delivered
+      ? '등불 '+nightRound.lit+'개를 켰어요! 기록을 볼까요?'
+      : '짐을 실은 수레를 말림터까지 밀어요.';
     if (map.id === 'kiln')
       return s.delivered
         ? villageWaits()
@@ -798,7 +957,7 @@
     switch (map.id) {
       case 'kiln':
         return s.delivered
-          ? game.practice
+          ? nightRound ? '등불 보기' : game.practice
             ? '동선 비교'
             : villageWaits()
               ? '마을로 돌아가기'
@@ -807,7 +966,7 @@
             ? '흙 다지기'
             : dist(s, s.cart) === 1
               ? '수레 밀기'
-              : '주변 살피기';
+              : nightRound && !kilnStuck ? '수레로 가기' : '주변 살피기';
       case 'reeds': {
         const id = nearbyBank();
         return !id ? '시야 살피기' : s.flags[id] ? '다시 보기' : id === 'J' ? '물결 바로 기록' : '둑 바로 기록';
@@ -929,6 +1088,10 @@
         : game.gear === 'flask'
           ? '휴대 장비  ·  여분 물병'
           : '';
+    const yard = map.id==='kiln' && !nightRound;
+    if (yard && s.delivered) $('rd-env').textContent = '벽돌 운반 완료';
+    $('rd-env').classList.toggle('rd-cargo',yard && s.loaded);
+    if (nightRound) $('rd-env').textContent = (s.steps || 0)+'걸음 · 목표 '+nightRound.route.par+'걸음';
     const costly = map.id === 'desert' && !cellShade(s.x, s.y) && s.heat >= 2 && s.wrap === undefined;
     $('rd-env').classList.toggle('rd-drink', costly);
     waitButton.classList.toggle('rd-thirst', costly);
@@ -980,6 +1143,7 @@
       'aria-label',
       map.title + ' 지도. ' + (s.x + 1) + '열 ' + (s.y + 1) + '행. ' + objective() + goalWords() +
       (kilnHelp && !hintButton.hidden ? ' 도움 ' + kilnHelp.level + '단계: ' + kilnHintLine() : '') +
+      (nightRound ? ' '+$('rd-env').textContent+'. 수레 '+(s.cart.x+1)+'열 '+(s.cart.y+1)+'행, 말림터 '+(sites.D.x+1)+'열 '+(sites.D.y+1)+'행.' : '') +
       (map.id === 'desert' ? ' ' + $('rd-env').textContent + '. 길 살피기는 G, 닫기는 Esc.' : '') +
       (map.id === 'years' ? ' ' + $('rd-env').textContent + '. ' + $('rd-act').textContent + '.' : '')
     );
@@ -1450,10 +1614,11 @@
       if (!s.loaded && dist(s.cart, sites.L) === 0) say('수레가 작업대에 닿았다. 여기서 흙을 다질 수 있다.');
       if (s.loaded && dist(s.cart, sites.D) === 0) {
         s.delivered = true;
-        if (!game.bestKiln || s.steps < game.bestKiln.steps)
+        if (!nightRound && (!game.bestKiln || s.steps < game.bestKiln.steps))
           game.bestKiln = { steps: s.steps, pushes: s.pushes, trail: s.trail.slice() };
         stop();
-        say(villageWaits() ? '벽돌이 말림터에 도착했다. 마을로 돌아가 기록을 보자.' : '벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
+        if (nightRound) lightFinish();
+        else say(villageWaits() ? '벽돌이 말림터에 도착했다. 마을로 돌아가 기록을 보자.' : '벽돌이 말림터에 도착했다. 장비 하나를 챙길 수 있다.');
       }
       // 배달은 먼저 빼고, 사람 자리·수레 자리·실음·흙 다지기까지 넣어 다시 센다. 실패음·빨간 경고·자동 초기화는 하지 않는다.
       if (wasOpen && !s.delivered && !kilnSolver.solvable(s)) {
@@ -1489,6 +1654,7 @@
     miss = null;
     motion = null;
     const wasStuck = kilnStuck;
+    if (map.id==='kiln') loadGlow=null;
     save();
     refresh();
     if (map.id === 'kiln' && kilnStuck) say(kilnWords(kilnRewind ? 'still' : 'restart'), 5200, true);
@@ -2143,10 +2309,16 @@
     }
     switch (map.id) {
       case 'kiln':
-        if (s.delivered && villageWaits()) openVillage();
+        if (s.delivered && nightRound) lightResult();
+        else if (s.delivered && villageWaits()) openVillage();
         else if (s.delivered) chooseGear();
         else if (!s.loaded && near('L') && dist(s.cart, sites.L) === 0) prepareBrick();
         else if (dist(s, s.cart) === 1) move(s.cart.x - s.x, s.cart.y - s.y);
+        else if (nightRound) {
+          const stand = kilnSolver.advise(s).stand;
+          if (stand) enqueue(stand);
+          else kilnHintStep();
+        }
         else say(near('L') ? '작업대에 빈 수레를 대면 틀을 쓸 수 있다.' : map.hint);
         break;
       case 'reeds': {
@@ -2606,6 +2778,14 @@
     );
   }
   function menu() {
+    if (nightRound) {
+      panel('등불 도전', map.title, '도전을 끝내면 아까 걷던 곳으로 돌아가요.', [
+        ['계속하기',close],['이 현장 다시 시작',()=>startNight(nightRound.route.index),'minor'],
+        ['세 길 보기',lanternMenu,'minor'],['소리 '+(game.sound?'끄기':'켜기'),toggleSound,'minor'],
+        ['도전 끝내기',leaveNight,'minor']
+      ]);
+      return;
+    }
     if (tour) {
       panel(practiceDesert ? '따로 걷기' : '후반 원정', '수르 광야', '이 기기에 자동 저장된다.', [
         ['지도 돌아가기', close],
@@ -2784,7 +2964,12 @@
   // 지도를 가리지 않게 조작 줄의 되돌리기 앞에 둔다 (광야의 '그늘 기다리기'와 같은 자리, GPT 검토 1-6).
   campButton.after(hintButton);
   $('rd-menu').onclick = menu;
-  $('rd-book').onclick = journal;
+  $('rd-book').onclick = () => nightRound ? lanternMenu() : journal();
+  const nightButton = btn('등불 도전',lanternMenu,'rd-night');
+  nightButton.id = 'rd-night';
+  nightButton.setAttribute('aria-haspopup','dialog');
+  nightButton.prepend(lamps(1,1));
+  $('rd-env').after(nightButton);
   $('rd-help').onclick = help;
   $('rd-find').onclick = discover;
   const act = $('rd-act');
@@ -3033,6 +3218,13 @@
     stop();
     if (dialog.open) close();
     const enabled = game.sound;
+    if (nightRound) {
+      zoom = nightRound.original.zoom;
+      nightRound = null;
+      kilnAheadMemo.clear();
+      $('rd-zoom').setAttribute('aria-pressed',String(zoom));
+    }
+    $('rd-kiln-route')?.remove();
     game = load();
     if (!enabled || window.OnyouCampaign?.sound() === false) game.sound = false;
     bind();

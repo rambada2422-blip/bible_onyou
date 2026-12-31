@@ -76,8 +76,8 @@ window.BO3D = window.BO3D || {};
     var g = new T.PlaneGeometry(size, size, seg, seg);
     g.rotateX(-Math.PI / 2);
     var pos = g.attributes.position, col = new Float32Array(pos.count * 3);
-    var sand = new T.Color('#E6C182'), sand2 = new T.Color('#D9AC6B'), rock = new T.Color('#A06B47'), high = new T.Color('#86708F'), peak = new T.Color('#C9B4C0');
-    var c = new T.Color(), gravel = new T.Color('#AF9776'), pasture = new T.Color('#A7A16D');
+    var sand = new T.Color('#e5b377'), sand2 = new T.Color('#bb734c'), rock = new T.Color('#a44d37'), high = new T.Color('#75415e'), peak = new T.Color('#ffcc98');
+    var c = new T.Color(), gravel = new T.Color('#be8463'), pasture = new T.Color('#889350');
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i), z = pos.getZ(i) + 8 - 0, y;
       pos.setZ(i, z);
@@ -90,9 +90,15 @@ window.BO3D = window.BO3D || {};
       c.lerp(gravel, wash * (0.42 + 0.37 * n) * smooth(1, 15, z) * (1 - smooth(54, 72, z)));
       var graze = 1 - smooth(4, 14, Math.hypot(x - P.flock[0], z - P.flock[1]));
       c.lerp(pasture, graze * (0.32 + n * 0.54));
+      var trail = 1 - smooth(0.9, 2.7, Math.abs(x - 2 - .29*(z-46) - .7*Math.sin((z-46)*.37)));
+      c.lerp(sand, trail * smooth(21,32,z) * .78);
       if (m > 0.5) c.lerp(rock, smooth(0.5, 9, m));
       if (m > 12) c.lerp(high, smooth(12, 34, m));
       if (m > 40) c.lerp(peak, smooth(40, 60, m) * 0.7);
+      if (m > 2) {
+        var band = Math.sin(y * 1.7 + .3*x + n * 4) * .08 + Math.sin(y * 0.7 + .11*x) * .09;
+        c.multiplyScalar(1 + band + (n - .5) * .34);
+      }
       var rr = Math.sqrt(x * x + (z - 8) * (z - 8));
       if (rr > 80 && m < 1) c.lerp(rock, smooth(80, 120, rr) * 0.55);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
@@ -102,23 +108,28 @@ window.BO3D = window.BO3D || {};
     var mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 }));
     mesh.receiveShadow = true;
     // 움직이는 발 아래 그림자를 실제 지형 삼각형에 붙인다. 걷기와 사진 판정은 height를 그대로 쓴다.
+    groundHeight(mesh, size, size, seg, seg, 8);
+    return mesh;
+  }
+
+  function groundHeight(mesh, size, depth, seg, rows, offset) {
+    var pos = mesh.geometry.attributes.position;
     mesh.groundAt = function (x,z) {
-      var u = (x / size + .5) * seg, v = ((z-8) / size + .5) * seg;
+      var u = (x / size + .5) * seg, v = ((z-offset) / depth + .5) * rows;
       var ix = Math.floor(u), iz = Math.floor(v), a = iz * (seg + 1) + ix, b = a + seg + 1;
       u -= ix; v -= iz;
       return u + v <= 1 ? pos.getY(a)*(1-u-v) + pos.getY(a+1)*u + pos.getY(b)*v :
         pos.getY(b+1)*(u+v-1) + pos.getY(a+1)*(1-v) + pos.getY(b)*(1-u);
     };
-    return mesh;
   }
 
   function sky() {
     var g = new T.SphereGeometry(420, 24, 16);
     var pos = g.attributes.position, col = new Float32Array(pos.count * 3);
-    var top = new T.Color('#5FA9C4'), mid = new T.Color('#BFE0DC'), hor = new T.Color('#F8DDAE'), c = new T.Color();
+    var top = new T.Color('#2870a6'), mid = new T.Color('#74c3d4'), hor = new T.Color('#ffce98'), c = new T.Color();
     for (var i = 0; i < pos.count; i++) {
       var t = pos.getY(i) / 420;
-      if (t > 0.18) c.copy(mid).lerp(top, smooth(0.18, 0.85, t));
+      if (t > 0.18) c.copy(mid).lerp(top, smooth(0.18, 0.65, t));
       else c.copy(hor).lerp(mid, smooth(-0.02, 0.18, t));
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
@@ -126,23 +137,251 @@ window.BO3D = window.BO3D || {};
     return new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
   }
 
-  function clouds() {
-    var grp = new T.Group(), r = rng(77);
-    var mat = new T.MeshBasicMaterial({ color: '#FFF6E4', transparent: true, opacity: 0.9, fog: false });
-    for (var i = 0; i < 9; i++) {
-      var cl = new T.Group(), n = 3 + Math.floor(r() * 3);
-      for (var k = 0; k < n; k++) {
-        var s = new T.Mesh(new T.SphereGeometry(6 + r() * 7, 8, 6), mat);
-        s.position.set(k * 9 - n * 4.5 + r() * 3, r() * 2, r() * 4);
-        s.scale.y = 0.42;
-        cl.add(s);
+  // 두 지역은 같은 작은 지면 무늬만 공유한다. 큰 지형과 구름 그림자는 월드 좌표에서 계산한다.
+  var sandGrain;
+  function surfaceGrain() {
+    if (sandGrain) return sandGrain;
+    if (typeof document === 'undefined') return null;
+    var cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    var ctx = cv.getContext('2d'), r = rng(660);
+    if (!ctx) return null;
+    ctx.fillStyle = '#fafafa'; ctx.fillRect(0, 0, 512, 512);
+    for (var i = 0; i < 2400; i++) {
+      var x = r() * 512, y = r() * 512, s = 0.5 + r() * 1.3, w = i < 135 ? 8 + r() * 18 : r() * 2.5;
+      var tilt = 0.18 * Math.sin(y * Math.PI / 64) + r() * 0.2 - 0.1;
+      ctx.fillStyle = i < 135 ? '#39253818' : i % 3 ? '#6d464040' : '#44282f26';
+      for (var a = x - 512; a < 512 + w; a += 512) {
+        if (a < -w) continue;
+        for (var b = y - 512; b < 522; b += 512) {
+          if (b < -10) continue;
+          ctx.beginPath(); ctx.ellipse(a, b, w, s, tilt, 0, Math.PI * 2); ctx.fill();
+        }
       }
-      var ang = r() * Math.PI * 2, dist = 230 + r() * 90;
-      cl.position.set(Math.cos(ang) * dist, 70 + r() * 60, Math.sin(ang) * dist);
-      cl.lookAt(0, cl.position.y, 0);
-      grp.add(cl);
     }
-    return grp;
+    sandGrain = new T.CanvasTexture(cv);
+    sandGrain.wrapS = sandGrain.wrapT = T.RepeatWrapping;
+    return sandGrain;
+  }
+
+  function landscape(scene, ground, river) {
+    var r = rng(river ? 3820 : 338), pos = ground.geometry.attributes.position, uv = ground.geometry.attributes.uv;
+    for (var i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 10, pos.getZ(i) / 10);
+    ground.material.map = surfaceGrain();
+    var clock = { value: 0 }, reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    ground.material.onBeforeCompile = function (shader) {
+      shader.uniforms.breeze = clock;
+      shader.vertexShader = 'uniform float breeze;\n' + shader.vertexShader.replace('#include <color_vertex>', [
+        '#include <color_vertex>',
+        'vec2 p = position.xz + vec2(breeze * .39, breeze * .12);',
+        'float sun = sin(dot(p, vec2(.135,.22))) + .65 * cos(dot(p, vec2(.23,-.07))) + .24*sin(p.y*.73);',
+        'vColor.rgb *= mix(vec3(.76,.81,.91), vec3(1.035,1.025,1.), smoothstep(-1.6,.74,sun));'
+      ].join('\n'));
+    };
+    // 일시 정지에서 돌아올 때 돌풍이 생기지 않도록 경과 시간의 상한을 둔다.
+    var last = 0;
+    scene.onBeforeRender = function () {
+      var now = performance.now();
+      if ((!reduce || !reduce.matches) && last) clock.value += Math.min(now - last, 80) * 0.001;
+      last = now;
+    };
+    var pose = new T.Object3D(), col = new T.Color();
+    function batch(name, geo, material, capacity) {
+      var mesh = new T.InstancedMesh(geo, material, capacity);
+      mesh.name = name; mesh.count = 0; scene.add(mesh);
+      return function (x, y, z, w, h, d, yaw, tint) {
+        pose.position.set(x, y, z); pose.rotation.set(0, yaw, 0); pose.scale.set(w, h, d);
+        pose.updateMatrix(); mesh.setMatrixAt(mesh.count, pose.matrix);
+        if (tint) {
+          if (!mesh.instanceColor) mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3*capacity), 3);
+          mesh.setColorAt(mesh.count, col.set(tint));
+        }
+        mesh.count++;
+      };
+    }
+    // 한 번에 그리는 층운. 구름 가장자리는 빛을 받고 밑면은 하늘빛을 비춘다.
+    var puffs = new T.SphereGeometry(1, 8, 5), at = puffs.attributes.position, colors = [];
+    var shade = new T.Color(river ? '#abc8de' : '#d7b6ad'), light = new T.Color('#fff8de');
+    for (i = 0; i < at.count; i++) {
+      var dy = at.getY(i);
+      col.copy(shade).lerp(light, smooth(-1, 0.35, dy + at.getX(i) * 0.23));
+      colors.push(col.r, col.g, col.b);
+    }
+    puffs.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    var clouds = batch('sunlit-clouds', puffs, new T.MeshBasicMaterial({ vertexColors: true, fog: false }), 144);
+    for (i = 0; i < 16; i++) {
+      var theta = i * Math.PI / 8 - 0.11, X = Math.sin(theta), Z = -Math.cos(theta);
+      var cy = 32 + 42 * r(), span = 17 + r() * 25;
+      for (var j = -4; j <= 4; j++) {
+        var step = j * span * .28, depth = 226 + r() * 9, size = 1 - Math.abs(j) / 5;
+        var h = (4 + 13 * r()) * size;
+        clouds(X * depth - Z * step, cy + h * .56, Z * depth + X * step,
+          span * (.26 + .28 * size), h, span * .31, -theta);
+      }
+    }
+    // 1회 그리기로 멀리 겹쳐 보이는 산등성이. 성문과 호렙의 꼭대기는 가리지 않는다.
+    var ranges = [], bands = [], strip = [];
+    for (var row = 0; row < 2; row++) {
+      var rise = new T.Color(river ? '#8a7c9b' : '#ad6472');
+      var mist = new T.Color(river ? '#f5dbc0' : '#fad1a6');
+      for (i = 0; i <= 248; i++) {
+        var angle = i * Math.PI / 124, ca = Math.cos(angle), sa = Math.sin(angle);
+        var mountainHeight = 18 + 41*noise(9*ca+3*row, 9*sa+7*row) + 14*noise(28*ca,28*sa);
+        var crest = mountainHeight * (row ? .68 : 1.04);
+        var fold = noise(14*ca,14*sa);
+        for (j = 0; j < 3; j++) {
+          var radius = (row ? 245 : 314) - j * (8+fold*10), pointIndex = ranges.length / 3;
+          var altitude = j === 2 ? -7 : j === 0 ? crest : crest * (.6+.18*fold);
+          ranges.push(sa*radius, altitude, -ca*radius);
+          col.copy(rise).lerp(mist, j === 2 ? .92 : (row ? .07 : .27) + .29*fold + .14*j);
+          bands.push(col.r,col.g,col.b);
+          if (i && j) strip.push(pointIndex-4,pointIndex-1,pointIndex,pointIndex-4,pointIndex,pointIndex-3);
+        }
+      }
+    }
+    var horizon = new T.BufferGeometry();
+    horizon.setAttribute('position',new T.Float32BufferAttribute(ranges,3));
+    horizon.setAttribute('color',new T.Float32BufferAttribute(bands,3)); horizon.setIndex(strip);
+    var ridges = new T.Mesh(horizon, new T.MeshBasicMaterial({ fog:false, vertexColors:true, side:T.DoubleSide }));
+    ridges.name = 'distant-ridges'; scene.add(ridges);
+    r = rng(river ? 1122 : 777);
+    // 바람을 타는 새 떼. 한 번에 그리며 화면 바깥에서도 같은 원호를 돈다.
+    var wings = [], sweep = [];
+    for (i = 0; i < 6; i++) {
+      var bx = (river ? 2 : -15) + (i-3)*1.78, bz = (river ? -31 : 1) + Math.abs(i-3)*1.4;
+      var by = (river ? 18.5 : 14) + Math.sin(i*2.1) * 1.4;
+      for (var side = -1; side <= 1; side+=2) {
+        var joint = bx+side*.4, tip = bx+side*.88;
+        wings.push(bx,by,bz, joint,by+.27,bz-.04, joint,by+.12,bz+.22,
+          bx,by,bz, joint,by+.12,bz+.22, bx,by-.05,bz+.25,
+          joint,by+.27,bz-.04, tip,by+.09,bz+.29, joint,by+.12,bz+.22);
+        [0,.14,.14,0,.14,0,.14,.54,.14].forEach(function (lift) { sweep.push(lift,i); });
+      }
+    }
+    var birds = new T.BufferGeometry();
+    birds.setAttribute('position',new T.Float32BufferAttribute(wings,3));
+    birds.setAttribute('sweep',new T.Float32BufferAttribute(sweep,2));
+    var feather = new T.MeshBasicMaterial({color: river ? '#45445c' : '#68424a', side:T.DoubleSide});
+    feather.onBeforeCompile = function (shader) {
+      shader.uniforms.breeze = clock;
+      shader.vertexShader = 'uniform float breeze; attribute vec2 sweep;\n' + shader.vertexShader.replace('#include <begin_vertex>', [
+        '#include <begin_vertex>',
+        'float turn = breeze * .088;',
+        'transformed.x += 32. * sin(turn);',
+        'transformed.z += 9. * sin(turn * 2.);',
+        'transformed.y += .8*sin(turn*3. + sweep.y*.4) + sweep.x * sin(breeze*4. + sweep.y);'
+      ].join('\n'));
+    };
+    var flock = new T.Mesh(birds,feather); flock.name = 'swifts'; flock.frustumCulled = false; scene.add(flock);
+    // 낱개의 그림자 맵 대신 작은 접지 그림자를 한 장의 메시로 묶는다.
+    var shadowPos = [], shadowColor = [], shadowIx = [];
+    function shadePatch(x,z,w,d,density) {
+      var first = shadowPos.length / 3;
+      shadowPos.push(x,ground.groundAt(x,z)+.009,z);
+      shadowColor.push(.22,.12,.16,density);
+      for (var k = 0; k < 7; k++) {
+        var a = k * 2 * Math.PI / 7;
+        var sx = x + w * Math.sin(a), sz = z + d * Math.cos(a);
+        shadowPos.push(sx,ground.groundAt(sx,sz)+.009,sz);
+        shadowColor.push(.22,.12,.16,0);
+        shadowIx.push(first, first+1+k, first+1+(k+1)%7);
+      }
+    }
+    // 바람에 휘는 풀잎과 꽃, 자갈. 기기별 그림자 해상도와 무관하게 뿌리 쪽은 짙게 둔다.
+    var blades = [], tint = [], flex = [], leafColor = new T.Color(), blossom = new T.Color();
+    function point(x, y, z, c, t) {
+      blades.push(x, y, z); tint.push(c.r, c.g, c.b); flex.push(t);
+    }
+    var tips = river ? ['#e1d475', '#8fb954', '#b3cb59', '#ffdf88'] : ['#ebbd63', '#aebe63', '#f8d998', '#dfa264'];
+    var base = new T.Color(river ? '#345344' : '#7e5735');
+    function meadow(x, z, s, flowers) {
+      var y = ground.groundAt(x,z);
+      shadePatch(x,z,.57*s,.43*s,.41);
+      for (var j = 0; j < 8; j++) {
+        var az = j * 2.4 + r(), dx = Math.sin(az), dz = Math.cos(az), reach = s * (.14 + .32 * r());
+        var w = s * (.028 + .041 * r()), h = s * (.16 + .36 * r());
+        var tx = x + dx * reach, tz = z + dz * reach;
+        leafColor.set(tips[(r() * 4) | 0]);
+        point(x - dz*w, y-.05, z+dx*w, base, 0); point(x + dz*w, y-.05, z-dx*w, base, 0);
+        point(tx, y+h, tz, leafColor, h);
+        if (flowers && j < 4) {
+          var petal = s * .107;
+          blossom.set(flowers);
+          for (var k = 0; k < 5; k++) {
+            var a = k * 1.25664;
+            point(tx, y+h-.022, tz, light, h);
+            point(tx + Math.sin(a) * petal, y+h+.05, tz + Math.cos(a) * petal, blossom, h);
+            point(tx + Math.sin(a+.98) * petal, y+h+.037, tz + Math.cos(a+.98) * petal, blossom, h);
+          }
+        }
+      }
+    }
+    var stones = batch('gravel-bars', new T.OctahedronGeometry(1, 0),
+      new T.MeshStandardMaterial({ flatShading: true, roughness: 1 }), 640);
+    function pebble(x, z, s) {
+      shadePatch(x+s*(river ? -.27 : .27),z-.24*s,2.3*s,1.62*s,.64);
+      stones(x, ground.groundAt(x,z) - .025*s, z, s*1.37, s*.54, s, r()*Math.PI, ['#a1664e','#c49c76','#956c5b','#e0ad78'][Math.floor(r()*4)]);
+    }
+    // 작은 군락을 길 가장자리와 강둑에 모아 놓는다. 촬영 대상 주위는 비운다.
+    for (i = 0; i < 98; i++) {
+      var z = river ? 8.8 + r()*28 : 5 + r()*50;
+      var x = river ? -30+r()*53 : washX(z)+(i%2 ? 1 : -1)*(5+r()*10);
+      if (i < 20) {
+        z = (river ? 15.1 : 36) + r() * (river ? 11 : 14);
+        x = (river ? -3 : 2 + .29*(z-46)) + (i%2 ? 1 : -1) * (2.2 + r()*1.65);
+      }
+      if (river && i >= 60) { x = -68 + 152*r(); z = -21.8 - r()*6; }
+      if (river && i >= 40 && i < 60) { x = -28+r()*58; z = 9.1+r()*1.8; }
+      if (!river && z < 12 && Math.abs(x-7)<11) continue;
+      for (j = 0; j < 5; j++) {
+        var xx = x+r()*1.8-.9, zz = z+r()*1.4-.7;
+        var scale = (river ? .62 : .52) + r()*.53;
+        if (river && z < -19) scale *= 2.1;
+        meadow(xx,zz,scale, j === 0 && i%3 ? (i%2 ? '#fff8dc' : river ? '#f35138' : '#fd7c39') : null);
+        if (j < 2) pebble(xx+.25, zz, .075 + .16*r());
+      }
+    }
+    for (i = 0; i < 42; i++) {
+      z = river ? (i%2 ? 3 : -15)+r()*2 : 4 + r()*50;
+      x = river ? -80 + r()*152 : washX(z)+r()*8-4;
+      if (river && (Math.abs(x-34)<5 || Math.abs(x+45)<6)) continue;
+      for (j = 0; j < 9; j++) pebble(x+3*r(),z+r(),(.085 + r()*.21)*(river ? 1.6 : .78));
+    }
+    var grass = new T.BufferGeometry();
+    grass.setAttribute('position', new T.Float32BufferAttribute(blades, 3));
+    grass.setAttribute('color', new T.Float32BufferAttribute(tint, 3));
+    grass.setAttribute('flex', new T.Float32BufferAttribute(flex, 1));
+    var grassMat = new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+    grassMat.onBeforeCompile = function(shader) {
+      shader.uniforms.breeze = clock;
+      shader.vertexShader = 'uniform float breeze; attribute float flex;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\ntransformed.x += flex * .12 * sin(breeze*1.6 + position.z * .59 + position.x * .43);');
+    };
+    var tuft = new T.Mesh(grass, grassMat); tuft.name = 'windblown-meadow'; scene.add(tuft);
+    if (river) {
+      // 강물이 지나간 길에는 흐름 방향을 따라 얕은 퇴적 자국만 남긴다.
+      for (i = 0; i < 125; i++) {
+        var start = r()*164-86, level = r()*18-15, steps = 4 + Math.floor(r()*8);
+        var phase = r()*Math.PI*2, span = .08 + r()*.38;
+        for (j = 0; j <= steps; j++) {
+          var rx = start + j*1.3, rz = level + .39*Math.sin(j*.44+phase);
+          var width = span*Math.sin(Math.PI*j/steps), ix = shadowPos.length/3;
+          for (var edge = -1; edge <= 1; edge+=2) {
+            var lineZ = rz + edge*width;
+            shadowPos.push(rx, ground.groundAt(rx,lineZ)+.009,lineZ);
+            shadowColor.push(.31,.12,.09,edge > 0 ? .26 : .025);
+          }
+          if (j) shadowIx.push(ix-2,ix-1,ix,ix,ix-1,ix+1);
+        }
+      }
+    }
+    var contacts = new T.BufferGeometry();
+    contacts.setIndex(shadowIx);
+    contacts.setAttribute('position',new T.Float32BufferAttribute(shadowPos,3));
+    contacts.setAttribute('color',new T.Float32BufferAttribute(shadowColor,4));
+    var shadows = new T.Mesh(contacts, new T.MeshBasicMaterial({
+      vertexColors:true, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1
+    }));
+    shadows.name = 'grass-and-pebble-shadows'; scene.add(shadows);
   }
 
   function farHills() {
@@ -205,6 +444,20 @@ window.BO3D = window.BO3D || {};
         pose.updateMatrix(); bluffs.setMatrixAt(group * 4 + i, pose.matrix);
       }
     });
+    // 산허리의 퇴적층은 이동 경계 뒤쪽에만 배치한다.
+    var ridge = new T.InstancedMesh(bluffs.geometry, bluffs.material, 58);
+    ridge.name = 'horeb-rock-ridges';
+    var rand = rng(392);
+    for (var n = 0; n < ridge.count; n++) {
+      var az = (n % 22 - 10.5)*.114, d = 23 + 15 * Math.floor(n/22) + rand()*10;
+      var rx = P.mountain[0] + Math.sin(az)*d, rz = P.mountain[1] + Math.cos(az)*d;
+      var ry = height(rx, rz), hw = 4 + rand()*6;
+      pose.position.set(rx, ry-6, rz); pose.rotation.set(.4 * rand(), az + rand() * 3.14, (rand() - .5)*.71);
+      pose.scale.set(hw, 6 + rand() * 8, hw*.88); pose.updateMatrix();
+      ridge.setMatrixAt(n, pose.matrix);
+      ridge.setColorAt(n, color.set(n%3 ? '#bd7770' : '#a97579'));
+    }
+    scene.add(ridge);
     bluffs.receiveShadow = true; scene.add(bluffs);
 
     var stones = new T.InstancedMesh(new T.DodecahedronGeometry(1), new T.MeshStandardMaterial({ roughness: 1, flatShading: true }), 180);
@@ -251,13 +504,14 @@ window.BO3D = window.BO3D || {};
   function build(scene) {
     var M = BO3D.models || {};
     scene.background = new T.Color('#F8DDAE');
-    scene.fog = new T.Fog('#F3D7A8', 55, 235);
+    scene.fog = new T.Fog('#ffccb1', 58, 290);
     scene.add(sky());
-    scene.add(clouds());
+
     scene.add(farHills());
     var ground = terrain();
     scene.add(ground);
     fieldEdges(scene);
+    landscape(scene, ground, false);
 
     var hemi = new T.HemisphereLight('#D9EEF2', '#B98A55', 0.62);
     scene.add(hemi);
@@ -296,10 +550,16 @@ window.BO3D = window.BO3D || {};
     }
     if (M.rock) scatter(90, M.rock, 82, 0.7, 1.9);
     if (M.shrub) scatter(110, M.shrub, 76, 0.8, 1.4);
-    if (M.acacia) scatter(16, M.acacia, 70, 0.9, 1.3);
+    if (M.acacia) {
+      scatter(16, M.acacia, 70, 0.9, 1.3);
+      [[-9.8,31,1.18],[9.3,30.8,.95],[-13.6,28,.86],[16.2,10,1.4]].forEach(function (p,i) {
+        var tree = M.acacia(849 + i);
+        tree.scale.setScalar(p[2]); tree.position.set(p[0], ground.groundAt(p[0],p[1])-.06,p[1]); scene.add(tree);
+      });
+    }
 
     return { sun: sun, hemi: hemi, groundAt: ground.groundAt };
   }
 
-  BO3D.world = { P: P, height: height, walkable: walkable, build: build, rng: rng };
+  BO3D.world = { P: P, height: height, walkable: walkable, build: build, rng: rng, groundHeight: groundHeight, landscape: landscape };
 })();

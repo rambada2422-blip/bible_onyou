@@ -1,0 +1,214 @@
+/* 출애굽기 열 장면의 시간, 재개, 원문 안내와 기록. 기존 본편 저장은 읽거나 쓰지 않는다. */
+(function(){
+ 'use strict';
+ const el=BO.app2d.el;
+ const scenes=[null,
+  ['나일강 추격전','출 2:1–10','모세의 어머니는 갈대 상자를 강가 갈대 사이에 놓았고 누이가 멀리서 지켜봤어.','강둑에서 자동차를 몰아 바구니를 따라잡자. 좌우로 별을 모으고 가속을 눌러!','자동차와 움직이는 바구니를 쫓는 경주는 상상 속 놀이야.'],
+  ['호렙의 양 떼','출 3:1–6','모세는 장인의 양 떼를 이끌고 하나님의 산 호렙에 이르렀어.','가고 싶은 곳을 누르고 휘파람을 불어 양들을 풀밭으로 이끌자.','양을 모으는 방법과 풀밭은 상상한 거야.'],
+  ['짚 없는 벽돌 일터','출 5:6–19','출애굽기 1장에서 이미 강제 노동이 시작됐어. 5장에서는 바로가 짚도 주지 않고 같은 수의 벽돌을 요구했어.','그루터기를 모으고 반죽해 틀을 눌러 봐. 10분 동안 몇 장을 만들 수 있을까?','장수와 보너스는 놀이 규칙이야. 힘든 일을 강요받은 사람들의 마음도 기억하자.'],
+  ['바로의 군대를 피해','출 14:5–14','바로의 군대가 병거를 타고 바닷가에 머물던 이스라엘 백성을 뒤쫓았어.','바위를 피하고 낮은 장벽은 뛰어넘자. 별을 모으면 추격대가 멀어져!','달리기 코스와 장애물은 상상한 거야.'],
+  ['홍해 사이로','출 14:21–22','물이 양쪽에 벽처럼 서고 백성은 바다 가운데 마른 땅으로 걸어갔어.','길을 바꿔 가족을 만나고 푸른 문에서 함께 건너자. 바위는 피해야 해!','가족을 모으는 길과 빛의 문은 상상한 거야.'],
+  ['마라에서 엘림까지','출 15:22–27','마라의 쓴 물이 단물로 바뀌었어. 이후 엘림에는 샘 열둘과 종려나무 일흔 그루가 있었어.','조각을 돌려 물이 흐르는 길을 이어 보자.','수로로 샘을 잇는 일은 탐험대가 만든 놀이야.'],
+  ['아침의 만나','출 16:13–30','사람들은 먹을 만큼 만나를 거뒀어. 여섯째 날에는 두 배를 거두고 일곱째 날엔 쉬었어.','바구니를 움직여 흰 만나를 받아. 갈색 돌은 피하고 쉬는 날도 기억하자.','바구니 조작과 점수는 놀이 규칙이야.'],
+  ['르비딤 물 배달','출 17:1–7','르비딤에서 백성이 목말라했어. 하나님이 말씀하신 대로 모세가 반석을 치자 물이 나왔어.','바위에서 물동이를 채워 물방울 표시가 있는 장막으로 가져다주자.','미로와 배달 순서는 상상한 거야.'],
+  ['시내산 기억 여행','출 19–20장','시내산에 우레가 울리고 번개가 쳤어. 하나님은 백성에게 지킬 말씀을 들려주셨어.','빛나는 그림의 순서를 기억하고, 뒤집힌 카드의 짝도 찾아보자.','그림과 순서 맞추기는 탐험대의 기억 놀이야.'],
+  ['성막의 직조공','출 35:25–26, 36:8','사람들이 실을 잣고 솜씨 좋은 이들이 여러 빛깔의 실로 성막의 휘장을 만들었어.','본보기의 색과 무늬를 살펴 같은 모습으로 짜 보자.','색실 퍼즐의 모양은 놀이를 위해 그렸어.']
+ ];
+ const DURATION=600,ns='bo:ex10:v1:',cache=new Map();
+ let volatile=false;
+ const clock=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0');
+ const unit=n=>n===3?'장':'점';
+ function read(key){
+  try{if(!volatile)return JSON.parse(localStorage.getItem(ns+key)||'null')}catch(e){}
+  return cache.get(key)||null;
+ }
+ function set(key,value){
+  cache.set(key,value);
+  try{if(value===null)localStorage.removeItem(ns+key);else localStorage.setItem(ns+key,JSON.stringify(value))}catch(e){volatile=true}
+ }
+ function saved(n){
+  const r=read('run'+n);
+  return r&&r.scene===n&&Number.isFinite(r.elapsed)&&r.elapsed>=0&&r.elapsed<DURATION&&Number.isInteger(r.score)&&r.score>=0&&r.data&&typeof r.data==='object'&&!Array.isArray(r.data)?r:null;
+ }
+ function record(n){const r=read('best'+n);return r&&Number.isSafeInteger(r.best)&&r.best>=0?r:null}
+ // 별은 성경 지식이나 이스라엘 백성의 성취를 평가하지 않는다. 저장한 최고 점수만 사용한다.
+ const goals=[null,[1000,3200],[780,2250],[90,280],[860,2810],[1040,3630],[490,1760],[390,1040],[710,2390],[400,1200],[270,910]];
+ const crew=['choeon','hyu','onwoo'];
+ function rank(n,x){return !x?0:x>=goals[n][1]?3:x>=goals[n][0]?2:1}
+ function stars(n,x){
+  const count=rank(n,x);
+  const row=el('span',{class:'ex-stars',role:'img','aria-label':'별 '+count+'개'});
+  for(let j=0;j<3;j++)row.append(el('i',{class:j<count?'ex-glint':''}));
+  return row;
+ }
+ function stats(n){const r=saved(n),best=record(n);return r?'이어서 '+clock(DURATION-r.elapsed):best?'완주 · '+best.best+unit(n):'10분'}
+ function done(){return scenes.slice(1).filter((_,i)=>record(i+1)).length}
+ function btn(cls,label,click){return el('button',{type:'button',class:cls,text:label,on:{click}})}
+ function tile(n){
+  return el('div',{class:'ex-art','aria-hidden':'true',style:'--ex-x:'+((n-1)%2*100)+'%;--ex-y:'+Math.floor((n-1)/2)*25+'%'});
+ }
+ let soundContext;
+ function fx(type){
+  if(!window.OnyouCampaign?.sound())return;
+  try{
+   const a=soundContext||(soundContext=new (window.AudioContext||window.webkitAudioContext)());
+   if(a.state==='suspended')a.resume().catch(()=>{});
+   const t=a.currentTime,f=a.createOscillator(),v=a.createGain();
+   const low=type==='bad',length=type==='win'?.42:.17;
+   f.type=low?'triangle':'sine';f.frequency.setValueAtTime(low?184:480,t);
+   f.frequency.exponentialRampToValueAtTime(low?88:type==='win'?1290:820,t+length*.7);
+   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.049,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+length);
+   f.connect(v).connect(a.destination);f.start(t);f.stop(t+length+.01);
+  }catch(e){}
+ }
+ function entry(){
+  const b=btn('btn wide hub-first ex-open','',()=>open(b));b.id='ex-open';
+  b.append(el('span',{text:'10가지 모험 시작'}),el('span',{class:'ex-count',text:'한 판 10분'}));
+  return b;
+ }
+ function open(opener){
+  const d=el('dialog',{class:'ex-ten','aria-label':'출애굽기 열 가지 모험'});
+  let active=null,scroll=0;
+  document.body.append(d);d.showModal();
+  d.addEventListener('cancel',e=>{e.preventDefault();if(active){if(active.paused)active.resume();else active.pause()}else if(d.querySelector('.ex-hall'))d.close();else menu()});
+  d.addEventListener('close',()=>{active?.stop();d.remove();opener?.focus({preventScroll:true})},{once:true});
+  function swap(...nodes){d.replaceChildren(...nodes);d.scrollTop=0}
+  function menu(){
+   const list=el('div',{class:'ex-grid'}),cleared=done();
+   const head=el('div',{class:'ex-heading'},el('div',{},el('small',{text:'출애굽기  ·  한 판에 10분'}),el('h2',{text:'열 가지 모험'})),el('strong',{text:'완주 '+cleared+' / 10'}),btn('ex-nav','닫기',()=>d.close()));
+   for(let n=1;n<=10;n++){
+    const b=btn('ex-card','',()=>{scroll=d.scrollTop;info(n)});
+    b.dataset.scene=n;
+    b.append(tile(n),el('i',{text:String(n)}),el('div',{class:'ex-caption'},el('b',{text:scenes[n][0]}),el('small',{text:stats(n)})));
+    if(record(n)){b.classList.add('ex-clear');b.firstChild.append(stars(n,record(n).best))}
+    list.append(b);
+   }
+   swap(el('div',{class:'ex-hall'},head,list,cleared===10?btn('ex-gold ex-postcard','열 장면을 모두 완주했어!  기념사진 보기',postcard):null,el('div',{class:'ex-note',text:volatile?'이 브라우저에서는 창을 닫으면 도전 기록이 사라져요.':'성경에서 떠올린 창작 놀이 · 어느 장면부터 시작해도 좋아요.'})));
+   d.scrollTop=scroll;
+  }
+  function postcard(){
+   const total=scenes.slice(1).reduce((a,_,i)=>a+rank(i+1,record(i+1)?.best),0);
+   const trio=el('div',{class:'ex-photo-crew'});
+   for(const kid of crew)trio.append(BO.app2d.pic(kid+'-full','ex-photo-kid',''));
+   swap(el('div',{class:'ex-center'},el('section',{class:'ex-finale'},
+     el('small',{text:'출애굽기  ·  탐험대의 기념사진'}),el('h2',{text:'열 장면을 함께 걸었어!'}),
+     el('p',{text:'모은 별 '+total+'개   ·   완주 10 / 10'}),trio,btn('ex-nav','모험 목록으로',menu))));
+  }
+  function info(n){
+   const [name,verse,bible,goal,note]=scenes[n],r=saved(n);
+   const run=[1,4,5].includes(n),names=['최온','휴','온우'];
+   let chosen=r?.data?.kid??(n===4?1:n===5?2:0);
+   const choices=el('div',{class:'ex-actors',role:'group','aria-label':'함께 갈 탐험대원'});
+   if(run&&!r){
+    const pick=j=>{chosen=j;[...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)))};
+    for(let i=0;i<3;i++){
+     const b=btn('ex-actor',names[i],()=>pick(i));
+     b.prepend(BO.app2d.pic(['choeon','hyu','onwoo'][i]+'-avatar','ex-face',''));
+     choices.append(b);
+    }
+    pick(chosen);
+   }
+   const go=btn('ex-gold ex-launch',r?'이어서 하기 · '+clock(600-r.elapsed):'10분 도전 시작',()=>play(n,r,chosen));
+   let ask=false;
+   const reset=btn('ex-nav','새로 하기',()=>{if(ask)return play(n,null,chosen);ask=true;reset.textContent='기존 판을 지우고 시작할까요?'});
+   swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre'},tile(n),
+    el('div',{class:'ex-txt'},el('small',{text:'모험 '+n+' / 10  ·  '+(record(n)?'최고 '+record(n).best+unit(n):'별 셋 목표 '+goals[n][1]+unit(n))}),el('h2',{text:name}),el('strong',{text:goal}),run&&!r?choices:null,
+    el('p',{},el('b',{text:verse+'  '}),bible),el('p',{class:'ex-imagine',text:'창작 놀이 · '+note}),
+    el('div',{class:'ex-actions'},go,btn('ex-nav','목록',menu),r?reset:null)))));
+  }
+  function summary(n,score,prior,who){
+   const best=record(n);
+   swap(el('div',{class:'ex-center'},el('section',{class:'ex-pre ex-summary'},tile(n),
+    el('div',{class:'ex-txt'},stars(n,score),el('small',{text:scenes[n][0]+'  ·  10분 완주'}),el('h2',{text:score.toLocaleString('ko')+unit(n)}),
+    el('strong',{text:prior&&score>prior.best?'최고 기록을 깼어요!':'최고 '+(best?.best||0)+unit(n)+'  ·  완주 '+done()+'/10'}),
+    score<goals[n][1]?el('p',{text:'다음 별까지 '+((!score?1:score<goals[n][0]?goals[n][0]:goals[n][1])-score)+unit(n)+' 남았어!'}):null,
+    done()===10?btn('ex-gold','탐험대 기념사진 보기',postcard):null,
+    el('p',{text:scenes[n][2]}),el('p',{class:'ex-imagine',text:scenes[n][1]+(volatile?' · 이 창에서만 기록돼요.':'')}),
+    el('div',{class:'ex-actions'},btn('ex-gold','다시 도전',()=>play(n,null,who)),n<10?btn('ex-nav','다음 모험',()=>info(n+1)):null,btn('ex-nav','목록',menu))))));
+  }
+  function play(n,prior,who){
+   const r=prior||{scene:n,elapsed:0,score:0,data:{kid:who??((n-1)%3)}};
+   const host=el('div',{class:'ex-host',tabindex:'-1'});
+   const hint=el('div',{class:'ex-hint',text:scenes[n][3]});
+   const score=el('b',{class:'ex-score',text:r.score+unit(n)});
+   const timer=el('time',{text:clock(600-r.elapsed)});
+   const bar=el('div',{class:'ex-fill'});
+   const sound=btn('ex-nav ex-sound','',()=>{const a=window.OnyouCampaign;if(a){a.enter(null,{sound:!a.sound()});voice();fx('good')}});
+   function voice(){
+    const on=window.OnyouCampaign?.sound();
+    sound.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');
+    sound.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="'+(on?'M16 8q4 4 0 8M19 5q7 7 0 14':'m16 9 6 6m0-6-6 6')+'"/></svg>';
+   }voice();
+   const halt=btn('ex-nav ex-pause','Ⅱ',pause);halt.setAttribute('aria-label','일시정지');
+   const strip=el('div',{class:'ex-strip'},el('div',{class:'ex-name',text:n+'  '+scenes[n][0]}),timer,score,sound,halt,bar);
+   const screen=el('div',{class:'ex-round'},strip,host,hint);
+   swap(screen);
+   let raf=0,last=0,checkpoint=r.elapsed,game,stopped=false,overlay,tickSec=-1;
+   const session=active={paused:false,stop,pause,resume};
+   const api={
+    time:()=>r.elapsed,stage:()=>Math.min(10,1+Math.floor(r.elapsed/60)),score:()=>r.score,
+    add:k=>{if(stopped||session.paused||!Number.isSafeInteger(k)||k<=0)return;r.score+=k;score.textContent=r.score+unit(n);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)score.animate?.([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:210})},
+    fx,hint:text=>{if(hint.textContent!==text)hint.textContent=text}
+   };
+   function stash(){if(!stopped&&r.elapsed<600){set('run'+n,r);checkpoint=r.elapsed}}
+   function update(){
+    const left=Math.ceil(600-r.elapsed);
+    if(left===tickSec)return;
+    tickSec=left;timer.textContent=clock(600-r.elapsed);timer.classList.toggle('ex-late',left<=30);
+    bar.style.width=(r.elapsed/6)+'%';
+   }
+   function frame(now){
+    if(stopped||session.paused)return;
+    const delta=last>0?Math.max(0,(now-last)/1000):0;last=now;
+    if(document.hidden||delta>3){pause();return}
+    r.elapsed=Math.min(600,r.elapsed+delta);update();
+    game.tick(Math.min(delta,.1));
+    if(stopped||session.paused)return;
+    if(r.elapsed>=600){
+     const best=record(n);
+     set('best'+n,{best:Math.max(best?.best||0,r.score),plays:(best?.plays||0)+1});
+     set('run'+n,null);stop();fx('win');summary(n,r.score,best,r.data.kid);return;
+    }
+    if(r.elapsed-checkpoint>=5)stash();
+    raf=requestAnimationFrame(frame);
+   }
+   function pause(){
+    if(stopped||session.paused)return;
+    session.paused=true;cancelAnimationFrame(raf);host.inert=strip.inert=true;stash();
+    const more=btn('ex-gold ex-resume','계속하기',resume);
+    overlay=el('div',{class:'ex-stop'},el('div',{},el('small',{text:scenes[n][0]}),el('h2',{text:'잠깐 쉬는 중'}),el('p',{text:'남은 시간 '+clock(600-r.elapsed)+'  ·  '+r.score+unit(n)}),
+      more,btn('ex-nav ex-leave',volatile?'목록으로 · 닫으면 사라져요':'저장하고 목록으로',()=>{stop();menu()})));
+    screen.append(overlay);more.focus({preventScroll:true});
+   }
+   function resume(){
+    if(!session.paused||stopped)return;
+    overlay.remove();session.paused=false;host.inert=strip.inert=false;last=0;
+    host.focus({preventScroll:true});raf=requestAnimationFrame(frame);
+   }
+   function visibility(){if(document.hidden)pause()}
+   function stop(){
+    if(stopped)return;
+    stash();stopped=true;cancelAnimationFrame(raf);active=null;
+    document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pause);
+    game?.destroy?.();
+   }
+   update();
+   try{
+    game=window.EX10[n](host,api,r.data);
+    if(!game||!game.tick)throw Error('준비 중');
+   }catch(e){
+    stop();swap(el('div',{class:'ex-center'},el('div',{class:'ex-error'},el('h2',{text:'화면을 준비하지 못했어요.'}),el('p',{text:e.message==='WebGL'?'이 브라우저에서는 3D를 켜야 해요.':'다시 시도하거나 다른 모험을 골라 봐요.'}),btn('ex-nav','목록',menu))));console.error(e);return;
+   }
+   document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pause);
+   host.focus({preventScroll:true});stash();raf=requestAnimationFrame(frame);
+  }
+  menu();
+ }
+ BO.exodusTen={entry,open};
+ // Open the game shelf directly from the phone link, without creating a saved run.
+ if(new URLSearchParams(location.search).get('adventure')==='10'&&!location.hash){
+  window.addEventListener('load',()=>{const b=document.getElementById('ex-open');if(b&&!document.querySelector('dialog[open]'))open(b)},{once:true});
+ }
+})();
+

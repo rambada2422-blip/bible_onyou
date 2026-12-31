@@ -74,6 +74,7 @@ function makeRoadArt(canvas, redraw, companionId) {
   function shadow(x, y, rx = 14) {
     oval(x - 3, y + 2, rx, rx * 0.35, 'rgba(64,45,37,.25)');
   }
+  const grit = [];
   function ground(x, y, tile, palette, time, map) {
     const water = tile === '~',
       shore = tile === '=',
@@ -116,6 +117,28 @@ function makeRoadArt(canvas, redraw, companionId) {
         ],
         water ? '#568789' : palette[5]
       );
+    if (map.id==='kiln' && !water) {
+      if (tile!=='#' && tile!=='P') line([[-23,0],[0,11.5],[23,0]],'#fff4cf38',.6);
+      // 같은 칸의 모래알을 색별로 묶어 한 번만 그린다.
+      const index = x + y*16;
+      if (!grit[index]) {
+        const piles=[[],[]];
+        for (let i=0;i<9;i++) {
+          const a=noise(x,y,i+1)*.86+.07, b=noise(x,y,i+12)*.86+.07;
+          const px=(a-b)*24, py=(a+b-1)*12, r=noise(x,y,i+30)*1.2+.35;
+          const dust=piles[i%3?1:0];
+          dust.push(px-r,py-.5,2*r);
+        }
+        grit[index]=piles;
+      }
+      for (let i=0;i<2;i++) {
+        ctx.fillStyle=i ? '#f0d4a55c' : '#9b825e66';
+        const pile=grit[index][i];
+        for (let n=0;n<pile.length;n+=3) ctx.fillRect(pile[n],pile[n+1],pile[n+2],1);
+      }
+      ctx.restore();
+      return;
+    }
     for (let i = 0; i < (water ? 3 : 9); i++) {
       const a = noise(x, y, i + 1) * 0.86 + 0.07,
         b = noise(x, y, i + 12) * 0.86 + 0.07;
@@ -357,6 +380,73 @@ function makeRoadArt(canvas, redraw, companionId) {
       );
     }
   }
+  // 고센의 등잔과 직물. 문이 있는 면은 비워 두어 마을의 청록 천을 찾을 수 있게 한다.
+  function roofLamp(seed, time, night) {
+    const h = 16 + Math.floor(seed * 9);
+    const x = -6, y = -h - 3, flutter = Math.sin(seed * 19 + time * 3);
+    const weave = seed > .6 ? '#8d4939' : '#246562';
+    poly([[-3,-h-8],[6,-h-3.5],[-3,-h+1],[-12,-h-3.5]], weave);
+    for (const i of [0,2,7,9]) line([[-3+i,-h-8+i/2],[-12+i,-h-3.5+i/2]],'#efd392',.65);
+    if (seed < .29) {
+      oval(-4, y-1, 3.4, 4.3, '#aa6545');
+      oval(-4, y-4.8, 2.6, 1.5, '#f1ba85');
+      oval(-4, y-4.8, 1.8, 1, '#644131');
+      line([[-6,y-1],[-4,y],[-2,y-1]],'#f3d29c',.9);
+      return;
+    }
+    const halo = ctx.createRadialGradient(x,y-4,0,x,y-4,(night?19:12)+flutter);
+    halo.addColorStop(0,'#fff7ad'); halo.addColorStop(.22,'#ffc75ba1'); halo.addColorStop(1,'#ff9d2700');
+    ctx.fillStyle=halo;
+    ctx.fillRect(x-22,y-27,44,44);
+    oval(x,y,4,1.8,'#743d27');
+    oval(x,y-1,4.4,1.5,'#c57536');
+    oval(x,y-2,3,1,'#ffe182');
+    poly([[x-1.8,y-3],[x+flutter,y-9],[x+2,y-4],[x,y-2]],'#fff8c8');
+  }
+  function nightSky(w,h,time,light) {
+    const glaze = ctx.createLinearGradient(0,0,0,h);
+    glaze.addColorStop(0,light==='blue' ? '#14354ae8' : light==='amber' ? '#562957c9' : '#201b4de8');
+    glaze.addColorStop(.54,light==='amber' ? '#f57b4733' : '#34667854');
+    glaze.addColorStop(1,'#101e34ce');
+    ctx.fillStyle=glaze;
+    ctx.fillRect(0,0,w,h);
+    for (let i=0;i<40;i++) {
+      const x=noise(i,37)*w, y=noise(i,39)*h*.38;
+      const r=.7+.4*Math.sin(i+time*1.8);
+      oval(x,y,r,r,'#fff1b6');
+      if(i%5===0) {
+        line([[x-2*r,y],[x+2*r,y]],'#fff7db',.8);
+        line([[x,y-3*r],[x,y+3*r]],'#ffebb9',.8);
+      }
+    }
+  }
+  function deliveryLights(x,y,k,elapsed,count) {
+    const t = Math.min(1, Math.max(0, elapsed/980));
+    for (let i=0;i<count;i++) {
+      const angle=(i-(count-1)*.5)*.58;
+      const u = Math.min(1,Math.max(0,(t-i*.1)/.7));
+      const rise = (1-(1-u)**3)*Math.min(74,k*1.85);
+      const a=x+Math.sin(angle)*rise*.74,b=y-k*.5-Math.cos(angle)*rise;
+      ctx.save();
+      ctx.translate(a,b);
+      ctx.scale(u,u);
+      const haze=ctx.createRadialGradient(0,0,0,0,0,21);
+      haze.addColorStop(0,'#fff3a5');haze.addColorStop(.4,'#ffb33a97');haze.addColorStop(1,'#ffb33a00');
+      ctx.fillStyle=haze;ctx.fillRect(-21,-21,42,42);
+      poly([[-6,-5],[0,-10],[6,-5],[5,7],[-5,7]],'#713b24','#ffe08f');
+      poly([[-4,-4],[4,-4],[3,5],[-3,5]],'#ffb337');
+      oval(0,1,2.3,3.5,'#fff8bc');
+      line([[-6,8],[6,8]],'#fff3bb',1.8);
+      ctx.restore();
+    }
+    if (t===1) return;
+    for (let i=0;i<25;i++) {
+      const angle = noise(i,31)*Math.PI*2;
+      const radius = t*(32+noise(i,34)*50);
+      const a=x+Math.cos(angle)*radius,b=y+Math.sin(angle)*radius*.76-45*t;
+      oval(a,b,2.8*(1-t),2*(1-t),i%2 ? '#ffe482' : '#92fff1');
+    }
+  }
   function tent() {
     shadow(0, 0, 20);
     for (const x of [-15, 14])
@@ -528,8 +618,21 @@ function makeRoadArt(canvas, redraw, companionId) {
   // 바퀴에 어두운 테를 두르고, 실은 벽돌은 윗면을 한 단계 밝게 하고 네 장 사이를 띄운다.
   // glow(1→0): 실은 직후 0.18초 한 번만 두르는 금빛 고리 (동작 줄이기에서는 0).
   const loadBrick = ['#ecb07c', '#b8724b', '#87492f'];
-  function cart(loaded, glow = 0, angle = 0) {
-    shadow(0, 1);
+  // 굴러온 거리와 바퀴 둘레의 비로 살과 못을 돌린다. 본체만 살짝 기울고 바퀴는 땅에 붙어 있다.
+  function wheel(x, y, angle) {
+    oval(x + 1.2,y-.4,4.3,5.2,'#72472e');
+    oval(x,y,4.3,5.2,'#241c14');
+    oval(x,y,3.2,4,'#534030');
+    for (let spoke=0;spoke<3;spoke++) {
+      const a=angle+spoke*Math.PI/3, dx=2.85*Math.cos(a), dy=3.7*Math.sin(a);
+      line([[x-dx,y-dy],[x+dx,y+dy]],spoke===0?'#ffdc92':'#ca9967',.85);
+    }
+    oval(x+3.55*Math.cos(angle),y+4.52*Math.sin(angle),.69,.72,'#ffd784');
+    oval(x,y,1.55,1.72,'#38251c');
+    oval(x-.19,y-.18,1.04,1.2,'#efb969');
+  }
+  function cart(loaded, glow = 0, angle = 0, sway = 0, unload = 0) {
+    shadow(0, 1, 16);
     if (glow > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, glow) * 0.85;
@@ -540,32 +643,72 @@ function makeRoadArt(canvas, redraw, companionId) {
       ctx.stroke();
       ctx.restore();
     }
-    oval(-8, 3, 3.8, 4.8, '#241c14');
-    oval(8, 2, 3.8, 4.8, '#241c14');
-    oval(-8, 3, 3, 4, '#4c4334');
-    oval(8, 2, 3, 4, '#4c4334');
-    for (const [x,y] of [[-8,3],[8,2]]) {
-      for (let spoke=0; spoke<3; spoke++) {
-        const a=angle+spoke*Math.PI/3, dx=2.4*Math.cos(a), dy=3.3*Math.sin(a);
-        line([[x-dx,y-dy],[x+dx,y+dy]],'#bd9265',.8);
+    wheel(8,2,angle);
+    ctx.save();
+    ctx.translate(0, -.9*Math.abs(sway));
+    ctx.rotate(.055*sway);
+    box(0, -8, 13, 13, 5, timber);
+    line([[-12,-3],[0,3],[12,-3]],'#4e3426',.85);
+    line([[-12,-5.9],[0,.15],[12,-5.9]],'#edbe7e',1.15);
+    for (const x of [-11,-3,3,11]) {
+      const y=-Math.abs(x)*.5;
+      line([[x,y+.25],[x,y+4.4]],'#533926',1.4);
+      oval(x,y+1,.53,.6,'#f5c877');
+    }
+    line([[10,-1],[18,2.7]],'#533220',2.45);
+    line([[10,-1.8],[18,1.9]],'#d3995d',.92);
+    // 빈 수레과 짐 사이의 밝기 차이. 판재 결은 손가락으로 짚는 작은 화면에서도 보이도록 넓게 놓는다.
+    box(0,-8,9.3,9.3,1.2,['#53392b','#69412a','#74472d']);
+    for (const k of [-4,0,4]) line([[-4.5+k,-6.8-k*.5],[4.5+k,-2.3-k*.5]],'#906042',.72);
+    if (loaded) {
+      // 작업대에서 네 장이 내려앉고, 본편 말림터에 도착하면 빈 수레 옆 받침으로 옮겨진다.
+      for (let j=0; j<4; j++) {
+        const ix=j%2, iy=j>>1;
+        const t=Math.min(1,Math.max(0,unload*1.6-j*.2)), lift=4*t*(1-t);
+        const x=(ix-iy)*4.8+16*t;
+        const y=-10+(ix+iy)*2.4-8*lift-.8*t-5*Math.pow(glow,2)*(1+j*.18);
+        box(x,y,4.75,4.05,3.55,loadBrick);
+        line([[x-3.8,y-1.5],[x,y-3.45],[x+4.5,y-1.25]],'#ffdb9c',.55);
       }
     }
-    box(0, -8, 13, 13, 5, timber);
-    line(
-      [
-        [10, -1],
-        [17, 2]
-      ],
-      '#75553b',
-      2
-    );
-    if (loaded)
-      for (let j = 0; j < 4; j++)
-        box(((j % 2) - Math.floor(j / 2)) * 4.3, -10 + ((j % 2) + Math.floor(j / 2)) * 2.05, 4.4, 3.5, 3, loadBrick);
-    else box(0, -8, 7, 7, 1, ['#584838', '#644d3e', '#6b513d']);
-    oval(-8, 3, 1.2, 1.4, '#bc946a');
-    oval(8, 2, 1.2, 1.4, '#bc946a');
+    ctx.restore();
+    wheel(-8,3,angle);
   }
+  // 먼지와 굵은 모래는 밀었던 칸에 남긴다. 진행 시간이 끝나면 추가로 그리는 것이 없다.
+  function wheelDust(dx,dy,elapsed,loaded) {
+    const side=dx-dy, slope=(dx+dy)*.5;
+    for (let i=0;i<8;i++) {
+      const t=(elapsed-i*15)/310;
+      if (t<=0 || t>=1) continue;
+      const drift=(i%2 ? -1:1)*(3.5+5*t);
+      const u=2.8*i-5*t;
+      const x=side*u-slope*drift, y=slope*u+side*drift+2;
+      ctx.globalAlpha=(1-t)**2*(loaded ? .56 : .38);
+      const r=(2.25+t*5)*(i%3===1 ? .8 : 1);
+      oval(x,y-5*t,r,r*.57,'#fcd99d');
+      if (t<.58) oval(x,y-35*t*(.58-t),.74,.53,'#5a341c');
+    }
+    ctx.globalAlpha=1;
+  }
+  function deliverySeal(time) {
+    const t=Math.min(1,Math.max(0,(time-420)/360));
+    if (!t) return;
+    ctx.save();
+    ctx.translate(14,-17-6*t);
+    ctx.scale(t,t);
+    oval(0,0,6.6,6.6,'#ffdf99');
+    oval(0,0,5.5,5.5,'#186052');
+    line([[-3,0],[-1,2.1],[3,-2.1]],'#fff5c3',1.65);
+    if (t<1) {
+      ctx.globalAlpha=1-t;
+      for(let i=0;i<9;i++) {
+        const a=i*2*Math.PI/9, dist=9+t*10;
+        oval(Math.cos(a)*dist,Math.sin(a)*dist,1.6,1.6,'#fff7b4');
+      }
+    }
+    ctx.restore();
+  }
+
   function basket() {
     shadow(0, 0, 8);
     oval(0, -2, 8, 4, '#a77448');
@@ -699,8 +842,16 @@ function makeRoadArt(canvas, redraw, companionId) {
       if (state.flags.S) basket();
     } else if (ch === 'L') {
       box(0, -8, 13, 11, 4, timber);
-      oval(0, -3, 8, 3.5, '#a76644');
-      box(-4, -7, 5, 4, 2, sunBrick);
+      box(0,-10,9,9,2,['#583125','#683723','#774627']);
+      if (!state.loaded) {
+        for (const [x,y] of [[0,-9],[-3.5,-6],[3,-5]]) {
+          oval(x,y,4.7,2.65,'#bb6439');
+          oval(x-.7,y-.8,3.3,1.45,'#dd8951');
+          oval(x-1,y-1.3,1.2,.52,'#ffd398');
+        }
+      } else {
+        for (const k of [-2,2]) line([[-4+k,-8-k*.5],[4+k,-4-k*.5]],'#d49864',1.3);
+      }
     } else if (ch === 'D') {
       if (map.id === 'kiln') {
         poly([[-16,-5],[-1,-12],[17,-4],[2,3]], '#d9be89', '#987749');
@@ -709,8 +860,8 @@ function makeRoadArt(canvas, redraw, companionId) {
           line([[x, y], [x - 9, y + 4]], offset === 0 ? '#b69868' : '#507e72', 1.6);
         }
       }
-      if (map.id === 'kiln' && state.delivered)
-        for (let j = 0; j < 4; j++) box(-12+j*4,-6+j*1.7,4,3,2.5,loadBrick);
+      if (map.id==='kiln' && state.delivered && !map.nightRun)
+        box(16,-11,9.7,9.7,2,timber);
       for (let j = 0; j < 6; j++)
         box(((j % 3) - Math.floor(j / 3)) * 4, -7 + ((j % 3) + Math.floor(j / 3)) * 2, 4, 3, 2.5, sunBrick);
     } else if (ch === 'J') {
@@ -794,7 +945,7 @@ function makeRoadArt(canvas, redraw, companionId) {
       oval(x, y, j % 5 === 0 ? 1.7 : 1, j % 5 === 0 ? 1.2 : 0.7, '#ffdfab63');
     }
   }
-  function transform(w, h, map, hero, overview) {
+  function transform(w, h, map, hero, overview, cartPos, target) {
     const cols = map.rows[0].length,
       rows = map.rows.length;
     const k = Math.min(
@@ -804,6 +955,17 @@ function makeRoadArt(canvas, redraw, companionId) {
     );
     const a = (cols - rows) * 0.5,
       b = (cols + rows - 2) * 0.5;
+    // 등불 길은 말림터가 어느 방향에나 올 수 있다. 사람, 수레, 목적지를 함께 담고
+    // 세 점이 가장자리로 갈 때만 카메라를 옮긴다. 터치 좌표도 이 변환을 공유한다.
+    if (map.nightRun && !overview) {
+      const focus = [hero,cartPos,target];
+      const u = focus.map(p=>p.x-p.y), v=focus.map(p=>(p.x+p.y)*.5);
+      const left=Math.min(...u), right=Math.max(...u), top=Math.min(...v), bottom=Math.max(...v);
+      const size=Math.min(k,w/(right-left+2.9),h/(bottom-top+4.5),h/9.5);
+      const ox=Math.max((1.45-left)*size,Math.min(w-(1.45+right)*size,w/2-a*size));
+      const oy=Math.max((2.1-top)*size,Math.min(h-(2.4+bottom)*size,h*.54-b*size*.5));
+      return {k:size,ox,oy};
+    }
     const overflow = Math.max(0, (cols + rows) * k - w + 50) * 0.5;
     const shift = overview ? 0 : Math.max(-overflow, Math.min(overflow, (hero.x - hero.y - a) * k * 0.88));
     return {
@@ -842,6 +1004,10 @@ function makeRoadArt(canvas, redraw, companionId) {
     const time = reduced || ui.paused ? 0 : now / 1000;
     let f = ui.motion && !reduced ? Math.min(1, (now - ui.motion.at) / 170) : 1;
     f = 1 - Math.pow(1 - f, 2);
+    const oldCart = ui.motion?.cart;
+    const push = oldCart && s.cart && (oldCart.x!==s.cart.x || oldCart.y!==s.cart.y);
+    const elapsed = push && !reduced && !ui.paused ? Math.max(0,now-ui.motion.at) : 2000;
+    const roll = elapsed<170 ? Math.max(0, f-(s.loaded ? .12 : .06)*Math.sin(f*Math.PI)) : 1;
     const hero = { x: s.x, y: s.y };
     if (ui.motion) {
       hero.x = ui.motion.x + (s.x - ui.motion.x) * f;
@@ -849,19 +1015,20 @@ function makeRoadArt(canvas, redraw, companionId) {
     }
     const night = map.id === 'years' && s.turn % 12 >= 6;
     const pal = climates[night ? 'blue' : map.light];
-    if (backgroundFor !== map.id) {
+    if (backgroundFor !== map.id && !ui.miniature) {
       backgroundFor = map.id;
       landscape = new Image();
       if (redraw) landscape.onload = redraw;
       landscape.src = assets[vistas[map.id]];
     }
-    layout = transform(w, h, map, hero, ui.overview);
+    layout = transform(w, h, map, hero, ui.overview, s.cart, ui.points?.D);
     if (ui.lens) {
       // 셔터를 누른 순간의 월드 좌표와 도약 높이로 촬영한다. 조작 표식과 촬영자는 뺀다.
       const {x,y,h:jump} = ui.lens, k = w / 1.9;
       layout = {k, ox:w/2 - (x-y)*k, oy:h*0.43 - (x+y)*k/2 + (jump*11+3)*k/24};
     }
     vista(w, h, pal, time, night, map.id === 'desert' ? ui.sunSide : 0);
+    if (map.nightRun) nightSky(w,h,time,map.light);
     const tiles = [];
     map.rows.forEach((row, y) => Array.from(row).forEach((ch, x) => tiles.push({ x, y, ch, depth: x + y })));
     tiles.sort((a, b) => a.depth - b.depth);
@@ -911,7 +1078,14 @@ function makeRoadArt(canvas, redraw, companionId) {
           ctx.setLineDash([]);
         }
         if (ui.route.some((p) => p.x === x && p.y === y)) oval(0, 0, 2, 1.1, '#fff1be');
-        if (map.signs[ch] && !ui.lens) {
+        if (map.nightRun && ch==='D' && !s.delivered) {
+          const bright = .8+.16*Math.sin(time*2.7);
+          ctx.globalAlpha=bright;
+          poly([[-22,0],[0,-11],[22,0],[0,11]],'#275654','#a5ffdc');
+          line([[-19,0],[0,9.5],[19,0],[0,-9.5],[-19,0]],'#8bfde3',1.25);
+          ctx.globalAlpha=1;
+        }
+        if (map.signs[ch] && !ui.lens && !(map.nightRun && ch==='L')) {
           ctx.strokeStyle = s.flags[ch] ? '#8aa98d' : '#f5d995';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 2]);
@@ -922,6 +1096,15 @@ function makeRoadArt(canvas, redraw, companionId) {
         }
       })
     );
+    if (map.id === 'kiln') {
+      // 길의 경계와 해질녘에 드리운 집 그림자.
+      for (const {x,y,ch} of tiles) if (ch==='#')
+        place(x,y,()=>poly([[-19,-1],[1,10],[-10,15],[-30,4]],'#422a2554'));
+      if (map.nightRun) {
+        ctx.fillStyle = map.light==='amber'?'#69355729':map.light==='blue'?'#10385833':'#2c22574f';
+        ctx.fillRect(0,0,w,h);
+      }
+    }
     if (ui.ghost?.length) {
       const path = ui.ghost.map(([x, y]) => {
         const p = projected(x, y);
@@ -932,12 +1115,17 @@ function makeRoadArt(canvas, redraw, companionId) {
       ctx.setLineDash([]);
     }
     if (map.id === 'kiln') {
-      for (const [x,y,dx,dy] of s.wheels || []) {
+      for (const [i,[x,y,dx,dy]] of (s.wheels || []).entries()) {
+        const length = Math.hypot(24,12)*(i===s.wheels.length-1 ? roll : 1);
         place(x,y,() => {
-          ctx.rotate(Math.atan2((dx+dy)/2, dx-dy));
-          for (const y of [-3,3]) line([[-13,y],[13,y]], '#70472999', 1.4);
+          ctx.rotate(Math.atan2((dx+dy)/2,dx-dy));
+          for (const v of [-3,3]) {
+            line([[0,v+.9],[length,v+.9]],'#faca8d94',1.15);
+            line([[0,v],[length,v]],'#70472999',1.25);
+          }
         });
       }
+      if (elapsed<420) place(oldCart.x,oldCart.y,()=>wheelDust(s.cart.x-oldCart.x,s.cart.y-oldCart.y,elapsed,s.loaded));
     }
     // 고센 P1 도움 표식 (GPT 검토 2-2·2-3·2-4). 1단계 목적지는 금빛, 2단계 막는 칸은 주황 테두리, 3단계 설 자리는 민트 고리.
     // 선은 화면 기준 약 2px의 짙은 외곽선과 밝은 선, 고리는 칸 너비의 약 80%. 막힌 동안에는 수레만 금빛 점선 고리로 가리킨다.
@@ -1012,24 +1200,32 @@ function makeRoadArt(canvas, redraw, companionId) {
       });
     }
     const actors = [
-      ...tiles.map((t) => ({ ...t, paint: () => landmark(t.ch, map, s, noise(t.x, t.y), time, ui.sunSide, map.id === 'kiln' && t.x === 6 && t.y === 4) }))
+      ...tiles.map((t) => ({ ...t, paint: () => {
+        if (map.nightRun && t.ch==='L') return; // 장외 모형은 출발할 때 이미 짐을 실었다.
+        const seed = noise(t.x,t.y);
+        landmark(t.ch,map,s,seed,time,ui.sunSide,map.id==='kiln' && t.x===6 && t.y===4);
+        if (map.id==='kiln' && t.ch==='#') roofLamp(seed,time,map.nightRun);
+      } }))
     ];
     if (map.id === 'kiln') {
       const c = { ...s.cart };
-      if (ui.motion?.cart) {
-        c.x = ui.motion.cart.x + (c.x - ui.motion.cart.x) * f;
-        c.y = ui.motion.cart.y + (c.y - ui.motion.cart.y) * f;
+      if (push) {
+        c.x=oldCart.x+(c.x-oldCart.x)*roll;
+        c.y=oldCart.y+(c.y-oldCart.y)*roll;
       }
       actors.push({ x: c.x, y: c.y, depth: c.x + c.y + 0.22, paint: () => {
         const glow = ui.loadGlow && now < ui.loadGlow.until ? (ui.loadGlow.until - now) / 180 : 0;
-        cart(s.loaded, glow, (c.x - c.y) * 5);
+        const sway = elapsed<235 ? (s.cart.x-oldCart.x-s.cart.y+oldCart.y)*Math.sin(elapsed*Math.PI/117.5) : 0;
+        const delivered = s.delivered && !map.nightRun;
+        cart(s.loaded,glow,(c.x-c.y)*24/5.2,sway,delivered ? Math.min(1,Math.max(0,(elapsed-170)/430)) : 0);
+        if (delivered) deliverySeal(elapsed);
         // 시험이 화면에서 수레를 찾게: 앞 벽돌 윗면 자리(수레 좌표 0.45, -11)의 캔버스 화소 좌표와 지금 모양.
         if (!ui.lens) {
           const m = ctx.getTransform(), top = m.transformPoint(new DOMPoint(0.45, -11)), rim = m.transformPoint(new DOMPoint(-8, 7.3));
           lastCart = { x: Math.round(top.x), y: Math.round(top.y), rim: [Math.round(rim.x), Math.round(rim.y)], loaded: !!s.loaded, glow: glow > 0 ? 1 : 0 };
         }
       } });
-      for (const [j, [x, y]] of [
+      if (!map.nightRun) for (const [j, [x, y]] of [
         [0.2, 1.5],
         [7.7, 1.7],
         [0.1, 5.1],
@@ -1088,12 +1284,14 @@ function makeRoadArt(canvas, redraw, companionId) {
         ctx.ellipse(0, 1, 8, 3.4, 0, 0, Math.PI * 2);
         ctx.stroke();
         // 고른 동행은 모든 수첩 지도에서 같은 ID의 걷기 그림으로 움직인다 (#7 P1: 강둑에서 구형 사람으로 돌아가던 문제).
+        if (ui.miniature) person(0,0,'#1f5d6b',1,time,false,false);
         if (steps) {
           const previous = s.trail?.at(-2);
           const dx = s.x - (previous?.[0] ?? s.x - 1), dy = s.y - (previous?.[1] ?? s.y);
           const row = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3;
           const column = f < 1 ? 1 + Math.min(3,Math.floor(f*4)) : 0;
           shadow(0,0,7);
+          if (elapsed<170) ctx.rotate((dx-dy)*.17*Math.sin(f*Math.PI));
           ctx.drawImage(steps,column*96,row*96,96,96,-17,-31,34,34);
         }
       }
@@ -1113,7 +1311,9 @@ function makeRoadArt(canvas, redraw, companionId) {
               pt.y >= q.y
             );
           };
-          if (overlaps(ui.lens || hero) || (s.cart && overlaps(s.cart))) ctx.globalAlpha = 0.33;
+          if (overlaps(ui.lens || hero) || (s.cart && overlaps(s.cart)) ||
+              (map.id==='kiln' && a.ch==='#' && a.x===s.cart.x+1 && a.y===s.cart.y+1))
+            ctx.globalAlpha = 0.33;
         }
         a.paint();
       })
@@ -1128,6 +1328,7 @@ function makeRoadArt(canvas, redraw, companionId) {
       const start = projected(s.cart.x, s.cart.y), end = projected(x,y);
       const distance = Math.hypot(end.x-start.x, end.y-start.y);
       ctx.save();
+      if (push) ctx.globalAlpha=.35+.65*roll;
       ctx.translate(start.x, start.y-4);
       ctx.rotate(Math.atan2(end.y-start.y, end.x-start.x));
       const color = blocked ? '#96372a' : '#155d58';
@@ -1208,7 +1409,11 @@ function makeRoadArt(canvas, redraw, companionId) {
         );
       ctx.restore();
     }
-    if (map.id === 'kiln') {
+    if (ui.lights) {
+      const pos = projected(s.cart.x,s.cart.y);
+      deliveryLights(pos.x,pos.y,layout.k,reduced ? 1000 : now-ui.arrival,ui.lights);
+    }
+    if (map.id === 'kiln' && !s.delivered) {
       const pos = projected(
         s.loaded ? ui.points.D.x : ui.points.L.x,
         s.loaded ? ui.points.D.y : ui.points.L.y
@@ -1230,7 +1435,7 @@ function makeRoadArt(canvas, redraw, companionId) {
       ctx.font = 'bold ' + (w < 500 ? 11 : 13) + 'px Dodum, sans-serif';
       const tw = ctx.measureText(words).width;
       const px = Math.max(tw * 0.5 + 6, Math.min(w - tw * 0.5 - 6, pt.x));
-      let py = pt.y - layout.k * 0.78;
+      let py = Math.max(17,pt.y - layout.k * .78);
       if (avoid && px - tw / 2 - 6 < avoid.r + 3 && px + tw / 2 + 6 > avoid.l - 3 && py - 14 < avoid.b + 3 && py + 6 > avoid.t - 3)
         py = avoid.t - 3 - 6 - 14 >= 2 ? avoid.t - 3 - 6 : avoid.b + 3 + 14;
       ctx.fillStyle = '#1a2a2ce8';
@@ -1246,9 +1451,9 @@ function makeRoadArt(canvas, redraw, companionId) {
       ctx.textAlign = 'left';
       return { l: px - tw / 2 - 6, r: px + tw / 2 + 6, t: py - 14, b: py + 6 };
     }
-    if (map.id === 'kiln' && !s.delivered) {
+    if (map.id === 'kiln' && !s.delivered && !ui.miniature) {
       const sign = tag(s.loaded ? ui.points.D : ui.points.L, s.loaded ? map.signs.D : map.signs.L, '#ffdd99', !!help && !help.stuck);
-      const cart = s.turn < 2 ? tag(s.cart, '빈 수레', '#e8f5e9', false, sign) : null;
+      const cart = s.turn < 2 && !s.loaded ? tag(s.cart, '빈 수레', '#e8f5e9', false, sign) : null;
       if (!ui.lens) lastTags = { sign, cart };
     }
     // 2차-07: 지금 서 있는 자리에서 한 걸음에 갈 수 없는 칸을 흐리게 덮고 작은 ✕를 둔다.

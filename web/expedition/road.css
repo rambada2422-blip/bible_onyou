@@ -1192,3 +1192,95 @@ body.on-road {
   background:linear-gradient(#70432d 0 29%,#ecd798 30% 52%,#a3683f 53% 100%);
 }
 @media(max-height:440px){.rd-opts :is(.rd-gear-lens,.rd-gear-flask){min-height:61px;padding-top:39px}}
+
+/* 수첩 속 등불 도전. 지도의 동작 영역과 떨어진 아래 모서리에서 연다. */
+.rd-frame .rd-night {
+  position:absolute; inset:auto 10px 8px auto; min-height:44px; height:auto; width:auto;
+  display:flex; align-items:center; gap:5px; padding:5px 12px 5px 8px; cursor:pointer;
+  border-radius:14px; border:1px solid #f5cb7e; color:#ffebbb;
+  background:linear-gradient(130deg,#36253c,#213141); box-shadow:0 4px 8px #22172552,inset 0 0 0 3px #ffe4a314;
+  touch-action:manipulation; font:700 14px/1.2 Dodum,sans-serif;
+}
+.rd-frame .rd-night[hidden] {display:none}
+.rd-frame .rd-night:active {background:#5c3b38}
+.rd-lamps {display:inline-flex; align-items:center;gap:2px;vertical-align:middle}
+.rd-lamps>span {display:block;color:#759697;line-height:0}
+.rd-lamps svg {width:19px;height:auto}
+.rd-lamps .lit {color:#ffda78;filter:drop-shadow(0 0 4px #ffb643b0)}
+.rd-night-play .rd-frame {border-color:#d9b474;border-radius:14px;box-shadow:0 9px 28px #060e1088}
+.rd-night-play #rd-progress {font:700 13px/1.35 Dodum,sans-serif;letter-spacing:0;color:#ffe2a2}
+.rd-night-play #rd-env {border-radius:9px;border-color:#c69562;background:#19222ff0;color:#ffedc3;font-weight:bold}
+.rd-night-play .rd-kiln-route {padding:5px 8px;gap:5px}
+.rd-night-play .rd-kiln-route .rd-lamps svg {width:16px;height:auto;box-shadow:none;background:none}
+.rd-night-play .rd-kiln-route .rd-lamps {gap:0}
+.rd-night-play #rd-book {color:#bff4e0}
+.rd-night-play .rd-frame::before {
+  content:"";position:absolute;inset:3px;border:1px solid #fad0834f;border-radius:10px;pointer-events:none
+}
+#rd-dialog:has(.rd-night-shelf,.rd-lamp-win) {
+  width:min(94vw,456px); max-width:94vw; max-height:96dvh; padding:clamp(14px,4vw,24px);
+  border:1px solid #d9ba81;border-radius:20px;
+  background:radial-gradient(ellipse at 78% 0%,#514050,transparent 56%),linear-gradient(160deg,#213945,#11282e);
+  box-shadow:0 15px 55px #0b1119a1,inset 0 0 0 4px #ffeaaf10;
+}
+#rd-dialog:has(.rd-night-shelf,.rd-lamp-win) h2 {margin:5px 0;font-size:clamp(22px,6vw,28px);color:#fff1ce}
+#rd-dialog:has(.rd-night-shelf,.rd-lamp-win) p {font:15px/1.45 Dodum,sans-serif;margin:5px 0}
+#rd-dialog:has(.rd-night-shelf,.rd-lamp-win) .rd-opts {margin-top:11px;gap:7px}
+#rd-dialog:has(.rd-night-shelf,.rd-lamp-win) .rd-opts>button {font-size:14px;flex:1 0 auto;border-radius:10px;cursor:pointer}
+.rd-night-shelf {flex:1 0 100%;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);min-width:0}
+.rd-night-shelf button.rd-night-card {
+  min-height:78px;display:grid;grid-template-columns:32% minmax(0,1fr) auto;align-items:center;gap:10px;
+  background:linear-gradient(100deg,#173236,#2a4848);color:#fff1cf;border:1px solid #6b8981;
+  border-radius:12px;cursor:pointer;text-align:left;padding:0 9px 0 0;touch-action:manipulation
+}
+.rd-night-card strong {display:block;margin-bottom:5px;font-size:16px;word-break:keep-all}
+.rd-night-card strong+span {display:block;font:13px/1.3 Dodum,sans-serif;word-break:keep-all;color:#c2e2d9}
+.rd-night-card canvas {width:100%;height:100%;max-height:90px;border-radius:11px 0 0 11px;display:block}
+.rd-night-shelf .rd-night-card:hover,.rd-night-shelf .rd-night-card:focus-visible {border-color:#fbce7f;background:#325451}
+.rd-night-shelf .rd-night-note {font:13px/1.4 Dodum,sans-serif;color:#c2dcd7;word-break:keep-all}
+.rd-lamp-win {display:flex;justify-content:center;gap:14px;margin:12px auto}
+.rd-lamp-win svg {width:42px}
+@media(max-width:390px){
+  .rd-night-shelf button.rd-night-card {gap:7px;min-height:67px;padding-right:6px;grid-template-columns:29% minmax(0,1fr) auto}
+  .rd-night-card strong {font-size:14px;margin-bottom:2px}
+  .rd-night-card .rd-lamps {gap:0}
+  .rd-night-card .rd-lamps svg {width:16px}
+  .rd-night-play .rd-top nav {gap:1px}
+  .rd-night-play .rd-top button {padding-inline:3px;font-size:13px}
+  .rd-night-play .rd-word {gap:4px;font-size:15px}
+  .rd-night-play .rd-kiln-route>svg {width:35px;height:35px}
+  .rd-night-play .rd-kiln-route {gap:4px;font-size:12px}
+}
+@media(max-height:500px) and (min-width:548px) {
+  #rd-dialog:has(.rd-night-shelf) {width:min(96vw,720px);max-width:96vw;padding:10px 14px}
+  #rd-dialog:has(.rd-night-shelf) small {display:none}
+  #rd-dialog:has(.rd-night-shelf) h2 {font-size:20px;margin:0}
+  #rd-dialog:has(.rd-night-shelf) p {font-size:13px;margin:3px 0}
+  #rd-dialog:has(.rd-night-shelf) .rd-opts {margin-top:5px}
+  .rd-night-shelf {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .rd-night-shelf button.rd-night-card {grid-template-columns:1fr auto;gap:2px;padding:0 5px 3px;align-content:start}
+  .rd-night-card canvas {grid-column:1/-1;height:60px;border-radius:9px 9px 0 0}
+  .rd-night-card strong {font-size:13px;margin:0}
+  .rd-night-card strong+span {font-size:12px}
+  .rd-night-card .rd-lamps {gap:0}
+  .rd-night-card .rd-lamps svg {width:12px}
+  .rd-night-note {grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .rd-lamp-win .lit,.rd-kiln-route .rd-lamps .lit {animation:rd-light-rise .48s backwards}
+  .rd-lamp-win .lit:nth-child(2),.rd-kiln-route .rd-lamps .lit:nth-child(2) {animation-delay:.13s}
+  .rd-lamp-win .lit:nth-child(3),.rd-kiln-route .rd-lamps .lit:nth-child(3) {animation-delay:.26s}
+}
+@keyframes rd-light-rise {from {opacity:.2;transform:translateY(5px) scale(.6)}66% {transform:translateY(-2px) scale(1.13)}}
+
+
+.rd-frame .rd-env.rd-cargo {
+  display:flex;align-items:center;gap:8px;color:#fff1cb;
+  background:#1b2d2ef0;border:1px solid #d0aa69;border-radius:8px;
+}
+.rd-env.rd-cargo::before {
+  content:"";width:19px;height:8px;margin-bottom:4px;
+  background:linear-gradient(90deg,#ffa469 45%,#7a462d 45% 54%,#f9c78d 54%);
+  border-top:1px solid #ffdf9f;box-shadow:0 4px #ae5f37,0 5px #64351e;
+  transform:skew(-16deg);border-radius:1px;
+}
