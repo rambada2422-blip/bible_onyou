@@ -236,9 +236,10 @@
    const reach=work?1:0;
    const happy=cheer?wave(p):0;
    const dial=p*TAU;
+   const hello=!quiet&&state.greeting?smooth(t/.44)*(1-smooth((t-1.67)/.58)):0;
    rig.position.z=0;
    if(action!==last){
-    child.express(cheer?'smile':work||take?'attentive':'base');
+    child.express(cheer||state.greeting?'smile':work||take?'attentive':'base');
     last=action;
    }
    child.update(dt,k*3.26);
@@ -249,6 +250,9 @@
    head.rotation.x+=.36*lift+.41*reach-.09*happy+.046*move;
    head.rotation.y+=turn*.21*move;
    head.rotation.z*=1-.72*max(lift,reach);
+   head.rotation.z+=hello*(.087+sin(t*4.7)*.052);
+   head.rotation.x-=hello*.07;
+   chest.rotation.z-=hello*.046;
    const knee=.310*lift+.117*reach+.091*impact+.036*swinging*wave(p)+.075*happy*max(0,cos(dial));
    crouch(knee,knee*.41);
    if(cheer&&!quiet)rig.position.y+=.18*wave(p)**3/scale;
@@ -272,7 +276,11 @@
     }else if(cheer){
      point.lerp(aim.set(side*(.437+.076*sin(dial)),1.64+.046*cos(dial),.153),smooth(happy*1.37));
     }
-    pose(arm,point,happy,running*(arm.side<0&&carry?.16:1));
+    if(hello>0){
+     if(side<0)point.lerp(aim.set(-.357+.121*sin(t*10.6),1.517+.046*cos(t*10.6),.15),hello);
+     else point.lerp(aim.set(.163,.874,.195),hello*.9);
+    }
+    pose(arm,point,max(happy,hello),running*(arm.side<0&&carry?.16:1));
    }
    const left=arms[0].side>0?hands[0]:hands[1],right=arms[0].side<0?hands[0]:hands[1];
    for(let j=0;j<goods.length;j++){

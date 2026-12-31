@@ -5,11 +5,11 @@
   const root=new T.Group();root.name='Nile · clay landing';scene.add(root);
   const {sin,cos,PI,sqrt,min,max,abs,floor}=Math,tau=2*PI;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const objects=[],own=x=>(objects.push(x),x),clock={value:0};
+  const objects=[],own=x=>(objects.push(x),x),clock={value:0},amber={value:0};
   const mat=(vs,fs,uniforms={},extra={})=>own(new T.ShaderMaterial({
-    side:T.DoubleSide,fog:true,uniforms:Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog),{time:clock},uniforms),
-    vertexShader:'#include <fog_pars_vertex>\nuniform float time;\n'+vs,
-    fragmentShader:'#include <fog_pars_fragment>\nuniform float time;\n'+fs,...extra}));
+    side:T.DoubleSide,fog:true,uniforms:Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog),{time:clock,amber},uniforms),
+    vertexShader:'#include <fog_pars_vertex>\nuniform float time,amber;\n'+vs,
+    fragmentShader:'#include <fog_pars_fragment>\nuniform float time,amber;\n'+fs,...extra}));
   const put=(g,m,p=root)=>{const a=new T.Mesh(own(g),m);p.add(a);return a};
   let seed=719263;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),pick=a=>a[floor(rand()*a.length)];
@@ -62,7 +62,21 @@
      float ridge=sin(15.*g.y+3.5*sin(g.x*2.)+2.6*m+stroke);
      float worn=clamp(.04+.73*walk+.29*m+.17*stroke,0.,1.);
      vec3 sand=mix(vec3(.76,.422,.228),vec3(1.,.816,.521),worn);
-     sand*=.855+.133*m+.103*stroke+.046*ridge*(1.-.64*walk)+.125*(dust-.53);
+     sand*=.789+.211*m+.125*stroke+.059*ridge*(1.-.73*walk)+.099*(dust-.53);
+     // Broken patches of damp earth. Small rivulets follow the clay path.
+     float grit=field(q*vec2(7.,9.)+.033*ridge);
+     float scar=smoothstep(.04,.25,grit)*.16*(1.-.54*walk);
+     float tracks=1.-smoothstep(.24,.54,abs(sin(g.y*4.89+g.x*.47+.45*stroke)));
+     sand*=.91+scar-.096*tracks*(1.-walk)*grit;
+     sand+=vec3(.115,.053,.024)*smoothstep(.66,.93,grit);
+     float mud=length((q-vec2(3.47,-2.18))*vec2(.69,1.17))-.53*m-.17*stroke;
+     float wet=1.-smoothstep(.31,.81,mud);
+     sand*=1.-wet*vec3(.23,.29,.34);
+     sand+=vec3(.105,.129,.152)*wet*smoothstep(.59,.93,grit+.17*dust);
+     float wheel=abs(q.y-1.88+.055*sin(q.x*2.)+.017*stroke);
+     float wheelFade=smoothstep(1.85,4.77,-q.x)*(1.-smoothstep(9.,11.,-q.x));
+     sand*=1.-.28*wheelFade*(1.-smoothstep(.019,.067,abs(wheel-.551)));
+     sand+=vec3(.069,.053,.03)*wheelFade*(1.-smoothstep(.017,.041,abs(wheel-.607)));
      float axle=abs(g.x+3.44-.058*g.y);
      float rut=1.-smoothstep(.029,.077,abs(axle-.578));
      sand*=1.-.177*rut*smoothstep(1.75,2.47,q.y);
@@ -76,14 +90,19 @@
      float occ=1.-texture2D(osc,uv).r;
      occ*=smoothstep(.0,.05,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
      sand=mix(sand,sand*vec3(.41,.51,.677)+vec3(.018,.024,.041),occ);
-     sand+=vec3(.21,.134,.057)*smoothstep(.84,.963,dust);
+     sand+=vec3(.191,.118,.064)*smoothstep(.875,.981,dust);
+     float flit=field(q*.22+vec2(.06*time,.099*sin(.76*time)));
+     sand*=.973+.045*flit;
+     vec3 dusk=sand*vec3(1.077,.848,.633)+vec3(.041,.024,.038);
+     sand=mix(sand,mix(dusk,dusk*vec3(.54,.76,1.18)+vec3(.02,.01,.091),occ),amber);
+     sand=mix(sand,sand*vec3(.7,.79,.914),.51*(1.-smoothstep(-7.7,-4.89,q.x)));
      gl_FragColor=vec4(sand,1.);
      #include <fog_fragment>
     }`,{osc:{value:mask}}));
   const moorings={value:Array.from({length:4},()=>new T.Vector4())};
-  const waterGeo=new T.PlaneGeometry(1,1,1,304),pos=waterGeo.attributes.position;
+  const waterGeo=new T.PlaneGeometry(1,1,1,568),pos=waterGeo.attributes.position;
   for(let i=0;i<pos.count;i++){
-   const z=15.-(i>>1)*.25;
+   const z=80.-(i>>1)*.25;
    pos.setXYZ(i,i%2?farShore(z):shore(z),.005,z);
   }
   put(waterGeo,mat(`
@@ -107,9 +126,17 @@
      vec2 uv=clamp(vec2(.41+.48*dir.x,.18+dir.y*.95),.005,.996);
      vec3 cloud=mix(vec3(.15,.54,.82),texture2D(skyMap,uv).rgb,setSky);
      vec3 water=mix(vec3(.018,.25,.54),vec3(.05,.872,.794),.21+.66*nearby+.167*b);
-     water=mix(water,cloud,.37+.16*a);
+     float fresnel=pow(1.-clamp(eye.y,0.,1.),3.);
+     water=mix(water,cloud,.22+.17*a+.23*fresnel);
+     // Sunlit shallows and an oscillating foam line against the papyrus.
+     float caustic=abs(a-.51+.24*sin(8.*p.x+5.3*p.y+.71*time));
+     water+=vec3(.061,.168,.126)*nearby*(1.-smoothstep(.009,.051,caustic));
+     float line=abs(f-.037-.011*a-.008*sin(2.74*p.y+time));
+     water+=vec3(.17,.23,.19)*(1.-smoothstep(.0001,.0065,line))*(.41+.51*c);
+     float ripple=abs(f-.065-.012*b-.003*sin(time+p.y*3.7));
+     water+=vec3(.08,.132,.094)*(1.-smoothstep(.001,.004,ripple));
      water+=vec3(.164,.291,.17)*smoothstep(.69,.92,a);
-     water+=vec3(.7,.91,1.)*smoothstep(.82,.95,c+.09*a);
+     water+=vec3(.53,.73,.87)*smoothstep(.873,.988,c+.07*a);
      // Reflect each lateen sail against its own moving vertical plane.
      // The same yaw and anchor drive the boat and reflection; ripples break it up.
      for(int i=0;i<4;i++){
@@ -134,9 +161,17 @@
        water=mix(water,f<.067?vec3(.73,.271,.157):vec3(.97,.89,.72),cover*.72);
        if(y<.376&&abs(x)<2.214)water=mix(water,vec3(.32,.138,.09),.73);
      }
-     water+=vec3(.78,.95,1.)*smoothstep(.915,.979,c+.078*b)*(.37+.53*a);
+     water+=vec3(.63,.86,.97)*smoothstep(.925,.989,c+.074*b)*(.35+.53*a);
      float rim=1.-smoothstep(.002,.014+.018*a,f);
      water=mix(water,vec3(.89,.993,.912),rim*(.32+.66*c));
+     float shaft=pow(max(0.,dot(normalize(dir.xz),vec2(.775,-.632))),11.);
+     float flash=smoothstep(.49,.91,c*.68+.34*b+.17*a);
+     vec3 evening=mix(water*vec3(.87,.57,.87)+vec3(.15,.025,.043),vec3(1.,.55,.233),.23+.55*shaft);
+     water=mix(water,evening,amber)+mix(vec3(.31,.355,.3),vec3(1.,.918,.518),amber)*shaft*flash;
+     float palm=field(vec2(p.x*1.35+(b-.5)*.47,p.y*.39+.176*a));
+     water*=1.-.22*nearby*smoothstep(.36,.68,palm);
+     float band=abs(p.y+4.7)+(b-.5)*.266;
+     water*=1.-.33*(1.-smoothstep(1.,1.41,band))*(1.-smoothstep(6.67,7.11,p.x));
      gl_FragColor=vec4(water,1.);
      #include <fog_fragment>
     }`,{boats:moorings,skyMap:{value:sky?.texture||null},setSky:{value:sky?1:0}}));
@@ -149,7 +184,7 @@
      float breeze=sin(2.26*time+p.z*1.42+p.x*.69)+.37*sin(4.07*time-p.x);
      if(kind>1.5&&kind<2.5){p.x+=.193*breeze*w;p.z+=.147*breeze*w;p.y+=.09*w*cos(3.*time+p.x*1.94);}
      if(kind>2.5&&kind<3.5){p.z+=.216*w*sin(4.11*time+p.x*3.35-2.*p.y);p.y+=.068*breeze*w;p.x+=.078*w*breeze;}
-     if(kind>4.5)p.y+=w*(.16+.36*sin(5.3*time+position.z));
+     if(kind>4.5&&kind<5.5)p.y+=w*(.16+.36*sin(5.3*time+position.z));
      tone=dye;
      vec4 mvPosition=modelViewMatrix*vec4(p,1.);
      gl_Position=projectionMatrix*mvPosition;
@@ -160,21 +195,63 @@
       vec3 c=tone;
       vec2 k=vec2(vP.x+.85*vP.z,vP.y);
       if(kind>.5&&kind<1.5){
-       float plaster=field(k*1.72);
+       float plaster=field(k*1.72);k+=.011*(field(k*21.)-.5);
        vec2 brick=k*vec2(1.72,4.7);
        brick.x+=mod(floor(brick.y),2.)*.5;
        float seam=smoothstep(.425,.497,max(abs(fract(brick.x)-.5),abs(fract(brick.y)-.5)));
        float bleed=smoothstep(.49,.77,plaster+.3*(1.-smoothstep(.0,1.51,vP.y)));
-       c*=.9+.13*plaster+.062*field(k*34.)-.197*seam*bleed;
-       c*=.773+.227*smoothstep(.0,.55,vP.y);
+       float trowel=field(k*vec2(6.,13.));
+       float grit=field(k*34.);
+       vec2 gap=fract(brick);
+       float edge=smoothstep(.74,.94,gap.y)*bleed;
+       c*=.849+.177*plaster+.081*grit+.106*(trowel-.44)-.28*seam*bleed+.086*edge;
+       c*=.955+.081*hash(floor(brick))*bleed;
+       c*=1.-.125*smoothstep(.68,.88,field(k*vec2(2.,.67)))*smoothstep(.45,.88,trowel);
+       c=mix(c,vec3(.659,.313,.186)*(.82+.22*grit),.58*(1.-smoothstep(.32,.34,vP.y)));
+       c*=.727+.273*smoothstep(.0,.59,vP.y);
+       // Painted shade immediately below the cloth in the front courtyard.
+       float front=smoothstep(-7.05,-6.73,vP.z)*(1.-smoothstep(-6.66,-6.44,vP.z));
+       float under=front*(1.-smoothstep(2.34,2.52,vP.y)) * smoothstep(.26,.83,vP.y);
+       c*=1.-under*vec3(.27,.35,.29);
+       c*=1.-.16*front*smoothstep(2.59,2.75,vP.y)*(1.-smoothstep(2.77,2.95,vP.y));
+       float lowWall=smoothstep(-7.86,-7.06,vP.x)*(1.-smoothstep(-7.06,-6.58,vP.x));
+       c*=1.-lowWall*.22*smoothstep(.9,1.86,vP.y)*(1.-smoothstep(1.9,2.68,vP.y));
+      }else if(kind>1.5&&kind<2.5){
+       float high=smoothstep(.0,.54,vP.y);
+       c*=vec3(.51,.59,.74)+high*vec3(.48,.45,.32);
+       c*=.926+.09*field(k*18.)+.062*sin(66.*k.x+k.y*33.);
+       c+=vec3(.069,.037,.005)*smoothstep(3.,5.7,vP.y);
       }else if(kind>2.5&&kind<3.5){
-       c*=.97+.046*sin(127.*k.x)*sin(k.y*107.);
+       c*=.956+.036*sin(127.*k.x)*sin(k.y*107.);
+       c*=.938+.063*cos(vP.x*7.43+vP.y*.68)+.029*cos(vP.y*15.12);
+       if(vP.z>-.4&&vP.z<.924&&vP.y>.89){
+        float breeze=sin(vP.x*2.996+vP.y+.274*time);
+        c*=1.04+.086*breeze;
+       }
       }else if(kind>3.5&&kind<4.5){
-       c*=.83+.177*field(k*vec2(22.,3.5));
-       c*=.88+.12*smoothstep(.05,.11,fract(k.y*6.3+k.x*.81));
+       c*=.789+.242*field(k*vec2(31.,4.5));
+       float ring=fract(k.y*5.4+sin(k.x*21.)*.091+sin(k.x*38.)*.063);
+       c*=.73+.28*smoothstep(.01,.34,ring);
+       c+=vec3(.127,.078,.042)*smoothstep(.83,.96,ring);
+       c*=.79+.241*smoothstep(.0,.91,vP.y);
+      }
+      // Warm reflected light on stucco, rosy haze on distant structures.
+      if(kind<5.5){
+       float graze=.5+.5*sin(vP.y*.695+vP.z*.379);
+       float floorBounce=(1.-smoothstep(0.,2.6,vP.y));
+       c*=vec3(1.051,1.,.979);
+       c+=vec3(.046,.024,.004)*floorBounce;
+       c=mix(c,c*vec3(1.086,.851,.628)+vec3(.033,.019,.047+floorBounce*.023),amber);
+       c+=vec3(.05,.023,.006)*graze*amber;
+      }else{
+       c*=.907+.171*field(k*vec2(1.42,4.82));
+       c=mix(c,c*vec3(1.063,.517,.562),amber);
       }
       gl_FragColor=vec4(c,1.);
       #include <fog_fragment>
+      vec3 veil=mix(vec3(.997,.851,.655),vec3(.987,.569,.428),amber);
+      float haze=smoothstep(10.,43.,length(cameraPosition-vP));if(kind>5.5)haze=2.05*haze;
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,veil,haze*(.21+amber*.33));
     }`);
   let xyz=[],rgb=[],modes=[];
   const color=new T.Color();
@@ -284,6 +361,34 @@
    }
    box(bark,x,aw-.416,z+1.49,w*.963,.083,.114);
    const count=11;
+   if(x>-6.12){
+    // Lotus-and-reed frieze, alternating carved planks and netted shutters.
+    box(accent,x,2.496,z+.019,w*.932,.153,.106);
+    for(const h0 of [2.467,2.646])box(saffron,x,h0,z+.02,w*.932,.034,.149);
+    for(let j=0;j<24;j++){
+     const f=x-.461*w+j*(w*.922/24),s=w*.922/24;
+     tri(j%2?gold:linen,[f,2.511,z+.078],[f+s,2.511,z+.078],[f+s*.5,2.623,z+.081]);
+    }
+    for(let j=0;j<9;j++)box([0x65311e,0x743a22,0x4f291b][j%3],l+(j-4)*.095,.047,z+.088,.088,1.722,.03);
+    for(const y of [.221,1.52])box(0x553229,l,y,z+.108,.923,.072,.053);
+    for(const d of [-1,1])tube(saffron,l+.086*d,.84,z+.147,.032,.127,.032,6);
+    for(let j=0;j<w-.83;j+=1.35){
+     const u=x-w*.5+j+.67;
+     for(let q=-1;q<=1;q++)box(bark,u+.123*q,h-.921,z+.068,.028,.48,.035);
+     box(0xc77748,u,h-.426,z+.062,.688,.071,.156);
+    }
+    for(let a=0;a<2;a++){
+     const q=x+.36*w-a*.184;
+     for(let j=0;j<13;j++){
+      const y=h-.15-j*.127,d=(j%2?1:-1);
+      const center=[q+.048*sin(j),y,z+.329,.03];
+      const head=[center[0]+d*.141,y+.034,center[2]+.06,.081];
+      const foot=[head[0]+d*.022,y-.121,center[2]+.081,.085];
+      quad(j%2?0x287246:0x5d8e2a,center,head,foot,[q,y-.119,z+.361,.019],2);
+      if(j%3===2)tri(0xff6484,head,foot,[center[0]-.08*d,y-.106,center[2]+.14,.07],2);
+     }
+    }
+   }
    function canopy(i,j){
     const f=i/count,v=j/5;return [x+size*2*(f-.5),aw-v*.37-.17*sin(v*PI)-.063*sin(PI*f),z+.11+1.44*v,.057*sin(v*PI)]
    }
@@ -291,7 +396,13 @@
     const color=i%2?linen:accent;
     for(let j=0;j<5;j++)quad(color,canopy(i,j),canopy(i+1,j),canopy(i+1,j+1),canopy(i,j+1),3);
     const a=canopy(i,5),b=canopy(i+1,5),e=[(a[0]+b[0])/2,a[1]-.228,a[2]+.063,.482];
-    tri(color,a,b,e,3)
+    tri(color,a,b,e,3);
+    if(x>-6.2){
+     const bead=u=>[u[0],u[1],u[2]+.009,u[3]];
+     const q=(u,v)=>[u[0]+(v[0]-u[0])*.59,u[1]+(v[1]-u[1])*.59,u[2]+(v[2]-u[2])*.59+.011,v[3]*.59];
+     tri(i%2?terracotta:gold,q(a,e),q(b,e),bead(e),3);
+     tri(linen,[e[0]-.02,e[1],e[2],.473],[e[0]+.02,e[1],e[2],.473],[e[0],e[1]-.079,e[2],.548],3);
+    }
    }
    cast([canopy(0,0),canopy(11,0),canopy(11,5),canopy(0,5)],.7);
    const bench=x+.176*w;
@@ -335,13 +446,85 @@
   building(-3.61,-12.81,3.45,3.66,4.46,true);
   building(-4.57,-8.57,5.38,4.23,3.76,true);
   building(-9.61,-7.21,4.47,5.72,4.12,true);
-  for(let i=0;i<3;i++){
-   building(-9.84-.34*rand(),-.21+i*9.62,5.13,3.38+rand()*1.96,4.9,true);
-   const z=-2.66+i*9.62;
-   for(let s=0;s<3;s++){
-    box(bark,-7.27,1.34,z+1.26*(s-1),.077,.74,.533);
-    box(0xffd58e,-7.19,1.25,z+1.26*(s-1),.163,.116,.68);
+  // East walls face the yard. Recess the windows in a painted timber frame,
+  // suspend a woven geometric rug over the rail and grow vines along the trim.
+  function courtyard(x,z,h,i){
+   const blue=i===1?0x285067:0x0b777d,red=i===1?0xbd3a22:0xa1341d;
+   const wall=(c,y,q,height,width,depth=.057,d=.006,m=0)=>box(c,x+d,y,z+q,depth,height,width,m);
+   const face=(q,y,d=.08)=>[x+d,y,z+q];
+   wall(0x713927,h-.515,0,.449,4.92,.12);
+   wall(blue,h-.481,0,.254,4.929,.119,.026);
+   for(const y of [h-.271,h-.484,.29,.42])wall(0xffc171,y,0,.039,4.96,.147,.047);
+   wall(blue,.316,0,.115,4.923,.129,.021);
+   for(let j=0;j<17;j++){
+    const q=-2.311+.288*j;
+    wall(wood,h-.56,q,.122,.135,.395,.083,4);
+    if(j<16)tri(j%2?gold:linen,face(q+.005,h-.25,.094),face(q+.279,h-.25,.094),face(q+.15,h-.456,.094));
    }
+   for(const k of [-1,1]){
+    wall(0xa3472a,.005,k*2.236,h-.491,.306,.188,.029,1);
+    for(const y of [.11,h-.76])wall(blue,y,k*2.236,.218,.394,.19,.078);
+    for(const y of [.314,h-.834])wall(gold,y,k*2.236,.069,.429,.233,.093);
+   }
+   for(let s=0;s<3;s++){
+    const q=1.294*(s-1),v=1.28;
+    wall(0x8a4e2c,v-.108,q,1.076,.965,.066);
+    wall(0x2a1b28,v,q,.931,.742,.095,.026);
+    for(let j=0;j<4;j++)wall(0x713a21,v,q+.196*(j-1.5),.918,.039,.144,.045);
+    for(const k of [-1,1])wall(blue,v-.02,q+k*.434,.948,.101,.164,.069);
+    wall(0xd6904b,v+.874,q,.118,1.132,.232,.079);
+    wall(0x69321e,v+.912,q,.077,1.152,.272,.121,4);
+    wall(0x69321e,v-.145,q,.084,1.038,.255,.097);
+    wall(0xffd18e,v-.066,q,.099,1.082,.322,.094);
+    for(const k of [-1,1])wall(wood,v-.291,q+k*.329,.229,.093,.233,.091);
+    if(s!==1){
+     wall(wood,v+.57,q,.062,.765,.112,.089);
+     const curtains=(u,y)=>face(q+u,y,.166);
+     for(const k of [-1,1])tri(k===1?red:blue,curtains(k*.37,v+.018),curtains(k*.371,v+.848),curtains(k*.063,v+.848));
+    }
+   }
+   const base=h-1.368;
+   wall(0x6a321c,base-.06,0,.164,3.38,.809,.312,4);
+   wall(0xad522f,base+.017,0,.066,3.496,.108,.717);
+   for(let j=0;j<17;j++)wall(0x592414,base+.067,.202*(j-8),.47,.057,.102,.693,4);
+   wall(wood,base+.476,0,.081,3.457,.093,.692,4);
+   for(const q of [-1.38,-.47,.47,1.38])line(bark,face(q,base-.491,.025),face(q,base-.046,.66),.048);
+   for(const q of [-1.421,1.491])amphora(x+.356,base+.094,z+q,.452,red);
+   const stitch=(j,l)=>face(-.48+j*.106,base+.562-l*.096,.791+.024*cos(j*1.63)+.046*sin(l*.492));
+   for(let l=0;l<13;l++)for(let j=0;j<9;j++){
+    const m=abs(j-4)+abs(l-6),n=j<1||j>7?blue:l===1||l===11?linen:m===3||m===1?gold:m===2?0x113b59:m===0?linen:red;
+    quad(n,stitch(j,l),stitch(j+1,l),stitch(j+1,l+1),stitch(j,l+1),3);
+   }
+   for(let j=0;j<12;j++){
+    const q=(j-5.5)*.076;
+    line(0xf6d891,face(q,base-.66,.814),face(q+.019,base-.825-.028*cos(j*3.),.822),.011)
+   }
+   shade(x+.03,z,1.45,3.34,.838);
+   for(let edge=0;edge<2;edge++){
+    const d=edge?1:-1;
+    for(let s=0;s<7;s++){
+     const n=6+floor(19*(.51+.48*sin(s*.849+i*.76+edge*.472))),q0=d*(2.31-.174*s);
+     let prev=face(q0,h-.141,.17);
+     for(let j=0;j<n;j++){
+      const y=h-.087-j*.096-.039*cos(j*1.674),q=q0+.073*sin(j*.698),p=face(q,y,.19+.048*sin(j*.54+s*.881));
+      const v=j%2?1:-1,u=q+v*(.11+.046*sin(j*14.1+s*.73)),t=face(u,y-.085,p[0]-x+.049);
+      const c=[0x558b2b,0x25603f,0x84a538,0x437b30,0x326947][(j+s)%5];
+      tri(c,prev,face(q+.022,y-.11,.247),t,2,.95);tri(c,face(u,y-.169,.265),face(q,y-.09,.26),t,2,1.143);
+      if((s+j*5+edge)%11===2){
+       for(let l=0;l<5;l++){
+        const a=l*tau/5;
+        tri(l%2?0xec4068:0xff99ae,face(u,y-.08,.317),face(u+.044*cos(a),y-.08+.044*sin(a),.346),face(u+.068*cos(a+1.3),y-.08+.068*sin(a+1.3),.364),2);
+       }
+      }
+      prev=p;
+     }
+    }
+   }
+  }
+  for(let i=0;i<3;i++){
+   const x=-9.84-.34*rand(),h=3.38+rand()*1.96;
+   building(x,-.21+i*9.62,5.13,h,4.9,true);
+   if(i<2)courtyard(x+2.543,-2.66+i*9.62,h,i);
   }
   // Embankment wall and processional avenue.
   for(let i=0;i<5;i++){
@@ -354,7 +537,7 @@
   function palm(x,z,h,lean,low=false){
    const span=h*.277+.326,dir=rand()*tau;
    const point=(f,i)=>[x+lean*f*f+cos(i*tau/8)*(.142-.052*f),h*f,z+.542*sin(f*PI)+sin(i*tau/8)*(.142-.052*f)];
-   const cuts=low?4:12;
+   const cuts=low?3:12;
    for(let j=0;j<cuts;j++){
     const a=j/cuts,b=(j+1)/cuts;
     for(let i=0;i<8;i++)quad(i%2?0xb67b4d:0x966139,point(a,i),point(a,i+1),point(b,i+1),point(b,i),4);
@@ -362,28 +545,28 @@
    }
    shade(x,z,.79,.53);
    const cx=x+lean;
-   for(let j=0;j<(low?10:17);j++){
+   for(let j=0;j<(low?9:16);j++){
     const angle=j*2.39986+dir,dx=cos(angle),dz=sin(angle),tilt=.11+j*.047;
-    const length=span*(.77+.28*rand())*(1.12-.346*tilt);
+    const length=span*(.784+.31*rand())*(1.18-.312*tilt);
     const stem=(v,side=0,off=0,w=0)=>[cx+dx*length*v+side*dz,h+span*(v*tilt*1.54-.988*v*v)+off,z+dz*length*v-side*dx,w];
-    const cnt=low?5:13;
+    const cnt=low?4:15;
     const shadeA=pick([0x18472a,0x286633,0x3b742d,0x517c25]),shadeB=pick([0xa7b934,0x76b633,0x519537]);
     for(let k=0;k<cnt;k++){
      const f=k/cnt,v=(k+1)/cnt;
      const l=span*.215*(.173+.85*sin(v*PI*.93))*(1.21-f*.5);
      const a=stem(f,0,0,f),b=stem(v,0,0,v),col=k<cnt*.47?shadeA:shadeB;
      for(const d of [-1,1]){
-      const tip=stem(v+.064,d*l,-l*(.5+rand()*.34),v+.3);
+      const tip=stem(v+.061,d*l,-l*(.55+rand()*.49),v+.3);
       if(low)tri(col,a,tip,b,2);
       else{
-       const edge=stem(f+.124,d*l*.842,-l*.34,f+.22);
+       const edge=stem(f+.111,d*l*.738,-l*.31,f+.22);
        quad(k%5?col:0x83ac2d,a,b,tip,edge,2,.92+rand()*.26);
        if(k%2===1&&j<11)cast([a,b,tip,edge],.58);
       }
      }
     }
    }
-   if(!low)for(let i=0;i<13;i++){
+   if(!low)for(let i=0;i<9;i++){
     const u=i*2.39;
     tube(i%3?0xc7791c:0x944317,cx+.246*cos(u),h-.475-rand()*.159,z+.24*sin(u),.064,.49,.128,5);
    }
@@ -395,30 +578,42 @@
   pack();
   // Nile grass, papyrus and flowers in small, wind-animated stands.
   function tuft(x,z,h,flower=false,low=false){
+   if(!low)cast([[x-.063,0,z],[x-.116,h*.855,z+.04],[x+.127,h*.85,z],[x+.072,0,z-.024]],.31);
    if(!low)shade(x,z,h*.85,h*.69,.54);
-   const count=low?8:16;
+   const count=low?7:12;
    const palette=[0x607f2f,0x356832,0x7d992e,0x4e8a28,0x387532,0xaac13e];
    for(let i=0;i<count;i++){
-    const a=i*2.4+h,dx=cos(a),dz=sin(a),r=h*(.22+.38*rand()),w=.045+h*.078;
+    const a=i*2.4+h,dx=cos(a),dz=sin(a),r=h*(.34+.62*rand()),w=.015+h*.043;
     const y=h*(.42+rand()*.52);
     const lo=[x+dz*w,.01,z-dx*w],ro=[x-dz*w,.015,z+dx*w];
     const top=[x+dx*r,y,z+dz*r,.67*h],clr=pick(palette);
-    if(i%4||low)tri(clr,lo,ro,top,2);
-    else{
+    if(low||i%4===2)tri(clr,lo,ro,top,2);
+    else if(i%4!==0){
+     const a=[x+dx*r*.34+dz*w,.63*y,z+dz*r*.34-dx*w,.31*h];
+     const b=[a[0]-2*dz*w,a[1],a[2]+2*dx*w,.31*h];
+     quad(clr,lo,ro,b,a,2,.925);
+     tri(clr,a,b,[top[0],y*.919,top[2],h*.911],2,1.21);
+    }else{
      const m=[x+dx*r*.45+dz*w,y*.89,z+dz*r*.45-dx*w,.29*h],n=[m[0]-2*dz*w,m[1],m[2]+2*dx*w,.29*h];
      quad(clr,lo,ro,n,m,2,.925);
      tri(0x9dc646,m,n,[top[0]+.14*dx,top[1]*.81,top[2]+.14*dz,h*.79],2);
     }
    }
    if(flower){
-    const color=pick([0xffc24d,0xff6761,0xfff1c9,0xffd9ca,0xc796fc]);
+    const color=pick([0xffdb2e,0xff6964,0xfff1c9,0xffcae8,0xde83ff]);
     for(let t=0;t<4;t++){
-     const u=x+.183*cos(t*2.16),v=z+.15*sin(t*2.16),y=h*(.74+.41*rand());
+     const u=x+.153*cos(t*2.16),v=z+.121*sin(t*2.16),y=h*(.79+.44*rand());
      const center=[u,y,v,.46*h];
      tri(leaf,[x-.024,0,z],[x+.024,0,z],center,2);
-     for(let j=0;j<7;j++){
-      const dx=sin(j*tau/7),dz=cos(j*tau/7);
-      tri(j%2?color:0xffebb8,[u+dz*.041,y,v-dx*.041,.46*h],[u-dz*.041,y,v+dx*.041,.46*h],[u+dx*.091,y+.051,v+dz*.091,.46*h],2,1.23);
+     const radius=.056+min(h,.48)*.093;
+     for(let j=0;j<6;j++){
+      const dx=sin(j*tau/6),dz=cos(j*tau/6),w=radius*.36;
+      const a=[u+.38*radius*dx+dz*w,y+.027,v+.38*radius*dz-dx*w,.46*h];
+      const b=[a[0]-2*w*dz,a[1],a[2]+2*w*dx,.46*h];
+      const c=[u+dx*radius+dz*w*.54,y+.028+.014*dz,v+dz*radius-dx*w*.54,.48*h];
+      const d=[c[0]-1.08*w*dz,c[1],c[2]+1.08*w*dx,.48*h];
+      tri(gold,center,a,b,2,1.25);
+      quad(color,a,b,d,c,2,1.21);
      }
     }
    }
@@ -429,7 +624,7 @@
    tuft(farShore(z)+rand()*.357,z,1+rand(),false,true);
   }
   for(let j=0;j<37;j++)tuft(-6.23+rand()*.342,4.87-j*.331+(j>=6&&j<=12?3.2:0),.21+rand()*.658,j%7===3);
-  for(let j=0;j<26;j++)tuft(-5.84+j*.306,-6.94+rand()*.395,.26+.364*rand(),j%4===1);
+  for(let j=0;j<26;j++)tuft((j>=17&&j<=22?1.42+.082*(j-17):-5.84+j*.306),-6.94+rand()*.395,.26+.364*rand(),j%4===1);
   for(const [x,z] of [[1.78,-4.43],[-4.539,-4.66],[-5.25,1.14],[4.661,2.75],[4.47,4.39],[-2.65,4.25],[-.94,5.01],[.88,4.93],[-1.71,-3.73],[1.64,.08]]){
    for(let j=0;j<4;j++)tuft(x+rand()*.436,z+rand()*.41,.115+.106*rand(),j===1)
   }
@@ -455,6 +650,35 @@
    }
   }
   pack();
+  // Patches of flowering papyrus break up the waterline. The stems sway
+  // with the same vertex weight as each cluster of seed heads.
+  function papyrus(x,z,h){
+   shade(x,z,.418,.368,.55);
+   cast([[x-.08,0,z],[x-.15,h,z+.04],[x+.076,h,z],[x+.071,0,z-.046]],.41);
+   for(let j=0;j<4;j++){
+    const a=j*2.41+z*.27,u=x+.117*cos(a),v=z+.174*sin(a),r=h*(.82+.24*cos(a*2.4));
+    const tip=[u,r,v,.244*r];
+    quad(0x61903d,[x-.02,.027,z],[x+.019,.027,z],[u+.016,r,v,.244*r],[u-.016,r,v,.244*r],2);
+    for(let k=0;k<8;k++){
+     const ang=k*tau/8+.26*j,dx=cos(ang),dz=sin(ang);
+     const d=.106+.053*sin(k*3.36),y=r+.041+.049*cos(k*1.716);
+     const a=[u+d*dx-.019*dz,y,v+d*dz+.019*dx,.32*r];
+     const b=[a[0]+.038*dz,y,a[2]-.038*dx,.32*r];
+     tri(k%2?0x89b931:0x628830,tip,a,b,2);
+     tri(k%3?0xd7c946:0xe1852c,a,b,[u+d*1.34*dx,y-.016,v+d*1.34*dz,.34*r],2);
+    }
+   }
+  }
+  for(const z of [-8.7,-6.7,-5.89,-3.46,-3.17,-.88,.34,1.8,3.17,4.88,5.57,6.34,8.3]){
+   const x=shore(z)-.044;
+   papyrus(x,z,.56+.187*cos(6.28*z));
+   tuft(x-.224,z-.116,.361,true);
+  }
+  for(let i=0;i<12;i++){
+   const q=i*2.391,r=.135+.147*sin(3.241*i);
+   const [x,z]=[[-5.24,1.16],[4.47,4.32],[-4.56,-4.67],[1.7,-4.63]][i%4];
+   tuft(x+cos(q)*r,z+sin(q)*r,.211+.078*sin(q),true);
+  }
   // Mooring posts downstream from the clay yard.
   for(let j=0;j<12;j++){
    const z=-5.72+.182*j;
@@ -477,12 +701,43 @@
     quad(ink,a(i,j),a(i+1,j),a(i+1,j+1),a(i,j+1),3);
    }
   }
-  banner(-6.05,-3.61,3.469,terracotta);banner(.226,-8.73,3.22,turquoise);banner(5.906,.32,3.75,terracotta);
+  banner(-6.05,-3.61,3.469,terracotta);banner(2.15,-7.68,3.22,turquoise);banner(5.906,.32,3.75,terracotta);
   // A loose string of painted celebration flags over the distant quay.
   for(let j=0;j<28;j++){
    const a=f=>[-6.06+f*.387,5.187-.853*sin(f*.113)-.039*f,-8.12+.081*f,.063];
    line(bark,a(j).slice(0,3),a(j+1).slice(0,3),.014);
    const p=a(j+.5);tri([terracotta,linen,turquoise,saffron][j%4],a(j+.07),a(j+.93),[p[0],p[1]-.389,p[2],.72],3);
+  }
+  pack();
+  // Layered escarpments and bank vegetation frame views beyond the river.
+  for(let k=0;k<3;k++){
+   const row=(j,f)=>{
+    const a=j*tau/221,dist=32+10*k+5.7*sin(a*5.+k*11.72)+3.31*sin(a*11.26+1.27*k);
+    const q=dist*(.88+.11*f)+.62*cos(j*1.29+f*.82);
+    const peak=2.38+2.13*k+1.38*sin(a*5.+k*4.873)+.57*sin(a*9.+k*1.7)+.411*cos(a*33.)+.243*sin(j*1.42)+.262*sin(j*6.962);
+    return [q*cos(a)+2.,-.08+f*peak,q*sin(a)-5.];
+   };
+   for(let j=0;j<221;j++){
+    const ax=j*tau/221;
+    if(sin(ax)<-.61)continue;
+    const n=[0xda9866,0xc38762,0xad7c73][k],g=.88+.08*sin(ax*4.71)+.17*sin(ax*8.431);
+    quad(n,row(j,0),row(j+1,0),row(j+1,.84),row(j,.84),6,g);
+    quad(0xd59969,row(j,.84),row(j+1,.84),row(j+1,1),row(j,1),6,g);
+   }
+  }
+  for(let j=0;j<14;j++){
+   const z=8.8+j*1.73;
+   palm(farShore(z)+.426+.37*sin(j*3.38),z,4.26+1.72*cos(j*.85),1.36*sin(j*1.3),true);
+   for(let v=0;v<3;v++)tuft(farShore(z+.52*v),z+.52*v,1.08+.43*sin(j*4.6),false,true);
+  }
+  for(let j=0;j<7;j++){
+   const z=9.2+j*1.41;
+   palm(shore(z)-1.1-.628*sin(j*3.471),z,5.99+2.13*sin(j*1.16),-.85+.77*sin(j),true);
+   for(let i=0;i<5;i++)tuft(shore(z+i*.3)-.247,z+i*.3,.49+.32*cos(j*.817+i),false,true);
+  }
+  for(let i=0;i<8;i++){
+   const f=i*2.2+.44;
+   building(23+sin(f)*1.33,8+3.76*i,4.14,3.86+1.51*cos(f),4.11);
   }
   pack();
   const feluccas=[];
@@ -539,7 +794,8 @@
   const local=sky?.fraction;
   if(sky)sky.fraction=.405;
   mask.needsUpdate=true;
-  return {shore,update(dt,t){
+  return {shore,update(dt,t,sunset=0){
+   amber.value=clamp(sunset);
    const u=reduce?0:t;clock.value=u;
    swifts.position.set(6.3*sin(.234*u+.68),.86*sin(.315*u+.24),1.74*cos(.23*u));
    for(let i=0;i<feluccas.length;i++){
